@@ -1375,7 +1375,7 @@ def test_core_commands_exclude_module_roots(
         '[workspace]\nmembers = ["client/crates/client_core", "client/crates/vellum_desktop", "modules/*/rules", "modules/*/client"]\n'
     )
     monkeypatch.setattr(paths, "ENGINE", tmp_path / "engine")
-    monkeypatch.setattr(client_build.paths, "WORKSPACE", tmp_path / "client")
+    monkeypatch.setattr(paths, "CLIENT", tmp_path / "client")
 
     def roots(command: list[str]) -> set[str]:
         assert "--workspace" in command
