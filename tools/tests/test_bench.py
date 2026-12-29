@@ -143,17 +143,29 @@ def test_counting_holds_the_vm_lock_and_dirs_of_its_own() -> None:
 
 
 def run_count(
-    home: Path, bash: str, name: str, checkout: str, live: list[str]
+    home: Path,
+    bash: str,
+    name: str,
+    checkout: str,
+    live: list[str],
+    *,
+    host_free_kib: int | None = None,
+    stub_extra: str = "",
 ) -> list[str]:
     """Runs the VM script on this machine with stub `flock` and `cargo` that log their
     arguments, returning the cargo calls."""
     (home / "cargo.log").write_text("")
-    script = bench.count_script("", ["cargo", "bench"], name, checkout, live)
-    stub = """\
+    script = bench.count_script(
+        "", ["cargo", "bench"], name, checkout, live, host_free_kib=host_free_kib
+    )
+    stub = (
+        """\
 export HOME="$PWD"
 flock() { return 0; }
 cargo() { echo "$*" >>"$HOME/cargo.log"; }
 """
+        + stub_extra
+    )
     subprocess.run([bash, "-c", stub + script], cwd=home, check=True)
     return (home / "cargo.log").read_text().splitlines()
 
@@ -182,6 +194,140 @@ def test_target_dirs_rebuild_for_a_new_checkout_and_go_with_their_worktree(
     assert (tmp_path / "targets" / "a" / "release").is_dir()
     assert run_count(tmp_path, bash_executable, "a", "/repo/a", ["a"]) == ["bench"]
     assert sorted(p.name for p in (tmp_path / "targets").iterdir()) == ["a", gate]
+
+
+def test_count_keeps_at_most_one_other_tree_target_by_stamp_mtime(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    gate = bench.GATE_NAME
+    (tmp_path / "targets" / gate / "release").mkdir(parents=True)
+    stamp_name = bench.count_owner_stamp(["cargo", "bench"])
+    mtimes = {"old": 1000, "mid": 2000, "new": 3000}
+    for name, mtime in mtimes.items():
+        target = tmp_path / "targets" / name
+        target.mkdir(parents=True)
+        stamp = target / stamp_name
+        stamp.write_text(f"/repo/{name}\n")
+        os.utime(stamp, (mtime, mtime))
+        (tmp_path / "gungraun" / name).mkdir(parents=True)
+
+    calls = run_count(
+        tmp_path,
+        bash_executable,
+        "cur",
+        "/repo/cur",
+        ["old", "mid", "new", "cur"],
+        stub_extra='du() { printf "1024\\t%s\\n" "$2"; }\ndf() { printf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfs 1 1 20000000 1%% /\\n"; }\n',
+    )
+    assert "bench" in calls
+    assert sorted(p.name for p in (tmp_path / "targets").iterdir()) == [
+        gate,
+        "cur",
+        "new",
+    ]
+    assert (tmp_path / "targets" / "new").is_dir()
+    assert not (tmp_path / "targets" / "old").exists()
+    assert not (tmp_path / "targets" / "mid").exists()
+    assert not (tmp_path / "gungraun" / "old").exists()
+    assert not (tmp_path / "gungraun" / "mid").exists()
+
+    # Running a count on an existing tree touches its owner stamp.
+    os.utime(tmp_path / "targets" / "new" / stamp_name, (1500, 1500))
+    assert (tmp_path / "targets" / "new" / stamp_name).stat().st_mtime == 1500
+    assert run_count(
+        tmp_path, bash_executable, "new", "/repo/new", ["new", "cur"]
+    ) == ["bench"]
+    assert (tmp_path / "targets" / "new" / stamp_name).stat().st_mtime > 1500
+
+
+def test_count_skips_copy_on_low_guest_space_and_keeps_gate(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    gate = bench.GATE_NAME
+    (tmp_path / "targets" / gate / "release").mkdir(parents=True)
+    (tmp_path / "targets" / "other").mkdir(parents=True)
+    (tmp_path / "gungraun" / "other").mkdir(parents=True)
+    stub = (
+        'du() { printf "13000000\\t%s\\n" "$2"; }\n'
+        'df() { printf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfs 1 1 15000000 90%% /\\n"; }\n'
+    )
+    calls = run_count(
+        tmp_path, bash_executable, "cur", "/repo/cur", ["other", "cur"], stub_extra=stub
+    )
+    assert "bench" in calls
+    assert (tmp_path / "targets" / gate / "release").is_dir()
+    assert not (tmp_path / "targets" / "other").exists()
+    assert not (tmp_path / "gungraun" / "other").exists()
+    assert not (tmp_path / "targets" / "cur" / "release").exists()
+
+
+def test_count_skips_copy_on_low_host_space_and_trims_guest(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    gate = bench.GATE_NAME
+    (tmp_path / "targets" / gate / "release").mkdir(parents=True)
+    (tmp_path / "targets" / "other").mkdir(parents=True)
+    (tmp_path / "gungraun" / "other").mkdir(parents=True)
+    (tmp_path / "sudo.log").write_text("")
+    stub = (
+        'du() { printf "13000000\\t%s\\n" "$2"; }\n'
+        'df() { printf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfs 1 1 50000000 20%% /\\n"; }\n'
+        'sudo() { echo "$*" >>"$HOME/sudo.log"; }\n'
+    )
+    calls = run_count(
+        tmp_path,
+        bash_executable,
+        "cur",
+        "/repo/cur",
+        ["other", "cur"],
+        host_free_kib=15_000_000,
+        stub_extra=stub,
+    )
+    assert "bench" in calls
+    assert (tmp_path / "targets" / gate / "release").is_dir()
+    assert not (tmp_path / "targets" / "other").exists()
+    assert not (tmp_path / "targets" / "cur" / "release").exists()
+    assert (tmp_path / "sudo.log").read_text().splitlines() == ["fstrim /"]
+
+
+def test_count_copies_after_removing_other_tree_frees_guest_space(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    gate = bench.GATE_NAME
+    (tmp_path / "targets" / gate / "release").mkdir(parents=True)
+    (tmp_path / "targets" / "other").mkdir(parents=True)
+    stub = (
+        'du() { printf "13000000\\t%s\\n" "$2"; }\n'
+        'df() { printf "Filesystem 1024-blocks Used Available Capacity Mounted\\n";'
+        ' if [ -d "$HOME/targets/other" ]; then'
+        ' printf "fs 1 1 15000000 90%% /\\n";'
+        ' else printf "fs 1 1 30000000 50%% /\\n"; fi; }\n'
+    )
+    calls = run_count(
+        tmp_path, bash_executable, "cur", "/repo/cur", ["other", "cur"], stub_extra=stub
+    )
+    assert "bench" in calls
+    assert not (tmp_path / "targets" / "other").exists()
+    assert (tmp_path / "targets" / "cur" / "release").is_dir()
+
+
+def test_lima_free_kib_uses_disk_usage_of_lima_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    missing = tmp_path / "no-such-lima" / "nested"
+    monkeypatch.setenv("LIMA_HOME", str(missing))
+    seen: list[Path] = []
+
+    class Usage:
+        free = 4096 * 1024
+
+    def fake_usage(path: Path) -> Usage:
+        seen.append(path)
+        return Usage()
+
+    monkeypatch.setattr(bench.vm_host.shutil, "disk_usage", fake_usage)
+    assert bench.vm_host.lima_free_kib() == 4096
+    assert seen == [tmp_path]
 
 
 def test_native_owner_hint_matches_the_stamp_written_by_cargo(

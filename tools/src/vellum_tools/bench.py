@@ -53,6 +53,7 @@ VM_GUNGRAUN = "$HOME/gungraun"
 VM_OWNER = ".vellum-checkout"
 # The gate shares a warm target among throwaway worktrees.
 GATE_NAME = "count-gate"
+COUNT_MIN_FREE_KIB = 10 * 1024 * 1024
 COUNT_BENCHES = ["--bench", "*_counts"]
 # Cargo loads every workspace member's manifest and checks its targets even when the VM
 # builds only the engine benchmark. Include the client and module crates it resolves.
@@ -531,11 +532,13 @@ def count_script(
     body: str | None = None,
     key: str | None = None,
     cargo_home: str | None = None,
+    host_free_kib: int | None = None,
 ) -> str:
     """Run Cargo or the gate's build and measurement script under one lock. Only the
     gate shares a target across checkouts. With a key, store the successful count."""
     target = f"{VM_TARGETS}/{shlex.quote(name)}"
     home = f"{VM_GUNGRAUN}/{shlex.quote(name)}"
+    quoted_name = shlex.quote(name)
     keep = " ".join(shlex.quote(n) for n in sorted({*live, name, GATE_NAME}))
     owner = "streamed" if stream else shlex.quote(checkout)
     profile = shlex.quote(named_profile(cargo) or "bench")
@@ -560,17 +563,60 @@ fi
     elif stream:
         source = vm_host.bench_source_script()
     fresh = f"rm -rf -- {home}\n" if name == GATE_NAME else ""
+    host_check = (
+        f'[ {host_free_kib} -ge "$required_kib" ]' if host_free_kib is not None else "true"
+    )
+    trim_cmd = (
+        'if [ "$trimmed" -eq 1 ]; then sudo fstrim / >/dev/null 2>&1 || true; fi\n'
+        if host_free_kib is not None
+        else ""
+    )
     prepare = f"""shopt -s nullglob
 keep=({keep})
+trimmed=0
 for dir in {VM_TARGETS}/* {VM_GUNGRAUN}/*; do
-  printf '%s\\n' "${{keep[@]}}" | grep -qxF -- "${{dir##*/}}" || rm -rf -- "$dir"
+  printf '%s\\n' "${{keep[@]}}" | grep -qxF -- "${{dir##*/}}" || {{ rm -rf -- "$dir"; trimmed=1; }}
+done
+keep_other= best_stamp=
+for dir in {VM_TARGETS}/*; do
+  [ -d "$dir" ] || continue
+  other=${{dir##*/}}
+  [ "$other" = {GATE_NAME} ] || [ "$other" = {quoted_name} ] && continue
+  newest=
+  for s in "$dir"/{VM_OWNER}*; do
+    [ -z "$newest" ] || [ "$s" -nt "$newest" ] && newest="$s"
+  done
+  [ -z "$newest" ] && newest="$dir"
+  if [ -z "$keep_other" ]; then
+    keep_other="$other" best_stamp="$newest"
+  elif [ "$newest" -nt "$best_stamp" ]; then
+    rm -rf -- {VM_TARGETS}/"$keep_other" {VM_GUNGRAUN}/"$keep_other"
+    trimmed=1 keep_other="$other" best_stamp="$newest"
+  else
+    rm -rf -- "$dir" {VM_GUNGRAUN}/"$other"
+    trimmed=1
+  fi
 done
 if [ ! -d {target} ] && [ -d {VM_TARGETS}/{GATE_NAME} ]; then
-  cp -a {VM_TARGETS}/{GATE_NAME} {target}
+  need_kib=$(du -sk {VM_TARGETS}/{GATE_NAME} | awk '{{print $1}}')
+  required_kib=$((need_kib + {COUNT_MIN_FREE_KIB}))
+  guest_free_kib=$(df -Pk {VM_TARGETS} | awk 'NR==2 {{print $4}}')
+  if [ -n "$keep_other" ] && {{ [ "$guest_free_kib" -lt "$required_kib" ] || ! {host_check}; }}; then
+    rm -rf -- {VM_TARGETS}/"$keep_other" {VM_GUNGRAUN}/"$keep_other"
+    trimmed=1
+    guest_free_kib=$(df -Pk {VM_TARGETS} | awk 'NR==2 {{print $4}}')
+  fi
+  if [ "$guest_free_kib" -ge "$required_kib" ] && {host_check}; then
+    cp -a {VM_TARGETS}/{GATE_NAME} {target}
+  else
+    printf 'bench: skipping target copy (need %s KiB plus %s KiB free)\\n' "$need_kib" {COUNT_MIN_FREE_KIB} >&2
+  fi
 fi
-if [ "$(cat {stamp} 2>/dev/null)" != {owner} ]; then
+{trim_cmd}if [ "$(cat {stamp} 2>/dev/null)" != {owner} ]; then
   CARGO_BUILD_BUILD_DIR={target} cargo clean --quiet {scope} --profile {profile}{target_flag} --target-dir {target}
   mkdir -p {target} && printf '%s\\n' {owner} >{stamp}
+else
+  touch {stamp}
 fi
 {fresh}"""
     if body is None:
@@ -719,6 +765,9 @@ def run_count(
         env_home = paths.cargo_env().get("CARGO_HOME")
         if env_home and env_home != os.environ.get("CARGO_HOME"):
             cargo_home = env_home
+    host_free_kib = (
+        vm_host.lima_free_kib() if not vm_host.NATIVE and not system.WINDOWS else None
+    )
     script = count_script(
         provision_script(toolchain(pin_root), runner),
         cargo,
@@ -729,6 +778,7 @@ def run_count(
         body=body,
         key=key,
         cargo_home=cargo_home,
+        host_free_kib=host_free_kib,
     )
     where = str(engine) if mounted else "/"
     command = (

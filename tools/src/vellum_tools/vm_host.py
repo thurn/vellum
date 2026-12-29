@@ -37,6 +37,7 @@ import argparse
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -114,6 +115,14 @@ def shell_host_cwd() -> str | None:
 
 def lima_home() -> Path:
     return Path(os.environ.get("LIMA_HOME") or Path.home() / ".lima")
+
+
+def lima_free_kib() -> int:
+    """Free space in KiB on the volume holding Lima's disks."""
+    path = lima_home()
+    while not path.exists() and path != path.parent:
+        path = path.parent
+    return shutil.disk_usage(path).free // 1024
 
 
 def machine_process(vm: str) -> int | None:
