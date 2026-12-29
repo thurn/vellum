@@ -35,9 +35,16 @@ impl Ability {
     /// [`Ability::reconfigure_unattach`] with the same cost, and the keyword line says both.
     /// Lion Sash, Lizard Blades, Rabbit Battery and The Reality Chip have reconfigure.
     pub const fn reconfigure_attach(mana: ManaCost) -> Ability {
+        Ability::reconfigure_attach_cost(Cost::mana(mana))
+    }
+
+    /// Use this complete activation cost for the indicated half of reconfigure: the first,
+    /// [`Ability::reconfigure_attach`], whose cost is more than mana, as Razorfield Ripper's
+    /// "Reconfigure\u{2014}Pay {2} or {E}{E}{E}" is.
+    pub const fn reconfigure_attach_cost(cost: Cost) -> Ability {
         Ability {
             of_kind: OfKind::Reconfigure,
-            ..Ability::activated(Cost::mana(mana))
+            ..Ability::activated(cost)
                 .targeting(&RECONFIGURE_TARGET)
                 .effect(&ATTACH_TO_TARGET)
                 .as_a_sorcery()
@@ -48,9 +55,15 @@ impl Ability {
     /// only if this permanent is attached to a creature and only as a sorcery." Lion Sash and
     /// Leech Gauntlet have it.
     pub const fn reconfigure_unattach(mana: ManaCost) -> Ability {
+        Ability::reconfigure_unattach_cost(Cost::mana(mana))
+    }
+
+    /// Use this complete activation cost for the indicated half of reconfigure: the second,
+    /// [`Ability::reconfigure_unattach`].
+    pub const fn reconfigure_unattach_cost(cost: Cost) -> Ability {
         Ability {
             of_kind: OfKind::Reconfigure,
-            ..Ability::activated(Cost::mana(mana))
+            ..Ability::activated(cost)
                 .effect(&UNATTACH_THIS)
                 .as_a_sorcery()
                 .only_if(&ATTACHED_TO_A_CREATURE)

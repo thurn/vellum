@@ -41,8 +41,14 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     parts = cast(list[Json], cost.get("parts", []))
     if ability.get("reconfigure") == "Unattach":
         # XMage's rule text of reconfigure's second ability, which no Oracle paragraph
-        # prints: "{2}: Unattach this permanent."
-        return f"{cost.get('mana', '')}: Unattach"
+        # prints: "{2}: Unattach this permanent." A cost that is more than mana is read from
+        # the keyword's line, "Reconfigure\u2014Pay {2} or {E}{E}{E}.".
+        paid = cast(str, cost.get("mana", ""))
+        if parts:
+            lines = cards.paragraphs(cards.written_on(card, how))
+            line = next(p for p in lines if p.startswith("Reconfigure\u2014"))
+            paid = line.removeprefix("Reconfigure\u2014").split(".", 1)[0]
+        return f"{paid}: Unattach"
     if ability.get("craft"):
         # XMage's rule text of craft is its keyword line, "Craft with creature {4}{B}".
         return "Craft with"

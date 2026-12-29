@@ -2,9 +2,11 @@
 
 use super::super::card::dashed_cost;
 use super::{Ability, Ctx, mana_text};
+use crate::CounterKind;
 use crate::ability::GraveyardCopy;
 use crate::characteristics::Types;
 use crate::cost::{Cost, CostPart};
+use crate::render::words::number;
 use crate::words::Words;
 
 impl Ctx {
@@ -53,14 +55,28 @@ impl Ctx {
     ) -> Option<String> {
         let mana = mana_text(ability.cost().mana);
         if ability.unearth_exile_index().is_some() {
+            let cost = ability.cost();
+            let (line, paid) = if cost.parts().is_empty() {
+                (format!("Unearth {mana}"), mana)
+            } else {
+                let paid = self.keyword_cost(cost);
+                let spelled = match cost.parts() {
+                    // The reminder text names the counters: "Pay eight energy counters".
+                    &[CostPart::PayCounters(CounterKind::Energy, n)] if cost.mana.is_zero() => {
+                        format!("Pay {} energy counters", number(n))
+                    }
+                    _ => paid.clone(),
+                };
+                (format!("Unearth\u{2014}{paid}."), spelled)
+            };
             return Some(if reminder {
                 format!(
-                    "Unearth {mana} ({mana}: Return this card from your graveyard to the \
-                     battlefield. It gains haste. Exile it at the beginning of the next end step \
-                     or if it would leave the battlefield. Unearth only as a sorcery.)"
+                    "{line} ({paid}: Return this card from your graveyard to the battlefield. It \
+                     gains haste. Exile it at the beginning of the next end step or if it would \
+                     leave the battlefield. Unearth only as a sorcery.)"
                 )
             } else {
-                format!("Unearth {mana}")
+                line
             });
         }
         let face = self.face?;

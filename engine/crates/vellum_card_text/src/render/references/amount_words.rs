@@ -1,6 +1,7 @@
 //! What an amount says ([`Amount`]).
 
 use super::{Ctx, count_of, quantity};
+use crate::CounterKind;
 use crate::effect::Amount;
 use crate::effect::Objects;
 use crate::effect::Players;
@@ -402,6 +403,9 @@ impl Ctx {
             }
             Amount::AllCounters(objects) => {
                 format!("the number of counters on {}", self.objects(*objects))
+            }
+            Amount::PlayerCounters(Players::You, CounterKind::Energy) => {
+                "the amount of {E} you have".to_owned()
             }
             Amount::PlayerCounters(players, kind) => {
                 format!(

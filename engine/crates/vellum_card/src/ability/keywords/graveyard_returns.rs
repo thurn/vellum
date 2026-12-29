@@ -167,11 +167,17 @@ impl Ability {
     ///
     /// [CR 702.84a]: https://yawgatog.com/resources/magic-rules/#R70284a
     pub const fn unearth(cost: ManaCost, exile: u8) -> Ability {
+        Ability::unearth_cost(Cost::mana(cost), exile)
+    }
+
+    /// Unearth with this activation cost and delayed exile index: [`Ability::unearth`] for a
+    /// cost that is more than mana, as Salvation Colossus's "Unearth\u{2014}Pay eight {E}" is.
+    pub const fn unearth_cost(cost: Cost, exile: u8) -> Ability {
         assert!(
             exile <= UNEARTH_EXILE_MOST,
             "unearth's exile index runs from 0 to 7"
         );
-        Ability::activated(Cost::mana(cost))
+        Ability::activated(cost)
             .in_zones(ZoneSet::GRAVEYARD)
             .as_a_sorcery()
             .effect(&UNEARTH_EFFECTS[exile as usize])
@@ -202,8 +208,7 @@ impl Ability {
         let shape = matches!(self.kind(), AbilityKind::Activated)
             && zones.includes(ZoneSet::GRAVEYARD)
             && ZoneSet::GRAVEYARD.includes(zones)
-            && matches!(self.timing(), Timing::Sorcery)
-            && self.cost().parts().is_empty();
+            && matches!(self.timing(), Timing::Sorcery);
         if !shape {
             return None;
         }

@@ -176,6 +176,9 @@ impl Ctx {
                             | TriggerEvent::EntersTransformed
                             | TriggerEvent::Transforms
                     )
+                    // "Whenever this creature or equipped creature attacks, ... it gets".
+                    || trigger.subject.is_this_or_host()
+                        && trigger.event == TriggerEvent::Attacks
                     || matches!(trigger.subject, Subject::Another(_))
                         && matches!(
                             trigger.event,

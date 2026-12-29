@@ -47,7 +47,15 @@ pub(super) fn ability_text<L: Layout>(
                 && mana != activated.cost().mana
             {
                 if activated.is_reconfigure() {
-                    let words = format!("Reconfigure {}", mana_text(mana));
+                    let parts = activated.cost().parts();
+                    let words = if parts.is_empty() {
+                        format!("Reconfigure {}", mana_text(mana))
+                    } else {
+                        // The added mana is paid beside the printed choice.
+                        let cost = vellum_card::Cost::of(mana, parts);
+                        let paid = vellum_card_text::render_cost(&cost);
+                        format!("Reconfigure\u{2014}{paid}")
+                    };
                     let [attach, unattach] = reconfigure_choices(&words);
                     return Some(if activated.is_reconfigure_unattach() {
                         unattach
