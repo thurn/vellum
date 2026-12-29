@@ -37,9 +37,7 @@ impl TipVerifier {
     /// own request resumes the lease. `None` when this host is not on the roster, there is
     /// neither, or the hub cannot say: an older hub rejects the request.
     pub(in crate::tip) fn portable_candidate(&self, ctx: &Context) -> Option<Selected> {
-        if !ctx.config.train_helper(&self.host)
-            || self.machine_is_off()
-            || self.work.replay_waits()
+        if !ctx.config.train_helper(&self.host) || self.machine_is_off() || self.work.replay_waits()
         {
             return None;
         }

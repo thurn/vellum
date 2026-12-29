@@ -698,9 +698,7 @@ fn a_deferred_listing_and_batch_never_take_the_last_landing_tree_on_a_two_tree_m
 
     // A non-urgent (deferred sweep) batch lease also leaves landing-2 free for a second landing.
     let batch = std::thread::scope(|scope| {
-        let handle = scope.spawn(|| {
-            work.lease_batch_tree(&ctx, &tip, &["unit".to_owned()], false)
-        });
+        let handle = scope.spawn(|| work.lease_batch_tree(&ctx, &tip, &["unit".to_owned()], false));
         while !handle.is_finished() {
             clock.advance(10.0);
             std::thread::yield_now();
