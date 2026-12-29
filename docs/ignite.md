@@ -10504,13 +10504,13 @@ available and compatible with the image's dynamic libraries
 runtime, so a release published during provisioning is available before Cargo
 starts. The setup log reports elapsed times for toolchain installation, Cargo
 fetching, the count preflight, binary lookup and any local compilation. Build
-pack extraction uses `zstd` in `bin/`, which setup installs even when the
-oracle archive is already unpacked. Setup writes the container Cargo profile
-settings (`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml` and
-checks the dependencies locked in the root `Cargo.lock` offline before
-fetching over the network. It links `/workspace/scratch/ignite-cloud-cargo-home`
-to `$CARGO_HOME` so Cargo reuses the pack's registry fingerprints even when
-`/tmp` is read-only. The script is idempotent and reports failed steps by name.
+pack extraction uses `zstd` in `bin/`, which setup installs even when the oracle
+archive is already unpacked. Setup writes the container Cargo profile settings
+(`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml` and checks the
+dependencies locked in the root `Cargo.lock` offline before fetching over the
+network. It links `/workspace/scratch/ignite-cloud-cargo-home` to `$CARGO_HOME`
+so Cargo reuses the pack's registry fingerprints even when `/tmp` is read-only.
+The script is idempotent and reports failed steps by name.
 
 A worker whose published checkout is read-only runs the script again in a
 scratch folder. It copies or links what the published environment
@@ -10519,11 +10519,10 @@ scratch folder. It copies or links what the published environment
 `gungraun-runner`, whose build from source took about ten minutes. It also
 copies the published Cargo index and dependency downloads into writable worker
 state when the worker has no copy. Anything missing or at another version is
-downloaded. An interrupted download keeps its partial file or its finished
-parts under `work/`, and the next attempt or run asks only for the rest. A
-file is used only after its SHA-256 or part sizes match, and each run makes at
-most three attempts at a pinned download that is cut off and two at a mirrored
-one.
+downloaded. An interrupted download keeps its partial file or its finished parts
+under `work/`, and the next attempt or run asks only for the rest. A file is
+used only after its SHA-256 or part sizes match, and each run makes at most
+three attempts at a pinned download that is cut off and two at a mirrored one.
 
 Codex shows a command's output only when the command ends, so the script reports
 to the hub itself. The launcher replaces `{launch_code}` and `{listener}` in
@@ -10544,9 +10543,9 @@ setup, and reports an incomplete verdict if the observed runtime does not match
 a cloud sharer profile.
 
 The launcher can set `VELLUM_CODEX_TOOLCHAIN_CACHE` to a saved image's Rust
-store. Setup reuses it when it has the pinned compiler, Rustfmt, Clippy and
-the requested targets. Rustup settings, Cargo downloads and build output stay
-in the writable worker state.
+store. Setup reuses it when it has the pinned compiler, Rustfmt, Clippy and the
+requested targets. Rustup settings, Cargo downloads and build output stay in the
+writable worker state.
 
 It writes `$VELLUM_CODEX_HOME/env.sh`. The saved `vellum` environment runs the
 publishable setup command
