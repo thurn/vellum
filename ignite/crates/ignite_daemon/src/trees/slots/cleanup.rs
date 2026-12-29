@@ -10,10 +10,10 @@ use ignite_core::ids::TreeId;
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::{builds, rows, trees as store};
 
-use crate::build::{deferred_wait, outputs_overlap, try_outputs, DiskRoom, Refusal, Use};
+use crate::build::{DiskRoom, Refusal, Use, deferred_wait, outputs_overlap, try_outputs};
 
 use super::super::seed::tree_locks;
-use super::super::{disk, head, store_error, Kind, Seeding, Trees};
+use super::super::{Kind, Seeding, Trees, disk, head, store_error};
 use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive};
 
 /// Minimum free disk space a single-tree checkout (`checkout_only`, such as a cloud container)
