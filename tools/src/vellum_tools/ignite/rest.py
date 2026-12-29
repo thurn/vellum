@@ -159,6 +159,7 @@ SCALE_INPUTS = [
     "engine/cards",
     "engine/crates/vellum_card",
     "engine/crates/vellum_card_checks",
+    "engine/crates/vellum_card_library",
     "engine/crates/vellum_card_mutants",
     "engine/crates/vellum_card_text",
     "engine/crates/vellum_card_build",

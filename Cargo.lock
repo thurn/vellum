@@ -8024,6 +8024,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "vellum_card",
+ "vellum_card_library",
  "vellum_card_mutants",
  "vellum_card_names",
  "vellum_card_shared",
@@ -8032,6 +8033,19 @@ dependencies = [
  "vellum_kernel",
  "vellum_scenario",
  "vellum_scenario_facts",
+ "vellum_scenario_types",
+ "vellum_workspace_hack",
+]
+
+[[package]]
+name = "vellum_card_library"
+version = "0.1.0"
+dependencies = [
+ "vellum_card",
+ "vellum_card_names",
+ "vellum_card_shared",
+ "vellum_engine",
+ "vellum_scenario",
  "vellum_scenario_types",
  "vellum_workspace_hack",
 ]
@@ -8180,6 +8194,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "vellum_card",
+ "vellum_card_library",
  "vellum_card_mutants",
  "vellum_card_names",
  "vellum_card_shared",

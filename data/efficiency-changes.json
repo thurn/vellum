@@ -5635,5 +5635,10 @@
     "label": "Scope dominant `source` checks (`file-length`, `literals`, `check-inputs`, `card-names`, `scenario-guards`, `test-modules`, `two-player`, `board-door`) to the landing diff and share `rulings.audit_tree`'s library scenario and vocabulary scans between `audit` and `audit_sources`. Simulated warm landing `source` runs dropped from ~31.8s to 5.2s on a card edit (`rulings` 4.8s, all other checks 0.4s), ~49.0s to 9.1s on an engine crate edit (`card-names` 13.1s to 0.2s, `test-modules` 8.5s to 2.3s), and to 1.8s on a client edit.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Split the rules library's hand-written scenarios (`engine/crates/vellum_cards/src/library`, 591 files, ~159k lines of static `Scenario` data) out of `vellum_card_checks` into `vellum_card_library` compiled at `opt-level = 0`. On a cold `engine-scenario` rebuild, `vellum_card_checks` dropped from 129.02 s (46.67 s frontend + 82.35 s codegen, 84 MB rlib / 50 MB rmeta) to 74.42 s (15.77 s frontend + 58.65 s codegen, 11 MB rlib / 2.2 MB rmeta), while `vellum_card_library` built in 34.79 s (32.79 s frontend + 2.00 s codegen), cutting combined compile time from 129.02 s to 109.21 s (-15.4%) and skipping `vellum_card_library` completely on `vellum_card_text`, `vellum_card_mutants`, `vellum_kernel` and generator edits. On a warm `library/mana.rs` edit, total build dropped from 7.17 s to 6.87 s and the `vellum_scenario` link dropped from 1.27 s to 0.67 s (-47%), with `vellum_scenario sources` still running in 6.64 s wall / 14.42 s user (27,666 lines).",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

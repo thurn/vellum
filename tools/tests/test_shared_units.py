@@ -295,7 +295,13 @@ def test_static_count_benchmarks_build_without_openssl() -> None:
     }
     assert linked == {"lucca_counts"}
     assert (
-        not {"vellum_scenario", "vellum_card_checks", "vellum_card_mutants"} & packages
+        not {
+            "vellum_scenario",
+            "vellum_card_checks",
+            "vellum_card_library",
+            "vellum_card_mutants",
+        }
+        & packages
     )
 
 

@@ -26,6 +26,8 @@ workspace = true
 [dependencies]
 # The vocabulary a card's effect data is written in.
 vellum_card = { path = "../vellum_card" }
+# The rules library's hand-written scenarios, compiled in their own crate at opt-level 0.
+vellum_card_library = { path = "../vellum_card_library" }
 # Makes the mutants that the mutation check plays a card's scenarios with.
 vellum_card_mutants = { path = "../vellum_card_mutants" }
 # The card names that scenarios are written with.

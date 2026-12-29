@@ -8,7 +8,7 @@ pub mod crew;
 pub mod decks;
 pub mod derive;
 pub mod generate;
-pub mod library;
+pub use vellum_card_library::library;
 pub mod mutation;
 pub mod pairs;
 pub mod scenario_names;

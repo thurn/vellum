@@ -24,6 +24,7 @@ path = "../vellum_cards/src/checks.rs"
 
 [dev-dependencies]
 vellum_card = { path = "../vellum_card" }
+vellum_card_library = { path = "../vellum_card_library" }
 vellum_card_text = { path = "../vellum_card_text" }
 vellum_card_names = { path = "../vellum_card_names" }
 vellum_card_shared = { path = "../vellum_card_shared" }

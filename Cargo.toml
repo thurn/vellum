@@ -506,6 +506,11 @@ codegen-units = 1
 [profile.test.package.vellum_card_checks]
 debug = 0
 codegen-units = 2
+# The rules library's static `Scenario` data (591 files, ~159k lines). Compiling it at
+# opt-level 0 skips LLVM optimization on constant tables without slowing down `vellum_scenario`.
+[profile.test.package.vellum_card_library]
+opt-level = 0
+debug = 0
 # The registry over the set crates, the one library that every edit to a card file compiles again.
 [profile.test.package.vellum_cards]
 debug = 0

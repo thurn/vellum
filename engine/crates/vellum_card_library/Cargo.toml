@@ -1,0 +1,32 @@
+[package]
+name = "vellum_card_library"
+version = "0.1.0"
+description = "Hand-written scenarios of the rules library, compiled apart from vellum_card_checks"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+# These modules hold static `Scenario` data and are re-exported as `vellum_cards::library`.
+# Keeping them in their own crate at `opt-level = 0` keeps a library edit from rebuilding the
+# scenario generator and checks, and keeps edits to `vellum_card_checks`, `vellum_card_text`,
+# `vellum_card_mutants` or `vellum_kernel` from recompiling and optimizing them.
+[lib]
+test = false
+bench = false
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+vellum_card = { path = "../vellum_card" }
+vellum_card_names = { path = "../vellum_card_names" }
+vellum_card_shared = { path = "../vellum_card_shared" }
+vellum_engine = { path = "../vellum_engine" }
+vellum_scenario = { path = "../vellum_scenario" }
+vellum_scenario_types = { path = "../vellum_scenario_types" }
+
+[dev-dependencies]
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }
