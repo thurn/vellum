@@ -47,6 +47,13 @@ pub trait LayerResults {
         unreachable!("a named player's permanents are counted as the layer applies")
     }
 
+    /// The greatest number of permanents that pass `filter` for any one opponent of the controller
+    /// of the permanent with the ability, who is the filter's "you" ([`vellum_card::Amount::Most`]
+    /// over opponents). Only the layers' own results, which know the opponents, read it.
+    fn most_opposing_count(&self, _filter: Filter) -> usize {
+        unreachable!("opponents' permanents are counted as the layer applies")
+    }
+
     /// The number of cards in the hand of the controller of the permanent with the ability.
     fn own_hand(&self) -> u32;
 

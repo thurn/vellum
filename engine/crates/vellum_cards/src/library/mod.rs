@@ -298,6 +298,7 @@ mod once_names_and_searches;
 pub mod one_event;
 pub mod one_object;
 pub mod opponent_rules;
+mod opposing_lands;
 pub mod own_colors_and_differences;
 pub mod own_costs;
 mod own_subtypes;

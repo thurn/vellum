@@ -7,6 +7,7 @@ use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
+mod from_hand;
 mod lands;
 
 const FIRST: &str = names::THE_FIRST_SLIVER;
@@ -200,5 +201,6 @@ pub const TWICE: &[Scenario] = &[Scenario::new("A second The First Sliver cascad
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FIRST, SCENARIOS),
     (FIRST, TWICE),
+    (from_hand::WILDSEAR, from_hand::SCENARIOS),
     (lands::AVERNA, lands::SCENARIOS),
 ];

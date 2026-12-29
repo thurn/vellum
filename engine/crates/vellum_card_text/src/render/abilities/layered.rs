@@ -149,6 +149,10 @@ impl Ctx {
         {
             // "Sliver spells you cast have cascade": the ability matters only as a spell is cast.
             let spells = self.noun(filter, Kind::Spell).every(Kind::Spell, true);
+            // "Enchantment spells you cast from your hand": yours in both ways, as a spell cast
+            // from another player's hand is not.
+            let from_your_hand = "that were cast from their owners' hands you own and control";
+            let spells = spells.replace(from_your_hand, "you cast from your hand");
             (spells.replace("you control", "you cast"), true)
         } else if let Objects::Everywhere(filter) = layer.affected
             && let Some(zone) = crate::render::filters::zone_of(filter)

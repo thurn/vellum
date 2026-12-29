@@ -84,14 +84,23 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
 }
 
 /// Whether the layers can read `filter` of an ability that affects objects in every zone. One of
-/// spells alone may ask which spell of the turn each was: a spell keeps that number for as long as
-/// it is on the stack, so no input of the layers changes it, and no permanent has one.
+/// spells alone may ask which spell of the turn each was, or which zone it was cast from
+/// ("enchantment spells you cast from your hand"): a spell keeps both for as long as it is on the
+/// stack, so no input of the layers changes them, and no permanent passes such a filter. The zone
+/// is the one the card left as its player began to cast it (see [CR 601.2a]): "To propose the
+/// casting of a spell, a player first moves that card (or that copy of a card) from where it is to
+/// the stack."
+///
+/// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
 fn read_everywhere(filter: Filter, settled: Settled) -> bool {
     if let Filter::All(parts) = filter
         && parts.contains(&Filter::InZone(Zone::Stack))
     {
         (parts.iter()).all(|&part| {
-            matches!(part, Filter::SpellCastOrdinalThisTurn(_)) || read_when(part, settled)
+            matches!(
+                part,
+                Filter::SpellCastOrdinalThisTurn(_) | Filter::CastFrom(_)
+            ) || read_when(part, settled)
         })
     } else {
         read_when(filter, settled)

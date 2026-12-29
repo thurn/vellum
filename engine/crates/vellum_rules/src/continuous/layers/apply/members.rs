@@ -530,6 +530,17 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
             .fold(0, usize::saturating_add)
     }
 
+    #[cold]
+    fn most_opposing_count(&self, filter: Filter) -> usize {
+        (self.s.opponents_of(self.by.you).in_seat_order())
+            .map(|you| {
+                let by = Reader { you, ..self.by };
+                filtering::count_permanents(self.s, self.t, filter, false, by)
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
     fn tally(&self, players: crate::card::Players, tally: crate::card::Tally) -> i64 {
         let span = crate::card::Span::ThisTurn;
         self.s.tally_for(self.t, self.by.you, players, tally, span)

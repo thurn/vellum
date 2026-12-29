@@ -248,6 +248,7 @@ const FROM_OUTSIDE: &[Scenario] = &[
             ME.has_cards(Zone::Hand, 1),
         ]),
     Scenario::new("The Raven's Warning draws once for all the fliers that connect")
+        .interaction(&[names::STORM_CROW])
         .at(2, P1, TurnStep::PrecombatMain)
         .permanents(
             P0,

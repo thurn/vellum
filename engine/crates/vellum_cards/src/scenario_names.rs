@@ -105,7 +105,31 @@ pub(crate) fn is_shared(name: &str) -> bool {
     shared().contains(name)
 }
 
-/// The strings in a scenario's setup and actions.
+/// The names of the rooms of every dungeon. A player who chooses one names no card, though a card
+/// may be called the same: Arena is a land and a room of the Undercity.
+fn rooms() -> &'static BTreeSet<&'static str> {
+    static ROOMS: OnceLock<BTreeSet<&'static str>> = OnceLock::new();
+    ROOMS.get_or_init(|| {
+        (CARDS.cards().iter().copied())
+            .flat_map(|def| std::iter::once(def).chain(def.tokens.iter().copied()))
+            .flat_map(|def| def.faces)
+            .flat_map(|face| face.abilities)
+            .filter_map(vellum_card::Ability::room_of)
+            .map(|room| room.name)
+            .collect()
+    })
+}
+
+/// Whether these fields are the pick of a dungeon's room by its name ([`rooms`]). A card on the
+/// table is another kind of pick. A card to copy is picked by name as a room is, so one that a
+/// room is named after would be read as the room: the card that offers it lists its name
+/// ([`CardDef::copies_by_name`]).
+fn picks_a_room(fields: &serde_json::Map<String, Value>) -> bool {
+    let field = |field| fields.get(field).and_then(Value::as_str);
+    field("pick") == Some("Named") && field("name").is_some_and(|name| rooms().contains(name))
+}
+
+/// The strings in a scenario's setup and actions, without the names of the rooms chosen.
 fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
     fn walk(value: &Value, into: &mut BTreeSet<String>) {
         match value {
@@ -113,6 +137,7 @@ fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
                 into.insert(s.clone());
             }
             Value::Array(items) => items.iter().for_each(|v| walk(v, into)),
+            Value::Object(fields) if picks_a_room(fields) => {}
             Value::Object(fields) => {
                 for (field, value) in fields {
                     // Enum tags (the serde `tag` of each action, pick, assertion or ending,

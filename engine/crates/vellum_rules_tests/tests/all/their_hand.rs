@@ -5,8 +5,9 @@
 use vellum_card::effect::build::{change_rule, gain_life, sequence, you};
 use vellum_card::prelude::{PlayerRules, card, mana};
 use vellum_card::{
-    AbilitySources, AlsoPays, Duration, Effect, Filter, Governed, ManaRestriction, Players,
-    RuleChange, SpecIx, Subject, Trigger, TriggerEvent, When, ZoneSet,
+    AbilitySources, AlsoPays, Duration, Effect, Filter, Governed, LayerSpec, ManaRestriction,
+    Modification, Objects, Players, RuleChange, SpecIx, Subject, Trigger, TriggerEvent, When,
+    ZoneSet,
 };
 use vellum_kernel::format::Format;
 
@@ -148,6 +149,24 @@ static MAGISTRATE: CardDef = card(
             when: When::Never,
         })])],
 );
+/// "Instant spells you cast from your hand have cascade."
+static CASCADES: CardDef = card(
+    "Test Cascades",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::Everywhere(Filter::All(&[
+                Filter::Types(Types::INSTANT),
+                Filter::Owned(&Players::You),
+                Filter::Whose(&Players::You),
+                Filter::CastFromOwnersHand,
+                Filter::InZone(Zone::Stack),
+            ])),
+            condition: None,
+            modifications: &[Modification::grant_to_cards(0)],
+        })])
+        .grants(&[Ability::cascade()])],
+);
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
@@ -162,6 +181,7 @@ static CARDS: CardTable = CardTable::new(&[
     &ONE,
     &MAGISTRATE,
     &WATCHER,
+    &CASCADES,
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -176,6 +196,7 @@ const DECK: &Decklist = &[
     (2, "Test One"),
     (2, "Test Magistrate"),
     (2, "Test Watcher"),
+    (2, "Test Cascades"),
 ];
 
 fn game() -> Game {
@@ -422,4 +443,29 @@ fn each_effect_keeps_the_opponent_it_chose() {
     let hand = |player| s.zone(ZoneKey::Of(player, Zone::Hand));
     assert_eq!(playable, hand(opponents[0]) | hand(opponents[1]));
     assert!(!hand(opponents[2]).is_empty());
+}
+
+/// "Spells you cast from your hand have cascade" gives it to no spell that you cast from an
+/// opponent's hand, nor to one that the opponent casts from their own (see CR 702.85a).
+#[test]
+fn a_keyword_for_spells_from_your_hand_passes_over_an_opponents_hand() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.give(me, "Test Cascades", Zone::Battlefield);
+    let mine = g.give(me, "Test Instant", Zone::Hand);
+    let theirs = g.give(them, "Test Instant", Zone::Hand);
+    take(&mut g);
+    g.pick(cast(theirs));
+    assert_eq!(g.s.stack().len(), 1);
+    g.pick(cast(mine));
+    // The two spells and the cascade of mine.
+    assert_eq!(g.s.stack().len(), 3);
+
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.give(me, "Test Cascades", Zone::Battlefield);
+    let theirs = g.give(them, "Test Instant", Zone::Hand);
+    g.s.board().set_priority(them);
+    g.pick(cast(theirs));
+    assert_eq!(g.s.stack().len(), 1);
 }

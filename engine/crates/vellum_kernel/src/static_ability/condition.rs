@@ -49,6 +49,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
                 Counted::Permanents(f)
                     | Counted::Others(f)
                     | Counted::ControlledBy(_, f)
+                    | Counted::MostOpposingPermanents(f)
                     | Counted::CounterKinds(f)
                     | Counted::UnlockedDoors(f)
                     | Counted::CountersOn(f, _)
@@ -369,6 +370,7 @@ fn read_amount<L: Layout>(
         Some(Counted::ControlledBy(whose, filter)) => {
             wide(results.count_controlled_by(whose, filter))
         }
+        Some(Counted::MostOpposingPermanents(filter)) => wide(results.most_opposing_count(filter)),
         Some(Counted::Life) => s.player(results.you()).life().to_i64(),
         // See CR 103.4: "Each player begins the game with a starting life total of 20.", or of
         // 40 in a Commander game.
