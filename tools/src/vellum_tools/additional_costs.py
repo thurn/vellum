@@ -84,7 +84,7 @@ def beholds_several(cards: Cards, card: str) -> bool:
     return any(part.get("action") in BEHOLDS_SEVERAL for each in parts for part in each)
 
 
-def add_cost_picks(step: Json, cards: Cards, card: str, face: int) -> None:
+def add_cost_picks(step: Json, cards: Cards, card: str, face: int, costs: int) -> None:
     """Give Forge's cast `step` an empty list for each cost whose objects its caster chooses. The
     picks of `forge_payment.record_payment_pick` join it, and it stays empty where Vellum asks
     nothing."""
@@ -92,5 +92,15 @@ def add_cost_picks(step: Json, cards: Cards, card: str, face: int) -> None:
         step["tap-chosen"] = []
     if beholds_and_exiles(cards, card, face):
         step["behold"] = []
-    if exiles_any_number_from_graveyard(cards, card):
+    chosen_exile = any(
+        costs & (1 << cast(int, option["bit"]))
+        and any(
+            part.get("action") == "Exile" and part.get("of") == "Chosen"
+            for part in cast(
+                list[Json], cast(Json, option.get("cost") or {}).get("parts", [])
+            )
+        )
+        for option in cards.casting(card, face)
+    )
+    if chosen_exile or exiles_any_number_from_graveyard(cards, card):
         step["exile-cost"] = []

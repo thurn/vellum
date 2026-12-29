@@ -161,7 +161,12 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         # unlock or lock, which instruction to follow, which counter or keyword to grant,
         # or each player's vote while the spell or ability resolves.
         return None
-    if before.get("purpose") in ("choose-pile", "choose-revealed-pile", "search-zone"):
+    if before.get("purpose") in (
+        "choose-pile",
+        "choose-revealed-pile",
+        "exiled-piles",
+        "search-zone",
+    ):
         # A pile and the zones to search are chosen as an ability resolves, inside the Resolve that
         # began it.
         return None

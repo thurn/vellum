@@ -157,7 +157,7 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         if chooses_as_cost(cards, card, face):
             # The picks of `forge_payment.record_payment_pick` join it.
             out["choose-cost"] = []
-        add_cost_picks(out, cards, card, face)
+        add_cost_picks(out, cards, card, face, costs)
         return out
     if kind == "Activate":
         return activate_step(cards, action)
@@ -541,6 +541,14 @@ def export(
                     or replays_move(steps, purpose)
                 ):
                     unchecked += 1
+                    continue
+                if (
+                    action["action"] == "Resolve"
+                    and purpose == "exiled-piles"
+                    and resolves(steps)
+                ):
+                    # A Resolve at an open pile prompt leaves that prompt open in Vellum.
+                    # Forge needs only the Resolve that began the spell's resolution.
                     continue
                 if purpose == "exile-cost" and exiles_as_it_enters(described, stack):
                     # Its controller picks these cards in Forge as the permanent enters.

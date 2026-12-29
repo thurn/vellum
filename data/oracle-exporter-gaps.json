@@ -5502,24 +5502,6 @@
     "gap": "The harness has no answer for the two-pile choices over face-down exiled piles (Vellum's \"exiled-piles\" prompt), so it cannot drive the oracle past the spell."
   },
   {
-    "oracle": "forge",
-    "card": "Hostile Negotiations",
-    "scenario": "Hostile Negotiations: a short library leaves the second pile empty",
-    "gap": "The harness has no answer for the two-pile choices over face-down exiled piles (Vellum's \"exiled-piles\" prompt), so it cannot drive the oracle past the spell."
-  },
-  {
-    "oracle": "forge",
-    "card": "Hostile Negotiations",
-    "scenario": "Hostile Negotiations: the opponent takes the face-down pile for you",
-    "gap": "The harness has no answer for the two-pile choices over face-down exiled piles (Vellum's \"exiled-piles\" prompt), so it cannot drive the oracle past the spell."
-  },
-  {
-    "oracle": "forge",
-    "card": "Hostile Negotiations",
-    "scenario": "generated 1: cast from hand",
-    "gap": "The harness has no answer for the two-pile choices over face-down exiled piles (Vellum's \"exiled-piles\" prompt), so it cannot drive the oracle past the spell."
-  },
-  {
     "oracle": "xmage",
     "card": "Kayla's Reconstruction",
     "scenario": "Kayla's Reconstruction: X of 0 takes nothing",
@@ -12700,42 +12682,6 @@
     "gap": "The Forge harness does not answer Cursed Mirror's choice of a creature to copy as it enters, so Forge has no copy of Wetland Sambar. XMage and Vellum pass the scenario."
   },
   {
-    "oracle": "forge",
-    "card": "Blazing Shoal",
-    "scenario": "generated 37: cast with options 1 from hand with another red card in hand",
-    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
-  },
-  {
-    "oracle": "forge",
-    "card": "Disrupting Shoal",
-    "scenario": "generated 24: cast with options 1 in response to Wetland Sambar from hand with another blue card in hand",
-    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
-  },
-  {
-    "oracle": "forge",
-    "card": "Nourishing Shoal",
-    "scenario": "generated 23: cast with options 1 from hand with another green card in hand",
-    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
-  },
-  {
-    "oracle": "forge",
-    "card": "Shining Shoal",
-    "scenario": "generated 19: cast with options 1 from hand",
-    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
-  },
-  {
-    "oracle": "forge",
-    "card": "Sickening Shoal",
-    "scenario": "generated 31: cast with options 1 from hand with another black card in hand",
-    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
-  },
-  {
-    "oracle": "forge",
-    "card": "Blazing Shoal",
-    "scenario": "generated 51: cast with options 1 and on to the next upkeep from hand with another red card in hand",
-    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
-  },
-  {
     "oracle": "xmage",
     "card": "Rites of Spring",
     "scenario": "generated 22: cast from hand with filter partners",
@@ -13825,24 +13771,6 @@
     "card": "Silver Surfer, Cosmic Voyager",
     "scenario": "Silver Surfer: zero targets exiles nothing",
     "gap": "The Forge harness ends the game before the TargetCount decision for Silver Surfer's enters trigger."
-  },
-  {
-    "oracle": "forge",
-    "card": "Abstract Performance",
-    "scenario": "Abstract Performance: opponent sends face-down pile to graveyard",
-    "gap": "The Forge harness does not handle Abstract Performance's exiled-piles choice or resolves the spell with an empty stack at step 2."
-  },
-  {
-    "oracle": "forge",
-    "card": "Abstract Performance",
-    "scenario": "Abstract Performance: short library leaves face-up pile empty",
-    "gap": "The Forge harness does not handle Abstract Performance's exiled-piles choice or resolves the spell with an empty stack at step 2."
-  },
-  {
-    "oracle": "forge",
-    "card": "Abstract Performance",
-    "scenario": "generated 1: cast from hand",
-    "gap": "The Forge harness does not handle the exiled-piles choice for player 1."
   },
   {
     "oracle": "xmage",

@@ -635,6 +635,73 @@ def test_forge_replays_recorded_taps_and_entry_choices(
             "pick": {"pick": "Card", "card": card},
         }
 
+    def count_in(zone: str, card: str, count: int = 1) -> Json:
+        return {
+            "op": "assert",
+            "assertion": {
+                "assert": "Count",
+                "player": 0,
+                "zone": zone,
+                "card": card,
+                "count": count,
+            },
+        }
+
+    def exiled_pile(player: int, number: int) -> Json:
+        return {
+            "op": "answer",
+            "player": player,
+            "kind": "Mode",
+            "purpose": "exiled-piles",
+            "pick": {"pick": "Number", "n": number},
+        }
+
+    exile_part = {"action": "Exile", "of": "Chosen", "zone": "Hand", "count": 1}
+    shoal = {
+        "faces": [
+            {
+                "name": "Nourishing Shoal",
+                "casting": [
+                    {
+                        "bit": 0,
+                        "keyword": "Alternative",
+                        "alternative": True,
+                        "cost": {"parts": [exile_part]},
+                    }
+                ],
+            }
+        ]
+    }
+    shoal_cast = forge.step(
+        {
+            "action": "Cast",
+            "player": 0,
+            "card": "Nourishing Shoal",
+            "face": 0,
+            "costs": 1,
+        },
+        Cards({"Nourishing Shoal": shoal}, {}),
+    )
+    assert shoal_cast is not None
+    assert record_payment_pick(
+        shoal_cast,
+        {
+            "action": "Answer",
+            "player": 0,
+            "pick": {"pick": "Card", "card": "Arbalest Engineers"},
+        },
+        "exile-cost",
+    )
+
+    discard: Json = {
+        "op": "answer",
+        "player": 0,
+        "kind": "ChooseObject",
+        "purpose": "discard",
+        "pick": {"pick": "Card", "card": "Island"},
+    }
+    forge_positions.place(discard, {"kind": "ChooseObject", "turn": 3, "step": "End"})
+
     portal = {"zone": "Battlefield", "player": 0, "name": "Thran Portal", "index": 0}
     cases: dict[str, tuple[str, list[Json]]] = {
         # Burn Together is red, so White Knight's protection from black does not stop the target.
@@ -751,6 +818,59 @@ def test_forge_replays_recorded_taps_and_entry_choices(
                         "count": 1,
                     },
                 },
+            ],
+        ),
+        "white mana pays a hybrid filter after sacrificing a land": (
+            "p0hand=Trumpet Blast\np0battlefield=Ruins of Trokair;Rugged Prairie",
+            [
+                cast_with(
+                    "Trumpet Blast",
+                    tap("Ruins of Trokair", "W", amount=2, sacrifice=True),
+                    {
+                        "card": "Rugged Prairie",
+                        "ability": "{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}",
+                        "colors": "W R",
+                        "spent": [1, 0, 0, 0, 0, 0],
+                    },
+                ),
+                {"op": "resolve"},
+                count_in("Graveyard", "Trumpet Blast"),
+                pool([0, 0, 0, 0, 0, 0]),
+            ],
+        ),
+        "a card exiled from hand sets the value of X": (
+            "p0hand=Nourishing Shoal;Arbalest Engineers",
+            [
+                shoal_cast,
+                {"op": "resolve"},
+                count_in("Exile", "Arbalest Engineers"),
+                {
+                    "op": "assert",
+                    "assertion": {"assert": "Life", "player": 0, "life": 23},
+                },
+            ],
+        ),
+        "an opponent chooses the second pile after the caster reveals the first": (
+            "p0hand=Hostile Negotiations\np0battlefield=Swamp;Swamp;Swamp;Swamp\n"
+            "p0library=Forest;Forest;Forest;Plains;Plains;Plains",
+            [
+                cast_with("Hostile Negotiations", "Swamp", "Swamp", "Swamp", "Swamp"),
+                {"op": "resolve"},
+                exiled_pile(0, 0),
+                exiled_pile(1, 0),
+                count_in("Hand", "Plains", 3),
+                count_in("Graveyard", "Forest", 3),
+            ],
+        ),
+        "a draw and discard trigger at the end step": (
+            "p0battlefield=Canyon Crab\np0hand=Forest\np0library=Island;Plains\n"
+            "p1library=Island;Plains",
+            [
+                {"op": "advance", "turn": 3, "phase": "COMBAT_BEGIN"},
+                discard,
+                {"op": "advance", "turn": 4, "phase": "MAIN1", "stack": 0},
+                count_in("Graveyard", "Island"),
+                count_in("Hand", "Forest"),
             ],
         ),
         # Left to choose, the AI names white, the color of its greatest devotion.
@@ -3605,6 +3725,7 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
         ("anchor", False),
         ("form", False),
         ("may-pay-either", False),
+        ("exiled-piles", False),
         ("create-token-kind", False),
         ("card-to-copy", False),
         ("door", False),

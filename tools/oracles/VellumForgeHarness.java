@@ -1382,10 +1382,12 @@ public final class VellumForgeHarness {
                     // in an earlier step of that turn: pass here until Forge asks.
                     return null;
                 }
-                if (purpose.equals("discard") && head.get("kind").getAsString().equals("YesNo")) {
-                    // "You may discard a card" of an ability that triggers as a later step
-                    // begins, such as combat, where Vellum gives no priority that only passes
-                    // in the steps between: pass here until Forge asks.
+                if (purpose.equals("discard") && (head.get("kind").getAsString().equals("YesNo")
+                        || head.has("turn") && (phases.getTurn() < head.get("turn").getAsInt()
+                        || phases.getTurn() == head.get("turn").getAsInt()
+                        && phases.getPhase().isBefore(PhaseType.valueOf(head.get("phase").getAsString()))))) {
+                    // An ability that triggers later can draw and ask what to discard. Vellum
+                    // only stops at that choice, so Forge passes the priorities on the way.
                     return null;
                 }
                 if (purpose.equals("cast-offer") || purpose.equals("cast-encoded-copy")) {
@@ -1990,7 +1992,6 @@ public final class VellumForgeHarness {
                     scriptPromise(chosen, recipient);
                 }
             }
-            prepare(player, chosen, divided);
             // "You may exile any number of creature cards from your graveyard" exiles X of them, which
             // `withCostPayments` reads from the number of picks.
             boolean exilesX = !escape && chosen.getPayCosts().getCostParts().stream()
@@ -1998,15 +1999,23 @@ public final class VellumForgeHarness {
                             && exile.getFrom().equals(List.of(ZoneType.Graveyard)));
             if (step.has("exile-cost") && !exilesX) {
                 ZoneType from = escape ? ZoneType.Graveyard : ZoneType.Hand;
-                ArrayDeque<JsonObject> picks = new ArrayDeque<>();
-                step.getAsJsonArray("exile-cost").forEach(pick -> picks.add(pick.getAsJsonObject()));
+                ArrayDeque<JsonObject> picks = costPicks(step, "exile-cost");
                 Cost payment = chosen.getPayCosts().copy();
+                if (picks.size() == 1 && payment.getCostParts().stream().anyMatch(part ->
+                        part instanceof CostExile exile && exile.getFrom().equals(List.of(ZoneType.Hand))
+                                && exile.getType().contains("+cmcEQX"))) {
+                    // CR 601.2b: a cost that exiles a card of mana value X gets X from the
+                    // scripted card, before Forge validates any targets that require that X.
+                    Card exiled = (Card) resolvePick(picks.peek(), List.copyOf(player.getCardsIn(ZoneType.Hand)));
+                    chosen.setXManaCostPaid(exiled.getCMC());
+                }
                 payment.getCostParts().replaceAll(part -> part instanceof CostExile exile
                         && exile.getFrom().equals(List.of(from)) && exile.zoneRestriction == 1
                         ? new ScriptedExile(exile, picks) : part);
                 chosen.setPayCosts(payment);
                 exilePayment = new ExilePayment(escape ? new JsonArray() : null, picks);
             }
+            prepare(player, chosen, divided);
             if (step.has("delve")) {
                 exilePayment = new ExilePayment(step.getAsJsonArray("delve"),
                         exilePayment == null ? new ArrayDeque<>() : exilePayment.exile());
@@ -4760,23 +4769,29 @@ public final class VellumForgeHarness {
                 List<Mana> units = new ArrayList<>();
                 pool.forEach(units::add);
                 units.sort(java.util.Comparator.comparing(Mana::isSnow));
+                Map<Mana, Integer> selected = new java.util.IdentityHashMap<>();
                 for (Mana unit : units) {
                     int color = ManaAtom.getIndexOfFirstManaType(unit.getColor());
                     if (needed[color] > 0 && !unit.isRestricted()) {
+                        selected.merge(unit, 1, Integer::sum);
                         needed[color]--;
                         remaining--;
-                    } else {
-                        reserved.add(unit);
-                    }
-                }
-                for (var mana = pool.iterator(); mana.hasNext();) {
-                    Mana unit = mana.next();
-                    if (reserved.stream().anyMatch(kept -> kept == unit)) {
-                        mana.remove();
                     }
                 }
                 if (remaining != 0) {
                     throw new StepFailed("Forge lacks the recorded mana for " + ability);
+                }
+                // Forge can represent two mana from the same source with the same object.
+                // Leave exactly the recorded number of units available to pay the filter.
+                for (var mana = pool.iterator(); mana.hasNext();) {
+                    Mana unit = mana.next();
+                    int count = selected.getOrDefault(unit, 0);
+                    if (count > 0) {
+                        selected.put(unit, count - 1);
+                    } else {
+                        reserved.add(unit);
+                        mana.remove();
+                    }
                 }
                 if (!ComputerUtilCost.canPayCost(ability, player, true)
                         || !new CostPayment(ability.getPayCosts(), ability)
@@ -6586,6 +6601,18 @@ public final class VellumForgeHarness {
         /** Whether the first of two piles is chosen: Vellum's pile 0, the face-down one. */
         @Override
         public boolean chooseCardsPile(SpellAbility sa, CardCollectionView pile1, CardCollectionView pile2, String faceUp) {
+            JsonObject exiled = run.takeFor(player, "exiled-piles");
+            if (exiled != null) {
+                SpellAbility chosen = sa.getAdditionalAbility("ChosenPile");
+                boolean turningUp = chosen != null && chosen.getApi() == ApiType.SetState
+                        && "TurnFaceUp".equals(chosen.getParam("Mode"));
+                // The first answer names a pile in exile order. The second names the face-down
+                // pile as 0, including when the other pile was empty.
+                boolean firstIsZero = turningUp || (pile1.isEmpty()
+                        ? pile2.stream().noneMatch(Card::isFaceDown)
+                        : pile1.stream().allMatch(Card::isFaceDown));
+                return (exiled.get("n").getAsInt() == 0) == firstIsZero;
+            }
             JsonObject pick = run.take(player, CHOOSE_PILE, "choose a pile");
             return pick != null
                     ? pick.get("n").getAsInt() == 0
