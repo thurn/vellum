@@ -16437,5 +16437,28 @@
       "or more players have to make these choices at the same time, choices ",
       "are made in APNAP order (see rule 101.4).\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hungry Graffalon",
+    "scenario": [
+      "increment does not trigger while the permanent is not a creature"
+    ],
+    "reason": [
+      "IncrementAbility.checkInterveningIfClause does not check ",
+      "permanent.isCreature(game), so increment still triggers and resolves ",
+      "on a noncreature permanent"
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/keyword/IncrementAbility.java",
+      "#checkInterveningIfClause"
+    ],
+    "cr": [
+      "CR 702.191a (https://yawgatog.com/resources/magic-rules/#R702191a): ",
+      "\"Increment is a triggered ability. 'Increment' means 'Whenever you ",
+      "cast a spell, if this permanent is a creature and the amount of mana ",
+      "spent to cast that spell is greater than this creature's power or this ",
+      "creature's toughness, put a +1/+1 counter on this creature.'\""
+    ]
   }
 ]

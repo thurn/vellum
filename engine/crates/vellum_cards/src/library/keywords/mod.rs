@@ -37,6 +37,7 @@ pub mod given_miracle;
 pub mod given_offspring;
 pub mod hexproof;
 pub mod hideaway;
+pub mod increment;
 pub mod indestructible;
 pub mod landwalk;
 pub mod lifelink;
@@ -100,6 +101,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     given_offspring::BY_CARD,
     hexproof::BY_CARD,
     hideaway::BY_CARD,
+    increment::BY_CARD,
     indestructible::BY_CARD,
     landwalk::BY_CARD,
     lifelink::BY_CARD,

@@ -1,11 +1,12 @@
 //! Keywords that grow a creature with +1/+1 counters as it or its side does something: evolve,
-//! mentor and renown ([CR 702.100a], [CR 702.134a], [CR 702.112a]).
+//! increment, mentor and renown ([CR 702.100a], [CR 702.191a], [CR 702.134a], [CR 702.112a]).
 //!
 //! Each is one triggered ability whose effect is a static of this file, which the renderer
 //! recognizes by its address. Renown's number comes from a static table, because a `const fn`
 //! cannot make a static from its argument.
 //!
 //! [CR 702.100a]: https://yawgatog.com/resources/magic-rules/#R702100a
+//! [CR 702.191a]: https://yawgatog.com/resources/magic-rules/#R702191a
 //! [CR 702.134a]: https://yawgatog.com/resources/magic-rules/#R702134a
 //! [CR 702.112a]: https://yawgatog.com/resources/magic-rules/#R702112a
 
@@ -16,7 +17,7 @@ use crate::filter::{Filter, Stat, StatValue};
 use crate::index::SpecIx;
 use crate::target::TargetSpec;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
-use crate::{Ability, Behavior};
+use crate::{Ability, AbilityKind, Behavior};
 
 /// The largest N of [`Ability::renown`]: no printed card's is above 2.
 pub const RENOWN_MOST: u8 = 10;
@@ -50,6 +51,34 @@ static EVOLVES: Condition = Condition::Any(&[
 
 /// Evolve's effect, "put a +1/+1 counter on this creature".
 pub(crate) static EVOLVE_COUNTER: Effect = Effect::AddCounters {
+    objects: Objects::This,
+    kind: CounterKind::PlusOne,
+    count: Amount::Fixed(1),
+};
+
+/// Increment's trigger, "Whenever you cast a spell".
+static INCREMENT_TRIGGER: Trigger = Trigger::casts(Players::You, Filter::Any);
+
+/// Increment's intervening "if": the permanent is still a creature and the mana spent to cast
+/// the triggering spell is greater than this creature's current power or toughness.
+static INCREMENT_CONDITION: Condition = Condition::All(&[
+    Condition::Is(Objects::This, Filter::Types(Types::CREATURE)),
+    Condition::Any(&[
+        Condition::Compare(
+            Amount::ManaSpent(Objects::TriggeredOn),
+            Comparison::MoreThan,
+            Amount::Power(Objects::This),
+        ),
+        Condition::Compare(
+            Amount::ManaSpent(Objects::TriggeredOn),
+            Comparison::MoreThan,
+            Amount::Toughness(Objects::This),
+        ),
+    ]),
+]);
+
+/// Increment's effect, "put a +1/+1 counter on this creature".
+pub(crate) static INCREMENT_COUNTER: Effect = Effect::AddCounters {
     objects: Objects::This,
     kind: CounterKind::PlusOne,
     count: Amount::Fixed(1),
@@ -122,6 +151,22 @@ impl Ability {
             .effect(&EVOLVE_COUNTER)
     }
 
+    /// Increment ([CR 702.191a]): whenever you cast a spell, if this permanent is a creature and
+    /// the amount of mana you spent to cast that spell is greater than this creature's power or
+    /// toughness, put a +1/+1 counter on this creature. The condition is an intervening "if"
+    /// (see CR 603.4), checked when it triggers and again as it resolves. What was spent to
+    /// cast the spell is kept even if the spell is countered before this resolves (see
+    /// CR 608.2h). Multiple instances trigger separately ([CR 702.191b]). Hungry Graffalon has
+    /// it.
+    ///
+    /// [CR 702.191a]: https://yawgatog.com/resources/magic-rules/#R702191a
+    /// [CR 702.191b]: https://yawgatog.com/resources/magic-rules/#R702191b
+    pub const fn increment() -> Ability {
+        Ability::triggered(&INCREMENT_TRIGGER)
+            .only_if(&INCREMENT_CONDITION)
+            .effect(&INCREMENT_COUNTER)
+    }
+
     /// Mentor ([CR 702.134a]): "“Mentor” means “Whenever this creature attacks, put a +1/+1
     /// counter on target attacking creature with power less than this creature’s power.”" The
     /// target is checked again as the ability resolves, against both creatures' power then
@@ -152,6 +197,33 @@ impl Ability {
     /// Whether this ability is evolve ([`Ability::evolve`]).
     pub fn is_evolve(&self) -> bool {
         matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const EVOLVE_COUNTER))
+    }
+
+    /// Whether this ability is increment ([`Ability::increment`]), matching the entire tree so a
+    /// literal trigger with the same shape is not folded into the keyword.
+    pub fn is_increment(&self) -> bool {
+        let Some(trigger) = self.trigger() else {
+            return false;
+        };
+        let Some(condition) = self.condition() else {
+            return false;
+        };
+        let Behavior::Data(effect) = self.body() else {
+            return false;
+        };
+        let expected = Ability::increment();
+        matches!(self.kind, AbilityKind::Triggered)
+            && self.cost == expected.cost
+            && self.timing == expected.timing
+            && matches!(self.interface, super::super::Interface::Targets(&[]))
+            && matches!(self.limit, crate::Limit::None)
+            && self.flags == 0
+            && self.rule.is_none()
+            && self.zones == expected.zones
+            && matches!(self.designation, super::super::Designation::None)
+            && std::ptr::eq(trigger, &raw const INCREMENT_TRIGGER)
+            && std::ptr::eq(condition, &raw const INCREMENT_CONDITION)
+            && std::ptr::eq(effect, &raw const INCREMENT_COUNTER)
     }
 
     /// Whether this ability is mentor ([`Ability::mentor`]).
