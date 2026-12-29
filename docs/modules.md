@@ -605,7 +605,12 @@ Home and Multiplayer have one for screen modules. A module's `module.toml` says
 which page lists it. A More button appears only when its page would list
 something, so in version one no player sees one.
 
-`data/modules.json` is part of the core, so a module can't promote itself:
+The app reads `data/modules.json` when building the Single Player and Host Game
+menus. `core` names the modes covered by the core module gate. `main_menu` orders
+the promoted module modes. During migration, the app takes the Dandân and
+Commander menu descriptors from the built-in catalog. Constructed is a built-in
+choice. A mode without a supported descriptor on the current target is omitted.
+Only the core file can promote a mode.
 
 ```json
 {
@@ -615,6 +620,11 @@ something, so in version one no player sees one.
   "switched_off": []
 }
 ```
+
+The module gate checks the policy against the manifests. `switched_off` hides
+eligible registrations without deleting their saves. A core or promoted mode
+cannot also be switched off. `on_by_default` must stay empty until background
+registrations are supported.
 
 **Multiplayer.** The generated rules registry fingerprints each mode's module
 directory at build time using module-relative paths and file contents, excluding

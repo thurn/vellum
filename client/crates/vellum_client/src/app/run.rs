@@ -18,6 +18,7 @@ use vellum_host::{WindowMode, WinitHost};
 use vellum_session::protocol::Side;
 use vellum_shell::Dirs;
 
+use super::AppModes;
 #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
 use super::LIVE_SOCKET;
 use super::installed::Installed;
@@ -40,13 +41,10 @@ use crate::session;
 /// When an option's value names nothing, the host cannot start, or the frame log cannot be
 /// written.
 pub fn run(options: &Options) -> Result<Finished, String> {
-    run_with_modes(options, session::ModeFactory::default())
+    run_with_modes(options, AppModes::default())
 }
 
-pub(crate) fn run_with_modes(
-    options: &Options,
-    modes: session::ModeFactory,
-) -> Result<Finished, String> {
+pub(crate) fn run_with_modes(options: &Options, modes: AppModes) -> Result<Finished, String> {
     run_in(modes, options, Installed::for_run(options), None)
 }
 
@@ -65,7 +63,7 @@ pub fn run_windowless_with_telemetry(
         return Err("this run requires --window none".to_owned());
     }
     run_in(
-        session::ModeFactory::default(),
+        AppModes::default(),
         options,
         Installed::in_dirs(dirs),
         Some((dirs, telemetry)),
@@ -73,7 +71,7 @@ pub fn run_windowless_with_telemetry(
 }
 
 fn run_in(
-    modes: session::ModeFactory,
+    modes: AppModes,
     options: &Options,
     mut installed: Installed,
     isolated: Option<(&Dirs, telemetry::Hooks)>,
@@ -111,7 +109,7 @@ fn run_in(
         not(any(target_os = "ios", target_os = "android"))
     ))]
     let saver_present = installed.saver.is_some();
-    let client = build_client(data, &mut installed)?;
+    let client = build_client(data, &mut installed, (modes.menu)()?)?;
     let Installed { saver, bugs, .. } = installed;
     let mut feed = AppFeed {
         source: None,
@@ -152,7 +150,7 @@ fn run_in(
             let host = windowless(options, pause_at);
             #[cfg(feature = "tools")]
             let host = host.driven(drive).with_images(options.images);
-            feed.attach(modes, options, host.inbox(), window, saved, dirs)?;
+            feed.attach(modes.games, options, host.inbox(), window, saved, dirs)?;
             #[cfg(feature = "tools")]
             let _watch = start_tools(reload, &host.inbox())?;
             host.run(client, Box::new(feed), setup)
@@ -174,7 +172,7 @@ fn run_in(
             let host = winit_host(options, window, saver_present, saved, pause_at)?;
             #[cfg(feature = "tools")]
             let host = host.driven(drive);
-            feed.attach(modes, options, host.inbox(), window, saved, dirs)?;
+            feed.attach(modes.games, options, host.inbox(), window, saved, dirs)?;
             #[cfg(feature = "tools")]
             let _watch = start_tools(reload, &host.inbox())?;
             host.run(client, Box::new(feed), setup)
@@ -208,8 +206,9 @@ fn finish_when(options: &Options) -> Finish {
 fn build_client(
     data: Arc<kit_base::data::Data>,
     installed: &mut Installed,
+    menu: &'static [super::FormatPick],
 ) -> Result<Client, String> {
-    let mut client = Client::new(data, Config::LARGEST);
+    let mut client = Client::with_menu(data, Config::LARGEST, menu);
     if let Some(words) = locale_from_env()? {
         client.set_words(words);
     }

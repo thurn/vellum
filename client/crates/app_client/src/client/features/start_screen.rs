@@ -234,8 +234,10 @@ impl Mounted for StartScreen {
         let update_notice = features.update_notice.showing()
             && features.sheet.is_none()
             && features.failure.is_none();
+        let menu = features.mode_menu;
         Some(features.slot::<Self>().view(start::Inputs {
             page,
+            menu,
             build,
             tooltip: inputs.hud.data.flat.tooltip,
             window: inputs.window,

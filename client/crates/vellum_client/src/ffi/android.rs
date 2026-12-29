@@ -244,7 +244,7 @@ impl Drop for Detach {
 #[allow(unsafe_code)]
 #[allow(clippy::too_many_arguments)]
 pub unsafe fn create_android(
-    modes: crate::session::ModeFactory,
+    modes: crate::app::AppModes,
     env: *mut JNIEnv,
     _this: jobject,
     fixture: jstring,

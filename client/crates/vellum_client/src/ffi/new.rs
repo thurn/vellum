@@ -23,7 +23,7 @@ use crate::updates::{self, LocaleAssets};
 
 /// What a host passes `vellum_client_new`, as Rust's.
 pub(super) struct Start {
-    pub(super) modes: crate::session::ModeFactory,
+    pub(super) modes: crate::app::AppModes,
     /// The recording to replay, or `None` for a live game.
     pub(super) fixture: Option<String>,
     /// The data folder, which a phone's host always names. A desktop's host may leave it out,
@@ -138,7 +138,7 @@ impl VellumClient {
         );
         let in_recovery = recovery.is_some();
         let data = crate::data::embedded()?;
-        let mut client = Client::new(Arc::clone(&data), client_config);
+        let mut client = Client::with_menu(Arc::clone(&data), client_config, (modes.menu)()?);
         client.set_uninstall_available(
             computer && host_interface >= super::exports::HOST_CAN_UNINSTALL,
         );
@@ -235,7 +235,15 @@ impl VellumClient {
                     .as_ref()
                     .map(|(base, version)| (base.as_path(), version.as_path()));
                 surface_live_feed(
-                    modes, place, stand_in, display_hz, resume, monitor, recovery, inbox, staged,
+                    modes.games,
+                    place,
+                    stand_in,
+                    display_hz,
+                    resume,
+                    monitor,
+                    recovery,
+                    inbox,
+                    staged,
                 )
             }
         })
@@ -445,7 +453,7 @@ unsafe fn read_config(config: *const VellumConfig) -> Option<VellumConfig> {
 /// # Safety
 /// The config and language pointers must satisfy `vellum_client_new_with_language`.
 pub unsafe fn start_from_config(
-    modes: crate::session::ModeFactory,
+    modes: crate::app::AppModes,
     config: *const VellumConfig,
     language: *const std::ffi::c_char,
     watch_crashes: bool,

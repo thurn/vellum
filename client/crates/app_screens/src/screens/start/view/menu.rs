@@ -47,7 +47,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     let mut footer = None;
     let body = match page {
         Page::Home => return home(card, &title, input, link),
-        Page::SinglePlayer => formats(card, link),
+        Page::SinglePlayer => formats(card, input.menu, link),
         Page::Format(_) => setup(card, state, input),
         Page::Draft => draft(card, input),
         Page::Multiplayer => multiplayer(card, state, input),
@@ -171,8 +171,8 @@ fn with_exit(home: Element, input: &Inputs) -> Element {
 }
 
 /// The format selector: one button for each format, Draft first, each opening its own page.
-fn formats(card: Card, link: impl Fn(Page) -> Element) -> Element {
-    let links = std::iter::once(Page::Draft).chain(FormatPick::offered().map(Page::Format));
+fn formats(card: Card, modes: &[FormatPick], link: impl Fn(Page) -> Element) -> Element {
+    let links = std::iter::once(Page::Draft).chain(modes.iter().copied().map(Page::Format));
     card.body().gap(space::M).children(links.map(link))
 }
 
@@ -569,7 +569,7 @@ fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
 /// opening a room of that format at once.
 fn host_formats(card: Card, state: &State, input: &Inputs) -> Element {
     let words = input.words;
-    let picks = FormatPick::offered().map(|pick| {
+    let picks = input.menu.iter().copied().map(|pick| {
         let button = card.navigation(&words.format(&pick.title()));
         if pick.setup == Setup::Match {
             let options = state.multiplayer.options;

@@ -7940,6 +7940,8 @@ name = "vellum_app"
 version = "0.1.0"
 dependencies = [
  "client_workspace_hack",
+ "serde",
+ "serde_json",
  "vellum_client",
  "vellum_module",
  "vellum_module_registry_client",

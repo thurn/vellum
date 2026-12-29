@@ -43,7 +43,7 @@ pub unsafe extern "C" fn vellum_client_swap_ready(app: *mut VellumClient) -> u32
 /// As for `vellum_client_new_with_language`. The host transfers the returned
 /// pointer to the display thread before attaching a native window.
 pub unsafe fn prepare(
-    modes: crate::session::ModeFactory,
+    modes: crate::app::AppModes,
     config: *const VellumConfig,
     language: *const c_char,
     width: u32,

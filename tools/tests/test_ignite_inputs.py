@@ -1099,6 +1099,10 @@ def test_module_gate_discovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     )
     for name in ("demo", "other"):
         sync.scaffold(directory, name, ("rules",))
+    (root / "data").mkdir()
+    (root / "data/modules.json").write_text(
+        '{"core":[],"main_menu":[],"on_by_default":[],"switched_off":[]}'
+    )
     modules.git(root, "init", "-q")
 
     def commit(message: str) -> str:

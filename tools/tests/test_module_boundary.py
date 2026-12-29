@@ -1,10 +1,12 @@
 """Exercise the module gate against small real Git diffs."""
 
+import json
 import subprocess
 from pathlib import Path
 
 import pytest
 
+from vellum_tools.ignite import modules
 from vellum_tools.modules import boundary, sync
 
 
@@ -65,6 +67,59 @@ dependencies = ["vellum_module"]
 def commit(root: Path, trailer: str) -> None:
     git(root, "add", ".")
     git(root, "commit", "-qm", "test: update module", "-m", trailer)
+
+
+def module_policy(root: Path, **overrides: list[str]) -> Path:
+    data = {
+        "core": ["dandan"],
+        "main_menu": ["dandan", "demo"],
+        "on_by_default": [],
+        "switched_off": [],
+        **overrides,
+    }
+    return put(root, "data/modules.json", json.dumps(data))
+
+
+def test_module_policy_accepts_builtin_and_registered_modes(trees: Trees) -> None:
+    root, _ = trees
+    path = root / "modules/demo/module.toml"
+    path.write_text(path.read_text().replace("kind = []", 'kind = ["mode"]'))
+    sync.write(sync.changes(root / "modules"))
+    module_policy(root)
+    assert modules.run(root, "module:boundary").outcome == "pass"
+    module_policy(root, main_menu=["dandan"], switched_off=["demo"])
+    assert modules.run(root, "module:boundary").outcome == "pass"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "error"),
+    [
+        ({}, "unsupported main_menu entries: demo"),
+        ({"core": ["demo"]}, "unsupported core entries: demo"),
+        ({"main_menu": ["dandan", "dandan"]}, "duplicate module ID in main_menu"),
+        ({"switched_off": ["dandan"]}, "switched_off conflicts"),
+        ({"on_by_default": ["dandan"]}, "requires background module support"),
+        ({"main_menu": ["constructed"]}, "reserved module id"),
+        ({"unknown_field": []}, "expected exactly these fields"),
+    ],
+)
+def test_module_policy_rejects_invalid_core_policy(
+    trees: Trees, overrides: dict[str, list[str]], error: str
+) -> None:
+    root, _ = trees
+    module_policy(root, **overrides)
+    result = modules.run(root, "module:boundary")
+    assert result.outcome == "fail"
+    assert error in result.message
+
+
+def test_module_policy_rejects_duplicate_fields(trees: Trees) -> None:
+    root, _ = trees
+    path = module_policy(root)
+    path.write_text(path.read_text().replace('{"core":', '{"core":[],"core":'))
+    result = modules.run(root, "module:boundary")
+    assert result.outcome == "fail"
+    assert "duplicate field 'core'" in result.message
 
 
 def test_isolated_edit(trees: Trees) -> None:
