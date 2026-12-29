@@ -66,6 +66,7 @@ mod prove;
 mod prove_positions;
 mod random_discard;
 mod random_pick_replay;
+mod relations;
 mod rollout;
 mod sacrifice;
 mod search_zones;

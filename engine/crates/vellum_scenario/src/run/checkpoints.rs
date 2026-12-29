@@ -30,14 +30,14 @@ pub(crate) fn with_snapshot(
 }
 
 fn export<L: Layout>(
-    runner: Runner<L>,
+    mut runner: Runner<L>,
     scenario: &Scenario,
     checkpoints: bool,
 ) -> Result<(Scenario, Option<usize>), Failure> {
     let mut actions = Vec::new();
     let mut pending = Vec::new();
     let mut final_facts = Vec::new();
-    let facts = play_snapshot(runner, scenario, true, |r, step, action| {
+    let facts = play_snapshot(&mut runner, scenario, true, |r, step, action| {
         if !checkpoints {
             return;
         }

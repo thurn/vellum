@@ -94,6 +94,7 @@ FUZZ_TARGETS: dict[str, tuple[list[str], int]] = {
     "shrink": (["-p", "vellum_search", "--test", "all", "shrink::"], 100),
     "games": (["-p", "vellum_search", "--test", "all", "games::"], 200),
     "commander": (["-p", "vellum_search", "--test", "all", "commander::"], 16),
+    "relations": (["-p", "vellum_search", "--test", "all", "relations::"], 200),
 }
 # What the session harness prints for a search's first failing game, before it shrinks it.
 FIRST_FAILURE = "first failure fuzz::"

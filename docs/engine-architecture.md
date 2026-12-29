@@ -2464,6 +2464,14 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
   fourth seed. The first action casts the selected face or casts or activates
   the card that tests it. The same runner plays the rest of the turn. Seeds
   without a legal opening or a replayable script are skipped.
+- The Rust outcome tests try 50 generated seeds by default. They replay the same
+  script with the seats swapped, with a sideboard card that enables an unused
+  table capability, or with each starting hand reversed. They compare final
+  public facts, including the winner, without depending on the order in which
+  the snapshot emits facts. Games that use chance are skipped, as are games
+  whose cards can read the sideboard for the sideboard comparison. Each
+  comparison needs at least 20 of the 50 seeds. `just fuzz` runs longer batches
+  of the same tests.
 - A generated scenario an oracle fails for a gap in its exporter, not a rules
   difference, is listed with the gap in `data/oracle-exporter-gaps.json` and
   reported as unsupported; an entry whose scenario no longer fails fails the

@@ -11,6 +11,7 @@ use vellum_engine::{
 pub(crate) mod answer;
 mod assertion;
 mod checkpoints;
+mod deterministic;
 mod layouts;
 mod live;
 mod snapshot;
@@ -21,6 +22,7 @@ use crate::{Action, AutomaticTake, Failure, Forced, Pick, Position, Scenario};
 pub use answer::{answer, describe};
 use answer::{option_index, pick_in, taking};
 pub(crate) use checkpoints::with_snapshot;
+pub use deterministic::outcome_if_deterministic;
 pub use layouts::{LayoutComparison, plays_alike_in_both_layouts, plays_alike_with_batches};
 pub use live::Live;
 pub use snapshot::{mana_activation, outcome, outcome_with};

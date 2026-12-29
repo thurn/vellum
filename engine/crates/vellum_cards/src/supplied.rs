@@ -87,6 +87,12 @@ pub mod generate {
         super::supplied();
         generate::scenarios(count, seed)
     }
+
+    /// [`generate::seeded`].
+    pub fn seeded(first: u64) -> impl Iterator<Item = (u64, Option<Scenario>)> {
+        super::supplied();
+        generate::seeded(first)
+    }
 }
 
 /// Scenarios that pair a card with a face whose characteristics it tests.

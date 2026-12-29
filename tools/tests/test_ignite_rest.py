@@ -171,13 +171,13 @@ def test_fuzz_batches_never_overlap(
     starts: list[int] = []
     for _ in range(3):
         names = [check["check"] for check in adapter.next_fuzz(state)]
-        assert len(names) == len(set(names)) == 15
+        assert len(names) == len(set(names)) == 18
         batch = [adapter.parse_fuzz(name) for name in names]
         first = batch[0][1]
         starts.append(first)
         assert [target for target, _, _ in batch] == [
             target
-            for target in ("session", "families", "shrink", "games", "commander")
+            for target in ("session", "families", "shrink", "games", "commander", "relations")
             for _ in range(adapter.FUZZ_GROUPS)
         ]
         assert set(batch) == {

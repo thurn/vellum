@@ -42,16 +42,18 @@ pub fn outcome_with(
 }
 
 pub(super) fn snapshot_from<L: Layout>(
-    runner: Runner<L>,
+    mut runner: Runner<L>,
     scenario: &Scenario,
     mut observe: impl FnMut(&State<L>, &Step<L>),
 ) -> Result<Vec<Assertion>, Failure> {
-    play_snapshot(runner, scenario, false, |r, step, _| observe(&r.s, step))
+    play_snapshot(&mut runner, scenario, false, |r, step, _| {
+        observe(&r.s, step);
+    })
 }
 
 /// Observe the position before each action and once more at the end.
 pub(super) fn play_snapshot<L: Layout>(
-    mut runner: Runner<L>,
+    runner: &mut Runner<L>,
     scenario: &Scenario,
     oracle: bool,
     mut observe: impl FnMut(&Runner<L>, &Step<L>, Option<Action>),
@@ -71,14 +73,14 @@ pub(super) fn play_snapshot<L: Layout>(
         runner.upcoming = upcoming(&scenario.actions[i..]);
         let fail = |message| failed(Some(i), message);
         let step = runner.position().map_err(fail)?;
-        observe(&runner, &step, Some(action));
+        observe(runner, &step, Some(action));
         runner.act(action).map_err(fail)?;
     }
     runner.upcoming = None;
     let fail = |message| failed(None, message);
     let snapshot = runner.snapshot().map_err(fail)?;
     let step = runner.position().map_err(fail)?;
-    observe(&runner, &step, None);
+    observe(runner, &step, None);
     Ok(snapshot)
 }
 

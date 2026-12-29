@@ -268,7 +268,7 @@ clippy package:
 workspace-hack:
     {{ vl }} workspace-hack
 
-# Random-game fuzzing at length (run via `ignite run --class batch --hang-limit 2h -- just fuzz` so it does not starve builds): N engine games (and N/4 per keystone family), per-player and with one shared deck, then N session games with every script checked, optimized but with debug assertions on (with the fuzz tests no check runs, which are ignored)
+# Random-game fuzzing at length (run via `ignite run --class batch --hang-limit 2h -- just fuzz` so it does not starve builds): N engine games (and N/4 per keystone family), per-player and with one shared deck, N generated scenario seeds for the outcome comparisons, then N session games with every script checked, optimized but with debug assertions on (with the fuzz tests no check runs, which are ignored)
 [group('test')]
 fuzz games="10000":
     run_with_progress() { \
@@ -285,7 +285,7 @@ fuzz games="10000":
         status=$(cat "$status_file"); rm -f "$status_file"; return "$status"; \
     }; \
     cd engine && export VELLUM_FUZZ_GAMES="$1" CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true && \
-    run_with_progress search cargo test --release -p vellum_search --test all -- games:: shrink:: families:: commander:: --nocapture --include-ignored && \
+    run_with_progress search cargo test --release -p vellum_search --test all -- games:: shrink:: families:: commander:: relations:: --nocapture --include-ignored && \
     run_with_progress session cargo test --release --locked -p vellum_session_tests --test session fuzz:: -- --nocapture --include-ignored
 
 # Every decision sequence from the scenarios' end positions, deeper than the fast check: one card's or all (--depth N, --nodes N per scenario), or from positions of keystone pool games (--pool [FIRST+GAMES], 16 games from seed 0 by default)

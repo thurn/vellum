@@ -34,11 +34,21 @@ pub(crate) const TURN: u16 = 3;
 
 /// Up to `count` generated scenarios, from seeds `seed`, `seed + 1`, and on.
 pub fn scenarios(count: usize, seed: u64) -> Vec<Scenario> {
-    let pools = Pools::new();
-    (0..count as u64 * 20)
-        .filter_map(|i| one(&pools, seed.wrapping_add(i)))
+    seeded(seed)
+        .take(count * 20)
+        .filter_map(|(_, scenario)| scenario)
         .take(count)
         .collect()
+}
+
+/// Try consecutive seeds, retaining the seed even when it has no replayable script.
+/// A fuzz batch can take a fixed range without drawing from the next batch's range.
+pub fn seeded(first: u64) -> impl Iterator<Item = (u64, Option<Scenario>)> {
+    let pools = Pools::new();
+    (0..).map(move |offset| {
+        let seed = first.wrapping_add(offset);
+        (seed, one(&pools, seed))
+    })
 }
 
 /// One way to draw a card from a pool: the card, and a key fixed by its name and which copy of
