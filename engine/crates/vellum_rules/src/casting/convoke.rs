@@ -415,20 +415,34 @@ pub(super) fn options<L: Layout>(
         None => Some(FreeSubstitutes::objects_only(s, able, kinds)),
     };
     let left = colors_left(&cost);
-    let rest_pays = |slot: L::Slot, fewer: PaymentCost<L>| {
+    let rest_pays = |slot: L::Slot, fewer: PaymentCost<L>| -> Result<bool, Full> {
         if let Some(supply) = &supply {
-            supply.pays_after_tapping(fewer, kinds(slot))
+            return Ok(supply.pays_after_tapping(fewer, kinds(slot)));
+        }
+        // Convoke taps one creature (CR 702.51a). Excluding the whole slot would also
+        // exclude every other token in its stack, unlike the split in `pay_with`.
+        let after;
+        let remaining;
+        let (state, funds, exclude) = if s.has_stacks() && s.multiplicity(slot) > 1 {
+            after = super::parts::after_tapping_one(s, t, slot)?;
+            remaining = Funds::of(&after, t, c.player)?;
+            (&after, &remaining, spent)
         } else {
-            left_to_pay.left(fewer).pays_with_objects(
+            (
                 s,
-                t,
                 funds.as_ref().expect("mana is allowed"),
                 spent | Bitboard::single(slot),
-                paying,
-                able,
-                &kinds,
             )
-        }
+        };
+        Ok(left_to_pay.left(fewer).pays_with_objects(
+            state,
+            t,
+            funds,
+            exclude,
+            paying,
+            able,
+            &|o| self::kinds(state, index, o),
+        ))
     };
     let mut picks: L::Queue<Opt<L>, OPTIONS> = Default::default();
     Candidates::<L>::extend_options(&mut picks, collapse(s, able), |picks, slot| {
@@ -447,7 +461,7 @@ pub(super) fn options<L: Layout>(
                 fewer.symbols[usize::try_from(colors.trailing_zeros()).expect("a color")] -=
                     L::Mana::from(1);
             }
-            if rest_pays(slot, fewer) {
+            if rest_pays(slot, fewer)? {
                 picks.push(Opt::Object(slot))?;
             }
             return Ok(());
@@ -455,7 +469,7 @@ pub(super) fn options<L: Layout>(
         for color in (0..5).filter(|&k| colors & (1 << k) != 0) {
             let mut fewer = cost;
             fewer.symbols[color] -= L::Mana::from(1);
-            if rest_pays(slot, fewer) {
+            if rest_pays(slot, fewer)? {
                 picks.push(Opt::Mana {
                     slot,
                     color: ManaColor::ALL[color],
@@ -547,13 +561,13 @@ fn hybrid_picks<L: Layout>(
     slot: L::Slot,
     colors: u8,
     cost: PaymentCost<L>,
-    rest_pays: impl Fn(L::Slot, PaymentCost<L>) -> bool,
+    rest_pays: impl Fn(L::Slot, PaymentCost<L>) -> Result<bool, Full>,
 ) -> Result<(), Full> {
     let mut symbols = matching_symbols(&cost, colors).peekable();
     let Some(first) = symbols.next() else {
         if mana::most_generic(cost) != 0 {
             let fewer = mana::paying_generic(cost, 1);
-            if rest_pays(slot, fewer) {
+            if rest_pays(slot, fewer)? {
                 picks.push(Opt::Object(slot))?;
             }
         }
@@ -575,7 +589,7 @@ fn hybrid_picks<L: Layout>(
                 Opt::ConvokeHybrid { slot, pair }
             }
         };
-        if rest_pays(slot, fewer) {
+        if rest_pays(slot, fewer)? {
             picks.push(if multiple { opt } else { Opt::Object(slot) })?;
         }
     }

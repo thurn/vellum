@@ -319,12 +319,22 @@ fn keeps_payable_with_funds<L: Layout>(
         let rest = Bitboard::single(slot) | kept;
         return Ok(cost.pays_with_substitutes(s, t, funds, most, later, rest, paying));
     }
-    let after = outlets::simulate(s, t, |after, sink| {
-        let one = crate::zones::tokens::stack::split_one(after, sink, slot)?;
-        pay_with(after, t, sink, action, one)
-    })?;
+    let after = after_tapping_one(s, t, slot)?;
     let after_funds = Funds::of(&after, t, player)?;
     Ok(cost.pays_with_substitutes(&after, t, &after_funds, most, later, kept, paying))
+}
+
+/// Simulates tapping one token for a mana symbol. The untapped tokens keep the original
+/// slot, so they can still pay other symbols or make mana.
+pub(in crate::casting) fn after_tapping_one<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<State<L>, Full> {
+    outlets::simulate(s, t, |after, sink| {
+        let one = crate::zones::tokens::stack::split_one(after, sink, slot)?;
+        pay_with(after, t, sink, CostAction::Tap, one)
+    })
 }
 
 fn substitute_mana_payable<L: Layout>(

@@ -78,7 +78,9 @@ mod random_discard;
 mod substitutes;
 
 use substitutes::substitute_options;
-pub(super) use substitutes::{after_free_substitutes, payable_with_substitutes, substitute};
+pub(super) use substitutes::{
+    after_free_substitutes, after_tapping_one, payable_with_substitutes, substitute,
+};
 pub(super) use unspendable::{forbids_mana, hit_spending_prohibition};
 mod player_counters;
 pub(crate) mod process;

@@ -10,12 +10,14 @@ use crate::facade::card::{
     SubtypeWords, Subtypes, Supertypes, Types,
 };
 use crate::facade::decision::Opt;
-use crate::facade::ids::Slot;
+use crate::facade::ids::{LargeSlot, Slot, SlotId as _};
 use crate::facade::replacement::event::Sink;
 use crate::facade::rng::SplitMix64;
 use crate::facade::state::{CounterKind, Memo, Zone};
 use crate::facade::table::Capability;
-use crate::facade::{CardTable, DecisionKind, Decklist, Profile};
+use crate::facade::{
+    CardTable, DecisionKind, Decklist, Large, Profile, Replay, Scratch, Step, apply, next,
+};
 use vellum_card::effect::build::{add_counters, draw, you};
 use vellum_card::phrases::when_enters;
 use vellum_kernel::format::Format;
@@ -245,6 +247,46 @@ fn a_two_color_creature_is_offered_once_for_each_color() {
     assert!(g.s.object(wolf).is_tapped());
     assert_eq!(g.s.object(spell).zone(), Zone::Stack);
     assert_eq!(g.current().kind, DecisionKind::Priority);
+}
+
+/// The Elf is the only source of {G} for {1}{W}{G}. Taking one white token for {W}
+/// must leave another from the same stack available for {1}.
+#[test]
+fn two_tokens_from_one_stack_convoke_beside_a_mana_creature() {
+    for count in [2, 6] {
+        let mut g = game();
+        let spell: LargeSlot = g.give(g.me, CHORUS.name, Zone::Hand).to().unwrap();
+        let elf: LargeSlot = g.give(g.me, ELF.name, Zone::Battlefield).to().unwrap();
+        let mut s = g.s.widen();
+        super::mana_stacks::token_stack(&g.t, &mut s, g.me, &WHITE, count);
+        let mut x = Scratch::<Large>::new();
+        let Step::Decide(d) = next(&mut s, &g.t, &mut x, &mut Replay) else {
+            panic!("expected priority");
+        };
+        let offer = (0..d.len()).map(Choice::at).find(
+            |&c| matches!(d.candidates.option(c), Some(Opt::Cast { slot, .. }) if slot == spell),
+        );
+        apply(&mut s, &g.t, &mut x, &mut Replay, offer.expect("castable"));
+        for _ in 0..2 {
+            let d = crate::facade::engine::decision(&s, &g.t, &mut x.events).unwrap();
+            assert_eq!(d.kind, DecisionKind::ManaPayment);
+            let token = (0..d.len()).map(Choice::at).find(|&c| {
+                matches!(d.candidates.option(c), Some(Opt::Object(slot)) if s.object(slot).is_token())
+            });
+            apply(&mut s, &g.t, &mut x, &mut Replay, token.expect("convoke"));
+        }
+        let d = crate::facade::engine::decision(&s, &g.t, &mut x.events).unwrap();
+        assert_eq!(d.kind, DecisionKind::Priority);
+        assert_eq!(s.object(spell).zone(), Zone::Stack);
+        assert!(s.object(elf).is_tapped());
+        let tapped: u64 = s
+            .battlefield()
+            .iter()
+            .filter(|&&slot| s.object(slot).is_token() && s.object(slot).is_tapped())
+            .map(|&slot| s.multiplicity(slot))
+            .sum();
+        assert_eq!(tapped, 2, "{count} tokens");
+    }
 }
 
 /// Improvise taps artifacts for generic mana alone: a white creature is never offered, and
