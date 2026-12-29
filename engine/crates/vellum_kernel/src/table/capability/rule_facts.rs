@@ -71,13 +71,15 @@ pub(super) fn counts_power_ups(rule: &RuleChange) -> bool {
 }
 
 /// Whether `rule` changes what kicked spells cost, or what spells of some power do, or what those
-/// that share a card type with a linked card do.
+/// that share a card type with a linked card do, or what spells owned or not owned by their caster
+/// cost.
 fn spell_price_facts(rule: &RuleChange) -> Capabilities {
     let Governed::SpellCosts { spells, .. } = rule.what else {
         return Capabilities::NONE;
     };
     Capabilities::when(spells.asks_if_kicked(), Capability::PricesKicked)
         | Capabilities::when(spells.asks_power(), Capability::PricesPower)
+        | Capabilities::when(spells.asks_if_owned(), Capability::PricesOwner)
         | Capabilities::when(
             spells.shares_card_type_with().is_some(),
             Capability::PricesByLinkedExile,

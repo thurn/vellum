@@ -143,6 +143,19 @@ impl Filter {
         }
     }
 
+    /// Whether this asks whether a spell is owned by its caster ([`Filter::OwnedByController`]),
+    /// itself or through a filter it is made of, as "spells you cast but don't own" does. Ownership
+    /// belongs to the card object being cast, so no face says it.
+    pub fn asks_if_owned(&self) -> bool {
+        if let Filter::Not(filter) = self {
+            filter.asks_if_owned()
+        } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().any(Filter::asks_if_owned)
+        } else {
+            matches!(self, Filter::OwnedByController)
+        }
+    }
+
     /// Whether this compares a power with a number ([`crate::Stat::Power`]), itself or through a
     /// filter it is made of, as "creature spells you cast with power 4 or greater" does, or the
     /// toughness with the power, as "creature spell you cast with toughness greater than its

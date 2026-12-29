@@ -53,6 +53,11 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     if matches!(what, Governed::SpellCosts { .. }) && of_power_and_characteristics(spells) {
         return Ok(RuleKind::SpellCost);
     }
+    // "Spells you cast but don't own cost {1} less to cast": whether the caster owns the spell is
+    // read of the object being cast as its cost is determined (`vellum_rules`' `Spelled`).
+    if matches!(what, Governed::SpellCosts { .. }) && of_owner_and_characteristics(spells) {
+        return Ok(RuleKind::SpellCost);
+    }
     // "Spells you cast that share a card type with the exiled card cost {2} less": the permanent
     // that makes the change has the card, so the reader asks each of them (`vellum_rules`'
     // `spell_cost::chosen`).
@@ -303,6 +308,25 @@ fn of_power_and_characteristics(filter: Filter) -> bool {
             && (filters.iter()).all(|f| of_power(f) || of_a_spell_whatever_x(*f))
     } else {
         false
+    }
+}
+
+/// Whether a filter asks whether the caster owns the spell ([`Filter::OwnedByController`]),
+/// itself, negated or in a conjunction, and otherwise asks only for what the spell is by its own
+/// characteristics. None of them is its mana value, which the search for the X that lowers a cost
+/// reads without a spell object.
+fn of_owner_and_characteristics(filter: Filter) -> bool {
+    let is_owner = |f: Filter| {
+        matches!(
+            f,
+            Filter::OwnedByController | Filter::Not(&Filter::OwnedByController)
+        )
+    };
+    if let Filter::All(filters) = filter {
+        filters.iter().any(|&f| is_owner(f))
+            && (filters.iter()).all(|&f| is_owner(f) || of_a_spell_whatever_x(f))
+    } else {
+        is_owner(filter)
     }
 }
 

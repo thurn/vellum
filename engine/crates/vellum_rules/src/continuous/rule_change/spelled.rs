@@ -30,6 +30,9 @@ pub(crate) struct Spelled<'a> {
     pub(crate) power: Option<i64>,
     /// The spell's toughness, where its power is asked for.
     pub(crate) toughness: Option<i64>,
+    /// Whether the caster owns the spell (see CR 108.3 and see CR 112.2): an object with no owner,
+    /// as in a zone players share, counts as owned.
+    pub(crate) owned_by_caster: bool,
 }
 
 /// Whether `costs`, the options a spell of `face` is or would be cast with, have it kicked (see
@@ -42,8 +45,8 @@ fn is_kicked(t: &GameTable, face: &Face, costs: Castings) -> bool {
 impl<'a> Spelled<'a> {
     /// The types of the spell `face` of the card in `slot`, which `player` casts or cast with the
     /// options `costs`. None where the face says it all: always in a game whose cards change no
-    /// type off the battlefield and no cost of a kicked spell or one of some power, which costs two
-    /// tests.
+    /// type off the battlefield and no cost of a kicked spell, one of some power, or one owned by
+    /// someone else.
     #[inline]
     pub(crate) fn of<L: Layout>(
         s: &State<L>,
@@ -57,6 +60,7 @@ impl<'a> Spelled<'a> {
             Capability::OtherZoneCharacteristics,
             Capability::ReachesElsewhere,
         ) || t.can_either(Capability::PricesKicked, Capability::PricesPower)
+            || t.can(Capability::PricesOwner)
         {
             changed(s, t, player, slot, face, costs)
         } else {
@@ -127,6 +131,7 @@ fn changed<'a, L: Layout>(
         kicked: t.can(Capability::PricesKicked) && is_kicked(t, face, costs),
         power: pt.map(|(power, _)| power),
         toughness: pt.map(|(_, toughness)| toughness),
+        owned_by_caster: s.object(slot).owner().is_none_or(|owner| owner == player),
     };
     crate::casting::types_to_come(s, t, player, slot, at, costs, &mut spelled);
     spelled.given_freerunning = is_given_freerunning(s, t, player, face, &spelled);

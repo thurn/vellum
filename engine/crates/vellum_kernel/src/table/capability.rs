@@ -348,4 +348,8 @@ with_first_capabilities! {
     /// trigger ([`vellum_card::KeywordEffect::ExileAndGrantCombatCast`]), so layer 6 looks for
     /// [`crate::Memo::ExiledCombatCast`] links.
     ExilesLinkedGrant = 355,
+    /// A change to what spells cost asks whether the caster owns the spell
+    /// ([`vellum_card::Filter::asks_if_owned`]), so a spell's cost is determined with its owner
+    /// read from the object being cast.
+    PricesOwner = 356,
 }

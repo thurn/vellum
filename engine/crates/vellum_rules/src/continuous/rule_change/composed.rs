@@ -111,11 +111,13 @@ pub(super) fn accepts_composed(
         Filter::FaceDown => vellum_card::is_face_down_face(face),
         // What was paid says it, not the face: a spell that was not kicked has no [`Spelled`] for it.
         Filter::WasKicked => spelled.is_some_and(|c| c.kicked),
+        // "Spells you cast but don't own": whether the caster owns the spell
+        // ([`Spelled::owned_by_caster`]).
+        Filter::OwnedByController => spelled.is_none_or(|c| c.owned_by_caster),
         Filter::DoubleFaced
         | Filter::Transformed
         | Filter::Whose(_)
         | Filter::Owned(_)
-        | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingAlone
