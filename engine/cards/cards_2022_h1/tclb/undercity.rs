@@ -115,6 +115,10 @@ pub mod scenarios {
     pub const ADVENTURER: &str = Card::CavesOfChaosAdventurer;
     pub const UNDERCITY: &str = crate::names::UNDERCITY;
 
+    pub(crate) const fn choose_room(name: &'static str) -> Action {
+        ME.answers(DecisionKind::Mode, Pick::Named { name })
+    }
+
     pub const ENTRANCE: Scenario =
         Scenario::new("venturing for the first time enters Secret Entrance and finds a basic land")
             .hand(P0, &[ADVENTURER])
@@ -204,7 +208,7 @@ pub mod scenarios {
                 ME.done_attacking(),
                 advance_to(3, TurnStep::Upkeep),
                 Resolve,
-                ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+                choose_room("Forge"),
                 ME.targets(ADVENTURER),
                 THEM.passes(),
                 ME.counters(ADVENTURER, CounterKind::PlusOne, 2),
@@ -214,7 +218,7 @@ pub mod scenarios {
                 ME.done_attacking(),
                 advance_to(5, TurnStep::Upkeep),
                 Resolve,
-                ME.answers(DecisionKind::Mode, Pick::Number { n: 3 }),
+                choose_room("Trap!"),
                 ME.targets_player(THEM),
                 Resolve,
                 THEM.life(15),
@@ -258,7 +262,7 @@ pub mod scenarios {
             ME.picks_up_to(Card::Forest),
             advance_to(3, TurnStep::Upkeep),
             Resolve,
-            ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+            choose_room("Lost Well"),
             Resolve,
             ME.deciding(DecisionKind::ChooseUpTo, 3),
         ]);
@@ -280,7 +284,7 @@ pub mod scenarios {
             ME.picks_up_to(Card::Forest),
             advance_to(3, TurnStep::Upkeep),
             Resolve,
-            ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+            choose_room("Lost Well"),
             Resolve,
             ME.done_picking(),
             advance_to(3, TurnStep::BeginningOfCombat),
@@ -288,7 +292,7 @@ pub mod scenarios {
             ME.done_attacking(),
             advance_to(5, TurnStep::Upkeep),
             Resolve,
-            ME.answers(DecisionKind::Mode, Pick::Number { n: 5 }),
+            choose_room("Stash"),
             Resolve,
             ME.controls("Treasure Token", 1),
             advance_to(5, TurnStep::PrecombatMain),
@@ -323,13 +327,13 @@ pub mod scenarios {
             ME.picks_up_to(Card::Forest),
             advance_to(3, TurnStep::Upkeep),
             Resolve,
-            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            choose_room("Forge"),
             advance_to(3, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.done_attacking(),
             advance_to(5, TurnStep::Upkeep),
             Resolve,
-            ME.answers(DecisionKind::Mode, Pick::Number { n: 4 }),
+            choose_room("Arena"),
             Resolve,
             // Goaded, the Adventurer attacks in its controller's combat, whether asked or not.
             advance_to(5, TurnStep::EndOfCombat),

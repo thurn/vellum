@@ -107,6 +107,16 @@ def test_linked_exile_distinguishes_permanents_and_plain_exile() -> None:
     assert state["p1exile"] == "Forest|Id:4|ExiledWith:3"
 
 
+def test_dungeons_are_not_loaded_as_cards_in_the_forge_sideboard() -> None:
+    entry = dumped()[0]
+    setup = cast(Json, entry["setup"])
+    players = cast(list[Json], setup["players"])
+    players[0]["sideboard"] = ["Undercity", "Forest"]
+    [scenario], skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    assert lines(scenario["state"])["p0sideboard"] == "Forest"
+
+
 def test_a_game_for_ante_says_which_cards_start_in_the_ante_zone() -> None:
     entry = dumped()[0]
     setup = cast(Json, entry["setup"])
@@ -3602,6 +3612,7 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
         ("vote", False),
         ("read-ahead", False),
         ("add-counter-kind", False),
+        ("choose-keyword", False),
     ],
 )
 def test_a_choice_asked_inside_a_resolution_adds_no_resolve(
@@ -3971,6 +3982,7 @@ def test_resolve_cast_before_assert_resolves_silent_cast() -> None:
     [
         ("Target", "target", [{"op": "resolve", "stack": 1, "remaining_stack": 0}]),
         ("ChooseUpTo", "look", []),
+        ("Mode", "choose-keyword", []),
     ],
 )
 def test_assertion_after_a_spell_resolves_silently(

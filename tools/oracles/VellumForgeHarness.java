@@ -6938,8 +6938,10 @@ public final class VellumForgeHarness {
 
         @Override
         public CardCollectionView orderMoveToZoneList(CardCollectionView cards, ZoneType destination, SpellAbility source) {
-            // Cards the script picked one at a time move in its order, each onto the last.
-            if (!cards.isEmpty() && lastPicks.containsAll(cards)) {
+            // A search can ask which cards to find and then how to order those same cards.
+            boolean scriptedLibraryOrder = destination == ZoneType.Library
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "arrange");
+            if (!scriptedLibraryOrder && !cards.isEmpty() && lastPicks.containsAll(cards)) {
                 return cards;
             }
             // "Put them back in any order": Vellum picks from the top down, and Forge moves each

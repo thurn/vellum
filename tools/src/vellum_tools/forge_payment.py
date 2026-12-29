@@ -150,6 +150,7 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         "door",
         "one-of",
         "add-counter-kind",
+        "choose-keyword",
         "vote",
         "choose-number",
         "read-ahead",
@@ -157,8 +158,8 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
     ):
         # Forge asks learn's one card, whether to forage, which token to create or card to
         # copy, an entering permanent's anchor word, form or starting chapter, the door to
-        # unlock or lock, which of two instructions to follow, which counter to add, or each
-        # player's vote inside the Resolve that resolves the trigger or spell.
+        # unlock or lock, which instruction to follow, which counter or keyword to grant,
+        # or each player's vote while the spell or ability resolves.
         return None
     if before.get("purpose") in ("choose-pile", "choose-revealed-pile", "search-zone"):
         # A pile and the zones to search are chosen as an ability resolves, inside the Resolve that
@@ -276,9 +277,9 @@ def resolved_in_cast(
         and actions[at]["action"] == "Answer"
         and trace[at].get("kind") != "Priority"
     ):
-        if trace[at].get("purpose") == "look":
-            # Forge asks which card to put onto the battlefield while the spell
-            # resolves. Reaching that answer already required passing on the spell.
+        if trace[at].get("purpose") in ("look", "choose-keyword"):
+            # Forge asks which card to put onto the battlefield or which keyword to grant
+            # while the spell resolves. Reaching that answer already required passing on it.
             return 0
         at -= 1
     if (

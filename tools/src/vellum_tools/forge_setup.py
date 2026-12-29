@@ -30,6 +30,7 @@ class Card:
     land: bool
     defense: int | None = None
     mana_cost: str = ""
+    dungeon: bool = False
 
 
 def card_faces(store: Path, names: Iterable[str]) -> dict[str, Card]:
@@ -43,14 +44,16 @@ def card_faces(store: Path, names: Iterable[str]) -> dict[str, Card]:
         for face in cast(list[JsonObject], record["faces"]):
             loyalty = face.get("loyalty")
             defense = face.get("defense")
+            types = str(face.get("type_line", "")).split("—", 1)[0].split()
             # A loyalty of X is that of the spell, so a permanent placed without
             # counters has none.
             faces[cast(str, face["name"])] = Card(
                 int(cast(str, loyalty)) if loyalty not in (None, "X") else None,
                 cast(str, face.get("oracle_text", "")),
-                "Land" in str(face.get("type_line", "")).split("—", 1)[0].split(),
+                "Land" in types,
                 int(cast(str, defense)) if defense is not None else None,
                 cast(str, face.get("mana_cost", "")),
+                "Dungeon" in types,
             )
     return faces
 
@@ -115,7 +118,12 @@ def state_text(
                     for name, flags in exiled
                 ]
             lines.append(f"p{seat}{zone}={';'.join(printed)}")
-        sideboard = cast(list[str], player.get("sideboard", []))
+        # Forge's venture effect creates dungeons from its token library.
+        sideboard = [
+            name
+            for name in cast(list[str], player.get("sideboard", []))
+            if name not in faces or not faces[name].dungeon
+        ]
         if sideboard:
             printed = ";".join(cards.printed_name(name) for name in sideboard)
             lines.append(f"p{seat}sideboard={printed}")

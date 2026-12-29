@@ -900,108 +900,6 @@
     "gap": "The exporter's order for cards put on top of the library in any order comes out reversed against Vellum's picks: XMage ends with the first pick lowest where Vellum puts it on top."
   },
   {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "Doomsday keeps five cards from library and graveyard and exiles the rest",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 1: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 2: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 3: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 4: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 5: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 6: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 7: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 8: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 9: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 10: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 11: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 12: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 13: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 14: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 15: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "generated 16: cast from hand",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
     "oracle": "xmage",
     "card": "Doomsday",
     "scenario": "Doomsday with fewer than five cards keeps them all and halves odd life up",
@@ -1053,78 +951,24 @@
     "oracle": "forge",
     "card": "Undercity",
     "scenario": "Forge, Trap!, Archives and the Throne of the Dead Three",
-    "gap": "Forge's stack is already empty at the fourth Resolve, where Vellum still holds the room ability of Secret Entrance: with the opponent holding a castable spell, the exporter's pass for the opponent after the cast and its Resolve steps no longer line up with Forge's priority"
-  },
-  {
-    "oracle": "forge",
-    "card": "Undercity",
-    "scenario": "Lost Well scries two cards",
-    "gap": "the Forge harness plays on until the game is over at the second venture, turn 3's upkeep, so the scripted choice of a room finds no game left; the exporter has no answer to Forge's choice of the next room of a dungeon"
-  },
-  {
-    "oracle": "forge",
-    "card": "Undercity",
-    "scenario": "Lost Well, Stash and Catacombs",
-    "gap": "the Forge harness plays on until the game is over at the second venture, turn 3's upkeep, so the scripted choice of a room finds no game left; the exporter has no answer to Forge's choice of the next room of a dungeon"
-  },
-  {
-    "oracle": "forge",
-    "card": "Undercity",
-    "scenario": "Forge leads to Arena, which goads a creature",
-    "gap": "the Forge harness plays on until the game is over at the second venture, turn 3's upkeep, so the scripted choice of a room finds no game left; the exporter has no answer to Forge's choice of the next room of a dungeon"
+    "gap": "Forge resolves Secret Entrance on turn one while the script still has a Resolve before the Forest pick. The harness misses the basic land question and later sends that pick to the Throne of the Dead Three's creature choice."
   },
   {
     "oracle": "forge",
     "card": "Caves of Chaos Adventurer",
     "scenario": "Forge, Trap!, Archives and the Throne of the Dead Three",
-    "gap": "Forge's stack is already empty at the fourth Resolve, where Vellum still holds the room ability of Secret Entrance: with the opponent holding a castable spell, the exporter's pass for the opponent after the cast and its Resolve steps no longer line up with Forge's priority"
-  },
-  {
-    "oracle": "forge",
-    "card": "Caves of Chaos Adventurer",
-    "scenario": "Lost Well scries two cards",
-    "gap": "the Forge harness plays on until the game is over at the second venture, turn 3's upkeep, so the scripted choice of a room finds no game left; the exporter has no answer to Forge's choice of the next room of a dungeon"
-  },
-  {
-    "oracle": "forge",
-    "card": "Caves of Chaos Adventurer",
-    "scenario": "Lost Well, Stash and Catacombs",
-    "gap": "the Forge harness plays on until the game is over at the second venture, turn 3's upkeep, so the scripted choice of a room finds no game left; the exporter has no answer to Forge's choice of the next room of a dungeon"
-  },
-  {
-    "oracle": "forge",
-    "card": "Caves of Chaos Adventurer",
-    "scenario": "Forge leads to Arena, which goads a creature",
-    "gap": "the Forge harness plays on until the game is over at the second venture, turn 3's upkeep, so the scripted choice of a room finds no game left; the exporter has no answer to Forge's choice of the next room of a dungeon"
-  },
-  {
-    "oracle": "forge",
-    "card": "Caves of Chaos Adventurer",
-    "scenario": "attacking before completing a dungeon exiles a card that must be paid for",
-    "gap": "the Forge harness plays on until the game is over at the second venture, turn 3's upkeep, so the scripted choice of a room finds no game left; the exporter has no answer to Forge's choice of the next room of a dungeon"
+    "gap": "Forge resolves Secret Entrance on turn one while the script still has a Resolve before the Forest pick. The harness misses the basic land question and later sends that pick to the Throne of the Dead Three's creature choice."
   },
   {
     "oracle": "forge",
     "card": "Caves of Chaos Adventurer",
     "scenario": "attacking after completing a dungeon exiles a card that may be played for free",
-    "gap": "the Forge harness plays on until the game is over at the second venture, turn 3's upkeep, so the scripted choice of a room finds no game left; the exporter has no answer to Forge's choice of the next room of a dungeon"
+    "gap": "The turn-nine attack exiles Oust after the dungeon is completed. In the second main phase, the harness attempts the free cast at step 37, but Forge puts no spell on the stack."
   },
   {
     "oracle": "xmage",
     "card": "Caves of Chaos Adventurer",
     "scenario": "Lost Well scries two cards",
-    "gap": "XMage's test player needs a CHOICE command for the room the venture marker moves into, and the exporter writes none for Vellum's room choice (`Purpose::Room`)"
-  },
-  {
-    "oracle": "xmage",
-    "card": "Caves of Chaos Adventurer",
-    "scenario": "Forge leads to Arena, which goads a creature",
-    "gap": "XMage's test player needs a CHOICE command for the room the venture marker moves into, and the exporter writes none for Vellum's room choice (`Purpose::Room`)"
-  },
-  {
-    "oracle": "xmage",
-    "card": "Caves of Chaos Adventurer",
-    "scenario": "attacking after completing a dungeon exiles a card that may be played for free",
     "gap": "XMage's test player needs a CHOICE command for the room the venture marker moves into, and the exporter writes none for Vellum's room choice (`Purpose::Room`)"
   },
   {
@@ -1392,22 +1236,10 @@
     "gap": "The exporter's order for cards put on top of the library in any order comes out reversed against Vellum's picks: XMage ends with the first pick lowest where Vellum puts it on top."
   },
   {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "Doomsday then Brainstorm draws the top three cards in the order chosen",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
-  },
-  {
     "oracle": "xmage",
     "card": "Doomsday",
     "scenario": "Doomsday with the opponent's Leyline of the Void keeps the chosen cards",
     "gap": "The exporter's order for cards put on top of the library in any order comes out reversed against Vellum's picks: XMage ends with the first pick lowest where Vellum puts it on top."
-  },
-  {
-    "oracle": "forge",
-    "card": "Doomsday",
-    "scenario": "Doomsday with the opponent's Leyline of the Void keeps the chosen cards",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
   },
   {
     "oracle": "xmage",
@@ -3091,24 +2923,6 @@
   },
   {
     "oracle": "forge",
-    "card": "Orcish Medicine",
-    "scenario": "generated 10: cast with Glorious Anthem for 0/0 token from hand",
-    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the spell as it took the answer, has an empty stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Reluctant Role Model",
-    "scenario": "generated 36: wait for a step on the battlefield",
-    "gap": "After the answer to which counter to put, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Reluctant Role Model",
-    "scenario": "generated 38: destroy a creature on the battlefield",
-    "gap": "After the answer to which counter to put, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
-  },
-  {
-    "oracle": "forge",
     "card": "Decree of Justice",
     "scenario": "generated 5: activate ability 1 from hand",
     "gap": "Forge's cycling trigger asks for the value of X itself, and the script cannot give Vellum's answer, so Forge pays as much as the player can."
@@ -3124,12 +2938,6 @@
     "card": "Eladamri, Korvecdal",
     "scenario": "generated 17: activate ability 2 on the battlefield with a creature on top of the library and one power",
     "gap": "XMage first asks whether to reveal from the hand or from the top of the library. The exporter answers only with a card, so XMage reveals the top card."
-  },
-  {
-    "oracle": "forge",
-    "card": "The Hunger Tide Rises",
-    "scenario": "generated 3: reach chapter 4 on the battlefield",
-    "gap": "With no creature to sacrifice, the exported script does not fit how Forge resolves chapter IV: Forge's harness stops with 'Resolve with an empty stack at step 3'."
   },
   {
     "oracle": "xmage",
@@ -3928,24 +3736,6 @@
     "gap": "the scenario starts after the upkeep of turn one with Alexios on the battlefield, and XMage still plays that upkeep, so his trigger puts one more +1/+1 counter on him. Forge plays the scenario."
   },
   {
-    "oracle": "forge",
-    "card": "Assassin Initiate",
-    "scenario": "generated 2: activate ability 0 on the battlefield",
-    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
-  },
-  {
-    "oracle": "forge",
-    "card": "Assassin Initiate",
-    "scenario": "generated 3: activate ability 0 on the battlefield",
-    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
-  },
-  {
-    "oracle": "forge",
-    "card": "Assassin Initiate",
-    "scenario": "generated 4: activate ability 0 on the battlefield",
-    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
-  },
-  {
     "oracle": "xmage",
     "card": "Eriette's Tempting Apple",
     "scenario": "generated 50: pay exact targeted cost for ability 1 on the battlefield",
@@ -4210,48 +4000,6 @@
     "card": "Mishra, Lost to Phyrexia",
     "scenario": "generated 104: attack on the battlefield with a creature of toughness 10",
     "gap": "The script puts the melded permanent onto XMage's battlefield as one card, so only one card reaches the graveyard when it dies. A melded permanent is two cards, and both go there."
-  },
-  {
-    "oracle": "forge",
-    "card": "Steel Seraph",
-    "scenario": "generated 5: cast back face with options 1 from hand",
-    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Steel Seraph",
-    "scenario": "generated 6: cast back face with options 1 from hand",
-    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Steel Seraph",
-    "scenario": "generated 16: wait for a step on the battlefield",
-    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Steel Seraph",
-    "scenario": "generated 17: wait for a step on the battlefield",
-    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Steel Seraph",
-    "scenario": "generated 25: cast back face with options 1 from hand with filter partners",
-    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Steel Seraph",
-    "scenario": "generated 31: to BeginningOfCombat of turn 3 on the battlefield with filter partners",
-    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Steel Seraph",
-    "scenario": "generated 35: to BeginningOfCombat of turn 4 on the battlefield with filter partners",
-    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
   },
   {
     "oracle": "xmage",
@@ -5566,12 +5314,6 @@
   },
   {
     "oracle": "forge",
-    "card": "Ballroom Brawlers",
-    "scenario": "generated 35: attack with a legal trigger target on the battlefield",
-    "gap": "With no second target chosen, Forge has nothing left on the stack after the choice of keyword, so the script's next resolve finds an empty stack ('Resolve with an empty stack at step 8')."
-  },
-  {
-    "oracle": "forge",
     "card": "Rigo, Streetwise Mentor",
     "scenario": "generated 1: cast from hand",
     "gap": "Forge taps four lands to pay {G/W}{W}{W/U} and leaves one mana floating, where three pay for it. The harness lets Forge choose the lands it taps for hybrid mana, so the script cannot make it tap three."
@@ -6621,18 +6363,6 @@
     "gap": "Forge does not ask for Abundant Harvest's land or nonland choice through the harness method that answers Gollum, Scheming Guide's, so the recorded answer is never taken."
   },
   {
-    "oracle": "forge",
-    "card": "Alchemist's Gift",
-    "scenario": "generated 10: cast from hand with filter partners",
-    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the spell as it took the answer, has an empty stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Alchemist's Gift",
-    "scenario": "generated 15: cast and on to the next upkeep from hand with filter partners",
-    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the spell as it took the answer, has an empty stack."
-  },
-  {
     "oracle": "xmage",
     "card": "Tolarian Kraken",
     "scenario": "generated 4: draw outside the draw step on the battlefield",
@@ -6667,24 +6397,6 @@
     "card": "Chandra, Heart of Fire",
     "scenario": "generated 24: activate ability 1 on the battlefield with a creature of toughness 10",
     "gap": "Forge names this ability \"+1: Chandra, Heart of Fire deals 2 damage to any target.\" and the script looks for the Oracle text's \"+1: Chandra deals 2\", so it finds no ability to activate."
-  },
-  {
-    "oracle": "forge",
-    "card": "Vivien, Monsters' Advocate",
-    "scenario": "generated 10: activate ability 2 on the battlefield with a land on top of the library",
-    "gap": "Forge finishes resolving Vivien's +1 counter-kind choice before the exported Resolve step, reporting 'Resolve with an empty stack at step 3'. XMage plays the scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Vivien, Monsters' Advocate",
-    "scenario": "generated 11: activate ability 2 on the battlefield with a land on top of the library",
-    "gap": "Forge finishes resolving Vivien's +1 counter-kind choice before the exported Resolve step, reporting 'Resolve with an empty stack at step 3'. XMage plays the scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Vivien, Monsters' Advocate",
-    "scenario": "generated 12: activate ability 2 on the battlefield with a land on top of the library",
-    "gap": "Forge finishes resolving Vivien's +1 counter-kind choice before the exported Resolve step, reporting 'Resolve with an empty stack at step 3'. XMage plays the scenario."
   },
   {
     "oracle": "forge",
@@ -7582,24 +7294,6 @@
     "card": "Twisted Reflection",
     "scenario": "generated 5: cast with options 1 from hand",
     "gap": "Forge's harness can't target the entwined spell whose two modes each take a creature ('Couldn't add to stack, failed to target'), so the game ends before the first step."
-  },
-  {
-    "oracle": "forge",
-    "card": "Gideon Blackblade",
-    "scenario": "generated 31: activate ability 2 on the battlefield with filter partners",
-    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 5' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
-  },
-  {
-    "oracle": "forge",
-    "card": "Gideon Blackblade",
-    "scenario": "generated 32: activate ability 2 on the battlefield with filter partners",
-    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 5' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
-  },
-  {
-    "oracle": "forge",
-    "card": "Gideon Blackblade",
-    "scenario": "generated 33: activate ability 2 on the battlefield with filter partners",
-    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 5' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
   },
   {
     "oracle": "xmage",
@@ -8986,24 +8680,6 @@
   },
   {
     "oracle": "forge",
-    "card": "Veteran Warleader",
-    "scenario": "generated 11: pay with Expedition Envoy for ability 1 on the battlefield",
-    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
-  },
-  {
-    "oracle": "forge",
-    "card": "Veteran Warleader",
-    "scenario": "generated 12: pay with Expedition Envoy for ability 1 on the battlefield",
-    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
-  },
-  {
-    "oracle": "forge",
-    "card": "Veteran Warleader",
-    "scenario": "generated 3: activate ability 1 on the battlefield with filter partners",
-    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
-  },
-  {
-    "oracle": "forge",
     "card": "Spell Queller",
     "scenario": "an exiled copy of a spell is not there to cast",
     "gap": "The script picks a spell target by name, and a spell and its copy share one. It aims the counterspell at the copy, so the original card is exiled instead."
@@ -9055,12 +8731,6 @@
     "card": "Angelic Skirmisher",
     "scenario": "generated 16: wait for a step on the battlefield",
     "gap": "The exporter names the chosen keyword in lower case, and XMage's choice keys are capitalized (\"Lifelink\", \"Vigilance\"), so XMage cannot find the answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Angelic Skirmisher",
-    "scenario": "generated 16: wait for a step on the battlefield",
-    "gap": "The Forge harness finds an empty stack where the script resolves the beginning-of-combat trigger in this run that chooses vigilance or lifelink. The harness step at fault has not been traced."
   },
   {
     "oracle": "forge",
@@ -9469,24 +9139,6 @@
     "card": "Narset Transcendent",
     "scenario": "Narset puts a noncreature, nonland card from the top into her controller's hand",
     "gap": "XMage asks only whether to reveal the looked-at card, but the exporter also queues that card as a choice, which XMage never asks for."
-  },
-  {
-    "oracle": "forge",
-    "card": "Butcher of the Horde",
-    "scenario": "generated 3: activate ability 0 on the battlefield with filter partners",
-    "gap": "The exporter writes a second resolve step after the keyword answer made while the ability resolves. Forge finished resolving in the first one, so the second finds an empty stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Butcher of the Horde",
-    "scenario": "generated 10: sacrifice exact targeted fodder for ability 0 on the battlefield",
-    "gap": "The exporter writes a second resolve step after the keyword answer made while the ability resolves. Forge finished resolving in the first one, so the second finds an empty stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Butcher of the Horde",
-    "scenario": "generated 11: sacrifice exact targeted fodder for ability 0 on the battlefield",
-    "gap": "The exporter writes a second resolve step after the keyword answer made while the ability resolves. Forge finished resolving in the first one, so the second finds an empty stack."
   },
   {
     "oracle": "xmage",
@@ -11886,7 +11538,7 @@
     "oracle": "forge",
     "card": "Pulmonic Sliver",
     "scenario": "Two Slivers that would die together go on top in the order their owner picks",
-    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
+    "gap": "Forge applies the death replacements one creature at a time, so it never asks for the relative order of both cards on top of the library. The script waits at the pile-order answer in step 4."
   },
   {
     "oracle": "xmage",
@@ -11959,24 +11611,6 @@
     "card": "Cosmic Larva",
     "scenario": "generated 66: wait for a step twice on the battlefield",
     "gap": "At the second upkeep Forge's harness reports an empty stack with Cosmic Larva neither sacrificed nor paid for after the scripted refusal. XMage plays the same scenario as Vellum does."
-  },
-  {
-    "oracle": "forge",
-    "card": "Lunar Avenger",
-    "scenario": "generated 6: activate ability 1 on the battlefield",
-    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Lunar Avenger",
-    "scenario": "generated 10: pay exactly for ability 1 on the battlefield",
-    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Lunar Avenger",
-    "scenario": "generated 11: pay exactly for ability 1 on the battlefield",
-    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
   },
   {
     "oracle": "forge",
@@ -12549,12 +12183,6 @@
     "gap": "XMage orders the found cards by asking for one card at a time to put on the library, last chosen on top, and the exporter queues no answer for that question, so XMage fails with \"Missing CHOICE def\"."
   },
   {
-    "oracle": "forge",
-    "card": "Congregation at Dawn",
-    "scenario": "generated 14: search with 4 distinct matching cards in library from hand",
-    "gap": "Forge reorders the found cards inside its own search effect, and the harness finds no question for Vellum's answer that arranges them, so the game ends before that step."
-  },
-  {
     "oracle": "xmage",
     "card": "Aethermage's Touch",
     "scenario": "generated 10: cast from hand",
@@ -12565,12 +12193,6 @@
     "card": "Congregation at Dawn",
     "scenario": "Congregation at Dawn: two creature cards stacked in the chosen order",
     "gap": "XMage orders the found cards by asking for one card at a time to put on the library, last chosen on top, and the exporter queues Vellum's ordering pick as a target, so XMage reports an unused target."
-  },
-  {
-    "oracle": "forge",
-    "card": "Congregation at Dawn",
-    "scenario": "Congregation at Dawn: two creature cards stacked in the chosen order",
-    "gap": "Forge reorders the found cards inside its own search effect, and the harness finds no question for Vellum's answer that arranges them, so the game ends before that step."
   },
   {
     "oracle": "xmage",
@@ -13443,24 +13065,6 @@
     "gap": "XMage asks nothing when there is no Equipment to attach, and the script has already queued the answer that declines, so the answer is left over and XMage's test player reports it."
   },
   {
-    "oracle": "forge",
-    "card": "Hungering Puppetbeast",
-    "scenario": "generated 10: sacrifice exact fodder for ability 1 on the battlefield",
-    "gap": "Forge asks which keyword Hungering Puppetbeast gains and finishes resolving at the script's first resolve, while the script resolves a second time after the answer and finds an empty stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Hungering Puppetbeast",
-    "scenario": "generated 12: sacrifice exact targeted fodder for ability 1 on the battlefield",
-    "gap": "Forge asks which keyword Hungering Puppetbeast gains and finishes resolving at the script's first resolve, while the script resolves a second time after the answer and finds an empty stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Hungering Puppetbeast",
-    "scenario": "generated 13: sacrifice exact targeted fodder for ability 1 on the battlefield",
-    "gap": "Forge asks which keyword Hungering Puppetbeast gains and finishes resolving at the script's first resolve, while the script resolves a second time after the answer and finds an empty stack."
-  },
-  {
     "oracle": "xmage",
     "card": "Amarant Coral",
     "scenario": "The opponent who was not dealt the damage is dealt as much, once",
@@ -13627,12 +13231,6 @@
     "card": "Raph & Leo, Sibling Rivals",
     "scenario": "generated 26: attack a player with less life beside a smaller creature on the battlefield",
     "gap": "The scenario starts in the beginning of combat step. Forge counts a turn's combats as each one begins (PhaseHandler.nCombatsThisTurn), and the harness sets that step without beginning it, so Forge takes this combat for none, not the first, and the ability does not trigger. Forge plays the scenarios that reach combat from the main phase."
-  },
-  {
-    "oracle": "forge",
-    "card": "Wingnut, Bat on the Belfry",
-    "scenario": "generated 33: cast a matching spell on the battlefield and on to the next upkeep",
-    "gap": "After the answer to which keyword Wingnut gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
   },
   {
     "oracle": "xmage",
