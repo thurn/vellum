@@ -12751,12 +12751,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Firecat Blitz",
-    "scenario": "generated 32: cast graveyard option 0 from the graveyard",
-    "gap": "casting a spell with flashback"
-  },
-  {
-    "oracle": "xmage",
     "card": "Riftstone Portal",
     "scenario": "Riftstone Portal in the graveyard lets an Island pay for a white spell",
     "failure": "Can't find ability to activate command: Cast Oust",
