@@ -73,6 +73,9 @@ pub struct ReplayFile {
     /// ([CR 103.1](https://yawgatog.com/resources/magic-rules/#R1031)), since version 3.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chooser: Option<u8>,
+    /// Whether the preceding game's result assigned the chooser. Older saves use a flip.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub carried_chooser: bool,
     /// The board the game was rebuilt from, as its turn began, where the record before it
     /// could no longer replay ([`crate::Game::from_replay`]): the log goes on from there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -415,6 +418,7 @@ impl ReplayFile {
                 .collect(),
             stops: start.stops,
             chooser: None,
+            carried_chooser: false,
             from: None,
             log: Vec::new(),
             commit: None,

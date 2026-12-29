@@ -10,7 +10,7 @@ use vellum_module::{
 };
 use vellum_protocol::{DECKS, SelectedMode};
 
-use crate::{Format, ReplayFile, Seat, SessionError, StartGame, StartRequest};
+use crate::{Format, MatchState, ReplayFile, Seat, SessionError, StartGame, StartRequest};
 
 struct Facts;
 
@@ -65,6 +65,27 @@ fn default_picks(input: SetupInput<'_>, shared: bool) -> Result<Vec<Assignment>,
             })
         })
         .collect()
+}
+
+impl MatchState {
+    /// The resolved opening deal, or a fresh deal using the two locked splits.
+    pub(crate) fn game_start(&self) -> StartGame {
+        let mut start = self.opening.clone();
+        if self.game_number > 1 {
+            start.seed = self.game_seed();
+            start.decks = self
+                .committed
+                .iter()
+                .map(|split| split.main.clone())
+                .collect();
+            start.sideboards = self
+                .committed
+                .iter()
+                .map(|split| split.sideboard.clone())
+                .collect();
+        }
+        start
+    }
 }
 
 impl StartGame {

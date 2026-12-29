@@ -94,6 +94,7 @@ pub(crate) fn setup(scenario: &Scenario) -> (Game, PlayerView) {
         agents: vec![(1, "random".to_owned())],
         stops: StopsSetting::EXACT,
         chooser: None,
+        carried_chooser: false,
         from: Some(Box::new(Checkpoint::of(&table, &state))),
         log: vec![],
         commit: None,

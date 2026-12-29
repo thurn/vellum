@@ -166,6 +166,7 @@ impl Game {
         let mut game = Game::with_budget(cards, &file.start()?, session, budget)?;
         // The stalls the record reported are not reported again as the replay passes them.
         game.replay.stalls.clone_from(&file.stalls);
+        game.replay.carried_chooser = file.carried_chooser;
         let Some(from) = &file.from else {
             return Ok(game);
         };
@@ -181,7 +182,7 @@ impl Game {
         game.seen = seen;
         game.board = Boards::dealt(&state);
         game.flip_winner = None;
-        game.replay.chooser = None;
+        game.replay.chooser = file.chooser;
         game.replay.from = Some(from.clone());
         game.replay.edited = file.edited;
         Ok(game)
@@ -199,9 +200,11 @@ impl Game {
         if chance {
             // A game rebuilt from a turn's beginning is past the coin flip.
             if let Some(chooser) = file.chooser.filter(|_| file.from.is_none()) {
-                let chooser = Seat::try_new(chooser).ok_or_else(|| SessionError::BadReplay {
-                    reason: Msg::error_replay_no_seat_won_flip(i64::from(chooser)),
-                })?;
+                let chooser = Seat::try_new(chooser)
+                    .filter(|seat| seat.index() < file.decks.len())
+                    .ok_or_else(|| SessionError::BadReplay {
+                        reason: Msg::error_replay_no_seat_won_flip(i64::from(chooser)),
+                    })?;
                 self.set_flip_winner(chooser);
             }
             self.chance.replay([]);
@@ -398,8 +401,10 @@ impl Game {
         true
     }
 
-    /// Settles the coin flip of [CR 103.1](https://yawgatog.com/resources/magic-rules/#R1031)
-    /// as a record says: `chooser` won it and chooses to play or draw.
+    /// Assigns the pending play-or-draw decision to the seat recorded for this opening.
+    /// [CR 103.1] says "the loser of the previous game chooses who takes the first turn".
+    ///
+    /// [CR 103.1]: https://yawgatog.com/resources/magic-rules/#R1031
     pub(super) fn set_flip_winner(&mut self, chooser: Seat) {
         on_board!(&mut self.board, b => b.state.board().set_flip_winner(chooser));
         self.flip_winner = Some(chooser);

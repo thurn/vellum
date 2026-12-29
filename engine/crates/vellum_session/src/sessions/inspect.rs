@@ -184,7 +184,6 @@ pub fn inspect_replay_file(
         }
         let rebuilt = ReplayFile {
             format_version: FORMAT_VERSION,
-            chooser: None,
             from: Some(Box::new((**cp).clone())),
             log: Vec::new(),
             ..file.clone()
