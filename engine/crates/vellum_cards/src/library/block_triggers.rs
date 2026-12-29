@@ -105,6 +105,7 @@ pub const BLOCKS_A: &[Scenario] = &[
             ME.pt(STINGER, 3, 3),
         ]),
     Scenario::new("another creature's block of a creature with flying is not its own")
+        .interaction(&[CROW])
         .at(1, P1, TurnStep::PrecombatMain)
         .battlefield(P0, &[STINGER, FLIER])
         .battlefield(P1, &[CROW])
@@ -121,7 +122,7 @@ pub const BLOCKS_A: &[Scenario] = &[
     // The attacker's controller takes the next turn, so the bonus could outlast this one
     // without reaching the blocker's own turn.
     Scenario::new("the bonus for a block ends with the turn")
-        .interaction(&[names::TIME_WARP])
+        .interaction(&[names::TIME_WARP, CROW])
         .at(1, P1, TurnStep::PrecombatMain)
         .battlefield(P0, &[STINGER])
         .permanents(

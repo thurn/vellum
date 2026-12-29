@@ -51,7 +51,8 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::Modal
-        | Filter::SpellCastOrdinalThisTurn(_) => false,
+        | Filter::SpellCastOrdinalThisTurn(_)
+        | Filter::CastFrom(_) => false,
         // Every change of the top card makes the layers' results stale.
         Filter::SharesColorWithLibraryTop => s.shares_color_with_library_top(t, d.colors, by.you),
         Filter::Colored => !d.colors.is_empty(),
@@ -202,7 +203,6 @@ pub(super) fn passes<L: Layout>(
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
         | Filter::ChosenNumberIs(_)
-        | Filter::CastFrom(_)
         | Filter::HasDisguise
         | Filter::HasMorph
         | Filter::HasAwaken

@@ -199,6 +199,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
             Counted::Permanents(_)
                 | Counted::Others(_)
                 | Counted::ControlledBy(..)
+                | Counted::MostOpposingPermanents(_)
                 | Counted::ExiledWithThisTypes
                 | Counted::ExiledWithThis(_)
                 | Counted::Hand

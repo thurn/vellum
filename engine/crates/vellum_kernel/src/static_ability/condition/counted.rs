@@ -39,6 +39,10 @@ pub(super) enum Counted {
     /// the ability controls: "as long as its controller controls no other creatures", "as long
     /// as the chosen player controls a nontoken permanent of the chosen color".
     ControlledBy(NamedPlayer, Filter),
+    /// The most permanents the filter accepts for any one opponent of the controller of the
+    /// permanent with the ability, whose "you" is that opponent: "as long as an opponent controls
+    /// more lands than you". Several opponents' permanents are never added together.
+    MostOpposingPermanents(Filter),
     /// The life total of the controller of the permanent with the ability ("you").
     Life,
     /// The lowest life total among that player's opponents: "as long as an opponent has 10 or
@@ -154,6 +158,13 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         }) if read_by_the_layers(*filter) => {
             Some(Counted::ControlledBy(NamedPlayer::Chosen, *filter))
         }
+        Amount::Most(
+            Players::EachOpponent,
+            Amount::Count(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }),
+        ) if read_by_the_layers(*filter) => Some(Counted::MostOpposingPermanents(*filter)),
         Amount::Count(Objects::InZoneOf {
             zone: Zone::Hand,
             players: Players::You,
@@ -507,5 +518,33 @@ mod tests {
         assert!(reads_results(&condition));
         assert!(watched(&condition) && !shared(&condition));
         assert_eq!(inputs_read(&condition), Inputs::NONE);
+    }
+
+    /// "As long as an opponent controls more lands than you": every permanent with it that one
+    /// player controls gets the same answer, and a filter the layers can't read is refused.
+    #[test]
+    fn the_most_permanents_of_one_opponent_is_read_of_the_layers() {
+        const YOURS: Filter = Filter::Whose(&Players::You);
+        static TAPPED_LANDS: Amount = Amount::Count(&Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[Filter::Types(Types::LAND), Filter::Tapped, YOURS]),
+        });
+        static GOADED: Amount = Amount::Count(&Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[Filter::Goaded, YOURS]),
+        });
+        let most = |amount| {
+            Condition::Compare(
+                Amount::Most(Players::EachOpponent, amount),
+                Comparison::MoreThan,
+                Amount::Fixed(1),
+            )
+        };
+        let condition = most(&TAPPED_LANDS);
+        assert!(supported(&condition));
+        assert!(reads_results(&condition));
+        assert!(watched(&condition) && shared(&condition));
+        assert_eq!(inputs_read(&condition), Inputs::TAPPED);
+        assert!(!supported(&most(&GOADED)));
     }
 }
