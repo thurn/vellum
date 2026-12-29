@@ -534,33 +534,46 @@ fn restrictions(
             out.push((format!("spend rider {name}"), with_rider(players)));
         }
     }
-    if let Some(Rider::TriggersThisTurn { spells, ability }) = restriction.rider {
-        let with_spells = |spells| {
-            leak(ManaRestriction {
-                rider: Some(Rider::TriggersThisTurn { spells, ability }),
-                ..*restriction
-            })
-        };
-        let spells_found =
-            targets::filters_matching(spells, Scope::Stack, &|spells| accepts(with_spells(spells)));
-        for (name, spells) in spells_found {
-            out.push((format!("when spent on {name}"), with_spells(spells)));
-        }
-    }
-    if let Some(Rider::WheneverCast { spells, ability }) = restriction.rider {
-        let with_spells = |spells| {
-            leak(ManaRestriction {
-                rider: Some(Rider::WheneverCast { spells, ability }),
-                ..*restriction
-            })
-        };
-        let spells_found =
-            targets::filters_matching(spells, Scope::Stack, &|spells| accepts(with_spells(spells)));
-        for (name, spells) in spells_found {
-            out.push((format!("whenever cast {name}"), with_spells(spells)));
-        }
-    }
+    rider_spells(restriction, accepts, &mut out);
     out
+}
+
+/// Neighbours of the spells that a rider is about, for one that has an ability of the face trigger.
+fn rider_spells(
+    restriction: &'static ManaRestriction,
+    accepts: &dyn Fn(&'static ManaRestriction) -> bool,
+    out: &mut Neighbours<&'static ManaRestriction>,
+) {
+    let (spells, name, rider): (_, _, &dyn Fn(vellum_card::Filter) -> Rider) =
+        match restriction.rider {
+            Some(Rider::TriggersThisTurn { spells, ability }) => {
+                (spells, "when spent on", &move |spells| {
+                    Rider::TriggersThisTurn { spells, ability }
+                })
+            }
+            Some(Rider::OfferExileOnResolution { spells, ability }) => {
+                (spells, "offers exile of", &move |spells| {
+                    Rider::OfferExileOnResolution { spells, ability }
+                })
+            }
+            Some(Rider::WheneverCast { spells, ability }) => {
+                (spells, "whenever cast", &move |spells| {
+                    Rider::WheneverCast { spells, ability }
+                })
+            }
+            _ => return,
+        };
+    let with_spells = |spells| {
+        leak(ManaRestriction {
+            rider: Some(rider(spells)),
+            ..*restriction
+        })
+    };
+    let found =
+        targets::filters_matching(spells, Scope::Stack, &|spells| accepts(with_spells(spells)));
+    for (changed, spells) in found {
+        out.push((format!("{name} {changed}"), with_spells(spells)));
+    }
 }
 
 /// Neighbours of what some mana may be spent on beside spells: without equip abilities, Class

@@ -73,6 +73,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
             | Memo::ReturnSource(_)
+            | Memo::ExileOfferedBy(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::InBlockThisTurnWith(_)
@@ -137,6 +138,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::SpellTakenFrom(_)
+            | Memo::ExileOfferedTo(_)
             | Memo::ExiledBy(_)
             | Memo::ExiledThisTurnBy(_)
             | Memo::SurveilledBy(_)
@@ -241,6 +243,8 @@ impl<L: Layout> Memo<L> {
             // Two objects may each assimilate one permanent.
             | (Memo::AssimilatedWith(a), Memo::AssimilatedWith(b))
             | (Memo::Convoked(a), Memo::Convoked(b))
+            // The mana of two permanents may each offer to exile one spell.
+            | (Memo::ExileOfferedBy(a), Memo::ExileOfferedBy(b))
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
             | (Memo::Mounted(a), Memo::Mounted(b))
             | (Memo::Crewed(a), Memo::Crewed(b))
@@ -349,6 +353,8 @@ impl<L: Layout> Memo<L> {
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
             Memo::DamagedBy(link) => Memo::DamagedBy(link.relayout()),
             Memo::ReturnSource(link) => Memo::ReturnSource(link.relayout()),
+            Memo::ExileOfferedTo(player) => Memo::ExileOfferedTo(player),
+            Memo::ExileOfferedBy(link) => Memo::ExileOfferedBy(link.relayout()),
             Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),
             Memo::EmblemOf(link) => Memo::EmblemOf(link.relayout()),
             Memo::WasBlocking(link) => Memo::WasBlocking(link.relayout()),
@@ -581,8 +587,10 @@ impl<L: Layout> Memo<L> {
             | Memo::CastOrdinal(..)
             | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
+            | Memo::ExileOfferedTo(_)
             | Memo::SoleTarget(_)
             | Memo::ReturnSource(_)
+            | Memo::ExileOfferedBy(_)
             | Memo::PhyrexianLife(_)
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)

@@ -3,13 +3,15 @@ do, or a yes or no before a pick."""
 
 from __future__ import annotations
 
+import json
 import re
 from itertools import pairwise
 from typing import TYPE_CHECKING, cast
 
 from . import oracle_names, xmage_classes
-from .card_facts import Cards, Json
-from .xmage_java import java_string
+from .card_facts import Cards, Json, Unsupported
+from .xmage_guards import CARD_BUGS
+from .xmage_java import java_string, setup_cards
 from .xmage_trace import Position
 
 if TYPE_CHECKING:
@@ -483,3 +485,23 @@ def emit_move_any_counters(
         return True
     exporter.emit(f"setChoice({who}, true);")
     return False
+
+
+def leave_out_exile_offers(exporter: Exporter) -> None:
+    """Leaves out each yes to exiling a spell as it resolves where a card in the setup has the
+    bug `exiles_without_asking` (`data/oracle-xmage-card-bugs.json`): XMage's Forger's Foundry
+    says "you may exile that spell" and always exiles it. A no is still queued, so a scenario
+    that declines fails there and records its divergence."""
+    bugs = cast(dict[str, Json], json.loads(CARD_BUGS.read_text(encoding="utf-8")))
+    exiling = {card for card, bug in bugs.items() if bug.get("exiles_without_asking")}
+    if exiling.isdisjoint(setup_cards({"setup": exporter.setup})):
+        return
+    trace = cast(list[Json], exporter.entry.get("trace", []))
+    for action, position in zip(exporter.actions, trace, strict=False):
+        if action["action"] != "Answer":
+            continue
+        asked = (action["kind"], action.get("purpose", position.get("purpose")))
+        if asked == ("ChooseUpTo", "replace"):
+            raise Unsupported("which of two cards that exile without asking applies")
+        if asked == ("YesNo", "move") and cast(Json, action["pick"])["pick"] == "Yes":
+            exporter.taken.add(id(action))

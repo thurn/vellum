@@ -42,6 +42,9 @@ impl<L: Layout> Paying<L> {
         let Some(rider) = t.restriction(restriction).rider else {
             return false;
         };
+        if matches!(rider, Rider::CopyPaidAction { .. }) {
+            return self.spell.is_some() || self.activates;
+        }
         rider.spells().is_none_or(|spells| {
             // No face says whose commander a card is.
             if spells == Filter::YOUR_COMMANDER_CARD {
@@ -91,6 +94,7 @@ impl<L: Layout> Paying<L> {
                 Some(
                     Rider::Triggers { .. }
                         | Rider::TriggersThisTurn { .. }
+                        | Rider::CopyPaidAction { .. }
                         | Rider::EntersWithCounters { .. }
                         | Rider::EntersWithCountersBy { .. }
                 )
@@ -148,8 +152,21 @@ pub(super) fn ride<L: Layout>(
             modifications,
             duration,
         )?,
-        Rider::Triggers { ability, .. } | Rider::TriggersThisTurn { ability, .. } => {
-            trigger(s, t, player, (mana, spell), restriction, ability)?;
+        Rider::Triggers { ability, .. }
+        | Rider::TriggersThisTurn { ability, .. }
+        | Rider::CopyPaidAction { ability } => {
+            let permanent = made_by_one_of(s, t, player, source);
+            let info = TriggerInfo::new(Some(spell.into()), player, L::Count::ZERO);
+            trigger(s, t, (mana, permanent), restriction, ability, info)?;
+        }
+        // Of the very permanent that made the mana, which the spell is linked to. One that left
+        // before the mana was spent has no ability on the stack that could refer to the card, unless
+        // its last-known information is still kept for one.
+        Rider::OfferExileOnResolution { ability, .. } => {
+            let maker =
+                (mana.maker).filter(|&maker| s.is_current(maker) || s.last_known(maker).is_some());
+            let info = TriggerInfo::new(Some(spell.into()), player, L::Count::ZERO);
+            trigger(s, t, (mana, maker), restriction, ability, info)?;
         }
         // Of the permanent and not of the mana, so any mana it made has it trigger
         // ([`whenever_cast`]).
@@ -208,42 +225,70 @@ fn gain<L: Layout>(
     Ok(())
 }
 
-/// Has `ability` of the card that made `mana`, whose mana ability is restricted by `restriction`,
-/// trigger on `spell` and wait for the stack ([CR 106.6a]): "If the spell or ability creates a delayed
-/// triggered ability that triggers when the mana is spent, a separate delayed triggered ability
-/// is created for each mana produced." The player who spends the mana controls it. Its source is
-/// a permanent of theirs that is still such a card, if there is one: the mana remembers the card
+/// Does what a [`Rider::CopyPaidAction`] says as `player` spends `mana` on the activated ability on
+/// top of the stack: `ability` triggers on it, and names it by its place, since an ability on the
+/// stack is no object ([`TriggerInfo::with_stack_entry`]).
+#[cold]
+#[inline(never)]
+pub(super) fn ride_activation<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    mana: &RememberedMana<L>,
+    restriction: &'static ManaRestriction,
+    ability: AbilityIx,
+) -> Result<(), Full> {
+    let place = s.stack().len() - 1;
+    let activated = s.stack()[place].source();
+    let info = TriggerInfo::new(activated, player, L::Count::ZERO).with_stack_entry(place);
+    let permanent = made_by_one_of(s, t, player, mana.source);
+    trigger(s, t, (mana, permanent), restriction, ability, info)
+}
+
+/// A permanent of `player` that is the card `source`, if there is one: most mana remembers the card
 /// that made it and not the object.
+fn made_by_one_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Card,
+) -> Option<ObjectRef<L>> {
+    (s.battlefield().iter().copied())
+        .find(|&slot| s.controller(slot) == player && s.definition(slot).record(t).0 == source)
+        .map(|slot| s.object_ref(slot))
+}
+
+/// Has `ability` of the card that made `mana`, whose mana ability is restricted by `restriction`,
+/// trigger as `info` says and wait for the stack ([CR 106.6a]): "If the spell or ability creates a
+/// delayed triggered ability that triggers when the mana is spent, a separate delayed triggered
+/// ability is created for each mana produced." The player who spends the mana, whom `info` names,
+/// controls it. Its source is `permanent`.
 ///
 /// [CR 106.6a]: https://yawgatog.com/resources/magic-rules/#R1066a
 fn trigger<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    player: Seat,
-    (mana, spell): (&RememberedMana<L>, Spell<L>),
+    (mana, permanent): (&RememberedMana<L>, Option<ObjectRef<L>>),
     restriction: &'static ManaRestriction,
     ability: AbilityIx,
+    info: TriggerInfo<L>,
 ) -> Result<(), Full> {
     let source = mana.source;
     let Some(face) = face_restricting::<L>(t, source, restriction) else {
         return Ok(());
     };
-    let permanent = s
-        .battlefield()
-        .iter()
-        .copied()
-        .find(|&slot| s.controller(slot) == player && s.definition(slot).record(t).0 == source);
-    let of = AbilityRef {
-        source: permanent.map(|slot| s.object_ref(slot)),
-        card: source,
-        face,
-        ability: TriggeredAbility::own(ability),
-        controller: player.into(),
-    };
     let pending = PendingTrigger {
+        of: AbilityRef {
+            source: permanent,
+            card: source,
+            face,
+            ability: TriggeredAbility::own(ability),
+            controller: info.player().into(),
+        },
+        info,
         // The mana's words, and not those that the permanent has by now.
         words: s.keeps_words().then_some(mana.words),
-        ..triggered_on(of, player, spell)
+        batch: Default::default(),
     };
     crate::stack::trigger::queue(s, t, pending)
 }
@@ -329,6 +374,8 @@ pub(super) fn asks_about(
         | Rider::Gains { .. }
         | Rider::Triggers { .. }
         | Rider::TriggersThisTurn { .. }
+        | Rider::CopyPaidAction { .. }
+        | Rider::OfferExileOnResolution { .. }
         | Rider::EntersWithCounters { .. }
         | Rider::EntersWithCountersBy { .. } => None,
     })

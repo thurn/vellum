@@ -32,6 +32,7 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
         | StackEffect::PlotAsResolves(spells)
         | StackEffect::ExileAndReturnAtEndStep(spells)
         | StackEffect::ExileOnResolveWith(spells, _)
+        | StackEffect::MayExileLinkedAsResolves(spells)
         | StackEffect::CopyForEachPermanentOrPlayer(spells)
         | StackEffect::DoubleX(spells)
         | StackEffect::SetX { target: spells, .. }

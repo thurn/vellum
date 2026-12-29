@@ -55,7 +55,7 @@ pub fn exile_linked<L: Layout>(
 }
 
 /// Links those of `objects`, which an ability of `source` has just exiled, that are in exile.
-fn link_exiled<L: Layout>(
+pub(crate) fn link_exiled<L: Layout>(
     game: &mut Game<'_, L>,
     objects: Bitboard<L::Slot>,
     source: ObjectRef<L>,

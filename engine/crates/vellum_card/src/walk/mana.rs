@@ -31,7 +31,8 @@ impl ManaRestriction {
             Some(
                 Rider::Triggers { spells, .. }
                 | Rider::TriggersThisTurn { spells, .. }
-                | Rider::WheneverCast { spells, .. },
+                | Rider::WheneverCast { spells, .. }
+                | Rider::OfferExileOnResolution { spells, .. },
             ) => {
                 spells.walk(visit);
             }
@@ -50,7 +51,7 @@ impl ManaRestriction {
                 visit(Node::PlacedCounter(counter));
                 amount.walk(visit);
             }
-            None => {}
+            Some(Rider::CopyPaidAction { .. }) | None => {}
         }
     }
 }

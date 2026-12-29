@@ -39,6 +39,8 @@ pub(in crate::check) const fn restricted_mana(scope: Scope<'_>, effect: &crate::
             Rider::Rule(_)
             | Rider::RuleFor { .. }
             | Rider::WheneverCast { .. }
+            | Rider::CopyPaidAction { .. }
+            | Rider::OfferExileOnResolution { .. }
             | Rider::EntersWithCounters { .. }
             | Rider::EntersWithCountersBy { .. },
         ) => {

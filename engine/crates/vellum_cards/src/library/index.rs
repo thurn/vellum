@@ -293,6 +293,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     played_from_elsewhere::BY_CARD,
     play_permissions::BY_CARD,
     mana_sources::BY_CARD,
+    mana_spent_actions::BY_CARD,
     next_affinity_and_exiled_mana::BY_CARD,
     mana_triggers::BY_CARD,
     announced_costs::BY_CARD,

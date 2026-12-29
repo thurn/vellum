@@ -22,8 +22,8 @@ use crate::state::{
 use crate::table::{Capabilities, Capability, GameTable};
 
 use super::{
-    adventure::finish_adventure, counter_exile, exile_return, omen::finish_omen, plotted_spell,
-    to_hand,
+    adventure::finish_adventure, counter_exile, exile_offer, exile_return, omen::finish_omen,
+    plotted_spell, to_hand,
 };
 
 /// Takes a spell off the stack for an effect that moves its card to `to` without its
@@ -95,6 +95,11 @@ pub(crate) fn finish_inset<L: Layout>(
     spell: Spell<L>,
     shape: Shape,
 ) -> Result<(), Full> {
+    if t.can(Capability::RemembersCast)
+        && let Some(exiler) = exile_offer::accepted(s, sink, spell)?
+    {
+        return exile_offer::finish(s, t, sink, entry, spell, exiler);
+    }
     if t.can(Capability::RemembersCast) && exile_return::applies(s, t, sink, entry, spell, true)? {
         return exile_return::finish(s, t, sink, entry, spell);
     }
@@ -169,6 +174,13 @@ fn resolved_elsewhere<L: Layout>(
     };
     let rebound = rebound.filter(|_| s.cast_from_own(spell.slot) == Some(Zone::Hand));
     let another = buyback || rebound.is_some() || s.to_hand_as_resolves(spell).is_some();
+    // A yes also settles which of several replacements applies (see CR 616.1): the spell then no
+    // longer goes where any other says.
+    if let Some(spell) = s.spell(spell)
+        && let Some(exiler) = exile_offer::accepted(s, sink, spell)?
+    {
+        return exile_offer::finish(s, t, sink, entry, spell, exiler);
+    }
     if let Some(spell) = s.spell(spell)
         && exile_return::applies(s, t, sink, entry, spell, another)?
     {

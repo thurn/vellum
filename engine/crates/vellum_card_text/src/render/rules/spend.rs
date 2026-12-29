@@ -36,9 +36,12 @@ impl Ctx {
                 modifications,
                 duration,
             }) => Some(self.gained_as_spent(spells, modifications, duration, made)),
-            Some(Rider::Triggers { ability, .. } | Rider::TriggersThisTurn { ability, .. }) => {
-                Some(self.triggered_as_spent(ability))
-            }
+            Some(
+                Rider::Triggers { ability, .. }
+                | Rider::TriggersThisTurn { ability, .. }
+                | Rider::CopyPaidAction { ability }
+                | Rider::OfferExileOnResolution { ability, .. },
+            ) => Some(self.triggered_as_spent(ability)),
             // A paragraph of its own says what triggers ([`Ctx::whenever_cast_with_its_mana`]).
             Some(Rider::WheneverCast { .. }) => Some(String::new()),
             Some(Rider::EntersWithCounters {
@@ -196,6 +199,7 @@ impl Ctx {
         if let Behavior::Data(Effect::CopySpell {
             new_targets: true, ..
         }) = ability.body()
+            && !self.copies_paid_action(ability)
             && let [copy, targets] = clauses.as_slice()
         {
             clauses = vec![format!("{copy} and {targets}")];
@@ -203,20 +207,25 @@ impl Ctx {
         sentences(&clauses)
     }
 
+    /// Whether the face's mana has `ability` trigger on an activated ability it is spent on too
+    /// ([`Rider::CopyPaidAction`]).
+    fn copies_paid_action(&self, ability: &crate::Ability) -> bool {
+        self.face.is_some_and(|face| {
+            (face.abilities.iter().filter_map(|mana| mana.spend()?.rider)).any(|rider| {
+                matches!(rider, Rider::CopyPaidAction { ability: named }
+                    if (face.abilities.get(named.index()))
+                        .is_some_and(|named| std::ptr::eq(named, ability)))
+            })
+        })
+    }
+
     /// What this face's mana does to trigger the ability being written as the mana is spent on a
-    /// spell ([`Rider::Triggers`], [`Rider::TriggersThisTurn`], [`Rider::WheneverCast`]), if mana of the
-    /// face does.
+    /// spell or an activated ability ([`Rider::triggers`]), if mana of the face does.
     pub(in crate::render) fn triggering_mana(&self) -> Option<Rider> {
         let (face, trigger) = (self.face?, self.trigger?);
         let names_it = |restriction: &ManaRestriction| {
             let rider = restriction.rider?;
-            let (Rider::Triggers { ability, .. }
-            | Rider::TriggersThisTurn { ability, .. }
-            | Rider::WheneverCast { ability, .. }) = rider
-            else {
-                return None;
-            };
-            let named = face.abilities.get(ability.index())?.trigger()?;
+            let named = face.abilities.get(rider.triggers()?.index())?.trigger()?;
             std::ptr::eq(named, trigger).then_some(rider)
         };
         face.abilities.iter().find_map(|mana| {
@@ -244,6 +253,9 @@ impl Ctx {
     /// "when that mana is spent to cast a red instant or sorcery spell", or "whenever you cast a
     /// permanent spell using mana produced by The Myriad Pools".
     pub(in crate::render) fn mana_spent_on(&mut self, rider: Rider) -> String {
+        if matches!(rider, Rider::CopyPaidAction { .. }) {
+            return "when you spend this mana to cast a spell or activate an ability".to_owned();
+        }
         let spells = rider.spells().unwrap_or(Filter::Any);
         if spells == Filter::YOUR_COMMANDER_CARD && matches!(rider, Rider::Triggers { .. }) {
             return "when you spend this mana to cast your commander".to_owned();
@@ -257,6 +269,9 @@ impl Ctx {
         }
         if matches!(rider, Rider::TriggersThisTurn { .. }) {
             return format!("when you spend this mana to cast {spell} this turn");
+        }
+        if matches!(rider, Rider::OfferExileOnResolution { .. }) {
+            return format!("when you spend this mana to cast {spell}");
         }
         format!("when that mana is spent to cast {spell}")
     }
@@ -567,6 +582,8 @@ fn also_to_the_spell(rider: Option<Rider>) -> &'static str {
             | Rider::Triggers { .. }
             | Rider::TriggersThisTurn { .. }
             | Rider::WheneverCast { .. }
+            | Rider::CopyPaidAction { .. }
+            | Rider::OfferExileOnResolution { .. }
             | Rider::EntersWithCounters { .. }
             | Rider::EntersWithCountersBy { .. },
         )

@@ -201,6 +201,8 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
                 | Rider::RuleFor { .. }
                 | Rider::Triggers { .. }
                 | Rider::TriggersThisTurn { .. }
+                | Rider::CopyPaidAction { .. }
+                | Rider::OfferExileOnResolution { .. }
                 | Rider::EntersWithCounters { .. }
                 | Rider::EntersWithCountersBy { .. },
             )

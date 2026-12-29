@@ -310,11 +310,8 @@ const fn check_abilities(
         }
         // Mana that triggers an ability as it is spent names it by index too.
         if let Some(restriction) = abilities[i].spend()
-            && let Some(
-                crate::Rider::Triggers { ability, .. }
-                | crate::Rider::TriggersThisTurn { ability, .. }
-                | crate::Rider::WheneverCast { ability, .. },
-            ) = restriction.rider
+            && let Some(rider) = restriction.rider
+            && let Some(ability) = rider.triggers()
             && !is_reflexive(abilities, ability)
         {
             return Err(Malformed::Delayed);
@@ -382,20 +379,14 @@ const fn source_reads_chosen_directly(filter: crate::Filter) -> bool {
 }
 
 /// Whether no ability of `grants` makes mana that triggers an ability as it is spent
-/// ([`crate::Rider::Triggers`]) or as a spell is cast with it ([`crate::Rider::WheneverCast`]):
+/// or as a spell is cast with it ([`crate::Rider::triggers`]):
 /// that names one of the abilities of the card whose permanent makes the mana, which is another card's for a granted ability.
 const fn check_granted_riders(grants: &[Ability]) -> Checked {
     let mut i = 0;
     while i < grants.len() {
         if let Some(restriction) = grants[i].spend()
-            && matches!(
-                restriction.rider,
-                Some(
-                    crate::Rider::Triggers { .. }
-                        | crate::Rider::TriggersThisTurn { .. }
-                        | crate::Rider::WheneverCast { .. }
-                )
-            )
+            && let Some(rider) = restriction.rider
+            && rider.triggers().is_some()
         {
             return Err(Malformed::Delayed);
         }

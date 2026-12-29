@@ -317,6 +317,8 @@ fn numbers() {
             },
             130,
         ),
+        (Memo::ExileOfferedBy(link), 132),
+        (Memo::ExileOfferedTo(Seat::P0), 133),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

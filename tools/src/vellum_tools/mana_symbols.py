@@ -319,16 +319,29 @@ def priced_ability_text(
         return None
     exert: Json = {"action": "Exert", "of": "This"}
     exerts = payment and parts == [tap, exert]
+    # "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}." The harnesses leave which
+    # cards go to the oracle, so a scenario gives it no choice that matters.
+    exiles = parts[:1] == [tap] and [
+        (p["action"], p.get("of"), p.get("zone")) for p in parts[1:]
+    ] == [("Exile", "Chosen", "Graveyard")]
     # No part but mana: "{1}: Add one mana of any color. Activate only once each turn."
-    if not removes and not exerts and parts not in ([], [tap], [tap, sacrifice]):
+    if (
+        not removes
+        and not exerts
+        and not exiles
+        and parts not in ([], [tap], [tap, sacrifice])
+    ):
         return None
-    prefix = cost_text(ability, cost, [tap] if exerts else parts)
+    prefix = cost_text(ability, cost, [tap] if exerts or exiles else parts)
     if prefix is None:
         return None
     pattern = re.escape(prefix)
     if exerts:
         # CR 701.43a: exerting is a cost of its own, "{R}, {T}, Exert this land: Add {R}{R}."
         pattern = re.escape(prefix.removesuffix(":")) + r", Exert this \w+:"
+    elif exiles:
+        pattern = re.escape(prefix.removesuffix(":"))
+        pattern += r", Exile \w+ cards? from your graveyard:"
     elif sacrifice in parts or removes:
         pattern += r" (from )?this \w+:"
     produces = cast(Json, ability["produces"])

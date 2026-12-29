@@ -689,6 +689,14 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::KeywordEffect::RememberSacrificedOnSpell`]). Never 0. The spell alone has it:
     /// a copy of the spell and the permanent it becomes have none.
     SacrificedFor(L::Count),
+    /// An object whose ability lets a player exile this spell as it resolves, linked to that
+    /// object (`vellum_card`'s `StackEffect::MayExileLinkedAsResolves`), one memo for each. Ends when
+    /// the spell leaves the stack.
+    ExileOfferedBy(Link<L>),
+    /// The player whom an effect lets exile this spell as it resolves (`vellum_card`'s
+    /// `StackEffect::MayExileLinkedAsResolves`), linked to each object the spell remembers for it
+    /// ([`Memo::ExileOfferedBy`]). Ends when the spell leaves the stack.
+    ExileOfferedTo(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -782,7 +790,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Protector(_)
             | Memo::GiftTo(_)
             | Memo::ExiledBy(_)
-            | Memo::SpellTakenFrom(_) => Kinds::CONTROLLED_BY,
+            | Memo::SpellTakenFrom(_)
+            | Memo::ExileOfferedTo(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)
             | Memo::CrewedBy(_)
             | Memo::CrewedByKinds(_)
@@ -792,6 +801,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
             | Memo::ReturnSource(_)
+            | Memo::ExileOfferedBy(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::InBlockThisTurnWith(_)

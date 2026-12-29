@@ -154,7 +154,8 @@ pub struct RememberedMana<L: Layout = Small> {
     /// The card of the permanent that made it: the source of the rider's effect.
     pub source: L::Card,
     /// The permanent that made it, kept only of one with an ability that asks which spells were
-    /// cast with its mana ([`marks::ASKED_ABOUT`]).
+    /// cast with its mana ([`marks::ASKED_ABOUT`]), or of mana whose rider links a spell to that
+    /// permanent ([`vellum_card::Rider::OfferExileOnResolution`]).
     pub maker: Option<ObjectRef<L>>,
     /// The text changes that its source had as it made the mana, by the index that names a set
     /// the state keeps ([`State::capture_ability_words`]): [`AS_PRINTED`] unless a text change was

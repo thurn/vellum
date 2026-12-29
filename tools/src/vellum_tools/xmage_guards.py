@@ -718,6 +718,7 @@ def refuse_card_bugs(
     cast without one. A spell with `loses_all_life_if_graveyard_nonempty` takes the player's
     entire life total when they leave cards in their graveyard. A scripted Done with cards
     still available shows when the bug applies. Named scenarios record their own divergences.
+    `xmage_optional.leave_out_exile_offers` reads `exiles_without_asking`.
     """
     bugs = cast(dict[str, Json], json.loads(CARD_BUGS.read_text(encoding="utf-8")))
     asserted = [cast(Json, a["assertion"]) for a in actions if a["action"] == "Assert"]

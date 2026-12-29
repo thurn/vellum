@@ -125,7 +125,8 @@ impl Scope<'_> {
             Effect::OnStack(
                 crate::StackEffect::PlotAsResolves(spells)
                 | crate::StackEffect::ExileAndReturnAtEndStep(spells)
-                | crate::StackEffect::ExileOnResolveWith(spells, _),
+                | crate::StackEffect::ExileOnResolveWith(spells, _)
+                | crate::StackEffect::MayExileLinkedAsResolves(spells),
             ) => {
                 if matches!(
                     spells,

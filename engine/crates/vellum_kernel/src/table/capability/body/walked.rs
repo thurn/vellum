@@ -186,7 +186,8 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         if let Effect::OnStack(
             vellum_card::StackEffect::PlotAsResolves(_)
             | vellum_card::StackEffect::ExileAndReturnAtEndStep(_)
-            | vellum_card::StackEffect::ExileOnResolveWith(..),
+            | vellum_card::StackEffect::ExileOnResolveWith(..)
+            | vellum_card::StackEffect::MayExileLinkedAsResolves(_),
         ) = instruction
         {
             walked.set(walked.get() | Capability::RemembersCast.bit());

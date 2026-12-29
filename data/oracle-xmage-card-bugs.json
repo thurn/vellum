@@ -2,6 +2,9 @@
   "Channeled Force": {
     "needs_every_target": true
   },
+  "Forger's Foundry": {
+    "exiles_without_asking": true
+  },
   "Ghost of Ramirez DePietro": {
     "needs_trigger_target": true
   },
