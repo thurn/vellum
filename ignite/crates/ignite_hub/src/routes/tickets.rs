@@ -100,6 +100,8 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
                         detail.warm_products =
                             super::dispatch::warm_products(conn, &detail.ticket, now)
                                 .unwrap_or_default();
+                        detail.worker = fleet::ticket_worker::for_ticket(conn, &detail.ticket)
+                            .map_err(|e| store_failure(&e))?;
                         with_releases(conn, &detail, now)
                     }
                     Ok(None) => Err(failure(404, &format!("Ticket {id} not found"))),
@@ -539,4 +541,66 @@ fn store_failure(error: &StoreError) -> Response {
         StoreError::Sqlite(_) | StoreError::Invalid(_) => 500,
     };
     failure(status, &error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::routes::dispatch::tests::{at, claim, file, open, post, register};
+
+    #[test]
+    fn ticket_show_reports_only_the_current_holders_worker() {
+        let mut conn = open();
+        register(&mut conn);
+        let id = file(&mut conn, &[("Nightly work", &[], &[])]).remove(0);
+        let request = Request {
+            method: "GET".into(),
+            path: format!("/tickets/{id}"),
+            query: Vec::new(),
+            writer: None,
+            body: Vec::new(),
+            headers: Vec::new(),
+        };
+        let show = |conn: &mut Connection| {
+            let response = handle(conn, &request, at(100.0)).unwrap();
+            assert_eq!(response.status, 200);
+            serde_json::from_slice::<Value>(&response.body).unwrap()
+        };
+        let (status, reply) = post(&mut conn, "/claims", &claim(id.as_str(), "holder"), at(1.0));
+        assert_eq!(status, 200, "{reply}");
+        conn.execute("UPDATE machines SET name = 'cygnus' WHERE id = 'm-1'", [])
+            .unwrap();
+        conn.execute(
+            "INSERT INTO workers (machine, session, app, role, state, ticket)
+             VALUES ('m-1', 'previous', 'codex', 'worker', 'working', ?1)",
+            [id.as_str()],
+        )
+        .unwrap();
+        assert!(show(&mut conn).get("worker").is_none());
+        conn.execute(
+            "INSERT INTO workers (machine, session, app, role, state, ticket,
+                                  command, command_since, command_running, last_running_at)
+             VALUES ('m-1', 'holder', 'codex', 'worker', 'working', ?1,
+                     'audit A-37916', ?2, 1, ?3)",
+            [id.as_str(), &at(2.0).to_string(), &at(3.0).to_string()],
+        )
+        .unwrap();
+        assert_eq!(
+            show(&mut conn)["worker"],
+            json!({
+                "machine": "cygnus",
+                "state": "working",
+                "command": "audit A-37916",
+                "command_since": at(2.0).to_string(),
+                "command_running": true,
+                "last_running_at": at(3.0).to_string(),
+            })
+        );
+        conn.execute(
+            "UPDATE tickets SET status = 'open' WHERE id = ?1",
+            [id.as_str()],
+        )
+        .unwrap();
+        assert!(show(&mut conn).get("worker").is_none());
+    }
 }

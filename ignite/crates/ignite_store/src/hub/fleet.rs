@@ -1,5 +1,6 @@
 //! The fleet: machines, their workers, reservations and hand-offs.
 
+pub mod ticket_worker;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use ignite_core::config::Os;

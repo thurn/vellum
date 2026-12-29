@@ -485,6 +485,17 @@ pub struct EpicDesign {
     pub unresolved: Vec<String>,
 }
 
+/// The current holder's worker state as reported to the hub.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TicketWorker {
+    pub machine: String,
+    pub state: String,
+    pub command: Option<String>,
+    pub command_since: Option<String>,
+    pub command_running: bool,
+    pub last_running_at: Option<String>,
+}
+
 /// `GET /tickets/<id>`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TicketDetail {
@@ -492,6 +503,8 @@ pub struct TicketDetail {
     pub repair_target: RepairTarget,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warm_products: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<TicketWorker>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bundle: Vec<crate::dispatch::SliceMember>,
     #[serde(flatten)]
