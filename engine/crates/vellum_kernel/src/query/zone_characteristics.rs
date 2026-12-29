@@ -219,7 +219,11 @@ impl<L: Layout> State<L> {
             }
             record(None, Some(Layer::Type), so_far);
         }
-        let mut spell_colors = self.spell_color_changes(at).peekable();
+        // Only a spell with a live effect can have color or keyword changes of its own.
+        // Keep the timestamp scan out of queries for cards in other zones.
+        let mut spell_colors =
+            (at.1 == Zone::Stack && self.keyed.contains(at.0) && self.has_layer_effects())
+                .then(|| self.spell_color_changes(at.0).peekable());
         let mut colors_pending = self_static || t.can(Capability::DefinesColor);
         for &reach in self.elsewhere.iter() {
             let Some((filter, change)) = self.reach_change(t, reach) else {
@@ -233,8 +237,10 @@ impl<L: Layout> State<L> {
             // See CR 613.7: "An effect with an earlier timestamp is applied before
             // an effect with a later timestamp." A later static effect can add a
             // color even after a spell has replaced all the earlier colors.
-            if change.layer() >= Layer::Color {
-                while let Some((_, color)) = spell_colors.next_if(|&(stamp, _)| {
+            if change.layer() >= Layer::Color
+                && let Some(colors) = &mut spell_colors
+            {
+                while let Some((_, color)) = colors.next_if(|&(stamp, _)| {
                     change.layer() > Layer::Color || stamp < self.object(reach.source).timestamp()
                 }) {
                     apply(t, &mut so_far, color);
@@ -270,11 +276,11 @@ impl<L: Layout> State<L> {
             so_far.colors = colors_of(t, what, || object_words);
             record(None, Some(Layer::Color), so_far);
         }
-        for (_, color) in spell_colors {
-            apply(t, &mut so_far, color);
-            record(None, Some(Layer::Color), so_far);
-        }
-        if at.1 == Zone::Stack && self.keyed.contains(at.0) && self.has_layer_effects() {
+        if let Some(colors) = spell_colors {
+            for (_, color) in colors {
+                apply(t, &mut so_far, color);
+                record(None, Some(Layer::Color), so_far);
+            }
             let keys = self.spell_keywords(at.0);
             if !keys.is_empty() {
                 so_far.keywords = so_far.keywords.union(keys);

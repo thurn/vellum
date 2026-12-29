@@ -45,7 +45,7 @@ mod limited;
 mod one_play;
 pub(crate) use for_less::discount;
 pub(super) use for_less::{begin_on_spell, less_of_cast};
-pub(super) use limited::{asks_beside, offers, paying};
+pub(super) use limited::{offers, paying};
 pub(super) use one_play::{use_limited_spell, use_one_play};
 
 /// The cards in exile each permanent lets `player` cast, with what it says of casting them: any number
@@ -569,33 +569,31 @@ pub(crate) fn snow_as_any_color_from_exile<L: Layout>(
         .fold(Bitboard::EMPTY, |all, (cards, _)| all | cards)
 }
 
-/// Whether the permissions for the card in `slot`, in exile, may be for only some of its faces, so
-/// that each cast asks [`permits`]: where no other effect lets it be cast. One test in a game with
-/// no permanent that lets the cards it exiled be cast.
-#[inline]
-pub(super) fn asks_face<L: Layout>(
+/// For an exiled card without a front-face permission, whether a permanent offers a cast
+/// with an added cost and whether each cast must check its face and costs with [`permits`].
+/// Read the permanent's terms once for all the ways it can restrict the cast.
+#[cold]
+#[inline(never)]
+pub(super) fn cast_checks<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-) -> bool {
-    permission(s, t, player, slot).is_some_and(|terms| {
-        terms.owned.is_some() || terms.linked.is_some() || printed(s, t, player, slot, None)
-    }) && super::start::permission(s, t, player, slot, FaceIx::FRONT).is_none()
-}
-
-/// Whether the permissions for the card in `slot`, in exile, let it be cast only without paying its
-/// mana cost, where no other effect lets it be cast: each cast then asks [`permits`]. One test in a
-/// game with no permanent that lets the cards it exiled be cast.
-#[inline]
-pub(super) fn asks_free<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-) -> bool {
-    permission(s, t, player, slot).is_some_and(|terms| terms.free)
-        && super::start::permission(s, t, player, slot, FaceIx::FRONT).is_none()
+    by_face: bool,
+) -> (bool, bool) {
+    let beside = limited::asks_beside(s, t, player, slot);
+    let check = match permission(s, t, player, slot) {
+        Some(terms) => {
+            terms.pay_life
+                || terms.free
+                || terms.owned.is_some()
+                || terms.linked.is_some()
+                || printed(s, t, player, slot, None)
+        }
+        // An added cost alone leaves no plain cast unless an effect permits a face.
+        None => beside && !by_face,
+    };
+    (beside, check)
 }
 
 /// Whether a permanent lets `player` cast the card in `slot`, in exile, as `face` now without paying

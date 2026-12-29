@@ -5550,5 +5550,10 @@
     "label": "Landing retries after a failed check or staging conflict now carry over completed families such as pyre whose inputs did not change, both on the same base in verdict mode and across retries in exact-tip mode, while still re-running build and exact-tip families when a staging move touches their inputs.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The engine skips impossible activations by zone, checks exile permissions once per card and scans spell colors only for spells with possible layer effects.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

@@ -29,10 +29,16 @@ pub(super) fn seldom_used_zones<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> Bitboard<L::Slot> {
+    // Emblems and plotting from the library can override the printed zones (see
+    // `activation_failure`). Keep those candidates for the individual ability checks.
     let mut cards = plot_top::source(s, t, player).map_or(Bitboard::EMPTY, Bitboard::single);
+    let mut ordinary = Bitboard::EMPTY;
     if t.can(Capability::ActivatesFromGraveyardOrExile) {
-        cards |= s.zone(ZoneKey::Of(player, Zone::Graveyard));
-        cards |= s.zone(ZoneKey::Of(player, Zone::Exile));
+        for zone in [Zone::Graveyard, Zone::Exile] {
+            ordinary |= s
+                .zone(ZoneKey::Of(player, zone))
+                .filter(|slot| t.activates_in(s.definition(slot).key(), zone));
+        }
         cards |= s.emblems_of(player);
         if s.has_command_zone_cards() {
             cards |= s
@@ -40,7 +46,7 @@ pub(super) fn seldom_used_zones<L: Layout>(
                 .filter(|slot| s.object(slot).owner() == Some(player));
         }
     }
-    cards
+    ordinary | cards.filter(|slot| s.definition(slot).facts(t).activates())
 }
 
 /// Appends the abilities of spells on the stack that the player can activate now, as "Any player

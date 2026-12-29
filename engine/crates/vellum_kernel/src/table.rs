@@ -213,7 +213,7 @@ pub struct GameTable {
     granted: Indexed,
     /// Per game index, the facts of its first two faces.
     faces: Vec<[FaceFacts; 2]>,
-    spell_timing: Vec<face_facts::SpellTiming>,
+    priority: Vec<face_facts::PriorityFacts>,
     layer_faces: Vec<LayerFace>,
     /// Per game index, the rule changes the static abilities of its first two faces make.
     /// Apart from the facts, which the scans of every permanent copy and which stay two
@@ -550,7 +550,7 @@ impl GameTable {
             listens_anywhere |= Listens::event(EventKind::CountersPut);
         }
         let mut table = Self {
-            spell_timing: face_facts::spell_timings(&defs),
+            priority: face_facts::priority_facts(&defs),
             dungeons: dungeons::numbered(&defs),
             token_choices: token_choices::numbered(&defs, cards),
             format,

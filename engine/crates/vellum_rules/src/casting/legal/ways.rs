@@ -187,18 +187,16 @@ impl Ways {
                         && rule_change::may_use(s, t, player, &p)
                         && p.terms.reads_face()
                 });
-                // A card in exile that only a permission with another cost lets be cast has no
-                // plain way, unless an effect lets one of its faces be cast.
-                let beside = permission.is_none()
-                    && t.can(Capability::CastsExiled)
-                    && super::super::exiled::asks_beside(s, t, player, slot);
-                let exiled = t.can(Capability::CastsExiled)
-                    && (beside
-                        && !by_face
-                        && super::super::exiled::permission(s, t, player, slot).is_none()
-                        || super::super::exiled::asks_life(s, t, player, slot)
-                        || super::super::exiled::asks_free(s, t, player, slot)
-                        || super::super::exiled::asks_face(s, t, player, slot));
+                let zone = s.object(slot).zone();
+                let (beside, exiled) = if !t.can(Capability::CastsExiled) || zone == Zone::Hand {
+                    (false, false)
+                } else if let Some(granted) = permission {
+                    (false, granted.terms.is_for_life())
+                } else if zone == Zone::Exile {
+                    super::super::exiled::cast_checks(s, t, player, slot, by_face)
+                } else {
+                    (false, false)
+                };
                 let (graveyard, printed_graveyard) =
                     if t.can_either(Capability::CastsFromGraveyard, Capability::GraveyardCasts) {
                         graveyard_ways(s, t, player, slot, permission.is_none())

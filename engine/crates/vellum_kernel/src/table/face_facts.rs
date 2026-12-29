@@ -4,10 +4,11 @@
 
 use vellum_card::{
     Ability, AbilityIx, AbilityKind, Amount, CardDef, Condition, Designation, Face, FaceIx,
-    Keywords, Node, Objects, Players, Rewrite, Types, Words,
+    Keywords, Node, Objects, Players, Rewrite, Types, Words, Zone, ZoneSet,
 };
 
 use crate::ids::CardId;
+use crate::query::DefinitionKey;
 use crate::static_ability::Inputs;
 
 use super::{Capabilities, Capability, GameTable, ManaFace, is_costly, is_tap_for_mana, land_mana};
@@ -436,29 +437,35 @@ fn designated(face: &Face) -> u64 {
     })
 }
 
-/// Whether any playable, nonland face of a card can be cast at each speed under
-/// the ordinary timing rules. A card may have more than one such face.
+/// What priority can rule out before checking individual faces. A card may have
+/// more than one face with a spell or an activated ability.
 #[derive(Clone, Copy, Debug, Default)]
-pub(super) struct SpellTiming {
+pub(super) struct PriorityFacts {
     sorcery: bool,
     instant: bool,
+    activations: ZoneSet,
 }
 
-pub(super) fn spell_timings(defs: &[&CardDef]) -> Vec<SpellTiming> {
-    defs.iter().map(|def| SpellTiming::of(def)).collect()
+pub(super) fn priority_facts(defs: &[&CardDef]) -> Vec<PriorityFacts> {
+    defs.iter().map(|def| PriorityFacts::of(def)).collect()
 }
 
-impl SpellTiming {
+impl PriorityFacts {
     fn of(def: &CardDef) -> Self {
-        let mut timing = Self::default();
+        let mut facts = Self::default();
         for face in def.faces {
             if face.playable() && !face.types.intersects(Types::LAND) {
-                timing.sorcery = true;
-                timing.instant |= face.types.intersects(Types::INSTANT)
+                facts.sorcery = true;
+                facts.instant |= face.types.intersects(Types::INSTANT)
                     || face.keywords.contains(Keywords::FLASH);
             }
+            for ability in face.abilities {
+                if ability.kind() == AbilityKind::Activated {
+                    facts.activations = facts.activations.union(ability.zones());
+                }
+            }
         }
-        timing
+        facts
     }
 }
 
@@ -478,11 +485,18 @@ impl GameTable {
                 && self.def(card).face(face).types.intersects(Types::PERMANENT))
     }
 
+    /// Whether any face has an activated ability that functions in `zone` (see CR 113.6b).
+    /// The caller checks granted abilities and exceptions such as plotting from a library.
+    #[inline]
+    pub fn activates_in(&self, card: DefinitionKey<impl CardId>, zone: Zone) -> bool {
+        self.priority[card.index()].activations.contains(zone)
+    }
+
     /// Whether any face passes the ordinary timing check. The caller checks for
     /// special ways to cast the card and effects that change its timing.
     #[inline]
     pub fn has_timely_face(&self, card: impl CardId, sorcery_timing: bool) -> bool {
-        let timing = self.spell_timing[card.index()];
+        let timing = self.priority[card.index()];
         if sorcery_timing {
             timing.sorcery
         } else {
