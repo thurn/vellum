@@ -7,7 +7,7 @@ use vellum_client::ffi::VELLUM_POINTER_MOUSE;
 use vellum_client::multiplayer::connect::Connector;
 use vellum_protocol::match_play::{MatchChange, MatchPhase, MatchWins};
 use vellum_protocol::protocol::{Side, ZoneName};
-use vellum_session::Sessions;
+use vellum_session::{ReplayFile, Sessions};
 
 use super::app::TestApp;
 use super::relay_play::concede;
@@ -97,15 +97,7 @@ fn best_of_three_installed_solo_ante_sideboards_and_continues() {
     let dir = tempfile::tempdir().expect("a temporary app directory");
     let solo = Solo::default();
     let mut app = solo.start(dir.path());
-    choose_constructed(&mut app);
-    app.click("Best of 3");
-    app.click("Ante");
-    app.click("Start");
-    opening(&mut app, true);
-    if app.can_press("Keep 7") {
-        app.click("Keep 7");
-    }
-    sideboarding(&mut app);
+    start_ante_match(&mut app);
 
     let registered = solo
         .sessions()
@@ -164,31 +156,7 @@ fn best_of_three_installed_solo_ante_sideboards_and_continues() {
     assert!(app.can_press("Done"));
     app.click("Done");
 
-    opening(&mut app, false);
-    assert!(app.can_press("Keep 7"));
-    let second = solo.sessions().current_replay().expect("the second replay");
-    assert_eq!(second.seed, SEED + 1);
-    assert_eq!(
-        second.decks[0]
-            .iter()
-            .find(|(_, name)| name == gained)
-            .map(|(count, _)| *count),
-        Some(1)
-    );
-    let view = solo.sessions().current().unwrap().view;
-    for side in [Side::YOU, Side::OPPONENT] {
-        assert_eq!(
-            view.objects
-                .iter()
-                .filter(|card| {
-                    card.zone == ZoneName::Ante && card.owner == side && card.name.is_some()
-                })
-                .count(),
-            1
-        );
-    }
-    concede(&mut app);
-    sideboarding(&mut app);
+    concede_game_two(&mut app, &solo, gained);
     let second_break = solo.sessions().current().unwrap().view.match_view.unwrap();
     assert_eq!(
         second_break.wins,
@@ -222,10 +190,55 @@ fn best_of_three_installed_solo_ante_sideboards_and_continues() {
     assert_eq!(final_view.game_number, 3);
     assert_eq!(solo.sessions().current_replay().unwrap().seed, SEED + 2);
 
+    check_fresh_game(&mut app, &solo, &registered);
+    app.close(dir.path());
+}
+
+fn start_ante_match(app: &mut TestApp) {
+    choose_constructed(app);
+    app.click("Best of 3");
+    app.click("Ante");
+    app.click("Start");
+    opening(app, true);
+    if app.can_press("Keep 7") {
+        app.click("Keep 7");
+    }
+    sideboarding(app);
+}
+
+fn concede_game_two(app: &mut TestApp, solo: &Solo, gained: &str) {
+    opening(app, false);
+    assert!(app.can_press("Keep 7"));
+    let second = solo.sessions().current_replay().expect("the second replay");
+    assert_eq!(second.seed, SEED + 1);
+    assert_eq!(
+        second.decks[0]
+            .iter()
+            .find(|(_, name)| name == gained)
+            .map(|(count, _)| *count),
+        Some(1)
+    );
+    let view = solo.sessions().current().unwrap().view;
+    for side in [Side::YOU, Side::OPPONENT] {
+        assert_eq!(
+            view.objects
+                .iter()
+                .filter(|card| {
+                    card.zone == ZoneName::Ante && card.owner == side && card.name.is_some()
+                })
+                .count(),
+            1
+        );
+    }
+    concede(app);
+    sideboarding(app);
+}
+
+fn check_fresh_game(app: &mut TestApp, solo: &Solo, registered: &ReplayFile) {
     app.click("New Game");
     app.wait_for("the start screen after the match", |app| app.shows("start"));
     if !app.can_press("Start") {
-        choose_constructed(&mut app);
+        choose_constructed(app);
     }
     app.click("Best of 1");
     app.click("Start");
@@ -233,7 +246,7 @@ fn best_of_three_installed_solo_ante_sideboards_and_continues() {
         app.can_press("No Thanks")
     });
     app.click("No Thanks");
-    opening(&mut app, false);
+    opening(app, false);
     if app.can_press("Keep 7") {
         app.click("Keep 7");
     }
@@ -248,5 +261,4 @@ fn best_of_three_installed_solo_ante_sideboards_and_continues() {
         .expect("the new game's replay");
     assert_eq!(fresh.decks, registered.decks);
     assert_eq!(fresh.sideboards, registered.sideboards);
-    app.close(dir.path());
 }
