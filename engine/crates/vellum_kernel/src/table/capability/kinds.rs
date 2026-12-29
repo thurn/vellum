@@ -192,8 +192,9 @@ macro_rules! with_opening_capabilities {
                 /// ([`Condition::AttackedThisTurn`]), so each attacker declared is counted for its player.
                 AttackersDeclared = 41,
                 /// A card has a static ability that changes control ([`Modification::Control`]), as
-                /// Control Magic's "You control enchanted creature", so the permanents whose controller
-                /// the layers change are found at each state-based action check
+                /// Control Magic's "You control enchanted creature", or a control-changing effect
+                /// whose duration can end in the middle of a turn, so the permanents whose
+                /// controller the layers change are found at each state-based action check
                 /// ([`crate::State::note_control_changes`]).
                 StaticControl = 42,
                 /// A card has a priced mana ability ([`crate::table::is_priced`]): one whose cost has mana

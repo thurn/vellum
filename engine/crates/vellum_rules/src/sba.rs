@@ -150,22 +150,12 @@ fn before_state_actions<L: Layout>(
         crate::turn::day_night::settle(s, t, sink)?;
     }
     crate::game::designations::check_permanents(s, t, sink)?;
-    // A change of control by a static ability, or by an effect that ended, shows only in the
-    // layer results, which [`check`] has refreshed. This check comes whenever a player would get
-    // priority (see CR 704.3), so every change is noted before a player can attack with the
-    // permanent or activate its abilities. It is not made in `layers::refresh`: code added to
-    // the recompute's path changes how the compiler inlines it, which cost the rollout benchmark
-    // 1.5% of its instructions.
-    if t.can(Capability::StaticControl) || control_changes::listened(t) {
-        control_changes::note(s, t)?;
-    }
     // An effect "until you lose control of the spell or the permanent it becomes" (see
     // CR 702.62a) ends here, before any player gets priority, once the object's controller has
     // changed, and so does a Ring-bearer's designation (see CR 701.54a). Then an effect "for as
     // long as" its source stays tapped or under one player's control, or what it affects has a
-    // counter, stays tapped or is enchanted, ends once it no longer does (see CR 611.2b), read of the controllers those
-    // endings left. The layers read again
-    // without them.
+    // counter, stays tapped or is enchanted, ends once it no longer does (see CR 611.2b), read of
+    // the controllers those endings left. The layers read again without them.
     if t.can(Capability::BoundDurations) {
         if s.end_lost_control() | s.end_lost_ring_bearers() {
             layers::refresh(s, t, sink)?;
@@ -179,6 +169,15 @@ fn before_state_actions<L: Layout>(
     // See CR 702.95e: a pair broken since the last check ends, so it does not form again.
     if t.can(Capability::Soulbond) && s.end_broken_pairs() {
         layers::refresh(s, t, sink)?;
+    }
+    // A change of control by a static ability, or by an effect that ended, shows only in the
+    // layer results, which [`check`] and the endings above have refreshed. This check comes
+    // whenever a player would get priority (see CR 704.3), so every change is noted before a
+    // player can attack with the permanent or activate its abilities. It is not made in
+    // `layers::refresh`: code added to the recompute's path changes how the compiler inlines it,
+    // which cost the rollout benchmark 1.5% of its instructions.
+    if t.can(Capability::StaticControl) || control_changes::listened(t) {
+        control_changes::note(s, t)?;
     }
     // See CR 702.158b: the sectors end with the last space sculptor.
     if t.can(Capability::Sectors) {

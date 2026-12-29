@@ -554,3 +554,225 @@ fn until_end_of_combat_ends_as_the_turn_ends_early_in_combat() {
     advance(&mut g, them);
     assert_eq!(g.s.power(&g.t, creature), 1);
 }
+
+/// Keeps `creature` through `thief_controller`'s next untap step so it loses summoning sickness,
+/// then advances to `owner`'s precombat main phase.
+fn keep_until_owners_turn(g: &mut Game, thief_controller: Seat, owner: Seat, creature: Slot) {
+    assert_eq!(g.s.controller(creature), thief_controller);
+    assert!(g.s.object(creature).is_summoning_sick());
+    advance(g, owner);
+    advance(g, thief_controller);
+    assert!(
+        !g.s.object(creature).is_summoning_sick(),
+        "continuously controlled since the thief's turn began"
+    );
+    advance(g, owner);
+    assert_eq!(g.s.controller(creature), thief_controller);
+}
+
+#[test]
+fn a_creature_returned_when_while_source_ends_is_newly_controlled() {
+    // Only THIEF is in the deck, so no other card supplies StaticControl.
+    let mut g = Game::with(
+        &CARDS,
+        &[(30, LAND.name), (2, THIEF.name), (4, PLAIN.name)],
+        Profile::EXACT,
+    );
+    let (me, them) = (g.me, g.them);
+    let thief = g.give(me, THIEF.name, Zone::Battlefield);
+    let creature = g.give(them, PLAIN.name, Zone::Battlefield);
+    activate(&mut g, me, thief, Some(creature));
+    keep_until_owners_turn(&mut g, me, them, creature);
+    remove(&mut g, thief);
+    assert_eq!(g.s.controller(creature), them);
+    assert!(
+        g.s.object(creature).is_summoning_sick(),
+        "CR 302.6: not controlled continuously since this turn began"
+    );
+}
+
+#[test]
+fn a_creature_returned_when_source_loses_control_is_newly_controlled() {
+    static CONTROL_THIEF: CardDef = permanent!(
+        "Test Control Thief",
+        Types::CREATURE,
+        &[Ability::activated(Cost::TAP).targeting(CREATURE).effect(
+            &const {
+                modify(
+                    target(),
+                    &[Modification::Control],
+                    Duration::WhileSource(SourceBound::YOU_CONTROL),
+                )
+            }
+        )],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &CONTROL_THIEF, &PLAIN]);
+    let mut g = Game::with(
+        &TABLE,
+        &[(30, LAND.name), (2, CONTROL_THIEF.name), (4, PLAIN.name)],
+        Profile::EXACT,
+    );
+    let (me, them) = (g.me, g.them);
+    let thief = g.give(me, CONTROL_THIEF.name, Zone::Battlefield);
+    let creature = g.give(them, PLAIN.name, Zone::Battlefield);
+    activate(&mut g, me, thief, Some(creature));
+    keep_until_owners_turn(&mut g, me, them, creature);
+    // Changing the thief's controller ends the effect inside before_state_actions.
+    g.s.board().set_controller(thief, them);
+    check(&mut g);
+    assert_eq!(g.s.controller(creature), them);
+    assert!(
+        g.s.object(creature).is_summoning_sick(),
+        "CR 302.6: not controlled continuously since this turn began"
+    );
+}
+
+#[test]
+fn a_creature_returned_when_while_attached_ends_is_newly_controlled() {
+    static AURA_THIEF: CardDef = CardDef {
+        name: "Test Aura Thief",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .subtypes(vellum_card::Subtypes::of(&[vellum_card::Subtype::Aura]))
+            .abilities(&[Ability::activated(Cost::NONE).targeting(CREATURE).effect(
+                &const {
+                    modify(
+                        target(),
+                        &[Modification::Control],
+                        Duration::WhileAttachedToIt(&Objects::This),
+                    )
+                },
+            )])],
+        tokens: &[],
+    };
+    static TABLE: CardTable = CardTable::new(&[&LAND, &AURA_THIEF, &PLAIN]);
+    let mut g = Game::with(
+        &TABLE,
+        &[(30, LAND.name), (2, AURA_THIEF.name), (4, PLAIN.name)],
+        Profile::EXACT,
+    );
+    let (me, them) = (g.me, g.them);
+    let creature = g.give(them, PLAIN.name, Zone::Battlefield);
+    let aura = g.give(me, AURA_THIEF.name, Zone::Battlefield);
+    g.s.board().attach(aura, creature);
+    activate(&mut g, me, aura, Some(creature));
+    keep_until_owners_turn(&mut g, me, them, creature);
+    remove(&mut g, aura);
+    assert_eq!(g.s.controller(creature), them);
+    assert!(
+        g.s.object(creature).is_summoning_sick(),
+        "CR 302.6: not controlled continuously since this turn began"
+    );
+}
+
+#[test]
+fn a_creature_returned_when_while_affected_has_ends_is_newly_controlled() {
+    static COUNTER_THIEF: CardDef = permanent!(
+        "Test Counter Thief",
+        Types::CREATURE,
+        &[Ability::activated(Cost::TAP).targeting(CREATURE).effect(
+            &const {
+                modify(
+                    target(),
+                    &[Modification::Control],
+                    Duration::WhileAffectedHas(vellum_card::CounterKind::Luck),
+                )
+            }
+        )],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &COUNTER_THIEF, &PLAIN]);
+    let mut g = Game::with(
+        &TABLE,
+        &[(30, LAND.name), (2, COUNTER_THIEF.name), (4, PLAIN.name)],
+        Profile::EXACT,
+    );
+    let (me, them) = (g.me, g.them);
+    let thief = g.give(me, COUNTER_THIEF.name, Zone::Battlefield);
+    let creature = g.give(them, PLAIN.name, Zone::Battlefield);
+    let at = g.s.current(g.s.object_ref(creature)).unwrap();
+    g.s.add_counters(at, vellum_card::CounterKind::Luck, 1, false)
+        .unwrap();
+    activate(&mut g, me, thief, Some(creature));
+    keep_until_owners_turn(&mut g, me, them, creature);
+    let at = g.s.current(g.s.object_ref(creature)).unwrap();
+    let _ =
+        g.s.remove_counters(at, vellum_card::CounterKind::Luck, 1, false);
+    check(&mut g);
+    assert_eq!(g.s.controller(creature), them);
+    assert!(
+        g.s.object(creature).is_summoning_sick(),
+        "CR 302.6: not controlled continuously since this turn began"
+    );
+}
+
+#[test]
+fn a_creature_returned_when_while_affected_matches_ends_is_newly_controlled() {
+    static ENCHANTED_THIEF: CardDef = permanent!(
+        "Test Enchanted Thief",
+        Types::CREATURE,
+        &[Ability::activated(Cost::TAP).targeting(CREATURE).effect(
+            &const {
+                modify(
+                    target(),
+                    &[Modification::Control],
+                    Duration::WhileAffectedMatches(&Filter::Enchanted { ours: false }),
+                )
+            }
+        )],
+    );
+    static AURA: CardDef = CardDef {
+        name: "Test Plain Aura",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .subtypes(vellum_card::Subtypes::of(&[vellum_card::Subtype::Aura]))
+            .abilities(&[Ability::spell().targeting(CREATURE)])],
+        tokens: &[],
+    };
+    static TABLE: CardTable = CardTable::new(&[&LAND, &ENCHANTED_THIEF, &AURA, &PLAIN]);
+    let mut g = Game::with(
+        &TABLE,
+        &[
+            (30, LAND.name),
+            (2, ENCHANTED_THIEF.name),
+            (2, AURA.name),
+            (4, PLAIN.name),
+        ],
+        Profile::EXACT,
+    );
+    let (me, them) = (g.me, g.them);
+    let thief = g.give(me, ENCHANTED_THIEF.name, Zone::Battlefield);
+    let creature = g.give(them, PLAIN.name, Zone::Battlefield);
+    let aura = g.give(me, AURA.name, Zone::Battlefield);
+    g.s.board().attach(aura, creature);
+    activate(&mut g, me, thief, Some(creature));
+    keep_until_owners_turn(&mut g, me, them, creature);
+    remove(&mut g, aura);
+    assert_eq!(g.s.controller(creature), them);
+    assert!(
+        g.s.object(creature).is_summoning_sick(),
+        "CR 302.6: not controlled continuously since this turn began"
+    );
+}
+
+#[test]
+fn non_control_bound_durations_do_not_require_static_control() {
+    let g = Game::with(
+        &CARDS,
+        &[
+            (24, LAND.name),
+            (2, WARDEN.name),
+            (2, SWITCH.name),
+            (2, RALLIER.name),
+            (4, PLAIN.name),
+            (4, TRINKET.name),
+        ],
+        Profile::EXACT,
+    );
+    assert!(g.t.can(Capability::BoundDurations));
+    assert!(
+        !g.t.can(Capability::StaticControl),
+        "durations that do not change control should not pay for control-change checks"
+    );
+}

@@ -17,11 +17,20 @@ pub(super) enum Keeps {
 }
 
 /// What a game needs for an effect that ends as something is noted: one that lasts until a card is
-/// cast from exile, or for as long as a player is the monarch. Only the layer results show that a
-/// permanent went back to another player as that one ended.
-pub(super) fn noted(duration: Duration) -> Capabilities {
+/// cast from exile, or a control-changing effect whose duration can end in the middle of a turn.
+/// Only the layer results show that a permanent went back to another player as such an effect
+/// ended.
+pub(super) fn noted(duration: Duration, changes_control: bool) -> Capabilities {
     Capabilities::when(
-        matches!(duration, Duration::WhileMonarch(_)),
+        changes_control
+            && matches!(
+                duration,
+                Duration::WhileMonarch(_)
+                    | Duration::WhileSource(_)
+                    | Duration::WhileAttachedToIt(_)
+                    | Duration::WhileAffectedHas(_)
+                    | Duration::WhileAffectedMatches(_)
+            ),
         Capability::StaticControl,
     ) | Capabilities::when(
         duration == Duration::UntilThisCardCastFromExile,

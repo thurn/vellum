@@ -228,7 +228,13 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         | Effect::PermitCast { duration, .. }
         | Effect::PermitCastFreeFor { duration, .. } = instruction
         {
-            walked.set(walked.get() | duration_capabilities(*duration));
+            let changes_control = (instruction.modifications().iter()).any(|m| {
+                matches!(
+                    m,
+                    vellum_card::Modification::Control | vellum_card::Modification::ControlBy(_)
+                )
+            });
+            walked.set(walked.get() | duration_capabilities(*duration, changes_control));
         }
         // A requirement on a creature waits for its controller's next turn to begin.
         if let Effect::ChangeRule { rule, duration } = instruction
@@ -280,7 +286,7 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
 /// What a game needs for an effect that lasts for `duration`. "Until you lose control", "for as long
 /// as [this permanent] ..." (see CR 611.2b) and "until end of combat" (see CR 500.5a) end at
 /// state-based checks or as the phase ends, and "until the next end step" as any end step begins.
-fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
+fn duration_capabilities(duration: vellum_card::Duration, changes_control: bool) -> Capabilities {
     use vellum_card::Duration;
     Capabilities::when(
         matches!(
@@ -295,7 +301,7 @@ fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
                 | Duration::ControllersNextCombat
         ),
         Capability::BoundDurations,
-    ) | super::super::super::affected_durations::noted(duration)
+    ) | super::super::super::affected_durations::noted(duration, changes_control)
         | Capabilities::when(
             duration == Duration::UntilNextEndStep,
             Capability::UntilNextEndStep,

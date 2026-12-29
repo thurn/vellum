@@ -13116,3 +13116,16 @@ was not found and fixed in the same session. Newest first.
   players are empty, and the target spec is optional. Guard: `Depthshaker Titan`
   generated scenario 114 ("change types with every permanent an enchantment from
   hand") against XMage and Forge.
+
+- A creature returned to its owner when a control-changing effect with a
+  mid-turn duration (`WhileSource`, `WhileAttachedToIt`, `WhileAffectedHas`, or
+  `WhileAffectedMatches`) ended during its owner's turn could attack right away,
+  violating CR 302.6. `duration_capabilities` gave those durations only
+  `Capability::BoundDurations` without `Capability::StaticControl`, so
+  `control_changes::note` never ran, and `before_state_actions` in
+  `vellum_rules::sba` called `control_changes::note` before ending bound
+  durations. `affected_durations::noted` now sets `Capability::StaticControl`
+  when one of those durations modifies control, and `before_state_actions` notes
+  control changes after bound durations end. Guard: `source_durations` in
+  `vellum_rules_tests` checks that a returned creature is summoning sick for
+  each of those four durations.
