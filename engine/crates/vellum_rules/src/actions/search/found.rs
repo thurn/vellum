@@ -21,6 +21,54 @@ use crate::resolution::Resolution;
 use crate::state::{LinkKind, Zone};
 use crate::zones;
 
+/// [`Found::TappedSharingLandType`]: adds cards of `found` to `first` until `n` are chosen or
+/// the searcher stops, each sharing at least one land subtype with every card already chosen
+/// (see CR 205.3i).
+#[cold]
+#[inline(never)]
+pub(super) fn with_shared_land_type<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    found: Bitboard<L::Slot>,
+    first: Bitboard<L::Slot>,
+    n: u32,
+    prompt: vellum_card::Prompt,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut chosen = first;
+    while chosen.count() < n {
+        let left = (found & !chosen).filter(|candidate| {
+            chosen.all(|old| shares_land_type(game.state, game.table, candidate, old))
+        });
+        if left.is_empty() {
+            break;
+        }
+        let remaining = u16::try_from(n - chosen.count()).unwrap_or(u16::MAX);
+        let Some(next) =
+            super::choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
+        else {
+            break;
+        };
+        chosen.insert(next);
+    }
+    Ok(chosen)
+}
+
+fn shares_land_type<L: Layout>(
+    s: &crate::state::State<L>,
+    t: &crate::table::GameTable,
+    a: L::Slot,
+    b: L::Slot,
+) -> bool {
+    let a_land = s
+        .subtypes_now(t, a)
+        .of_types(t.subtypes(), vellum_card::Types::LAND);
+    let b_land = s
+        .subtypes_now(t, b)
+        .of_types(t.subtypes(), vellum_card::Types::LAND);
+    a_land.intersects(b_land)
+}
+
 /// What a library search that puts what it finds where `found` says is asked for.
 pub(super) const fn purpose(found: Found) -> Purpose {
     match found {
@@ -47,6 +95,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::OntoBattlefieldAttachedToTarget
         | Found::OntoBattlefieldAttachedToPlayer(_)
         | Found::ThatCardOntoBattlefield
+        | Found::TappedSharingLandType
         | Found::OntoBattlefieldTapped
         | Found::IntoGraveyard
         | Found::OnTopAfterShuffle

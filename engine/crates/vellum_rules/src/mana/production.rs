@@ -123,6 +123,28 @@ pub(super) fn activate_product<L: Layout>(
         event::move_one(s, t, sink, slot, Zone::Hand, event::Reason::Effect)?;
     }
     crate::coverage::hit(printed);
+    if printed.is_effect_mana() {
+        let index = match ability {
+            ObjectAbility::Own(i) | ObjectAbility::Merged(_, i) => i,
+            ObjectAbility::Granted(_) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
+                AbilityIx::new(0)
+            }
+        };
+        let activation = PendingTrigger {
+            of: AbilityRef {
+                source: Some(source),
+                controller: player.into(),
+                ability: TriggeredAbility::own(index),
+                card,
+                face,
+            },
+            ..PendingTrigger::default()
+        };
+        if let crate::card::Behavior::Data(effect) = printed.body() {
+            crate::interpret::run_effect_mana(s, t, sink, activation, printed, words, effect)?;
+        }
+        return Ok(());
+    }
     let mut fixed = [L::Mana::ZERO; 6];
     for (dst, &n) in fixed.iter_mut().zip(&changes.fixed) {
         *dst = L::Mana::try_from_u64(n).ok_or(Full::here())?;

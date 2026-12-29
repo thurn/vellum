@@ -19538,5 +19538,27 @@
       "player",
       "spell"
     ]
+  },
+  "Ancient Copper Dragon": {
+    "reason": "wording",
+    "note": "\"Create that many Treasure tokens\" after rolling a d20 means the same as \"You create a number of Treasure tokens equal to the result.\"",
+    "missing": [
+      "result",
+      "you"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Vial Smasher the Fierce": {
+    "reason": "wording",
+    "note": "\"This creature\" is Vial Smasher the Fierce, and \"the chosen player\" is the opponent just chosen at random.",
+    "missing": [
+      "smasher",
+      "vial"
+    ],
+    "extra": [
+      "chosen"
+    ]
   }
 }

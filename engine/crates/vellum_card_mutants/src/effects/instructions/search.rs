@@ -282,7 +282,9 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             }
             // Cards that may share a name.
             let shared = match found {
-                Found::DifferentNamesOntoBattlefieldTapped => Some(Found::OntoBattlefieldTapped),
+                Found::TappedSharingLandType | Found::DifferentNamesOntoBattlefieldTapped => {
+                    Some(Found::OntoBattlefieldTapped)
+                }
                 Found::DifferentNamesOntoBattlefield => Some(Found::OntoBattlefield),
                 Found::DifferentNamesExileWithThis => Some(Found::ExileWithThis),
                 Found::DifferentNamesRevealToHand => Some(Found::RevealToHand),

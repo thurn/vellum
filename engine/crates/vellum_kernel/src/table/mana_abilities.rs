@@ -89,6 +89,7 @@ pub fn is_tap_for_mana(a: &Ability) -> bool {
         && a.cost().mana.is_zero()
         && matches!(a.cost().parts(), [CostPart::This(CostAction::Tap)])
         && !a.is_for_chosen_player()
+        && !a.is_effect_mana()
 }
 
 /// Whether an ability is a priced mana ability: one whose cost has a mana part, as "{1}, {T}:

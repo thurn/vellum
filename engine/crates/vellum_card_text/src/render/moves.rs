@@ -703,6 +703,10 @@ impl Ctx {
                     };
                     return format!("{library} library for {cards}, {reveal} {it}, {put} {it} into {library} hand, then {shuffle}");
                 }
+                Found::TappedSharingLandType => {
+                    let cards = format!("up to {}", c.count_of(count, &one, &many));
+                    return format!("{library} library for {cards} that share a land type, {put} {it} onto the battlefield tapped, then {shuffle}");
+                }
                 Found::DifferentNamesOntoBattlefieldTapped => {
                     // "Up to two basic land cards and/or Town cards with different names".
                     let cards = format!("up to {}", c.count_of(count, &one, &many));

@@ -14047,5 +14047,31 @@
     "card": "Coin of Fate",
     "scenario": "Coin of Fate lets opponent bottom one exiled creature and returns the other tapped",
     "gap": "XMage reports Missing TARGET def for PlayerB in PRECOMBAT_MAIN because the exporter does not emit a target/choice command matching XMage's prompt for Coin of Fate's opponent choice among exiled cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Myriad Landscape",
+    "scenario": "generated 17: pay exactly for ability 2 on the battlefield",
+    "failure": "(Targets of PlayerA) Count are not equal (found [[target_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "The XMage exporter supplies target_skip for Myriad Landscape's up-to-two basic land search when the scenario answers Done, causing a target count mismatch (expected 0, got 1); Vellum passes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Myriad Landscape",
+    "scenario": "generated 27: search with 3 distinct matching cards in library on the battlefield",
+    "failure": "(Library PlayerA) counts are not equal expected:<6> but was:<7>",
+    "gap": "The XMage exporter does not match the multi-card shared-land-type search choice for Myriad Landscape's activated ability, leaving 7 cards in library instead of 6; Vellum passes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Myriad Landscape",
+    "scenario": "generated 17: pay exactly for ability 2 on the battlefield",
+    "gap": "The Forge harness ends the game before step 3 when answering Done for Myriad Landscape's ChooseUpTo search prompt; Vellum passes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Myriad Landscape",
+    "scenario": "generated 27: search with 3 distinct matching cards in library on the battlefield",
+    "gap": "The Forge harness ends the game before step 3 when answering Card(Island) for Myriad Landscape's ChooseUpTo search prompt; Vellum passes."
   }
 ]

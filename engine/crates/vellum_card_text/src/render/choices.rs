@@ -211,6 +211,15 @@ impl Ctx {
             | ChoiceEffect::SacrificeFromHitThenReveal
             | ChoiceEffect::KeepSharingWithChosen) => self.kept_or_copied(c),
             ChoiceEffect::ChooseColors => "choose one or more colors".to_owned(),
+            &ChoiceEffect::ChoosePermanentColorForMana(players) => {
+                let who = self.player(players);
+                let verb = if players == Players::You {
+                    "control"
+                } else {
+                    "controls"
+                };
+                format!("choose a color of a permanent {who} {verb}. Add one mana of that color")
+            }
             ChoiceEffect::ChooseSecretly { among, .. } => {
                 let names: Vec<String> = (among.iter()).map(|s| s.name().to_owned()).collect();
                 format!("then secretly choose {}", list(&names, "or"))

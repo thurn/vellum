@@ -497,7 +497,7 @@ fn activate_unpriced<L: Layout>(
     if let Some(chosen) = tap_x_mana(printed) {
         return super::tapped_x::activate(s, t, sink, permanent, (ability, printed), chosen);
     }
-    if is_tap_product(printed, true) {
+    if printed.is_effect_mana() || is_tap_product(printed, true) {
         return activate_product(s, t, sink, permanent, ability, printed, 0);
     }
     let (kinds, consume) = (printed.produces().colors, is_consumed(printed));

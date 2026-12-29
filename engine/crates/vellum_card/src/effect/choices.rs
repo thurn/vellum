@@ -793,6 +793,10 @@ pub enum ChoiceEffect {
     /// the same game, and the outcome is every permanent chosen (CR 101.4, 608.2d). Summon:
     /// Valefor.
     EachChoosesOwn { players: Players, among: Filter },
+    /// "Choose a color of a permanent [player] controls. Add one mana of that color." (CR 608.2d).
+    /// Offers the union of colors among that player's permanents, with no colorless option; adds
+    /// nothing if they control none. Meteor Crater.
+    ChoosePermanentColorForMana(Players),
     /// "[Players] each discard a card or sacrifice a permanent." Each chooses in turn order
     /// against the same game, then all chosen discards and sacrifices happen together (CR 101.4).
     /// The outcome is every card put into a graveyard this way. Eumidian Wastewaker.

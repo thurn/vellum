@@ -24,6 +24,8 @@ pub(super) struct Described<L: Layout> {
     pub(super) kept: Bitboard<L::Slot>,
     /// Whether the search finds exactly two cards with different names, or none.
     pub(super) two: bool,
+    /// Whether the search finds up to two cards sharing a land subtype (`Found::TappedSharingLandType`).
+    pub(super) sharing_land_type: bool,
     /// The most that one number of the cards found may add up to, as "with total mana value 6
     /// or less" says.
     pub(super) total: Option<(Stat, u8)>,
@@ -37,6 +39,7 @@ impl<L: Layout> Described<L> {
             named: None,
             kept: Bitboard::EMPTY,
             two: false,
+            sharing_land_type: false,
             total: None,
         }
     }
@@ -52,6 +55,7 @@ impl<L: Layout> Described<L> {
             named,
             kept: Bitboard::EMPTY,
             two: false,
+            sharing_land_type: false,
             total: None,
         }
     }

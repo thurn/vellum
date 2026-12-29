@@ -8,7 +8,7 @@
 //! Implements: CR 101.4, CR 608.2c
 
 mod after_mana;
-pub(crate) use after_mana::{after_added_mana, after_mana};
+pub(crate) use after_mana::{after_added_mana, after_mana, run_effect_mana};
 mod apart;
 pub(crate) mod bring;
 pub(crate) mod catalog;

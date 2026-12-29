@@ -106,6 +106,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
         | ChoiceEffect::GreatestExiledTakesExtraTurn
         | ChoiceEffect::ChooseColors
+        | ChoiceEffect::ChoosePermanentColorForMana(_)
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber

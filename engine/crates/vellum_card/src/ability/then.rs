@@ -165,6 +165,36 @@ impl Ability {
         }
     }
 
+    /// A mana ability whose `body` runs when it resolves, without using the stack ([CR 605.1a],
+    /// [CR 605.3b]). Used when the mana depends on a counter or choice added by the effect itself.
+    ///
+    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
+    pub const fn mana_effect(cost: Cost, produces: ManaSet, body: &'static Effect) -> Ability {
+        Ability {
+            body: Behavior::Data(body),
+            ..Ability::mana(cost, produces)
+        }
+    }
+
+    /// Whether this is a mana ability whose full effect body runs on resolution rather than
+    /// through the fixed-term product path ([`Ability::mana_effect`]).
+    #[inline]
+    pub const fn is_effect_mana(&self) -> bool {
+        matches!(self.kind, AbilityKind::Mana)
+            && !self.is_for_chosen_player()
+            && !matches!(
+                self.body,
+                Behavior::Data(
+                    Effect::Mana(ManaGain::Choice { .. } | ManaGain::Product { .. })
+                        | Effect::Sequence([
+                            Effect::Mana(ManaGain::Choice { .. } | ManaGain::Product { .. }),
+                            ..
+                        ])
+                )
+            )
+    }
+
     /// Whether this is a mana ability whose mana goes to a player its controller chooses
     /// ([`Ability::mana_for_chosen_player`],
     /// [`Ability::mana_of_any_color_for_chosen_player`]).

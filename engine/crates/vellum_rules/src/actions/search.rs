@@ -315,6 +315,9 @@ fn search_one_at_a_time<L: Layout>(
             }
             return Ok(chosen);
         }
+        if described.sharing_land_type {
+            return found::with_shared_land_type(game, resolution, player, found, first, n, prompt);
+        }
         if described.two {
             return two::second(game, resolution, player, found, slot, prompt);
         }
@@ -503,6 +506,7 @@ pub(crate) fn instruction<L: Layout>(
     for player in run.in_turn_order(players) {
         let mut described = Described::of(run, player, filter, x);
         described.two = found == Found::DifferentNamesOpponentSplitToHand;
+        described.sharing_land_type = found == Found::TappedSharingLandType;
         if let Found::OntoBattlefieldUpToTotal { stat, total } = found {
             described.total = Some((stat, total));
         }
@@ -608,7 +612,9 @@ pub(crate) fn instruction<L: Layout>(
                 all |= cards;
                 continue;
             }
-            Found::OntoBattlefieldTapped | Found::DifferentNamesOntoBattlefieldTapped => {
+            Found::OntoBattlefieldTapped
+            | Found::TappedSharingLandType
+            | Found::DifferentNamesOntoBattlefieldTapped => {
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
             }
             Found::Split { first, rest } => {
@@ -700,6 +706,7 @@ pub(super) fn found_by<L: Layout>(
             | Found::OntoBattlefieldAttachedToTarget
             | Found::OntoBattlefieldAttachedToPlayer(_)
             | Found::OntoBattlefieldTapped
+            | Found::TappedSharingLandType
             | Found::DifferentNamesOntoBattlefieldTapped
             | Found::OntoBattlefieldTappedWithoutShuffle
             | Found::TappedWithCounters { .. }

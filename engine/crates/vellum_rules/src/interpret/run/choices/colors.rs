@@ -65,3 +65,62 @@ fn added<L: Layout>(value: ChosenValue<L>, colors: Colors) -> Option<Colors> {
     };
     (!colors.intersects(color)).then(|| colors.union(color))
 }
+
+/// [`vellum_card::ChoiceEffect::ChoosePermanentColorForMana`]: the controller chooses one color
+/// from the union of colors among permanents controlled by `players` (no colorless option) and
+/// adds one mana of that color (see CR 608.2d). When that union is empty, nothing is produced.
+#[cold]
+#[inline(never)]
+pub(super) fn permanent_color_for_mana<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: vellum_card::Players,
+) -> Result<Outcome<L>, Stop> {
+    use crate::card::ManaColor;
+    use crate::state::Zone;
+    use vellum_kernel::Number as _;
+
+    let you = run.you();
+    let Some(owner) = run.one(players) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let s = run.state();
+    let table = run.scene().t;
+    let union = std::cell::Cell::new(Colors::NONE);
+    let _ = s.in_zone(Zone::Battlefield).any(|slot| {
+        if s.controller(slot) == owner {
+            union.set(union.get().union(s.colors(table, slot)));
+        }
+        false
+    });
+    let union = union.get();
+    if union.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let mask = union.0;
+    let source = run.resolution().source();
+    let about = source
+        .filter(|&object| run.state().is_current(object))
+        .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot));
+    let color = if mask.is_power_of_two() {
+        ManaColor::ALL[mask.trailing_zeros() as usize]
+    } else {
+        let prompt = Prompt::new(ChosenKind::Color.purpose());
+        let (game, resolution) = run.resolving();
+        let chosen = choices::catalog_among(
+            game,
+            resolution,
+            you,
+            ChosenKind::Color,
+            prompt,
+            about,
+            |i| mask & (1 << i) != 0,
+        )?;
+        let ChosenValue::Color(colors) = chosen else {
+            unreachable!("a color catalog answers with a color")
+        };
+        ManaColor::ALL[colors.0.trailing_zeros() as usize]
+    };
+    crate::mana::add(run.game(), you, source, color, L::Mana::ONE)?;
+    run.remember_chosen(ChosenValue::Color(Colors(1 << color.index())));
+    Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+}

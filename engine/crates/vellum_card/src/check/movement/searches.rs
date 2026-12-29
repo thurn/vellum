@@ -94,6 +94,7 @@ pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOpponentSplitRestToHand { .. } | Found::DifferentNamesTargetSplitRestToHand { .. }
                 | Found::DifferentNamesOpponentSplitToHand
+                | Found::TappedSharingLandType
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield
                 | Found::DifferentNamesRevealToHand

@@ -425,6 +425,7 @@ fn is_paid_apart(a: &Ability) -> bool {
         || crate::table::is_graveyard_mana(a)
         || crate::table::reveal_mana(a).is_some()
         || crate::table::counted_removal(a).is_some()
+        || a.is_effect_mana()
 }
 
 /// Whether the mana solver, or an activation at priority, pays the whole cost of the mana ability

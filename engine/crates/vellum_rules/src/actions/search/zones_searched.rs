@@ -126,6 +126,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesOpponentSplitRestToHand { .. }
         | Found::DifferentNamesTargetSplitRestToHand { .. }
         | Found::DifferentNamesOpponentSplitToHand
+        | Found::TappedSharingLandType
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield
         | Found::OntoBattlefieldUpToTotal { .. }
@@ -227,6 +228,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesOpponentSplitRestToHand { .. }
         | Found::DifferentNamesTargetSplitRestToHand { .. }
         | Found::DifferentNamesOpponentSplitToHand
+        | Found::TappedSharingLandType
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield
         | Found::OntoBattlefieldUpToTotal { .. }

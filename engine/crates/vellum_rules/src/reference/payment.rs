@@ -148,6 +148,7 @@ fn reference_units<L: Layout>(
                 });
             // Restricted mana pays only for what its restriction accepts (see CR 106.6).
             if a.kind() != AbilityKind::Mana
+                || a.is_effect_mana()
                 || !payable
                 || a.timing().needs_priority()
                 || !spendable(s, t, paying, slot, (ability, a))

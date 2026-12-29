@@ -42,6 +42,30 @@ pub(crate) fn after_added_mana<L: Layout>(
     )
 }
 
+/// Resolves the full effect body of a mana ability without using the stack (see CR 605.3b).
+#[cold]
+#[inline(never)]
+pub(crate) fn run_effect_mana<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    activation: PendingTrigger<L>,
+    ability: &'static Ability,
+    words: Words,
+    effect: &'static vellum_card::Effect,
+) -> Result<(), Full> {
+    resolve_mana(
+        s,
+        t,
+        sink,
+        activation,
+        ability,
+        Some(words),
+        None,
+        |game, resolution| Run::new(game, resolution).carry_out(effect),
+    )
+}
+
 /// Resolves the remaining instructions after the caller adds the ability's mana, which was of the
 /// kind `made`, or of several kinds for `None`: "This creature becomes that color" reads it.
 #[cold]

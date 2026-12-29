@@ -196,6 +196,7 @@ impl Ctx {
             | Found::DifferentNamesOpponentSplitToHand
             | Found::DifferentNamesOpponentShuffle { .. }
             | Found::DifferentNamesExileOpponentShuffles { .. }
+            | Found::TappedSharingLandType
             | Found::DifferentNamesOntoBattlefieldTapped
             | Found::DifferentNamesOntoBattlefield
             | Found::OntoBattlefieldUpToTotal { .. }
@@ -343,6 +344,7 @@ impl Ctx {
                 | Found::DifferentNamesOpponentSplitRestToHand { .. }
                 | Found::DifferentNamesTargetSplitRestToHand { .. }
                 | Found::DifferentNamesOpponentSplitToHand
+                | Found::TappedSharingLandType
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield
                 | Found::OntoBattlefieldUpToTotal { .. }

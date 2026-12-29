@@ -51,6 +51,11 @@ pub enum Found {
     /// next instruction. With no more than `to_library` found, all of them are shuffled in.
     /// Emergent Ultimatum.
     DifferentNamesExileOpponentShuffles { to_library: u8 },
+    /// "Search your library for up to two basic land cards that share a land type, put them onto
+    /// the battlefield tapped, then shuffle." The first card narrows the next pick to cards
+    /// sharing at least one land subtype (see CR 205.3i). None or one may be found (see CR
+    /// 701.23b). Myriad Landscape.
+    TappedSharingLandType,
     /// "Search your library for up to [count] [filter] cards with different names, put them onto
     /// the battlefield tapped, then shuffle." Two cards have different names when they have none
     /// in common (see CR 201.2b). One card may be found, or none (see CR 701.23b).
@@ -326,6 +331,7 @@ impl Found {
                 | Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOpponentShuffle { .. }
+                | Found::TappedSharingLandType
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield
                 | Found::OntoBattlefieldUpToTotal { .. }
