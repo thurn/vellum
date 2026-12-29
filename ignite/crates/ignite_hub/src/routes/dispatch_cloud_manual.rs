@@ -248,6 +248,21 @@ pub(super) fn ready_refusal(
             "{ticket} needs {capability}, which [pool.cloud] does not offer"
         ));
     }
+    // Seen on 2026-12-28: a Codex Cloud session claimed an oracle-generated bug ticket, spent
+    // 47 minutes building `engine-scenario` from scratch, and timed out preparing its first XMage
+    // run before hitting its two-hour allowance. Codex setup unpacks the oracle archive without
+    // running `oracle_pack.py probe`, so exclude `oracle` from Codex Cloud until the pack and
+    // Codex setup verify a working runtime.
+    if provider.eq_ignore_ascii_case(CloudProvider::Codex.as_str())
+        && ready
+            .needs
+            .iter()
+            .any(|need| need.capability.as_str().eq_ignore_ascii_case("oracle"))
+    {
+        return Some(format!(
+            "{ticket} needs oracle, which Codex Cloud does not support yet"
+        ));
+    }
     // Share the cloud eligibility rule with automatic dispatch (`cloud_fit_refusal`): ordinary
     // tickets defer unavailable families, regressions and explicit check repairs must run their
     // repaired families on Linux, and every ticket is refused on `refuse_paths`.

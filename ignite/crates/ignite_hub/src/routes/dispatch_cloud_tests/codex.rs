@@ -719,5 +719,53 @@ fn provider_exclusions_apply_to_local_and_cloud_launches() {
     }
 }
 
+#[test]
+fn codex_cloud_skips_tickets_needing_oracle() {
+    let mut conn = hub_with_cloud();
+    add_codex(&mut conn, ignite_core::config::CODEX_CLIENT_VERSION);
+    let mut routing = Routing::load(&conn).unwrap();
+    routing
+        .capabilities
+        .names
+        .insert("oracle".to_owned(), "the built XMage and Forge".to_owned());
+    if let Some(cloud) = &mut routing.cloud {
+        cloud.offers.push("oracle".to_owned());
+    }
+    routing.publish(&conn).unwrap();
+    set_cloud_policy(&mut conn, true, 1, 1);
+
+    let oracle_ticket = ticket(
+        &mut conn,
+        "Investigate oracle-generated findings",
+        &["found-by:oracle-generated", "needs:oracle"],
+        "engine/src/a.rs",
+    );
+    let (status, reply) = private_call(
+        &mut conn,
+        "/fleet/cloud/launch",
+        &json!({"ticket": oracle_ticket, "provider": "codex"}),
+        at(1.0),
+    );
+    assert_eq!(status, 409, "{reply}");
+    assert!(
+        reply["error"]
+            .as_str()
+            .unwrap()
+            .contains("needs oracle, which Codex Cloud does not support yet"),
+        "{reply}"
+    );
+    let skipped = ask_offering(&mut conn, &["codex"], at(2.0));
+    assert!(skipped["ticket"].is_null(), "{skipped}");
+
+    // Claude Cloud still takes tickets needing `oracle`.
+    let claude = ask_offering(&mut conn, &["claude"], at(3.0));
+    assert_eq!(claude["ticket"], oracle_ticket.as_str(), "{claude}");
+
+    // Codex Cloud still takes ordinary tickets.
+    let ordinary = ticket(&mut conn, "Ordinary fix", &[], "engine/src/b.rs");
+    let codex = ask_offering(&mut conn, &["codex"], at(4.0));
+    assert_eq!(codex["ticket"], ordinary.as_str(), "{codex}");
+}
+
 #[path = "launch_history.rs"]
 mod launch_history;
