@@ -176,6 +176,7 @@ digest_inputs = [
   # check's `digest` hashes. An edit to one relists the family and reruns only the scenarios
   # whose export it changed. When they were `inputs`, each edit reran all ~14,400 checks.
   "tools/src/vellum_tools/card_facts.py",
+  "tools/src/vellum_tools/scenario_card_data.py",
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_images.py",
   "tools/src/vellum_tools/card_store.py",
@@ -305,6 +306,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/oracle_findings.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/card_facts.py",
+  "tools/src/vellum_tools/scenario_card_data.py",
   "tools/src/vellum_tools/card_images.py",
   "tools/src/vellum_tools/card_ingest/__init__.py",
   "tools/src/vellum_tools/card_ingest/steps/__init__.py",
@@ -400,6 +402,7 @@ digest_inputs = [
   "data/oracle-token-names.json",
   "data/oracle-xmage-card-bugs.json",
   "tools/src/vellum_tools/card_facts.py",
+  "tools/src/vellum_tools/scenario_card_data.py",
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_images.py",
   "tools/src/vellum_tools/card_store.py",
