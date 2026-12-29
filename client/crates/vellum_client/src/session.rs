@@ -256,7 +256,7 @@ enum Work {
 
 /// The real session. Its views go to the host's inbox as they are emitted.
 pub struct Live {
-    modes: ModeFactory,
+    pub(crate) modes: ModeFactory,
     table: Option<(SessionId, &'static vellum_module_client::ClientRegistration)>,
     sessions: Arc<Sessions>,
     /// The host's inbox, which `begin` sends the agents to.

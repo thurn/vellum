@@ -7,17 +7,21 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::session::ModeFactory;
 use serde::{Deserialize, Serialize};
+use vellum_module::SeatChoice;
 use vellum_protocol::multiplayer::{Refusal, RoomState, RoomView, SeatPlayer, SeatView};
-use vellum_protocol::{
-    COMMANDER_FORMAT, DECKS, DeckChoice, MatchLength, MatchOptions, RANDOM_DECK, SessionId,
-};
-use vellum_session::{Format, Seat, StartGame};
+pub use vellum_protocol::{CONSTRUCTED_MODE as CONSTRUCTED, DANDAN_MODE as DANDAN};
+use vellum_protocol::{DECKS, MatchLength, MatchOptions, SelectedMode, SessionId};
+use vellum_session::{RoomMode, Seat, StartGame};
 
-/// `RoomView::format` of a game of constructed decklists.
-pub const CONSTRUCTED: &str = "constructed";
-/// `RoomView::format` of a Dandân game, in which both players draw from one library.
-pub const DANDAN: &str = "dandan";
+fn selection(format: &str) -> SelectedMode {
+    SelectedMode {
+        id: format.to_owned(),
+        options: std::collections::BTreeMap::new(),
+        module: None,
+    }
+}
 
 /// The longest name a guest's seat shows, in characters. A longer one is cut.
 const NAME_CHARS: usize = 32;
@@ -101,8 +105,10 @@ pub(crate) struct Removal {
 /// The room, and what `room.json` keeps of it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Room {
-    /// [`CONSTRUCTED`], [`COMMANDER_FORMAT`] or [`DANDAN`].
+    /// Stable mode ID, under the original room.json field name.
     pub format: String,
+    #[serde(skip)]
+    mode: Option<RoomMode>,
     /// The options both players see before readying, fixed for the life of the room.
     #[serde(default, skip_serializing_if = "MatchOptions::is_default")]
     options: MatchOptions,
@@ -142,6 +148,7 @@ impl Room {
     ///
     /// When the deck, the seat count or the match options do not suit the format.
     pub fn open(
+        modes: ModeFactory,
         format: Option<&str>,
         seats: u8,
         options: MatchOptions,
@@ -149,27 +156,22 @@ impl Room {
         name: &str,
         key_file: String,
     ) -> Result<Self, String> {
-        let shared = if deck == RANDOM_DECK {
-            false
-        } else {
-            (DECKS.iter())
-                .find(|choice| choice.key == deck)
-                .ok_or_else(|| format!("no deck is called {deck:?}"))?
-                .shared
+        // Older start screens omit the format for both Constructed and shared games.
+        let format = match format {
+            Some("sharedDeck") => DANDAN,
+            Some(id) => id,
+            None => DECKS
+                .iter()
+                .find(|choice| choice.key == deck && choice.shared)
+                .map_or(CONSTRUCTED, |choice| choice.mode_id),
         };
-        let format = match (format, shared) {
-            (Some(COMMANDER_FORMAT), _) => COMMANDER_FORMAT,
-            (None, true) => DANDAN,
-            (None, false) => CONSTRUCTED,
-            (Some(other), _) => return Err(format!("no format is called {other:?}")),
-        };
-        if !deck_suits(format, deck) {
+        let mode = modes
+            .room(&selection(format))
+            .ok_or_else(|| format!("unknown mode {format:?}"))?;
+        if !mode.offers(deck) {
             return Err(format!("{deck:?} is not a deck of {format}"));
         }
-        if !engine_format(format).seats().contains(usize::from(seats)) {
-            return Err(format!("{format} does not seat {seats} players"));
-        }
-        check_options(format, usize::from(seats), options)?;
+        check_options(&mode, format, usize::from(seats), options)?;
         let host = Place {
             player: Player::Host {
                 name: name.to_owned(),
@@ -188,6 +190,7 @@ impl Room {
         };
         Ok(Self {
             format: format.to_owned(),
+            mode: Some(mode),
             options,
             seats: std::iter::once(host)
                 .chain(std::iter::repeat_n(open, usize::from(seats) - 1))
@@ -207,14 +210,33 @@ impl Room {
         data.join("multiplayer").join("room.json")
     }
 
-    /// The room kept in `data`, if one is and it can be read, with every guest disconnected
-    /// and no one ready.
-    pub fn read(data: &Path) -> Option<Self> {
+    /// Continue must recognize a hosted save even before the app resolves its mode.
+    pub fn metadata(data: &Path) -> Option<Self> {
         let text = std::fs::read(Self::path(data)).ok()?;
         let mut room: Self = serde_json::from_slice(&text).ok()?;
         if room.updated.is_empty() {
             room.updated = super::super::modified(&Self::path(data));
         }
+        Some(room)
+    }
+
+    /// Bind the saved keys to the installed mode before accepting guests.
+    pub fn read(data: &Path, modes: ModeFactory) -> Option<Self> {
+        let mut room = Self::metadata(data)?;
+        if room.format == "sharedDeck" {
+            room.format = DANDAN.to_owned();
+        }
+        let mode = modes.room(&selection(&room.format))?;
+        if !mode.format().seats().contains(room.seats.len())
+            || room
+                .seats
+                .iter()
+                .filter_map(|place| place.deck.as_deref())
+                .any(|key| !mode.offers(key))
+        {
+            return None;
+        }
+        room.mode = Some(mode);
         for place in &mut room.seats {
             place.connected = matches!(place.player, Player::Host { .. } | Player::Agent);
             place.ready = matches!(place.player, Player::Host { .. });
@@ -270,7 +292,7 @@ impl Room {
             })
             .collect();
         RoomView {
-            mode: None,
+            mode: Some(selection(&self.format)),
             options: self.options,
             format: self.format.clone(),
             invite: String::new(),
@@ -330,12 +352,20 @@ impl Room {
     /// The player in `seat` (the host or a guest) picks `deck`. False when the deck does not suit the room's format,
     /// the game has started or the room has no deck choice (Dandân), and nothing changes.
     pub fn pick_deck(&mut self, seat: u8, deck: &str) -> bool {
-        if !self.gathering() || self.format == DANDAN || !deck_suits(&self.format, deck) {
+        if !self.gathering()
+            || self
+                .mode
+                .as_ref()
+                .is_none_or(|mode| mode.shared() || !mode.offers(deck))
+        {
             return false;
         }
         let Some(place) = self.seats.get_mut(usize::from(seat)) else {
             return false;
         };
+        if !matches!(place.player, Player::Host { .. } | Player::Guest { .. }) {
+            return false;
+        }
         place.deck = Some(deck.to_owned());
         // A guest says again that it is ready with its new deck. The host is always ready.
         place.ready = matches!(place.player, Player::Host { .. });
@@ -348,7 +378,13 @@ impl Room {
         let Some(place) = self.seats.get(usize::from(seat)) else {
             return false;
         };
-        let can = self.gathering() && (!ready || self.format == DANDAN || place.deck.is_some());
+        let can = self.gathering()
+            && matches!(place.player, Player::Guest { .. })
+            && (!ready
+                || self.mode.as_ref().is_some_and(|mode| match &place.deck {
+                    Some(key) => !mode.shared() && mode.offers(key),
+                    None => mode.shared(),
+                }));
         if can {
             self.seats[usize::from(seat)].ready = ready;
         }
@@ -421,7 +457,7 @@ impl Room {
         if self.options.match_length == MatchLength::BestOfThree {
             return 2..=2;
         }
-        let range = engine_format(&self.format).seats();
+        let range = self.mode.as_ref().expect("open room").format().seats();
         usize::from(range.min)..=usize::from(range.max)
     }
 
@@ -500,16 +536,40 @@ impl Room {
     /// by the guests'. Returns the opening deal and the room's match length. A guest who
     /// is away or unready, or an incompatible saved room, prevents the start.
     pub fn start(&mut self, seed: u64) -> Option<(StartGame, MatchLength)> {
-        if !self.gathering() || check_options(&self.format, self.seats.len(), self.options).is_err()
-        {
+        let mode = self.mode.as_ref()?;
+        if !self.gathering() {
             return None;
         }
-        let guests_ready = (self.seats.iter())
-            .filter(|place| matches!(place.player, Player::Guest { .. }))
-            .all(|place| place.ready && place.connected);
-        if !guests_ready {
-            return None;
-        }
+        check_options(mode, &self.format, self.seats.len(), self.options).ok()?;
+        let choices = self
+            .seats
+            .iter()
+            .enumerate()
+            .map(|(at, place)| {
+                let human = match place.player {
+                    Player::Host { .. } if at == 0 => true,
+                    Player::Guest { .. } if at != 0 && place.ready && place.connected => true,
+                    Player::Open | Player::Agent if at != 0 => false,
+                    _ => return None,
+                };
+                Some(SeatChoice {
+                    seat: Seat::ALL[at],
+                    human,
+                    deck: place.deck.as_deref(),
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let opening = mode
+            .start(
+                &vellum_cards::CARDS,
+                &selection(&self.format),
+                &choices,
+                seed,
+                vellum_search::CHAMPION,
+                self.options.ante,
+            )
+            .ok()?;
+
         self.converted.clear();
         for (at, place) in self.seats.iter_mut().enumerate() {
             if place.player == Player::Open {
@@ -520,78 +580,7 @@ impl Room {
             }
         }
         self.starting = true;
-        let humans: Vec<Seat> = (self.seats.iter().enumerate())
-            .filter(|(_, place)| matches!(place.player, Player::Host { .. } | Player::Guest { .. }))
-            .map(|(at, _)| Seat::ALL[at])
-            .collect();
-        let count = u8::try_from(self.seats.len()).expect("a room has at most six seats");
-        let agents = StartGame::others(count, &humans, vellum_search::CHAMPION);
-        let host_deck = self.seats[0].deck.clone().unwrap_or_default();
-        let Some((decks, sideboards)) = self.decklists(&host_deck, seed) else {
-            self.unstart();
-            return None;
-        };
-        let opening = StartGame {
-            seed,
-            format: engine_format(&self.format),
-            decks,
-            humans,
-            agents,
-            stops: vellum_protocol::StopsSetting::SMART,
-            sideboards,
-            ante: self.options.ante,
-        };
         Some((opening, self.options.match_length))
-    }
-
-    /// Each seat's decklist and sideboard. A seat with no deck plays the host's, or in
-    /// Commander the next Commander deck after the host's, so that no two commanders repeat
-    /// while there are others. A seat whose deck is `RANDOM_DECK` plays one picked from `seed`.
-    fn decklists(&self, host: &str, seed: u64) -> Option<(Lists, Lists)> {
-        let host = dealt(&self.format, host, seed);
-        let owned = |list: &[(u8, &str)]| -> Vec<(u8, String)> {
-            list.iter()
-                .map(|&(count, name)| (count, name.to_owned()))
-                .collect()
-        };
-        if self.format == DANDAN {
-            let deck = vellum_cards::decks::named(host)?;
-            let sideboard = owned(deck.sideboard);
-            return Some((
-                vec![owned(deck.list), Vec::new()],
-                vec![sideboard.clone(), sideboard],
-            ));
-        }
-        let commanders: Vec<&str> = (DECKS.iter())
-            .filter(|choice| choice.format == Some(COMMANDER_FORMAT))
-            .map(|choice| choice.key)
-            .collect();
-        let mut spare = commanders
-            .iter()
-            .cycle()
-            .skip_while(|&&key| key != host)
-            .skip(1);
-        let (mut decks, mut sideboards) = (Vec::new(), Vec::new());
-        for (at, place) in self.seats.iter().enumerate() {
-            let key = match (at, &place.deck, self.format.as_str()) {
-                (0, _, _) => host,
-                (_, Some(key), _) => dealt(&self.format, key, seat_seed(seed, at)),
-                (_, None, COMMANDER_FORMAT) => spare.next().copied().unwrap_or(host),
-                (_, None, _) => host,
-            };
-            let deck = vellum_cards::decks::named(key)?;
-            decks.push(owned(deck.list));
-            // A Commander game's sideboard is its commanders alone (`start_commander`).
-            let commander = self.format == COMMANDER_FORMAT && !deck.commanders.is_empty();
-            sideboards.push(if commander {
-                (deck.commanders.iter())
-                    .map(|&name| (1, name.to_owned()))
-                    .collect()
-            } else {
-                owned(deck.sideboard)
-            });
-        }
-        Some((decks, sideboards))
     }
 
     /// The game did not start: the room gathers again, and the seats that `start` gave to the
@@ -663,72 +652,22 @@ pub(crate) enum Reopened {
     Already,
 }
 
-/// A decklist or sideboard for each seat: (count, card name).
-type Lists = Vec<Vec<(u8, String)>>;
-
-/// The engine's format of the room's `format`.
-fn engine_format(format: &str) -> Format {
-    match format {
-        COMMANDER_FORMAT => Format::COMMANDER,
-        DANDAN => Format::SHARED_DECK,
-        _ => Format::CONSTRUCTED,
+fn check_options(
+    mode: &RoomMode,
+    format: &str,
+    seats: usize,
+    options: MatchOptions,
+) -> Result<(), String> {
+    if !mode.format().seats().contains(seats) {
+        return Err(format!("{format} does not seat {seats} players"));
     }
-}
-
-fn check_options(format: &str, seats: usize, options: MatchOptions) -> Result<(), String> {
     if options.match_length == MatchLength::BestOfThree && (format != CONSTRUCTED || seats != 2) {
         return Err("Best of three requires a two-player Constructed room".to_owned());
     }
-    if options.ante && format == DANDAN {
+    if options.ante && mode.shared() {
         return Err("a shared deck can't be played for ante".to_owned());
     }
     Ok(())
-}
-
-/// Whether `deck` is a deck of `DECKS` that plays in `format`, or `RANDOM_DECK` in a format
-/// with a choice of decks.
-fn deck_suits(format: &str, deck: &str) -> bool {
-    (deck == RANDOM_DECK && format != DANDAN)
-        || (DECKS.iter()).any(|choice| choice.key == deck && plays_in(format, choice))
-}
-
-/// Whether the deck `choice` plays in `format`.
-fn plays_in(format: &str, choice: &DeckChoice) -> bool {
-    match format {
-        COMMANDER_FORMAT => choice.format == Some(COMMANDER_FORMAT),
-        DANDAN => choice.shared,
-        _ => !choice.shared && choice.format.is_none(),
-    }
-}
-
-/// The deck `key` names in a game of `format` dealt from `seed`: `key` itself, or for
-/// `RANDOM_DECK` one of the format's decks, picked from `seed`.
-fn dealt<'a>(format: &str, key: &'a str, seed: u64) -> &'a str {
-    if key != RANDOM_DECK {
-        return key;
-    }
-    let choices: Vec<&'static str> = (DECKS.iter())
-        .filter(|choice| plays_in(format, choice))
-        .map(|choice| choice.key)
-        .collect();
-    // A SplitMix64 step, so that neighbouring seeds pick unrelated decks.
-    let mut mixed = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    mixed ^= mixed >> 31;
-    let len = u64::try_from(choices.len()).unwrap_or(u64::MAX).max(1);
-    let at = usize::try_from(mixed % len).unwrap_or_default();
-    choices.get(at).copied().unwrap_or(key)
-}
-
-/// The seed that picks seat `at`'s random deck, so that two seats that both chose a random
-/// deck need not get the same one.
-fn seat_seed(seed: u64, at: usize) -> u64 {
-    seed.wrapping_add(
-        u64::try_from(at)
-            .unwrap_or_default()
-            .wrapping_mul(0xD1B5_4A32_D192_ED03),
-    )
 }
 
 #[cfg(test)]

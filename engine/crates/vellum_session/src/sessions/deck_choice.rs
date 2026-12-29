@@ -12,6 +12,9 @@ use vellum_protocol::{DECKS, SelectedMode};
 
 use crate::{Format, MatchState, ReplayFile, Seat, SessionError, StartGame, StartRequest};
 
+mod room;
+pub use room::RoomMode;
+
 struct Facts;
 
 impl CardFacts for Facts {
