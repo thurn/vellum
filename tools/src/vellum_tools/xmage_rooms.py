@@ -57,6 +57,7 @@ def answered(
                 "FaceVillainousChoice",
                 "otherwise on bottom)?",
                 "Otherwise, untaps all tapped",
+                '"Silence", "Snitch", source, game',
             )
         ):
             # These implementations use yes for the first of two effects.

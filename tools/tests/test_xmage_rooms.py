@@ -62,6 +62,7 @@ def test_an_optional_branch_answers_whether_to_act_first() -> None:
         ("Damocles Base", "FaceVillainousChoice", False),
         ("Arashin Sovereign", "otherwise on bottom)?", True),
         ("Faces of the Past", "Otherwise, untaps all tapped", False),
+        ("Prisoner's Dilemma", '"Silence", "Snitch", source, game', False),
     ],
 )
 def test_the_options_of_a_binary_choice_use_yes_and_no(

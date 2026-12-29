@@ -6354,7 +6354,7 @@ public final class VellumForgeHarness {
         /**
          * "Starting with you, each player votes for past or present" (Vellum's purpose "vote"):
          * the option by its place among those the card lists, which Forge gives in that order. Or
-         * a permanent to vote for.
+         * a permanent or a player to vote for.
          */
         @Override
         public Object vote(SpellAbility sa, String prompt, List<Object> options,
@@ -6375,6 +6375,20 @@ public final class VellumForgeHarness {
                         .filter(option -> option instanceof Card card && Run.named(card, name))
                         .findFirst()
                         .orElseThrow(() -> new StepFailed("vote for " + name + " among " + options));
+            }
+            // "Each player secretly votes for another player" (its purpose "choose-player"): the
+            // player by their seat. Vellum asks nothing where there is one player to vote for.
+            if (!options.isEmpty() && options.get(0) instanceof Player) {
+                JsonObject votedFor = options.size() > 1 ? run.takeFollowingFor(player, "choose-player") : null;
+                if (votedFor == null) {
+                    return options.size() == 1 ? options.get(0)
+                            : super.vote(sa, prompt, options, votes, forPlayer, optional);
+                }
+                Player chosen = run.game.getRegisteredPlayers().get(votedFor.get("player").getAsInt());
+                if (!options.contains(chosen)) {
+                    throw new StepFailed("vote for " + chosen + " among " + options);
+                }
+                return chosen;
             }
             JsonObject pick = run.takeFollowingFor(player, "vote");
             if (pick == null) {

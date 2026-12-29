@@ -352,6 +352,32 @@ pub(super) fn effect_neighbours(
                 );
             }
         }
+        Effect::Choice(ChoiceEffect::SecretPlayerVote { opponent, you }) => {
+            let theirs: Rebuild = Rc::new(move |theirs| Effect::secret_player_vote(theirs, you));
+            let at_theirs = format!("{at}, for each vote for an opponent");
+            visit_child(opponent, &at_theirs, &theirs, out);
+            let yours: Rebuild = Rc::new(move |yours| Effect::secret_player_vote(opponent, yours));
+            visit_child(you, &format!("{at}, for each vote for you"), &yours, out);
+        }
+        Effect::Choice(ChoiceEffect::SecretBinary {
+            options,
+            unanimous: [first, second],
+            mixed_first,
+        }) => {
+            let build =
+                move |first, second, mixed| Effect::secret_binary(options, [first, second], mixed);
+            let changed: Rebuild = Rc::new(move |first| build(first, second, mixed_first));
+            visit_child(first, &format!("{at}, all chose the first"), &changed, out);
+            let changed: Rebuild = Rc::new(move |second| build(first, second, mixed_first));
+            visit_child(
+                second,
+                &format!("{at}, all chose the second"),
+                &changed,
+                out,
+            );
+            let changed: Rebuild = Rc::new(move |mixed| build(first, second, mixed));
+            visit_child(mixed_first, &format!("{at}, choices differ"), &changed, out);
+        }
         _ => {}
     }
 }
@@ -575,6 +601,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             both_tails,
         }) => vec![both_heads, both_tails],
         Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards }) => rewards.to_vec(),
+        Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => outcomes.to_vec(),
         _ => Vec::new(),
     }
 }

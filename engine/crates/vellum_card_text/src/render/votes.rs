@@ -44,6 +44,40 @@ impl Ctx {
             .to_owned()
     }
 
+    /// "Each player secretly votes for another player, then those votes are revealed. For each vote
+    /// an opponent received, [do this]. For each vote you received, [do that]."
+    pub(super) fn secret_player_vote(&mut self, opponent: &Effect, you: &Effect) -> String {
+        let (opponent, you) = (self.effect(opponent), self.effect(you));
+        format!(
+            "each player secretly votes for another player, then those votes are revealed. For \
+             each vote an opponent received, {}. For each vote you received, {}",
+            opponent.join(". "),
+            you.join(". ")
+        )
+    }
+
+    /// "Each opponent secretly chooses silence or snitch, then the choices are revealed. If each
+    /// opponent chose silence, [this]. If each opponent chose snitch, [that]. Otherwise, [the
+    /// other]."
+    pub(super) fn secret_binary(
+        &mut self,
+        [first, second]: [&str; 2],
+        unanimous: [&Effect; 2],
+        mixed_first: &Effect,
+    ) -> String {
+        // The sentence has just named each opponent.
+        let [all_first, all_second] = unanimous.map(|effect| {
+            let said = self.effect(effect).join(". ");
+            said.replace("to each opponent", "to each of them")
+        });
+        let mixed = self.effect(mixed_first).join(". ");
+        format!(
+            "each opponent secretly chooses {first} or {second}, then the choices are revealed. If \
+             each opponent chose {first}, {all_first}. If each opponent chose {second}, \
+             {all_second}. Otherwise, {mixed}"
+        )
+    }
+
     /// "Each player secretly votes for up to one creature, then those votes are revealed. If no
     /// creature got votes, [then]. Otherwise, destroy each creature with the most votes or tied
     /// for most votes."

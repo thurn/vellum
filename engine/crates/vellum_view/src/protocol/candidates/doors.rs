@@ -173,14 +173,18 @@ pub(crate) fn choice_source<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -
 }
 
 /// The instruction at `place` of the [`vellum_card::Effect::OneOf`], or the option at `place` of
-/// the [`vellum_card::ChoiceEffect::ModifyOneOf`] or [`vellum_card::ChoiceEffect::Vote`], that the
-/// resolving spell or ability asks about, as its card says it.
+/// the [`vellum_card::ChoiceEffect::ModifyOneOf`], [`vellum_card::ChoiceEffect::Vote`] or
+/// [`vellum_card::ChoiceEffect::SecretBinary`], that the resolving spell or ability asks about, as
+/// its card says it.
 fn instruction<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u8) -> Option<String> {
     let entry = obs.resolving_entry()?;
     let ability = entry.ability_in(t)?;
     let words = obs.shown().entry_words(entry);
     let (def, face) = (t.def(entry.card()), entry.face());
     if let Some(options) = ability.vote_options() {
+        return Some(super::vote_option(options.get(usize::from(place))?));
+    }
+    if let Some(options) = ability.secret_options() {
         return Some(super::vote_option(options.get(usize::from(place))?));
     }
     if let Some(options) = ability.modify_one_of() {

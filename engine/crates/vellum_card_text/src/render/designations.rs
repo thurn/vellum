@@ -81,6 +81,10 @@ impl Ctx {
             Designation::None if ability.votes_for_objects() => {
                 format!("Will of the council — {text}")
             }
+            // Nor is secret council: its votes are for players and revealed together.
+            Designation::None if ability.votes_for_players() => {
+                format!("Secret council — {text}")
+            }
             // The anchor word is printed with the face's text alone: the stack shows the ability
             // without it ([`super::card`]).
             Designation::None

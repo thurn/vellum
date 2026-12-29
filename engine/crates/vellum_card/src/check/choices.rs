@@ -149,6 +149,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::CreateCopiesForControllers { .. }
         | ChoiceEffect::VoteForOne { .. }
         | ChoiceEffect::SecretCreatureVote
+        | ChoiceEffect::SecretPlayerVote { .. }
+        | ChoiceEffect::SecretBinary { .. }
         // Only the permanents an ability carries keep what they were once they have left.
         | ChoiceEffect::CreateCopyOfOne {
             among: crate::Objects::Carried,

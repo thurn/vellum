@@ -1,5 +1,6 @@
 //! Votes ([`ChoiceEffect::Vote`]): how many options one may have, and how an instruction says it
-//! holds one. And votes for objects ([`ChoiceEffect::VoteForOne`]).
+//! holds one. And votes for objects ([`ChoiceEffect::VoteForOne`]), and what players vote for or
+//! choose in secret ([`ChoiceEffect::asks_in_secret`]).
 
 use super::{ChoiceEffect, Effect, Objects};
 
@@ -7,25 +8,64 @@ impl ChoiceEffect {
     /// The most options a [`ChoiceEffect::Vote`] has: a resolution keeps a tally for each.
     pub const MOST_VOTE_OPTIONS: usize = 4;
 
-    /// Whether each player secretly votes for up to one creature
-    /// ([`ChoiceEffect::SecretCreatureVote`]), so no other player learns any vote until all are
+    /// Whether players secretly vote ([`ChoiceEffect::SecretCreatureVote`],
+    /// [`ChoiceEffect::SecretPlayerVote`]) or secretly choose one of two words
+    /// ([`ChoiceEffect::SecretBinary`]), so no other player learns any answer until all are
     /// revealed together.
     #[must_use]
-    pub const fn asks_secret_creature_vote(&self) -> bool {
-        matches!(self, ChoiceEffect::SecretCreatureVote)
+    pub const fn asks_in_secret(&self) -> bool {
+        matches!(
+            self,
+            ChoiceEffect::SecretCreatureVote
+                | ChoiceEffect::SecretPlayerVote { .. }
+                | ChoiceEffect::SecretBinary { .. }
+        )
+    }
+
+    /// The instructions that follow the reveal of a [`ChoiceEffect::SecretPlayerVote`] or a
+    /// [`ChoiceEffect::SecretBinary`], in the order of its fields. A place it does not use does
+    /// nothing.
+    #[must_use]
+    pub const fn after_reveal(&self) -> Option<[&'static Effect; 3]> {
+        if let ChoiceEffect::SecretPlayerVote { opponent, you } = *self {
+            Some([opponent, you, &Effect::NOTHING])
+        } else if let ChoiceEffect::SecretBinary {
+            unanimous: [first, second],
+            mixed_first,
+            ..
+        } = *self
+        {
+            Some([first, second, mixed_first])
+        } else {
+            None
+        }
     }
 }
 
 impl Effect {
     /// "Starting with you, each player votes for [options]", then `then` with the votes
-    /// ([`ChoiceEffect::Vote`]).
+    /// ([`ChoiceEffect::Vote`]): each player in turn order, starting with the ability's
+    /// controller, votes for one of `options` ([CR 701.38a]), and every player learns each vote
+    /// before the next. `then` is carried out once all have voted and reads how many votes each
+    /// option got ([`crate::Amount::Votes`]). An option is a word with no rules meaning
+    /// ([CR 701.38b]). The definition check allows an ability one vote, among two to
+    /// [`ChoiceEffect::MOST_VOTE_OPTIONS`] options.
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    /// [CR 701.38b]: https://yawgatog.com/resources/magic-rules/#R70138b
     pub const fn vote(options: &'static [&'static str], then: &'static Effect) -> Effect {
         Effect::Choice(ChoiceEffect::Vote { options, then })
     }
 
     /// "Starting with you, each player votes for a [one of `among`]"
-    /// ([`ChoiceEffect::VoteForOne`]). The next instruction reads "each [object] with the most votes
-    /// or tied for most votes" as [`Objects::Those`].
+    /// ([`ChoiceEffect::VoteForOne`]): each player in turn order, starting with the ability's
+    /// controller, votes for one of the objects ([CR 701.38a]), and every player learns each vote
+    /// before the next. `among` is read for the controller, whoever votes, so "a permanent you
+    /// don't control" may be the voter's own. Nobody votes where there is no such object. The next
+    /// instruction reads "each [object] with the most votes or tied for most votes" as
+    /// [`Objects::Those`].
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
     pub const fn vote_for_one(among: Objects) -> Effect {
         Effect::Choice(ChoiceEffect::VoteForOne { among })
     }
@@ -35,6 +75,39 @@ impl Effect {
     /// tied for most votes, or nothing (`did = false`) if no creature got votes.
     pub const fn secret_creature_vote() -> Effect {
         Effect::Choice(ChoiceEffect::SecretCreatureVote)
+    }
+
+    /// "Each player secretly votes for another player, then those votes are revealed. For each vote
+    /// an opponent received, `opponent`. For each vote you received, `you`."
+    /// ([`ChoiceEffect::SecretPlayerVote`]): each player in turn order, starting with the
+    /// ability's controller, votes for a player other than themselves ([CR 701.38a]), and no one
+    /// learns a vote until all are cast. Nobody may abstain. `opponent` is done once for each vote
+    /// for an opponent, who is [`crate::Players::ThatPlayer`] in it, and then `you` once for each
+    /// vote for the controller.
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    pub const fn secret_player_vote(opponent: &'static Effect, you: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::SecretPlayerVote { opponent, you })
+    }
+
+    /// "Each opponent secretly chooses [one of `options`], then the choices are revealed. If each
+    /// opponent chose [the first], `unanimous[0]`. If each opponent chose [the second],
+    /// `unanimous[1]`. Otherwise, `mixed_first`." ([`ChoiceEffect::SecretBinary`]). It is no
+    /// vote: the opponents choose in turn order from the active player ([CR 101.4]), and no one
+    /// learns a choice until all are made. `mixed_first` names "each opponent who chose [the
+    /// first]" as [`crate::NumberRank::ChoseFirst`].
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    pub const fn secret_binary(
+        options: [&'static str; 2],
+        unanimous: [&'static Effect; 2],
+        mixed_first: &'static Effect,
+    ) -> Effect {
+        Effect::Choice(ChoiceEffect::SecretBinary {
+            options,
+            unanimous,
+            mixed_first,
+        })
     }
 
     /// How many options this instruction has the players vote among, if it is a vote.

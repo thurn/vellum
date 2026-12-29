@@ -1,0 +1,191 @@
+//! Votes and choices that players make in secret and that are then revealed together
+//! ([`vellum_card::ChoiceEffect::asks_in_secret`]).
+//!
+//! Implements: none. Other modules own voting (see CR 701.38) and turn order (see CR 101.4).
+
+use vellum_card::{ChosenKind, Effect, Filter, Objects, Players, Prompt, Purpose, Types, Zone};
+use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::decision::{Decision, DecisionKind};
+use vellum_kernel::event::Event;
+
+use super::vote;
+use crate::PlayerSet;
+use crate::bitboard::Bitboard;
+use crate::card::Stop;
+use crate::ids::Seat;
+use crate::interpret::{Outcome, Run, choices};
+use crate::layout::Layout;
+
+/// Has each player secretly vote for a player other than themselves, in turn order starting with
+/// the ability's controller, and then reveals all votes together (see [CR 701.38a] at
+/// [`vote::instruction`]). Then `opponent` is done once for each vote an opponent received, with
+/// that opponent as "that player", and `you` once for each vote the controller received.
+///
+/// No event is noted until every player has voted. A vote with one player to vote for, as in a
+/// two-player game, is cast without asking. The outcome is that of the last instruction done.
+///
+/// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+#[cold]
+#[inline(never)]
+pub(super) fn player_vote<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    opponent: &'static Effect,
+    you: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let Some(first) = vote::first_voter(run) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let everyone = run.state().players();
+    let voters: Vec<Seat> = (run.state().players_in_turn_order_from(first, everyone)).collect();
+    let mut cast: Vec<(Seat, Seat)> = Vec::with_capacity(voters.len());
+    for voter in voters {
+        let among = (ChosenKind::Player, everyone.without(voter));
+        let (game, resolution) = run.resolving();
+        let chosen = choices::player(game, resolution, voter, among, Bitboard::EMPTY)?;
+        if let Some(ChosenValue::Player(voted_for)) = chosen {
+            cast.push((voter, voted_for));
+        }
+    }
+    for &(player, voted_for) in &cast {
+        let value = ChosenValue::Player(voted_for);
+        run.game().sink.note(Event::ValueChosen { player, value });
+    }
+    let received = |player: Seat| cast.iter().filter(|&&(_, voted)| voted == player).count();
+    run.registers.outcome = Outcome::NOTHING;
+    let outer = run.registers.that_player;
+    let opponents: Vec<Seat> = run.in_turn_order(Players::EachOpponent).collect();
+    for player in opponents {
+        for _ in 0..received(player) {
+            run.registers.that_player = Some(player);
+            run.carry_out(opponent)?;
+        }
+    }
+    run.registers.that_player = outer;
+    for _ in 0..received(run.you()) {
+        run.carry_out(you)?;
+    }
+    Ok(run.registers.outcome)
+}
+
+/// Has each opponent secretly choose one of the two words `options`, in turn order from the active
+/// player (see CR 101.4), and then reveals all choices together. Where every opponent chose the same
+/// word, that word's instruction of `unanimous` is done. Otherwise `mixed_first` is, which reads the
+/// opponents who chose the first word as [`vellum_card::NumberRank::ChoseFirst`].
+///
+/// No event is noted until every opponent has chosen. The outcome is that of the instruction done.
+#[cold]
+#[inline(never)]
+pub(super) fn binary<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    options: [&'static str; 2],
+    unanimous: [&'static Effect; 2],
+    mixed_first: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let opponents: Vec<Seat> = run.in_turn_order(Players::EachOpponent).collect();
+    let mut chosen: Vec<(Seat, usize)> = Vec::with_capacity(opponents.len());
+    for player in opponents {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::OneOf);
+        let place = choices::number_among(game, resolution, player, 0..2, prompt)?;
+        chosen.push((player, usize::from(place)));
+    }
+    let Some(&(_, same)) = chosen.first() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut chose_first = PlayerSet::NOBODY;
+    for &(player, place) in &chosen {
+        if place == 0 {
+            chose_first.insert(player);
+        }
+        run.game().sink.note(Event::Voted {
+            player,
+            option: options[place],
+        });
+    }
+    run.registers.chose_first = chose_first;
+    run.carry_out(if chosen.iter().all(|&(_, place)| place == same) {
+        unanimous[same]
+    } else {
+        mixed_first
+    })?;
+    Ok(run.registers.outcome)
+}
+
+/// Has each player secretly vote for up to one creature on the battlefield, in turn order
+/// starting with the ability's controller, and then reveals all votes together (see [CR 701.38a]
+/// at [`super::vote::instruction`]). No event is noted and no token stack is split until every player has
+/// voted, so no player sees another's selection before reveal; while voting is paused, a state
+/// dealt for another player redraws earlier votes ([`vellum_kernel::Capability::SecretVotes`]).
+///
+/// The outcome is each creature with the most votes or tied for most votes, or [`Outcome::NOTHING`]
+/// when there are no creatures on the battlefield or every player abstains.
+///
+/// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+#[cold]
+#[inline(never)]
+pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let Some(first) = vote::first_voter(run) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let creatures = Filter::Types(Types::CREATURE);
+    let candidates = run.scene().objects(Objects::All {
+        zone: Zone::Battlefield,
+        filter: creatures,
+    });
+    if candidates.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut chosen: Vec<L::Slot> = Vec::new();
+    let mut voter = first;
+    loop {
+        let (game, resolution) = run.resolving();
+        let list = choices::pick_or_end_options(game, candidates)?;
+        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let d = Decision::options(voter, DecisionKind::ChooseUpTo, list, prompt);
+        let answer =
+            resolution.described_by(creatures, |resolution| resolution.answer(game, &d))?;
+        if let Some(vellum_kernel::decision::Opt::Object(slot)) = d.candidates.option(answer) {
+            chosen.push(slot);
+        }
+        voter = run.state().next_player(voter);
+        if voter == first {
+            break;
+        }
+    }
+    if chosen.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
+    for slot in chosen {
+        if let Some((_, n)) = tallies.iter_mut().find(|&&mut (s, _)| s == slot) {
+            *n += 1;
+        } else {
+            tallies.push((slot, 1));
+        }
+    }
+    // Split any voted-for token stack and reveal all votes together.
+    let source_controller = run.resolution().entry.controller();
+    for (slot, count) in &mut tallies {
+        let game = run.game();
+        let resolved = crate::zones::tokens::stack::split_one(game.state, game.sink, *slot)?;
+        *slot = resolved;
+        if game.state.permanents().slots().contains(resolved) {
+            let object = game.state.object_ref(resolved);
+            let controller = game.state.controller(resolved);
+            for _ in 0..*count {
+                game.sink.note(Event::PermanentAffected {
+                    object,
+                    controller,
+                    source_controller,
+                    impact: None,
+                });
+            }
+        }
+    }
+    let most = tallies.iter().map(|&(_, n)| n).max().unwrap_or(0);
+    let winners = (tallies.iter())
+        .filter(|&&(_, n)| n == most)
+        .map(|&(slot, _)| slot)
+        .collect();
+    Ok(Outcome::acted_on(run.state(), winners))
+}

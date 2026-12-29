@@ -55,6 +55,11 @@ impl Ctx {
             Players::WithNumber(NumberRank::NotLowest) => {
                 "each player who didn't choose the lowest number".to_owned()
             }
+            Players::WithNumber(NumberRank::ChoseFirst) => {
+                let options = self.ability.and_then(|ability| ability.secret_options());
+                let [first, _] = options.expect("the ability has the opponents choose");
+                format!("each opponent who chose {first}")
+            }
             Players::DidntDiscard(filter) => format!(
                 "each opponent who didn't discard {} this way",
                 if *filter == Filter::Not(&Filter::Types(Types::LAND)) {

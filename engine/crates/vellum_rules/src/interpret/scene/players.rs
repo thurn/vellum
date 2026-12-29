@@ -379,6 +379,7 @@ impl<L: Layout> Scene<'_, L> {
             Players::Unpaid => self.registers.unpaid,
             Players::WithNumber(NumberRank::Highest) => self.registers.highest_number,
             Players::WithNumber(NumberRank::NotLowest) => self.registers.not_lowest_number,
+            Players::WithNumber(NumberRank::ChoseFirst) => self.registers.chose_first,
             Players::DidntDiscard(filter) => self.didnt_discard(*filter, 1),
             Players::DidntDiscardCount { filter, count } => self.didnt_discard(*filter, count),
             Players::SacrificedThisWay => self.controllers_of_those(),

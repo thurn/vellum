@@ -196,6 +196,35 @@ impl Ability {
         found.get()
     }
 
+    /// The two words that each opponent secretly chooses one of as it resolves
+    /// ([`ChoiceEffect::SecretBinary`](super::ChoiceEffect::SecretBinary)), if it asks that. The
+    /// definition check allows an ability one.
+    pub fn secret_options(&self) -> Option<[&'static str; 2]> {
+        let found = std::cell::Cell::new(None);
+        for effect in self.data_effects() {
+            effect.any(&|instruction| {
+                if let Effect::Choice(ChoiceEffect::SecretBinary { options, .. }) = *instruction {
+                    found.set(Some(options));
+                }
+                found.get().is_some()
+            });
+        }
+        found.get()
+    }
+
+    /// Whether it has the players secretly vote for one another as it resolves
+    /// ([`ChoiceEffect::SecretPlayerVote`](super::ChoiceEffect::SecretPlayerVote)).
+    pub fn votes_for_players(&self) -> bool {
+        self.data_effects().any(|effect| {
+            effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::Choice(ChoiceEffect::SecretPlayerVote { .. })
+                )
+            })
+        })
+    }
+
     /// Whether it has the players vote for objects as it resolves
     /// ([`ChoiceEffect::VoteForOne`](super::ChoiceEffect::VoteForOne)).
     pub fn votes_for_objects(&self) -> bool {

@@ -484,6 +484,25 @@ impl Scope<'_> {
             // Each row is read after what the instructions before the roll moved, and the
             // answer is what any one of them may have moved.
             Branches::Table(zero_or_less, rows) => self.table(zero_or_less, rows),
+            // What is done for each vote an opponent received names them as "that player".
+            Branches::Flips([opponent, you, _])
+                if matches!(
+                    effect,
+                    Effect::Choice(crate::ChoiceEffect::SecretPlayerVote { .. })
+                ) =>
+            {
+                let each = Scope {
+                    for_a_player: true,
+                    ..self
+                };
+                match each.effect(opponent) {
+                    Ok(moved) => match (Scope { moved, ..each }.effect(opponent)) {
+                        Ok(moved) => Scope { moved, ..self }.effect(you),
+                        Err(malformed) => Err(malformed),
+                    },
+                    Err(malformed) => Err(malformed),
+                }
+            }
             Branches::Flips(outcomes) => self.flips(outcomes),
             Branches::Single => Ok(self.moved.after(effect)),
         }

@@ -679,32 +679,31 @@ pub enum ChoiceEffect {
     /// high bid as "that much" ([`Amount::ThatMany`]). Pain's Reward.
     BidLife,
     /// "Starting with you, each player votes for [one] or [other]", and then what is done with
-    /// the votes: each player in turn order, starting with the ability's controller, votes for one
-    /// of `options` ([CR 701.38a]), and every player learns each vote before the next. `then` is
-    /// carried out once all have voted and reads how many votes each option got
-    /// ([`Amount::Votes`]). An option is a word with no rules meaning ([CR 701.38b]). The
-    /// definition check allows an ability one vote, among two to
-    /// [`ChoiceEffect::MOST_VOTE_OPTIONS`] options. Fateful Tempest.
-    ///
-    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
-    /// [CR 701.38b]: https://yawgatog.com/resources/magic-rules/#R70138b
+    /// the votes ([`super::Effect::vote`]). Fateful Tempest.
     Vote {
         options: &'static [&'static str],
         then: &'static super::Effect,
     },
-    /// "Starting with you, each player votes for a [one of `among`]": each player in turn order,
-    /// starting with the ability's controller, votes for one of the objects ([CR 701.38a]), and
-    /// every player learns each vote before the next. `among` is read for the controller, whoever
-    /// votes, so "a permanent you don't control" may be the voter's own. Nobody votes where there is
-    /// no such object. The outcome is each object with the most votes or tied for most votes, which
-    /// the next instruction acts on. Council's Judgment.
-    ///
-    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    /// "Starting with you, each player votes for a [one of `among`]"
+    /// ([`super::Effect::vote_for_one`]). Council's Judgment.
     VoteForOne { among: Objects },
     /// "Each player secretly votes for up to one creature, then those votes are revealed"
     /// ([CR 701.38a](https://yawgatog.com/resources/magic-rules/#R70138a)). Outcome is each
     /// creature with the most votes or tied for most votes, or nothing if none got votes.
     SecretCreatureVote,
+    /// "Each player secretly votes for another player, then those votes are revealed", and what is
+    /// done for each vote ([`super::Effect::secret_player_vote`]). Mob Verdict.
+    SecretPlayerVote {
+        opponent: &'static super::Effect,
+        you: &'static super::Effect,
+    },
+    /// "Each opponent secretly chooses [one word] or [the other], then the choices are revealed",
+    /// and what is done with them ([`super::Effect::secret_binary`]). Prisoner's Dilemma.
+    SecretBinary {
+        options: [&'static str; 2],
+        unanimous: [&'static super::Effect; 2],
+        mixed_first: &'static super::Effect,
+    },
     /// "Redistribute any number of players' life totals": as the instruction is reached
     /// ([CR 608.2d]), the ability's controller chooses for each player whose life total that
     /// player gets, each total going to one player, and then every total changes at once. A

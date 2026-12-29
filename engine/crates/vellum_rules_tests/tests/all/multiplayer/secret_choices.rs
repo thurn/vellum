@@ -1,0 +1,215 @@
+//! What players vote for or choose in secret ([`ChoiceEffect::asks_in_secret`]) in a game of
+//! three: who is asked, what they are offered, and that no one learns an answer before all are
+//! revealed. P0 has the ability.
+
+use std::collections::BTreeSet;
+
+use vellum_card::prelude::*;
+use vellum_card::{NumberRank, Purpose};
+use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::format::Format;
+use vellum_kernel::rng::SplitMix64;
+use vellum_kernel::state::Pending;
+
+use crate::LAND;
+use crate::facade::card::ObjectAbility;
+use crate::facade::ids::Seat;
+use crate::facade::replacement::event::Event;
+use crate::facade::state::ZoneKey;
+use crate::facade::{
+    CardTable, Choice, Decision, Decklist, GameTable, Large, Opt, Profile, Replay, Scratch, State,
+    Step, apply, concede, next,
+};
+
+/// "{0}: Each player secretly votes for another player, then those votes are revealed. Each opponent
+/// loses 1 life for each vote they received. You gain 5 life for each vote you received."
+static BALLOT: CardDef = card(
+    "Test Ballot",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::secret_player_vote(
+                &lose_life(that_player(), 1),
+                &gain_life(you(), 5),
+            )),
+        ])],
+);
+
+/// "{0}: Each opponent secretly chooses stay or go, then the choices are revealed. If each opponent
+/// chose stay, they each lose 1 life. If each opponent chose go, they each lose 2 life. Otherwise,
+/// each opponent who chose stay loses 5 life."
+static STANDOFF: CardDef = card(
+    "Test Standoff",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::secret_binary(
+                ["stay", "go"],
+                [
+                    &lose_life(each_opponent(), 1),
+                    &lose_life(each_opponent(), 2),
+                ],
+                &lose_life(Players::WithNumber(NumberRank::ChoseFirst), 5),
+            )),
+        ])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &BALLOT, &STANDOFF]);
+const DECK: &Decklist = &[(56, LAND.name), (2, BALLOT.name), (2, STANDOFF.name)];
+
+struct Table {
+    t: GameTable,
+    s: State<Large>,
+    x: Scratch<Large>,
+}
+
+impl Table {
+    /// P0's first main phase, with the ability of `source` resolving and its first question open.
+    fn asking(source: &str) -> Table {
+        let sideboards: [&Decklist; 3] = [&[]; 3];
+        let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK; 3], &sideboards).unwrap();
+        let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+        s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+        let library = s.zone(ZoneKey::Of(Seat::P0, Zone::Library));
+        let slot = crate::fixture_slots(library)
+            .find(|&slot| s.definition_name(&t, slot) == source)
+            .unwrap();
+        s.board().place(slot, Zone::Battlefield).unwrap();
+        crate::facade::rederive(&mut s, &t).unwrap();
+        let x = Scratch::recording();
+        let mut g = Table { t, s, x };
+        g.decide();
+        g.pick(Opt::Activate {
+            slot,
+            ability: ObjectAbility::own(0),
+        });
+        for _ in 0..3 {
+            if g.decide().candidates.option(Choice(0)) == Some(Opt::Pass) {
+                g.pick(Opt::Pass);
+            }
+        }
+        g
+    }
+
+    fn decide(&mut self) -> Decision<Large> {
+        match next(&mut self.s, &self.t, &mut self.x, &mut Replay) {
+            Step::Decide(d) => d,
+            Step::Over(o) => panic!("the game ended: {o:?}"),
+        }
+    }
+
+    fn pick(&mut self, wanted: Opt<Large>) {
+        let d = self.decide();
+        let choice = (0..d.len())
+            .map(Choice::at)
+            .find(|&c| d.candidates.option(c) == Some(wanted))
+            .unwrap_or_else(|| panic!("no {wanted:?} in {d:?}"));
+        apply(&mut self.s, &self.t, &mut self.x, &mut Replay, choice);
+        // The game goes on to its next question, or the ability has resolved.
+        self.decide();
+    }
+
+    fn life(&self) -> [i64; 3] {
+        [Seat::P0, Seat::P1, Seat::P2]
+            .map(|player| vellum_kernel::Number::to_i64(self.s.player(player).life()))
+    }
+
+    /// The answers recorded so far, by place, that states dealt for `viewer` hold.
+    fn dealt_answers(&self, viewer: Seat) -> Vec<BTreeSet<usize>> {
+        let observation = vellum_kernel::Observation::new(&self.s, viewer);
+        let mut rng = SplitMix64::new(17);
+        let mut seen: Vec<BTreeSet<usize>> = Vec::new();
+        for _ in 0..60 {
+            let world = observation.determinize(&self.t, &mut rng);
+            let Pending::Resolving(paused) = world.pending() else {
+                panic!("no question is open");
+            };
+            let record = paused.record.as_slice();
+            seen.resize_with(record.len(), BTreeSet::new);
+            for (place, &answer) in record.iter().enumerate() {
+                seen[place].insert(usize::from(answer));
+            }
+        }
+        seen
+    }
+
+    /// Who the events so far say made a choice that was then revealed.
+    fn revealed(&mut self) -> Vec<Seat> {
+        (self.x.events.drain())
+            .filter_map(|event| match event {
+                Event::Voted { player, .. }
+                | Event::ValueChosen {
+                    player,
+                    value: ChosenValue::Player(_),
+                } => Some(player),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+/// CR 701.38a: each player in turn order from the controller votes for one of the others and may
+/// not abstain. Nobody learns a vote before the last is cast.
+#[test]
+fn votes_for_players_stay_secret_until_all_are_cast() {
+    let mut g = Table::asking(BALLOT.name);
+    let seats = [Seat::P0, Seat::P1, Seat::P2];
+    let votes = [Seat::P2, Seat::P2, Seat::P0];
+    for (place, (voter, vote)) in seats.into_iter().zip(votes).enumerate() {
+        let d = g.decide();
+        assert_eq!((d.prompt.purpose, d.player), (Purpose::ChoosePlayer, voter));
+        let offered: Vec<_> = d.candidates.options().collect();
+        assert_eq!(offered.len(), 2, "{offered:?}");
+        assert!(!offered.contains(&Opt::Player(voter)), "{offered:?}");
+        // Each earlier vote is redrawn for everyone but the player who cast it.
+        for viewer in seats {
+            for (earlier, seen) in g.dealt_answers(viewer).into_iter().enumerate() {
+                let known = if seats[earlier] == viewer { 1 } else { 2 };
+                assert_eq!(seen.len(), known, "vote {earlier} as {viewer:?} at {place}");
+            }
+        }
+        assert_eq!(g.revealed(), []);
+        g.pick(Opt::Player(vote));
+    }
+    assert_eq!(g.revealed(), seats);
+    assert_eq!(g.life(), [25, 20, 18]);
+}
+
+/// CR 101.4: each opponent chooses in turn order, and nobody learns a choice before the last is
+/// made. Where the choices differ, only those who chose the first word are affected.
+#[test]
+fn a_choice_of_two_words_stays_secret_until_all_have_chosen() {
+    let answers = |first: u8, second: u8| {
+        let mut g = Table::asking(STANDOFF.name);
+        for (player, answer) in [(Seat::P1, first), (Seat::P2, second)] {
+            let d = g.decide();
+            assert_eq!((d.prompt.purpose, d.player), (Purpose::OneOf, player));
+            assert_eq!(d.len(), 2);
+            for viewer in [Seat::P0, Seat::P1, Seat::P2] {
+                for seen in g.dealt_answers(viewer) {
+                    let known = if viewer == Seat::P1 { 1 } else { 2 };
+                    assert_eq!(seen.len(), known, "P1's choice as {viewer:?}");
+                }
+            }
+            assert_eq!(g.revealed(), []);
+            g.pick(Opt::Number(answer.into()));
+        }
+        assert_eq!(g.revealed(), [Seat::P1, Seat::P2]);
+        g.life()
+    };
+    assert_eq!(answers(0, 0), [20, 19, 19]);
+    assert_eq!(answers(1, 1), [20, 18, 18]);
+    assert_eq!(answers(0, 1), [20, 15, 20]);
+    assert_eq!(answers(1, 0), [20, 20, 15]);
+}
+
+/// A player who leaves while others vote (see CR 800.4a) casts no vote and receives none.
+#[test]
+fn a_player_who_leaves_while_others_vote_is_no_longer_offered() {
+    let mut g = Table::asking(BALLOT.name);
+    g.pick(Opt::Player(Seat::P2));
+    concede(&mut g.s, &g.t, &mut g.x, Seat::P2);
+    g.decide();
+    // The two players left have one another to vote for, so neither is asked.
+    assert_eq!(g.life()[..2], [25, 19]);
+}

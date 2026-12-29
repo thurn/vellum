@@ -555,7 +555,9 @@ pub enum Event<L: Layout = Small> {
     },
     /// A player voted for an option of a spell or ability (see [CR 701.38a]): "To vote, each
     /// player, starting with a specified player and proceeding in turn order, chooses one of those
-    /// choices." The option is in the card's own word. Kept for presentation.
+    /// choices." Or a player secretly chose one of two words, told once all have chosen
+    /// ([`vellum_card::ChoiceEffect::SecretBinary`]). The option is in the card's own word. Kept
+    /// for presentation.
     /// Appended after the others, so that adding it renumbered none of them.
     ///
     /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
