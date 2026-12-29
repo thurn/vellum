@@ -526,10 +526,8 @@ impl Holes<'_> {
                 auto: Msg::prompt_auto_pay(),
                 ..Said::picks(Msg::prompt_teamwork_title(count))
             },
-            Purpose::Crew => Said {
-                auto: Msg::prompt_auto_pay(),
-                ..Said::picks(Msg::prompt_crew_title(count))
-            },
+            // Crew offers Cancel and Submit even after enough power is picked (4KQXE9AfCUs 27:44).
+            Purpose::Crew => Said::picks(Msg::prompt_crew_title(count)),
             // Arena titles the saddle payment "Saddle 3" (`3sEoP_s4DQE` 54:08.0); the pick is crew's.
             Purpose::Saddle => Said {
                 auto: Msg::prompt_auto_pay(),

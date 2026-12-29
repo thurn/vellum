@@ -1,4 +1,4 @@
-//! Saved cast costs retain their choices when mana payment moves before exile selection.
+//! Saved payments keep their choices when the engine changes the questions it asks.
 use crate::common::english;
 use vellum_cards::{CARDS, names};
 use vellum_engine::card::Purpose;
@@ -307,4 +307,45 @@ fn old_waterbend_saves_restore_an_automatic_mana_rock() {
             .objects,
         after.objects
     );
+}
+
+/// Older saves moved straight to priority after the first creature paid crew 1.
+/// A new save can instead have an explicit second tap at the same decision.
+#[test]
+fn replay_preserves_extra_crew_and_the_old_implicit_stop() {
+    const CREW: Scenario = Scenario::new("saved crew")
+        .at(3, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[
+                names::RANGERS_AETHERHIVE,
+                names::HOTSHOT_MECHANIC,
+                names::GRIZZLY_BEARS,
+            ],
+        )
+        .library(P0, &[names::ISLAND; 12])
+        .library(P1, &[names::ISLAND; 12]);
+    for extra in [false, true] {
+        let (mut game, view) = setup(&CREW);
+        let activate = decision(&view)
+            .candidates
+            .iter()
+            .position(|c| matches!(c.option, Candidate::Activate { .. }))
+            .unwrap();
+        let crew = answer(&mut game, &view, activate);
+        assert!(decision(&crew).prompt.is(Purpose::Crew));
+        let paid = answer(&mut game, &crew, 0);
+        assert_eq!(decision(&paid).kind, Kind::ChooseUpTo);
+        assert_eq!(decision(&paid).candidates[0].option, Candidate::Done);
+        let stop = game.replay().log.len();
+        let after = answer(&mut game, &paid, usize::from(extra));
+        assert_eq!(decision(&after).kind, Kind::Priority);
+        let mut file = game.replay().clone();
+        if !extra {
+            file.log.remove(stop);
+        }
+        let (_, resumed) = Game::replay_exactly(&CARDS, &file, SESSION).unwrap();
+        assert_eq!(decision(&resumed).kind, Kind::Priority);
+        assert_eq!(resumed.objects, after.objects);
+    }
 }

@@ -259,7 +259,7 @@ impl Game {
                     continue;
                 }
             }
-            if self.replay_implicit_waterbend(file, steps.peek().map(|(e, _)| *e)) {
+            if self.replay_implicit_payment(file, steps.peek().map(|(e, _)| *e)) {
                 self.chance_reproduced()?;
                 continue;
             }
@@ -345,9 +345,10 @@ impl Game {
         Ok(())
     }
 
-    /// Before v8, a required singleton Waterbend answer was made inside the engine,
-    /// without a log entry. Restore it here without consuming the next recorded answer.
-    pub(super) fn replay_implicit_waterbend(
+    /// Older games finished a crew payment at the minimum power or tapped a lone
+    /// bender without a log entry. Restore the implicit answer without consuming
+    /// the next recorded choice.
+    pub(super) fn replay_implicit_payment(
         &mut self,
         file: &ReplayFile,
         next: Option<&Entry>,
@@ -355,25 +356,44 @@ impl Game {
         let At::Human(id, open @ Open::Decision(d)) = &self.at else {
             return false;
         };
-        if d.prompt.purpose != Purpose::Waterbend {
-            return false;
-        }
-        let lone_bender = (file.legacy_waterbend || file.format_version < 8)
-            && without_floating(d.clone()).len() == 1;
-        // A v8 payment with only nonland mana to activate never opened the picker at all.
-        let nonland_only = (file.legacy_waterbend_mana || file.format_version < 9)
-            && on_board!(&self.board, b => only_nonland_mana(&b.state, &d.relayout()));
-        if !lone_bender && !nonland_only {
-            return false;
-        }
-        if matches!(next, Some(Entry::Choice(c)) if c.what.as_ref()
-            .is_some_and(|w| w.before_v10 == Some(KindBeforeV10::Waterbend)))
-        {
-            return false;
+        let recorded = match next {
+            Some(Entry::Choice(choice)) => choice.what.as_ref(),
+            _ => None,
+        };
+        match d.prompt.purpose {
+            Purpose::Crew if d.kind == DecisionKind::ChooseUpTo => {
+                // Extra crew used to be offered only if a card tracked the crew. A
+                // recorded pick or Done still belongs to this payment. Otherwise
+                // the old payment ended with the last required tap.
+                if d.candidates.option(Choice(0)) != Some(Opt::Done)
+                    || recorded.is_some_and(|w| {
+                        w.kind == save::Kind::ChooseUpTo && w.player == d.player.get()
+                    })
+                    || !on_board!(&self.board, b => b.state.stack().last()
+                        .and_then(|entry| entry.ability_in(&self.table))
+                        .is_some_and(vellum_card::Ability::is_crew))
+                {
+                    return false;
+                }
+            }
+            Purpose::Waterbend => {
+                let lone_bender = (file.legacy_waterbend || file.format_version < 8)
+                    && without_floating(d.clone()).len() == 1;
+                // A v8 payment with only nonland mana to activate never opened the picker at all.
+                let nonland_only = (file.legacy_waterbend_mana || file.format_version < 9)
+                    && on_board!(&self.board, b => only_nonland_mana(&b.state, &d.relayout()));
+                if !lone_bender && !nonland_only {
+                    return false;
+                }
+                if recorded.is_some_and(|w| w.before_v10 == Some(KindBeforeV10::Waterbend)) {
+                    return false;
+                }
+            }
+            _ => return false,
         }
         let answer = OpenDecision::new(*id, open, false, false)
             .answer(*id, CandidateIndex(0))
-            .expect("waterbend has one non-mana answer");
+            .expect("the implicit payment has a first answer");
         self.choose(answer.as_continuation());
         true
     }

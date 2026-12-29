@@ -2562,6 +2562,7 @@ craw-giant/blocking-triggers-no-rampage
 craw-giant/gets-nothing-when-another-attacker-becomes-blocked
 craw-giant/s-rampage-counts-the-creatures-blocking-it-as-it-resolves
 crew
+crew-extra
 crew-freighter
 crop-rotation/a-countered-crop-rotation-has-still-sacrificed-its-land
 crop-rotation/sacrificing-a-land-fetches-a-land-onto-the-battlefield

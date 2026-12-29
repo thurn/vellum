@@ -364,12 +364,17 @@ impl Pay {
                 mark,
             }
         };
-        let eligible = (self.now.eligible.iter()).filter(|slot| !self.now.suggested.contains(slot));
+        let suggested = if self.auto.is_empty() {
+            &[][..]
+        } else {
+            self.now.suggested.as_slice()
+        };
+        let eligible = (self.now.eligible.iter()).filter(|slot| !suggested.contains(slot));
         view.marks = self
             .picked
             .iter()
             .map(|pick| marked(Mark::Paying)(&pick.slot))
-            .chain(self.now.suggested.iter().map(marked(Mark::Suggested)))
+            .chain(suggested.iter().map(marked(Mark::Suggested)))
             .chain(eligible.map(marked(Mark::Eligible)))
             .collect();
         let confirms = !self.confirm.is_empty();
@@ -387,7 +392,9 @@ impl Pay {
                 ButtonId::Confirm,
                 counted(&self.confirm, selected, 0),
                 paid,
-                paid,
+                // Keep Submit below Cancel while it is disabled, so the buttons
+                // stay put when the last required creature is picked (4KQXE9AfCUs 27:44).
+                paid || (view.is(Purpose::Crew) && self.auto.is_empty()),
             )
         });
         let cancel = self

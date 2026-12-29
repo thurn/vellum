@@ -1822,6 +1822,13 @@
       "where": ["resolving Adeline, Resplendent Cathar"]
     },
     {
+      "name": "crew-extra",
+      "board": "crew-extra",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt crew"],
+      "clicks": ["Thopter Token", "Hotshot Mechanic", "press confirm"]
+    },
+    {
       "name": "crew-freighter",
       "board": "crew-freighter",
       "until": "first chooseObject decision for seat 0",

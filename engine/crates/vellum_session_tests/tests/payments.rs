@@ -227,10 +227,7 @@ fn a_pilot_counts_for_more_than_its_power_on_the_confirm_button() {
     assert!(shown.contains("confirm[Submit 4]"), "{shown}");
 }
 
-/// A crew cost is paid by picking the creatures to tap: the prompt counts what their power
-/// leaves, marks what its default would tap for the rest, the creatures that could not
-/// attack before those that could and as little power as covers it, and confirms by its
-/// button once the power is met
+/// Crew keeps every remaining creature available until the player submits the picks
 /// ([CR 702.122a](https://yawgatog.com/resources/magic-rules/#R702122a): "Tap any number of
 /// other untapped creatures you control with total power N or greater").
 #[test]
@@ -241,16 +238,15 @@ fn a_crew_cost_is_paid_by_picking_creatures_and_confirmed() {
     let binder = permanent(&play, ELITE_SPELLBINDER);
     let title = "pay crew: Tap any number of other creatures you control with total power 5 or \
                  more.";
-    // The default taps five power exactly, the first of the two Mages as they lie.
+    // The player chooses every crewer, even when one combination pays exactly.
     assert_eq!(
         play.prompt(),
         format!(
             "{title}\n\
              pay 5, 5 left\n\
-             eligible #{trinket}\n\
-             suggested {}\n\
-             auto[Auto Pay]* cancel[Cancel] confirm(Submit 0)\n",
-            cards(&[mage, binder]),
+             eligible {}\n\
+             cancel[Cancel] confirm(Submit 0)*\n",
+            cards(&[mage, trinket, binder]),
         )
     );
     // The Vehicle itself pays nothing toward its own crew.
@@ -263,10 +259,10 @@ fn a_crew_cost_is_paid_by_picking_creatures_and_confirmed() {
             format!(
                 "{title}\n\
                  pay 5, 3 left\n\
-                 eligible #{mage}\n\
-                 suggested #{binder}\n\
+                 eligible {}\n\
                  paying #{trinket}\n\
-                 auto[Auto Pay]* cancel[Cancel] confirm(Submit 2)\n"
+                 cancel[Cancel] confirm(Submit 2)*\n",
+                cards(&[mage, binder]),
             )
             .as_str()
         )
@@ -277,9 +273,9 @@ fn a_crew_cost_is_paid_by_picking_creatures_and_confirmed() {
             format!(
                 "{title}\n\
                  pay 5, 1 left\n\
-                 suggested #{binder}\n\
+                 eligible #{binder}\n\
                  paying {}\n\
-                 auto[Auto Pay]* cancel[Cancel] confirm(Submit 4)\n",
+                 cancel[Cancel] confirm(Submit 4)*\n",
                 cards(&[mage, trinket]),
             )
             .as_str()
@@ -293,7 +289,7 @@ fn a_crew_cost_is_paid_by_picking_creatures_and_confirmed() {
                 "{title}\n\
                  pay 5, 0 left\n\
                  paying {}\n\
-                 auto[Auto Pay] cancel[Cancel] confirm[Submit 7]*\n",
+                 cancel[Cancel] confirm[Submit 7]*\n",
                 cards(&[mage, trinket, binder]),
             )
             .as_str()
@@ -306,13 +302,15 @@ fn a_crew_cost_is_paid_by_picking_creatures_and_confirmed() {
             format!(
                 "{title}\n\
                  pay 5, 0 left\n\
+                 eligible #{mage}\n\
                  paying {}\n\
-                 auto[Auto Pay] cancel[Cancel] confirm[Submit 5]*\n",
+                 cancel[Cancel] confirm[Submit 5]*\n",
                 cards(&[trinket, binder]),
             )
             .as_str()
         )
     );
+    assert!(play.on(mage).is_some_and(|s| s.contains("Submit 7")));
     assert!(play.on(mage).is_some_and(|s| s.contains("Submit 5")));
 
     // The picks a UI holding the payment sends: each creature as its own answer.
@@ -320,31 +318,64 @@ fn a_crew_cost_is_paid_by_picking_creatures_and_confirmed() {
     let from = picked.game.replay().log.len();
     picked.choose(|c| *c == Candidate::Object { slot: trinket });
     picked.choose(|c| *c == Candidate::Object { slot: binder });
+    picked.choose(|c| *c == Candidate::Done);
     assert_eq!(play.press(ButtonId::Confirm), None, "the button answers");
     assert_eq!(play.game.state(), picked.game.state());
     // One prompt, one answer and its continuation: an undo takes back the payment.
     assert_eq!(
-        choices(&play, from)[..2],
+        choices(&play, from)[..3],
         [
             (SavedKind::ChooseObject, false),
-            (SavedKind::ChooseObject, true)
+            (SavedKind::ChooseObject, true),
+            (SavedKind::ChooseUpTo, true)
         ]
     );
     assert!(play.object(trinket).tapped && play.object(binder).tapped);
     assert!(!play.object(mage).tapped);
 }
 
-/// Auto Pay taps what the prompt marks as its default.
+/// A Vehicle can have both a printed and a granted crew ability. The same Pilot
+/// contributes four power to each, and cancelling keeps every creature untapped.
 #[test]
-fn auto_pay_crews_with_what_it_suggests() {
-    let mut play = crewing();
-    let mage = permanent(&play, SNAPCASTER_MAGE);
-    let binder = permanent(&play, ELITE_SPELLBINDER);
-    let mut picked = crewing();
-    picked.choose(|c| *c == Candidate::Object { slot: mage });
-    picked.choose(|c| *c == Candidate::Object { slot: binder });
-    assert_eq!(play.press(ButtonId::Auto), None);
-    assert_eq!(play.game.state(), picked.game.state());
+fn printed_and_granted_crew_offer_their_own_cost_and_allow_extra_crew() {
+    use vellum_cards::names::{ASTOR_BEARER_OF_BLADES, HOTSHOT_MECHANIC};
+
+    const VEHICLE: Scenario = Scenario::new("two crew costs")
+        .battlefield(
+            P0,
+            &[IRONTREAD_CRUSHER, HOTSHOT_MECHANIC, ASTOR_BEARER_OF_BLADES],
+        )
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::scenario(&VEHICLE);
+    let vehicle = permanent(&play, IRONTREAD_CRUSHER);
+    let pilot = permanent(&play, HOTSHOT_MECHANIC);
+    let astor = permanent(&play, ASTOR_BEARER_OF_BLADES);
+    let ways = play.on(vehicle).expect("both activations are offered");
+    assert!(ways.contains("Crew 3") && ways.contains("Crew 1"), "{ways}");
+    for (granted, power) in [(true, 1), (false, 3)] {
+        play.choose(|c| {
+            matches!(c, Candidate::Activate { slot, granted: g, .. }
+                if *slot == vehicle && *g == granted)
+        });
+        assert!(
+            play.prompt()
+                .contains(&format!("total power {power} or more."))
+        );
+        let paid = play.on(pilot).unwrap();
+        assert!(paid.contains("confirm[Submit 4]"), "{paid}");
+        assert_eq!(marked(&play, Mark::Eligible), [astor]);
+        let extra = play.on(astor).unwrap();
+        assert!(extra.contains("confirm[Submit 8]"), "{extra}");
+        assert!(!play.object(pilot).tapped && !play.object(astor).tapped);
+        if granted {
+            play.view = play.game.cancel().unwrap();
+            assert!(!play.object(pilot).tapped && !play.object(astor).tapped);
+        } else {
+            assert_eq!(play.press(ButtonId::Confirm), None);
+            assert!(play.object(pilot).tapped && play.object(astor).tapped);
+        }
+    }
 }
 
 /// Aang's Iceberg, whose ability costs waterbend {3}, with one Plains, and a Staff of the

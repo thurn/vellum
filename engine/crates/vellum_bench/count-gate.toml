@@ -158,6 +158,7 @@ instructions = 766_391_058
 # to 866,925,222. Decayed and enlist added 45,287 instructions (reason 5). It was lowered from
 # 834,589,873 to 799,020,237 with Rust 1.101. After the free cast, ability and filter changes,
 # the recorded revision measured 784,013,388 and 784,013,397 instructions.
+# After the rollout optimizations, Multivac measured 766,532,759 instructions.
 [profile.m-2c8c786b]
 revision = "26c90553f58069049f684177d83a65e363843b8e"
 fixture = "lucca-champion-decisions/v1"
@@ -171,4 +172,4 @@ rustc = "rustc 1.101.0 (4fe83d837 2026-12-22)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-2c8c786b.limits]
-instructions = 784_013_397
+instructions = 766_532_759

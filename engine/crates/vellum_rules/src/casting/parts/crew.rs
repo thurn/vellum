@@ -129,16 +129,25 @@ fn enough_crew<L: Layout>(
 
 /// Whether a player who has tapped enough power may tap more creatures for the same crew or saddle
 /// cost. The rules always allow it (see [CR 702.122a]): "Tap any number of other untapped
-/// creatures you control with total power N or greater". It changes something only where a card
-/// asks which creatures crewed or saddled a permanent, how many or of what kind, so the player is asked only in
-/// a game with such a card. A spell's teamwork cost allows it too (see CR 702.194a), and there it
-/// changes something where a card triggers on a creature tapped for one.
+/// creatures you control with total power N or greater". Keep the human's crew picker open
+/// even when no card counts the crew. An extra tap can leave a different set of blockers.
+/// Agents also consider extra taps when a card reads the crew or the riders. A spell's
+/// teamwork cost allows extra taps too (see CR 702.194a).
 ///
 /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
 #[inline]
 pub fn may_tap_more<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    if (s.stack().last()).is_some_and(|entry| entry.spell().is_some()) {
-        return t.can(Capability::WatchesTeamwork);
+    if let Some(entry) = s.stack().last() {
+        if entry.spell().is_some() {
+            return t.can(Capability::WatchesTeamwork);
+        }
+        if s.profile()
+            .taps_mana
+            .contains(s.decider(entry.controller()))
+            && entry.ability_in(t).is_some_and(Ability::is_crew)
+        {
+            return true;
+        }
     }
     t.can_any(
         const {

@@ -4,14 +4,15 @@ use vellum_card_names::names::{
     ABHORRENT_OCULUS, ACT_OF_TREASON, ADELINE_RESPLENDENT_CATHAR, ARCHANGEL_OF_TITHES,
     BEZA_THE_BOUNDING_SPRING, BRAINSTORM, CAUSTIC_BRONCO, COUNTERSPELL, CRUSH_OF_TENTACLES,
     CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, DELVER_OF_SECRETS, ELITE_SPELLBINDER,
-    GEIST_OF_THE_MOORS, GRIZZLY_BEARS, INSECTILE_ABERRATION, INVASION_OF_ZENDIKAR, ISLAND,
-    JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES,
-    KAITO_BANE_OF_NIGHTMARES, LEONARDO_LEADER_IN_BLUE, LEYLINE_OF_ANTICIPATION, LLANOWAR_ELVES,
-    MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, MUTAVAULT, ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS,
-    PLAINS, POLLUTED_DELTA, RENEGADE_FREIGHTER, SEACHROME_COAST, SNAPCASTER_MAGE,
-    SPLINTER_HAMATO_YOSHI, STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY, SWAMP,
-    SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, THE_WANDERING_EMPEROR, THRIVING_RHINO,
-    TRINKET_MAGE, TUNDRA, VETERAN_MOTORIST, WETLAND_SAMBAR,
+    GEIST_OF_THE_MOORS, GRIZZLY_BEARS, HOTSHOT_MECHANIC, INSECTILE_ABERRATION,
+    INVASION_OF_ZENDIKAR, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
+    JACE_WIELDER_OF_MYSTERIES, KAITO_BANE_OF_NIGHTMARES, LEONARDO_LEADER_IN_BLUE,
+    LEYLINE_OF_ANTICIPATION, LLANOWAR_ELVES, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, MUTAVAULT,
+    ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS, PLAINS, POLLUTED_DELTA, RANGERS_AETHERHIVE,
+    RENEGADE_FREIGHTER, SEACHROME_COAST, SNAPCASTER_MAGE, SPLINTER_HAMATO_YOSHI,
+    STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY, SWAMP, SWIFT_RECONFIGURATION,
+    TEFERI_HERO_OF_DOMINARIA, THE_WANDERING_EMPEROR, THRIVING_RHINO, TRINKET_MAGE, TUNDRA,
+    VETERAN_MOTORIST, WETLAND_SAMBAR,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -463,6 +464,32 @@ pub(super) const COMBAT: &[Scenario] = &[
         .library(P0, LANDS)
         .library(P1, LANDS)
         .actions(&[choose(P0, DecisionKind::Attacker, THRIVING_RHINO)]),
+    // The Thopter pays the whole cost. The player can add the Pilot they took from
+    // the opponent, which contributes four power, or submit with only the token.
+    Scenario::new("crew-extra")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(RANGERS_AETHERHIVE),
+                Permanent::token("Thopter Token").sick(),
+                Permanent::new(LLANOWAR_ELVES).tapped(),
+                Permanent::new(MOUNTAIN),
+                Permanent::new(MOUNTAIN),
+                Permanent::new(MOUNTAIN),
+                PLAINS_,
+            ],
+        )
+        .hand(P0, &[ACT_OF_TREASON])
+        .battlefield(P1, &[HOTSHOT_MECHANIC, GRIZZLY_BEARS, ISLAND])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, ACT_OF_TREASON),
+            choose(P0, DecisionKind::Target, HOTSHOT_MECHANIC),
+            Action::Resolve,
+            Action::activate(P0, RANGERS_AETHERHIVE, 1),
+        ]),
     // One power is short of crew 2. The summoning-sick Motorist takes the total to four
     // and puts its own trigger above the crew ability.
     Scenario::new("crew-freighter")

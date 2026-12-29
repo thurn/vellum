@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Players could not add creatures once they met a Vehicle's crew cost unless
+  a card in the game tracked the crew. The engine now lets a player keep
+  picking until they submit. The session tests in
+  `vellum_session_tests/tests/payments.rs` add and remove an extra creature
+  after meeting the cost, and `cost_replay.rs` checks older saves that ended
+  payment automatically. The fix was
+  [`418ef5d6d0`](https://github.com/thurn/vellum/search?q=%22keep+crew+open+for+extra+creatures+until+Submit%22&type=commits)
+  before rebasing.
+
 - When two opponents cast `Comeuppance`, the second spell missed tokens that the
   first had split from a stack. `Lukka, Coppercoat Outcast` also counted the
   stack as one creature when it dealt damage to each opponent. The engine now
