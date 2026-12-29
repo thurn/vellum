@@ -197,6 +197,8 @@ impl Ctx {
             | ChoiceEffect::LookThenOffer { .. }
             | ChoiceEffect::TemptWithTokens { .. }
             | ChoiceEffect::SecretCreatureVote
+            | ChoiceEffect::SecretPlayerVote { .. }
+            | ChoiceEffect::SecretBinary { .. }
             | ChoiceEffect::PutChosenCounterKind { .. }) => self.later_choice(c),
             c @ (ChoiceEffect::KeepAmountSacrificeRest { .. }
             | ChoiceEffect::KeepInHandDiscardRest { .. }

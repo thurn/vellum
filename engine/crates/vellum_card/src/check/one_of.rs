@@ -8,9 +8,10 @@ use crate::effect::{Branches, ChoiceEffect, Effect};
 
 /// An ability has at most one [`Effect::OneOf`], of two or more instructions
 /// ([`Malformed::OneOf`]), or one [`ChoiceEffect::ModifyOneOf`] or
-/// [`ChoiceEffect::ReturnEitherFace`] or [`ChoiceEffect::Vote`] in its place: the prompt finds what
-/// it names in the ability ([`Ability::one_of`], [`Ability::modify_one_of`],
-/// [`Ability::returned_either_face`], [`Ability::vote_options`]).
+/// [`ChoiceEffect::ReturnEitherFace`] or [`ChoiceEffect::Vote`] or [`ChoiceEffect::SecretBinary`]
+/// in its place: the prompt finds what it names in the ability ([`Ability::one_of`],
+/// [`Ability::modify_one_of`], [`Ability::returned_either_face`], [`Ability::vote_options`],
+/// [`Ability::secret_options`]).
 pub(super) const fn card(def: &CardDef) -> Checked {
     let mut f = 0;
     while f < def.faces.len() {
@@ -93,7 +94,10 @@ const fn in_effect(effect: &Effect) -> usize {
             }
             choices
         }
-        Branches::Flips([won, lost, all]) => in_effect(won) + in_effect(lost) + in_effect(all),
+        Branches::Flips([won, lost, all]) => {
+            let own = matches!(effect, Effect::Choice(ChoiceEffect::SecretBinary { .. }));
+            own as usize + in_effect(won) + in_effect(lost) + in_effect(all)
+        }
         Branches::Single => 0,
     }
 }

@@ -8,4 +8,5 @@ mod commander_identity;
 mod leave;
 mod leave_questions;
 mod own_turns;
+mod secret_choices;
 mod setup;

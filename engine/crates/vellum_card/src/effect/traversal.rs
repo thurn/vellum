@@ -92,6 +92,9 @@ impl Effect {
             Effect::Choice(super::ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
                 Branches::Flips(*rewards)
             }
+            Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => {
+                Branches::Flips(outcomes)
+            }
             Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::Keep(_)

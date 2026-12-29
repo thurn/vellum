@@ -3,9 +3,9 @@
 //!
 //! [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
 
-use vellum_card::CounterKind;
+use vellum_card::{Castings, CounterKind, FaceIx};
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, P2, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, Scenario};
 use vellum_scenario_types::{Permanent, Player, Resolve, advance_to};
 
 use crate::names;
@@ -16,8 +16,12 @@ const BEARS: &str = names::GRIZZLY_BEARS;
 const HILL_GIANT: &str = names::HILL_GIANT;
 const ORNITHOPTER: &str = names::ORNITHOPTER;
 const TEMPEST: &str = names::FATEFUL_TEMPEST;
+const VERDICT: &str = names::MOB_VERDICT;
+const DILEMMA: &str = names::PRISONERS_DILEMMA;
 const PAST: u8 = 0;
 const PRESENT: u8 = 1;
+const SILENCE: u8 = 0;
+const SNITCH: u8 = 1;
 
 /// Three players vote, the caster first and the others in turn order, on the turn of a player
 /// who did not start the game. Two past votes mill two cards, whose mana values add up to 3, and
@@ -136,10 +140,128 @@ const SECRET_CREATURE: &[Scenario] = &[
         ]),
 ];
 
+/// Three players, with `P1` casting Mob Verdict and each other player controlling a creature.
+const fn verdict(title: &'static str) -> Scenario {
+    Scenario::new(title)
+        .seats(3)
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P1, &[names::MOUNTAIN; 4])
+        .hand(P1, &[VERDICT])
+        .library(P1, &[names::PLAINS; 4])
+        .battlefield(P0, &[HILL_GIANT])
+        .battlefield(P2, &[BEARS])
+}
+
+/// "Each player secretly votes for another player, then those votes are revealed. For each vote an
+/// opponent received, Mob Verdict deals 2 damage to that player and each creature that player
+/// controls. For each vote you received, draw a card."
+const SECRET_PLAYER: &[Scenario] = &[
+    verdict("Mob Verdict deals 4 damage to the opponent whom two players voted for").actions(&[
+        Player(P1).casts(VERDICT),
+        Resolve,
+        Player(P1).chooses_player(Player(P0)),
+        Player(P2).chooses_player(Player(P0)),
+        Player(P0).chooses_player(Player(P1)),
+        Player(P0).life(16),
+        Player(P0).has(Zone::Graveyard, HILL_GIANT, 1),
+        Player(P2).life(20),
+        Player(P2).controls(BEARS, 1),
+        Player(P1).life(20),
+        Player(P1).has_cards(Zone::Hand, 1),
+    ]),
+    verdict("Mob Verdict deals 2 damage to each opponent with one vote").actions(&[
+        Player(P1).casts(VERDICT),
+        Resolve,
+        Player(P1).chooses_player(Player(P2)),
+        Player(P2).chooses_player(Player(P0)),
+        Player(P0).chooses_player(Player(P1)),
+        Player(P0).life(18),
+        Player(P0).controls(HILL_GIANT, 1),
+        Player(P2).life(18),
+        Player(P2).has(Zone::Graveyard, BEARS, 1),
+        Player(P1).has_cards(Zone::Hand, 1),
+    ]),
+    verdict("Mob Verdict's caster draws two cards for two votes").actions(&[
+        Player(P1).casts(VERDICT),
+        Resolve,
+        Player(P1).chooses_player(Player(P2)),
+        Player(P2).chooses_player(Player(P1)),
+        Player(P0).chooses_player(Player(P1)),
+        Player(P0).life(20),
+        Player(P0).controls(HILL_GIANT, 1),
+        Player(P2).life(18),
+        Player(P2).has(Zone::Graveyard, BEARS, 1),
+        Player(P1).life(20),
+        Player(P1).has_cards(Zone::Hand, 2),
+    ]),
+];
+
+/// Three players, with `P0` casting Prisoner's Dilemma.
+const fn dilemma(title: &'static str) -> Scenario {
+    Scenario::new(title)
+        .seats(3)
+        .battlefield(P0, &[names::MOUNTAIN; 5])
+        .hand(P0, &[DILEMMA])
+}
+
+/// "Each opponent secretly chooses silence or snitch, then the choices are revealed. If each
+/// opponent chose silence, Prisoner's Dilemma deals 4 damage to each of them. If each opponent chose
+/// snitch, Prisoner's Dilemma deals 8 damage to each of them. Otherwise, Prisoner's Dilemma deals 12
+/// damage to each opponent who chose silence."
+const SECRET_WORDS: &[Scenario] = &[
+    dilemma("Prisoner's Dilemma deals 4 damage to each of two silent opponents").actions(&[
+        Player(P0).casts(DILEMMA),
+        Resolve,
+        Player(P1).chooses_number(SILENCE),
+        Player(P2).chooses_number(SILENCE),
+        Player(P0).life(20),
+        Player(P1).life(16),
+        Player(P2).life(16),
+    ]),
+    dilemma("Prisoner's Dilemma deals 8 damage to each of two snitches").actions(&[
+        Player(P0).casts(DILEMMA),
+        Resolve,
+        Player(P1).chooses_number(SNITCH),
+        Player(P2).chooses_number(SNITCH),
+        Player(P0).life(20),
+        Player(P1).life(12),
+        Player(P2).life(12),
+    ]),
+    dilemma("Prisoner's Dilemma deals 12 damage to the one silent opponent").actions(&[
+        Player(P0).casts(DILEMMA),
+        Resolve,
+        Player(P1).chooses_number(SNITCH),
+        Player(P2).chooses_number(SILENCE),
+        Player(P0).life(20),
+        Player(P1).life(20),
+        Player(P2).life(8),
+    ]),
+    Scenario::new("Prisoner's Dilemma cast with flashback asks the opponents and is exiled")
+        .seats(3)
+        .battlefield(P0, &[names::MOUNTAIN; 7])
+        .graveyard(P0, &[DILEMMA])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: DILEMMA,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            Resolve,
+            Player(P1).chooses_number(SILENCE),
+            Player(P2).chooses_number(SNITCH),
+            Player(P1).life(8),
+            Player(P2).life(20),
+            Player(P0).has(Zone::Exile, DILEMMA, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the ability, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TEMPEST, THREE_VOTERS),
     (JUDGMENT, FOR_PERMANENTS),
     (VAULT_11, SECRET_CREATURE),
+    (VERDICT, SECRET_PLAYER),
+    (DILEMMA, SECRET_WORDS),
 ];

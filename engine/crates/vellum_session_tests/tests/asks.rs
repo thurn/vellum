@@ -31,6 +31,7 @@ mod discover;
 mod m6;
 mod optional;
 mod scenarios;
+mod secret;
 mod villainous;
 
 /// A prompt in one line, as these tests expect it: the decision's kind, then the prompt's

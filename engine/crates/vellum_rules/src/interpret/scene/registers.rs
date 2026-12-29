@@ -86,6 +86,9 @@ pub(crate) struct Registers<L: Layout> {
     /// The players who revealed any but the lowest of them
     /// ([`vellum_card::NumberRank::NotLowest`]).
     pub(crate) not_lowest_number: PlayerSet,
+    /// The players who chose the first of two words in secret
+    /// ([`vellum_card::NumberRank::ChoseFirst`]).
+    pub(crate) chose_first: PlayerSet,
     /// The cards the destroy instructions of this resolution have put into a graveyard
     /// ([`vellum_card::Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
     pub(crate) destroyed: Bitboard<L::Slot>,
@@ -195,6 +198,7 @@ impl<L: Layout> Default for Registers<L> {
             unpaid: PlayerSet::NOBODY,
             highest_number: PlayerSet::NOBODY,
             not_lowest_number: PlayerSet::NOBODY,
+            chose_first: PlayerSet::NOBODY,
             destroyed: Bitboard::EMPTY,
             destroyed_refs: Vec::new(),
             destroyed_count: 0,

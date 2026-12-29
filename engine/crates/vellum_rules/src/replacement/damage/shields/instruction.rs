@@ -43,6 +43,9 @@ pub(super) fn prevention_filter(
         Effect::Choice(vellum_card::ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
             rewards.into_iter().find_map(find)
         }
+        Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => {
+            outcomes.into_iter().find_map(find)
+        }
         Effect::If {
             then, otherwise, ..
         } => find(then).or_else(|| otherwise.and_then(find)),

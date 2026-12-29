@@ -536,7 +536,8 @@ pub enum Players {
     /// "Each player who chose that number", "each player who didn't choose the lowest number":
     /// those whose number has this rank among the ones that the last
     /// [`super::ChoiceEffect::EachPlayerRevealsSecretNumber`] of the resolution revealed. Nobody
-    /// before one. Wheel of Misfortune.
+    /// before one. Wheel of Misfortune. And "each opponent who chose silence"
+    /// ([`super::ChoiceEffect::SecretBinary`]). Prisoner's Dilemma.
     WithNumber(super::NumberRank),
     /// "Each opponent who didn't discard a [filter] card this way": the opponents of the
     /// effect's controller who own none of the cards that the last instruction to discard

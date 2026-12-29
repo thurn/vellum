@@ -370,6 +370,11 @@ impl Effect {
                     acc.merge(effect.tone_acc(target, kind))
                 })
             }
+            Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => {
+                (outcomes.iter()).fold(ToneAcc::None, |acc, effect| {
+                    acc.merge(effect.tone_acc(target, kind))
+                })
+            }
             Effect::Choice(crate::ChoiceEffect::FlipPair {
                 both_heads: one,
                 both_tails: other,

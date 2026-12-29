@@ -3,8 +3,7 @@
 //!
 //! Implements: CR 701.38
 
-use vellum_card::{ChoiceEffect, Effect, Filter, Objects, Players, Prompt, Purpose, Types, Zone};
-use vellum_kernel::decision::{Decision, DecisionKind};
+use vellum_card::{ChoiceEffect, Effect, Filter, Objects, Players, Prompt, Purpose};
 use vellum_kernel::event::Event;
 
 use crate::bitboard::Bitboard;
@@ -63,7 +62,7 @@ pub(super) fn instruction<L: Layout>(
 
 /// The player whose vote is the first: the controller, or the next player in turn order where they
 /// have left the game, since a player who has left casts no vote.
-fn first_voter<L: Layout>(run: &Run<'_, '_, L>) -> Option<Seat> {
+pub(super) fn first_voter<L: Layout>(run: &Run<'_, '_, L>) -> Option<Seat> {
     let first = run.one(Players::You)?;
     if run.state().players().contains(first) {
         Some(first)
@@ -134,85 +133,6 @@ pub(super) fn for_one<L: Layout>(
         voter = run.state().next_player(voter);
         if voter == first {
             break;
-        }
-    }
-    let most = tallies.iter().map(|&(_, n)| n).max().unwrap_or(0);
-    let winners = (tallies.iter())
-        .filter(|&&(_, n)| n == most)
-        .map(|&(slot, _)| slot)
-        .collect();
-    Ok(Outcome::acted_on(run.state(), winners))
-}
-
-/// Has each player secretly vote for up to one creature on the battlefield, in turn order
-/// starting with the ability's controller, and then reveals all votes together (see [CR 701.38a]
-/// at [`instruction`]). No event is noted and no token stack is split until every player has
-/// voted, so no player sees another's selection before reveal; while voting is paused, a state
-/// dealt for another player redraws earlier votes ([`vellum_kernel::Capability::SecretVotes`]).
-///
-/// The outcome is each creature with the most votes or tied for most votes, or [`Outcome::NOTHING`]
-/// when there are no creatures on the battlefield or every player abstains.
-///
-/// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
-#[cold]
-#[inline(never)]
-pub(super) fn secret_creature<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
-    let Some(first) = first_voter(run) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let creatures = Filter::Types(Types::CREATURE);
-    let candidates = run.scene().objects(Objects::All {
-        zone: Zone::Battlefield,
-        filter: creatures,
-    });
-    if candidates.is_empty() {
-        return Ok(Outcome::NOTHING);
-    }
-    let mut chosen: Vec<L::Slot> = Vec::new();
-    let mut voter = first;
-    loop {
-        let (game, resolution) = run.resolving();
-        let list = choices::pick_or_end_options(game, candidates)?;
-        let prompt = Prompt::new(Purpose::Choose).most(1);
-        let d = Decision::options(voter, DecisionKind::ChooseUpTo, list, prompt);
-        let answer =
-            resolution.described_by(creatures, |resolution| resolution.answer(game, &d))?;
-        if let Some(vellum_kernel::decision::Opt::Object(slot)) = d.candidates.option(answer) {
-            chosen.push(slot);
-        }
-        voter = run.state().next_player(voter);
-        if voter == first {
-            break;
-        }
-    }
-    if chosen.is_empty() {
-        return Ok(Outcome::NOTHING);
-    }
-    let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
-    for slot in chosen {
-        if let Some((_, n)) = tallies.iter_mut().find(|&&mut (s, _)| s == slot) {
-            *n += 1;
-        } else {
-            tallies.push((slot, 1));
-        }
-    }
-    // Split any voted-for token stack and reveal all votes together.
-    let source_controller = run.resolution().entry.controller();
-    for (slot, count) in &mut tallies {
-        let game = run.game();
-        let resolved = crate::zones::tokens::stack::split_one(game.state, game.sink, *slot)?;
-        *slot = resolved;
-        if game.state.permanents().slots().contains(resolved) {
-            let object = game.state.object_ref(resolved);
-            let controller = game.state.controller(resolved);
-            for _ in 0..*count {
-                game.sink.note(Event::PermanentAffected {
-                    object,
-                    controller,
-                    source_controller,
-                    impact: None,
-                });
-            }
         }
     }
     let most = tallies.iter().map(|&(_, n)| n).max().unwrap_or(0);

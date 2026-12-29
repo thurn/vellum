@@ -53,6 +53,14 @@ impl Ctx {
                 )
             }
             ChoiceEffect::SecretCreatureVote => Self::secret_creature_vote(),
+            ChoiceEffect::SecretPlayerVote { opponent, you } => {
+                self.secret_player_vote(opponent, you)
+            }
+            ChoiceEffect::SecretBinary {
+                options,
+                unanimous,
+                mixed_first,
+            } => self.secret_binary(options, unanimous, mixed_first),
             ChoiceEffect::FlipUntilLossOrStop { rewards } => self.flip_or_stop(rewards),
             ChoiceEffect::PutChosenCounterKind {
                 objects,

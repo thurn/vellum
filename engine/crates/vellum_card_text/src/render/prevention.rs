@@ -276,6 +276,20 @@ impl Ctx {
             Recipients::Both(Players::ThatPlayer, Objects::Carried) => {
                 "that player or planeswalker".to_owned()
             }
+            // "That player and each creature that player controls".
+            Recipients::Both(
+                Players::ThatPlayer,
+                Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    players: Players::ThatPlayer,
+                    filter,
+                },
+            ) => {
+                let kind = Kind::Permanent;
+                let one = self.noun(filter, kind).singular(kind);
+                let who = self.player(Players::ThatPlayer);
+                format!("{who} and each {one} {who} controls")
+            }
             Recipients::Both(
                 Players::EachOpponent,
                 Objects::All {

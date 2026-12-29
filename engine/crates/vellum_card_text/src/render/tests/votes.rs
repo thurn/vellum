@@ -23,3 +23,43 @@ fn a_vote_says_its_options_and_what_each_vote_does() {
          library for each rest vote."
     );
 }
+
+/// "That player" is the opponent who received the vote.
+#[test]
+fn a_secret_vote_for_players_says_what_each_vote_does() {
+    static ABILITY: Ability = Ability::spell().effect(&Effect::secret_player_vote(
+        &Effect::DealDamage {
+            to: Recipients::Both(
+                that_player(),
+                permanents_controlled_by(&Players::ThatPlayer, creature()),
+            ),
+            amount: Amount::Fixed(2),
+        },
+        &draw(you(), 1),
+    ));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Secret council — Each player secretly votes for another player, then those votes are \
+         revealed. For each vote an opponent received, this spell deals 2 damage to that \
+         player and each creature that player controls. For each vote you received, draw a card."
+    );
+}
+
+#[test]
+fn a_secret_choice_of_two_words_says_what_each_outcome_does() {
+    static ABILITY: Ability = Ability::spell().effect(&Effect::secret_binary(
+        ["stay", "go"],
+        [
+            &deal_damage_to(each_opponent(), 1),
+            &deal_damage_to(each_opponent(), 2),
+        ],
+        &deal_damage_to(Players::WithNumber(NumberRank::ChoseFirst), 3),
+    ));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Each opponent secretly chooses stay or go, then the choices are revealed. If each \
+         opponent chose stay, this spell deals 1 damage to each of them. If each opponent chose go, \
+         this spell deals 2 damage to each of them. Otherwise, this spell deals 3 damage to each opponent \
+         who chose stay."
+    );
+}
