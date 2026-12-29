@@ -148,8 +148,7 @@ pub(super) fn keeps_each_paid(a: &Ability) -> bool {
     let mut others = cost.parts().iter().filter(|part| {
         !matches!(
             part,
-            CostPart::This(CostAction::Tap | CostAction::Untap)
-                | CostPart::This(CostAction::Sacrifice)
+            CostPart::This(CostAction::Tap | CostAction::Untap | CostAction::Sacrifice)
         )
     });
     let (Some(CostPart::Chosen(action, chosen)), None) = (others.next(), others.next()) else {
