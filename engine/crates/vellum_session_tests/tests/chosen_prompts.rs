@@ -58,13 +58,16 @@ fn airbend_offers_a_lone_spell_and_submit_zero() {
     }
 }
 
-#[test]
-fn proliferate_counts_players_and_permanents_in_one_selection() {
-    use vellum_cards::names::{FLUX_CHANNELER, MISHRAS_BAUBLE, NARSET_PARTER_OF_VEILS};
+fn proliferate() -> Play {
+    use vellum_cards::names::{
+        ADELINE_RESPLENDENT_CATHAR, DELVER_OF_SECRETS, FLUX_CHANNELER, MISHRAS_BAUBLE,
+        NARSET_PARTER_OF_VEILS,
+    };
+    use vellum_cards::tokens::HUMAN_TOKEN;
     use vellum_engine::state::CounterKind;
     use vellum_scenario::Counters;
 
-    const SCENE: Scenario = Scenario::new("Proliferate onto a player and three permanents")
+    const SCENE: Scenario = Scenario::new("Proliferate on both sides of the battlefield")
         .hand(P0, &[MISHRAS_BAUBLE])
         .permanents(
             P0,
@@ -75,19 +78,46 @@ fn proliferate_counts_players_and_permanents_in_one_selection() {
                 Permanent::new(ISLAND).counters(CounterKind::Charge, 1),
             ],
         )
+        .permanents(
+            P1,
+            &[
+                Permanent::token(HUMAN_TOKEN).counters(CounterKind::PlusOne, 1),
+                Permanent::new(DELVER_OF_SECRETS)
+                    .transformed()
+                    .counters(CounterKind::PlusOne, 1),
+            ],
+        )
         .player_counters(
             P1,
-            &[Counters {
-                kind: CounterKind::Poison,
-                count: 1,
-            }],
-        );
+            &[
+                Counters {
+                    kind: CounterKind::Poison,
+                    count: 2,
+                },
+                Counters {
+                    kind: CounterKind::Energy,
+                    count: 4,
+                },
+            ],
+        )
+        .library(P0, &[ISLAND; 4])
+        .library(P1, &[ISLAND, ISLAND, ADELINE_RESPLENDENT_CATHAR]);
     let mut play = cast(&SCENE);
     while play.decision().kind == Kind::Priority {
         play.choose(|c| *c == Candidate::Pass);
     }
+    assert!(play.decision().prompt.is(Purpose::Proliferate));
+    play
+}
+
+#[test]
+fn proliferate_counts_players_and_permanents_in_one_selection() {
+    use vellum_cards::names::NARSET_PARTER_OF_VEILS;
+    use vellum_cards::tokens::HUMAN_TOKEN;
+
+    let mut play = proliferate();
     let prompt = &play.decision().prompt;
-    assert!(prompt.is(Purpose::Proliferate));
+    assert_eq!(prompt.marks.len(), 6);
     assert_eq!(english(&prompt.title), "Proliferate");
     assert_eq!(english(&prompt.subtitle), "Choose players and permanents");
     assert!(play.prompt().contains("confirm[Submit 0]"));
@@ -98,8 +128,14 @@ fn proliferate_counts_players_and_permanents_in_one_selection() {
     };
     let one = play.click(opponent).unwrap();
     assert!(one.contains("confirm[Submit 1]"), "{one}");
-    for (name, count) in [(GRIZZLY_BEARS, 2), (NARSET_PARTER_OF_VEILS, 3), (ISLAND, 4)] {
-        let slot = play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+    for (name, side, count) in [
+        (GRIZZLY_BEARS, Side::YOU, 2),
+        (NARSET_PARTER_OF_VEILS, Side::YOU, 3),
+        (ISLAND, Side::YOU, 4),
+        (HUMAN_TOKEN, Side::OPPONENT, 5),
+        ("Insectile Aberration", Side::OPPONENT, 6),
+    ] {
+        let slot = play.named(name, ZoneName::Battlefield, side)[0];
         let picked = play.on(slot).unwrap();
         assert!(
             picked.contains(&format!("confirm[Submit {count}]")),
@@ -107,6 +143,92 @@ fn proliferate_counts_players_and_permanents_in_one_selection() {
         );
     }
     assert!(play.press(ButtonId::Confirm).is_none());
+}
+
+/// The avatar counts as one pick even with both poison and energy. The player can
+/// take back either pick, including the last one, before submitting.
+#[test]
+fn proliferate_only_changes_the_holders_still_selected_at_submit() {
+    let opponent = Subject::Player {
+        player: Side::OPPONENT,
+    };
+    for (player, land) in [(false, false), (true, false), (false, true), (true, true)] {
+        let mut play = proliferate();
+        let island = play.named(ISLAND, ZoneName::Battlefield, Side::YOU)[0];
+        let avatar = Click::On { on: opponent };
+        play.on(island).unwrap();
+        play.click(avatar).unwrap();
+        if !land {
+            play.on(island).unwrap();
+        }
+        if !player {
+            play.click(avatar).unwrap();
+        }
+        let count = u8::from(player) + u8::from(land);
+        let prompt = play.prompt();
+        assert!(
+            prompt.contains(&format!("confirm[Submit {count}]")),
+            "{prompt}"
+        );
+        assert!(!prompt.contains("decline"));
+        assert!(play.press(ButtonId::Confirm).is_none());
+
+        let counters = &play.view.players.at(Side::OPPONENT).named_counters;
+        for (name, before) in [("poison", 2), ("energy", 4)] {
+            let counter = counters.iter().find(|c| c.name == name).unwrap();
+            assert_eq!(counter.count, before + i64::from(player), "{name}");
+        }
+        assert_eq!(play.object(island).counters[0].count, 1 + i64::from(land));
+    }
+}
+
+#[test]
+fn both_seats_see_toxic_before_the_trigger_and_proliferate_after_it() {
+    use vellum_cards::library::zones::PROLIFERATE;
+    use vellum_cards::names::{BLOATED_CONTAMINATOR, SAVANNAH_LIONS};
+    use vellum_session::script::{Act, Tally};
+
+    let frames = views(&PROLIFERATE[0], |_, _, _| {});
+    for (seat, defender) in [(0, Side::OPPONENT), (1, Side::YOU)] {
+        let mut poison = Vec::new();
+        let mut triggered = false;
+        let mut lions = Vec::new();
+        for (beat, step) in frames
+            .iter()
+            .filter_map(|pair| pair[seat].script.as_ref())
+            .flat_map(|script| &script.beats)
+            .enumerate()
+            .flat_map(|(index, steps)| steps.iter().map(move |step| (index, step)))
+        {
+            match &step.act {
+                Act::Emerge {
+                    item: StackItem::Ability { name, targets, .. },
+                    ..
+                } if name == BLOATED_CONTAMINATOR => {
+                    assert!(targets.is_empty());
+                    triggered = true;
+                }
+                Act::Count {
+                    tally: Tally::PlayerCounters { player, counters },
+                } => {
+                    assert_eq!(*player, defender);
+                    let counter = counters.iter().find(|c| c.name == "poison").unwrap();
+                    poison.push((triggered, counter.count, beat));
+                }
+                Act::Count {
+                    tally: Tally::Counters { object, .. },
+                } if object.name.as_deref() == Some(SAVANNAH_LIONS) => {
+                    assert!(triggered);
+                    lions.push((object.counters[0].count, beat));
+                }
+                _ => {}
+            }
+        }
+        let [(false, 9, _), (true, 10, resolution)] = poison[..] else {
+            panic!("Expected toxic, the trigger and then proliferate, got {poison:?}");
+        };
+        assert_eq!(lions, [(2, resolution)]);
+    }
 }
 
 #[test]

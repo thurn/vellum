@@ -3453,8 +3453,9 @@ recordings do not show them.
   counters, built from the multi-pick that sacrifice and discard use: the
   players' avatars and the permanents with counters are highlighted, titled
   "Proliferate" over "Choose players and permanents", with Submit and the number
-  picked or Submit 0. Each chosen holder's counters grow with the counter
-  motion, battlefield first, then seats.
+  picked or Submit 0. The counter badges on all chosen players and permanents
+  update together. Each additional proliferation has its own choice and counter
+  updates.
 - **Provoke untap.** Provoke untaps its target with the existing untap motion
   before blockers are declared.
 - **Reduced motion.** Reduce motion offers System (the default), On and Off,

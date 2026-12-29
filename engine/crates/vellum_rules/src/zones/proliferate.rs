@@ -101,11 +101,16 @@ fn once<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Bitboard<L::Slot>, Stop> 
     let (game, resolution) = run.resolving();
     let (permanents, players) = choose(game, resolution)?;
     let by = resolution.controller();
-    give_permanents(game, permanents, by)?;
-    // A player's counters of several kinds are put at once too.
-    counters::at_once::begin(game.table, game.sink);
-    let given = give_players(game, players, by);
-    counters::at_once::finish(game, given)?;
+    // CR 701.34a gives "each one additional counter of each kind" in one event.
+    // Group only this choice so a second proliferation has its own counter changes.
+    game.sink.together();
+    let given = give_permanents(game, permanents, by).and_then(|()| {
+        counters::at_once::begin(game.table, game.sink);
+        let players_given = give_players(game, players, by);
+        counters::at_once::finish(game, players_given)
+    });
+    game.sink.apart();
+    given?;
     if game.table.listens_anywhere().hears(EventKind::Acted) {
         trigger::player_acted(game.state, game.table, by, Act::Proliferates)?;
     }
