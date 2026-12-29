@@ -370,6 +370,42 @@ def choice_position(card: str, kind: str, purpose: str, **details: object) -> Po
     )
 
 
+@pytest.mark.parametrize(
+    ("pick", "queued"),
+    [
+        (
+            {"pick": "Card", "card": "Island"},
+            ["setChoice(playerA, true);", 'setChoice(playerA, "Island");'],
+        ),
+        ({"pick": "Done"}, ["setChoice(playerA, false);"]),
+    ],
+    ids=["accept", "decline"],
+)
+def test_an_optional_graveyard_to_library_pick_answers_whether_and_which(
+    monkeypatch: pytest.MonkeyPatch, pick: Json, queued: list[str]
+) -> None:
+    calls = {
+        "new TargetCardInYourGraveyard(0, 1,",
+        "player.chooseUse(",
+        "player.choose(outcome, target,",
+    }
+    monkeypatch.setattr(xmage_classes, "uses", lambda _, call: call in calls)
+    source = "Glowspore Shaman"
+    instructions: list[Json] = [
+        {"kind": "Mill", "count": 3},
+        {"kind": "ChooseCards", "objects": "InZoneOf Graveyard", "count": 1},
+        {"kind": "PutIntoLibrary", "objects": "Those"},
+    ]
+    exporter = choice_exporter(
+        source, [{"kind": "Triggered", "instructions": instructions}], []
+    )
+    exporter.answer(
+        {"player": 0, "kind": "ChooseUpTo", "pick": pick},
+        choice_position(source, "ChooseUpTo", "choose"),
+    )
+    assert exporter.lines == queued
+
+
 def test_a_blight_offer_can_go_unasked_without_a_creature(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

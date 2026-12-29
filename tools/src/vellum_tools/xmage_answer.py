@@ -47,6 +47,7 @@ from .xmage_optional import (
     discard_or_another,
     forced_to_discard_next,
     granted_hand_put,
+    graveyard_to_library_pick,
     may_discard,
     optional_object_cost,
     offered_card,
@@ -378,6 +379,12 @@ def queue_answer(
     ):
         return
     resolving = source or ""
+    if (
+        kind == "ChooseUpTo"
+        and purpose == "choose"
+        and graveyard_to_library_pick(exporter, who, p, resolving, card)
+    ):
+        return
     if xmage_chosen_x.answered(exporter, who, action, p, source, purpose):
         return
     if (

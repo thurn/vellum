@@ -283,6 +283,40 @@ def answer_optional_pick(
     return True
 
 
+def graveyard_to_library_pick(
+    exporter: Exporter, who: str, p: Position, source: str, card: str | None
+) -> bool:
+    """Queue the two XMage answers for one optional graveyard-to-library pick."""
+    if not all(
+        xmage_classes.uses(source, call)
+        for call in (
+            "new TargetCardInYourGraveyard(0, 1,",
+            "player.chooseUse(",
+            "player.choose(outcome, target,",
+        )
+    ):
+        return False
+    for ability in exporter.cards.abilities(source):
+        instructions = cast(list[Json], ability.get("instructions", []))
+        for choose, move in pairwise(instructions):
+            if (
+                choose["kind"] == "ChooseCards"
+                and choose.get("objects") == "InZoneOf Graveyard"
+                and choose.get("count") == 1
+                and move["kind"] == "PutIntoLibrary"
+                and move.get("objects") == "Those"
+            ):
+                exporter.emit(
+                    f"setChoice({who}, {'false' if card is None else 'true'});"
+                )
+                if card is not None:
+                    exporter.emit(
+                        f"setChoice({who}, {java_string(p.object_name(card))});"
+                    )
+                return True
+    return False
+
+
 def cascade_land_pick(
     exporter: Exporter,
     who: str,
