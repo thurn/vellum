@@ -564,7 +564,8 @@ purposes! {
     DigAlternate = "dig-alternate" => Pick,
     /// What to attach the resolving ability's own permanent to, chosen as it resolves and not
     /// targeted: "transform this enchantment, then attach it to a creature you control"
-    /// (Sidequest: Play Blitzball).
+    /// (Sidequest: Play Blitzball). For an Equipment attaching to one of several new
+    /// creatures, the count is the number of legal hosts and the question names the Equipment.
     Attach = "attach" => Pick,
     /// Whether to have the asking card deal damage to a permanent as an optional effect (see
     /// CR 608.2d). The prompt's count is the damage, and the question is about the permanent.

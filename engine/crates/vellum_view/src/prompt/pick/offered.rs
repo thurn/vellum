@@ -26,7 +26,11 @@ pub(super) fn on_table<L: Layout>(
             _ => None,
         }));
     }
-    with_stand_ins(table, &mut eligible);
+    // The attachment names exactly the creatures just created. An identical token
+    // from an earlier resolution cannot stand in for one of them.
+    if !(table.record.purpose == vellum_engine::card::Purpose::Attach && table.record.count > 1) {
+        with_stand_ins(table, &mut eligible);
+    }
     (cards, eligible)
 }
 

@@ -383,6 +383,7 @@ impl Holes<'_> {
                 self.source
                     .map_or_else(Msg::prompt_enchant_unnamed, Msg::prompt_enchant_title),
             ),
+            Purpose::Attach if count > 1 => Said::picks(Msg::prompt_choose_creature()),
             Purpose::Attach => Said::picks(
                 self.source
                     .map_or_else(Msg::prompt_attach_unnamed, Msg::prompt_attach_title),

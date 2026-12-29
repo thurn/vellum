@@ -383,6 +383,8 @@ pub struct Zones<'a> {
     stack: Cow<'a, [OnStack]>,
     /// The stack items that may name a battlefield permanent.
     stack_items: policy::StackItems<'a>,
+    /// The view whose decision keeps selectable objects apart.
+    decision_view: Option<&'a PlayerView>,
     /// Whether this view or played table uses the shared library, graveyard and exile piles.
     pub(crate) shared: bool,
     /// Each side's library and graveyard, bottom first, by side: the viewer's first.
@@ -450,6 +452,7 @@ impl<'a> Zones<'a> {
             battlefield: &view.battlefield,
             stack: Cow::Owned(stack),
             stack_items: policy::StackItems::View(view),
+            decision_view: Some(view),
             shared,
             piles,
             seats,
@@ -491,6 +494,7 @@ impl<'a> Zones<'a> {
                 stack_slots(table.objects.values()),
             )),
             stack_items: policy::StackItems::Played(&table.stack),
+            decision_view: None,
             shared,
             piles,
             seats,

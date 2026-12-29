@@ -23,11 +23,10 @@ impl<'a> Motion<'a> {
         timed: bool,
     ) -> Option<[bool; Group::ALL.len()]> {
         let (change, counts_may_change) = self.placement_change(act);
-        let touched = &mut self.touched;
-        touched.clear();
+        self.touched.clear();
         if self
             .played
-            .apply_noting(act, &mut |slot| touched.push(slot))
+            .apply_noting(act, &mut |slot| self.touched.push(slot))
             .is_err()
         {
             self.whole = true;
@@ -48,6 +47,7 @@ impl<'a> Motion<'a> {
         }
         let zones = index::step_zones(self.index.as_mut(), &self.played, act, &self.touched)
             .handled(self.look.handled())
+            .leading_to(self.after)
             .arrived(&self.arrival);
         // The first step places again each group kept in the order its objects arrived.
         if self.first {
@@ -167,6 +167,7 @@ impl<'a> Motion<'a> {
                 |index| index.zones(&self.played),
             )
             .handled(self.look.handled())
+            .leading_to(self.after)
             .arrived(&self.arrival);
         let view = Zones::of_view(view, abilities);
         table.placement_reusing(&view, (&played, &self.rests))

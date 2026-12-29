@@ -172,3 +172,48 @@ fn pressing_a_pile_targets_the_copy_the_session_offers() {
         assert_eq!(clicks(&mut client), [Click::On { on }], "{size:?}");
     }
 }
+
+/// A pile can display an eligible mark for both cards while every tap sends the top slot.
+/// The frame checks cannot see which answer the client sends to the session.
+#[test]
+fn tapping_either_identical_token_sends_its_own_attachment_choice() {
+    let mut board = ViewBuilder::new();
+    let slots = [(); 2].map(|()| {
+        let token = board.card(ZoneName::Battlefield, Side::YOU, "Rebel Token");
+        token.types = vec![CardType::Creature];
+        token.token = true;
+        token.slot
+    });
+    let mut pick = testing::prompt(
+        Purpose::Attach,
+        "Choose a creature.",
+        Vec::new(),
+        testing::one_pick(),
+    );
+    pick.marks = slots
+        .map(|slot| Marked {
+            on: Subject::Object { slot },
+            mark: Mark::Eligible,
+        })
+        .to_vec();
+    let choices = slots.map(|slot| target("Rebel Token", Candidate::Object { slot }));
+    let Input::Update(mut update) = deciding(&board, pick, choices.into()) else {
+        unreachable!("deciding supplies an update")
+    };
+    let Status::Deciding { decision } = &mut update.view.status else {
+        unreachable!("deciding supplies a decision")
+    };
+    decision.kind = Kind::ChooseObject;
+    let phone = Size {
+        width: 393.0,
+        height: 759.0,
+    };
+    for slot in slots {
+        let mut client = client_in(*update.clone(), phone, Insets::default());
+        let at = middle(client.frame(500 * MS), slot);
+        tap(&mut client, at);
+        client.frame(516 * MS);
+        let on = Subject::Object { slot };
+        assert_eq!(clicks(&mut client), [Click::On { on }]);
+    }
+}

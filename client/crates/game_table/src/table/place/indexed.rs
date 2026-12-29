@@ -55,6 +55,7 @@ impl<'a> Zones<'a> {
             battlefield: &table.battlefield,
             stack: Cow::Borrowed(stack),
             stack_items: super::policy::StackItems::Played(&table.stack),
+            decision_view: None,
             shared,
             piles,
             seats: super::sides::seats(table.sides().count()),

@@ -72,6 +72,7 @@ pub struct StepIn<'a> {
 /// The table as a script plays over it, and the tracks its steps have made so far.
 pub(crate) struct Motion<'a> {
     pub played: Played,
+    after: &'a PlayerView,
     /// Every object's resting place as the table now stands.
     rests: Placement,
     /// The slots each group placed when it was last placed, by `Group::index`.
@@ -153,7 +154,7 @@ impl<'a> Motion<'a> {
     pub(crate) fn new(
         before: &'a PlayerView,
         played: &Played,
-        (table, after, timings): (&Table, &PlayerView, &[StepTiming]),
+        (table, after, timings): (&Table, &'a PlayerView, &[StepTiming]),
         records: bool,
         shown: bool,
     ) -> Self {
@@ -184,6 +185,7 @@ impl<'a> Motion<'a> {
         let index = (steps >= index::LEAST_STEPS).then(|| Index::new(before, played));
         let piles = PileRules::of_view(before, table.layout().creatures_piled_from);
         Self {
+            after,
             names: NameIds::of(&before.objects),
             played: played.clone(),
             arrival: game_table::table::arrival(before, after),
@@ -226,6 +228,7 @@ impl<'a> Motion<'a> {
     fn played_zones(&self) -> Zones<'_> {
         Zones::of_table(&self.played)
             .handled(self.look.handled())
+            .leading_to(self.after)
             .arrived(&self.arrival)
     }
 

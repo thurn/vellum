@@ -367,8 +367,8 @@ impl<'a> Builder<'a> {
 
     #[allow(clippy::too_many_lines)] // One exhaustive match, a line or five per event.
     fn event(&mut self, i: usize, told: Told) {
+        self.stage_ability(i);
         let said = self.causes[i];
-        self.unhold(said);
         let cause = said.subject();
         let still = told.still;
         let events = self.events;

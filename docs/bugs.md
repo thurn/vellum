@@ -35,6 +35,11 @@ was not found and fixed in the same session. Newest first.
   `Phantom Warrior` through the Star and `Gray Ogre` without it. Both check that
   the player keeps one storage counter.
 
+- When a token doubler created two creatures, the Equipment always attached
+  to the one in the lowest slot. Its controller now chooses among the legal
+  creatures the ability just made. A session test chooses each Rebel in turn
+  and checks that only that Rebel gets the toughness bonus, including when the
+  engine stores identical tokens together.
 - While writing `Turtles Forever`, a player with `Panglacial Wurm` was offered
   the cast after finding a card, and its costs could mill that card, which still
   counted as found. The new search offered casts before every pick. It now

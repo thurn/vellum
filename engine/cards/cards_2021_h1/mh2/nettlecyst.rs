@@ -84,6 +84,7 @@ pub mod scenarios {
                 ME.casts(CYST),
                 Resolve,
                 Resolve,
+                ME.picks(GERM),
                 ME.controls(GERM, 1),
                 ME.token_pt(GERM, 2, 2),
             ]),

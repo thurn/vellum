@@ -88,6 +88,54 @@ impl Builder<'_> {
             })
     }
 
+    /// Arena clears the trigger before its token appears and the Equipment moves onto
+    /// it (`UrGalw_f35w` 39:07.5–39:08.5, `WQiYBv23buw` 22:22.0–22:23.0). Keep the trigger
+    /// while the controller is still choosing a host. Only a completed resolution has
+    /// both the attachment and the departure in this update.
+    fn finish_before_token(&mut self, i: usize, token: ObjectId, id: u32) {
+        let cause = self.causes[i];
+        let Some(entry) = self.table.stack.last().filter(|entry| entry.id == Some(id)) else {
+            return;
+        };
+        let StackItem::Ability {
+            source: Some(slot),
+            triggered: true,
+            ..
+        } = entry.item
+        else {
+            return;
+        };
+        let Some(&(end, ref departure)) = self.moves.iter().find(|(at, movement)| {
+            *at > i
+                && matches!(movement, Move::Departure { id: left, cause: by, .. }
+                if *left == id && *by == cause)
+        }) else {
+            return;
+        };
+        if !self.events[i + 1..end]
+            .iter()
+            .zip(&self.causes[i + 1..end])
+            .any(|(event, by)| {
+                *by == cause
+                    && matches!(*event, GameEvent::Attached { slot: gear, host }
+                if gear == slot && host == token)
+            })
+        {
+            return;
+        }
+        // The Equipment on the battlefield remains the visible source of these steps.
+        // The normal walk ignores a departure once that entry has gone.
+        self.stack_move(departure);
+        for by in &mut self.causes[i..end] {
+            if *by == cause {
+                *by = Cause::Object {
+                    slot,
+                    entry: Some(Subject::Ability { id }),
+                };
+            }
+        }
+    }
+
     /// An ability arrives on the stack or leaves it, as the engine said.
     pub(super) fn stack_move(&mut self, moved: &Move) {
         match *moved {
@@ -331,15 +379,28 @@ impl Builder<'_> {
         }
     }
 
-    /// An ability an event of this script names, held back by the views so far: it goes on
-    /// the stack before the event shows.
-    pub(super) fn unhold(&mut self, cause: Cause) {
-        if let Some(Subject::Ability { id }) = cause.entry()
-            && self.shows(id)
+    /// Show a held ability before its first effect, and clear a completed attachment
+    /// trigger before the token and Equipment move.
+    pub(super) fn stage_ability(&mut self, i: usize) {
+        let cause = self.causes[i];
+        let Some(Subject::Ability { id }) = cause.entry() else {
+            return;
+        };
+        if self.shows(id)
             && let Some(at) = self.held.iter().position(|held| held.id == id)
         {
             let held = self.held.remove(at);
             self.lift(id, held.item, held.cause);
+        }
+        if matches!(cause, Cause::Effect { .. })
+            && let GameEvent::ZoneChange {
+                slot,
+                from: ZoneName::Nowhere,
+                to: ZoneName::Battlefield,
+                ..
+            } = self.events[i]
+        {
+            self.finish_before_token(i, slot, id);
         }
     }
 

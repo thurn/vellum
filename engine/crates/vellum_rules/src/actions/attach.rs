@@ -407,29 +407,85 @@ pub(crate) fn stop_being_a_creature<L: Layout>(
 /// (see CR 301.5c). Several Equipment go onto the creature one after another ([`several`]). An Aura moves
 /// onto what its enchant abilities allow ([`may_enchant`]).
 ///
-/// When the instruction names several objects to attach to, as living weapon does after an
-/// effect such as Doubling Season's made two Germs, the attachment goes to one of them, the
-/// one in the lowest slot. Batterskull's ruling is that "the Equipment becomes attached to one
-/// of them"; the Germs are identical tokens, so which one is not observable.
+/// An Equipment that made several creatures can equip only one of them (see CR 301.5c).
+/// Its ability's controller chooses among the legal hosts as it resolves.
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
     to: Objects,
-) -> Result<Outcome<L>, Full> {
+) -> Result<Outcome<L>, Stop> {
     let attachments = run.permanents(objects).slots();
-    let Some(host) = run.permanents(to).slots().min(|slot| slot) else {
+    let hosts = run.permanents(to).slots();
+    let Some(host) = hosts.min(|slot| slot) else {
         let Some(attached) = attachments.sole() else {
             return Ok(Outcome::NOTHING);
         };
         let Some(host) = run.scene().objects(to).min(|slot| slot) else {
             return Ok(Outcome::NOTHING);
         };
-        return attach_to_card(run, attached, host);
+        return Ok(attach_to_card(run, attached, host)?);
     };
     let Some(attached) = attachments.sole() else {
-        return several(run, attachments, host);
+        return Ok(several(run, attachments, host)?);
     };
-    attach_one(run, attached, host, Types::CREATURE)
+    if objects == Objects::This
+        && to == Objects::Those
+        && (hosts.several() || run.state().multiplicity(host) > 1)
+        && run
+            .game()
+            .table
+            .subtypes()
+            .has(Subtype::Equipment)
+            .of(run.state().derived(attached).subtypes)
+    {
+        return attach_to_one_of(run, attached, hosts);
+    }
+    Ok(attach_one(run, attached, host, Types::CREATURE)?)
+}
+
+/// A replacement can create several creatures instead of one. The controller chooses one
+/// without targeting it (see [CR 608.2d]): "The player can’t choose an option that’s illegal
+/// or impossible". Even identical tokens must be individually selectable because the chosen
+/// one will carry the Equipment.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+#[cold]
+fn attach_to_one_of<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    equipment: L::Slot,
+    hosts: Bitboard<L::Slot>,
+) -> Result<Outcome<L>, Stop> {
+    let player = run.you();
+    let (game, resolution) = run.resolving();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let mut legal = hosts.filter(|host| may_equip_in(game.state, game.table, equipment, host));
+    if legal.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    if game.state.has_stacks() {
+        for slot in legal.sorted(|slot| slot) {
+            while game.state.multiplicity(slot) > 1 {
+                legal.insert(crate::zones::tokens::stack::split_one(
+                    game.state, game.sink, slot,
+                )?);
+            }
+        }
+    }
+    let host = if let Some(only) = legal.sole() {
+        only
+    } else {
+        let count = u16::try_from(legal.count()).expect("a count of permanent slots");
+        let prompt = Prompt::new(Purpose::Attach).count(count).most(1);
+        choices::pick_prepared(
+            game,
+            resolution,
+            player,
+            legal,
+            prompt,
+            Bitboard::single(equipment),
+        )?
+    };
+    Ok(attach_one(run, equipment, host, Types::CREATURE)?)
 }
 
 /// Attaches the Aura in `attached` to a non-battlefield card in `host` (such as an instant card in

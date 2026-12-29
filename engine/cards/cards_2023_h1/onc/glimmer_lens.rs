@@ -34,6 +34,52 @@ pub mod scenarios {
     const LENS: &str = Card::GlimmerLens;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Glimmer Lens attaches to one of two new Rebels")
+            .interaction(&[Card::DoublingSeason])
+            .hand(P0, &[LENS])
+            .battlefield(P0, &[Card::DoublingSeason, Prop::Vanilla, Card::Plains, Card::Plains])
+            .library(P0, &[Card::Plains; 3])
+            .library(P1, &[Prop::UntargetedSpell])
+            .actions(&[
+                ME.casts(LENS),
+                Resolve,
+                Resolve,
+                ME.picks(REBEL),
+                ME.controls(REBEL, 2),
+                ME.controls(LENS, 1),
+            ]),
+        Scenario::new("Glimmer Lens leaves before its trigger creates two Rebels")
+            .interaction(&[Card::DoublingSeason, Card::Disenchant])
+            .hand(P0, &[LENS])
+            .battlefield(P0, &[Card::DoublingSeason, Card::Plains, Card::Plains])
+            .hand(P1, &[Card::Disenchant])
+            .battlefield(P1, &[Card::Plains; 2])
+            .actions(&[
+                ME.casts(LENS),
+                Resolve,
+                ME.passes(),
+                THEM.casts(Card::Disenchant),
+                THEM.targets(LENS),
+                Resolve,
+                stack(0),
+                ME.has(Zone::Graveyard, LENS, 1),
+                ME.controls(REBEL, 2),
+            ]),
+        Scenario::new("A copied Glimmer Lens trigger equips each Rebel in turn")
+            .interaction(&[Card::StrionicResonator])
+            .hand(P0, &[LENS])
+            .battlefield(P0, &[Card::StrionicResonator, Card::Plains, Card::Plains, Card::Plains, Card::Plains])
+            .actions(&[
+                ME.casts(LENS),
+                Resolve,
+                ME.activates(Card::StrionicResonator, 0),
+                Resolve,
+                stack(2),
+                Resolve,
+                ME.controls(REBEL, 1),
+                Resolve,
+                ME.controls(REBEL, 2),
+            ]),
         Scenario::new(
             "Glimmer Lens enters with a Rebel and draws a card when it attacks with another creature",
         )

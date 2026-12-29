@@ -314,7 +314,9 @@ fn a_name_is_chosen_from_one_tray_of_every_revealed_hand() {
 }
 
 #[test]
-fn equipment_entry_trigger_shows_only_its_keyword() {
+fn equipment_entry_trigger_shows_only_its_keyword_and_clears_before_the_token() {
+    use vellum_session::script::Act;
+
     const SCENARIO: Scenario = Scenario::new("create a Rebel and attach")
         .battlefield(P0, &[PLAINS; 2])
         .hand(P0, &[GLIMMER_LENS])
@@ -325,6 +327,156 @@ fn equipment_entry_trigger_shows_only_its_keyword() {
             GameEvent::Ability { item: StackItem::Ability { name, triggered: true, text: Some(text), .. }, .. }
             if name == GLIMMER_LENS && text == "For Mirrodin!"
         )));
+        let order: Vec<_> = frames
+            .iter()
+            .filter_map(|pair| pair[seat].script.as_ref())
+            .flat_map(|script| script.beats.iter().flatten())
+            .filter_map(|step| match &step.act {
+                Act::Emerge { .. } => Some("trigger"),
+                Act::Vanish {
+                    subject: Subject::Ability { .. },
+                    ..
+                } => Some("resolve"),
+                Act::Appear { object, .. } if object.token => Some("token"),
+                Act::Fly { object, .. } if object.attached_to.is_some() => Some("attach"),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(order, ["trigger", "resolve", "token", "attach"]);
+    }
+}
+
+#[test]
+fn for_mirrodin_attaches_to_either_new_rebel_with_one_click() {
+    use vellum_cards::names::{DOUBLING_SEASON, GOLDWARDENS_HELM};
+    use vellum_cards::tokens::REBEL_TOKEN;
+
+    const SCENE: Scenario = Scenario::new("Only the chosen Rebel gets the toughness bonus")
+        .hand(P0, &[GOLDWARDENS_HELM])
+        .battlefield(
+            P0,
+            &[DOUBLING_SEASON, GRIZZLY_BEARS, PLAINS, PLAINS, PLAINS],
+        )
+        .permanents(P0, &[Permanent::token(REBEL_TOKEN).sick()])
+        .library(P0, &[PLAINS; 4])
+        .library(P1, &[ISLAND; 4]);
+    for start in [Play::scenario, Play::large] {
+        for index in [0, 1] {
+            let mut play = start(&SCENE);
+            let existing = play.named(REBEL_TOKEN, ZoneName::Battlefield, Side::YOU)[0];
+            play.choose(|c| matches!(c, Candidate::Cast { .. }));
+            while play.decision().kind == Kind::Priority && !play.view.stack.is_empty() {
+                play.choose(|c| *c == Candidate::Pass);
+            }
+            let decision = play.decision();
+            assert!(decision.prompt.is(Purpose::Attach));
+            assert_eq!(english(&decision.prompt.title), "Choose a creature.");
+            assert!(decision.prompt.buttons.is_empty());
+            let mut rebels = play.named(REBEL_TOKEN, ZoneName::Battlefield, Side::YOU);
+            rebels.retain(|&slot| slot != existing);
+            assert_eq!(rebels.len(), 2);
+            assert_eq!(decision.prompt.marks.len(), 2);
+            assert!(
+                decision.prompt.marks.iter().all(
+                    |mark| matches!(mark.on, Subject::Object { slot } if rebels.contains(&slot))
+                )
+            );
+            assert_eq!(decision.candidates.len(), 2);
+            let helm = play.named(GOLDWARDENS_HELM, ZoneName::Battlefield, Side::YOU)[0];
+            assert_eq!(play.object(helm).attached_to, None);
+            for &slot in &rebels {
+                assert_eq!(play.object(slot).pt.unwrap().toughness, 2);
+            }
+            let chosen = rebels[index];
+            assert!(play.on(chosen).is_none());
+            assert_eq!(play.object(helm).attached_to, Some(chosen));
+            assert_eq!(play.object(chosen).pt.unwrap().toughness, 3);
+            assert_eq!(play.object(rebels[1 - index]).pt.unwrap().toughness, 2);
+        }
+    }
+}
+
+#[test]
+fn for_mirrodin_only_its_controller_chooses_in_a_four_player_game() {
+    use vellum_cards::names::{DELVER_OF_SECRETS, DOUBLING_SEASON};
+    use vellum_cards::tokens::REBEL_TOKEN;
+    use vellum_scenario::P3;
+
+    const BOARD: Scenario = Scenario::new("Only the two new Rebels are eligible")
+        .seats(4)
+        .at(3, P0, TurnStep::Upkeep)
+        .hand(P0, &[GLIMMER_LENS])
+        .battlefield(P0, &[DOUBLING_SEASON, PLAINS, PLAINS])
+        .permanents(P0, &[Permanent::new(DELVER_OF_SECRETS).transformed()])
+        .library(P0, &[PLAINS; 4])
+        .library(P1, &[ISLAND; 4])
+        .library(P2, &[ISLAND; 4])
+        .library(P3, &[ISLAND; 4]);
+    let (game, view) = recorded_among(&BOARD, &[0], &[], |view| {
+        matches!(&view.status, Status::Deciding { decision }
+            if decision.candidates.iter().any(|c| matches!(c.option, Candidate::Cast { .. })))
+    });
+    let mut play = Play { game, view };
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    while play.decision().kind == Kind::Priority && !play.view.stack.is_empty() {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    assert!(play.decision().prompt.is(Purpose::Attach));
+    assert_eq!(play.decision().candidates.len(), 2);
+    let open = play.game.open().unwrap();
+    for seat in [P1, P2, P3] {
+        assert!(open.by(seat).is_err());
+        assert!(!matches!(
+            play.game.view_for(seat).status,
+            Status::Deciding { .. }
+        ));
+    }
+    let chosen = play.named(REBEL_TOKEN, ZoneName::Battlefield, Side::YOU)[1];
+    assert!(play.on(chosen).is_none());
+    for seat in [P0, P1, P2, P3] {
+        let view = play.game.view_for(seat);
+        let lens = view
+            .objects
+            .iter()
+            .find(|o| o.name.as_deref() == Some(GLIMMER_LENS))
+            .unwrap();
+        assert_eq!(lens.attached_to, Some(chosen));
+    }
+}
+
+#[test]
+fn for_mirrodin_the_trigger_controller_chooses_after_the_equipment_changes_hands() {
+    use vellum_cards::names::{DOUBLING_SEASON, MEMNARCH};
+    use vellum_cards::tokens::REBEL_TOKEN;
+    use vellum_scenario::prelude::THEM;
+
+    const SCENE: Scenario = Scenario::new("The opponent takes the Equipment in response")
+        .hand(P0, &[GLIMMER_LENS])
+        .battlefield(P0, &[DOUBLING_SEASON, PLAINS, PLAINS])
+        .battlefield(P1, &[MEMNARCH, ISLAND, ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(GLIMMER_LENS),
+            Resolve,
+            ME.passes(),
+            THEM.activates(MEMNARCH, 1),
+            THEM.targets(GLIMMER_LENS),
+            Resolve,
+            Resolve,
+            ME.picks(REBEL_TOKEN),
+            ME.controls(REBEL_TOKEN, 2),
+            THEM.controls(GLIMMER_LENS, 1),
+        ]);
+    let frames = views(&SCENE, |_, _, _| {});
+    for view in frames.last().unwrap() {
+        let lens = view
+            .objects
+            .iter()
+            .find(|o| o.name.as_deref() == Some(GLIMMER_LENS))
+            .unwrap();
+        let host = lens.attached_to.unwrap();
+        let rebel = view.objects.iter().find(|o| o.slot == host).unwrap();
+        assert_eq!(rebel.name.as_deref(), Some(REBEL_TOKEN));
+        assert_ne!(rebel.controller, lens.controller);
     }
 }
 

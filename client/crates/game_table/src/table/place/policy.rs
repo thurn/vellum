@@ -1,7 +1,9 @@
 //! When battlefield twins can share a pile, as in the web interface's `sideGroups`.
 
+use vellum_protocol::prompt::ShapeBody;
 use vellum_protocol::protocol::{
-    CardType, ObjectId, ObjectView, PlayerView, RowName, Side, StackItem, TargetRef, ZoneName,
+    Candidate, CardType, Kind, ObjectId, ObjectView, PlayerView, RowName, Side, StackItem, Status,
+    TargetRef, ZoneName,
 };
 use vellum_protocol::script::Entry;
 
@@ -43,7 +45,15 @@ pub struct PileRules {
     scratch: Vec<ObjectId>,
 }
 
-impl Zones<'_> {
+impl<'a> Zones<'a> {
+    /// The script has the objects and stack of each step, but only its destination
+    /// view has the decision. Give the cards their separate places as they arrive.
+    #[must_use]
+    pub fn leading_to(mut self, view: &'a PlayerView) -> Self {
+        self.decision_view = Some(view);
+        self
+    }
+
     /// The rules for these zones, where alike creatures pile once a side has
     /// `creatures_from` creatures.
     pub(super) fn pile_rules(&self, creatures_from: usize) -> PileRules {
@@ -60,13 +70,19 @@ impl Zones<'_> {
             self.battlefield.iter().filter_map(|&slot| self.get(slot)),
             rules.from,
         );
-        self.stack_names(&mut rules.named);
+        self.named_permanents(&mut rules.named);
     }
 
-    fn stack_names(&self, names: &mut Vec<ObjectId>) {
+    fn named_permanents(&self, names: &mut Vec<ObjectId>) {
         match self.stack_items {
-            StackItems::View(view) => named_permanents(names, view),
-            StackItems::Played(stack) => stack_names(names, stack.iter().map(|entry| &entry.item)),
+            StackItems::View(view) => {
+                named_permanents(names, view.stack_with_resolving(), self.decision_view);
+            }
+            StackItems::Played(stack) => named_permanents(
+                names,
+                stack.iter().map(|entry| &entry.item),
+                self.decision_view,
+            ),
         }
     }
 
@@ -107,7 +123,7 @@ impl PileRules {
             counted: piled_rows(permanents, from),
             ..Self::default()
         };
-        named_permanents(&mut rules.named, view);
+        named_permanents(&mut rules.named, view.stack_with_resolving(), Some(view));
         rules
     }
 
@@ -129,7 +145,7 @@ impl PileRules {
             self.counted = counted;
         }
         if dirty[Group::Stack.index()] {
-            zones.stack_names(&mut self.scratch);
+            zones.named_permanents(&mut self.scratch);
             self.mark_named_changes(zones, dirty);
             self.mark_named_graveyards(zones, dirty);
             std::mem::swap(&mut self.scratch, &mut self.named);
@@ -238,16 +254,17 @@ fn piled_rows<'a>(
     counts.map(enough)
 }
 
-/// Like an individually targeted card, each permanent the player can move between
-/// piles needs a separate hit target. The usual row viewer handles a row too wide to fit.
-fn named_permanents(names: &mut Vec<ObjectId>, view: &PlayerView) {
+/// A pile sends a click for its top card. Each permanent the player can move
+/// between piles or choose individually needs its own hit target. The usual
+/// row viewer handles a row too wide to fit.
+fn decision_names(names: &mut Vec<ObjectId>, view: &PlayerView) {
     use vellum_protocol::prompt::Purpose;
-    use vellum_protocol::protocol::Status;
     use vellum_protocol::script::Subject;
 
-    stack_names(names, view.stack_with_resolving());
-    if let Status::Deciding { decision } = &view.status
-        && decision.prompt.is(Purpose::SeparateRevealed)
+    let Status::Deciding { decision } = &view.status else {
+        return;
+    };
+    if decision.prompt.is(Purpose::SeparateRevealed)
         && decision
             .prompt
             .from
@@ -263,12 +280,27 @@ fn named_permanents(names: &mut Vec<ObjectId>, view: &PlayerView) {
                     _ => None,
                 }),
         );
-        names.sort_unstable();
-        names.dedup();
+    } else if decision.kind == Kind::ChooseObject
+        && decision.candidates.len() > 1
+        && matches!(&decision.prompt.body, ShapeBody::Pick { tray, .. } if tray.is_empty())
+    {
+        names.extend(
+            decision
+                .candidates
+                .iter()
+                .filter_map(|candidate| match candidate.option {
+                    Candidate::Object { slot } => Some(slot),
+                    _ => None,
+                }),
+        );
     }
 }
 
-fn stack_names<'a>(names: &mut Vec<ObjectId>, stack: impl Iterator<Item = &'a StackItem>) {
+fn named_permanents<'a>(
+    names: &mut Vec<ObjectId>,
+    stack: impl Iterator<Item = &'a StackItem>,
+    decision_view: Option<&PlayerView>,
+) {
     names.clear();
     names.extend(stack.flat_map(|item| {
         let (source, targets) = match item {
@@ -284,6 +316,9 @@ fn stack_names<'a>(names: &mut Vec<ObjectId>, stack: impl Iterator<Item = &'a St
                 _ => None,
             }))
     }));
+    if let Some(view) = decision_view {
+        decision_names(names, view);
+    }
     names.sort_unstable();
     names.dedup();
 }

@@ -7651,7 +7651,9 @@
     {
       "published_at": "2023-02-04",
       "hash": "795d18a60469",
-      "untestable": "Mondrak, Glory Dominus (token doubling) is not implemented yet"
+      "scenario": [
+        "Glimmer Lens attaches to one of two new Rebels"
+      ]
     }
   ],
   "Glimmerpost": [

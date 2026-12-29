@@ -65,8 +65,7 @@ pub mod scenarios {
                 ],
             )
             .actions(&[ME.casts(SKULL), Resolve, Resolve, Resolve, ME.life(21)]),
-        // The Equipment attaches to one Germ and the other, a 0/0, dies. The two Germs are
-        // identical tokens, so which of them is equipped changes nothing a player can see.
+        // The Equipment attaches to the chosen Germ and the other, a 0/0, dies.
         Scenario::new("Batterskull under Doubling Season attaches to one of two Germs")
             .interaction(&[Card::DoublingSeason])
             .hand(P0, &[SKULL])
@@ -85,6 +84,7 @@ pub mod scenarios {
                 ME.casts(SKULL),
                 Resolve,
                 Resolve,
+                ME.picks(GERM),
                 ME.controls(SKULL, 1),
                 ME.controls(GERM, 1),
                 ME.token_pt(GERM, 4, 4),

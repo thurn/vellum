@@ -142,6 +142,7 @@ impl Effect {
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             // The new host is chosen as it resolves.
+            | Effect::Attach { objects: Objects::This, to: Objects::Those }
             | Effect::ReattachAura { .. }
             | Effect::AttachToPlayer { .. }
             | Effect::Choose { .. }
