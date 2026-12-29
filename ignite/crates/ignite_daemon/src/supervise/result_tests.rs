@@ -41,7 +41,7 @@ fn a_run_whose_supervisor_could_not_write_the_result_is_told_apart_from_a_killed
         format!("ignite supervise: {RESULT_NOT_WRITTEN}: no space left\n"),
     )
     .unwrap();
-    let run = Run { dir: dir.clone() };
+    let run = Run::at(dir.clone());
     let lost = run.wait();
     assert_eq!((lost.exit, lost.output), (None, dir.join(OUTPUT)));
 
@@ -70,7 +70,7 @@ fn a_command_that_exits_with_its_own_code_after_being_ended_was_ended_from_outsi
 
     // `Run::end` marks the run before it signals the command. This group ID names no process.
     fs::write(dir.join(GROUP), "999999999").unwrap();
-    let _ = Run { dir: dir.clone() }.end();
+    let _ = Run::at(dir.clone()).end();
     assert!(ResultFile::ended_from_outside(&output));
 
     // A command the supervisor ended at its hang limit is still a failure.

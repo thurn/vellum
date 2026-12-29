@@ -149,7 +149,10 @@ pub fn end_runs_in(runs: Vec<Run>, trees: &[PathBuf]) -> Vec<Run> {
                 "ignite: ending {}: its tree is reset after the restart",
                 run.dir().display()
             );
-            let _ = run.end();
+            // A supervisor may have exited since the restart snapshot was taken.
+            if run.is_running() {
+                let _ = run.end();
+            }
             crate::build::repair::mark_ended(spec, tree);
             false
         })
@@ -430,4 +433,4 @@ impl Launcher for AdoptingLauncher {
 
 #[cfg(test)]
 #[path = "adopt_tests.rs"]
-mod tests;
+pub(crate) mod tests;

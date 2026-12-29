@@ -159,7 +159,7 @@ impl RunIndex {
             // A run being deleted can lose its marker before its folder, so its spec must
             // still be there too.
             .filter(|dir| !dir.join(COLLECTED).exists() && dir.join(SPEC).is_file())
-            .map(|dir| Run { dir })
+            .map(Run::at)
             .collect();
         found.sort_by(|a, b| a.dir.cmp(&b.dir));
         found

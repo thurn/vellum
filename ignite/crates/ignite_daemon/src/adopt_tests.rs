@@ -475,3 +475,111 @@ fn a_cancelled_running_command_ends_immediately_without_waiting_a_poll_cycle() {
     assert_eq!(result.exit, None);
     assert_eq!(launcher.waiting(), 0);
 }
+
+/// The supervisor exits after the scheduler finds it but before the resumed verb asks
+/// for its command. The scheduler must not hide the result from the verb by collecting it.
+#[test]
+fn a_supervisor_finishing_during_adoption_is_collected_once() {
+    use std::fs;
+
+    let root = ignite_core::test_files::temp_dir()
+        .join(format!("ignite-adopt-exit-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let (adopting, command) = finished_during_adoption(&root, &handle("L-1"), 2);
+    let dir = root.join("runs/1");
+    // Each collection writes this marker. A second collection would recreate it.
+    fs::remove_file(dir.join("collected")).unwrap();
+    let reply = as_handle(Some("L-1"), || adopting.run(&command));
+    assert_eq!(reply.exit, Some(2));
+    assert_eq!(reply.output, dir.join("output.log"));
+    assert_eq!(adopting.waiting(), 0);
+    assert_eq!(fs::read_dir(root.join("runs")).unwrap().count(), 1);
+    assert!(
+        !dir.join("collected").exists(),
+        "the result was collected twice"
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+/// Hold a real supervisor lock across the restart, then finish before the verb resumes.
+pub(crate) fn finished_during_adoption(
+    root: &Path,
+    owner: &Handle,
+    exit: i32,
+) -> (AdoptingLauncher, CommandSpec) {
+    use crate::supervise::{GrantFile, ResultFile};
+    use std::fs;
+
+    let dir = root.join("runs/1");
+    fs::create_dir_all(&dir).unwrap();
+    let command = spec(&["check"]);
+    let file = SpecFile {
+        args: command.args.clone(),
+        cwd: command.cwd.clone(),
+        env: vec![(HANDLE_VARIABLE.into(), owner.to_string())],
+        tree_path: None,
+        queued_s: 0.0,
+        jobserver: None,
+        build_jobs: None,
+        hang_limit_s: None,
+        grant: Some(GrantFile {
+            class: Class::Land,
+            cores: 3,
+            resources: vec!["oracle".into()],
+            asked: None,
+            follows: false,
+            shrinks: false,
+            reserve: None,
+            priority_ticket: None,
+            urgency: None,
+            run: None,
+        }),
+    };
+    fs::write(dir.join("spec.json"), serde_json::to_vec(&file).unwrap()).unwrap();
+    let lock = fs::File::create(dir.join("lock")).unwrap();
+    lock.lock().unwrap();
+    let scheduler = Arc::new(crate::sched::Scheduler::new(
+        crate::sched::Limits {
+            cores: 8,
+            reserved: 0,
+            tip_build: 0,
+            floor: ignite_core::capacity::Floor::default(),
+            one_session: false,
+            resources: std::collections::BTreeMap::from([("oracle".into(), 1)]),
+        },
+        Arc::new(ignite_core::fakes::FakeClock::new(
+            ignite_core::time::Timestamp::EPOCH,
+        )),
+        Arc::new(IdleHost),
+    ));
+    let launcher = Arc::new(
+        SupervisedLauncher::new(Path::new("ignite"), root.join("runs"))
+            .with_scheduler(scheduler.clone()),
+    );
+    let unfinished = launcher.adopt_unfinished();
+    assert_eq!(scheduler.status().granted, 3);
+    assert_eq!(scheduler.status().resources[0].held, 1);
+    let result = ResultFile {
+        exit: Some(exit),
+        output: dir.join("output.log"),
+        usage: Usage::default(),
+        hung: false,
+    };
+    fs::write(
+        dir.join("result.json"),
+        serde_json::to_vec(&result).unwrap(),
+    )
+    .unwrap();
+    drop(lock);
+    while scheduler.status().granted != 0 {
+        std::thread::yield_now();
+    }
+    assert_eq!(scheduler.status().resources[0].held, 0);
+    assert!(
+        launcher.unfinished().is_empty(),
+        "a second scan misses the command"
+    );
+    let adopting = AdoptingLauncher::over_runs(launcher, &[], &unfinished);
+    assert_eq!(adopting.waiting(), 1);
+    (adopting, command)
+}

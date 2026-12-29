@@ -379,7 +379,10 @@ impl SupervisedLauncher {
 impl Run {
     /// A run directory, as `crate::host` names it to a verb process.
     pub fn at(dir: PathBuf) -> Run {
-        Run { dir }
+        Run {
+            dir,
+            recovered: None,
+        }
     }
 }
 

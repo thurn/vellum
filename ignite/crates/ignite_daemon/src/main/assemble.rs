@@ -199,14 +199,14 @@ pub fn machinery(base: &Base, setup: TreeSetup) -> Result<Machinery> {
         &base.options.home.root,
         "adopting unfinished supervised runs",
     );
-    loops::collect_unfinished(&supervised);
+    // Take one snapshot before any grant waiter can mark a command collected. A second
+    // scan would miss a command that finished while we were restoring its grant.
+    let unfinished = supervised.adopt_unfinished();
     // Commands that a verb cut off by the restart had running are handed back to the verb when
     // it runs again (see `crate::adopt`), except those in trees `Trees::setup` resets below: trees
     // left being prebuilt or reset, and landing trees whose owner will not run again. A landing
     // tree whose landing runs again is kept with its commands.
     let reset = crate::trees::reset_at_start(&base.open()?)?;
-    // Both owners inspect the same snapshot before resetting any trees.
-    let unfinished = supervised.unfinished();
     let adopting = Arc::new(AdoptingLauncher::over_runs(
         supervised.clone(),
         &reset,
