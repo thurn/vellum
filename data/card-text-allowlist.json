@@ -18686,5 +18686,13 @@
     "extra": [
       "you"
     ]
+  },
+  "Dose of Dawnglow": {
+    "reason": "wording",
+    "note": "\"If it isn't during your main phase\" means the same as \"if it isn't your main phase\".",
+    "missing": [],
+    "extra": [
+      "during"
+    ]
   }
 }

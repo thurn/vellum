@@ -14741,5 +14741,23 @@
     "card": "Beast Mode",
     "scenario": "Beast Mode still adds a counter if the tapped creature is removed",
     "gap": "XMage asks an unscripted CHOICE prompt during PRECOMBAT_MAIN when casting Beast Mode with teamwork."
+  },
+  {
+    "oracle": "forge",
+    "card": "Blighted Blackthorn",
+    "scenario": "generated 16: attack a player with less life",
+    "gap": "Vellum answered a \"blight\" choice for p0 that Forge never asked for; the Forge harness does not handle the blight choice purpose."
+  },
+  {
+    "oracle": "forge",
+    "card": "Boggart Mischief",
+    "scenario": "generated 12: cast from hand with filter partners",
+    "gap": "Vellum answered a \"blight\" choice for p0 that Forge never asked for; the Forge harness does not handle the blight choice purpose."
+  },
+  {
+    "oracle": "forge",
+    "card": "Boggart Mischief",
+    "scenario": "generated 14: cast from hand with filter partners",
+    "gap": "Vellum answered a \"blight\" choice for p0 that Forge never asked for; the Forge harness does not handle the blight choice purpose."
   }
 ]
