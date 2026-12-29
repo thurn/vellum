@@ -662,6 +662,11 @@ fn serve_link(
             }
         }
     }
+    disconnect(shared, generation);
+}
+
+/// Clear the seat's connection only if this link still owns it.
+fn disconnect(shared: &Shared, generation: u64) {
     let mut state = shared.lock();
     if let Some(seat) = state.seat_of_link(generation) {
         state.links[usize::from(seat)] = None;
