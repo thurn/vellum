@@ -100,6 +100,14 @@
     ],
     "extra": []
   },
+  "Echoing Assault": {
+    "reason": "wording",
+    "note": "The renderer says the copy and its target in one sentence, \"create a token that's a copy of target ... creature\", and \"that's tapped and attacking\" for \"the token enters tapped and attacking\".",
+    "missing": [
+      "enter"
+    ],
+    "extra": []
+  },
   "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",

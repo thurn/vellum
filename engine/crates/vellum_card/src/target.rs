@@ -239,7 +239,7 @@ pub enum PerPlayer {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "each flag is a separate word of Oracle text: up to, other, other than that, another of the targets, put with this, up to X, up to that many, with a single target, from a single graveyard, for each opponent, chosen at random"
+    reason = "each flag is a separate word of Oracle text: up to, other, other than that, another of the targets, put with this, up to X, up to that many, with a single target, from a single graveyard, for each opponent, chosen at random, attacking that player"
 )]
 pub struct TargetSpec {
     pub kind: TargetKind,
@@ -297,6 +297,9 @@ pub struct TargetSpec {
     /// "[Target permanent] that player controls": only one the player its triggered ability
     /// carries controls ([`TargetSpec::that_player_controls`]).
     pub whose_carried: bool,
+    /// "[Target creature] that's attacking that player"
+    /// ([`TargetSpec::attacking_that_player`]).
+    pub attacking_carried: bool,
     /// Chosen by that player ([`TargetSpec::creature_chosen_by_that_player`]).
     pub chosen_by_carried: Option<CarriedChoice>,
     /// "Of an opponent's choice", and among which targets ([`OpponentsChoice`]).
@@ -371,6 +374,7 @@ impl TargetSpec {
             up_to_carried: false,
             single_target: false,
             whose_carried: false,
+            attacking_carried: false,
             chosen_by_carried: None,
             chosen_by_opponent: None,
             sharing: None,
@@ -792,6 +796,20 @@ impl TargetSpec {
     pub const fn that_player_controls(self) -> TargetSpec {
         TargetSpec {
             whose_carried: true,
+            ..self
+        }
+    }
+
+    /// The same spec for "[target creature] that's attacking that player": only a creature
+    /// attacking the player its triggered ability carries, when the targets are chosen and as the
+    /// ability resolves (see CR 508.5a, CR 608.2b). A creature attacking a planeswalker that
+    /// player controls isn't attacking that player (see CR 508.1b). Only a triggered ability
+    /// carries a player, so no creature is a legal target of another ability with it. Echoing
+    /// Assault.
+    #[must_use]
+    pub const fn attacking_that_player(self) -> TargetSpec {
+        TargetSpec {
+            attacking_carried: true,
             ..self
         }
     }
