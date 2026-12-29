@@ -976,7 +976,7 @@ def test_exploration_classifies_reported_messages(
     from vellum_tools.ignite import oracle_findings
 
     check = f"oracle-generated:41/{engine}"
-    entry = {"card": "Generated", "name": "Generated 41"}
+    entry: dict[str, object] = {"card": "Generated", "name": "Generated 41"}
     other = "Forge" if engine == "xmage" else "XMage"
     prefix = f"disagreement, {other} has no verdict" if kind == "disagreement" else kind
     monkeypatch.setattr(adapter.oracles, "apply_gaps", lambda *_: [])
