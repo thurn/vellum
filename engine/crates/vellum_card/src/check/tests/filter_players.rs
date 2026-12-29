@@ -4,7 +4,7 @@ use super::*;
 
 const AIMED: &[TargetSpec] = &[A_PLAYER];
 
-/// Nothing reads whose a permanent is for a targeted player or for an object's controller, so
+/// Nothing reads whose a permanent is for a targeted player or for an object's owner, so
 /// the engine would panic as the effect resolved. The owner of a card is read for a target.
 #[test]
 fn a_set_of_objects_refuses_players_nothing_reads() {
@@ -17,13 +17,13 @@ fn a_set_of_objects_refuses_players_nothing_reads() {
     const TARGETED: &[Ability] = &[Ability::spell()
         .targeting(AIMED)
         .effect(&all(Filter::Whose(&target_player())))];
-    const CONTROLLER: &[Ability] = &[Ability::spell()
+    const OWNER: &[Ability] = &[Ability::spell()
         .targeting(AIMED)
-        .effect(&all(Filter::Whose(&Players::ControllerOf(target()))))];
+        .effect(&all(Filter::Whose(&Players::OwnerOf(target()))))];
     const OWNED: &[Ability] = &[Ability::spell()
         .targeting(AIMED)
         .effect(&all(Filter::Owned(&target_player())))];
     assert!(matches!(checked(TARGETED), Err(Malformed::NotYet(_))));
-    assert!(matches!(checked(CONTROLLER), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(OWNER), Err(Malformed::NotYet(_))));
     assert_eq!(checked(OWNED), Ok(()));
 }

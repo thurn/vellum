@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The kernel accepted an ability that counted sacrificed creatures even though
+  its cost exiled cards. The check for a group of paid objects let any reference
+  through for exile costs. It now checks the action each reference names and
+  reserves the shared creature type check for tap costs. The activation tests in
+  `payable/tests.rs` and `payable/paid_power.rs` reject references to sacrificed
+  or tapped objects when a cost only exiles cards.
+
 - A deck assignment for Commander with 35 starting life failed before the deal.
   The session validated saved mode metadata while reading the human seats for a
   fresh deal. The deal now reads the seats directly, and saved replays still

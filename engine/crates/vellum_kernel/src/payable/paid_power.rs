@@ -140,26 +140,32 @@ fn reads_x(a: &Ability) -> bool {
 /// ([`crate::State::record_paid_group`]), so nothing else about the ability may use that place: its
 /// cost has only mana with no {X}, {T} and {Q} beside them.
 ///
-/// It keeps each card that a cost exiles by its mana symbols too ([`Measure::ManaSymbols`]), in
-/// the same group, and then any reference may name them.
+/// It also keeps each card chosen for an exile cost. Every reference to that group must
+/// name the cards exiled this way.
 pub(super) fn keeps_each_paid(a: &Ability) -> bool {
     let cost = a.cost();
-    let exiled_chosen = cost.exiles_chosen();
     let mut others = cost.parts().iter().filter(|part| {
         !matches!(
             part,
             CostPart::This(CostAction::Tap | CostAction::Untap | CostAction::Sacrifice)
         )
     });
-    let (Some(CostPart::Chosen(action, chosen)), None) = (others.next(), others.next()) else {
+    let (Some(CostPart::Chosen(action, _)), None) = (others.next(), others.next()) else {
         return false;
     };
-    let exiled = cost.exiles_by_symbols();
-    let exiled_for_cost = exiled_chosen && *action == CostAction::Exile;
-    if !exiled && !exiled_for_cost && *action != CostAction::Tap {
-        return false;
-    }
-    debug_assert!(!exiled || matches!(chosen.measure, Measure::ManaSymbols(..)));
+    let supported = (*action == CostAction::Exile && super::paid_object::names_only(a, *action))
+        || (*action == CostAction::Tap && only_shares_creature_type(a));
+    supported
+        && a.reads_each_paid()
+        && !cost.announces_x()
+        && !a.takes_x_from_cost()
+        && !a.names_granter()
+        && !a.reads_activation_mana()
+        && !reads_x(a)
+}
+
+/// Whether every reference to a paid object asks for a creature type shared with the tapped group.
+fn only_shares_creature_type(a: &Ability) -> bool {
     let (mut references, mut answered) = (0usize, 0usize);
     a.walk(&mut |node| {
         references += usize::from(matches!(node, Node::Objects(Objects::Paid(_))));
@@ -170,13 +176,7 @@ pub(super) fn keeps_each_paid(a: &Ability) -> bool {
             )))
         ));
     });
-    a.reads_each_paid()
-        && (exiled || exiled_for_cost || references == answered)
-        && !cost.announces_x()
-        && !a.takes_x_from_cost()
-        && !a.names_granter()
-        && !a.reads_activation_mana()
-        && !reads_x(a)
+    references == answered
 }
 
 /// Whether the engine keeps what the spell ability `a` of `face` reads of the permanents its
@@ -385,6 +385,7 @@ mod tests {
             filter: Filter::SharesCreatureTypeWithObjects(&TAPPED),
         });
         const TAP_TWO: CostPart = CostPart::tap_n(Filter::Any, 2);
+        const EXILE_TWO: CostPart = CostPart::exile(2, Zone::Graveyard, Filter::Any);
         const fn gains(amount: Amount) -> Effect {
             Effect::GainLife {
                 player: Players::You,
@@ -400,6 +401,8 @@ mod tests {
         let two = Ability::activated(Cost::part(&TAP_TWO));
         assert_eq!(ability(&two.effect(&SHARED)), Ok(()));
         assert_eq!(ability(&two.effect(&POWER)), Err(Unpayable::Named));
+        let exile = Ability::activated(Cost::part(&EXILE_TWO));
+        assert_eq!(ability(&exile.effect(&SHARED)), Err(Unpayable::Named));
         let with_x = Ability::activated(Cost::of(X, &[TAP_TWO]));
         assert_eq!(ability(&with_x.effect(&SHARED)), Err(Unpayable::Named));
     }
