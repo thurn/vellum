@@ -13,6 +13,10 @@ if TYPE_CHECKING:
     from .xmage import Exporter
     from .xmage_trace import Position
 
+# How a class has "you and target opponent each secretly choose 1, 2, or 3" ask each of them. The
+# answer is the number itself.
+SECRET_NUMBER = 'getAmount(1, 3, "Choose a number", source, game)'
+
 
 def answered(
     exporter: Exporter,
@@ -52,6 +56,9 @@ def answered(
     if purpose == "one-of" and what == "Number":
         n = cast(int, pick["n"])
         offer = position.offer
+        if source and xmage_classes.uses(source, SECRET_NUMBER):
+            exporter.emit(f'setChoice({who}, "X={n}");')
+            return True
         if offer is None or offer["count"] != 2 or n > 1:
             raise Unsupported("a choice among more than two effects")
         if source and any(

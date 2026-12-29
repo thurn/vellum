@@ -2,15 +2,16 @@
 //! holds one. And votes for objects ([`ChoiceEffect::VoteForOne`]), and what players vote for or
 //! choose in secret ([`ChoiceEffect::asks_in_secret`]).
 
-use super::{ChoiceEffect, Effect, Objects};
+use super::{ChoiceEffect, Effect, Objects, Players};
 
 impl ChoiceEffect {
     /// The most options a [`ChoiceEffect::Vote`] has: a resolution keeps a tally for each.
     pub const MOST_VOTE_OPTIONS: usize = 4;
 
     /// Whether players secretly vote ([`ChoiceEffect::SecretVote`],
-    /// [`ChoiceEffect::SecretCreatureVote`], [`ChoiceEffect::SecretPlayerVote`]) or secretly choose one of two words
-    /// ([`ChoiceEffect::SecretBinary`]), so no other player learns any answer until all are
+    /// [`ChoiceEffect::SecretCreatureVote`], [`ChoiceEffect::SecretPlayerVote`]) or secretly
+    /// choose one of two words ([`ChoiceEffect::SecretBinary`]) or one of a few numbers
+    /// ([`ChoiceEffect::SecretNumbers`]), so no other player learns any answer until all are
     /// revealed together.
     #[must_use]
     pub const fn asks_in_secret(&self) -> bool {
@@ -20,6 +21,7 @@ impl ChoiceEffect {
                 | ChoiceEffect::SecretCreatureVote
                 | ChoiceEffect::SecretPlayerVote { .. }
                 | ChoiceEffect::SecretBinary { .. }
+                | ChoiceEffect::SecretNumbers { .. }
         )
     }
 
@@ -118,6 +120,19 @@ impl Effect {
             unanimous,
             mixed_first,
         })
+    }
+
+    /// "[Players] each secretly choose [a number from 1 through `max`]. Then those choices are
+    /// revealed" ([`ChoiceEffect::SecretNumbers`]): each of `players` chooses in turn order from
+    /// the active player ([CR 101.4]), and no one learns a number until all are chosen. The
+    /// instruction did something when two or more players chose and their numbers are all the
+    /// same, so a [`crate::Condition::Did`] after it reads "if they match". It is the first
+    /// instruction of its ability, and `players` are you and a target player, each player or
+    /// each opponent. Expert-Level Safe.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    pub const fn secret_numbers(players: Players, max: u8) -> Effect {
+        Effect::Choice(ChoiceEffect::SecretNumbers { players, max })
     }
 
     /// How many options this instruction has the players vote among, if it is a vote.

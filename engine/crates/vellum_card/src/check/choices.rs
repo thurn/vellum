@@ -177,6 +177,19 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::Chosen)
             }
         }
+        // One number has nothing to choose between, and a state dealt for one player finds who
+        // chose before them among these players.
+        ChoiceEffect::SecretNumbers { players, max } => {
+            let known = matches!(
+                players,
+                Players::YouAndTarget(_) | Players::EachPlayer | Players::EachOpponent
+            );
+            if known && *max > 1 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         // One kind has nothing to choose between.
         ChoiceEffect::PutChosenCounterKind { kinds, .. } => {
             if kinds.len() > 1 {

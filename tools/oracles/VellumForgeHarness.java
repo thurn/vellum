@@ -6307,6 +6307,12 @@ public final class VellumForgeHarness {
                 return countedGraveyardPicks.size();
             }
             JsonObject chosen = run.takeFollowingFor(player, "choose-number");
+            if (chosen == null && sa != null && sa.getApi() == ApiType.ChooseNumber && sa.hasParam("Secretly")) {
+                // "You and target opponent each secretly choose 1, 2, or 3": the number itself is
+                // the answer. Vellum asks in turn order, and Forge the target first.
+                run.answerFirst(player, "one-of");
+                chosen = run.takeFollowingFor(player, "one-of");
+            }
             if (chosen != null) {
                 return counters(chosen, min, max);
             }

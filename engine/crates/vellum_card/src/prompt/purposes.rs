@@ -669,7 +669,8 @@ purposes! {
     /// ([`crate::Effect::OneOf`]), chosen as it resolves (see CR 608.2d). An answer is the
     /// place of the instruction among those written, and only the possible ones are offered.
     /// "Face up or face down" ([`crate::ChoiceEffect::ReturnEitherFace`]) is asked the same way, and
-    /// so is one of two words in secret ([`crate::ChoiceEffect::SecretBinary`]).
+    /// so is one of two words in secret ([`crate::ChoiceEffect::SecretBinary`]). For one of a few
+    /// numbers in secret ([`crate::ChoiceEffect::SecretNumbers`]) an answer is the number itself.
     OneOf = "one-of" => Mode,
     /// A number chosen in a range as an effect resolves ([CR 608.2d]) or as a permanent enters
     /// ([CR 614.12a]), such as "choose a number between 0 and 10".

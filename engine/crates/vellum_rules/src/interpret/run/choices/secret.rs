@@ -145,6 +145,34 @@ pub(super) fn binary<L: Layout>(
     Ok(run.registers.outcome)
 }
 
+/// Has each of `players` secretly choose a number from 1 through `max`, in turn order from the
+/// active player (see CR 101.4), and then reveals all numbers together.
+///
+/// No event is noted until every one of them has chosen. The outcome is one if two or more
+/// players chose and their numbers are all the same, and nothing otherwise.
+#[cold]
+#[inline(never)]
+pub(super) fn numbers<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    max: u8,
+) -> Result<Outcome<L>, Stop> {
+    let choosers: Vec<Seat> = run.in_turn_order(players).collect();
+    let mut chosen: Vec<(Seat, u8)> = Vec::with_capacity(choosers.len());
+    for player in choosers {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::OneOf);
+        let number = choices::number_among(game, resolution, player, 1..=max, prompt)?;
+        chosen.push((player, number));
+    }
+    for &(player, number) in &chosen {
+        let value = ChosenValue::Number(number);
+        run.game().sink.note(Event::ValueChosen { player, value });
+    }
+    let matched = chosen.len() > 1 && chosen.iter().all(|&(_, number)| number == chosen[0].1);
+    Ok(Outcome::of(Bitboard::EMPTY, u32::from(matched))?)
+}
+
 /// Has each player secretly vote for up to one creature on the battlefield, in turn order
 /// starting with the ability's controller, and then reveals all votes together (see [CR 701.38a]
 /// at [`super::vote::instruction`]). No event is noted and no token stack is split until every player has

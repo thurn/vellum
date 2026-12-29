@@ -598,6 +598,7 @@ impl Ctx {
                     .to_owned()
             }
             ChoiceEffect::EachPlayerRevealsSecretNumber => super::turns::revealing_numbers(),
+            ChoiceEffect::SecretNumbers { players, max } => self.secret_numbers(*players, *max),
             ChoiceEffect::OpponentsBidForExiled { .. } => {
                 self.this_named.set(true);
                 let source = self.this_word();

@@ -336,7 +336,7 @@ with_first_capabilities! {
     /// A rule change lets a player cast a spell by paying life equal to its mana value
     /// rather than its mana cost ([`vellum_card::Governed::LifeForManaValueOnce`]).
     LifeForManaValue = 352,
-    /// Players secretly vote, or secretly choose one of two words
+    /// Players secretly vote, or secretly choose one of two words or of a few numbers
     /// ([`vellum_card::ChoiceEffect::asks_in_secret`]), so a state dealt for one player draws the
     /// others' answers anew ([`crate::observation::Observation::determinize`]).
     SecretVotes = 353,

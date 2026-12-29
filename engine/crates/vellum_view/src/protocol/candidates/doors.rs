@@ -187,6 +187,10 @@ fn instruction<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u8) -> 
     if let Some(options) = ability.vote_options() {
         return Some(super::vote_option(options.get(usize::from(place))?));
     }
+    // The option is the number itself.
+    if ability.chooses_secret_numbers() {
+        return Some(place.to_string());
+    }
     if let Some(options) = ability.secret_options() {
         return Some(super::vote_option(options.get(usize::from(place))?));
     }

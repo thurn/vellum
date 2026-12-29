@@ -93,6 +93,7 @@ impl Ctx {
             .or_else(|| self.dug_card_gains_first(effects))
             .or_else(|| self.one_deals_none_another_is_dealt_none(effects))
             .or_else(|| self.highest_number_damaged(effects))
+            .or_else(|| self.secret_numbers_result(effects))
     }
 
     /// "Look at the top five cards of your library. For each card, put that card into your

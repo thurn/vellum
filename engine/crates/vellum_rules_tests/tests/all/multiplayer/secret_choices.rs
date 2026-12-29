@@ -17,8 +17,8 @@ use crate::facade::ids::Seat;
 use crate::facade::replacement::event::Event;
 use crate::facade::state::ZoneKey;
 use crate::facade::{
-    CardTable, Choice, Decision, Decklist, GameTable, Large, Opt, Profile, Replay, Scratch, State,
-    Step, apply, concede, next,
+    CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Opt, Profile, Replay,
+    Scratch, State, Step, apply, concede, next,
 };
 
 /// "{0}: Each player secretly votes for another player, then those votes are revealed. Each opponent
@@ -66,12 +66,27 @@ static SPEAKER: CardDef = card(
         })])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BALLOT, &STANDOFF, &SPEAKER]);
+/// "{0}: You and target opponent each secretly choose 1, 2, or 3. Then those choices are revealed.
+/// If they match, you gain 5 life. Otherwise, you lose 1 life."
+static LOCK: CardDef = card(
+    "Test Lock",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                Effect::secret_numbers(you_and_target_player(), 3),
+                if_else(Condition::Did, &gain_life(you(), 5), &lose_life(you(), 1)),
+            ]))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &BALLOT, &STANDOFF, &SPEAKER, &LOCK]);
 const DECK: &Decklist = &[
-    (54, LAND.name),
+    (52, LAND.name),
     (2, BALLOT.name),
     (2, STANDOFF.name),
     (2, SPEAKER.name),
+    (2, LOCK.name),
 ];
 
 struct Table {
@@ -82,16 +97,22 @@ struct Table {
 
 impl Table {
     /// P0's first main phase, with the ability of `source` resolving and its first question open.
+    /// An ability that targets an opponent targets P2.
     fn asking(source: &str) -> Table {
         Table::asking_with(source, &[])
     }
 
     /// [`Table::asking`] where each of `speakers` controls the Speaker.
     fn asking_with(source: &str, speakers: &[Seat]) -> Table {
+        Table::asking_on_turn_of(Seat::P0, source, speakers)
+    }
+
+    /// [`Table::asking_with`] in the first main phase of `active`.
+    fn asking_on_turn_of(active: Seat, source: &str, speakers: &[Seat]) -> Table {
         let sideboards: [&Decklist; 3] = [&[]; 3];
         let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK; 3], &sideboards).unwrap();
         let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
-        s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+        s.board().begin_at(1, active, TurnStep::PrecombatMain);
         let library = s.zone(ZoneKey::Of(Seat::P0, Zone::Library));
         let slot = crate::fixture_slots(library)
             .find(|&slot| s.definition_name(&t, slot) == source)
@@ -107,11 +128,16 @@ impl Table {
         crate::facade::rederive(&mut s, &t).unwrap();
         let x = Scratch::recording();
         let mut g = Table { t, s, x };
-        g.decide();
+        while g.decide().player != Seat::P0 {
+            g.pick(Opt::Pass);
+        }
         g.pick(Opt::Activate {
             slot,
             ability: ObjectAbility::own(0),
         });
+        if g.decide().kind == DecisionKind::Target {
+            g.pick(Opt::Player(Seat::P2));
+        }
         for _ in 0..3 {
             if g.decide().candidates.option(Choice(0)) == Some(Opt::Pass) {
                 g.pick(Opt::Pass);
@@ -169,7 +195,7 @@ impl Table {
                 Event::Voted { player, .. }
                 | Event::ValueChosen {
                     player,
-                    value: ChosenValue::Player(_),
+                    value: ChosenValue::Player(_) | ChosenValue::Number(_),
                 } => Some(player),
                 _ => None,
             })
@@ -265,6 +291,38 @@ fn a_choice_of_two_words_stays_secret_until_all_have_chosen() {
     assert_eq!(answers(1, 1), [20, 18, 18]);
     assert_eq!(answers(0, 1), [20, 15, 20]);
     assert_eq!(answers(1, 0), [20, 20, 15]);
+}
+
+/// CR 101.4: the controller and the targeted opponent choose in turn order from the active player.
+/// The third player is never asked, and no one learns the first number before the second is
+/// chosen.
+#[test]
+fn numbers_chosen_by_two_of_three_players_stay_secret_until_both_are_chosen() {
+    let answers = |active: Seat, order: [Seat; 2], numbers: [u8; 2]| {
+        let mut g = Table::asking_on_turn_of(active, LOCK.name, &[]);
+        for (player, number) in order.into_iter().zip(numbers) {
+            let d = g.decide();
+            assert_eq!((d.prompt.purpose, d.player), (Purpose::OneOf, player));
+            let offered: Vec<_> = d.candidates.options().collect();
+            assert_eq!(offered, [1u8, 2, 3].map(|n| Opt::Number(n.into())));
+            for viewer in [Seat::P0, Seat::P1, Seat::P2] {
+                for seen in g.dealt_answers(viewer) {
+                    let known = if viewer == order[0] { 1 } else { 3 };
+                    assert_eq!(seen.len(), known, "{:?}'s number as {viewer:?}", order[0]);
+                }
+            }
+            assert_eq!(g.revealed(), []);
+            g.pick(Opt::Number(number.into()));
+        }
+        assert_eq!(g.revealed(), order);
+        g.life()
+    };
+    let yours = [Seat::P0, Seat::P2];
+    assert_eq!(answers(Seat::P0, yours, [2, 2]), [25, 20, 20]);
+    assert_eq!(answers(Seat::P0, yours, [1, 3]), [19, 20, 20]);
+    let theirs = [Seat::P2, Seat::P0];
+    assert_eq!(answers(Seat::P1, theirs, [3, 3]), [25, 20, 20]);
+    assert_eq!(answers(Seat::P2, theirs, [3, 1]), [19, 20, 20]);
 }
 
 /// A player who leaves while others vote (see CR 800.4a) casts no vote and receives none.

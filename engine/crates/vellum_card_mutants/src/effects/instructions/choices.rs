@@ -127,6 +127,14 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        ChoiceEffect::SecretNumbers { players, max } => {
+            for near in [max.saturating_sub(1), max.saturating_add(1)] {
+                let changed = Effect::secret_numbers(players, near);
+                if near != max && accepted(changed) {
+                    add(Kind::Amount, format!("1 through {near}"), changed);
+                }
+            }
+        }
         ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
             let build = |players, keep| {
                 Effect::Choice(ChoiceEffect::KeepInGraveyardExileRest { players, keep })
