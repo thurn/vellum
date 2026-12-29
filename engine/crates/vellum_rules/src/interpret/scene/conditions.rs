@@ -6,9 +6,7 @@
 use std::cmp::Ordering;
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{
-    ColorWords, Colors, Condition, Filter, Objects, Players, TurnPhase, TurnPoint,
-};
+use vellum_card::{ColorWords, Colors, Condition, Filter, Objects, Players, TurnPhase, TurnPoint};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
