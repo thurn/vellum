@@ -1,0 +1,61 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Desert Warfare {3}{G}
+//! Enchantment
+//!
+//! Whenever you sacrifice a Desert and whenever a Desert card is put into your graveyard from your
+//! hand or library, put that card onto the battlefield under your control at the beginning of your
+//! next end step.
+//! At the beginning of combat on your turn, if you control five or more Deserts, create that many
+//! 1/1 red, green, and white Sand Warrior creature tokens. They gain haste.
+// End of the generated card header.
+
+use crate::prelude::*;
+use vellum_card::PutOnto;
+// Token printings as made by: Desert Warfare
+static SAND_WARRIOR: CardDef = Token::SandWarriorToken.card();
+
+const DESERT: Filter = Filter::Subtype(Subtype::Desert);
+
+const SACRIFICED: Trigger = Trigger::sacrifices(Players::You, vellum_card::Subject::A(DESERT));
+
+const FROM_HAND_OR_LIBRARY: Trigger = Trigger::put_into_graveyard_from(
+    ZoneSet::HAND.union(ZoneSet::LIBRARY),
+    vellum_card::Subject::A(DESERT),
+)
+.whose(Players::You);
+
+const DESERTS: Objects = permanents(Filter::All(&[DESERT, yours()]));
+
+pub static CARD: CardDef = Printed::DesertWarfare
+    .abilities(&[
+        Ability::triggered(&SACRIFICED)
+            .effect(&delay_with(2, Objects::TriggeredOnIn(Zone::Graveyard))),
+        Ability::triggered(&FROM_HAND_OR_LIBRARY).effect(&delay_with(2, that_card())),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You).next()).effect(
+            &put_onto_battlefield(&PutOnto {
+                under: Some(you()),
+                ..onto_battlefield(carried_object())
+            }),
+        ),
+        Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))
+            .only_if(&Condition::Compare(
+                Amount::Count(&DESERTS),
+                Comparison::AtLeast,
+                Amount::Fixed(5),
+            ))
+            .effect(&sequence(&[
+                create_tokens_arriving(
+                    you(),
+                    &SAND_WARRIOR,
+                    Amount::Count(&DESERTS),
+                    Arrival::NONE,
+                ),
+                modify(
+                    those(),
+                    &[Modification::AddKeywords(Keywords::HASTE)],
+                    Duration::Indefinite,
+                ),
+            ])),
+    ])
+    .card()
+    .creating(&[&SAND_WARRIOR]);
