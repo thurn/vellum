@@ -926,6 +926,14 @@ def test_source_gate_lists_and_checks_only_the_changed_module_files(
     listing = {
         entry["check"]: entry["inputs"] for entry in rules.listing("source", root)
     }
+    # Clippy and the dependency review read the whole module workspace.
+    determinism_inputs = listing.pop("source:module-determinism")
+    assert {
+        "modules/**",
+        "data/module-rules-dependencies.toml",
+        "Cargo.lock",
+    }.issubset(determinism_inputs)
+
     assert set(listing) == {"source:conflict-markers", "source:scenario-fixtures"}
     for inputs in listing.values():
         assert MODULE_BODY in inputs
