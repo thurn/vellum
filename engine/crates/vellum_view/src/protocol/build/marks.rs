@@ -6,7 +6,7 @@ use vellum_engine::sorting;
 use vellum_engine::state::{Duration, Permission, RuleKind};
 use vellum_engine::{GameTable, Layout, Observation, SlotId, Zone};
 
-use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, ZoneName};
+use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, Side, ZoneName};
 use super::players::side;
 
 /// Puts `objects` in slot order and marks cards their owner has permission to play from their
@@ -101,6 +101,7 @@ pub(super) fn finish_objects<L: Layout>(
             }
         }
     }
+    mark_prepare_copies(obs, &mut exile, &mut opponent_permissions);
     exile_later &= !exile;
     for object in objects {
         if !matches!(object.zone, ZoneName::Graveyard | ZoneName::Exile) {
@@ -135,6 +136,28 @@ pub(super) fn finish_objects<L: Layout>(
                     object.exile_cast_kind = Some(ExileCastKind::Plot);
                 }
             }
+        }
+    }
+}
+
+/// Marks each prepare spell copy for its prepared permanent's current controller, who need not
+/// own it, so the table shows it in that player's hand row. No cast permission covers it (see
+/// [CR 723.3c](https://yawgatog.com/resources/magic-rules/#R7233c): "For as long as the copy
+/// remains in exile, the prepared permanent’s controller may cast the copy."). The copy is
+/// public, so every other seat sees it in that controller's row too.
+fn mark_prepare_copies<L: Layout>(
+    obs: Observation<'_, L>,
+    exile: &mut vellum_engine::Bitboard<L::Slot>,
+    opponent_permissions: &mut Vec<(L::Slot, Side)>,
+) {
+    let state = obs.shown();
+    for player in state.players().in_seat_order() {
+        let copies = state.prepare_spells_for(player);
+        if player == obs.viewer() {
+            *exile |= copies;
+        } else {
+            let theirs = copies.sorted(|copy| copy);
+            opponent_permissions.extend(theirs.into_iter().map(|copy| (copy, side(obs, player))));
         }
     }
 }
