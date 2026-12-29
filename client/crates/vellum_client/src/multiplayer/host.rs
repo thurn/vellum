@@ -179,7 +179,7 @@ impl Hosting {
         // Keep time even while the endpoint is offline or still opening.
         if timed {
             let host = Arc::clone(&shared);
-            let timer = spawn_named("multiplayer-sideboard", move || {
+            let countdown = spawn_named("multiplayer-sideboard", move || {
                 while !host.closing.load(Ordering::Acquire) {
                     if let Err(error) = host.sessions.tick_sideboard() {
                         warn(
@@ -190,7 +190,7 @@ impl Hosting {
                     std::thread::sleep(std::time::Duration::from_millis(100));
                 }
             });
-            lock(&shared.threads).push(timer);
+            lock(&shared.threads).push(countdown);
         }
         let accepting = Arc::clone(&shared);
         let thread = spawn_named("multiplayer-accept", move || {
