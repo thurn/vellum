@@ -12,7 +12,7 @@ from .card_facts import (
     SYMBOLS,
     Unsupported,
 )
-from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
+from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps, tap_text
 from .oracle_choices import COPY_ORDER, name_counter, refuse_like_spells
 from .payment_mana import made_by
 from .forge_taps import (
@@ -555,16 +555,20 @@ def taps(
         production = [[m for m in mana if m.get("tap") == tap] for tap, _ in found]
     else:
         production = made_for_taps([name for _, name in found], mana)
-    payments = [
-        (
-            tap,
-            name,
-            made,
-            cards.priced_made_text(name, made, paid=tap in recorded_prices),
+    payments = []
+    for (tap, name), made in zip(found, production, strict=True):
+        paid = tap in recorded_prices
+        # A land can add mana with a rider, then trigger an ability that adds another
+        # unit of the same color without the rider. Only the first ability costs mana.
+        remembering = [m for m in made if m["restricted"]]
+        product = (
+            remembering
+            if paid and len({m["color"] for m in made}) == 1 and remembering
+            else made
         )
-        for (tap, name), made in zip(found, production, strict=True)
-    ]
-    ordered = priced_activation or any(selector for _, _, _, selector in payments)
+        selector = cards.priced_made_text(name, product, paid=paid)
+        payments.append((tap, name, made, selector, product))
+    ordered = priced_activation or any(selector for _, _, _, selector, _ in payments)
     # A priced mana ability may spend mana a card made from its owner's hand, as Simian Spirit
     # Guide's {R} pays Azorius Signet's {1}. That mana has no tap: activate the card first, so
     # that the pool holds the mana the recorded price spends.
@@ -573,7 +577,7 @@ def taps(
         for m in mana
         if recorded_prices and "tap" not in m and exiles_itself_for_mana(cards, m)
     ]
-    for tap_index, name, produced, selector in payments:
+    for tap_index, name, produced, selector, product in payments:
         if (
             selector is not None
             and land_types_change
@@ -609,7 +613,7 @@ def taps(
         if selector is not None:
             colors = " ".join(
                 SYMBOLS[cast(str, m["color"])].strip("{}")
-                for m in produced
+                for m in product
                 for _ in range(cast(int, m.get("amount", 1)))
             )
             replay: JsonObject = {
@@ -709,6 +713,23 @@ def taps(
         elif (tap := recorded_tap(cards, name, produced)) and tap.get("sacrifice"):
             # Left to Forge, the payment can sacrifice another land for the color.
             tapped.append(tap)
+        elif (
+            ordered
+            and len(produced) == 1
+            and cast(int, produced[0].get("amount", 1)) > 1
+            and not produced[0]["restricted"]
+            and (symbol := SYMBOLS[cast(str, produced[0]["color"])])
+            and any(
+                ability["kind"] == "Mana"
+                and tap_text(ability) == f"{{T}}: Add {symbol}"
+                for ability in cards.abilities(name)
+            )
+        ):
+            # A mana trigger can double the output of a printed tap. Replay that tap
+            # before a priced ability tries to spend the mana it produced.
+            tapped.append(
+                {"card": name, "color": symbol.strip("{}"), "restricted": False}
+            )
         elif (
             cards.taps_for_one_mana(name)
             or any(adds_all(text, produced) for text in cards.paragraphs(name))

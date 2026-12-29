@@ -3704,7 +3704,7 @@ public final class VellumForgeHarness {
          */
         static boolean remembers(forge.game.spellability.AbilityManaPart part) {
             return !part.getManaRestrictions().isEmpty() || part.getKeywords() != null
-                    || part.getTriggersWhenSpent();
+                    || part.getTriggersWhenSpent() || part.isCannotCounterPaidWith() || part.addsCounters(null);
         }
 
         void checkManaPool(JsonObject assertion) {

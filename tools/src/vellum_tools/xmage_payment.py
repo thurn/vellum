@@ -609,18 +609,34 @@ class Payments:
                 text = fixed
             if text is None:
                 raise Unsupported(f"tapping {name} for mana no ability text names")
-            if land_types_change and (
-                text.endswith("any color")
-                # XMage gives such a land one ability for mana of any color in place of the
-                # ones of its basic land types.
-                or (
-                    every_basic
-                    and text == "{T}: Add " + SYMBOLS[cast(str, made["color"])]
-                    and made["color"] != "Colorless"
+            life_tap = life_tap_text(self.cards.abilities(name), made, paragraphs)
+            any_color = text == "{T}: Add one mana of any color"
+            # A modal land's matching tap may be on its other face. A mana grant
+            # listed in the scenario can also be absent or inactive when we pay.
+            grant_or_printed = (
+                grants_mana
+                and single
+                and not paid
+                and color != "Colorless"
+                and (
+                    any_color
+                    and life_tap is not None
+                    or text == fixed
+                    and self.cards.shapes.get(name) == "Modal"
+                )
+            )
+            if (
+                grant_or_printed
+                or land_types_change
+                and (
+                    text.endswith("any color")
+                    # XMage gives such a land one ability for mana of any color in place of the
+                    # ones of its basic land types.
+                    or (every_basic and text == fixed and color != "Colorless")
                 )
             ):
-                priced = priced_mana_text(
-                    self.cards.abilities(name), self.cards.paragraphs(name)
+                priced = life_tap or priced_mana_text(
+                    self.cards.abilities(name), paragraphs
                 )
                 lines.append(
                     f"tapChangedMana({at}, {who}, {java_string(name)}, "

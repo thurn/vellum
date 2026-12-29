@@ -86,6 +86,8 @@ import mage.abilities.mana.ActivatedManaAbilityImpl;
 import mage.cards.Card;
 import mage.cards.Cards;
 import mage.cards.DoubleFacedCard;
+import mage.cards.repository.CardInfo;
+import mage.cards.repository.CardRepository;
 import mage.choices.Choice;
 import mage.choices.ChoiceColor;
 import mage.constants.AbilityType;
@@ -124,6 +126,7 @@ import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
 import mage.target.common.TargetSpellOrPermanent;
 import mage.target.targetadjustment.XTargetsCountAdjuster;
 import mage.util.CardUtil;
+import mage.utils.SystemUtil;
 import mage.util.MultiAmountMessage;
 import org.junit.Assert;
 import org.mage.test.player.PlayerAction;
@@ -159,6 +162,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     protected TestPlayer playerD;
     protected TestPlayer playerE;
     protected TestPlayer playerF;
+
+    @Override
+    public void addCard(Zone zone, TestPlayer player, String command, int count, boolean tapped) {
+        String name = command.split("@", 2)[0];
+        if (!SystemUtil.parseSetAndCardNameCommand(name).get(0).isEmpty()) {
+            // A literal card name can start with the same syntax as a set prefix.
+            CardInfo literal = CardRepository.instance.findCard(name, true);
+            if (literal != null) {
+                command = literal.getSetCode() + CardUtil.TESTS_SET_CODE_DELIMETER + command;
+            }
+        }
+        super.addCard(zone, player, command, count, tapped);
+    }
 
     /** The names that effects of this scenario set, which no permanent has printed. */
     private final Set<String> namesSet = new HashSet<>();
@@ -1459,6 +1475,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
                         .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, getId(), game)) {
                     if (!priced.isEmpty() && ability.toString().startsWith(priced)) {
+                        if (priced.endsWith("any color")) {
+                            getChoices().add(0, color);
+                        }
                         return activateAbility(ability.copy(), game);
                     }
                 }
