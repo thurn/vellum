@@ -8,6 +8,7 @@
 //! When the chosen player controls no nontoken permanents of the chosen color, sacrifice this
 //! enchantment.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
