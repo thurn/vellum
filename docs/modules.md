@@ -606,8 +606,8 @@ which page lists it. A More button appears only when its page would list
 something, so in version one no player sees one.
 
 The app reads `data/modules.json` when building the Single Player and Host Game
-menus. `core` names the modes covered by the core module gate. `main_menu` orders
-the promoted module modes. During migration, the app takes the Dandân and
+menus. `core` names the modes covered by the core module gate. `main_menu`
+orders the promoted module modes. During migration, the app takes the Dandân and
 Commander menu descriptors from the built-in catalog. Constructed is a built-in
 choice. A mode without a supported descriptor on the current target is omitted.
 Only the core file can promote a mode.
