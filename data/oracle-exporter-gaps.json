@@ -14633,5 +14633,35 @@
     "card": "Augusta, Order Returned",
     "scenario": "generated 22: attack a player with less life",
     "gap": "Forge ends the game before step 8, where the script tries to target Augusta, Order Returned."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lethal Scheme",
+    "scenario": "generated 21: cast with one convoke creature from hand",
+    "gap": "The script answers a choice prompt with Wetland Sambar, which is not among the options XMage offers (only Ornithopter)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kinetic Ooze",
+    "scenario": "generated 12: cast from hand",
+    "gap": "The script supplies optional targets (including target_skip) for Kinetic Ooze's enters trigger when XMage asks for none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kinetic Ooze",
+    "scenario": "generated 28: cast from hand with regeneration shields",
+    "gap": "The script supplies target_skip for Kinetic Ooze's enters trigger when XMage asks for no targets."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kinetic Ooze",
+    "scenario": "generated 70: cast from hand with no targets",
+    "gap": "The script supplies target_skip for Kinetic Ooze's enters trigger when XMage asks for no targets."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kinetic Ooze",
+    "scenario": "generated 71: cast from hand with no targets",
+    "gap": "The script supplies target_skip for Kinetic Ooze's enters trigger when XMage asks for no targets."
   }
 ]

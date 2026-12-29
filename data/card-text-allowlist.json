@@ -18462,5 +18462,64 @@
     "diff": [
       "Fight for the Throne: put a +1/+1 counter on target creature you control . [-then-] it fights target creature an opponent controls . when [-the creature an opponent controls-] {+that permanent+} dies this turn , if you control your commander , you become the monarch ."
     ]
+  },
+  "Gorma, the Gullet": {
+    "reason": "wording",
+    "note": "A permanent's own replacement effect cannot apply to itself as it enters, so nontoken creatures you control entering means each other nontoken creature you control.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
+  },
+  "Helmut Zemo, Mastermind": {
+    "reason": "wording",
+    "note": "Mana value X or less where X is his power means mana value less than or equal to his power, and the condition follows the optional cast from the graveyard.",
+    "missing": [
+      "most",
+      "spell"
+    ],
+    "extra": [
+      "if-done",
+      "less"
+    ]
+  },
+  "Iron Fist, Hero for Hire": {
+    "reason": "wording",
+    "note": "The target spec limits the divided 5 damage to between one and five targets, though the renderer prints any number of targets for divided damage.",
+    "missing": [
+      "5",
+      "up"
+    ],
+    "extra": [
+      "any"
+    ]
+  },
+  "Kang Dynasty": {
+    "reason": "wording",
+    "note": "Goading them and triggering whenever that creature deals combat damage to a player until your next turn means goading those creatures and triggering whenever any of them deals combat damage to a player.",
+    "missing": [
+      "any",
+      "next",
+      "thi"
+    ],
+    "extra": []
+  },
+  "Kinetic Ooze": {
+    "reason": "wording",
+    "note": "Omitting \"you\" before \"draw a card\" means the ability's controller draws the card.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Nakia, Wakandan Operative": {
+    "reason": "wording",
+    "note": "A commander you own is the same permanent as your commander.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "own"
+    ]
   }
 }
