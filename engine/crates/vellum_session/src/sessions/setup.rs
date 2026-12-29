@@ -1,0 +1,73 @@
+//! A mode borrows the new game only until it hands the position to the session.
+
+use vellum_engine::{CardTable, Choice, Seat};
+use vellum_module::{Mode, Msg, SetupInput};
+use vellum_protocol::{MatchLength, SessionId};
+
+use super::{Game, SessionError, Sessions, StartGame, StartRequest};
+use crate::fair::{self, Fairness};
+
+impl Sessions {
+    /// Start a solo game, taking the first legal option for unanswered setup questions.
+    pub fn start_mode(
+        &self,
+        request: &StartRequest,
+        mode: &Mode,
+    ) -> Result<SessionId, SessionError> {
+        self.start_mode_with_choices(request, mode, &mut |_, _, _| Choice::at(0))
+    }
+
+    /// Answer setup questions synchronously before replacing the current game.
+    pub fn start_mode_with_choices(
+        &self,
+        request: &StartRequest,
+        mode: &Mode,
+        answer: &mut dyn FnMut(Seat, &Msg, &[Msg]) -> Choice,
+    ) -> Result<SessionId, SessionError> {
+        with_deal(self.cards, request, mode, |start, input| {
+            self.start_seeded(&start, None, None, |game| {
+                if let Some(prepare) = mode.prepare {
+                    game.prepare_position(input, prepare, answer)?;
+                }
+                Ok(())
+            })
+        })
+    }
+}
+
+impl Game {
+    /// Deal a mode in memory and hand the completed position to the caller before play.
+    pub fn from_mode_request(
+        cards: &'static CardTable,
+        request: &StartRequest,
+        mode: &Mode,
+        session: SessionId,
+        answer: &mut dyn FnMut(Seat, &Msg, &[Msg]) -> Choice,
+    ) -> Result<Self, SessionError> {
+        with_deal(cards, request, mode, |start, input| {
+            let mut game = Game::new(cards, &start, session)?;
+            if let Some(prepare) = mode.prepare {
+                game.prepare_position(input, prepare, answer)?;
+            }
+            Ok(game)
+        })
+    }
+}
+
+fn with_deal<T>(
+    cards: &'static CardTable,
+    request: &StartRequest,
+    mode: &Mode,
+    finish: impl FnOnce(StartGame, SetupInput<'_>) -> Result<T, SessionError>,
+) -> Result<T, SessionError> {
+    if request.match_length == MatchLength::BestOfThree {
+        return Err(Sessions::match_unavailable());
+    }
+    StartGame::assigned_request(cards, mode, request, |mut start, mut input| {
+        if request.fair {
+            start.seed = fair::fair_seed(cards, &start, Fairness::THIS_DEVICE)?;
+            input.seed = start.seed;
+        }
+        finish(start, input)
+    })
+}

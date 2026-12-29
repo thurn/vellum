@@ -40,6 +40,7 @@ mod proposals;
 mod replaying;
 mod rewind;
 mod seats;
+mod setup;
 mod shortcut;
 mod stalls;
 mod throwing;
@@ -445,6 +446,7 @@ impl Game {
             log: Vec::new(),
             commit: None,
             stalls: Vec::new(),
+            setup: Vec::new(),
             edited: false,
             ended: false,
             ante: table.for_ante(),

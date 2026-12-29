@@ -20,7 +20,8 @@ pub use vellum_kernel::mana_memory::REMEMBERED_MANA;
 pub use vellum_kernel::repeats::{SAME_STATE_LIMIT, SameState};
 pub use vellum_kernel::{
     bitboard, chance, chosen, decision, definition, edit, filter, fixed, ids, memos, observation,
-    protection, query, relayout, repeats, rng, sorting, stacks, state, static_ability, table, zone,
+    protection, query, reference, relayout, repeats, rng, sorting, stacks, state, static_ability,
+    table, zone,
 };
 // The rules' modules, among them `layout` and `profile`: the kernel's layouts and restriction
 // profiles, with the rules' stops beside the profiles. A card file with a Rust body takes the
@@ -57,6 +58,7 @@ pub use vellum_rules::actions::throw::mat as throw_mat;
 pub use vellum_rules::cant_be_attacked;
 pub use vellum_rules::offered_costs;
 pub use vellum_rules::tapped_bars_block;
+pub use vellum_rules::zones::put_onto_battlefield;
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, StationsBy, Together,
     activation_costs_nothing, activation_mana, apply, apply_decided, apply_each,

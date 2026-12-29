@@ -2,6 +2,9 @@
 //! `Entry::Reseed`, `Entry::ChanceReset`, `ReplayFile::edited`), invariant rejection of illegal
 //! zone moves, and loading a previous-format (v18) save.
 
+#[path = "edits/setup.rs"]
+mod setup;
+
 use vellum_cards::CARDS;
 use vellum_engine::edit::{Edit, EditError};
 use vellum_engine::ids::SlotId as _;

@@ -207,12 +207,20 @@ pub const DANDAN: Mode = Mode::new("dandan")
   which choices its format permits. The setup page saves the player's selected
   options with the game.
 
-A module can arrange a position directly or perform an action through the rules.
+For solo games the session calls `Mode::prepare` after assigning and shuffling
+the decks, before the first decision. Both `Setup::place` and `Setup::enter`
+take the first matching card from the top of the specified player's library.
+Use `place` for the hand, battlefield, graveyard, exile or top of the library.
+Use `enter` for a permanent that enters through the rules.
 For example, placing a creature on the battlefield generates no event. Having it
 enter through the rules allows its abilities to trigger. A module can ask
 questions and branch on the answers. The author owns the sequence and decides
-what progress to save. The core provides the operations and records the inputs
-needed to replay the resulting game.
+what progress to save. The session checks
+each answer to `Setup::choose` against the offered candidates. A caller can
+supply answers with `Sessions::start_mode_with_choices`. The default
+`Sessions::start_mode` takes the first option. An empty list fails setup.
+The replay records the completed operations and answers. It repeats
+`Setup::shuffle_library` from the kernel seed without calling the module.
 
 Setup is deterministic. Given the same inputs, player choices and random results
 from the kernel, it must produce the same starting position. For example, let a

@@ -130,6 +130,7 @@ pub(crate) fn recorded_among(
         log: vec![],
         commit: None,
         stalls: Vec::new(),
+        setup: Vec::new(),
         edited: false,
         ended: false,
         ante: false,

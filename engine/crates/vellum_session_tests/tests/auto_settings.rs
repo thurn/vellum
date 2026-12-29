@@ -61,6 +61,7 @@ fn from_checkpoint(scenario: &Scenario, stops: StopsSetting) -> Play {
         log: Vec::new(),
         commit: None,
         stalls: Vec::new(),
+        setup: Vec::new(),
         edited: false,
         ended: false,
         ante: false,

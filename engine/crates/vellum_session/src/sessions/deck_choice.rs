@@ -75,15 +75,16 @@ impl StartGame {
         mode: &Mode,
         request: &StartRequest,
     ) -> Result<Self, SessionError> {
-        Self::assigned_request(cards, mode, request)?.checked(cards)
+        Self::assigned_request(cards, mode, request, |start, _| start.checked(cards))
     }
 
     // Sessions::start_mode deals the game itself before retiring the previous one.
-    pub(super) fn assigned_request(
+    pub(super) fn assigned_request<T>(
         cards: &'static CardTable,
         mode: &Mode,
         request: &StartRequest,
-    ) -> Result<Self, SessionError> {
+        finish: impl FnOnce(Self, SetupInput<'_>) -> Result<T, SessionError>,
+    ) -> Result<T, SessionError> {
         let selected = match (&request.mode, &request.format) {
             (Some(selected), None) => selected.clone(),
             _ => request
@@ -110,16 +111,10 @@ impl StartGame {
         let seed = request
             .seed
             .map_or_else(super::control::clock_seed, u64::from);
-        let start = Self::assign_mode(
-            cards,
-            mode,
-            &selected,
-            Play::Solo,
-            &seats,
-            seed,
-            &crate::ai::opponent(request),
-        )?;
-        for_ante(start, request.ante)
+        with_input(mode, &selected, Play::Solo, &seats, seed, |input| {
+            let start = Self::assign_mode(cards, mode, input, &crate::ai::opponent(request))?;
+            finish(for_ante(start, request.ante)?, input)
+        })
     }
 
     /// Resolve an already selected mode for a room or solo table. Pass the seats in table
@@ -134,7 +129,9 @@ impl StartGame {
         seed: u64,
         agent: &str,
     ) -> Result<Self, SessionError> {
-        Self::assign_mode(cards, mode, selected, play, seats, seed, agent)?.checked(cards)
+        with_input(mode, selected, play, seats, seed, |input| {
+            Self::assign_mode(cards, mode, input, agent)?.checked(cards)
+        })
     }
 
     // A caller inspecting a request without launching it still needs the kernel's full
@@ -147,36 +144,10 @@ impl StartGame {
     fn assign_mode(
         cards: &'static CardTable,
         mode: &Mode,
-        selected: &SelectedMode,
-        play: Play,
-        seats: &[SeatChoice<'_>],
-        seed: u64,
+        input: SetupInput<'_>,
         agent: &str,
     ) -> Result<Self, SessionError> {
-        if selected.id != mode.id.as_str() {
-            return Err(invalid(format!("unavailable mode {:?}", selected.id)));
-        }
-        check_seats(mode.format, seats.len())?;
-        for (index, choice) in seats.iter().enumerate() {
-            if choice.seat.index() != index {
-                return Err(invalid("expected one choice per seat in table order"));
-            }
-            if let Some(key) = choice.deck {
-                offered(mode, key)?;
-            }
-        }
-        let options: Vec<_> = selected
-            .options
-            .iter()
-            .map(|(key, value)| (key.as_str(), value.as_str()))
-            .collect();
-        let input = SetupInput {
-            seed,
-            play,
-            options: &options,
-            seats,
-            decks: mode.decks,
-        };
+        let SetupInput { seats, seed, .. } = input;
         let shared = mode.format.decks().contains(&DeckRole::SharedLibrary);
         let assigned = match mode.assign {
             Some(assign) => {
@@ -224,6 +195,41 @@ impl StartGame {
         }
         Ok(start)
     }
+}
+
+fn with_input<T>(
+    mode: &Mode,
+    selected: &SelectedMode,
+    play: Play,
+    seats: &[SeatChoice<'_>],
+    seed: u64,
+    finish: impl FnOnce(SetupInput<'_>) -> Result<T, SessionError>,
+) -> Result<T, SessionError> {
+    if selected.id != mode.id.as_str() {
+        return Err(invalid(format!("unavailable mode {:?}", selected.id)));
+    }
+    check_seats(mode.format, seats.len())?;
+    for (index, choice) in seats.iter().enumerate() {
+        if choice.seat.index() != index {
+            return Err(invalid("expected one choice per seat in table order"));
+        }
+        if let Some(key) = choice.deck {
+            offered(mode, key)?;
+        }
+    }
+    let options: Vec<_> = selected
+        .options
+        .iter()
+        .map(|(key, value)| (key.as_str(), value.as_str()))
+        .collect();
+    let input = SetupInput {
+        seed,
+        play,
+        options: &options,
+        seats,
+        decks: mode.decks,
+    };
+    finish(input)
 }
 
 /// Sideboards and companions can be absent. Other roles must occur once, in format order.

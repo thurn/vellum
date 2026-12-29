@@ -24,6 +24,30 @@ use crate::save::Chosen;
 use crate::{SessionError, StartGame};
 use crate::{migrate, perturb};
 
+/// A completed setup refers to the first matching library card from the top.
+/// The seed supplies the kernel shuffle stream. Choices need no module on load.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SetupStep {
+    Place {
+        player: u8,
+        card: String,
+        zone: crate::save::ZoneName,
+    },
+    Enter {
+        player: u8,
+        card: String,
+    },
+    Shuffle {
+        player: u8,
+    },
+    Answer {
+        player: u8,
+        index: u16,
+        candidates: usize,
+    },
+}
+
 /// A recorded game: how it was set up, and every entry of its choice log.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,6 +68,9 @@ pub struct ReplayFile {
     /// Older games skipped Waterbend review when only nonland mana activations could help.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub legacy_waterbend_mana: bool,
+    /// Operations completed before the first decision. Ordinary deals omit this field.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setup: Vec<SetupStep>,
     pub seed: u64,
     /// The rules the game started with, since version 17: `"constructed"`, `"sharedDeck"`
     /// ([`Format::SHARED_DECK`]) or `"commander"` ([`Format::COMMANDER`]).
@@ -419,6 +446,7 @@ impl ReplayFile {
             log: Vec::new(),
             commit: None,
             stalls: Vec::new(),
+            setup: Vec::new(),
             edited: false,
             ended: false,
         }
