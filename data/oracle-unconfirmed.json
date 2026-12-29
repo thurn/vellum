@@ -3238,5 +3238,36 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Espers to Magicite",
+    "scenario": [
+      "Espers to Magicite exiles opponent graveyard and creates a noncreature ",
+      "artifact copy"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage keeps the Bear creature subtype on the artifact-only token copy ",
+      "instead of removing subtypes correlated with the removed creature card ",
+      "type."
+    ],
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
   }
 ]

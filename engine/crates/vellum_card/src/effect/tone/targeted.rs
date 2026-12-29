@@ -32,6 +32,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Discarded
         | Objects::DiscardedBy(_)
         | Objects::ExiledThisWay
+        | Objects::ExiledForThisCost
         | Objects::PutIntoGraveyardThisWay
         | Objects::Each
         | Objects::TriggeredOn

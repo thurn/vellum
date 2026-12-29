@@ -474,7 +474,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::RevealedBy(_) | Objects::RevealedAsNamed) => {
             Capability::ReadsRevealed.bit()
         }
-        Node::Objects(Objects::Paid(_) | Objects::Sacrificed)
+        Node::Objects(Objects::Paid(_) | Objects::ExiledForThisCost | Objects::Sacrificed)
         | Node::Amount(Amount::TotalPowerPaid) => Capability::ReadsPaid.bit(),
         Node::Objects(Objects::DestroyedBySpell)
         | Node::Amount(

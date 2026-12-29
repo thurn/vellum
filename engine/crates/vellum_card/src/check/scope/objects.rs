@@ -59,6 +59,7 @@ impl Scope<'_> {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
             | Objects::Paid(_)
             | Objects::ExiledWithThis

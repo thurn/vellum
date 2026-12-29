@@ -19477,5 +19477,66 @@
       "many"
     ],
     "order": "reveal, reveal, reveal -> reveal, reveal"
+  },
+  "Coin of Fate": {
+    "reason": "wording",
+    "note": "\"Choose the exiled cards\" with a one-card prompt, \"put it on the bottom of its owner's library\", and \"return the exiled cards other than those to the battlefield tapped\" express the same choice, bottoming, and returning the remaining card.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Fishing Gear": {
+    "reason": "wording",
+    "note": "\"If it was a permanent card, you may return it to the battlefield under your control\" and creating a 1/1 blue Fish creature token if it wasn't or if you decline express the same conditional choice and fallback.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "1/1",
+      "otherwise"
+    ],
+    "order": "deal, exile, create -> deal, exile, create, create"
+  },
+  "Kefka, Dancing Mad": {
+    "reason": "wording",
+    "note": "Iterating for each opponent to exile a card at random and making each cast spell's owner lose life equal to its mana value express the same exiles and life loss.",
+    "diff": [
+      "Kefka, Dancing Mad: at the beginning of your end step , {+for each opponent ,+} exile a card at random from [-each opponent's-] {+that player's+} graveyard . you may cast any number of spells from among cards exiled this way without paying their mana costs . [-then-] {+for+} each [-player who owns a spell you cast this way-] {+of those cards , the card's owner+} loses life equal to [-its-] {+the card's+} mana value ."
+    ]
+  },
+  "Locke, Treasure Hunter": {
+    "reason": "wording",
+    "note": "\"You may cast those cards this turn\" combined with \"no more than one of those cards may be cast this way\" expresses the same single-cast permission until end of turn.",
+    "missing": [
+      "end",
+      "spell",
+      "until",
+      "was"
+    ],
+    "extra": [
+      "more",
+      "no"
+    ]
+  },
+  "Strago and Relm": {
+    "reason": "wording",
+    "note": "The creature, instant, or sorcery filter order and \"if it's a creature card\" after the optional free cast express the same exile-until match and conditional haste plus end-step sacrifice.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
+  },
+  "Summon: Esper Valigarmanda": {
+    "reason": "wording",
+    "note": "Choosing an instant or sorcery card in each player's graveyard and exiling it, and casting an instant or sorcery spell from among cards exiled with this Saga, express the same chapter abilities.",
+    "missing": [],
+    "extra": [
+      "among",
+      "player",
+      "spell"
+    ]
   }
 }

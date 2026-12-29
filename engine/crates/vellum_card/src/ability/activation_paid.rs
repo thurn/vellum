@@ -14,7 +14,9 @@ impl Ability {
     /// "Copy those exiled cards".
     pub const fn reads_each_paid(&self) -> bool {
         matches!(self.kind(), AbilityKind::Activated)
-            && (self.cost().taps_several() || self.cost().exiles_by_symbols())
+            && (self.cost().taps_several()
+                || self.cost().exiles_by_symbols()
+                || self.cost().exiles_chosen())
             && self.names_paid()
     }
 
@@ -112,6 +114,18 @@ impl crate::Cost {
         let mut parts = self.parts();
         while let [part, rest @ ..] = parts {
             if Self::exiles_by_symbols_part(part) {
+                return true;
+            }
+            parts = rest;
+        }
+        false
+    }
+
+    /// Whether it has a part that exiles chosen cards ([`CostAction::Exile`]).
+    pub const fn exiles_chosen(&self) -> bool {
+        let mut parts = self.parts();
+        while let [part, rest @ ..] = parts {
+            if matches!(part, CostPart::Chosen(CostAction::Exile, _)) {
                 return true;
             }
             parts = rest;

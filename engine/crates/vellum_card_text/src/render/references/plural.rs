@@ -44,6 +44,7 @@ impl Ctx {
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
+            | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
             | Objects::LookedAt
             | Objects::RevealedBy(_)

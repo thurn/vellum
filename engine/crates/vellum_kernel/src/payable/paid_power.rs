@@ -144,15 +144,20 @@ fn reads_x(a: &Ability) -> bool {
 /// the same group, and then any reference may name them.
 pub(super) fn keeps_each_paid(a: &Ability) -> bool {
     let cost = a.cost();
-    let mut others = cost
-        .parts()
-        .iter()
-        .filter(|part| !matches!(part, CostPart::This(CostAction::Tap | CostAction::Untap)));
+    let exiled_chosen = cost.exiles_chosen();
+    let mut others = cost.parts().iter().filter(|part| {
+        !matches!(
+            part,
+            CostPart::This(CostAction::Tap | CostAction::Untap)
+                | CostPart::This(CostAction::Sacrifice)
+        )
+    });
     let (Some(CostPart::Chosen(action, chosen)), None) = (others.next(), others.next()) else {
         return false;
     };
     let exiled = cost.exiles_by_symbols();
-    if !exiled && *action != CostAction::Tap {
+    let exiled_for_cost = exiled_chosen && *action == CostAction::Exile;
+    if !exiled && !exiled_for_cost && *action != CostAction::Tap {
         return false;
     }
     debug_assert!(!exiled || matches!(chosen.measure, Measure::ManaSymbols(..)));
@@ -167,7 +172,7 @@ pub(super) fn keeps_each_paid(a: &Ability) -> bool {
         ));
     });
     a.reads_each_paid()
-        && (exiled || references == answered)
+        && (exiled || exiled_for_cost || references == answered)
         && !cost.announces_x()
         && !a.takes_x_from_cost()
         && !a.names_granter()

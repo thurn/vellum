@@ -14041,5 +14041,11 @@
     "card": "Yuna's Decision",
     "scenario": "mode 1 sacrifices, draws, and puts a creature and land onto the battlefield",
     "gap": "Forge asks to pick a land card first ([Forest, Plains]) separately from the creature card, whereas Vellum offers the combined creature-and/or-land picker in one prompt."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Coin of Fate",
+    "scenario": "Coin of Fate lets opponent bottom one exiled creature and returns the other tapped",
+    "gap": "XMage reports Missing TARGET def for PlayerB in PRECOMBAT_MAIN because the exporter does not emit a target/choice command matching XMage's prompt for Coin of Fate's opponent choice among exiled cards."
   }
 ]

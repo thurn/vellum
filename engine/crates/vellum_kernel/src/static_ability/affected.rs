@@ -42,6 +42,7 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::Discarded
         | Objects::DiscardedBy(_)
         | Objects::ExiledThisWay
+        | Objects::ExiledForThisCost
         | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)

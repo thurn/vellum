@@ -204,11 +204,20 @@ pub(in crate::casting) fn record_paid<L: Layout>(
     chosen: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let Some(slot) = chosen.sole() else {
-        if (super::top(s).ability_in(t)).is_some_and(vellum_card::Ability::reads_each_paid) {
+        if (super::top(s).ability_in(t)).is_some_and(|ability| {
+            ability.reads_each_paid()
+                && (!ability.cost().exiles_chosen() || action == CostAction::Exile)
+        }) {
             s.record_paid_group(chosen)?;
         }
         return Ok(());
     };
+    if action == CostAction::Exile
+        && (super::top(s).ability_in(t)).is_some_and(vellum_card::Ability::reads_each_paid)
+    {
+        s.record_paid_group(chosen)?;
+        return Ok(());
+    }
     if matches!(
         action,
         CostAction::Sacrifice | CostAction::ReturnToHand | CostAction::BeamUp { .. }

@@ -219,4 +219,20 @@ impl<L: Layout> Scene<'_, L> {
             .map(|paid| paid.reference().slot)
             .collect()
     }
+
+    /// Cards that paying this ability's own cost moved to exile
+    /// ([`vellum_card::Objects::ExiledForThisCost`]), while each is still that same object in
+    /// exile (see CR 400.7).
+    pub(super) fn exiled_for_this_cost(&self) -> Bitboard<L::Slot> {
+        let slots = if self.subject.info.carries_group() {
+            self.paid_group_slots()
+        } else {
+            self.paid_object()
+                .and_then(|paid| self.s.current(paid))
+                .map_or(Bitboard::EMPTY, |paid| {
+                    Bitboard::single(paid.reference().slot)
+                })
+        };
+        slots.filter(|slot| self.s.object(slot).zone() == Zone::Exile)
+    }
 }

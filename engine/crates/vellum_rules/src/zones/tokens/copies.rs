@@ -235,13 +235,20 @@ fn collect_non_battlefield_and_moved<L: Layout>(
             | Objects::ExiledWithThis
             | Objects::LastExiledCreatureWithThis
             | Objects::Paid(CostAction::Exile)
+            | Objects::Target(_)
             | Objects::All {
                 zone: Zone::Exile,
                 ..
             }
     ) {
-        let cards =
-            (run.scene().objects(of)).filter(|slot| !run.state().object(slot).on_battlefield());
+        let cards = (run.scene().objects(of)).filter(|slot| {
+            let zone = run.state().object(slot).zone();
+            if matches!(of, Objects::Target(_)) {
+                zone == Zone::Exile
+            } else {
+                zone != Zone::Battlefield
+            }
+        });
         for card in cards.sorted(|card| card) {
             let what = run.state().copiable(card);
             copy(what, count, Inherited::NOTHING, None)?;

@@ -258,6 +258,7 @@ impl Ctx {
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
+            | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

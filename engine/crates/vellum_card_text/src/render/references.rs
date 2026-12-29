@@ -114,6 +114,7 @@ impl Ctx {
             Objects::Tapped => "the permanents tapped this way".to_owned(),
             Objects::Milled | Objects::Discarded => "those cards".to_owned(),
             Objects::ExiledThisWay => "cards exiled this way".to_owned(),
+            Objects::ExiledForThisCost => "the exiled cards".to_owned(),
             Objects::ExceptThose(&Objects::ExiledThisWay)
             | Objects::CarriedPart(CarriedPart::Others) => {
                 "the other cards exiled this way".to_owned()
@@ -353,6 +354,7 @@ impl Ctx {
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
+            | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

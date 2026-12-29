@@ -658,7 +658,7 @@ impl Ctx {
         let most = terms.max_casts.filter(|_| terms.played)?;
         let all = match cards {
             Objects::Those => "those cards",
-            Objects::ExiledThisWay => "the exiled cards",
+            Objects::ExiledThisWay | Objects::ExiledForThisCost => "the exiled cards",
             _ => what,
         };
         let before = self.duration_prefix(duration);

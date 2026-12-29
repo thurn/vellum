@@ -198,7 +198,7 @@ impl Objects {
     /// Whether it is what a cost took ([`Objects::Paid`]), or is chosen by comparing with that.
     pub const fn names_paid(&self) -> bool {
         match self {
-            Objects::Paid(_) => true,
+            Objects::Paid(_) | Objects::ExiledForThisCost => true,
             Objects::Other(objects)
             | Objects::AttachedToOf(objects)
             | Objects::ExceptThose(objects)

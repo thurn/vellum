@@ -657,6 +657,7 @@ fn references(which: Objects) -> Neighbours<Objects> {
         | Objects::Milled
         | Objects::Discarded
         | Objects::ExiledThisWay
+        | Objects::ExiledForThisCost
         | Objects::PutIntoGraveyardThisWay
         | Objects::LastOfThose
         | Objects::LookedAt => {

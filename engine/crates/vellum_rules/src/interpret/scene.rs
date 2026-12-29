@@ -642,6 +642,7 @@ impl<L: Layout> Scene<'_, L> {
             // One that has left is read from its last-known row ([`Scene::departed_paid`]).
             // What granted the ability is kept in the same place (see CR 201.5a).
             Objects::Paid(_) if self.subject.info.carries_group() => self.paid_group_slots(),
+            Objects::ExiledForThisCost => self.exiled_for_this_cost(),
             Objects::Paid(_) | Objects::Granter => self
                 .paid_object()
                 .and_then(|paid| s.current(paid))

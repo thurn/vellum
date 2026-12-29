@@ -376,6 +376,13 @@ pub enum Objects {
     /// refuses a definition that names what a cost took where the engine keeps nothing
     /// (`vellum_kernel`'s `Unpayable::Named`).
     Paid(CostAction),
+    /// "The exiled cards": the cards that paying this spell or ability's own cost moved to exile,
+    /// read as the objects they became in exile (see [CR 400.7] and [CR 608.2k]). One that has
+    /// left exile since is a new object and is no longer named. Coin of Fate.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// [CR 608.2k]: https://yawgatog.com/resources/magic-rules/#R6082k
+    ExiledForThisCost,
     /// The objects of a set but the one the ability is on: "each other creature", "other
     /// enchantments you control" ([CR 109.1]): "An object is an ability on the stack, a card,
     /// a copy of a card, a token, a spell, a permanent, or an emblem." So a permanent is never

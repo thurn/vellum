@@ -348,6 +348,7 @@ impl Moved {
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
+            | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
             | Objects::ExiledWithThis
             | Objects::LastExiledCreatureWithThis
@@ -401,6 +402,7 @@ impl Moved {
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
+            | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
@@ -509,6 +511,7 @@ impl super::Scope<'_> {
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
+            | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

@@ -244,6 +244,7 @@ fn departed_original<L: Layout>(
         | Objects::Discarded
         | Objects::DiscardedBy(_)
         | Objects::ExiledThisWay
+        | Objects::ExiledForThisCost
         | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOnIn(_)
         | Objects::TriggeringSpellTarget

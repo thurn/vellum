@@ -191,6 +191,7 @@ impl Ctx {
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
+            | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
@@ -260,6 +261,11 @@ impl Ctx {
                 let kind = Kind::Card(None);
                 let noun = self.noun(filter, kind).indefinite(kind);
                 format!("{noun} exiled this way")
+            }
+            Objects::ExiledForThisCost => {
+                let kind = Kind::Card(None);
+                let noun = self.noun(filter, kind).indefinite(kind);
+                format!("{noun} exiled")
             }
             Objects::PutIntoGraveyardThisWay => {
                 let kind = Kind::Card(None);

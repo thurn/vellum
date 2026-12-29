@@ -459,55 +459,6 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             // hand" is a sentence of its own (Fertile Imagination).
             Effect::ChooseValue { .. },
             Effect::Mill { .. }
-                | Effect::Reveal(
-                    Objects::This
-                        | Objects::Target(_)
-                        | Objects::AttachedTo
-                        | Objects::Those
-                        | Objects::Each
-                        | Objects::LastOfThose
-                        | Objects::Sacrificed
-                        | Objects::DestroyedBySpell
-                        | Objects::CounteredSources
-                        | Objects::SourcesToCounter
-                        | Objects::Tapped
-                        | Objects::Milled
-                        | Objects::Discarded
-                        | Objects::DiscardedBy(_)
-                        | Objects::ExiledThisWay
-                        | Objects::PutIntoGraveyardThisWay
-                        | Objects::TriggeredOn
-                        | Objects::TriggeredOnIn(_)
-                        | Objects::ThisIn(_)
-                        | Objects::Granter
-                        | Objects::Creator
-                        | Objects::AttachedToOf(_)
-                        | Objects::ExiledWithThis
-                        | Objects::LastExiledCreatureWithThis
-                        | Objects::ChosenPermanent
-                        | Objects::Pair
-                        | Objects::And(..)
-                        | Objects::LibraryTop { .. }
-                        | Objects::LibraryBottom { .. }
-                        | Objects::AllButLibraryBottom { .. }
-                        | Objects::Matching(..)
-                        | Objects::ExceptThose(_)
-                        | Objects::ExceptThoseOf(..)
-                        | Objects::PutOntoBattlefieldWithThis
-                        | Objects::AssimilatedWithThis
-                        | Objects::Convoked
-                        | Objects::Carried
-                        | Objects::CarriedPart(_)
-                        | Objects::CarriedYouControl
-                        | Objects::CardsIn { .. }
-                        | Objects::Everywhere(_)
-                        | Objects::Paid(_)
-                        | Objects::Other(_)
-                        | Objects::All { .. }
-                        | Objects::RevealedBy(_)
-                        | Objects::RevealedAsNamed
-                        | Objects::DrawnThisTurn(_)
-                )
         ) | (
             // "Create a creature token, then mill a card."
             Effect::CreateTokens {
@@ -569,6 +520,20 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 | Effect::ShuffleInto { .. }
                 | Effect::ShuffleTogether { .. }
         )
+    ) || matches!(
+        (before, after),
+        (Effect::ChooseValue { .. }, Effect::Reveal(objects))
+            if !matches!(
+                objects,
+                Objects::InZoneOf { .. }
+                    | Objects::LookedAt
+                    | Objects::TriggeringSpellTarget
+                    | Objects::TriggeredDealer
+                    | Objects::WasAttachedToThis(_)
+                    | Objects::WasAttachedToTarget(..)
+                    | Objects::HostOfTarget(_)
+                    | Objects::OtherExiledWithThis
+            )
     )
 }
 

@@ -146,10 +146,11 @@ pub(super) fn pay_with_object<L: Layout>(
             } else if paying.left == 0 {
                 let part = part_at(s, t, top(s), paying.part);
                 let keeps = keeps_paid(t, top(s), action, part);
-                // A card exiled from a hand is a new object in exile, which is the one the effect
-                // names (see CR 400.7), so it is recorded once it is there.
-                let recorded_in_exile =
-                    keeps && action == CostAction::Exile && chosen.zone == Zone::Hand;
+                // A card exiled from a hand or graveyard is a new object in exile, which is the one
+                // the effect names (see CR 400.7), so it is recorded once it is there.
+                let recorded_in_exile = keeps
+                    && action == CostAction::Exile
+                    && (chosen.zone == Zone::Hand || chosen.zone == Zone::Graveyard);
                 if keeps && chosen.measure == Measure::ExactlyX {
                     // X has done its work: the total takes its place, as the powers do of
                     // creatures sacrificed ([`pay_at_least`]).
@@ -175,7 +176,8 @@ pub(super) fn pay_with_object<L: Layout>(
                 }
                 pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
                 if recorded_in_exile {
-                    record_paid(s, t, sink, action, paying.chosen)?;
+                    let exiled = paying.chosen.filter(|slot| s.object(slot).zone() == Zone::Exile);
+                    record_paid(s, t, sink, action, exiled)?;
                 }
                 link_paid(s, t, sink, action, paying.chosen)?;
                 paying.chosen = Bitboard::EMPTY;
