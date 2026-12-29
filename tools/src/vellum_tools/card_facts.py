@@ -216,6 +216,22 @@ class Cards(ScenarioCardData):
             self.tap_mana_text(source, "Own", index) if product["amount"] != 1 else None
         )
 
+    def with_additional_mana_text(self, source: str, made: Json) -> str | None:
+        """Name the tap by its printed amount when a triggered mana ability adds one
+        more of the same color to the recorded total."""
+        amount = cast(int, made.get("amount", 1))
+        if amount <= 1 or made["restricted"]:
+            return None
+        symbol = SYMBOLS[cast(str, made["color"])]
+        if any(
+            p.endswith(f"for mana, add an additional {symbol}.")
+            for name in self.faces
+            if any(a["kind"] == "ManaChange" for a in self.abilities(name))
+            for p in self.paragraphs(name)
+        ):
+            return self.made_text(source, {**made, "amount": amount - 1})
+        return None
+
     def other_mana_text(self, source: str, made: Json) -> str | None:
         """XMage's text for the ability that made `made` where `made_text` names none."""
         replaced = self.replaced_mana_source_text(source)
@@ -225,6 +241,7 @@ class Cards(ScenarioCardData):
             or sacrifice_tap_text(abilities, made)
             or restricted_life_text(abilities, made)
             or life_tap_text(abilities, made, self.paragraphs(source))
+            or self.with_additional_mana_text(source, made)
         )
 
     def change_land_types(self) -> bool:

@@ -785,6 +785,90 @@ def test_a_response_after_a_cast_trigger_waits_for_it_to_resolve() -> None:
     ]
 
 
+@pytest.mark.parametrize("tap_triggers", [False, True])
+def test_may_pay_replays_mana_tapped_after_the_payment_plan(tap_triggers: bool) -> None:
+    abilities: list[Json] = [
+        {
+            "kind": "Mana",
+            "cost": {"parts": [TAP]},
+            "produces": {"colors": ["Black"], "amount": 1},
+        }
+    ]
+    oracle = {
+        "Swamp": "{T}: Add {B}.",
+        "Crypt Ghast": "Whenever you tap a Swamp for mana, add an additional {B}.",
+    }
+    card_data: Json = {
+        "Swamp": {"faces": [{"name": "Swamp", "abilities": abilities}]},
+        "Crypt Ghast": {
+            "faces": [{"name": "Crypt Ghast", "abilities": [{"kind": "ManaChange"}]}]
+        },
+    }
+    if tap_triggers:
+        card_data["Manabarbs"] = {
+            "faces": [{"name": "Manabarbs", "abilities": [{"kind": "Triggered"}]}]
+        }
+        oracle["Manabarbs"] = (
+            "Whenever a player taps a land for mana, "
+            "Manabarbs deals 1 damage to that player."
+        )
+    asked = Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "YesNo",
+            "purpose": "may-pay",
+            "stack": [],
+            "flips": [],
+            "forced": [],
+            "taps": [],
+        }
+    )
+    plan = replace(asked, kind="PaymentPlan", purpose="mana")
+    paid = replace(
+        asked,
+        kind="Priority",
+        taps=["Swamp"],
+        mana=[{"source": "Swamp", "color": "Black", "amount": 2, "restricted": False}],
+        pools={0: [0, 0, 1, 0, 0, 0]},
+    )
+    at = "1, PhaseStep.PRECOMBAT_MAIN"
+    setup = f"setStopAt({at});"
+    resolve = f"resolveTop({at}, playerA);"
+    exporter = cast(
+        Exporter,
+        SimpleNamespace(
+            actions=[
+                {
+                    "action": "Answer",
+                    "player": 0,
+                    "kind": "YesNo",
+                    "pick": {"pick": "Yes"},
+                },
+                {
+                    "action": "Answer",
+                    "player": 0,
+                    "kind": "PaymentPlan",
+                    "pick": {"pick": "Plan"},
+                },
+            ],
+            trace=[asked, plan, paid],
+            index=0,
+            at=lambda p: at,
+            lines=[setup, resolve],
+        ),
+    )
+    payments = Payments(Cards(card_data, oracle))
+    payments.resolve_at = (asked.turn, asked.step, 1)
+    payments.float_for_unless(exporter, "playerA", asked)
+
+    tap = f'tapSource({at}, playerA, "Swamp", "{{T}}: Add {{B}}");'
+    assert exporter.lines == (
+        [setup, resolve] if tap_triggers else [setup, tap, resolve]
+    )
+
+
 def test_payment_replays_a_tap_for_multiple_mana_of_one_color() -> None:
     source = "Lotus Field"
     text = "{T}: Add three mana of any one color"

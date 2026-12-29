@@ -157,20 +157,32 @@ class Payments:
         self.resolve_at = (offer.turn, offer.step, before + len(commands))
 
     def float_for_unless(self, exporter: Exporter, who: str, asked: Position) -> None:
-        """Float the mana Vellum paid at `asked`, where `who` accepted a cost that prevents
-        an effect ("unless you pay {1}"), before the resolution that asks for it, so XMage
-        taps no source of its own. An inexact payment stays XMage's to make. So does "you may
-        pay {1}", but not "you may pay {X}": XMage's player taps nothing for an {X}. There the
-        answer after the yes is X, and the payment follows it.
+        """Tap the recorded sources before XMage resolves the ability that asks for payment.
+
+        The taps appear after the answer that pays the cost. A "you may pay {X}" first
+        asks for X, and a payment plan can ask which sources to use before tapping them.
         """
         answer = exporter.index + 1
-        asks_x = answer < len(exporter.trace) and exporter.trace[answer].kind == "X"
-        if asks_x and (
-            exporter.actions[exporter.index].get("purpose", asked.purpose) == "may-pay"
+        action = exporter.actions[exporter.index]
+        if (
+            action.get("purpose", asked.purpose) == "may-pay"
+            and answer < len(exporter.trace)
+            and exporter.trace[answer].kind == "X"
         ):
             answer += 1
-        self.as_made = False
         paid = exporter.trace[answer : answer + 1]
+        if (
+            paid
+            and paid[0].kind == "PaymentPlan"
+            and not paid[0].taps
+            and not paid[0].mana
+            and answer < len(exporter.actions)
+            and exporter.actions[answer]["action"] == "Answer"
+            and exporter.actions[answer]["kind"] == "PaymentPlan"
+            and exporter.actions[answer]["player"] == action["player"]
+        ):
+            paid = exporter.trace[answer + 1 : answer + 2]
+        self.as_made = False
         at = self.resolve_at
         if (
             not paid

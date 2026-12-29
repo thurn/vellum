@@ -8712,13 +8712,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Crypt Ghast",
-    "scenario": "generated 22: count the life gained from extort on the battlefield",
-    "failure": "expected:<0> but was:<1>",
-    "gap": "Run alone, XMage ends with one more of something than Vellum; run after the card's other scenarios in one JVM it passes. The likely cause is that the script leaves extort's {W/B} payment to XMage's automatic choice of land, and a Swamp leaves Crypt Ghast's extra black mana floating."
-  },
-  {
-    "oracle": "xmage",
     "card": "Whims of the Fates",
     "scenario": "each player sacrifices one of three piles that are alike",
     "gap": "XMage's test player finds the permanents of the second pile by name among the target's possible targets, which `TargetSecondPilePermanent` does not narrow to those outside the first pile. It puts the same Mountain into both piles, so its three piles are not alike and chance changes the outcome. Forge plays the scenario."
