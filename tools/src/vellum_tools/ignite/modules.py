@@ -136,6 +136,12 @@ def listing(root: Path, stage: str) -> list[Listed]:
         if not base:
             raise Incomplete("missing IGNITE_BASE")
         base = git(root, "rev-parse", "--verify", f"{base}^{{commit}}").strip()
+        # Staging can advance after the checkout was prepared. Compare both
+        # the boundary and the locked packages from the same fork point.
+        forks = git(root, "merge-base", "--all", base, "HEAD").splitlines()
+        if len(forks) != 1:
+            raise Incomplete("expected one common ancestor with staging")
+        base = forks[0]
         diff = landing_changes(root, exact_base=base)
         if diff is None:
             raise Incomplete("missing landing diff")
