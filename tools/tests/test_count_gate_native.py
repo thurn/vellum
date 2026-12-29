@@ -87,6 +87,39 @@ def test_lima_builds_with_one_job(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "CARGO_BUILD_JOBS=1\n" in script
 
 
+def test_a_linux_host_exports_the_cloud_pack_cargo_home_alias(
+    native: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "tree-01"
+    (repo / "engine").mkdir(parents=True)
+    (repo / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "stable"\n')
+    (repo / "Cargo.lock").write_text(
+        '[[package]]\nname = "gungraun"\nversion = "0.20.0"\n'
+    )
+    real_cargo = tmp_path / "real-cargo"
+    real_cargo.mkdir()
+    alias_cargo = tmp_path / "alias-cargo"
+    alias_cargo.symlink_to(real_cargo, target_is_directory=True)
+    (tmp_path / ".tree-01.cloud-pack-cargo-home").write_text(f"{alias_cargo}\n")
+    monkeypatch.setenv("CARGO_HOME", str(real_cargo))
+    monkeypatch.setattr(bench.paths, "REPO", repo)
+    monkeypatch.setattr(bench.paths, "ENGINE", repo / "engine")
+    monkeypatch.setattr(bench.paths, "worktree_names", lambda: [])
+    monkeypatch.setattr(bench, "provision_script", lambda *_: "")
+
+    seen: list[str] = []
+
+    def capture(
+        cmd: list[str], *_a: object, **_kw: object
+    ) -> subprocess.CompletedProcess[str]:
+        seen.append(cmd[2])
+        return subprocess.CompletedProcess[str](cmd, 0, "", "")
+
+    monkeypatch.setattr(bench.vm_host, "run_with_sources", capture)
+    assert bench.run_count(["cargo", "bench"], bench.GATE_NAME, root=repo)[0] == 0
+    assert seen and f"export CARGO_HOME={alias_cargo}" in seen[0]
+
+
 def test_a_linux_host_builds_with_the_ignite_grant(
     native: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:

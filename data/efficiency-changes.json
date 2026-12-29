@@ -5460,5 +5460,10 @@
     "label": "Disk reclamation reuses the output size after a cleanup pass that changed nothing and rechecks free space after measuring an idle cache. A fixture with two incremental caches walks the output directory twice instead of five times and recovers the same bytes.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Native `just count-gate` now exports the cloud build pack's recorded `CARGO_HOME` alias when the pack was unpacked with a symlinked `CARGO_HOME`, matching `ignite test`, `build`, and exploration runs. On Claude Cloud containers, `batch run just count-gate` previously ran with the local `$HOME/.cargo` instead of `/workspace/scratch/ignite-cloud-cargo-home`, missing every registry dependency fingerprint and spending 46.7 CPU-minutes average across 159 runs while `agent test counts` on the same machines averaged 3.4 CPU-minutes.",
+    "metric": "ci.cpu-per-run",
+    "expect": "down"
   }
 ]

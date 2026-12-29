@@ -530,6 +530,7 @@ def count_script(
     stream: bool = False,
     body: str | None = None,
     key: str | None = None,
+    cargo_home: str | None = None,
 ) -> str:
     """Run Cargo or the gate's build and measurement script under one lock. Only the
     gate shares a target across checkouts. With a key, store the successful count."""
@@ -587,7 +588,8 @@ fi
     roomy = system.WINDOWS or vm_host.NATIVE
     grant = os.environ.get("IGNITE_CORES") if roomy else "1"
     jobs = f"export CARGO_BUILD_JOBS={shlex.quote(grant)}\n" if grant else ""
-    script = f"{source}{provision}{jobs}{prepare}{work}\n"
+    home_env = f"export CARGO_HOME={shlex.quote(cargo_home)}\n" if cargo_home else ""
+    script = f"{source}{home_env}{provision}{jobs}{prepare}{work}\n"
     return locked(script, holder=name) if key is None else reusing(script, key)
 
 
@@ -710,6 +712,13 @@ def run_count(
     )
     # An older base can carry its own Rust pin, or predate the pin entirely.
     pin_root = root if (root / "rust-toolchain.toml").is_file() else paths.REPO
+    # On a native Linux host seeded from a cloud pack, Cargo must see the pack's aliased
+    # CARGO_HOME so registry crate fingerprints match the prebuilt count-gate target.
+    cargo_home = None
+    if vm_host.NATIVE:
+        env_home = paths.cargo_env().get("CARGO_HOME")
+        if env_home and env_home != os.environ.get("CARGO_HOME"):
+            cargo_home = env_home
     script = count_script(
         provision_script(toolchain(pin_root), runner),
         cargo,
@@ -719,6 +728,7 @@ def run_count(
         stream=not mounted,
         body=body,
         key=key,
+        cargo_home=cargo_home,
     )
     where = str(engine) if mounted else "/"
     command = (
