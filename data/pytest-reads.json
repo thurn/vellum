@@ -233,6 +233,8 @@
       "engine/crates/vellum_card/src"
     ],
     "tools/tests/test_check_inputs.py": [
+      "ignite.toml",
+      "ignite/checks",
       "tools/src/vellum_tools/ignite/client.py",
       "tools/src/vellum_tools/ignite/client_profile_digests.py",
       "tools/src/vellum_tools/ignite/interface_matrix.py"

@@ -206,3 +206,60 @@ def test_interface_rows_preserve_card_inputs_and_variant_allowances(
     assert [
         json.loads(line) for line in capsys.readouterr().out.splitlines()
     ] == expected
+
+
+def test_compiling_products_in_cloud_gates_declare_warm_gb() -> None:
+    """Cloud containers start without growth samples and fall back to a share of the tree ceiling.
+
+    A compiling product used by a gate or candidate family that runs in cloud containers must
+    declare `warm_gb` so concurrent builds do not serialize on `disk-space`.
+    """
+    import tomllib
+
+    repo = Path(__file__).resolve().parents[2]
+    with (repo / "ignite.toml").open("rb") as f:
+        config = tomllib.load(f)
+    skips: set[str] = set(config.get("pool", {}).get("cloud", {}).get("skips", {}))
+
+    products: dict[str, dict[str, object]] = {}
+    families: dict[str, dict[str, object]] = {}
+    for manifest in sorted((repo / "ignite/checks").glob("*.toml")):
+        with manifest.open("rb") as f:
+            data = tomllib.load(f)
+        products.update(data.get("product", {}))
+        families.update(data.get("family", {}))
+
+    def runs_in_cloud(name: str, family: dict[str, object]) -> bool:
+        if name in skips:
+            return False
+        platforms = family.get("platforms")
+        if platforms is None:
+            return True
+        if isinstance(platforms, list):
+            return "linux" in platforms
+        if isinstance(platforms, dict) and "any_of" in platforms:
+            return "linux" in platforms["any_of"]
+        return True
+
+    def needs_product(family: dict[str, object], name: str) -> bool:
+        needs = family.get("needs")
+        return isinstance(needs, list) and name in needs
+
+    missing: list[str] = []
+    for pname, product in sorted(products.items()):
+        if not product.get("compiles"):
+            continue
+        cloud_users = [
+            fname
+            for fname, family in sorted(families.items())
+            if family.get("stage") in {"gate", "candidate"}
+            and needs_product(family, pname)
+            and runs_in_cloud(fname, family)
+        ]
+        if cloud_users and product.get("warm_gb") is None:
+            missing.append(f"{pname} (used by {', '.join(cloud_users)})")
+
+    assert missing == [], (
+        "compiling products used in cloud gate/candidate families must declare warm_gb: "
+        + "; ".join(missing)
+    )

@@ -5535,5 +5535,10 @@
     "label": "Codex Cloud workers reuse the published Cargo cache and check locked dependencies offline before going online, avoiding one online Cargo fetch in the complete-image setup fixture.",
     "metric": "ignite.worker-wait-percent",
     "expect": "down"
+  },
+  {
+    "label": "Client build products (`client`, `client-boundary`, `client-tests`, `client-clippy`, and `client-phone-clippy`) declare measured `warm_gb` caps in `ignite/checks/client.toml` so warm cloud builds stop reserving up to 10 GB from the shared `target` directory, and a pytest guard checks that compiling products in cloud gate and candidate families declare `warm_gb`.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
