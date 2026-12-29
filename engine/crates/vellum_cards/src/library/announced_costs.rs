@@ -36,7 +36,7 @@ const SWAMP: &str = names::SWAMP;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const AVALANCHE: &str = names::AVALANCHE;
 const SILENCE: &str = names::SILENCE_THE_ECHO;
-const ROVER: &str = names::HEDRON_ROVER;
+const VANILLA: &str = props::VANILLA.card;
 
 const NO_SNOW_LANDS: &[Scenario] = &[Scenario::new("Avalanche for X of zero needs no snow lands")
     .hand(P0, &[AVALANCHE])
@@ -52,13 +52,13 @@ const ONLY_SACRIFICE: &[Scenario] =
     &[
         Scenario::new("Silence the Echo can target the creature it sacrifices")
             .hand(P0, &[SILENCE])
-            .battlefield(P0, &[SWAMP, SWAMP, ROVER])
+            .battlefield(P0, &[SWAMP, SWAMP, VANILLA])
             .battlefield(P1, &[CREATURE])
             .actions(&[
                 ME.casts(SILENCE),
-                ME.targets(ROVER),
+                ME.targets(VANILLA),
                 stack(1),
-                ME.has(Zone::Graveyard, ROVER, 1),
+                ME.has(Zone::Graveyard, VANILLA, 1),
                 Resolve,
                 ME.has(Zone::Graveyard, SILENCE, 1),
                 THEM.controls(CREATURE, 1),
