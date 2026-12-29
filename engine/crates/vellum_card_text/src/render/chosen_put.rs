@@ -204,7 +204,7 @@ impl Ctx {
                 among:
                     Objects::InZoneOf {
                         zone: Zone::Graveyard,
-                        players: &Players::You,
+                        players,
                         filter,
                     },
                 optional,
@@ -213,7 +213,7 @@ impl Ctx {
             },
             &Effect::PutOntoBattlefield(&PutOnto {
                 objects: Objects::Those,
-                under: None,
+                under,
                 tapped,
                 linked: false,
                 attacking: None,
@@ -226,16 +226,33 @@ impl Ctx {
         else {
             return None;
         };
-        self.may |= optional;
-        self.discarded = None;
-        self.those_named = None;
-        self.plural = false;
         let tapped = if tapped { " tapped" } else { "" };
-        Some(self.clause(Players::You, ("return", "returns"), |c| {
-            let kind = Kind::Card(None);
-            let noun = c.noun(filter, kind).indefinite(kind);
-            format!("{noun} from your graveyard to the battlefield{tapped}")
-        }))
+        if matches!((players, under), (Players::You, None)) {
+            self.may |= optional;
+            self.discarded = None;
+            self.those_named = None;
+            self.plural = false;
+            return Some(self.clause(Players::You, ("return", "returns"), |c| {
+                let kind = Kind::Card(None);
+                let noun = c.noun(filter, kind).indefinite(kind);
+                format!("{noun} from your graveyard to the battlefield{tapped}")
+            }));
+        }
+        if let (Players::Target(_) | Players::ThatPlayer, Some(Players::You)) = (*players, under) {
+            self.may |= optional;
+            self.discarded = None;
+            self.those_named = None;
+            self.plural = false;
+            let whose = self.possessive(*players);
+            return Some(self.clause(Players::You, ("put", "puts"), |c| {
+                let kind = Kind::Card(None);
+                let noun = c.noun(filter, kind).indefinite(kind);
+                format!(
+                    "{noun} from {whose} graveyard onto the battlefield under your control{tapped}"
+                )
+            }));
+        }
+        None
     }
 
     /// "You may put a land card from your hand or graveyard onto the battlefield": a pick

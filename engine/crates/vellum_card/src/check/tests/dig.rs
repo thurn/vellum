@@ -199,7 +199,8 @@ fn only_a_reveal_until_puts_a_card_onto_the_battlefield_attacking() {
     const SECOND: &[Ability] =
         &[Ability::spell().effect(&dig(you(), 5, Taken::ChooseThen(&HAND, &ATTACKING), RANDOM))];
     assert_eq!(checked(FOUND), Ok(()));
-    for refused in [CHOSEN, REVEALED, SECOND] {
+    assert_eq!(checked(CHOSEN), Ok(()));
+    for refused in [REVEALED, SECOND] {
         assert_eq!(checked(refused), Err(Malformed::Dig));
     }
 }

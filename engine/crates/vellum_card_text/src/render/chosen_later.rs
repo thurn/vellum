@@ -36,6 +36,16 @@ impl Ctx {
                 )
             }
             ChoiceEffect::VoteForOne { among } => self.votes_for_one(among),
+            ChoiceEffect::LookThenOffer { first, second } => {
+                let card = Kind::Card(None);
+                let first = self.noun(first, card).indefinite(card);
+                let second = self.noun(second, card).indefinite(card);
+                format!(
+                    "look at the top card of your library. If it's {first}, you may put it onto \
+                     the battlefield. If it's {second}, you may reveal it and put it into your \
+                     hand. Otherwise, you may put it into your graveyard"
+                )
+            }
             ChoiceEffect::FlipUntilLossOrStop { rewards } => self.flip_or_stop(rewards),
             ChoiceEffect::PutChosenCounterKind {
                 objects,

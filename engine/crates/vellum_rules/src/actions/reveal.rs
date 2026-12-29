@@ -286,7 +286,7 @@ fn entering_if<L: Layout>(
 /// protects it's attacking as it enters the battlefield".
 #[cold]
 #[inline(never)]
-fn put_attacking<L: Layout>(
+pub(crate) fn put_attacking<L: Layout>(
     game: &mut Game<'_, L>,
     resolving: &mut Resolution<'_, L>,
     player: Seat,

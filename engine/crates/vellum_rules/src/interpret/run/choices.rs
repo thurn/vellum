@@ -28,6 +28,7 @@ mod graveyard;
 mod hand_reveal;
 mod keeps;
 mod kinds;
+mod look_offer;
 mod misc;
 mod multi_player;
 mod named_hand;
@@ -315,6 +316,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::VoteForOne { among } => vote::for_one(run, among),
         ChoiceEffect::RedistributeLifeTotals => redistribute::life_totals(run),
         ChoiceEffect::AlternateExileFromHand { player } => alternate::exile_from_hand(run, player),
+        ChoiceEffect::LookThenOffer { first, second } => {
+            look_offer::instruction(run, first, second)
+        }
     }
 }
 

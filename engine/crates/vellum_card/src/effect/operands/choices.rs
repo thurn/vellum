@@ -106,6 +106,11 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::AddManaCostOf(on)
         | ChoiceEffect::AddCountersOfChoice { objects: on, .. }
         | ChoiceEffect::ModifyOneOf { objects: on, .. } => Operands::of_objects(on),
+        ChoiceEffect::LookThenOffer { first, second } => Operands {
+            filter: Some(first),
+            also: Some(second),
+            ..Operands::NONE
+        },
         ChoiceEffect::PutEachKindAmong { among, onto } => Operands::of_objects(among).objects(onto),
         ChoiceEffect::MoveAnyNumber { from, to, .. }
         | ChoiceEffect::DistributeMovedCounters { from, to, .. }

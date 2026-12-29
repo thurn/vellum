@@ -296,6 +296,9 @@ fn place_chosen_from_look<L: Layout>(
     } else if matches!(choose.to, PutTo::RevealOnTop) {
         reveal_each(game, player, taken)?;
         order_selected_on_top(game, resolution, player, taken, rest_place)?;
+    } else if matches!(choose.to, PutTo::BattlefieldAttacking) {
+        reveal::put_attacking(game, resolution, player, taken)?;
+        return Ok(taken & game.state.in_zone(Zone::Battlefield));
     } else {
         put_to(game, player, taken, choose.to)?;
         if choose.to.face_down().is_some() {

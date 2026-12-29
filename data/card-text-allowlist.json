@@ -19325,5 +19325,23 @@
       "creature"
     ],
     "extra": []
+  },
+  "Nyla, Shirshu Sleuth": {
+    "reason": "wording",
+    "note": "The renderer says \"if you exiled a card this way\" and writes out \"equal to that card's mana value\" in both clauses instead of introducing X. Both mean the same thing.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "exiled"
+    ]
+  },
+  "Hei Bai, Forest Guardian": {
+    "reason": "wording",
+    "note": "The renderer says \"return that card to the battlefield under your control\" for putting the revealed card onto the battlefield, and puts the \"for each legendary enchantment you control\" count after the token description. Both mean the same thing.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }

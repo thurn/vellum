@@ -795,6 +795,15 @@ pub enum ChoiceEffect {
     SacrificeFromHitThenReveal,
     /// The resolving controller chooses one creature for each player. Each player keeps that creature and those sharing a type with it.
     KeepSharingWithChosen,
+    /// "Look at the top card of your library. If it's a [`first`] card, you may put it onto the
+    /// battlefield. If it's a [`second`] card, you may reveal it and put it into your hand.
+    /// Otherwise, you may put it into your graveyard." The card stays private until revealed
+    /// ([CR 701.20a]). If it left the library under the first offer ([CR 400.7]), neither later
+    /// offer applies. Declining the first offer leaves it eligible for the second. Bison Whistle.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    LookThenOffer { first: Filter, second: Filter },
 }
 
 impl ChoiceEffect {
