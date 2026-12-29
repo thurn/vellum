@@ -285,8 +285,16 @@ fn ability_pair(
     }
     let bands = input.profile.bands()?;
     let phase = input.profile.slot(SlotName::PhaseIcon)?.rect;
+    let scene = input.placement_scene?;
     let top = tray.y.max(phase.bottom() + gap);
-    let bottom = input.placement_scene?.viewer_controls_bounds()?.y - gap;
+    // Keep the centered pair above a prompt pill that wrapped above the viewer's controls
+    // (for example in wider locales such as Japanese on a compact portrait phone).
+    let controls = scene.viewer_controls_bounds()?.y;
+    let ceiling = scene
+        .prompt_pill()
+        .filter(|pill| pill.y < controls)
+        .map_or(controls, |pill| pill.y);
+    let bottom = ceiling - gap;
     (bottom > top).then(|| rect(bands.left, top, bands.right - bands.left, bottom - top))
 }
 
