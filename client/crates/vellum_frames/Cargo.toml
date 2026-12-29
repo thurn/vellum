@@ -1,0 +1,32 @@
+[package]
+name = "vellum_frames"
+version = "0.1.0"
+description = "Frame allocation and instruction measurements for the client"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# Cargo links every binary of a package for its integration tests. The inspector's
+# process tests launch only the CLI, so keep the measurement programs here.
+
+[[bin]]
+name = "gate"
+path = "src/bin/gate.rs"
+test = false
+bench = false
+
+# One gated board's playback, which `just client gate --counts` runs under Callgrind.
+[[bin]]
+name = "client-frame-counts"
+path = "src/bin/frame_counts.rs"
+test = false
+bench = false
+
+[dependencies]
+# Play the inspector's boards with the same tier selection and JSON output as the CLI.
+vellum_inspect = { path = "../vellum_inspect" }
+kit_ui.workspace = true
+serde_json = "1.0.154"

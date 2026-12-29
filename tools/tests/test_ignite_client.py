@@ -543,6 +543,26 @@ def test_cygnus_counts_client_frames_natively_with_its_own_profile() -> None:
     assert "sharers" not in profiles["m-1d943bdd"]
 
 
+def test_client_test_commands_select_the_same_cargo_targets() -> None:
+    config = manifest()
+    product = config["product"]["client-tests"]
+    assert product["dir"] == "client"
+    assert product["grows"] is True
+    assert product["outputs"] == ["target", "client/target/debug"]
+    scope = "--locked --cargo-quiet {packages} --tests"
+    assert product["build"] == f"cargo nextest run --no-run {scope}"
+    for name in ("client-test", "client-platform-test"):
+        family = config["family"][name]
+        assert family["list_needs"] == ["client-tests"]
+        assert "client-tests" in cast(list[str], family["needs"])
+        assert str(family["list"]).startswith(
+            f"cargo nextest list {scope} --cargo-message-format "
+        )
+        assert f" tests cargo nextest run {scope} --profile ignite " in str(
+            family["run"]
+        )
+
+
 def test_shared_build_enables_dev_only_workspace_features() -> None:
     """`[product.client]` builds every library in one workspace invocation with the features
     that `[dev-dependencies]` activate in `[product.client-tests]`, so both products share
@@ -659,7 +679,11 @@ def test_headless_products_only_link_the_programs_their_families_run() -> None:
             if product in cast(list[str], family.get("needs", []))
         } == consumers
         # Each program links the inspector library, and each snapshot includes record.
-        assert spec["inputs"] == config["product"]["client-headless"]["inputs"]
+        inputs = set(cast(list[str], config["product"]["client-headless"]["inputs"]))
+        if product == "client-frames":
+            assert "vellum_frames" in command
+            inputs.add("crate-lib:vellum_frames")
+        assert set(cast(list[str], spec["inputs"])) == inputs
         assert spec["program_scope"] == "machine"
 
 
@@ -1413,7 +1437,15 @@ def test_only_rust_packages_reading_the_pack_keep_one_for_the_run(
         if "crate:vellum_record" in inputs
     }
     assert readers == client_build.PACK_READERS
-    command = ["cargo", "nextest", "run", *packages, "-E", "test(=some_test)"]
+    command = [
+        "cargo",
+        "nextest",
+        "run",
+        *packages,
+        "--tests",
+        "-E",
+        "test(=some_test)",
+    ]
     recorder: list[str] = [str(adapter.exe(adapter.DEBUG / "record"))]
     source: Path = tmp_path / "recordings.bin"
     seen: list[list[str]] = []

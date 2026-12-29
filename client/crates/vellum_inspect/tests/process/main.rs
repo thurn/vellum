@@ -1,4 +1,4 @@
-//! Tests that launch the inspector and allocation gate binaries built by Cargo.
+//! Tests that launch the inspector CLI built by Cargo.
 
 #[path = "../../../../test_data.rs"]
 mod test_data;

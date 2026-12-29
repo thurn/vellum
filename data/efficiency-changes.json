@@ -5600,5 +5600,10 @@
     "label": "Cloud Rust builds and checks keep the shared Clippy target and may reclaim client boundary outputs instead, after a controlled Codex Cloud run compiled 581 units in 1,866.49 CPU seconds with an empty Clippy target and rebuilt one unit in 14.00 CPU seconds after a one-card edit with that target retained (a historical Cygnus landing went from 299 units and 278.69 CPU seconds on its cold pass to seven units and 19.20 CPU seconds on a warm pass).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "After touching vellum_inspect/src/lib.rs in a warm Linux tree, skipping examples and moving the two frame tools out of the inspector package cut the targeted inspector test build from 5 units and 26.45 CPU seconds to 3 and 13.21, and the full client test build from 18 units and 178.25 CPU seconds to 13 and 108.65 with all 2,984 tests still listed.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

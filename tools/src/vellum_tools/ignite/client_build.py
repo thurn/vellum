@@ -24,9 +24,9 @@ RECORDER_BUILD: list[str] = [
     *["--lib"],
     *["--bin", "record"],
 ]
-# Selecting the same packages keeps Cargo's features identical. Only linking differs.
 HEADLESS_BUILD: list[str] = [*RECORDER_BUILD, "--bin", "client"]
-FRAME_BUILD: list[str] = [*RECORDER_BUILD, "--bin", "gate"]
+# The frame tools depend on libraries already selected by the recorder build.
+FRAME_BUILD: list[str] = [*RECORDER_BUILD, "-p", "vellum_frames", "--bin", "gate"]
 HEADLESS_BUILDS: dict[str, list[str]] = {
     "headless": HEADLESS_BUILD,
     "recorder": RECORDER_BUILD,
