@@ -107,7 +107,7 @@ pub fn add_printings(records: &mut CardRecords, ixs: impl IntoIterator<Item = Pr
 #[derive(Clone, Copy, Debug, Default)]
 pub struct TokenMakers<'a> {
     pairs: &'a [(&'a str, &'a str)],
-    unprinted: &'a [CardEntry],
+    unprinted: &'a [(Box<str>, CardEntry)],
 }
 
 impl<'a> TokenMakers<'a> {
@@ -125,10 +125,11 @@ impl<'a> TokenMakers<'a> {
         }
     }
 
-    /// These makers with `unprinted`, the entry of each token that the store has no printing of
-    /// ([`unprinted_entry`]), which a request for its name is answered with.
+    /// These makers with `unprinted`, the entry of each token that no printing shows
+    /// ([`unprinted_entry`]) under its key. A request for the key is answered with the entry, as
+    /// is one for its name when the store has no token of that name.
     #[must_use]
-    pub const fn with_unprinted(self, unprinted: &'a [CardEntry]) -> Self {
+    pub const fn with_unprinted(self, unprinted: &'a [(Box<str>, CardEntry)]) -> Self {
         TokenMakers { unprinted, ..self }
     }
 
@@ -232,7 +233,9 @@ fn records_in(store: &Store, names: &[String], makers: TokenMakers) -> CardRecor
         }
         if let Some(token) = token(store, name, makers) {
             out.tokens.insert(name.clone(), entry(token));
-        } else if let Some(entry) = makers.unprinted.iter().find(|entry| entry.name == *name) {
+        } else if let Some((_, entry)) =
+            (makers.unprinted.iter()).find(|(key, entry)| **key == **name || entry.name == *name)
+        {
             out.tokens.insert(name.clone(), entry.clone());
         }
     }

@@ -21,6 +21,7 @@ pub const fn unprinted_token(
     stats: Option<(i8, i8)>,
 ) -> Face {
     let face = Face::EMPTY
+        .unprinted()
         .named(name)
         .supertypes(supertypes)
         .types(types)

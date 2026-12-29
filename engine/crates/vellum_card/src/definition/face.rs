@@ -104,6 +104,14 @@ pub struct Face {
     /// A token face that the card creating it names without describing: "Create a Spellgorger
     /// Weird token." Only the card's text reads it.
     pub named_only: bool,
+    /// A token face that its card file defines with [`crate::phrases::unprinted_token`], from the
+    /// characteristics the creating effect gives it ([CR 111.3]): "The spell or ability that
+    /// creates a token may define the values of any number of characteristics for the token."
+    /// Only the view reads it, to draw the token from this definition rather than from another
+    /// token's printing of the same name.
+    ///
+    /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
+    pub unprinted: bool,
     /// The anchor words its controller chooses among as it enters ([`Face::anchors`]).
     pub anchors: &'static [&'static str],
 }
@@ -239,6 +247,7 @@ impl Face {
                     flavor_words: self.flavor_words,
                     wordings: self.wordings,
                     named_only: self.named_only,
+                    unprinted: self.unprinted,
                     anchors: self.anchors,
                 };
             }
@@ -718,6 +727,15 @@ impl Face {
         }
     }
 
+    /// A token no printing is linked for ([`Face::unprinted`]).
+    #[must_use]
+    pub const fn unprinted(self) -> Face {
+        Face {
+            unprinted: true,
+            ..self
+        }
+    }
+
     /// A token the creating card only names ([`Face::named_only`]).
     #[must_use]
     pub const fn named_only(self) -> Face {
@@ -778,6 +796,7 @@ impl Face {
         flavor_words: &[],
         wordings: &[],
         named_only: false,
+        unprinted: false,
         anchors: &[],
     };
 

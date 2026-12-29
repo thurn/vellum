@@ -153,6 +153,32 @@ fn a_token_with_no_printing_is_drawn_with_its_makers_picture() {
     assert_eq!(wirefly.oracle_text.as_deref(), Some("Flying"));
 }
 
+/// Worzel's Cat shares its name with printed Cats that have other abilities, so it is drawn
+/// from its own definition.
+#[test]
+fn a_token_sharing_a_printed_token_s_name_is_drawn_from_its_definition() {
+    let worzel = CARDS.get(names::WORZEL_THE_PROTECTOR).unwrap();
+    let cat = (worzel.tokens.iter())
+        .find(|token| token.name == "Cat Token")
+        .expect("Worzel makes a Cat");
+    let key = token_record_key(&CARDS, cat).expect("the Cat has a key of its own");
+    let found = card_records(
+        &CardRecordsRequest {
+            names: vec![key.to_string()],
+        },
+        &CARDS,
+    );
+    let entry = &found.tokens[&*key];
+    let face = &entry.faces[0];
+    assert!(
+        (face.oracle_text.as_deref()).is_some_and(|text| text.contains("loyalty counter")),
+        "{:?}",
+        face.oracle_text
+    );
+    let maker = STORE.card(names::WORZEL_THE_PROTECTOR).unwrap();
+    assert!(face.images.large.contains(&maker.scryfall_id));
+}
+
 #[test]
 fn the_nameless_token_is_a_copy_token_in_the_store() {
     let copies = STORE.tokens("Copy");
