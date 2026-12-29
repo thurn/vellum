@@ -191,19 +191,49 @@ fn a_command_that_cannot_give_cores_back_keeps_to_two_in_a_container() {
 fn a_test_runner_in_a_container_has_threads_for_every_core() {
     let limits = cloud_limits();
     for class in [Class::Land, Class::Agent] {
-        assert_eq!(limits.test_threads(class, None), Some(5), "{class:?}");
+        assert_eq!(
+            limits.test_threads(class, None, Some(3)),
+            Some(5),
+            "{class:?}"
+        );
     }
     // An audit is held to its cores: four of them run side by side.
-    assert_eq!(limits.test_threads(Class::Batch, None), None);
+    assert_eq!(limits.test_threads(Class::Batch, None, Some(3)), None);
     assert_eq!(
-        limits.test_threads(Class::Agent, Some(Reserve::Audit)),
+        limits.test_threads(Class::Agent, Some(Reserve::Audit), Some(3)),
         None
     );
-    let fleet = Limits {
+}
+
+/// On 2026-12-29 a landing's run of 16 tests started on 1 of the 3 cores it asked for and ran them
+/// one after another for 199 seconds, although its grant grew to 3.
+#[test]
+fn a_fleet_test_runner_has_threads_for_what_its_grant_may_grow_to() {
+    let limits = Limits {
         one_session: false,
-        ..limits
+        ..cloud_limits()
     };
-    assert_eq!(fleet.test_threads(Class::Land, None), None);
+    for class in [Class::Land, Class::Agent] {
+        assert_eq!(
+            limits.test_threads(class, None, Some(1)),
+            Some(1),
+            "{class:?}"
+        );
+        assert_eq!(
+            limits.test_threads(class, None, Some(2)),
+            Some(2),
+            "{class:?}"
+        );
+        // No more than one command may hold beside others.
+        assert_eq!(
+            limits.test_threads(class, None, Some(64)),
+            Some(2),
+            "{class:?}"
+        );
+        // A grant that cannot grow keeps its size.
+        assert_eq!(limits.test_threads(class, None, None), None, "{class:?}");
+    }
+    assert_eq!(limits.test_threads(Class::Batch, None, Some(2)), None);
 }
 
 /// A run on every core still counts as its share, so a build that starts beside it does not wait.

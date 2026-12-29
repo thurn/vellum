@@ -617,8 +617,12 @@ impl Scheduler {
         &self,
         class: Class,
         reserve: Option<ignite_core::traits::Reserve>,
+        grows_to: Option<u32>,
     ) -> Option<u32> {
-        self.lock().ledger.limits().test_threads(class, reserve)
+        self.lock()
+            .ledger
+            .limits()
+            .test_threads(class, reserve, grows_to)
     }
 
     /// Whether any command waits for cores now.

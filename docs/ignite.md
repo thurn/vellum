@@ -1985,7 +1985,12 @@ Rules for cores:
 
 - A command starts with as many threads as it was granted
   (`NEXTEST_TEST_THREADS`, `RUST_TEST_THREADS`, `IGNITE_CORES`). Where there is
-  no jobserver (on Windows), `CARGO_BUILD_JOBS` is the grant too.
+  no jobserver (on Windows), `CARGO_BUILD_JOBS` is the grant too. The two test
+  variables of a landing's or a worker's command whose grant can grow are
+  instead the cores it asked for, up to the limit of one command, because a test
+  runner keeps the number of threads it starts with. A landing's run of 16 tests
+  that was granted 1 of 3 cores on December 29, 2026 ran them one after another
+  for 199 seconds, although its grant grew to 3.
 
 - One command takes at most two thirds of the machine's cores. A nightly
   exploration in a cloud container is an exception, because the container runs
@@ -2415,11 +2420,11 @@ Rules for cores:
   the command asked for as cores free up. Only a Cargo command that only
   compiles gives cores back, one per second, while a higher class waits, or
   while a request of its own class waits and it holds more than its share of the
-  machine, and takes them again afterwards. Test threads stay at the grant's
-  first size. A command that can use more threads is told when its grant grows,
-  through the file `IGNITE_CORES_FILE` names. A restarted daemon keeps resizing
-  the grants of the commands it takes over. Windows has no jobserver, so there a
-  grant keeps its first size.
+  machine, and takes them again afterwards. Test threads stay at the number the
+  command started with. A command that can use more threads is told when its
+  grant grows, through the file `IGNITE_CORES_FILE` names. A restarted daemon
+  keeps resizing the grants of the commands it takes over. Windows has no
+  jobserver, so there a grant keeps its first size.
 
 The daemon also records each command's peak memory, and delays a command whose
 usual peak (the median of its last nine runs) is more than the free memory,

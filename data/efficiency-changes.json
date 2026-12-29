@@ -5650,5 +5650,10 @@
     "label": "A retried landing's early clippy pass prices its families as the gate does, so it lints only the packages the change edits instead of every dependent, the card crates included.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing's or worker's test run on a fleet machine now starts as many test threads as its grant may grow to (the cores it asked for, at most the limit of one command), not as many as it was granted at the start, because a test runner never changes its thread count. The 16 tests of a 199 s `rust` landing run, granted 1 of 3 cores, took 179 s on 1 thread and 82 s on 3 when run again on an M-series Mac.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -213,11 +213,9 @@ impl SupervisedLauncher {
             run,
         };
         let mut env = grant.env();
-        if let Some(threads) = self
-            .scheduler
-            .as_ref()
-            .and_then(|scheduler| scheduler.test_threads(class, reserve))
-        {
+        if let Some(threads) = self.scheduler.as_ref().and_then(|scheduler| {
+            scheduler.test_threads(class, reserve, follows.then_some(spec.cores))
+        }) {
             for (name, value) in &mut env {
                 if TEST_THREADS.contains(&name.as_str()) {
                     *value = threads.to_string();

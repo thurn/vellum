@@ -24,7 +24,8 @@
 //! was idle. So there a test runner starts a thread per core, and one more for
 //! every four, whatever its grant
 //! ([`Limits::test_threads`]). Its grant stays its share, and a command that starts beside it
-//! gets the other cores. The two then compete for the CPU until one of them ends.
+//! gets the other cores. The two then compete for the CPU until one of them ends. A fleet
+//! machine's test runner starts as many threads as its grant may grow to.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -63,15 +64,33 @@ impl Limits {
         }
     }
 
-    /// The test threads of a command of `class` where one session has the machine to itself: one
-    /// per core and one more for every four, whatever its grant. Tests that wait for a process
-    /// they started leave a core idle: 5,584 tests used 2.9 of 4 cores on 4 threads, 3.1 on 5
-    /// and 3.3 on 6, in 122, 107 and 104 seconds. `None` leaves the grant's size, as on every fleet machine
-    /// and for work that is held to a number of cores: a reserve's, and the `tip`, `batch` and
-    /// `idle` classes.
-    pub fn test_threads(&self, class: Class, reserve: Option<Reserve>) -> Option<u32> {
-        (self.one_session && matches!(class, Class::Land | Class::Agent) && reserve.is_none())
-            .then(|| self.max_alone() + self.max_alone() / 4)
+    /// The test threads of a command of `class`, if not its grant's size. A test runner keeps the
+    /// number of threads it starts with, so one that starts on part of a grant must not take its
+    /// count from that part.
+    ///
+    /// Where one session has the machine to itself: one per core and one more for every four,
+    /// whatever the grant. Tests that wait for a process they started leave a core idle: 5,584
+    /// tests used 2.9 of 4 cores on 4 threads, 3.1 on 5 and 3.3 on 6, in 122, 107 and 104 seconds.
+    ///
+    /// On a fleet machine: the cores a grant that grows may grow to, of the `grows_to` its command
+    /// asked for. A landing's run of 16 tests was granted 1 of the 3 cores it asked for, ran them
+    /// one after another for 199 seconds, and held 3 cores at its end.
+    ///
+    /// `None` leaves the grant's size, as for a fleet command whose grant cannot grow and for work
+    /// that is held to a number of cores: a reserve's, and the `tip`, `batch` and `idle` classes.
+    pub fn test_threads(
+        &self,
+        class: Class,
+        reserve: Option<Reserve>,
+        grows_to: Option<u32>,
+    ) -> Option<u32> {
+        if !matches!(class, Class::Land | Class::Agent) || reserve.is_some() {
+            return None;
+        }
+        if self.one_session {
+            return Some(self.max_alone() + self.max_alone() / 4);
+        }
+        grows_to.map(|asked| asked.clamp(1, self.max_per_command().max(1)))
     }
 
     /// The cores `request` may grow to while nothing else wants them, if that is more than it

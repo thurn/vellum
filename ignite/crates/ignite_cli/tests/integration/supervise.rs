@@ -396,7 +396,8 @@ mod grants {
     /// freed up: only a command whose first word was `cargo` got a jobserver, and the `b3d`
     /// product runs Cargo from a Python script. Now a script that starts Cargo inside it is
     /// granted one core, and once another grant is released its Cargo takes three more job
-    /// slots. Its tests still run on the grant's first size.
+    /// slots. A test runner keeps the threads it starts with, so its tests start as many as the
+    /// grant may grow to.
     // These builds take slots from the POSIX FIFO used by the jobserver.
     #[cfg(unix)]
     #[test]
@@ -445,7 +446,7 @@ mod grants {
 
         let output = fs::read_to_string(&result.output).unwrap();
         assert_eq!(result.exit, Some(0), "{output}");
-        assert!(output.contains("jobs 4, tests 1\n"), "{output}");
+        assert!(output.contains("jobs 4, tests 4\n"), "{output}");
         assert!(output.contains("took 3 slots\nscript ends\n"), "{output}");
         fs::remove_dir_all(&root).unwrap();
     }
