@@ -1470,6 +1470,27 @@
       "until": "first priority decision for seat 0 from turn 7"
     },
     {
+      "name": "radiation-order",
+      "board": "radiation-order",
+      "stops": { "fullControl": true },
+      "until": "first triggerOrder decision for seat 0"
+    },
+    {
+      "name": "radiation-proliferate",
+      "board": "radiation-proliferate",
+      "until": "first chooseUpTo decision for seat 0 from turn 4",
+      "clicks": [
+        "player you",
+        "player opponent",
+        "Flux Channeler",
+        "Spirit Token",
+        "Island",
+        "Jace, Vryn's Prodigy",
+        "Jace, Telepath Unbound",
+        "press confirm"
+      ]
+    },
+    {
       "name": "proliferate-mixed",
       "board": "proliferate-mixed",
       "until": "first chooseUpTo decision for seat 0",

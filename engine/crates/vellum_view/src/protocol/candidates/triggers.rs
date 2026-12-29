@@ -6,7 +6,7 @@ use vellum_engine::{GameTable, Layout, Observation};
 use vellum_messages::Msg;
 
 use super::super::{Candidate, ObjectId, name};
-use super::{card_arg, mana_text};
+use super::{card_arg, card_label, mana_text};
 
 /// Putting the waiting trigger at `index` on the stack.
 pub(in crate::protocol) fn trigger<L: Layout>(
@@ -15,8 +15,16 @@ pub(in crate::protocol) fn trigger<L: Layout>(
     index: L::Index,
 ) -> (Msg, Candidate) {
     let trigger = obs.triggers()[Into::<usize>::into(index)];
+    // With no source object the ordering prompt uses the label as the name
+    // of the face, just as the stack uses the ability's name.
+    let name = t.def(trigger.of.card).face_name(trigger.of.face);
+    let label = if trigger.of.source.is_none() {
+        card_label(Some(name))
+    } else {
+        Msg::prompt_candidate_trigger(name)
+    };
     (
-        Msg::prompt_candidate_trigger(t.def(trigger.of.card).face_name(trigger.of.face)),
+        label,
         Candidate::Trigger {
             index: index.into(),
             source: trigger.of.source.map(|r| ObjectId::of(r.slot)),

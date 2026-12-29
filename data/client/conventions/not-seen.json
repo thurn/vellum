@@ -600,6 +600,11 @@
       "at": "prompt:1",
       "shows": "text \"Choose a target to change.\""
     },
+    "Radiation": {
+      "recording": "radiation-proliferate",
+      "at": "start",
+      "shows": "region \"rad counter: 2\""
+    },
     "Proliferate": {
       "recording": "yawgmoth-thran-physician/yawgmoths-proliferate-can-choose-nothing",
       "seat": "opponent",

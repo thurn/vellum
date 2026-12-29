@@ -1,18 +1,20 @@
 //! Boards that show designations: a player's, such as the city's blessing, and a permanent's.
 
 use vellum_card_names::names::{
-    AJANI_STEADFAST, BURNOUT_BASHTRONAUT, CASE_OF_THE_CRIMSON_PULSE, DARK_RITUAL,
-    DARKSTEEL_CITADEL, DARKSTEEL_COLOSSUS, DICTATE_OF_THE_TWIN_GODS, FOREST, GRISELBRAND,
-    GRIZZLY_BEARS, ISLAND, J_JONAH_JAMESON, LIGHTNING_BOLT, LOOT_THE_PATHFINDER, MOUNTAIN,
-    NULL_ROD, OCELOT_PRIDE, ORI_KEEPER_OF_SONGS, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SHOCK,
-    SOL_RING, SWAMP, THE_SOUL_STONE, URZA_LORD_HIGH_ARTIFICER, VITALIZE, WALKING_SARCOPHAGUS,
+    AJANI_STEADFAST, BURNOUT_BASHTRONAUT, CASE_OF_THE_CRIMSON_PULSE, CONTAMINATED_DRINK,
+    CONTROL_MAGIC, DARK_RITUAL, DARKSTEEL_CITADEL, DARKSTEEL_COLOSSUS, DICTATE_OF_THE_TWIN_GODS,
+    DOOMED_TRAVELER, FLUX_CHANNELER, FOREST, GRISELBRAND, GRIZZLY_BEARS, ISLAND, J_JONAH_JAMESON,
+    JACE_VRYNS_PRODIGY, LIGHTNING_BOLT, LOOT_THE_PATHFINDER, MOUNTAIN, NULL_ROD, OCELOT_PRIDE,
+    ORI_KEEPER_OF_SONGS, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SANCTUM_OF_STONE_FANGS, SHOCK,
+    SOL_RING, SWAMP, THE_SOUL_STONE, UNDERGROUND_SEA, URZA_LORD_HIGH_ARTIFICER, VITALIZE,
+    WALKING_SARCOPHAGUS,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::prelude::{ME, Resolve, THEM, advance_to};
-use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, Counters, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
 
-use super::shorthand::LANDS;
+use super::shorthand::{ISLAND_, LANDS, SPIRIT_TOKEN};
 
 /// Ocelot Pride and nine lands: ten permanents, so its ascend gives their controller the
 /// city's blessing.
@@ -44,6 +46,77 @@ const LOOT_AND_LANDS: &[&str] = &[LOOT_THE_PATHFINDER, FOREST, ISLAND, MOUNTAIN,
 
 /// Boards that show designations.
 pub(super) const DESIGNATIONS: &[Scenario] = &[
+    // The two triggers need distinct faces before either reaches the stack.
+    Scenario::new("radiation-order")
+        .at(3, P0, TurnStep::Upkeep)
+        .battlefield(P0, &[SANCTUM_OF_STONE_FANGS])
+        .hand(P0, &[CONTAMINATED_DRINK])
+        .player_counters(
+            P0,
+            &[Counters {
+                kind: CounterKind::Rad,
+                count: 1,
+            }],
+        )
+        .library(P0, &[ISLAND, GRIZZLY_BEARS])
+        .library(P1, LANDS)
+        .actions(&[advance_to(3, TurnStep::PrecombatMain)]),
+    // The stolen Channeler triggers above the Drink and Radiation. Proliferating both
+    // players adds energy and rad to one and only rad to the other. The opponent then
+    // mills their last three cards, two of them nonlands.
+    Scenario::new("radiation-proliferate")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[UNDERGROUND_SEA; 7])
+        .permanents(
+            P0,
+            &[
+                Permanent::token(SPIRIT_TOKEN).counters(CounterKind::PlusOne, 1),
+                Permanent::new(JACE_VRYNS_PRODIGY)
+                    .tapped()
+                    .counters(CounterKind::PlusOne, 1),
+            ],
+        )
+        .hand(P0, &[CONTROL_MAGIC, CONTAMINATED_DRINK])
+        .library(P0, LANDS)
+        .player_counters(
+            P0,
+            &[
+                Counters {
+                    kind: CounterKind::Energy,
+                    count: 3,
+                },
+                Counters {
+                    kind: CounterKind::Rad,
+                    count: 1,
+                },
+            ],
+        )
+        .permanents(
+            P1,
+            &[
+                Permanent::new(FLUX_CHANNELER).counters(CounterKind::PlusOne, 1),
+                Permanent::new(JACE_VRYNS_PRODIGY)
+                    .transformed()
+                    .counters(CounterKind::Loyalty, 5),
+                ISLAND_.counters(CounterKind::Charge, 1),
+            ],
+        )
+        .player_counters(
+            P1,
+            &[Counters {
+                kind: CounterKind::Rad,
+                count: 2,
+            }],
+        )
+        .library(P1, &[ISLAND, DOOMED_TRAVELER, ISLAND, GRIZZLY_BEARS])
+        .actions(&[
+            ME.casts(CONTROL_MAGIC),
+            ME.targets(FLUX_CHANNELER),
+            Resolve,
+            advance_to(4, TurnStep::PrecombatMain),
+            ME.casts(CONTAMINATED_DRINK),
+            ME.x(1),
+        ]),
     // Each player controls ten permanents and Ocelot Pride, so both have the city's blessing
     // at once, and each has a badge of their own.
     Scenario::new("citys-blessing-both")

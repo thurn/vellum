@@ -2,9 +2,10 @@
 //! (`StackItem::Ability::text`), registered as a view first shows them.
 
 use kit_ui::input::FaceId;
+use vellum_protocol::protocol::{PlayerView, StackItem};
 
 use super::plates::without_reminder;
-use super::{AbilityKind, FaceList, ListedFace, Plate, PrintedText};
+use super::{AbilityKind, FaceList, ListedFace, Plate, PrintedText, STACK_RULES_SIZE};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct CustomPlate {
@@ -17,11 +18,34 @@ pub(super) struct CustomPlate {
 }
 
 impl FaceList {
+    /// When nobody responds, an ability can resolve between views and appear only
+    /// in the script. It needs a face even when no source card supplies a picture.
+    pub(super) fn add_stack_plate(&mut self, item: &StackItem, view: &PlayerView) -> bool {
+        let StackItem::Ability {
+            name,
+            source,
+            triggered,
+            text: Some(rules),
+            title,
+            speed,
+            ..
+        } = item
+        else {
+            return false;
+        };
+        let added = source.is_none() && self.add_inherent(name);
+        let Some(face) = self.ability_source(name, view.ability_printing(item)) else {
+            return added;
+        };
+        let look = (title.as_deref(), STACK_RULES_SIZE, *speed);
+        self.add_custom_plate(face, *triggered, false, rules, look, false) || added
+    }
+
     /// Lists the picture of an ability that no card has, such as the one that raises a player's
     /// speed, named `name`: Vellum's own frame, which the asset worker draws for an image key
     /// with no scan. Returns whether it was new.
     pub(super) fn add_inherent(&mut self, name: &str) -> bool {
-        if self.find(name).is_some() {
+        if name.is_empty() || self.find(name).is_some() {
             return false;
         }
         let image = format!("inherent/{name}");

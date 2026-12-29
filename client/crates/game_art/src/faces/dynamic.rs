@@ -314,10 +314,14 @@ impl FaceList {
                             source.and_then(|slot| view.objects.iter().find(|o| o.slot == slot));
                         let printing = object.and_then(|object| object.printing);
                         let label = words.format(&candidate.label);
-                        let name = object.and_then(|object| object.name.as_deref());
+                        let name = object
+                            .and_then(|object| object.name.as_deref())
+                            .unwrap_or(&label);
+                        if source.is_none() && candidate.text.is_some() {
+                            added |= self.add_inherent(name);
+                        }
                         if let Some(rules) = candidate.text.as_deref()
-                            && let Some(source) =
-                                self.ability_source(name.unwrap_or(&label), printing)
+                            && let Some(source) = self.ability_source(name, printing)
                         {
                             let look = (None, STACK_RULES_SIZE, None);
                             added |= self.add_custom_plate(source, true, false, rules, look, false);
@@ -337,31 +341,7 @@ impl FaceList {
             {
                 added |= self.add_scroll(source);
             }
-            let StackItem::Ability {
-                name,
-                triggered,
-                text: Some(rules),
-                title,
-                speed,
-                ..
-            } = item
-            else {
-                continue;
-            };
-            if speed.is_some() {
-                added |= self.add_inherent(name);
-            }
-            let Some(source) = self.ability_source(name, view.ability_printing(item)) else {
-                continue;
-            };
-            added |= self.add_custom_plate(
-                source,
-                *triggered,
-                false,
-                rules,
-                (title.as_deref(), STACK_RULES_SIZE, *speed),
-                false,
-            );
+            added |= self.add_stack_plate(item, view);
         }
         added
     }

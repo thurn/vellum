@@ -3,18 +3,20 @@
 
 use std::collections::BTreeMap;
 
-use game_table::table::labels::LOADING;
+use game_table::table::labels::{ABILITY_ROLE, LOADING};
 use glam::{Vec2, Vec3};
 use kit_frame::frame::picking::Area;
 use kit_frame::frame::{Frame, Material, PaintBand, Role, StateBits};
 use kit_probe::agent::{Context, Fault, Judged, Rule, Subject, tree::locator_of};
 use kit_scene::hit::{bounds, visible_bounds};
 
-/// The cards whose face the viewer can see and whose name the viewer knows.
+/// Named face-up cards and abilities on the stack. The trigger ordering prompt also
+/// uses the ability role for controls that can show words alone.
 pub(super) fn face_up(frame: &Frame) -> impl Iterator<Item = u32> + '_ {
     (0..frame.resolved.len() as u32).filter(|&index| {
         let element = &frame.resolved[index as usize];
-        element.role == Role::Card
+        (element.role == Role::Card
+            || (element.role == ABILITY_ROLE && element.place.label() == "stack"))
             && element.opacity > 0.0
             && !element.state.has(StateBits::FACE_DOWN)
             && !frame.name(element.name).is_empty()

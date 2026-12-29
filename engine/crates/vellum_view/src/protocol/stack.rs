@@ -9,7 +9,7 @@ use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
 use vellum_engine::state::{AbilityTarget, Pending, StackEntry};
 use vellum_engine::table::Capability;
-use vellum_engine::{GameTable, Layout, Observation, SlotId, UnsignedNumber as _};
+use vellum_engine::{CardId, GameTable, Layout, Observation, SlotId, UnsignedNumber as _};
 
 use super::build::{ability_order, name};
 use super::{DoorSide, ObjectId, PaidCost, StackItem, TargetRef, side};
@@ -365,8 +365,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         || (source, ability_name(t, obs, e), None, text),
         |(land, name, words)| (land, name, Some("Earthbend".to_owned()), Some(words)),
     );
-    let (speed, (title, text)) = speed_plate(t, obs, e, (title, text));
-    let (title, text) = radiation_plate(t, e, (title, text));
+    let (speed, (title, text)) = inherent_plate(t, obs, e, &name, (title, text));
     StackItem::Ability {
         source,
         ability: index,
@@ -430,14 +429,18 @@ const SPEED_TITLE: &str = "Start Your Engines!";
 const SPEED_TEXT: &str = "Whenever one or more opponents lose life during your turn, if your speed is less than 4, \
                           increase your speed by 1. This ability triggers only once each turn.";
 
-/// The speed that `e` raises its controller's to and the title and text of its plate, if it is
-/// speed's inherent ability (`GameTable::speed_card`), and else no speed and `plate`.
-fn speed_plate<L: Layout>(
+/// Inherent abilities supply their own title and text. The speed trigger also
+/// shows the speed its controller will reach.
+fn inherent_plate<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     e: &StackEntry<L>,
+    name: &str,
     plate: (Option<String>, Option<String>),
 ) -> (Option<u8>, (Option<String>, Option<String>)) {
+    if let Some(rules) = radiation_text(t, e.card()) {
+        return (None, (Some(name.to_owned()), Some(rules.to_owned())));
+    }
     if t.speed_card::<L>() != Some(e.card()) {
         return (None, plate);
     }
@@ -446,27 +449,17 @@ fn speed_plate<L: Layout>(
     (Some(speed), said)
 }
 
-/// The title and words of the triggered ability of rad counters on the stack. No card of the game
-/// prints it, and no recording shows it, so they are its name and those of the rules (CR 729.1),
-/// said to the player who has the counters.
-const RADIATION_TITLE: &str = "Radiation";
-const RADIATION_TEXT: &str = "At the beginning of your precombat main phase, if you have one or more rad counters, \
-                              mill that many cards. For each nonland card milled this way, you lose 1 life and \
-                              remove one rad counter from yourself.";
-
-/// The title and text of the plate of `e`, if it is the triggered ability of rad counters
-/// (`GameTable::radiation_card`), and else `plate`.
-fn radiation_plate<L: Layout>(
-    t: &GameTable,
-    e: &StackEntry<L>,
-    plate: (Option<String>, Option<String>),
-) -> (Option<String>, Option<String>) {
-    if !t.can(Capability::Radiation) || t.radiation_card() != Some(e.card()) {
-        return plate;
-    }
-    (
-        Some(RADIATION_TITLE.to_owned()),
-        Some(RADIATION_TEXT.to_owned()),
+/// The same ability appears in the trigger order and on the stack. No card prints
+/// its text, so both places address the player who has the counters ([CR 729.1]):
+/// “For each nonland card milled this way, that player loses 1 life and removes
+/// one rad counter from themselves.”
+///
+/// [CR 729.1]: https://yawgatog.com/resources/magic-rules/#R7291
+pub(super) fn radiation_text(t: &GameTable, card: impl CardId) -> Option<&'static str> {
+    (t.can(Capability::Radiation) && t.radiation_card() == Some(card)).then_some(
+        "At the beginning of your precombat main phase, if you have one or more rad counters, \
+         mill that many cards. For each nonland card milled this way, you lose 1 life and \
+         remove one rad counter from yourself.",
     )
 }
 

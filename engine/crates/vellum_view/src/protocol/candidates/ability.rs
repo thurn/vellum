@@ -66,6 +66,9 @@ pub(super) fn ability_text<L: Layout>(
         }
         Opt::Trigger(index) => {
             let trigger = obs.triggers()[Into::<usize>::into(index)];
+            if let Some(text) = super::super::stack::radiation_text(t, trigger.of.card) {
+                return Some(text.to_owned());
+            }
             let words = obs.trigger_words(&trigger);
             let Some(ability) = trigger.of.ability.face_ability() else {
                 let (def, up) = (t.def(trigger.of.card), trigger.of.face);

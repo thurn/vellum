@@ -3461,6 +3461,13 @@ recordings do not show them.
   updates.
 - **Provoke untap.** Provoke untaps its target with the existing untap motion
   before blockers are declared.
+- **Radiation.** Everyone sees each player's rad count beside that player's life
+  total. Energy stays closest to the orb. Inspecting the orb lists the counters
+  by name. If the active player has rad counters as their precombat main phase
+  begins, Radiation appears on the stack as an ability without a source arrow.
+  Players can respond as usual. When it resolves, the milled cards move to their
+  public destinations in one group. Then the life total and rad count change.
+  Abilities triggered by milling go on the stack afterward.
 - **Reduced motion.** Reduce motion offers System (the default), On and Off,
   where System follows the operating system's reduce-motion preference. When
   reduced motion is on, looping and ambient effects hold still, one-shot effects

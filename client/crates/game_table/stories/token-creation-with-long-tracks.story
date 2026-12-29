@@ -2,6 +2,7 @@ story table 1440x900 desktop
 battlefield-order
 card "Ocelot Pride" #1 battlefield.theirs.creatures stats(1/1) tapped
 card "Ocelot Pride" #2 battlefield.theirs.creatures stats(1/1) tapped
+card "Staff of the Storyteller" #3 battlefield.theirs.others
 card "Ocelot Pride" #4 battlefield.theirs.creatures stats(1/1) tapped
 card "Cat Token" #5 battlefield.theirs.creatures stats(1/1) token tapped
 card "Cat Token" #6 battlefield.theirs.creatures stats(1/1) token tapped
