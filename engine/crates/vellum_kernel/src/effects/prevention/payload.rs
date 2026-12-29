@@ -55,6 +55,7 @@ impl<L: Layout> Payload<L> {
             | Payload::EntersWithBy(_)
             | Payload::DamageSource(_)
             | Payload::CardAbility(_)
+            | Payload::CardJumpStart
             | Payload::RuleBy(..)
             | Payload::DamageToPlayer(..)
             | Payload::DamageBy(..)
@@ -131,6 +132,7 @@ impl<L: Layout> Relayout for Payload<L> {
                 number(amount),
             ),
             Payload::CardAbility(grant) => Payload::CardAbility(grant),
+            Payload::CardJumpStart => Payload::CardJumpStart,
             Payload::Prevent(Shield {
                 limit,
                 scope,

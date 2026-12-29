@@ -261,6 +261,7 @@ impl<L: Layout> State<L> {
                     | LayerChange::GrantMayhem
                     | LayerChange::GrantFlashback
                     | LayerChange::GrantToCards
+                    | LayerChange::GrantEncoreForManaValue
             ) {
                 continue;
             }
@@ -594,7 +595,12 @@ impl<L: Layout> State<L> {
         t: &'s GameTable,
         slot: L::Slot,
     ) -> impl Iterator<Item = GrantRef<L>> + 's {
-        let granted = |m| matches!(m, Modification::GrantToCards(_));
+        let granted = |m| {
+            matches!(
+                m,
+                Modification::GrantToCards(_) | Modification::GrantEncoreForManaValue
+            )
+        };
         let given = matches!(
             self.object(slot).zone(),
             Zone::Graveyard | Zone::Hand | Zone::Stack
@@ -614,11 +620,13 @@ impl<L: Layout> State<L> {
             })
             .map(move |(_, reach)| {
                 let part = self.reach_spec(t, reach).modifications[usize::from(reach.part)];
-                let Modification::GrantToCards(grant) = part else {
-                    unreachable!("the part that gives cards an ability");
-                };
                 let (card, face) = self.definition(reach.source).record(t);
-                GrantRef::on_face(t, card, face, grant)
+                if let Modification::GrantToCards(grant) = part {
+                    GrantRef::on_face(t, card, face, grant)
+                } else {
+                    debug_assert!(matches!(part, Modification::GrantEncoreForManaValue));
+                    GrantRef::encore_for_mana_value(card)
+                }
             })
     }
 
@@ -794,6 +802,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
+        | LayerChange::GrantEncoreForManaValue
         | LayerChange::SetName(_)
         | LayerChange::Lend { .. }
         | LayerChange::LendCard { .. } => {
@@ -827,6 +836,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
             | LayerChange::GrantToCards
+            | LayerChange::GrantEncoreForManaValue
             | LayerChange::AddEveryCreatureType
             | LayerChange::LoseAllAbilities
     )

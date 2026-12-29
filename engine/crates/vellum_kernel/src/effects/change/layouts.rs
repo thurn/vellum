@@ -80,6 +80,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::AddEveryBasicLandType
             | LayerChange::GrantFlashback
             | LayerChange::GrantToCards
+            | LayerChange::GrantEncoreForManaValue
             | LayerChange::AddEveryCreatureType
             | LayerChange::SetName(_)
             | LayerChange::Lend { .. } => Ok(()),
@@ -121,6 +122,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetBaseToughness(t) => LayerChange::SetBaseToughness(number(t)),
             LayerChange::GrantFlashback => LayerChange::GrantFlashback,
             LayerChange::GrantToCards => LayerChange::GrantToCards,
+            LayerChange::GrantEncoreForManaValue => LayerChange::GrantEncoreForManaValue,
             LayerChange::SetName(number) => LayerChange::SetName(number),
             LayerChange::SwitchPt => LayerChange::SwitchPt,
             LayerChange::Read {

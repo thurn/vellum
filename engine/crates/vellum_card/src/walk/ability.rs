@@ -591,6 +591,7 @@ impl crate::RuleChange {
             | Governed::LifeForManaValueOnce { spells: filter, .. }
             | Governed::CollectEvidenceInstead { spells: filter, .. }
             | Governed::GrantPayment { spells: filter, .. }
+            | Governed::GrantCastAbility { spells: filter, .. }
             | Governed::LifeForLess { spells: filter, .. }
             | Governed::CantTargetWhenCasting(filter)
             | Governed::GrantMadness(filter)

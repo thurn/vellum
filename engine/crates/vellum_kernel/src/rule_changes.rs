@@ -156,8 +156,8 @@ impl RuleChanges {
         &mut self,
         ability: &vellum_card::Ability,
     ) -> Result<(), Unchecked> {
-        use vellum_card::{KeyedGrant, Modification};
-        for modification in ability.layer().iter().flat_map(|spec| spec.modifications) {
+        use vellum_card::{Effect, KeyedGrant, Modification};
+        let mut add = |modification: &Modification| -> Result<(), Unchecked> {
             let grant = if let Modification::GrantJumpStart = modification {
                 KeyedGrant::JUMP_START
             } else if let Modification::GrantBeamMeUp { exclude_source } = modification {
@@ -165,11 +165,28 @@ impl RuleChanges {
             } else if let Modification::GrantMiracle(cost) = modification {
                 KeyedGrant::miracle(*cost)
             } else {
-                continue;
+                return Ok(());
             };
             if !self.keyed_grants.add(grant) {
                 return Err(Unchecked::KeyedGrants);
             }
+            Ok(())
+        };
+        for modification in ability.layer().iter().flat_map(|spec| spec.modifications) {
+            add(modification)?;
+        }
+        let mut grants_jump_start = false;
+        for effect in ability.data_effects() {
+            grants_jump_start |= effect.any(&|e| {
+                matches!(
+                    e,
+                    Effect::Modify { modifications, .. }
+                        if modifications.contains(&Modification::GrantJumpStart)
+                )
+            });
+        }
+        if grants_jump_start {
+            add(&Modification::GrantJumpStart)?;
         }
         Ok(())
     }

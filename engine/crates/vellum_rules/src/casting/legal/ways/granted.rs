@@ -53,8 +53,9 @@ pub(super) fn has<L: Layout>(
     granted: Granted,
 ) -> bool {
     match granted {
-        Granted::Escape | Granted::Retrace | Granted::JumpStart => {
-            reach(s, t, slot, granted).is_some()
+        Granted::Escape | Granted::Retrace => reach(s, t, slot, granted).is_some(),
+        Granted::JumpStart => {
+            reach(s, t, slot, granted).is_some() || s.has_resolved_jump_start(t, slot)
         }
         Granted::BeamMeUp => beam_me_up(s, t, slot).is_some(),
         Granted::Mayhem => {

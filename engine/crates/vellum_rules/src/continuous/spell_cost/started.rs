@@ -115,10 +115,13 @@ pub(in super::super) fn amount<L: Layout>(
         && filter.is_mana_value_of_that_spell()
     {
         Amount::ManaValue(Objects::TriggeredOn)
-    } else if (rule.what.started_group())
-        .is_some_and(|filter| filter.chosen_kind() == Some(ChosenKind::CreatureType))
-    {
-        // The type chosen earlier in the same resolution, which the filter reads as X.
+    } else if (rule.what.started_group()).is_some_and(|filter| {
+        matches!(
+            filter.chosen_kind(),
+            Some(ChosenKind::CreatureType | ChosenKind::Parity)
+        )
+    }) {
+        // The type or parity chosen earlier in the same resolution, which the filter reads as X.
         return Ok(Some(run.chosen_value().map_or(0, ChosenValue::x)));
     } else if let Some(amount) =
         (rule.what.started_group()).and_then(|filter| filter.reads_amount())

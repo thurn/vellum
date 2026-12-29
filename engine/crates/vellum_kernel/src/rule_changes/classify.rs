@@ -107,7 +107,10 @@ impl RuleKind {
             ) => {
                 of_spells(spells, for_players(RuleKind::KeyedCost))
             }
-            (Governed::GrantPayment { .. }, When::AsUsual) => {
+            (
+                Governed::GrantPayment { .. } | Governed::GrantCastAbility { .. },
+                When::AsUsual,
+            ) => {
                 super::grants::of_payment(rule.what).and_then(for_players)
             }
             (Governed::LifeForMana(_), When::AsUsual) => for_players(RuleKind::LifeForMana),
@@ -179,7 +182,10 @@ impl RuleKind {
             (what @ Governed::Block(_), When::Never)
                 if let Some(Group { filter, .. }) = what.group() =>
             {
-                if !of_a_permanent_or_an_amount(filter) && !super::filters::of_a_permanent_beside_a_target(filter) {
+                if !of_a_permanent_or_an_amount(filter)
+                    && !super::filters::of_a_permanent_beside_a_target(filter)
+                    && !super::filters::of_a_permanent_or_the_chosen_parity(filter)
+                {
                     return Err(Unchecked::Filter);
                 }
                 // "Creatures controlled by that player": read for the target or for its controller.
@@ -733,6 +739,7 @@ impl RuleKind {
                 | Governed::CollectEvidenceInstead { .. }
                 | Governed::KeyedCost { .. }
                 | Governed::GrantPayment { .. }
+                | Governed::GrantCastAbility { .. }
                 | Governed::LifeForMana(_)
                 | Governed::PayLifeForMana { .. }
                 | Governed::LifeForLess { .. }

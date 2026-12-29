@@ -42,6 +42,9 @@ pub fn source<L: Layout>(
     resolution: &Resolution<'_, L>,
     ability: AbilityIx,
 ) -> AbilityRef<L, TriggeredAbility> {
+    if ability == vellum_card::ENCORE_SACRIFICE_IX {
+        return source_of(resolution, TriggeredAbility::mobilize_sacrifice());
+    }
     source_of(resolution, TriggeredAbility::own(ability))
 }
 

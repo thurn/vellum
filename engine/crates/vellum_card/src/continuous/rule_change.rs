@@ -6,7 +6,7 @@ use crate::cost::{CostKeyword, CostPart};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::mana::{ManaColor, ManaCost};
-use crate::{CounterKind, Zone, ZoneSet};
+use crate::{CounterKind, GrantIx, Zone, ZoneSet};
 
 pub mod ability_docs;
 mod ability_sources;
@@ -180,6 +180,8 @@ pub enum Governed {
     CollectEvidenceInstead { spells: Filter, evidence: u8 },
     /// "Spells you cast have delve." [Rules](cost_docs#grantpayment).
     GrantPayment { spells: Filter, keyword: Keywords },
+    /// Give matching spells the indexed ability as they are cast.
+    GrantCastAbility { spells: Filter, grant: GrantIx },
     /// "For each {B} in a cost, you may pay 2 life." [Rules](cost_docs#lifeformana).
     LifeForMana(ManaColor),
     /// "You may pay 1 life. If you do, add {C}." [Rules](life_docs#paylifeformana).

@@ -4,6 +4,7 @@
 mod bestow;
 mod cast_zone;
 mod face;
+mod face_ability;
 mod face_down;
 mod flavor_word;
 mod loyalty;
@@ -11,7 +12,8 @@ mod prevented;
 mod room;
 mod wording;
 pub use bestow::BESTOW_ENCHANT;
-pub use face::{Face, FaceAbility, FaceUse, ObjectAbility};
+pub use face::{Face, FaceUse};
+pub use face_ability::{FaceAbility, ObjectAbility};
 pub use face_down::{
     FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_LANDS, FACE_DOWN_WARD, is_face_down_face,
 };

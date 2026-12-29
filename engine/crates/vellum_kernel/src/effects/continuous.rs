@@ -25,6 +25,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Copy(object, _)
             | Continuous::Text(object, _)
             | Continuous::CardAbility(object, _)
+            | Continuous::CardJumpStart(object)
             | Continuous::RuleWith(object, ..) => Affects::object(object),
             Continuous::Rule(subject, _)
             | Continuous::RuleBy(subject, ..)
@@ -87,6 +88,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::DamageBy(source, n) => Payload::DamageBy(source, n),
             Continuous::SpellCast(_, values) => Payload::SpellCast(values),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
+            Continuous::CardJumpStart(_) => Payload::CardJumpStart,
             Continuous::EntryChoice(_, values) => Payload::EntryChoice(values),
             Continuous::SkipNext(_, skip) => Payload::OneTime(OneTime::Skip(skip)),
             Continuous::KeepTapped(_, types, everyones) => Payload::OneTime(if everyones {

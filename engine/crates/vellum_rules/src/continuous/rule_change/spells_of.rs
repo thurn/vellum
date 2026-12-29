@@ -85,6 +85,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
+        | Governed::GrantCastAbility { .. }
         | Governed::LifeForMana(_)
         | Governed::PayLifeForMana { .. }
         | Governed::LifeForLess { .. }

@@ -29,6 +29,36 @@ static HASTE: [Modification; 1] = [Modification::AddKeywords(Keywords::HASTE)];
 /// Encore's cost after its mana: "Exile this card from your graveyard".
 static EXILE_THIS: [CostPart; 1] = [CostPart::This(CostAction::Exile)];
 
+/// Synthetic grant index for [`GRANTED_ENCORE_FOR_MANA_VALUE`], distinct from any face's own grants.
+pub const GRANTED_ENCORE_IX: crate::index::GrantIx = crate::index::GrantIx::new(127);
+
+/// Synthetic ability index for the delayed sacrifice trigger created by [`GRANTED_ENCORE_FOR_MANA_VALUE`].
+pub const ENCORE_SACRIFICE_IX: crate::index::AbilityIx = crate::index::AbilityIx::new(u8::MAX);
+
+static MANA_VALUE_AND_EXILE: [CostPart; 2] = [
+    CostPart::GenericMana(&crate::effect::Amount::ManaValue(Objects::This)),
+    CostPart::This(CostAction::Exile),
+];
+
+static GRANTED_ENCORE_STEPS: [Effect; 4] = Ability::encore_steps(u8::MAX);
+
+static GRANTED_ENCORE_SEQ: Effect = Effect::Sequence(&GRANTED_ENCORE_STEPS);
+
+static GRANTED_ENCORE_BODY: Effect = Effect::ForEachPlayer {
+    players: Players::EachOpponent,
+    starting_with_you: false,
+    effect: &GRANTED_ENCORE_SEQ,
+};
+
+/// Encore granted for generic mana equal to the card's mana value ([CR 702.141a]).
+///
+/// [CR 702.141a]: https://yawgatog.com/resources/magic-rules/#R702141a
+pub static GRANTED_ENCORE_FOR_MANA_VALUE: Ability =
+    Ability::activated(Cost::of_parts(&MANA_VALUE_AND_EXILE))
+        .in_zones(ZoneSet::GRAVEYARD)
+        .as_a_sorcery()
+        .effect(&GRANTED_ENCORE_BODY);
+
 impl Ability {
     /// Encore [cost] ([CR 702.141a]): "[Cost], Exile this card from your graveyard: For each
     /// opponent, create a token that's a copy of this card that attacks that opponent this

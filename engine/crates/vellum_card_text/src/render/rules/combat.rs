@@ -311,6 +311,7 @@ impl Ctx {
             | Governed::CollectEvidenceInstead { .. }
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
+            | Governed::GrantCastAbility { .. }
             | Governed::LifeForMana(_)
             | Governed::PayLifeForMana { .. }
             | Governed::LifeForLess { .. }

@@ -482,6 +482,15 @@ impl Ctx {
             Governed::GrantPayment { spells, keyword } => {
                 return self.granted_payment(spells, rule.players, &who, keyword);
             }
+            Governed::GrantCastAbility { spells, grant } => {
+                let keyword = self
+                    .face
+                    .and_then(|face| face.grants.get(grant.index()))
+                    .filter(|ability| ability.is_demonstrate())
+                    .map_or("a triggered ability", |_| "demonstrate");
+                let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+                return format!("{spells} {who} cast have {keyword}");
+            }
             Governed::LifeForMana(_)
             | Governed::PayLifeForMana { .. }
             | Governed::LifeForLess { .. }

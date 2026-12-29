@@ -75,6 +75,7 @@ impl RuleKind {
                 | RuleKind::AlternativeCost
                 | RuleKind::KeyedCost
                 | RuleKind::GrantPayment
+                | RuleKind::GrantCastAbility
                 | RuleKind::LifeForMana
                 | RuleKind::PayLifeForMana
                 | RuleKind::GrantEmerge

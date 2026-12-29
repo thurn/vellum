@@ -261,6 +261,7 @@ impl<L: Layout> State<L> {
                 | Payload::DamageBy(..)
                 | Payload::SpellCast(_)
                 | Payload::CardAbility(..)
+                | Payload::CardJumpStart
                 | Payload::Mana(_) => continue,
             };
             self.push_effect(e.source, effect, e.duration, e.timestamp)?;

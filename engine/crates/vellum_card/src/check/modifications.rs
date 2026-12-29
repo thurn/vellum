@@ -407,12 +407,13 @@ impl Scope<'_> {
                 }
                 Modification::BorrowProtection(from) => self.borrowed_at_once(None, from),
                 Modification::RemoveSubtype(subtype) => removed_subtype(subtype),
-                Modification::GrantJumpStart
-                | Modification::GrantBeamMeUp { .. }
-                | Modification::GrantMiracle(_) => Err(Malformed::NotYet(
-                    "granting jump-start, beam me up or miracle in a resolving effect",
+                Modification::GrantBeamMeUp { .. }
+                | Modification::GrantMiracle(_)
+                | Modification::GrantEncoreForManaValue => Err(Malformed::NotYet(
+                    "granting beam me up, miracle or encore in a resolving effect",
                 )),
                 Modification::Control
+                | Modification::GrantJumpStart
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
                 | Modification::RemoveSupertypes(_)
@@ -637,6 +638,7 @@ impl Scope<'_> {
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantEncoreForManaValue
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
             | Modification::GrantDredge(_)

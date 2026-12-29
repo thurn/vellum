@@ -276,6 +276,9 @@ impl RuleChange {
                 let keyword = payment_keyword(keyword);
                 format!("casting {} with {keyword}", spells(filter))
             }
+            (Governed::GrantCastAbility { spells: filter, .. }, _) => {
+                format!("casting {} with a triggered ability", spells(filter))
+            }
             (
                 what @ (Governed::LifeForMana(_)
                 | Governed::PayLifeForMana { .. }

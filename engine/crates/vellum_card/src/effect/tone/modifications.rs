@@ -67,6 +67,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::GrantMayhem
             | Modification::GrantFlashback { .. }
             | Modification::GrantToCards(_)
+            | Modification::GrantEncoreForManaValue
             | Modification::SetName(_)
             | Modification::CopyEntryChoice
             | Modification::ReadColorWordsAsChosen

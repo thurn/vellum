@@ -111,6 +111,27 @@ pub(super) fn start_target_loans<L: Layout>(
     Ok(())
 }
 
+/// Gives each graveyard card in `objects` jump-start for `duration` (see CR 702.133a).
+#[cold]
+#[inline(never)]
+pub(super) fn start_jump_start<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    duration: Duration,
+) -> Result<Outcome<L>, Full> {
+    let cards = run
+        .scene()
+        .objects(objects)
+        .filter(|slot| run.state().object(slot).zone() == Zone::Graveyard);
+    for &slot in run.in_game_order(cards)?.iter() {
+        let (game, resolution) = run.resolving();
+        let (card, _, _) = resolution.text();
+        let given = Continuous::CardJumpStart(game.state.object_ref(slot));
+        game.state.start_effect(card, given, duration)?;
+    }
+    Ok(Outcome::acted_on(run.state(), cards))
+}
+
 /// [`vellum_card::Effect::GrantCardAbility`]: "[cards] gain [ability] until end of turn", an entry
 /// on each card in a graveyard, which ends as the card moves (see CR 400.7). The outcome is the
 /// cards.

@@ -6,9 +6,14 @@ use vellum_card::Governed;
 
 use super::{RuleKind, Unchecked, of_a_spells_characteristics, of_cast_zone_and_characteristics};
 
-/// The kind of `what`, a static ability's grant of convoke or another way of paying.
+/// The kind of `what`, a static ability's grant of convoke or another way of paying, or of a
+/// triggered ability a spell has as it is cast.
 pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
-    let Governed::GrantPayment { spells, .. } = what else {
+    let (spells, kind) = if let Governed::GrantPayment { spells, .. } = what {
+        (spells, RuleKind::GrantPayment)
+    } else if let Governed::GrantCastAbility { spells, .. } = what {
+        (spells, RuleKind::GrantCastAbility)
+    } else {
         return Err(Unchecked::Rule);
     };
     // "Noncreature spells you cast from exile have convoke": the zone is read of the spell as
@@ -16,5 +21,5 @@ pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
     if !of_a_spells_characteristics(spells) && !of_cast_zone_and_characteristics(spells) {
         return Err(Unchecked::Filter);
     }
-    Ok(RuleKind::GrantPayment)
+    Ok(kind)
 }

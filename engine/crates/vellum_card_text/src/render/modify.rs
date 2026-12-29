@@ -422,6 +422,7 @@ impl Ctx {
                 | Modification::AddEveryBasicLandType
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
+                | Modification::GrantEncoreForManaValue
                 | Modification::SetName(_)
                 | Modification::CopyEntryChoice
                 | Modification::ReadColorWordsAsChosen
@@ -540,6 +541,7 @@ impl Ctx {
             Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantEncoreForManaValue
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
             | Modification::BorrowKeywords { .. }

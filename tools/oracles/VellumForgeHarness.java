@@ -5383,6 +5383,14 @@ public final class VellumForgeHarness {
             // printed. Where only one can be done Vellum asks nothing, except for a villainous
             // choice, which offers both all the same (CR 701.55b).
             if (sa.getApi() == ApiType.GenericChoice || sa.getApi() == ApiType.VillainousChoice) {
+                JsonObject parity = num == 1 && spells.size() == 2 ? run.takeFollowingFor(player, "parity") : null;
+                if (parity != null && parity.has("name")) {
+                    String chosen = parity.get("name").getAsString();
+                    return List.of(spells.stream()
+                            .filter(spell -> chosen.equals(spell.getDescription()))
+                            .findFirst()
+                            .orElseThrow(() -> new StepFailed("parity " + chosen + " among " + spells)));
+                }
                 JsonObject move = num == 1 && spells.size() == 2 ? run.takeFollowingFor(player, "move") : null;
                 if (move != null) {
                     return List.of(spells.get("Yes".equals(move.get("pick").getAsString()) ? 0 : 1));

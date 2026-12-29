@@ -77,6 +77,7 @@ impl Modification {
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
             | Modification::GrantToCards(_)
+            | Modification::GrantEncoreForManaValue
             | Modification::SetName(_)
             | Modification::ControlBy(_)
             | Modification::AddEveryCreatureType

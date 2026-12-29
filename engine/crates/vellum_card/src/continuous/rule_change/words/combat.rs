@@ -173,6 +173,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
+        | Governed::GrantCastAbility { .. }
         | Governed::LifeForMana(_)
         | Governed::PayLifeForMana { .. }
         | Governed::LifeForLess { .. }

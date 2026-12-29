@@ -122,7 +122,8 @@ impl Ctx {
                 [Modification::GrantFlashback { .. }
                     | Modification::GrantJumpStart
                     | Modification::GrantBeamMeUp { .. }
-                    | Modification::GrantToCards(_)]
+                    | Modification::GrantToCards(_)
+                    | Modification::GrantEncoreForManaValue]
             )
         {
             // "Each non-Lesson instant and sorcery card in your graveyard has flashback" and "Each

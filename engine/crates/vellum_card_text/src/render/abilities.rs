@@ -361,6 +361,9 @@ impl Ctx {
             Modification::GrantRetrace => format!("{has} retrace"),
             // "... has jump-start", as Niv-Mizzet, Supreme says.
             Modification::GrantJumpStart => format!("{has} jump-start"),
+            Modification::GrantEncoreForManaValue => {
+                format!("{has} encore {{X}}, where X is its mana value")
+            }
             Modification::GrantBeamMeUp { exclude_source } => self.beam_me_up(has, exclude_source),
             Modification::BorrowKeywords { keywords, from } => {
                 format!("{has} {}", self.borrowed_keywords(keywords, from))

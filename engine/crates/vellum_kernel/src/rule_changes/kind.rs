@@ -108,6 +108,13 @@ pub enum RuleKind {
     /// The spells some players cast have delve, convoke or improvise
     /// ([`vellum_card::Governed::GrantPayment`]), read as their total cost is paid (see CR 601.2h).
     GrantPayment,
+    /// The spells some players cast have the indexed triggered ability on the stack as they are
+    /// cast ([`vellum_card::Governed::GrantCastAbility`]), such as demonstrate (see [CR 601.2i],
+    /// see [CR 702.144a]).
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 702.144a]: https://yawgatog.com/resources/magic-rules/#R702144a
+    GrantCastAbility,
     /// Some players may pay 2 life rather than each symbol of a color in a cost they pay
     /// ([`vellum_card::Governed::LifeForMana`]), read as the cost is paid (see CR 107.4f).
     LifeForMana,

@@ -151,6 +151,14 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                 found
                     | Capability::GivesCardAbilities.bit()
                     | Capability::ActivatesFromGraveyardOrExile.bit()
+            } else if let Modification::GrantEncoreForManaValue = modification {
+                found
+                    | Capability::GivesCardAbilities.bit()
+                    | Capability::ActivatesFromGraveyardOrExile.bit()
+                    | super::body::body_capabilities(
+                        vellum_card::GRANTED_ENCORE_FOR_MANA_VALUE.body(),
+                    )
+                    | super::facts::facts_read_by(&vellum_card::GRANTED_ENCORE_FOR_MANA_VALUE)
             } else {
                 found
             }

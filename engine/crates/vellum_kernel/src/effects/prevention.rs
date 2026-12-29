@@ -649,6 +649,7 @@ impl<L: Layout> State<L> {
                 | Payload::DamageBy(..)
                 | Payload::SpellCast(_)
                 | Payload::CardAbility(..)
+                | Payload::CardJumpStart
                 | Payload::Mana(_) => None,
             })
     }

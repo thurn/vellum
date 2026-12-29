@@ -67,6 +67,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     equipment_combat::BY_CARD,
     blocking_permissions::BY_CARD,
     cases_and_combats::BY_CARD,
+    cast_and_graveyard_grants::BY_CARD,
     causes_and_batches::BY_CARD,
     casting::BY_CARD,
     casting::FOR_COUNTERS,

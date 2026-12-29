@@ -204,6 +204,8 @@ impl TriggeredAbility {
     pub fn of_face(self, face: &'static vellum_card::Face) -> &'static vellum_card::Ability {
         if self.0 < Self::CASTING_START {
             &face.abilities[usize::from(self.0)]
+        } else if self.0 == 128 | vellum_card::GRANTED_ENCORE_IX.get() {
+            &vellum_card::GRANTED_ENCORE_FOR_MANA_VALUE
         } else if self.0 & 128 != 0 {
             &face.grants[usize::from(self.0 & 127)]
         } else {

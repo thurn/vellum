@@ -220,6 +220,8 @@ pub enum Continuous<L: Layout = Small> {
     NextAdaptAsBare(Permanent<L>),
     /// The permanent stays tapped through the player's next untap step (see CR 502.3).
     KeepObjectTapped(Permanent<L>, Seat),
+    /// Gives a card in a graveyard jump-start until it moves or the duration ends (see CR 702.133a).
+    CardJumpStart(ObjectRef<L>),
 }
 
 /// Who a rule of the game is changed for, or asked about ([`State::rule_applies`]): a
@@ -383,6 +385,8 @@ pub enum Payload<L: Layout = Small> {
     /// The words that the text of an effect which changes this rule for the affected player had as it
     /// began ([`State::word_latest_rule`]). It has the timestamp and the duration of that effect.
     RuleWords(RuleId, Words),
+    /// Gives the affected card in a graveyard jump-start ([`Continuous::CardJumpStart`]).
+    CardJumpStart,
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -734,6 +738,7 @@ impl<L: Layout> State<L> {
                 | Continuous::DamageBy(..)
                 | Continuous::SpellCast(..)
                 | Continuous::CardAbility(..)
+                | Continuous::CardJumpStart(..)
                 | Continuous::EntryChoice(..)
                 | Continuous::ExtraTurn(..) => {}
             }

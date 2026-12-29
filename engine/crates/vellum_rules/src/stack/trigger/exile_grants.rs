@@ -1,35 +1,45 @@
 //! The triggered abilities that effects gave cards in exile
 //! ([`vellum_card::KeywordEffect::GainInExile`]) and that static abilities give spells on the stack
-//! ([`vellum_card::Modification::GrantToCards`]), which no face of the card lists.
+//! ([`vellum_card::Modification::GrantToCards`] and [`vellum_card::Governed::GrantCastAbility`]),
+//! which no face of the card lists.
 //!
 //! Implements: none. Finds listeners for the matching that the parent module declares.
+
+use vellum_card::{Castings, Governed};
 
 use super::other_zones::Visit;
 use crate::bitboard::Bitboard;
 use crate::card::FaceAbility;
+use crate::continuous::rule_change::{self, Spelled};
+use crate::continuous::spell_cost::cast_from_its_zone;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
-use crate::state::{AbilityController, AbilityRef, State, TriggeredAbility, Zone};
+use crate::state::{AbilityController, AbilityRef, RuleKind, State, TriggeredAbility, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::elsewhere::spell_kind;
 use vellum_kernel::listener::exiled_kind;
 
 /// The cards in exile that an effect gave an ability, and the spells that a permanent gives one. A
-/// game with neither asks two capabilities.
+/// game with neither asks two capabilities and one rule-change set.
 #[inline]
 pub(super) fn holders<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
-    let mut among = Bitboard::EMPTY;
+    let mut given_among = Bitboard::EMPTY;
     if t.can(Capability::GivesExiledTriggers) {
-        among |= s.in_zone(Zone::Exile);
+        given_among |= s.in_zone(Zone::Exile);
     }
     if t.can(Capability::GivesItsSpellTriggers) {
-        among |= s.in_zone(Zone::Stack);
+        given_among |= s.in_zone(Zone::Stack);
     }
-    if among.is_empty() {
-        return among;
+    let mut found = if given_among.is_empty() {
+        Bitboard::EMPTY
+    } else {
+        s.cards_given_abilities(t, given_among)
+    };
+    if !t.rules_of(RuleKind::GrantCastAbility).is_empty() {
+        found |= s.in_zone(Zone::Stack);
     }
-    s.cards_given_abilities(t, among)
+    found
 }
 
 /// Visits the abilities that effects gave the card in `slot`, if it is in exile or a spell, that
@@ -44,6 +54,10 @@ pub(super) fn holders<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slo
 /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the cast spell's face and the granting permanent's printed grant"
+)]
 pub(super) fn visit<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -86,6 +100,59 @@ pub(super) fn visit<L: Layout>(
             controller,
         };
         visit(s, trigger, of, None)?;
+    }
+    if s.object(slot).zone() == Zone::Stack
+        && k == EventKind::Cast
+        && !t.rules_of(RuleKind::GrantCastAbility).is_empty()
+    {
+        // A spell also has the cast-time triggered abilities that permanents on the battlefield
+        // grant it as it becomes cast (see [CR 601.2i]): "Any abilities that trigger when a spell
+        // is cast or put onto the stack trigger at this time." Each granting permanent contributes
+        // its own instance (see [CR 113.2c]): "If an object has multiple instances of the same
+        // ability, each instance functions independently."
+        //
+        // [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
+        // [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+        let player = s.controller(slot);
+        let (spell_card, spell_face) = s.definition(slot).record(t);
+        let face = t.def(spell_card).face(spell_face);
+        let spelled = Spelled::of(s, t, player, slot, face, Castings::NONE);
+        let found: Vec<_> = rule_change::makers(s, t, RuleKind::GrantCastAbility)
+            .filter_map(|(maker, id, you)| {
+                let rule = t.rule(id);
+                let Governed::GrantCastAbility { spells, grant } = rule.what else {
+                    return None;
+                };
+                if !crate::filter::is_for(&rule.players, player, you)
+                    || !rule_change::accepts_through(
+                        spells,
+                        face,
+                        spelled.as_ref(),
+                        0,
+                        &s.words_of(maker),
+                    )
+                    || !cast_from_its_zone(s, t, player, slot, spells)
+                {
+                    return None;
+                }
+                let (card, granter_face) = s.definition(maker).record(t);
+                Some((card, granter_face, grant))
+            })
+            .collect();
+        for (card, granter_face, grant) in found {
+            let Some(trigger) = t.def(card).face(granter_face).grants[grant.index()].trigger()
+            else {
+                continue;
+            };
+            let of = AbilityRef {
+                source,
+                card,
+                face: granter_face,
+                ability: TriggeredAbility::of(FaceAbility::Grant(grant)),
+                controller,
+            };
+            visit(s, trigger, of, None)?;
+        }
     }
     Ok(())
 }

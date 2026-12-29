@@ -77,6 +77,7 @@ pub use counters::{
     CounterKeyword, FADING_UPKEEP, GRAFT_MOVE, VANISHING_SACRIFICE, VANISHING_UPKEEP,
     counter_keyword,
 };
+pub use encore::{ENCORE_SACRIFICE_IX, GRANTED_ENCORE_FOR_MANA_VALUE, GRANTED_ENCORE_IX};
 pub use entry::DEVOUR_MOST;
 pub use entry::{
     EntryKeyword, RAVENOUS_COUNTERS, RAVENOUS_DRAW, RIOT, UNLEASH, UNLEASHED_CANT_BLOCK, devour_of,

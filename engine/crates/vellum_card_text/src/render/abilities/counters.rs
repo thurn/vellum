@@ -21,6 +21,9 @@ impl Ctx {
         {
             return Some(self.vanishing_without_number(reminder));
         }
+        if let Some(line) = self.bloodthirst_others_line(ability, reminder) {
+            return Some(line);
+        }
         let (keyword, n) = counter_keyword(ability.replacement()?)?;
         let noun = self.face_noun();
         let this = capitalized(&format!("this {noun}"));
@@ -84,6 +87,47 @@ impl Ctx {
         Some(match line {
             (keyword, text) if reminder => format!("{keyword} ({text})"),
             (keyword, _) => keyword,
+        })
+    }
+
+    /// "Each other [filter] has bloodthirst N.", for a static entry replacement that gives
+    /// counters to other entering permanents when an opponent was dealt damage this turn.
+    fn bloodthirst_others_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
+        let crate::continuous::Replacement {
+            replaces:
+                crate::continuous::Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
+            rewrite:
+                crate::continuous::Rewrite::EntersWithCounters(
+                    crate::counter::CounterKind::PlusOne,
+                    crate::effect::Amount::Fixed(n),
+                ),
+        } = ability.replacement()?
+        else {
+            return None;
+        };
+        if ability.condition()
+            != Some(&crate::Condition::DealtDamageThisTurn(
+                crate::effect::Players::EachOpponent,
+            ))
+        {
+            return None;
+        }
+        let what = self
+            .noun(**objects, crate::render::filters::Kind::Permanent)
+            .phrase_joined(crate::render::filters::Kind::Permanent, false, "or");
+        let line = format!("Each other {what} has bloodthirst {n}.");
+        Some(if reminder {
+            let counters =
+                crate::render::replacements::additional(*n, crate::counter::CounterKind::PlusOne);
+            format!(
+                "{line} (If an opponent was dealt damage this turn, that creature enters with \
+                 {counters} on it.)"
+            )
+        } else {
+            line
         })
     }
 

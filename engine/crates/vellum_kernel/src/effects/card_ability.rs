@@ -75,6 +75,30 @@ impl<L: Layout> State<L> {
         Copiable::of_card(self.object(slot).card)
     }
 
+    /// Whether any resolved effect giving a card an ability or jump-start is live.
+    #[inline]
+    pub fn has_card_ability_effects(&self) -> bool {
+        self.effects.of(Kinds::CARD_ABILITY).iter().next().is_some()
+    }
+
+    /// Whether a resolved effect gives the card in `slot` jump-start now (see CR 702.133a).
+    #[inline]
+    pub fn has_resolved_jump_start(&self, t: &GameTable, slot: L::Slot) -> bool {
+        if !self.has_card_ability_effects() {
+            return false;
+        }
+        let cut = if self.reaches_elsewhere() {
+            self.last_graveyard_ability_loss(t, slot).map(|(_, ts)| ts)
+        } else {
+            None
+        };
+        self.effects.of(Kinds::CARD_ABILITY).iter().any(|e| {
+            matches!(e.payload, Payload::CardJumpStart)
+                && e.affected.as_object().is_some_and(|of| of.slot == slot)
+                && cut.is_none_or(|ts| e.timestamp > ts)
+        })
+    }
+
     /// The cards of `among` that have such an ability.
     #[inline]
     pub fn cards_given_abilities(

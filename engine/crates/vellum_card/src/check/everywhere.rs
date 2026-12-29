@@ -47,6 +47,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
+                | Modification::GrantEncoreForManaValue
                 | Modification::AddEveryCreatureType
                 | Modification::CopyCreatureTypesFrom(_)
                 | Modification::GrantOthers
@@ -78,6 +79,7 @@ const fn grants_graveyard_casts(modifications: &[Modification]) -> bool {
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
+                | Modification::GrantEncoreForManaValue
         ) {
             return false;
         }

@@ -93,14 +93,21 @@ pub(crate) fn given_to_its_spell(face: &Face, grant: usize) -> bool {
         && givers.all(|ability| on_the_stack(ability).is_some())
 }
 
-/// Whether `face` gives its ability at `grant` to spells ([`Modification::GrantToCards`]), as
-/// "Sliver spells you cast have cascade." does: one that triggers as its spell is cast.
+/// Whether `face` gives its ability at `grant` to spells ([`Modification::GrantToCards`] or
+/// [`Governed::GrantCastAbility`]), as "Sliver spells you cast have cascade." or "Creature spells
+/// you cast have demonstrate." does: one that triggers as its spell is cast.
 pub(crate) fn given_to_spells(face: &Face, grant: usize) -> bool {
-    spell_kind(&face.grants[grant]).is_some()
-        && (face.abilities.iter().filter_map(Ability::layer)).any(|spec| {
-            (spec.modifications.iter())
-                .any(|m| matches!(m, Modification::GrantToCards(ix) if ix.index() == grant))
-        })
+    if spell_kind(&face.grants[grant]).is_none() {
+        return false;
+    }
+    let by_layer = (face.abilities.iter().filter_map(Ability::layer)).any(|spec| {
+        (spec.modifications.iter())
+            .any(|m| matches!(m, Modification::GrantToCards(ix) if ix.index() == grant))
+    });
+    let by_rule = (face.abilities.iter().filter_map(Ability::rule)).any(|rule| {
+        matches!(rule.what, Governed::GrantCastAbility { grant: ix, .. } if ix.index() == grant)
+    });
+    by_layer || by_rule
 }
 
 /// The kind of event that `ability` listens to as a permanent gives it to a spell, if the rules

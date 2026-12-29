@@ -19726,5 +19726,23 @@
       "otherwise"
     ],
     "order": "create, sacrifice, deal, draw -> create, sacrifice, deal, draw, deal"
+  },
+  "Twins of Discord": {
+    "reason": "wording",
+    "note": "\"Of the chosen quality\" refers to the odd or even choice just made, the same as \"of that quality\".",
+    "missing": [],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "We Ride at Dawn": {
+    "reason": "wording",
+    "note": "\"A commander you own\" is your commander.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "own"
+    ]
   }
 }

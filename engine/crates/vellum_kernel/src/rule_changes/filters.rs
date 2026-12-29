@@ -177,6 +177,17 @@ pub(super) fn of_a_permanent_or_the_chosen_type(filter: Filter) -> bool {
     }
 }
 
+/// [`of_a_permanent`], or in a conjunction with the parity (odd or even) chosen earlier in the
+/// same resolution. The reader of creatures that can't block passes that value from
+/// [`crate::effects::Continuous::RuleBy`].
+pub(super) fn of_a_permanent_or_the_chosen_parity(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        (filters.iter().copied()).all(of_a_permanent_or_the_chosen_parity)
+    } else {
+        filter == Filter::Chosen(ChosenKind::Parity) || of_a_permanent(filter)
+    }
+}
+
 /// Whether `filter` is [`of_a_permanent`], but for a comparison of a stat with an amount, which a
 /// resolving effect reads once as it starts the rule (see CR 608.2h) and keeps with it
 /// ([`crate::effects::Continuous::RuleBy`]).

@@ -105,11 +105,16 @@ impl Ways {
                 instead,
                 ..
             } => Some(Self::plain(free, only).costing(instead)),
-            From::Priority | From::PriorityFree => (!s.reaches_elsewhere()
-                && !t.can_any(ELSEWHERE)
-                && !s.has_command_zone_cards()
-                && s.cast_permissions().next().is_none())
-            .then(|| Self::plain(false, None)),
+            From::Priority | From::PriorityFree => {
+                let resolved_jump_start =
+                    t.keyed_grants().jump_start().is_some() && s.has_card_ability_effects();
+                (!s.reaches_elsewhere()
+                    && !resolved_jump_start
+                    && !t.can_any(ELSEWHERE)
+                    && !s.has_command_zone_cards()
+                    && s.cast_permissions().next().is_none())
+                .then(|| Self::plain(false, None))
+            }
         }
     }
 
@@ -166,7 +171,7 @@ impl Ways {
                     && rule_change::plays_as_held(s, t, player, slot)
                     && granted::has(s, t, player, slot, Granted::Retrace);
                 // See CR 702.133a: jump-start functions while the card is in a player's graveyard.
-                let granted_jump_start = s.reaches_elsewhere()
+                let granted_jump_start = (s.reaches_elsewhere() || s.has_card_ability_effects())
                     && rule_change::plays_as_held(s, t, player, slot)
                     && granted::has(s, t, player, slot, Granted::JumpStart);
                 // See CR 702.196a: so does beam me up.
@@ -616,7 +621,7 @@ pub(super) fn cast_sources<L: Layout>(
             cards.insert(p.card.slot);
         }
     }
-    if s.reaches_elsewhere() {
+    if s.reaches_elsewhere() || s.has_card_ability_effects() {
         cards |= granted::sources(s, t, player);
     }
     if t.can_any(ELSEWHERE) {
@@ -716,7 +721,7 @@ pub fn castable_from_graveyard<L: Layout>(
             cards.insert(p.card.slot);
         }
     }
-    if s.reaches_elsewhere() {
+    if s.reaches_elsewhere() || s.has_card_ability_effects() {
         cards |= granted::sources(s, t, player);
     }
     if t.can(Capability::GraveyardCasts) {
@@ -773,7 +778,10 @@ pub(in crate::casting) fn only_for_mayhem<'t, L: Layout>(
     slot: L::Slot,
 ) -> Option<(Seat, &'t Face, ManaCost)> {
     let player = s.discarded_this_turn_by(slot)?;
-    let granted = |granted| s.reaches_elsewhere() && granted::has(s, t, player, slot, granted);
+    let granted = |granted| {
+        (s.reaches_elsewhere() || s.has_card_ability_effects())
+            && granted::has(s, t, player, slot, granted)
+    };
     let (face, cost) = only_mayhem(s, t, slot, granted(Granted::Mayhem))?;
     let otherwise = s
         .cast_permissions()

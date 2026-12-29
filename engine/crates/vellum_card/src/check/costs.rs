@@ -558,6 +558,10 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
                 Keywords::DELVE | Keywords::CONVOKE | Keywords::IMPROVISE
             )
     } else if let Some(rule) = rule
+        && let crate::Governed::GrantCastAbility { .. } = rule.what
+    {
+        matches!(rule.when, crate::When::AsUsual)
+    } else if let Some(rule) = rule
         && let crate::Governed::LifeForMana(color) | crate::Governed::LifeForLess { color, .. } =
             rule.what
     {

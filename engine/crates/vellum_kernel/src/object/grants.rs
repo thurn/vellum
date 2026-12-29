@@ -209,9 +209,21 @@ impl<L: Layout> GrantRef<L> {
         }
     }
 
+    /// Synthetic grant ref for [`vellum_card::GRANTED_ENCORE_FOR_MANA_VALUE`].
+    #[inline]
+    pub const fn encore_for_mana_value(card: L::Card) -> Self {
+        Self {
+            card,
+            grant: vellum_card::GRANTED_ENCORE_IX,
+        }
+    }
+
     /// The face that printed the grant and its index on that face.
     #[inline]
     pub fn printed(self, t: &crate::table::GameTable) -> (FaceIx, GrantIx) {
+        if self.grant == vellum_card::GRANTED_ENCORE_IX {
+            return (FaceIx::FRONT, self.grant);
+        }
         if self.grant.index() < t.def(self.card).front().grants.len() {
             return (FaceIx::FRONT, self.grant);
         }
@@ -240,6 +252,9 @@ impl<L: Layout> GrantRef<L> {
     /// The ability printed on the face that supplied the grant.
     #[inline]
     pub fn ability(self, t: &crate::table::GameTable) -> &'static vellum_card::Ability {
+        if self.grant == vellum_card::GRANTED_ENCORE_IX {
+            return &vellum_card::GRANTED_ENCORE_FOR_MANA_VALUE;
+        }
         // Nearly every grant is printed on a front face.
         if let Some(ability) = t.def(self.card).front().grants.get(self.grant.index()) {
             return ability;

@@ -251,14 +251,14 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let (duration, exiled) = until_cast::begins(run, duration);
-    // An effect on a permanent spell also applies to the permanent it becomes: see CR 400.7a.
-    // One until end of turn names a spell as the one that was cast ("When you next cast a
-    // creature spell this turn, it gains haste until end of turn"), and any other names
-    // permanents, which pay nothing here.
+    // An effect on a permanent spell also applies to the permanent it becomes (see CR 400.7a).
     if matches!(duration, Duration::WhileControlled | Duration::Indefinite)
         || (duration == Duration::EndOfTurn && objects == Objects::TriggeredOn)
     {
         on_spells(run, objects, modifications, duration)?;
+    }
+    if modifications == [Modification::GrantJumpStart] {
+        return Ok(grants::start_jump_start(run, objects, duration)?);
     }
     let mut permanents = run.permanents(objects);
     // A duration that never begins: the effect does nothing (see CR 611.2b at
@@ -387,7 +387,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
-            | Modification::GrantToCards(_)
+            | Modification::GrantToCards(_) | Modification::GrantEncoreForManaValue
             | Modification::SetName(_)
             | Modification::CopyEntryChoice
             | Modification::ReadColorWordsAsChosen

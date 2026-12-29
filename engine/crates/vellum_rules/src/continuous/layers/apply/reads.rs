@@ -349,6 +349,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::AddEveryBasicLandType
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
+        | LayerChange::GrantEncoreForManaValue
         | LayerChange::AddEveryCreatureType
         // It lends what a card prints, and which card it is was settled as it began.
         | LayerChange::LendCard { .. }

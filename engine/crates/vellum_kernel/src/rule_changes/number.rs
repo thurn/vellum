@@ -9,7 +9,8 @@ use crate::event::Replaces;
 
 use super::filters::{
     of_a_permanent, of_a_permanent_beside_a_target, of_a_permanent_or_an_amount,
-    of_a_permanent_or_the_chosen_type, reads_block_rule_source,
+    of_a_permanent_or_the_chosen_parity, of_a_permanent_or_the_chosen_type,
+    reads_block_rule_source,
 };
 use super::{RuleChanges, RuleKind, Unchecked};
 
@@ -21,6 +22,12 @@ pub(crate) fn number(def: &CardDef, rules: &mut RuleChanges) -> Result<Replaces,
     for face in def.faces {
         for ability in face.abilities.iter().chain(face.grants) {
             mask |= named_by(ability, rules)?;
+            if ability.layer().is_some_and(|spec| {
+                spec.modifications
+                    .contains(&vellum_card::Modification::GrantEncoreForManaValue)
+            }) {
+                mask |= named_by(&vellum_card::GRANTED_ENCORE_FOR_MANA_VALUE, rules)?;
+            }
             // A land card's permission to be played from another zone, and a permanent's to play
             // a card from a graveyard, is no rule change, but
             // the land plays read it in the same place (see CR 116.2a).
@@ -92,14 +99,18 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
 /// with an amount, which the effect counts as it begins and keeps
 /// ([`crate::effects::Continuous::RuleBy`]), or may leave out a target
 /// ([`Governed::spared_target`]). Creatures that must attack may be of the creature type chosen
-/// as the effect resolved, which it keeps the same way.
+/// as the effect resolved, and creatures that can't block may be of the parity (odd or even)
+/// chosen as the effect resolved, which the effect keeps the same way.
 fn starts_a_group(rule: &RuleChange) -> bool {
     rule.what.started_group().is_some_and(|filter| {
         of_a_permanent(filter)
             || matches!(rule.what, Governed::MustAttack(_))
                 && of_a_permanent_or_the_chosen_type(filter)
             || matches!(rule.what, Governed::Block(_) | Governed::Attack(_))
-                && (of_a_permanent_or_an_amount(filter) || of_a_permanent_beside_a_target(filter))
+                && (of_a_permanent_or_an_amount(filter)
+                    || of_a_permanent_beside_a_target(filter)
+                    || matches!(rule.what, Governed::Block(_))
+                        && of_a_permanent_or_the_chosen_parity(filter))
     })
 }
 

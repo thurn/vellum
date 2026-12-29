@@ -156,6 +156,9 @@ pub enum LayerChange<L: Layout = Small> {
     /// ability is read from the modification. It changes nothing of a permanent, as
     /// [`LayerChange::GrantEscape`] doesn't.
     GrantToCards,
+    /// Layer 6: "has encore {X}, where X is its mana value"
+    /// ([`Modification::GrantEncoreForManaValue`]).
+    GrantEncoreForManaValue,
     /// Layer 7b: "has base power [power]" ([`Modification::SetBasePower`]), the number settled:
     /// the base toughness stays.
     SetBasePower(L::Pt),
@@ -453,6 +456,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantDredge(_) => LayerChange::GrantDredge,
             Modification::GrantFlashback { .. } => LayerChange::GrantFlashback,
             Modification::GrantToCards(_) => LayerChange::GrantToCards,
+            Modification::GrantEncoreForManaValue => LayerChange::GrantEncoreForManaValue,
             Modification::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
             Modification::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
         }))
@@ -495,6 +499,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
             | LayerChange::GrantToCards
+            | LayerChange::GrantEncoreForManaValue
             | LayerChange::Lend { .. }
             | LayerChange::LendCard { .. }
             | LayerChange::LoseAllAbilities
@@ -565,6 +570,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::AddEveryBasicLandType
                     | LayerChange::GrantFlashback
                     | LayerChange::GrantToCards
+                    | LayerChange::GrantEncoreForManaValue
                     | LayerChange::AddEveryCreatureType
                     | LayerChange::Lend { .. }
                     | LayerChange::LendCard { .. }
@@ -642,6 +648,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
             | LayerChange::GrantToCards
+            | LayerChange::GrantEncoreForManaValue
             | LayerChange::Read {
                 layer: Layer::Ability,
                 ..
@@ -722,6 +729,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::AddEveryBasicLandType
         | Modification::GrantFlashback { .. }
         | Modification::GrantToCards(_)
+        | Modification::GrantEncoreForManaValue
         | Modification::SetName(_)
         | Modification::CopyEntryChoice
         | Modification::ReadColorWordsAsChosen

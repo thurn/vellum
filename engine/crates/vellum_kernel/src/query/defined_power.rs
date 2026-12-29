@@ -183,6 +183,7 @@ impl<L: Layout> State<L> {
                     | Modification::AddEveryBasicLandType
                     | Modification::GrantFlashback { .. }
                     | Modification::GrantToCards(_)
+                    | Modification::GrantEncoreForManaValue
                     | Modification::SetName(_)
                     | Modification::CopyEntryChoice
                     | Modification::ReadColorWordsAsChosen
