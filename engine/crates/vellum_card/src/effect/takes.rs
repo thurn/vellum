@@ -107,6 +107,7 @@ impl Effect {
             | Effect::Choice(
                 super::ChoiceEffect::Vote { then: effect, .. }
                 | super::ChoiceEffect::SecretVote { then: effect, .. }
+                | super::ChoiceEffect::VoteForCards { then: effect, .. }
                 | super::ChoiceEffect::JoinMana { then: effect },
             )
             | Effect::ReplaceNextDraw {

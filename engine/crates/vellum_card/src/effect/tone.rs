@@ -417,6 +417,7 @@ impl Effect {
             | Effect::Choice(
                 crate::ChoiceEffect::Vote { then: effect, .. }
                 | crate::ChoiceEffect::SecretVote { then: effect, .. }
+                | crate::ChoiceEffect::VoteForCards { then: effect, .. }
                 | crate::ChoiceEffect::JoinMana { then: effect }
                 | crate::ChoiceEffect::ExilePiles { then: effect, .. },
             )

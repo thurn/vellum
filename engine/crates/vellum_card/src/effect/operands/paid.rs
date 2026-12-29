@@ -225,6 +225,7 @@ impl Objects {
             | Objects::Creator
             | Objects::RevealedAsNamed
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt

@@ -105,6 +105,7 @@ impl Ctx {
             | Objects::SourcesToCounter
             | Objects::Tapped
             | Objects::Milled
+            | Objects::VoteLeaders
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay

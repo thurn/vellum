@@ -149,6 +149,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ExchangeChosenControl { .. }
         | ChoiceEffect::CreateCopiesForControllers { .. }
         | ChoiceEffect::VoteForOne { .. }
+        | ChoiceEffect::VoteForCards { .. }
         | ChoiceEffect::SecretCreatureVote
         | ChoiceEffect::SecretPlayerVote { .. }
         | ChoiceEffect::SecretBinary { .. }

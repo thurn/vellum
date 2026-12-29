@@ -91,9 +91,7 @@ impl Ctx {
                 (None, false) => "it",
             }
             .to_owned(),
-            Objects::LastOfThose | Objects::CarriedPart(CarriedPart::First) => {
-                "that card".to_owned()
-            }
+            Objects::LastOfThose | Objects::CarriedPart(CarriedPart::First) => "that card".into(),
             Objects::LookedAt => "the rest".to_owned(),
             Objects::Sacrificed if self.sacrificed_this => self.objects_named(Objects::This),
             Objects::Sacrificed => self.sacrificed_noun(),
@@ -114,6 +112,7 @@ impl Ctx {
             }
             Objects::Tapped => "the permanents tapped this way".to_owned(),
             Objects::Milled | Objects::Discarded => "those cards".to_owned(),
+            Objects::VoteLeaders => "each card with the most votes or tied for most votes".into(),
             Objects::ExiledThisWay => "cards exiled this way".to_owned(),
             Objects::ExiledForThisCost => "the exiled cards".to_owned(),
             Objects::ExceptThose(&Objects::ExiledThisWay)
@@ -343,6 +342,7 @@ impl Ctx {
             | Objects::Target(_)
             | Objects::AttachedTo
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt

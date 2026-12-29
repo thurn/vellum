@@ -49,6 +49,7 @@ impl Scope<'_> {
             | Objects::ThisIn(_)
             | Objects::AttachedTo
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::LastOfThose
             | Objects::LookedAt
             | Objects::Sacrificed

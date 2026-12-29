@@ -44,7 +44,7 @@ mod reveal_matches;
 mod secret;
 mod secret_numbers;
 mod tiebreak;
-mod vote;
+pub(crate) mod vote;
 
 use crate::actions::sacrifice;
 use crate::bitboard::Bitboard;
@@ -341,6 +341,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::SecretVote { options, then } => vote::instruction(run, options, then, true),
         ChoiceEffect::JoinMana { then } => join_mana::instruction(run, then),
         ChoiceEffect::VoteForOne { among } => vote::for_one(run, among),
+        ChoiceEffect::VoteForCards { among, then } => vote::for_cards(run, among, then),
         ChoiceEffect::SecretCreatureVote => secret::creature_vote(run),
         ChoiceEffect::SecretPlayerVote { opponent, you } => secret::player_vote(run, opponent, you),
         ChoiceEffect::SecretBinary {

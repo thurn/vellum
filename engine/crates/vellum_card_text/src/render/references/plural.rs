@@ -41,6 +41,7 @@ impl Ctx {
             | Objects::DestroyedBySpell
             | Objects::Tapped
             | Objects::Milled
+            | Objects::VoteLeaders
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay

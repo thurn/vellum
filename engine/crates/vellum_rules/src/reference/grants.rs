@@ -285,6 +285,7 @@ pub(super) fn affects<L: Layout>(
         }
         Objects::Target(_)
         | Objects::Those
+        | Objects::VoteLeaders
         | Objects::Each
         | Objects::LastOfThose
         | Objects::LookedAt

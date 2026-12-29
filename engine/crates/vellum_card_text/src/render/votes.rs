@@ -5,6 +5,7 @@
 use super::Ctx;
 use super::words::{capitalized, list};
 use crate::effect::{Amount, ChoiceEffect, Effect, Objects, Players, Recipients};
+use crate::filter::Filter;
 
 /// The sentences one after another, each but the first with a capital: the caller writes the first.
 fn said_in_turn(mut sentences: Vec<String>) -> String {
@@ -119,6 +120,23 @@ impl Ctx {
             "starting with you, each player votes for {}",
             self.one_of(among)
         )
+    }
+
+    /// "Starting with you, each player votes for an artifact, creature, or enchantment card in your
+    /// graveyard. Return each card with the most votes or tied for most votes to your hand."
+    pub(super) fn votes_for_cards(&mut self, among: Filter, then: &Effect) -> String {
+        let card = Objects::InZoneOf {
+            players: &Players::You,
+            zone: crate::Zone::Graveyard,
+            filter: among,
+        };
+        let mut sentences = vec![format!(
+            "starting with you, each player votes for {}",
+            self.one_of(card)
+        )];
+        let said = self.effect(then);
+        sentences.extend(said.into_iter().map(|s| capitalized(&s)));
+        sentences.join(". ")
     }
 
     /// "Each player secretly votes for up to one creature, then those votes are revealed".

@@ -1,9 +1,11 @@
 //! "Starting with you, each player votes for [one] or [other]"
-//! ([`vellum_card::ChoiceEffect::Vote`]), in secret or not, or for an object ([`vellum_card::ChoiceEffect::VoteForOne`]).
+//! ([`vellum_card::ChoiceEffect::Vote`]), in secret or not, for an object
+//! ([`vellum_card::ChoiceEffect::VoteForOne`]), or for a card in your graveyard
+//! ([`vellum_card::ChoiceEffect::VoteForCards`]).
 //!
 //! Implements: CR 701.38
 
-use vellum_card::{ChoiceEffect, Effect, Filter, Objects, Players, Prompt, Purpose};
+use vellum_card::{ChoiceEffect, Effect, Filter, Objects, Players, Prompt, Purpose, Zone};
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use vellum_kernel::event::Event;
@@ -16,6 +18,68 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
 use crate::resolution::Resolution;
+use crate::state::ObjectRef;
+
+/// One choice a player voted for in a ballot (CR 701.38a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum VoteChoice<L: Layout> {
+    /// A named option by its index in the vote's option list.
+    Option(u8),
+    /// A specific object, identified by its stable [`ObjectRef`] (see CR 400.7).
+    Object(ObjectRef<L>),
+    /// A player seat.
+    Player(Seat),
+}
+
+/// One vote cast by a player in a ballot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct VoteRecord<L: Layout> {
+    pub(crate) voter: Seat,
+    pub(crate) choice: VoteChoice<L>,
+}
+
+/// The immutable record of a completed ballot (CR 701.38a–d): every vote cast by every voter,
+/// and the object options tied for the highest positive total, once each, by stable identity.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Ballot<L: Layout> {
+    pub(crate) votes: Vec<VoteRecord<L>>,
+    pub(crate) leaders: Vec<ObjectRef<L>>,
+}
+
+impl<L: Layout> Ballot<L> {
+    /// Builds an immutable ballot from all recorded votes and computes the object leaders:
+    /// every [`VoteChoice::Object`] tied for the highest positive total, once each.
+    pub(crate) fn from_votes(votes: Vec<VoteRecord<L>>) -> Self {
+        let mut tallies: Vec<(ObjectRef<L>, u16)> = Vec::new();
+        for record in &votes {
+            if let VoteChoice::Object(object) = record.choice {
+                if let Some((_, count)) = tallies.iter_mut().find(|&&mut (o, _)| o == object) {
+                    *count += 1;
+                } else {
+                    tallies.push((object, 1));
+                }
+            }
+        }
+        let most = tallies.iter().map(|&(_, n)| n).max().unwrap_or(0);
+        let leaders = if most > 0 {
+            tallies
+                .into_iter()
+                .filter(|&(_, n)| n == most)
+                .map(|(object, _)| object)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        Self { votes, leaders }
+    }
+}
+
+/// Common completion hook called once a ballot finishes collecting (and, for secret votes,
+/// revealing) all votes ([CR 701.38c]–[CR 701.38d]).
+///
+/// [CR 701.38c]: https://yawgatog.com/resources/magic-rules/#R70138c
+/// [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
+pub(crate) fn finish_ballot<L: Layout>(_run: &mut Run<'_, '_, L>, _ballot: &Ballot<L>) {}
 
 /// Has each player vote for one of `options` and then carries out `then`, which reads the
 /// tallies ([CR 701.38a]): "To vote, each player, starting with a specified player and proceeding
@@ -43,6 +107,7 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let mut tallies = [0_u8; ChoiceEffect::MOST_VOTE_OPTIONS];
     let mut cast = Vec::new();
+    let mut recorded = Vec::new();
     for Vote { voter, again } in votes(run)? {
         let (game, resolution) = run.resolving();
         let words = (0_u8..)
@@ -60,8 +125,13 @@ pub(super) fn instruction<L: Layout>(
         let Opt::Number(place) = answer else {
             continue;
         };
-        let place = usize::from(place.to_u8_saturating());
+        let choice = place.to_u8_saturating();
+        let place = usize::from(choice);
         tallies[place] = tallies[place].saturating_add(1);
+        recorded.push(VoteRecord {
+            voter,
+            choice: VoteChoice::Option(choice),
+        });
         let voted = Event::Voted {
             player: voter,
             option: options[place],
@@ -75,8 +145,12 @@ pub(super) fn instruction<L: Layout>(
     for voted in cast {
         run.game().sink.note(voted);
     }
+    let ballot = Ballot::from_votes(recorded);
+    finish_ballot(run, &ballot);
     let outer = std::mem::replace(&mut run.registers.votes, tallies);
+    let outer_ballot = run.registers.ballot.replace(Box::new(ballot));
     let done = run.carry_out(then);
+    run.registers.ballot = outer_ballot;
     run.registers.votes = outer;
     done?;
     Ok(run.registers.outcome)
@@ -128,6 +202,26 @@ fn first_voter<L: Layout>(run: &Run<'_, '_, L>) -> Option<Seat> {
     }
 }
 
+/// Collapses indistinguishable candidates within each vote-tally bucket so that identical tokens or
+/// copies with different vote counts remain distinct choices.
+fn distinct_by_tally<L: Layout>(
+    state: &crate::state::State<L>,
+    candidates: Bitboard<L::Slot>,
+    tallies: &[(L::Slot, u8)],
+) -> Bitboard<L::Slot> {
+    let mut unvoted = candidates;
+    let mut distinct = Bitboard::EMPTY;
+    for tally in 1..=tallies.iter().map(|&(_, n)| n).max().unwrap_or(0) {
+        let alike: Bitboard<L::Slot> = (tallies.iter())
+            .filter(|&&(_, n)| n == tally)
+            .map(|&(slot, _)| slot)
+            .collect();
+        distinct |= crate::engine::collapse(state, candidates & alike);
+        unvoted &= !alike;
+    }
+    distinct | crate::engine::collapse(state, unvoted)
+}
+
 /// Has each player vote for one of the objects `among` names, the controller first and then the
 /// others in turn order (see [CR 701.38a] at [`instruction`]). The outcome is each object with the
 /// most votes or tied for most votes. Where there is no such object nobody votes.
@@ -152,19 +246,10 @@ pub(super) fn for_one<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
+    let mut recorded: Vec<VoteRecord<L>> = Vec::new();
     for Vote { voter, again } in votes(run)? {
         let (game, resolution) = run.resolving();
-        let mut unvoted = candidates;
-        let mut distinct = Bitboard::EMPTY;
-        for tally in 1..=tallies.iter().map(|&(_, n)| n).max().unwrap_or(0) {
-            let alike: Bitboard<L::Slot> = (tallies.iter())
-                .filter(|&&(_, n)| n == tally)
-                .map(|&(slot, _)| slot)
-                .collect();
-            distinct |= crate::engine::collapse(game.state, candidates & alike);
-            unvoted &= !alike;
-        }
-        distinct |= crate::engine::collapse(game.state, unvoted);
+        let distinct = distinct_by_tally(game.state, candidates, &tallies);
         let prompt = Prompt::new(Purpose::Choose).most(1);
         let picked = resolution.described_by(described, |resolution| {
             if again {
@@ -182,6 +267,10 @@ pub(super) fn for_one<L: Layout>(
         } else {
             tallies.push((picked, 1));
         }
+        recorded.push(VoteRecord {
+            voter,
+            choice: VoteChoice::Object(game.state.object_ref(picked)),
+        });
         // Every player learns the vote before the next is cast.
         if game.state.permanents().slots().contains(picked) {
             game.sink.note(Event::PermanentAffected {
@@ -192,11 +281,9 @@ pub(super) fn for_one<L: Layout>(
             });
         }
     }
-    let most = tallies.iter().map(|&(_, n)| n).max().unwrap_or(0);
-    let winners = (tallies.iter())
-        .filter(|&&(_, n)| n == most)
-        .map(|&(slot, _)| slot)
-        .collect();
+    let ballot = Ballot::from_votes(recorded);
+    finish_ballot(run, &ballot);
+    let winners = ballot.leaders.iter().map(|object| object.slot).collect();
     Ok(Outcome::acted_on(run.state(), winners))
 }
 
@@ -221,4 +308,68 @@ fn vote_or_decline<L: Layout>(
     };
     let split = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
     Ok(Some(split))
+}
+
+/// Has each player vote publicly for a matching card in the ability's controller's graveyard,
+/// starting with the controller and proceeding in turn order ([CR 701.38a]), then executes `then`
+/// with the immutable ballot stored through nested effects (see CR 608.2c, see CR 400.7).
+///
+/// Where no matching card is in the controller's graveyard, nobody votes and `then` runs with an
+/// empty ballot (`Objects::VoteLeaders` is empty).
+///
+/// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+#[cold]
+#[inline(never)]
+pub(super) fn for_cards<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Filter,
+    then: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let candidates = run.scene().objects(Objects::InZoneOf {
+        players: &Players::You,
+        zone: Zone::Graveyard,
+        filter: among,
+    });
+    if candidates.is_empty() {
+        run.registers.outcome = Outcome::NOTHING;
+        let outer = run.registers.ballot.take();
+        let done = run.carry_out(then);
+        run.registers.ballot = outer;
+        done?;
+        return Ok(run.registers.outcome);
+    }
+    let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
+    let mut recorded: Vec<VoteRecord<L>> = Vec::new();
+    for Vote { voter, again } in votes(run)? {
+        let (game, resolution) = run.resolving();
+        let distinct = distinct_by_tally(game.state, candidates, &tallies);
+        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let picked = resolution.described_by(among, |resolution| {
+            if again {
+                vote_or_decline(game, resolution, voter, distinct, prompt)
+            } else {
+                choices::pick_prepared(game, resolution, voter, distinct, prompt, Bitboard::EMPTY)
+                    .map(Some)
+            }
+        })?;
+        let Some(picked) = picked else {
+            continue;
+        };
+        if let Some((_, n)) = tallies.iter_mut().find(|&&mut (slot, _)| slot == picked) {
+            *n += 1;
+        } else {
+            tallies.push((picked, 1));
+        }
+        recorded.push(VoteRecord {
+            voter,
+            choice: VoteChoice::Object(game.state.object_ref(picked)),
+        });
+    }
+    let ballot = Ballot::from_votes(recorded);
+    finish_ballot(run, &ballot);
+    let outer = run.registers.ballot.replace(Box::new(ballot));
+    let done = run.carry_out(then);
+    run.registers.ballot = outer;
+    done?;
+    Ok(run.registers.outcome)
 }

@@ -25,9 +25,28 @@ static ELK: CardDef = card(
         .types(Types::CREATURE)
         .power_toughness(3, 3)],
 );
+static RELIC: CardDef = card(
+    "Test Relic",
+    &[Face::EMPTY.cost(ManaCost::NONE).types(Types::ARTIFACT)],
+);
 static SOLDIER: CardDef = card(
     "Test Soldier",
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(1, 1)],
+);
+
+/// "{0}: Starting with you, each player votes for an artifact or creature card in your graveyard.
+/// Draw a card, then return each card with the most votes or tied for most votes to your hand."
+static CARD_BALLOT: CardDef = card(
+    "Test Card Ballot",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::vote_for_cards(
+                Filter::Types(Types::ARTIFACT.union(Types::CREATURE)),
+                &sequence(&[draw(you(), 1), return_to_hand(Objects::VoteLeaders)]),
+            )),
+        ])],
 );
 
 const THEIR_CREATURES: Filter = Filter::All(&[
@@ -97,20 +116,24 @@ static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
     &ELK,
+    &RELIC,
     &JUDGE,
     &MUSTER,
     &SOLDIER,
     &SECRET_BALLOT,
     &SPEAKER,
+    &CARD_BALLOT,
 ]);
 const DECK: &[(u8, &str)] = &[
     (16, LAND.name),
     (2, SPEAKER.name),
     (3, BEAR.name),
     (3, ELK.name),
+    (3, RELIC.name),
     (2, JUDGE.name),
     (2, MUSTER.name),
     (2, SECRET_BALLOT.name),
+    (2, CARD_BALLOT.name),
 ];
 
 fn game() -> Game {
@@ -321,4 +344,69 @@ fn an_additional_vote_for_an_object_counts_with_the_first() {
             assert_eq!((left(bear), left(elk)), expected, "{secret} {again:?}");
         }
     }
+}
+
+#[test]
+fn vote_for_cards_preserves_leaders_through_nested_effects_and_handles_empty_graveyard() {
+    // Empty graveyard (only a non-matching land) asks nobody and still runs `then` (draws 1).
+    let mut g = game();
+    let ballot = g.give(g.me, CARD_BALLOT.name, Zone::Battlefield);
+    let land = g.give(g.me, LAND.name, Zone::Graveyard);
+    let hand_before = g.s.hand_size(g.me);
+    activate(&mut g, ballot);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert_eq!(g.s.hand_size(g.me), hand_before + 1);
+    assert_eq!(g.s.object(land).zone(), Zone::Graveyard);
+
+    // Duel: split vote returns both leaders at once after the nested draw; shared vote returns one.
+    for shared in [false, true] {
+        let mut g = game();
+        let ballot = g.give(g.me, CARD_BALLOT.name, Zone::Battlefield);
+        let bear = g.give(g.me, BEAR.name, Zone::Graveyard);
+        let elk = g.give(g.me, ELK.name, Zone::Graveyard);
+        let relic = g.give(g.me, RELIC.name, Zone::Graveyard);
+        let hand_before = g.s.hand_size(g.me);
+        activate(&mut g, ballot);
+        assert_eq!(
+            (g.current().kind, g.current().player),
+            (DecisionKind::ChooseObject, g.me)
+        );
+        g.pick_object(bear);
+        assert_eq!(g.current().player, g.them);
+        g.pick_object(if shared { bear } else { elk });
+        assert_eq!(g.s.object(bear).zone(), Zone::Hand);
+        assert_eq!(
+            g.s.object(elk).zone(),
+            if shared { Zone::Graveyard } else { Zone::Hand }
+        );
+        assert_eq!(g.s.object(relic).zone(), Zone::Graveyard);
+        assert_eq!(
+            g.s.hand_size(g.me),
+            hand_before + 1 + if shared { 1 } else { 2 }
+        );
+    }
+}
+
+#[test]
+fn vote_for_cards_distinguishes_duplicate_copies_by_vote_tally() {
+    let mut returned = Vec::new();
+    for answer in [0, 1] {
+        let mut g = game();
+        let ballot = g.give(g.me, CARD_BALLOT.name, Zone::Battlefield);
+        let bear_a = g.give(g.me, BEAR.name, Zone::Graveyard);
+        let bear_b = g.give(g.me, BEAR.name, Zone::Graveyard);
+        activate(&mut g, ballot);
+        // Before any vote, two identical copies collapse to one forced answer for `g.me`.
+        // Once one copy has a vote, `g.them` sees both the voted copy and its unvoted twin.
+        assert_eq!(g.current().player, g.them);
+        assert_eq!(g.current().len(), 2);
+        g.choose(Choice(answer));
+        let in_hand = [bear_a, bear_b]
+            .into_iter()
+            .filter(|&slot| g.s.object(slot).zone() == Zone::Hand)
+            .count();
+        returned.push(in_hand);
+    }
+    returned.sort_unstable();
+    assert_eq!(returned, [1, 2]);
 }

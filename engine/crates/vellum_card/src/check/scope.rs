@@ -222,6 +222,7 @@ impl Scope<'_> {
             | Objects::AttachedTo
             | Objects::AttachedToOf(_)
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt

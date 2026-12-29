@@ -54,20 +54,36 @@ pub(super) fn player_vote<L: Layout>(
         let value = ChosenValue::Player(voted_for);
         run.game().sink.note(Event::ValueChosen { player, value });
     }
+    let ballot = vote::Ballot::from_votes(
+        cast.iter()
+            .map(|&(voter, voted_for)| vote::VoteRecord {
+                voter,
+                choice: vote::VoteChoice::Player(voted_for),
+            })
+            .collect(),
+    );
+    vote::finish_ballot(run, &ballot);
+    let outer_ballot = run.registers.ballot.replace(Box::new(ballot));
     let received = |player: Seat| cast.iter().filter(|&&(_, voted)| voted == player).count();
     run.registers.outcome = Outcome::NOTHING;
     let outer = run.registers.that_player;
     let opponents: Vec<Seat> = run.in_turn_order(Players::EachOpponent).collect();
-    for player in opponents {
-        for _ in 0..received(player) {
-            run.registers.that_player = Some(player);
-            run.carry_out(opponent)?;
+    let done: Result<(), Stop> = (|| {
+        for player in opponents {
+            for _ in 0..received(player) {
+                run.registers.that_player = Some(player);
+                run.carry_out(opponent)?;
+            }
         }
-    }
+        run.registers.that_player = outer;
+        for _ in 0..received(run.you()) {
+            run.carry_out(you)?;
+        }
+        Ok(())
+    })();
     run.registers.that_player = outer;
-    for _ in 0..received(run.you()) {
-        run.carry_out(you)?;
-    }
+    run.registers.ballot = outer_ballot;
+    done?;
     Ok(run.registers.outcome)
 }
 
@@ -194,7 +210,7 @@ pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outco
     if candidates.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    let mut chosen: Vec<L::Slot> = Vec::new();
+    let mut chosen: Vec<(Seat, L::Slot)> = Vec::new();
     for Vote { voter, .. } in vote::votes(run)? {
         let (game, resolution) = run.resolving();
         let list = choices::pick_or_end_options(game, candidates)?;
@@ -203,14 +219,14 @@ pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outco
         let answer =
             resolution.described_by(creatures, |resolution| resolution.answer(game, &d))?;
         if let Some(Opt::Object(slot)) = d.candidates.option(answer) {
-            chosen.push(slot);
+            chosen.push((voter, slot));
         }
     }
     if chosen.is_empty() {
         return Ok(Outcome::NOTHING);
     }
     let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
-    for slot in chosen {
+    for &(_, slot) in &chosen {
         if let Some((_, n)) = tallies.iter_mut().find(|&&mut (s, _)| s == slot) {
             *n += 1;
         } else {
@@ -219,12 +235,16 @@ pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outco
     }
     // Split any voted-for token stack and reveal all votes together.
     let source_controller = run.resolution().entry.controller();
+    let mut resolved_refs: Vec<(L::Slot, crate::state::ObjectRef<L>)> =
+        Vec::with_capacity(tallies.len());
     for (slot, count) in &mut tallies {
+        let original = *slot;
         let game = run.game();
-        let resolved = crate::zones::tokens::stack::split_one(game.state, game.sink, *slot)?;
+        let resolved = crate::zones::tokens::stack::split_one(game.state, game.sink, original)?;
         *slot = resolved;
+        let object = game.state.object_ref(resolved);
+        resolved_refs.push((original, object));
         if game.state.permanents().slots().contains(resolved) {
-            let object = game.state.object_ref(resolved);
             let controller = game.state.controller(resolved);
             for _ in 0..*count {
                 game.sink.note(Event::PermanentAffected {
@@ -236,10 +256,20 @@ pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outco
             }
         }
     }
-    let most = tallies.iter().map(|&(_, n)| n).max().unwrap_or(0);
-    let winners = (tallies.iter())
-        .filter(|&&(_, n)| n == most)
-        .map(|&(slot, _)| slot)
+    let votes = chosen
+        .into_iter()
+        .filter_map(|(voter, original)| {
+            resolved_refs
+                .iter()
+                .find(|&&(slot, _)| slot == original)
+                .map(|&(_, object)| vote::VoteRecord {
+                    voter,
+                    choice: vote::VoteChoice::Object(object),
+                })
+        })
         .collect();
+    let ballot = vote::Ballot::from_votes(votes);
+    vote::finish_ballot(run, &ballot);
+    let winners = ballot.leaders.iter().map(|object| object.slot).collect();
     Ok(Outcome::acted_on(run.state(), winners))
 }

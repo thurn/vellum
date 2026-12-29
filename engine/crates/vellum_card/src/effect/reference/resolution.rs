@@ -26,6 +26,7 @@ impl Objects {
             | Objects::HostOfTarget(_)
             | Objects::OtherExiledWithThis
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt

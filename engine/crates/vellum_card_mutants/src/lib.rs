@@ -379,6 +379,9 @@ fn rewrite_after_vote(
         ChoiceEffect::SecretVote { options, then } => {
             inner(then).map(|then| Effect::secret_vote(options, then))
         }
+        ChoiceEffect::VoteForCards { among, then } => {
+            inner(then).map(|then| Effect::vote_for_cards(among, then))
+        }
         ChoiceEffect::JoinMana { then } => inner(then).map(Effect::join_mana),
         _ => None,
     }

@@ -4,6 +4,7 @@
 //! ([`ChoiceEffect::JoinMana`]).
 
 use super::{ChoiceEffect, Effect, Objects, Players};
+use crate::Filter;
 
 impl ChoiceEffect {
     /// The most options a [`ChoiceEffect::Vote`] has: a resolution keeps a tally for each.
@@ -81,6 +82,16 @@ impl Effect {
     /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
     pub const fn vote_for_one(among: Objects) -> Effect {
         Effect::Choice(ChoiceEffect::VoteForOne { among })
+    }
+
+    /// "Starting with you, each player votes for a [matching] card in your graveyard", then `then`
+    /// with the tally ([`ChoiceEffect::VoteForCards`]): each player in turn order, starting with
+    /// the ability's controller, votes publicly for one matching card in the controller's
+    /// graveyard ([CR 701.38a]). `then` reads the tied leaders through [`Objects::VoteLeaders`].
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    pub const fn vote_for_cards(among: Filter, then: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::VoteForCards { among, then })
     }
 
     /// "Each player secretly votes for up to one creature, then those votes are revealed"

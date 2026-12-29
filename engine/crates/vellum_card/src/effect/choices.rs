@@ -671,8 +671,7 @@ pub enum ChoiceEffect {
     /// instructions read the high bidder as the chosen player ([`Players::Chosen`]) and the
     /// high bid as "that much" ([`Amount::ThatMany`]). Pain's Reward.
     BidLife,
-    /// "Starting with you, each player votes for [one] or [other]", and then what is done with
-    /// the votes ([`super::Effect::vote`]). Fateful Tempest.
+    /// "Starting with you, each player votes for [one] or [other]", and what is done (`Effect::vote`).
     Vote {
         options: &'static [&'static str],
         then: &'static super::Effect,
@@ -682,15 +681,16 @@ pub enum ChoiceEffect {
         options: &'static [&'static str],
         then: &'static super::Effect,
     },
-    /// "Starting with you, each player votes for a [one of `among`]"
-    /// ([`super::Effect::vote_for_one`]). Council's Judgment.
+    /// "Starting with you, each player votes for a [one of `among`]" (`Effect::vote_for_one`).
     VoteForOne { among: Objects },
-    /// "Each player secretly votes for up to one creature, then those votes are revealed"
-    /// ([CR 701.38a](https://yawgatog.com/resources/magic-rules/#R70138a)). Outcome is each
-    /// creature with the most votes or tied for most votes, or nothing if none got votes.
+    /// Vote publicly on matching cards in your graveyard and execute then with the tally (`Effect::vote_for_cards`).
+    VoteForCards {
+        among: Filter,
+        then: &'static super::Effect,
+    },
+    /// Secretly vote for up to one creature, then reveal (`Effect::secret_creature_vote`, CR 701.38a).
     SecretCreatureVote,
-    /// "Each player secretly votes for another player, then those votes are revealed", and what is
-    /// done for each vote ([`super::Effect::secret_player_vote`]). Mob Verdict.
+    /// Secretly vote for another player, then reveal (`Effect::secret_player_vote`).
     SecretPlayerVote {
         opponent: &'static super::Effect,
         you: &'static super::Effect,

@@ -298,6 +298,7 @@ impl Ctx {
             || self.put_into_your_graveyard(objects)
             || self.own_exiled_target(objects)
             || self.your_own_creature_died(objects)
+            || objects == Objects::VoteLeaders
         {
             return vec![self.acts(("return", "returns"), objects, " to your hand")];
         }

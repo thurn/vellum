@@ -98,6 +98,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         Objects::Other(_)
         | Objects::Target(_)
         | Objects::Those
+        | Objects::VoteLeaders
         | Objects::Each
         | Objects::LastOfThose
         | Objects::LookedAt

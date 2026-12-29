@@ -53,6 +53,13 @@ pub enum Objects {
     /// What the instruction before acted on: "it", "them", "that card", "those tokens" (the
     /// [module](crate::effect) says which instruction that is).
     Those,
+    /// All options tied for the highest positive total, once each ([CR 701.38a], [CR 400.7]).
+    /// Read inside the `then` body of a ballot such as [`crate::ChoiceEffect::VoteForCards`],
+    /// including through nested effects, using each voted card's stable identity.
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    VoteLeaders,
     /// The card an [`crate::Effect::RevealUntil`] stopped at, the last of [`Objects::Those`]:
     /// "that card" in "reveal cards from the top of your library until you reveal a basic land
     /// card. Put that card into your hand". Nothing after any other instruction, and nothing

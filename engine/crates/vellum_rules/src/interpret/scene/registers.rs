@@ -5,10 +5,11 @@
 use vellum_card::ChosenKind;
 use vellum_kernel::chosen::ChosenValue;
 
-use super::{Known, Outcome, Sacrificed};
+use super::{Known, Outcome, Sacrificed, Scene};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
+use crate::interpret::run::choices::vote::Ballot;
 use crate::layout::{Layout, PerPlayer, Table, TargetRow};
 use crate::state::{ObjectRef, TARGETS, TargetPlace, TargetPlaces};
 
@@ -129,6 +130,9 @@ pub(crate) struct Registers<L: Layout> {
     /// How many votes each option got, while what a [`vellum_card::ChoiceEffect::Vote`] does with
     /// them is carried out ([`vellum_card::Amount::Votes`]).
     pub(crate) votes: [u8; vellum_card::ChoiceEffect::MOST_VOTE_OPTIONS],
+    /// The completed ballot of the enclosing vote instruction, kept immutable through nested
+    /// effects (`Objects::VoteLeaders`). Boxed so resolutions without votes carry a null pointer.
+    pub(crate) ballot: Option<Box<Ballot<L>>>,
     /// What the instructions to exile of this resolution exiled
     /// ([`vellum_card::Objects::ExiledThisWay`]), kept in a game with a card that reads it.
     pub(crate) exiled: Vec<ObjectRef<L>>,
@@ -215,6 +219,7 @@ impl<L: Layout> Default for Registers<L> {
             revealed_discards: Vec::new(),
             saved_count: None,
             votes: [0; vellum_card::ChoiceEffect::MOST_VOTE_OPTIONS],
+            ballot: None,
             exiled: Vec::new(),
             exiled_permanents: Vec::new(),
             put_into_graveyard: Vec::new(),
@@ -229,6 +234,17 @@ impl<L: Layout> Default for Registers<L> {
             life_paid: None,
             roll_again: false,
         }
+    }
+}
+
+impl<L: Layout> Scene<'_, L> {
+    /// All object options tied for the highest positive total in the enclosing ballot, once each,
+    /// resolved by stable identity (see CR 400.7).
+    pub(super) fn vote_leaders(&self) -> Bitboard<L::Slot> {
+        self.registers
+            .ballot
+            .as_deref()
+            .map_or(Bitboard::EMPTY, |ballot| self.still_there(&ballot.leaders))
     }
 }
 

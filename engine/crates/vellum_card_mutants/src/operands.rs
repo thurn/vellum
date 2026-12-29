@@ -664,6 +664,7 @@ fn references(which: Objects) -> Neighbours<Objects> {
         | Objects::SourcesToCounter
         | Objects::Tapped
         | Objects::Milled
+        | Objects::VoteLeaders
         | Objects::Discarded
         | Objects::ExiledThisWay
         | Objects::ExiledForThisCost

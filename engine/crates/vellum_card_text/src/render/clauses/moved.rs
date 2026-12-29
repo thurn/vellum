@@ -83,6 +83,7 @@ impl Ctx {
             | Objects::AttachedTo
             | Objects::Those
             | Objects::Each
+            | Objects::VoteLeaders
             | Objects::LastOfThose
             | Objects::LookedAt
             | Objects::Sacrificed

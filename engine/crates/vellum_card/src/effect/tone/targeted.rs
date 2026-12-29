@@ -21,6 +21,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::AttachedTo
         | Objects::AttachedToOf(_)
         | Objects::Those
+        | Objects::VoteLeaders
         | Objects::LastOfThose
         | Objects::LookedAt
         | Objects::Sacrificed

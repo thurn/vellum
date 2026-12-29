@@ -15,6 +15,7 @@ pub(super) const fn attaches_each(put: &PutOnto, _ability: &crate::Ability) -> b
             | Objects::TriggeringSpellTarget
             | Objects::Each
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::LastOfThose
             | Objects::LookedAt
             | Objects::CarriedPart(_)

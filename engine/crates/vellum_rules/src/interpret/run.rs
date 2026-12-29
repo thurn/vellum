@@ -29,7 +29,7 @@ use crate::state::{
 use crate::table::Capability;
 
 mod at_once;
-mod choices;
+pub(crate) mod choices;
 pub(in crate::interpret) use choices::exile_times;
 mod dealing;
 mod discarded;

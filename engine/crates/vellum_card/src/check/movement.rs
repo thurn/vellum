@@ -337,6 +337,7 @@ impl Moved {
             Objects::Target(_)
             | Objects::CarriedPart(_)
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt
@@ -394,6 +395,7 @@ impl Moved {
             | Objects::AttachedTo
             | Objects::AttachedToOf(_)
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt
@@ -503,6 +505,7 @@ impl super::Scope<'_> {
             | Objects::AttachedTo
             | Objects::AttachedToOf(_)
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt

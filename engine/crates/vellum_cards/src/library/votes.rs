@@ -11,10 +11,12 @@ use vellum_scenario_types::{Permanent, Player, Resolve, advance_to};
 use crate::names;
 
 const JUDGMENT: &str = names::COUNCILS_JUDGMENT;
+const SQUIRE: &str = names::CUSTODI_SQUIRE;
 const VAULT_11: &str = names::VAULT_11_VOTERS_DILEMMA;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const HILL_GIANT: &str = names::HILL_GIANT;
 const ORNITHOPTER: &str = names::ORNITHOPTER;
+const PACIFISM: &str = names::PACIFISM;
 const TEMPEST: &str = names::FATEFUL_TEMPEST;
 const VERDICT: &str = names::MOB_VERDICT;
 const DILEMMA: &str = names::PRISONERS_DILEMMA;
@@ -545,11 +547,80 @@ const SECRET_NUMBERS: &[Scenario] = &[
         ]),
 ];
 
+/// "When Custodi Squire enters, starting with you, each player votes for an artifact, creature,
+/// or enchantment card in your graveyard. Return each card with the most votes or tied for most
+/// votes to your hand."
+const FOR_GRAVEYARD_CARDS: &[Scenario] = &[
+    Scenario::new("Custodi Squire returns each of two tied cards in a duel")
+        .battlefield(P0, &[names::PLAINS; 5])
+        .hand(P0, &[SQUIRE])
+        .graveyard(P0, &[BEARS, ORNITHOPTER, PACIFISM])
+        .interaction(&[PACIFISM])
+        .actions(&[
+            Player(P0).casts(SQUIRE),
+            Resolve,
+            Resolve,
+            Player(P0).picks(BEARS),
+            Player(P1).picks(ORNITHOPTER),
+            Player(P0).has(Zone::Hand, BEARS, 1),
+            Player(P0).has(Zone::Hand, ORNITHOPTER, 1),
+            Player(P0).has(Zone::Graveyard, PACIFISM, 1),
+        ]),
+    Scenario::new("Custodi Squire returns all three cards in a three-way tie")
+        .seats(3)
+        .battlefield(P0, &[names::PLAINS; 5])
+        .hand(P0, &[SQUIRE])
+        .graveyard(P0, &[BEARS, ORNITHOPTER, PACIFISM])
+        .interaction(&[PACIFISM])
+        .actions(&[
+            Player(P0).casts(SQUIRE),
+            Resolve,
+            Resolve,
+            Player(P0).picks(BEARS),
+            Player(P1).picks(ORNITHOPTER),
+            Player(P2).picks(PACIFISM),
+            Player(P0).has(Zone::Hand, BEARS, 1),
+            Player(P0).has(Zone::Hand, ORNITHOPTER, 1),
+            Player(P0).has(Zone::Hand, PACIFISM, 1),
+        ]),
+    Scenario::new("Custodi Squire returns only the card with two of three votes")
+        .seats(3)
+        .battlefield(P0, &[names::PLAINS; 5])
+        .hand(P0, &[SQUIRE])
+        .graveyard(P0, &[BEARS, ORNITHOPTER, PACIFISM])
+        .interaction(&[PACIFISM])
+        .actions(&[
+            Player(P0).casts(SQUIRE),
+            Resolve,
+            Resolve,
+            Player(P0).picks(ORNITHOPTER),
+            Player(P1).picks(BEARS),
+            Player(P2).picks(ORNITHOPTER),
+            Player(P0).has(Zone::Hand, ORNITHOPTER, 1),
+            Player(P0).has(Zone::Graveyard, BEARS, 1),
+            Player(P0).has(Zone::Graveyard, PACIFISM, 1),
+        ]),
+    Scenario::new("Custodi Squire asks nobody when your graveyard has no matching cards")
+        .battlefield(P0, &[names::PLAINS; 5])
+        .hand(P0, &[SQUIRE])
+        .graveyard(P0, &[names::LIGHTNING_BOLT])
+        .interaction(&[names::LIGHTNING_BOLT])
+        .actions(&[
+            Player(P0).casts(SQUIRE),
+            Resolve,
+            Resolve,
+            Player(P0).controls(SQUIRE, 1),
+            Player(P0).has(Zone::Graveyard, names::LIGHTNING_BOLT, 1),
+            Player(P0).has_cards(Zone::Hand, 0),
+        ]),
+];
+
 /// This module's scenarios by the card that has the ability, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TEMPEST, THREE_VOTERS),
     (JUDGMENT, FOR_PERMANENTS),
+    (SQUIRE, FOR_GRAVEYARD_CARDS),
     (VAULT_11, SECRET_CREATURE),
     (VERDICT, SECRET_PLAYER),
     (DILEMMA, SECRET_WORDS),

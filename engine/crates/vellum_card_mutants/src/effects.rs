@@ -231,6 +231,13 @@ pub(super) fn effect_neighbours(
                 Rc::new(move |then| Effect::Choice(ChoiceEffect::SecretVote { options, then })),
             );
         }
+        Effect::Choice(ChoiceEffect::VoteForCards { among, then }) => {
+            child(
+                then,
+                format!("{at}, after the vote"),
+                Rc::new(move |then| Effect::Choice(ChoiceEffect::VoteForCards { among, then })),
+            );
+        }
         Effect::Choice(ChoiceEffect::JoinMana { then }) => {
             child(
                 then,
@@ -606,6 +613,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         | Effect::Choice(
             ChoiceEffect::Vote { then: effect, .. }
             | ChoiceEffect::SecretVote { then: effect, .. }
+            | ChoiceEffect::VoteForCards { then: effect, .. }
             | ChoiceEffect::JoinMana { then: effect },
         )
         | Effect::ReplaceNextDraw {

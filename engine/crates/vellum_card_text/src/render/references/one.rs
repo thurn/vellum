@@ -183,6 +183,7 @@ impl Ctx {
             | Objects::Target(_)
             | Objects::AttachedTo
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt

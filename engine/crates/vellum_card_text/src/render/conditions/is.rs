@@ -256,6 +256,7 @@ impl Ctx {
             Objects::This
             | Objects::AttachedTo
             | Objects::Those
+            | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt

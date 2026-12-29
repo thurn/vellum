@@ -193,6 +193,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::Target(_)
         | Objects::AttachedTo
         | Objects::Those
+        | Objects::VoteLeaders
         | Objects::Each
         | Objects::LastOfThose
         | Objects::LookedAt

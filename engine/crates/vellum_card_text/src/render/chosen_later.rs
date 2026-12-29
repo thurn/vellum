@@ -36,6 +36,7 @@ impl Ctx {
                 )
             }
             ChoiceEffect::VoteForOne { among } => self.votes_for_one(among),
+            ChoiceEffect::VoteForCards { among, then } => self.votes_for_cards(among, then),
             ChoiceEffect::LookThenOffer { first, second } => {
                 let card = Kind::Card(None);
                 let first = self.noun(first, card).indefinite(card);

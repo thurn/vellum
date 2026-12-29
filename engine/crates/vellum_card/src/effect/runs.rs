@@ -247,11 +247,17 @@ impl Ability {
     }
 
     /// Whether it has the players vote for objects as it resolves
-    /// ([`ChoiceEffect::VoteForOne`](super::ChoiceEffect::VoteForOne)).
+    /// ([`ChoiceEffect::VoteForOne`](super::ChoiceEffect::VoteForOne),
+    /// [`ChoiceEffect::VoteForCards`](super::ChoiceEffect::VoteForCards)).
     pub fn votes_for_objects(&self) -> bool {
         self.data_effects().any(|effect| {
             effect.any(&|instruction| {
-                matches!(instruction, Effect::Choice(ChoiceEffect::VoteForOne { .. }))
+                matches!(
+                    instruction,
+                    Effect::Choice(
+                        ChoiceEffect::VoteForOne { .. } | ChoiceEffect::VoteForCards { .. }
+                    )
+                )
             })
         })
     }

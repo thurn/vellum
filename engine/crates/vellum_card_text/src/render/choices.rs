@@ -194,6 +194,7 @@ impl Ctx {
             | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
             | ChoiceEffect::FlipUntilLossOrStop { .. }
             | ChoiceEffect::VoteForOne { .. }
+            | ChoiceEffect::VoteForCards { .. }
             | ChoiceEffect::LookThenOffer { .. }
             | ChoiceEffect::TemptWithTokens { .. }
             | ChoiceEffect::SecretCreatureVote

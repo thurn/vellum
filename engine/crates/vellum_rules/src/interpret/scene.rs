@@ -494,6 +494,7 @@ impl<L: Layout> Scene<'_, L> {
             .map_or(Bitboard::EMPTY, Bitboard::single),
             Objects::AttachedToOf(inner) => self.hosts_of(*inner),
             Objects::Those => self.registers.outcome.objects,
+            Objects::VoteLeaders => self.vote_leaders(),
             Objects::Sacrificed => self.sacrificed_objects(),
             Objects::CounteredSources => self
                 .registers
