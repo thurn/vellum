@@ -22,8 +22,8 @@
 //!   (`crate::client::item_pickup`).
 //! - Primary (Space) always presses the primary button, whatever is focused.
 //! - Cancel (Escape) closes what is open, in this order: an object picked up by a press goes
-//!   back, the text field being edited (which takes every other key) is left, the bug report
-//!   closes, the enlarged card closes, the open sheet or menu closes, the decline button of the prompt a card opened is
+//!   back, the search text of a card catalog is cleared, the text field being edited (which
+//!   takes every other key) is left, the bug report closes, the enlarged card closes, the open sheet or menu closes, the decline button of the prompt a card opened is
 //!   pressed, and then the focus highlight hides. When none of those applies, Escape goes on to
 //!   what it did before.
 //! - Next and previous group (Tab and Shift+Tab) and the numbered groups walk the groups of
