@@ -118,7 +118,9 @@ def test_registry_order_targets_roles_and_descriptor_ids(root: Path) -> None:
 
     versions = source[source.index("pub static MODULE_VERSIONS") :]
     assert '("first", env!("VELLUM_MODULE_first"))' in versions
-    assert f'#[{target}]\n    ("last-mode", env!("VELLUM_MODULE_last-mode")),' in versions
+    assert (
+        f'#[{target}]\n    ("last-mode", env!("VELLUM_MODULE_last-mode")),' in versions
+    )
     assert "badge-only" not in versions
     build = registry / "rules/build.rs"
     generated = build.read_text(encoding="utf-8")
