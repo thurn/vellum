@@ -96,7 +96,11 @@ impl Ctx {
         if self.carried_cast_spell {
             return "that spell".to_owned();
         }
-        if self.carries_entrants() || self.trigger.is_some_and(crate::Trigger::is_batched_exile) {
+        if self.carries_entrants()
+            || self
+                .trigger
+                .is_some_and(|trigger| trigger.is_batched_exile() || trigger.is_batched_dies())
+        {
             return "them".to_owned();
         }
         // "Exile those tokens when this creature leaves the battlefield."

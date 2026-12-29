@@ -492,6 +492,13 @@ impl Ability {
             && self.names(|objects| matches!(objects, Objects::Carried))
     }
 
+    /// Whether its effect names the cards that a "one or more ... die" trigger is about:
+    /// "you may return one of them to the battlefield" ([`Objects::Carried`]).
+    pub fn names_dying_batch(&self) -> bool {
+        self.trigger().is_some_and(crate::Trigger::is_batched_dies)
+            && self.names(|objects| matches!(objects, Objects::Carried))
+    }
+
     /// Whether its intervening "if" or its effect reads the mana spent to cast what a "one or
     /// more permanents enter" trigger is about ([`crate::Amount::ManaSpentOnEntrants`]).
     pub fn reads_mana_spent_on_entrants(&self) -> bool {

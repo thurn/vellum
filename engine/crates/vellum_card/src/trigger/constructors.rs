@@ -420,6 +420,11 @@ impl Trigger {
             )
     }
 
+    /// Whether this is "whenever one or more ... die" ([`TriggerEvent::Dies`]).
+    pub const fn is_batched_dies(&self) -> bool {
+        self.batched && matches!(self.event, TriggerEvent::Dies)
+    }
+
     /// "Whenever [whose] discard a card."
     pub const fn discards(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::Discards, Subject::A(Filter::Any)).whose(whose)

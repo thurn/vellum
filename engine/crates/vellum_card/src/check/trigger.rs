@@ -323,7 +323,9 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
                 | TriggerEvent::BlocksOrBecomesBlockedOnce
                 // The creature that blocked or was blocked, beside the one on the other side.
                 | TriggerEvent::BlocksOrBecomesBlocked { .. }
-        ) || trigger.is_batched_entry() || trigger.is_batched_exile())
+        ) || trigger.is_batched_entry()
+            || trigger.is_batched_exile()
+            || trigger.is_batched_dies())
             && matches!(objects, Objects::Carried))
     {
         Ok(())
@@ -651,6 +653,7 @@ const fn offers_choice(effect: &Effect) -> bool {
     if matches!(
         effect,
         Effect::May { .. }
+            | Effect::Choose { optional: true, .. }
             | Effect::MayPay { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyTimes { .. }

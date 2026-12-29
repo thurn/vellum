@@ -181,7 +181,19 @@ impl<L: Layout> Run<'_, '_, L> {
                 prompt,
                 optional,
                 hidden,
-            } => choose::instruction(self, player, among, prompt, (optional, hidden))?,
+            } => {
+                if optional && self.optional_action_taken_already() {
+                    Outcome::default()
+                } else {
+                    let outcome =
+                        choose::instruction(self, player, among, prompt, (optional, hidden))?;
+                    if optional {
+                        self.optional_taken(outcome)?
+                    } else {
+                        outcome
+                    }
+                }
+            }
             Effect::ChooseCards {
                 player,
                 among,

@@ -173,6 +173,16 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             if (
                 choose["kind"] == "Choose"
                 and choose.get("optional")
+                and choose.get("objects") == "Carried"
+                and move["kind"] == "PutOntoBattlefield"
+                and xmage_classes.uses(card, "player.choose(")
+            ):
+                # Optional batched-dies return: the triggered ability asks yes or no, and its
+                # effect then chooses one of the carried cards from the choice queue.
+                return (True, "setChoice")
+            if (
+                choose["kind"] == "Choose"
+                and choose.get("optional")
                 and choose.get("objects") == "InZoneOf Hand"
                 and move["kind"] == "Exile"
                 and move.get("objects") == "Those"

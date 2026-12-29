@@ -51,6 +51,10 @@ impl<L: Layout> Scene<'_, L> {
             // may have gone to the command zone (see CR 903.9c).
             if trigger.is_some_and(vellum_card::Trigger::is_batched_exile) {
                 group & s.in_zone(Zone::Exile)
+            } else if trigger.is_some_and(vellum_card::Trigger::is_batched_dies) {
+                // What "one or more ... die" triggered on is found in a graveyard alone (see
+                // CR 400.7e): a commander or a card removed before resolution is no longer there.
+                group & s.in_zone(Zone::Graveyard)
             } else {
                 group
             }

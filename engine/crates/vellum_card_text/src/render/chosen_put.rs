@@ -24,6 +24,7 @@ impl Ctx {
         if let Some(clause) = self
             .put_from_hand_or_graveyard(choose, next)
             .or_else(|| self.return_from_graveyard(choose, next))
+            .or_else(|| self.return_one_of_carried(choose, next))
             .or_else(|| self.put_from_look_with_counters(choose, next))
         {
             return Some(clause);
@@ -193,6 +194,56 @@ impl Ctx {
         Some(format!(
             "you may put {noun} from among them onto the battlefield. If that card has mana value {limit} or less, it enters with {counters} on it"
         ))
+    }
+
+    /// "Return one of them to the battlefield tapped under its owner's control with a flying
+    /// counter on it": a pick among the cards carried by a batched dies trigger, then the chosen
+    /// card returned to the battlefield.
+    fn return_one_of_carried(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among: Objects::Carried,
+                optional,
+                hidden: false,
+                prompt,
+            },
+            &Effect::PutOntoBattlefield(&PutOnto {
+                objects: Objects::Those,
+                under,
+                tapped,
+                linked: false,
+                attacking: None,
+                counters,
+                changed: &[],
+                attacking_if: None,
+                counters_if: None,
+            }),
+        ) = (choose, next)
+        else {
+            return None;
+        };
+        if prompt.most > 1 || !self.trigger.is_some_and(crate::Trigger::is_batched_dies) {
+            return None;
+        }
+        self.may |= optional;
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        let tapped = if tapped { " tapped" } else { "" };
+        let control = match under {
+            Some(Players::You) => " under your control",
+            None => " under its owner's control",
+            _ => return None,
+        };
+        let counters = if counters.is_empty() {
+            String::new()
+        } else {
+            format!(" with {} on it", self.arrival_counters(counters))
+        };
+        Some(self.clause(Players::You, ("return", "returns"), |_| {
+            format!("one of them to the battlefield{tapped}{control}{counters}")
+        }))
     }
 
     /// "Return a land card from your graveyard to the battlefield tapped" (Blossoming

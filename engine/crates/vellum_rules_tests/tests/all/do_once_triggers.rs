@@ -8,8 +8,8 @@
 //! The listener's controller's life shows how many times the action was taken, and how many
 //! colors it counted.
 
-use vellum_card::Malformed;
 use vellum_card::prelude::*;
+use vellum_card::{Malformed, PutOnto, Subject};
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
@@ -118,10 +118,96 @@ static REFUSED: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Whenever one or more creatures you control die, you may return one of them to the battlefield
+/// tapped under its owner's control. Do this only once each turn."
+static BATCH_DIES_RETURNER: CardDef = card(
+    "Test Batch Dies Returner",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities:
+            &[
+                Ability::triggered(
+                    &const {
+                        Trigger::of(TriggerEvent::Dies, Subject::A(creature_you_control()))
+                            .batched()
+                    },
+                )
+                .do_only_once_each_turn()
+                .effect(&sequence(&[
+                    may_choose(
+                        you(),
+                        Objects::Carried,
+                        Prompt::new(Purpose::Choose).most(1),
+                    ),
+                    put_onto_battlefield(&PutOnto {
+                        tapped: true,
+                        ..onto_battlefield(those())
+                    }),
+                ])),
+            ],
+        ..Face::EMPTY
+    }],
+);
+static CREATURE: CardDef = card(
+    "Test Once Creature",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static TOKEN: CardDef = card(
+    "Test Once Token",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }],
+);
+static MAKE_TOKEN: CardDef = card(
+    "Test Make Once Token",
+    &[Face {
+        has_mana_cost: true,
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&create_tokens(Players::You, &TOKEN, 1))],
+        ..Face::EMPTY
+    }],
+)
+.creating(&[&TOKEN]);
+static DESTROY_TARGET: CardDef = instant!(
+    "Test Once Destroy",
+    Colors::BLACK,
+    &[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&destroy(target()))]
+);
+static DESTROY_ALL: CardDef = instant!(
+    "Test Once Wrath",
+    Colors::WHITE,
+    &[Ability::spell().effect(&destroy(permanents(creature())))]
+);
+static EXILE_GRAVEYARD_CARD: CardDef = instant!(
+    "Test Once Exile GY",
+    Colors::WHITE,
+    &[Ability::spell()
+        .target(&TargetSpec::one(TargetKind::GraveyardCard, Filter::Any))
+        .effect(&exile(target()))]
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &CORNUCOPIA,
     &FREE_CASTER,
+    &BATCH_DIES_RETURNER,
+    &CREATURE,
+    &MAKE_TOKEN,
+    &DESTROY_TARGET,
+    &DESTROY_ALL,
+    &EXILE_GRAVEYARD_CARD,
     &RED,
     &RED_GREEN,
     &COLORLESS,
@@ -133,6 +219,12 @@ const DECK: &Decklist = &[
     (20, LAND.name),
     (2, CORNUCOPIA.name),
     (1, FREE_CASTER.name),
+    (1, BATCH_DIES_RETURNER.name),
+    (4, CREATURE.name),
+    (2, MAKE_TOKEN.name),
+    (2, DESTROY_TARGET.name),
+    (2, DESTROY_ALL.name),
+    (2, EXILE_GRAVEYARD_CARD.name),
     (4, RED.name),
     (2, RED_GREEN.name),
     (2, COLORLESS.name),
@@ -339,4 +431,72 @@ fn a_free_cast_is_taken_once_and_declining_it_takes_nothing() {
     assert_eq!(in_hand(&g), 1);
     assert!(!offered_cast(&mut g, true), "the cast was the action");
     assert_eq!(in_hand(&g), 1);
+}
+
+/// Only a token dying carries no graveyard card (CR 111.6), so no choice is offered and "do this
+/// only once each turn" is not consumed. When two real creatures die together and one is exiled
+/// from the graveyard before resolution, only the remaining card is still carried (CR 400.7e).
+#[test]
+fn batched_dies_tokens_do_not_consume_do_once_and_removed_card_is_not_carried() {
+    let mut g = game();
+    g.give(g.me, BATCH_DIES_RETURNER.name, Zone::Battlefield);
+    cast_mine(&mut g, MAKE_TOKEN.name, None);
+    assert_eq!(resolve(&mut g, true), 0);
+    cast_mine(&mut g, DESTROY_ALL.name, None);
+    assert_eq!(
+        resolve(&mut g, true),
+        0,
+        "a dying token leaves no card in the graveyard to offer"
+    );
+
+    let a = g.give(g.me, CREATURE.name, Zone::Battlefield);
+    let b = g.give(g.me, CREATURE.name, Zone::Battlefield);
+    cast_mine(&mut g, DESTROY_ALL.name, None);
+    // Let Wrath resolve so both creatures die and the batched dies trigger goes on the stack.
+    for _ in 0..8 {
+        if g.s.object(a).zone() == Zone::Graveyard && !g.s.stack().is_empty() {
+            break;
+        }
+        let d = g.current();
+        g.choose(index_of(&d, Opt::Pass).expect("a pass"));
+    }
+    assert_eq!(g.s.object(a).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(b).zone(), Zone::Graveyard);
+
+    // Exile `a` in response before the batched dies trigger resolves.
+    cast_mine(&mut g, EXILE_GRAVEYARD_CARD.name, Some(a));
+    assert_eq!(resolve(&mut g, true), 1);
+    assert_eq!(g.s.object(a).zone(), Zone::Exile);
+    assert_eq!(g.s.object(b).zone(), Zone::Battlefield);
+    assert!(g.s.object(b).is_tapped());
+}
+
+/// Two batched-dies `may_choose` triggers stacked before either resolves: accepting the first
+/// consumes "do this only once each turn" so the second offers no choice (CR 603.2h).
+#[test]
+fn batched_dies_optional_choose_consumes_do_once_for_stacked_triggers() {
+    let mut g = game();
+    g.give(g.me, BATCH_DIES_RETURNER.name, Zone::Battlefield);
+    let a = g.give(g.me, CREATURE.name, Zone::Battlefield);
+    let b = g.give(g.me, CREATURE.name, Zone::Battlefield);
+
+    // Destroy `a` so trigger 1 is on the stack, then destroy `b` in response so trigger 2 sits on
+    // top of trigger 1.
+    cast_mine(&mut g, DESTROY_TARGET.name, Some(a));
+    for _ in 0..8 {
+        if g.s.object(a).zone() == Zone::Graveyard && !g.s.stack().is_empty() {
+            break;
+        }
+        let d = g.current();
+        g.choose(index_of(&d, Opt::Pass).expect("a pass"));
+    }
+    cast_mine(&mut g, DESTROY_TARGET.name, Some(b));
+    assert_eq!(
+        resolve(&mut g, true),
+        1,
+        "accepting the top trigger must suppress the second stacked trigger"
+    );
+    assert_eq!(g.s.object(b).zone(), Zone::Battlefield);
+    assert!(g.s.object(b).is_tapped());
+    assert_eq!(g.s.object(a).zone(), Zone::Graveyard);
 }

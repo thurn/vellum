@@ -237,12 +237,13 @@ fn match_batched_leaving<L: Layout>(
                 }
                 return Ok(());
             }
+            let names_batch = super::ability(t, &of).names_dying_batch();
             for (slot, to, reason) in leaving.clone() {
                 if !is_one(s, (slot, to, reason)) {
                     continue;
                 }
                 let object = s.object_ref(slot);
-                let info = leaving_info(s, trigger, object, L::Count::ZERO);
+                let mut info = leaving_info(s, trigger, object, L::Count::ZERO);
                 // Of all it is about, any one may be what an effect asks of the cause.
                 let caused = if t.can(Capability::LeavingCausesAgain) {
                     let matching = leaving.clone().filter(|&one| is_one(s, one));
@@ -250,10 +251,28 @@ fn match_batched_leaving<L: Layout>(
                 } else {
                     Caused::leaving(trigger, object, to)
                 };
-                if super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)? {
+                if names_batch {
+                    // Carry the new graveyard object each matching dying card becomes (see
+                    // CR 400.7e); tokens leave no card in the graveyard (see CR 111.6).
+                    let mut cards = crate::bitboard::Bitboard::EMPTY;
+                    for (slot, to, reason) in leaving.clone() {
+                        if is_one(s, (slot, to, reason)) {
+                            super::exiled::cards_of(s, slot).for_each(|card| cards.insert(card));
+                        }
+                    }
+                    // A group nothing comes to name, where the ability does not trigger after all,
+                    // is forgotten at the next priority.
+                    info = s.carry_arriving(info, cards)?;
+                }
+                let triggered =
+                    super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
+                if triggered {
                     if let Some(permanent) = s.permanent(object) {
                         s.record_last_known(permanent)?;
                     }
+                    break;
+                }
+                if names_batch {
                     break;
                 }
             }
