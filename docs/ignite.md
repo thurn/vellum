@@ -6634,9 +6634,9 @@ last round's error, and closes it when the platform gains a verdict, the train
 starts a new generation or the train stops verifying. When an exclusion that
 conflicted at the train's head holds the train, the ticket names the conflict,
 its owner ticket and the `ignite train nominate` command instead of asking for
-the verifier's log. While a freeze covers the
-train, nothing is filed. While the train's missed-cut or six-hour alert is open,
-the stall is added to that ticket instead.
+the verifier's log. While a freeze covers the train, nothing is filed. While the
+train's missed-cut or six-hour alert is open, the stall is added to that ticket
+instead.
 
 ### Deferred checks after promotion
 
@@ -7391,23 +7391,23 @@ machine and the reason in the journal.
   the deferred landing's owner ticket how to resolve it, reopening it if it was
   closed. The comment names the landings in the cut recorded as fixing the
   failing check, and lists at most five later landings that changed the same
-  files, newest first, as unconfirmed. While the conflict holds the train, dispatch offers that ticket as it
-  offers a train repair: ahead of other work, in the build slot reserved for
-  such tickets, and over the build-ticket limit when a slot is free. Its pins,
-  its needs and its epic's `--max-workers` cap still apply. Its allocation is
-  not changed, so it has its usual place again once the conflict is resolved.
-  The owner either lands a fix, which the next cut verifies as the replacement,
-  or nominates the landing that already fixed it. The hub refuses a nomination
-  from anyone but the current owner, of a receipt outside the cut or older than
-  the deferred landing, of an excluded receipt, or for a deferred landing that
-  already has a replacement. One nomination also covers every other deferred
-  landing that the same revert undid for the same evidence and that has no
-  replacement, and the command prints each one. Every canonical verifier then runs the deferred
-  landing's original failing checks again at the same head, and the exclusion
-  lifts only once all of them pass. A check that the replacement's own landing
-  retired, because it deleted or renamed the check, needs no pass once no
-  verifier lists it. Use it when a later landing under another ticket fixed the
-  failure.
+  files, newest first, as unconfirmed. While the conflict holds the train,
+  dispatch offers that ticket as it offers a train repair: ahead of other work,
+  in the build slot reserved for such tickets, and over the build-ticket limit
+  when a slot is free. Its pins, its needs and its epic's `--max-workers` cap
+  still apply. Its allocation is not changed, so it has its usual place again
+  once the conflict is resolved. The owner either lands a fix, which the next
+  cut verifies as the replacement, or nominates the landing that already fixed
+  it. The hub refuses a nomination from anyone but the current owner, of a
+  receipt outside the cut or older than the deferred landing, of an excluded
+  receipt, or for a deferred landing that already has a replacement. One
+  nomination also covers every other deferred landing that the same revert undid
+  for the same evidence and that has no replacement, and the command prints each
+  one. Every canonical verifier then runs the deferred landing's original
+  failing checks again at the same head, and the exclusion lifts only once all
+  of them pass. A check that the replacement's own landing retired, because it
+  deleted or renamed the check, needs no pass once no verifier lists it. Use it
+  when a later landing under another ticket fixed the failure.
 
   The same command names the landing that replaced an adaptation closed without
   one: `<source>` is the repair on the train that shipped it, and `--owner` is

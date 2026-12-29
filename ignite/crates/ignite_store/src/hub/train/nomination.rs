@@ -109,11 +109,10 @@ const CANDIDATES: usize = 5;
 
 /// The files of the landing that recorded `commit`, or none when no landing did.
 fn changed_files(conn: &Connection, commit: &Commit) -> BTreeSet<String> {
-    landed_work(conn, commit)
-        .map_or_else(
-            |_| BTreeSet::new(),
-            |(_, work)| work.files.into_iter().collect(),
-        )
+    landed_work(conn, commit).map_or_else(
+        |_| BTreeSet::new(),
+        |(_, work)| work.files.into_iter().collect(),
+    )
 }
 
 /// A ticket can land more than once. Match the recorded fixing commit to its
