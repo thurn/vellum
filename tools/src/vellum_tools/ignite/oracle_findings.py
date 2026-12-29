@@ -10,8 +10,10 @@ from .. import card_facts, oracle_names
 
 MESSAGE_LIMIT = 300
 
-_QUOTED = re.compile(r""""(?:[^"\\]|\\.)*(?:"|$)|(?<!\w)'(?:[^'\\]|\\.)*'(?!\w)""")
-_NUMBERS = re.compile(r"\d+")
+_QUOTED: re.Pattern[str] = re.compile(
+    r""""(?:[^"\\]|\\.)*(?:"|$)|(?<!\w)'(?:[^'\\]|\\.)*'(?!\w)"""
+)
+_NUMBERS: re.Pattern[str] = re.compile(r"\d+")
 
 
 def clip(text: str) -> str:

@@ -16,8 +16,8 @@ from .. import oracle_exports, oracle_runner, oracles
 from . import oracle_seeds
 
 ENGINES = ("xmage", "forge")
-GENERATED = oracle_seeds.GENERATED
-GENERATED_PREFIX = oracle_seeds.GENERATED_PREFIX
+GENERATED: str = oracle_seeds.GENERATED
+GENERATED_PREFIX: str = oracle_seeds.GENERATED_PREFIX
 
 # Characters that stay as they are in a check name; `+` and `/` are escaped.
 SAFE = "!$&'()*,;:=@"
@@ -152,7 +152,7 @@ def play(
     exports: oracle_exports.Exports,
     results: Path,
 ) -> None:
-    generated = family == "oracle-generated"
+    generated: bool = family == "oracle-generated"
     results_lock: threading.Lock = threading.Lock()
     batch: list[dict[str, str]] = []
     published: set[str] = set()
