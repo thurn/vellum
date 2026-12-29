@@ -5,16 +5,17 @@
 use vellum_cards::props::Prop;
 use vellum_cards::{CARDS, names};
 use vellum_engine::card::{Colors, Part, Place, Purpose, Rewrite, Shape};
-use vellum_engine::event::Event;
-use vellum_engine::ids::SlotId;
 use vellum_engine::layout::Queue;
-use vellum_engine::state::{CastStep, Pending};
 use vellum_engine::{
     Bitboard, Candidates, CardTable, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat,
-    State, Zone, ZoneKey, paused_events, view,
+    State, Zone, ZoneKey, view,
 };
 #[path = "fixtures/optional_payment.rs"]
 mod optional_payment;
+#[path = "fixtures/prompt_sequence.rs"]
+mod prompt_sequence;
+
+use prompt_sequence::PromptSequence;
 
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, THEM, TurnStep, advance_to, stack};
 use vellum_scenario::{Action, Assertion, DecisionVisitor, Pick, Scenario, visit_with_layout};
@@ -179,141 +180,13 @@ fn every_decision_says_a_prompt_its_shape_and_part_allow() {
 struct CheckPrompt<'a> {
     card: &'a str,
     scenario: &'a str,
-    prev_yes_no_purpose: Option<Purpose>,
-    prev_yes_no_mana: bool,
-    previous_hand: Option<(Seat, u32)>,
-    // The card a yes/no asked about and how many events preceded the question.
-    previous_card: Option<(usize, usize)>,
-    prev_resolving: bool,
-    previous_step: Option<(u16, TurnStep)>,
-}
-
-impl CheckPrompt<'_> {
-    fn check_sequence<L: Layout>(
-        &mut self,
-        table: &GameTable,
-        state: &State<L>,
-        d: &Decision<L>,
-        at: &str,
-    ) {
-        let Self {
-            prev_yes_no_purpose,
-            prev_yes_no_mana,
-            previous_hand,
-            previous_card,
-            prev_resolving,
-            previous_step,
-            ..
-        } = self;
-        let mut scratch = Scratch::recording();
-        let visible = view(state, table, &mut scratch);
-        let hand_count = visible.zone(ZoneKey::Of(d.player, Zone::Hand)).count();
-        // A card drawn after a yes/no can itself be chosen: discarded, or one of Sylvan
-        // Library's "two cards in your hand drawn this turn". The choice must wait until that
-        // card is in the hand, so the questions cannot be folded into one.
-        let drew_before_choice =
-            previous_hand.is_some_and(|(player, count)| player == d.player && hand_count > count);
-        // UI Conventions, exception 3 ("No question before a choice"): a standalone yes/no
-        // ("may") must not be followed directly by a choice that the same ability makes
-        // (a search is excluded here because declining to search skips the shuffle, and so is the
-        // choice of which zones it looks in, which comes first).
-        // A trigger announces its targets after the resolving ability asked for payment. When
-        // an opponent chooses a target, the trigger can first ask which opponent will choose.
-        // A spell cast during resolution (madness) also asks for its own targets, and for X if
-        // its madness cost has X (declining puts it into the graveyard without casting it, so the
-        // yes/no cannot fold into choosing X). A copy can keep the original's target or take a
-        // new one once the player has agreed to make it.
-        let asks_for_targets = match state.pending() {
-            Pending::Casting(c) => {
-                *prev_resolving
-                    && c.triggered()
-                    && (d.prompt.purpose == Purpose::Target || c.step == CastStep::TargetChooser)
-            }
-            Pending::Resolving(_) => {
-                matches!(d.prompt.purpose, Purpose::Target | Purpose::Retarget)
-                    || (*prev_yes_no_purpose == Some(Purpose::Madness)
-                        && d.prompt.purpose == Purpose::X)
-            }
-            _ => false,
-        };
-        // The question and the choice must be put to the same player: provoke's "may" is
-        // answered by its controller, and the provoked creature's controller then declares
-        // blockers, which is a different decision of a different step.
-        // Agreeing to pay mana in a resolving ability (for example, Phantasmal Forces' upkeep
-        // paid through Phyrexian Altar, or Arni Metalbrow's "you may pay {1}{R}. If you do, you
-        // may put a creature card from your hand...") cannot be folded into the mana payment or
-        // the choice gated behind paying mana.
-        let pays_offered_mana =
-            *prev_yes_no_mana && matches!(state.pending(), Pending::Resolving(_));
-        // A player can decline to reveal a card. Once they show it to everyone, the next
-        // choice (such as which mana its colors supply) cannot undo that reveal. A paused
-        // resolution replays from the start, so count only events after the question.
-        let revealed_before_choice = previous_card.is_some_and(|(card, before)| {
-            paused_events(state, table, &mut scratch)
-                .iter()
-                .skip(before)
-                .any(|tagged| {
-                    matches!(tagged.event, Event::Reveal { player, slot, .. }
-                        if player == d.player && slot.index() == card)
-                })
-        });
-        // Cipher's encode pick is already optional (`ChooseUpTo` with `Done` to decline); a
-        // preceding yes/no belongs to an earlier instruction of the same spell (for example,
-        // Hidden Strings' "you may tap or untap another target permanent").
-        let searches = d.prompt.purpose.is_search() || d.prompt.purpose == Purpose::SearchZone;
-        // An optional dig ("you may look at the top X cards of your library. If you do, put one
-        // on top and the rest on the bottom in any order") cannot fold its yes/no into the
-        // `Arrange` chooser: opening the chooser would show private library cards before the
-        // player agreed to look, and declining leaves the library untouched.
-        let arranges_after_may = *prev_yes_no_purpose == Some(Purpose::May)
-            && matches!(state.pending(), Pending::Resolving(_))
-            && d.prompt.purpose == Purpose::Arrange;
-        // A replacement can ask whether to move each card to a library. The owner can only
-        // order the cards after those answers establish which cards are going there.
-        let orders_replaced_moves =
-            *prev_yes_no_purpose == Some(Purpose::Move) && d.prompt.purpose == Purpose::PileOrder;
-        let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
-        let step = (state.turn().number(), state.turn().step());
-        let same_step = previous_step.is_none_or(|prev| prev == step);
-        if prev_yes_no_purpose.is_some()
-            && same_player
-            && same_step
-            && !asks_for_targets
-            && !pays_offered_mana
-            && d.prompt.purpose != Purpose::Mulligan
-            && d.prompt.purpose != Purpose::EncodeCreature
-            && !searches
-            && !arranges_after_may
-            && !orders_replaced_moves
-            && !drew_before_choice
-            && !revealed_before_choice
-            && !matches!(d.kind, DecisionKind::Priority | DecisionKind::YesNo)
-        {
-            panic!("yes/no question followed directly by a choice: {at}");
-        }
-        let is_yes_no = d.kind == DecisionKind::YesNo && d.prompt.shape() == Shape::YesNo;
-        *prev_yes_no_purpose = is_yes_no.then_some(d.prompt.purpose);
-        *prev_yes_no_mana = is_yes_no && !d.prompt.cost.is_zero();
-        *previous_hand = is_yes_no.then_some((d.player, hand_count));
-        *previous_step = is_yes_no.then_some(step);
-        *prev_resolving = matches!(state.pending(), Pending::Resolving(_));
-        *previous_card = if is_yes_no && *prev_resolving {
-            d.about.sole().map(|slot| {
-                (
-                    slot.index(),
-                    paused_events(state, table, &mut scratch).len(),
-                )
-            })
-        } else {
-            None
-        };
-    }
+    sequence: PromptSequence,
 }
 
 impl DecisionVisitor for CheckPrompt<'_> {
     fn decision<L: Layout>(&mut self, table: &GameTable, state: &State<L>, d: &Decision<L>) {
         let at = format!("{} / {}: {d:?}", self.card, self.scenario);
-        self.check_sequence(table, state, d, &at);
+        self.sequence.check(table, state, d, &at);
         let (shape, part) = (d.prompt.shape(), d.prompt.part);
         // Each part belongs to the shapes whose runs have it.
         let fits = match part {
