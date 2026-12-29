@@ -262,6 +262,8 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 # (Meanders Guide, Gravelgill Scoundrel): XMage asks yes or no
                 # (`chooseUse`) before choosing the permanent to tap (`TapTargetCost`).
                 return (True, "setChoice")
+    if xmage_classes.uses(card, "MayExileCardFromHandPlottedEffect"):
+        return (False, "addTarget")
     if any(i.get("optional") for i in exporter.cards.hand_exile_choices(card)):
         if xmage_classes.takes_up_to_one(card) or (
             xmage_classes.uses(card, "new TargetCardInHand(0, 1,")

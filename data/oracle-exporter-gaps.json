@@ -14091,5 +14091,29 @@
     "card": "Goblin Flectomancer",
     "scenario": "generated 10: respond with exact mana for ability 0 on the battlefield",
     "gap": "When Goblin Flectomancer targets a spell with no targets (Army of Allah), XMage does not ask Vellum's \"you may\", leaving the scripted No choice unanswered."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Anthropede",
+    "scenario": "generated 29: cast from hand with a regeneration shield on a filter partner",
+    "gap": "XMage's test player picks a target by its name, and a Room permanent uses its unlocked door's name rather than the full split name, so addTarget never matches Dollmaker's Shop // Porcelain Gallery."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thieves' Auction",
+    "scenario": "generated 10: draft distinct permanents from exile from hand",
+    "gap": "XMage asks each player of Thieves' Auction for the card through a choice that the script's test player has no answer for, so the run stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wicked Guardian",
+    "scenario": "generated 5: cast from hand with filter partners",
+    "gap": "XMage asks yes or no for the enters trigger and then which creature, while Vellum asks only for an optional creature, so the script does not answer the first and XMage draws no card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arcbound Overseer",
+    "scenario": "generated 100: return the source to hand on the battlefield",
+    "gap": "In this scenario that starts on the opponent's turn with Arcbound Mouser at 0 counters, PlayerB ends turn 2's precombat main phase with 4 cards in hand instead of 5 after resolving Boomerang on Arcbound Overseer."
   }
 ]

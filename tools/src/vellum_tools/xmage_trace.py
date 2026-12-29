@@ -507,7 +507,10 @@ def resolution_skips(exporter: Exporter, before: Position) -> Iterable[str]:
         may_pay is not None
         and may_pay.get("player") == "You"
         and not cast(Json, may_pay.get("cost") or {}).get("parts")
-        and not any(p.purpose == "may-pay" for p in decisions)
+        and not any(
+            p.purpose in ("may-pay", "unless-pays", "unless-pays-life")
+            for p in decisions
+        )
         and (all_may_pay or not decisions)
     ):
         yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'

@@ -16730,5 +16730,46 @@
       "[condition], [effect].' When the trigger event occurs, the ability ",
       "checks whether the stated condition is true.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Boonweaver Giant",
+    "scenario": [
+      "a library that can't be searched for Boonweaver Giant is not shuffled"
+    ],
+    "reason": [
+      "XMage calls controller.shuffleLibrary unconditionally after ",
+      "searchLibrary returns false under Ashiok, Dream Render, so it shuffles ",
+      "the library even though no search happened."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/b/BoonweaverGiant.java#BoonweaverGiantEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 701.23a (https://yawgatog.com/resources/magic-rules/#R70123a): \"To ",
+      "search for a card in a zone, look at all cards in that zone (even if ",
+      "it's a hidden zone) and find a card that matches the given ",
+      "description.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rigo, Streetwise Mentor",
+    "scenario": "attacking a battle draws nothing",
+    "reason": [
+      "XMage triggers Rigo, Streetwise Mentor on any DEFENDER_ATTACKED event ",
+      "without checking that the attacked defender is a player or ",
+      "planeswalker, so attacking a battle draws a card."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/r/RigoStreetwiseMentor.java",
+      "#RigoStreetwiseMentorTriggeredAbility.checkTrigger"
+    ],
+    "cr": [
+      "CR 508.3d (https://yawgatog.com/resources/magic-rules/#R5083d): \"An ",
+      "ability that reads 'Whenever [a player] attacks' triggers if one or ",
+      "more creatures that player controls are declared as attackers.\""
+    ]
   }
 ]

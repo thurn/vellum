@@ -1231,6 +1231,18 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         return i;
                     }
                 }
+                // XMage records a shield counter replacement with a null source object and generic
+                // text ("remove a shield counter from it instead"). Vellum names the shielded
+                // permanent itself.
+                if (next != null && game.getBattlefield().getAllActivePermanents().stream()
+                        .anyMatch(p -> p.getName().equals(next) && p.getCounters(game).getCount(CounterType.SHIELD) > 0)) {
+                    for (int i = 0; i < keys.size(); i++) {
+                        if (effectsMap.get(keys.get(i)).toLowerCase(Locale.ROOT).contains("remove a shield counter")) {
+                            choices.remove(0);
+                            return i;
+                        }
+                    }
+                }
             }
             return super.chooseReplacementEffect(effectsMap, objectsMap, game);
         }

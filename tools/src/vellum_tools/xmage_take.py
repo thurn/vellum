@@ -623,8 +623,9 @@ def choice_command(
     exporter: Exporter, source: str | None, kind: str, purpose: object = None
 ) -> str:
     """The queue XMage takes a choice of a card from."""
-    if purpose in TAPPED_AS_COST:
-        # A cost of the ability, whatever `source` searches for or chooses as it resolves.
+    if purpose in TAPPED_AS_COST or purpose == "enchant":
+        # A cost of the ability or choosing what an entering Aura attaches to
+        # (CR 303.4f), whatever `source` searches for or chooses as it resolves.
         return "setChoice"
     if purpose == "choose" and xmage_classes.uses(
         source or "", "MayExileCardFromHandPlottedEffect"
