@@ -16512,5 +16512,73 @@
       "triggered ability, this is the controller of the object when the ",
       "ability triggered, unless it's a delayed triggered ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Elite Arcanist",
+    "scenario": "Elite Arcanist with no exiled card can't be activated",
+    "reason": [
+      "elite_arcanist.txt defines SVar:X:Remembered$CardManaCost, which Forge ",
+      "evaluates to 0 when no card is exiled instead of treating X as ",
+      "undefined and the cost as unpayable, so canPlay() returns true."
+    ],
+    "code": "forge-gui/res/cardsfolder/e/elite_arcanist.txt#SVar:X",
+    "cr": [
+      "CR 607.2a (https://yawgatog.com/resources/magic-rules/#R6072a): \"If ",
+      "an object has an activated or triggered ability printed on it that ",
+      "instructs a player to exile one or more cards and an ability printed ",
+      "on it that refers either to 'the exiled cards' or to cards 'exiled ",
+      "with [this object],' these abilities are linked. The second ability ",
+      "refers only to cards in the exile zone that were put there as a result ",
+      "of an instruction to exile them in the first ability.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Living Lore",
+    "scenario": [
+      "A creature an opponent took in response is not sacrificed for its card"
+    ],
+    "reason": [
+      "CostSacrifice.canPay calls source.canBeSacrificedBy when ",
+      "payCostFromSource() is true, and neither checks that the activating ",
+      "player controls source, so Forge lets player 0 sacrifice Living Lore ",
+      "after player 1 takes control of it with Word of Seizing."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/cost/CostSacrifice.java#canPay"
+    ],
+    "cr": [
+      "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To ",
+      "sacrifice a permanent, its controller moves it from the battlefield ",
+      "directly to its owner's graveyard. A player can't sacrifice something ",
+      "that isn't a permanent, or something that's a permanent they don't ",
+      "control. Sacrificing a permanent doesn't destroy it, so regeneration ",
+      "or other effects that replace destruction can't affect this action.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Living Lore",
+    "scenario": [
+      "A creature that left and came back is not sacrificed for its earlier ",
+      "ability"
+    ],
+    "reason": [
+      "When Flicker of Fate exiles and returns Living Lore, DBCleanup runs ",
+      "after re-entry and CleanupEffect calls ",
+      "game.getCardState(source).clearRemembered(), clearing Shock from the ",
+      "new battlefield object so it dies as a 0/0 to state-based actions."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/CleanupEffect.java",
+      "#resolve"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

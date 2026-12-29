@@ -2220,7 +2220,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         boolean canActivateOn(String name, Game game) {
-            return getPlayable(game, true).stream()
+            return computer.getPlayable(game, true, Zone.ALL, false).stream()
                     .filter(ability -> ability.getAbilityType() == AbilityType.ACTIVATED_NONMANA)
                     .anyMatch(ability -> {
                         Permanent permanent = game.getPermanent(ability.getSourceId());
