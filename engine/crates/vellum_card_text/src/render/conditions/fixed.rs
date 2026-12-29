@@ -3,10 +3,10 @@
 use super::super::filters::{are_blocking, zone_name};
 use super::super::words::{how_many, with_article};
 use super::{Ctx, whole_zone};
+use crate::Condition;
 use crate::effect::{Amount, Comparison, Objects, Players, Quality};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::Condition;
 
 impl Ctx {
     /// Common phrasings when comparing an amount against a fixed number.
