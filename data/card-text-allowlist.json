@@ -16753,17 +16753,6 @@
     ],
     "extra": []
   },
-  "Gríma, Saruman's Footman": {
-    "reason": "wording",
-    "note": "\"It\" is every card exiled and not cast; each goes to the bottom of its owner's library, which is the library that player exiled it from.",
-    "missing": [
-      "exiled",
-      "weren't"
-    ],
-    "extra": [
-      "owner"
-    ]
-  },
   "Ori, Plate Stacker": {
     "reason": "wording",
     "note": "The only permanents destroyed are artifacts and enchantments the opponents control, so both count the same objects.",

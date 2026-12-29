@@ -456,10 +456,7 @@ impl Ctx {
         let changes = except
             .and_then(|ix| self.face?.excepts.get(ix.index()))
             .map_or(&[][..], |exception| exception.0);
-        let excepted: Vec<String> = changes
-            .iter()
-            .map(|&c| self.copy_change(c, plural))
-            .collect();
+        let excepted = self.exception_clauses(changes, plural);
         let except = if excepted.is_empty() {
             String::new()
         } else {

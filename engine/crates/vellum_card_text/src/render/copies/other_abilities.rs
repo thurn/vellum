@@ -78,4 +78,23 @@ impl Ctx {
                 .is_some_and(|grant| format!("{grant:?}") == other)
         })
     }
+
+    /// The changes of a "becomes a copy" exception, one clause each, except that "it has this
+    /// ability and \"...\"" says "it has" once for both abilities.
+    pub(super) fn exception_clauses(
+        &mut self,
+        changes: &[CopyChange],
+        plural: bool,
+    ) -> Vec<String> {
+        match *changes {
+            [first @ CopyChange::Has(this), CopyChange::Has(other)]
+                if self.is_this_ability(this) && !self.is_this_ability(other) =>
+            {
+                vec![self.copy_change(first, plural), self.granted(other)]
+            }
+            _ => (changes.iter())
+                .map(|&change| self.copy_change(change, plural))
+                .collect(),
+        }
+    }
 }
