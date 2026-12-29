@@ -132,8 +132,15 @@ fn after(before: &GameUpdate, beats: &[&[(ObjectId, ZoneName)]]) -> (GameUpdate,
 
 /// A recording show that has taken `before` and then `after`, played frame by frame at 60 Hz
 /// until both have ended.
-fn played(before: &GameUpdate, (after, timings): (GameUpdate, Vec<StepTiming>)) -> Show {
-    let mut show = show();
+fn played(before: &GameUpdate, update: (GameUpdate, Vec<StepTiming>)) -> Show {
+    play_on(show(), before, update)
+}
+
+fn play_on(
+    mut show: Show,
+    before: &GameUpdate,
+    (after, timings): (GameUpdate, Vec<StepTiming>),
+) -> Show {
     show.record();
     show.push(Box::new(before.clone()), Vec::new());
     show.push(Box::new(after), timings);
@@ -320,6 +327,29 @@ fn a_card_drawn_alone_is_held_up_beside_the_stack() {
             seen.distance(anchor) < 0.5,
             "card moved during flat hold plateau at {share}: {seen:?} vs {anchor:?}"
         );
+    }
+}
+
+/// The overlap check allows a moving card over a permanent. A draw from the phone's
+/// top strip should leave the creature row and its copy counts in view throughout.
+#[test]
+fn an_opponents_draw_from_the_top_strip_stays_above_the_creatures() {
+    let (before, cards) = table();
+    let slot = cards.their_library[0];
+    let window = crate::table_compact::compact_window(393.0, 759.0);
+    let table = game_table::table::Table::new(crate::test_data::data(), window);
+    let show = play_on(
+        Show::new(table),
+        &before,
+        after(&before, &[&[(slot, ZoneName::Hand)]]),
+    );
+    let top = show.table().layout().bands.unwrap().opponent_creatures.top;
+    let segments = segments(&show, slot);
+    let (start, end) = span(&show, slot);
+    for now in (start..end).step_by(16_000_000) {
+        let pose = pose_at(&segments, now);
+        let (corners, _) = show.table().camera().card_box(&pose);
+        assert!(corners.iter().all(|p| p.y < top), "{corners:?} cross {top}");
     }
 }
 

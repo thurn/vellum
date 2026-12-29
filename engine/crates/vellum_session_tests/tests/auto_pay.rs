@@ -467,3 +467,45 @@ fn only_the_incubators_controller_can_pay_to_transform_it() {
         assert_eq!(shown.counters[0].count, 2);
     }
 }
+
+/// A recording stops at priority. Only the session can answer both clicks on a Clue
+/// that is also Equipment and show the other seat what the second payment drew.
+#[test]
+fn a_clue_can_be_equipped_then_sacrificed_for_a_private_draw() {
+    use vellum_cards::names::KNIFE;
+
+    const BOARD: Scenario = Scenario::new("Equip and then sacrifice the same Clue")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[KNIFE, GRIZZLY_BEARS, ISLAND, ISLAND, ISLAND, ISLAND])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::scenario(&BOARD);
+    let knife = play.named(KNIFE, ZoneName::Battlefield, Side::YOU)[0];
+    let bears = play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::YOU)[0];
+    let ways = |play: &mut Play| {
+        play.on(knife).expect("a click offers sacrifice and equip");
+        let prompt = &play.decision().prompt;
+        assert!(prompt.is(Purpose::Act));
+        let [draw, equip, cancel] = prompt.buttons.as_slice() else {
+            panic!("expected the two printed abilities and Cancel");
+        };
+        assert!(draw.enabled && equip.enabled);
+        assert_eq!(cancel.id, ButtonId::Decline);
+        [draw.id, equip.id]
+    };
+    let [_, equip] = ways(&mut play);
+    play.press(equip);
+    play.on(bears);
+    assert_eq!(play.object(knife).attached_to, Some(bears));
+    assert_eq!(tapped(&play, ISLAND), 2);
+
+    let [sacrifice, _] = ways(&mut play);
+    play.press(sacrifice);
+    assert_eq!(tapped(&play, ISLAND), 4);
+    assert_eq!(play.named(KNIFE, ZoneName::Graveyard, Side::YOU), [knife]);
+    assert_eq!(play.named(PLAINS, ZoneName::Hand, Side::YOU).len(), 1);
+    let other = play.game.view_for(P1);
+    let mut hand = other.objects.iter().filter(|o| o.zone == ZoneName::Hand);
+    assert!(hand.next().expect("one card back").name.is_none());
+    assert!(hand.next().is_none());
+}

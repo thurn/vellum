@@ -446,15 +446,7 @@ fn opponent_draw_spline(step: &StepIn<'_>, (from, to): (Pose, Pose)) -> Shape {
     let from_seen = from.scale / from_depth;
     let to_seen = to.scale / to_depth;
 
-    let from_ndc = camera.project(from.position).truncate();
-    let to_ndc = camera.project(to.position).truncate();
-    // On compact layouts where the opponent's library sits on the left and their hand on the
-    // right, mirror the horizontal waypoints so the card drops cleanly down the library side.
-    let mirror_x = if from_ndc.x < to_ndc.x - 0.05 {
-        -1.0
-    } else {
-        1.0
-    };
+    let waypoints = fan::opponent_draw(step, from, to);
     // An inverted opponent hand fan turns its cards half round about local Z; turn the symmetric
     // card back half round at departure so it pitches cleanly without spinning in-plane.
     let start_half_turn = (from.rotation * Vec3::Y).dot(to.rotation * Vec3::Y) < 0.0;
@@ -468,7 +460,7 @@ fn opponent_draw_spline(step: &StepIn<'_>, (from, to): (Pose, Pose)) -> Shape {
     for (index, node) in spec.nodes.iter().enumerate() {
         #[expect(clippy::cast_precision_loss, reason = "index is 0..2")]
         let u = (index + 1) as f32 / 3.0;
-        let ndc = Vec2::new(node.ndc.x * mirror_x, node.ndc.y);
+        let ndc = waypoints[index];
         let depth = from_depth + (to_depth - from_depth) * node.depth_share;
         let linear_seen = from_seen + (to_seen - from_seen) * u;
         let linear_rel = spec.from_rel_scale + (1.0 - spec.from_rel_scale) * u;
