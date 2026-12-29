@@ -280,7 +280,14 @@ pub(in crate::routes::dispatch) fn reserve_codex(
         return Ok(None);
     };
     let provider = CloudProvider::Codex.as_str();
-    let pins = ignite_store::hub::pins::of(conn, ticket.as_str())?;
+    let mut pins = ignite_store::hub::pins::of(conn, ticket.as_str())?;
+    if ignite_store::hub::train::nomination::holding_owner(conn)?.as_ref() == Some(&row.id) {
+        let heard = super::super::queue::pins::heard_machines(conn, now)?;
+        let routing = Routing::load(conn)?;
+        super::super::queue::pins::bypass_unservable_inherited_exclusion_pins(
+            conn, &row, &mut pins, &heard, &routing, None, now,
+        )?;
+    }
     if !pins.admits_provider(provider)
         || !settings
             .provider(provider)

@@ -1,22 +1,29 @@
 //! Pin and model label resolution for dispatch, including the fallback for work holding master
 //! back and for finished work pinned to a machine that cannot land it.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::Connection;
 use serde_json::Value;
 
 use ignite_core::config::Os;
-use ignite_core::dispatch::{RequiredFamily, SavedWork};
-use ignite_core::fleet::MachineState;
-use ignite_core::ids::{SessionId, TicketId};
+use ignite_core::dispatch::{RequiredFamily, SavedWork, label};
+use ignite_core::fleet::{FleetSettings, MachineState};
+use ignite_core::ids::{MachineId, SessionId, TicketId};
 use ignite_core::machine_speed::LANDING_FASTER_BY;
 use ignite_core::pins::Pins;
+use ignite_core::plan_usage::{Hold, model_for_tier};
+use ignite_core::protocol::cloud::CloudProvider;
+use ignite_core::protocol::hub::{MachineFree, ProviderOffer};
 use ignite_core::protocol::tickets::{REVERTED_KEY, Ticket};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::{fleet, fleet_settings, machine_speeds, pins, tickets};
+use ignite_store::hub::{
+    capacity, fleet, fleet_settings, machine_asks, machine_speeds, pins, provider_usage, tickets,
+};
 
+use super::super::families::routing::Routing;
+use super::super::mix as dispatch_mix;
 use crate::routes::dispatch::CLOUD_MACHINE;
 use crate::upkeep::filing::{FILERS_KEY, UPKEEP, strings};
 
@@ -28,12 +35,16 @@ const FALLBACK_SECONDS: f64 = 30.0 * 60.0;
 const BUSY_FALLBACK_SECONDS: f64 = 10.0 * 60.0;
 
 /// Resolve inherited pins and the temporary routing to a culprit's transcript.
+/// When `exclusion_bypass` is `Some`, the ticket owns an active release train's
+/// `exclusion_conflict`, so any inherited `provider:` or `machine:` pin that no active unheld
+/// worker can serve is dropped while ticket-level pins and `needs_os` stay intact.
 pub(super) fn effective(
     conn: &Connection,
     ticket: &Ticket,
     heard: &HashSet<String>,
     now: Timestamp,
     exclusions: &[String],
+    exclusion_bypass: Option<(&Routing, Option<&MachineFree>)>,
 ) -> Result<Pins> {
     if let Some(affinity) = crate::upkeep::culprit_affinity::affinity(ticket)
         && ticket.labels.contains(&affinity.machine_label)
@@ -55,6 +66,10 @@ pub(super) fn effective(
             {
                 pins.machine = Some(machine.to_owned());
                 pins.provider = Some(affinity.landing.provider);
+            } else if let Some((routing, asker)) = exclusion_bypass {
+                bypass_unservable_inherited_exclusion_pins(
+                    conn, ticket, &mut pins, heard, routing, asker, now,
+                )?;
             }
             return Ok(pins);
         }
@@ -68,6 +83,11 @@ pub(super) fn effective(
             // The machine is silent, or busy past `BUSY_FALLBACK_SECONDS` while `master` waits.
             // The transcript stays on the original machine. Any fallback worker starts fresh.
             pins.machine = None;
+            if let Some((routing, asker)) = exclusion_bypass {
+                bypass_unservable_inherited_exclusion_pins(
+                    conn, ticket, &mut pins, heard, routing, asker, now,
+                )?;
+            }
         }
         return Ok(pins);
     }
@@ -81,6 +101,11 @@ pub(super) fn effective(
         && !pinned_by_hand(conn, ticket, name)?
     {
         pins.machine = None;
+    }
+    if let Some((routing, asker)) = exclusion_bypass {
+        bypass_unservable_inherited_exclusion_pins(
+            conn, ticket, &mut pins, heard, routing, asker, now,
+        )?;
     }
     // The session that last held the ticket continues it, as a culprit's worker does, while its
     // machine reports and for ten minutes after the ticket became ready again.
@@ -299,7 +324,7 @@ pub(super) fn limit_to_pinned_machine(families: &mut Vec<RequiredFamily>, runs: 
 
 /// The names, in lower case, of the machines the hub heard from in the last
 /// [`FALLBACK_SECONDS`].
-pub(super) fn heard_machines(conn: &Connection, now: Timestamp) -> Result<HashSet<String>> {
+pub(in crate::routes::dispatch) fn heard_machines(conn: &Connection, now: Timestamp) -> Result<HashSet<String>> {
     Ok(fleet::machines(conn)?
         .into_iter()
         .filter(|machine| {
@@ -333,4 +358,266 @@ pub(super) fn allows_continuation(
     }
     Ok(fleet::dispatch_capabilities(conn, machine.as_str())?
         .is_some_and(|(_, os, families)| ticket.platform_fits(os, &families)))
+}
+
+/// Drops inherited `provider:` and `machine:` pins on a ready ticket that owns an active release
+/// train's `exclusion_conflict` when no active unheld worker can serve them.
+///
+/// Seen on 2026-12-29: release train 63 deadlocked waiting for an epic child to resolve a
+/// conflicting exclusion because the ticket inherited `provider:codex` and `machine:cloud` from
+/// its parent epic while `codex` was on a weekly usage hold and local hosts had no codex CLI.
+/// Dropping only inherited epic pins unblocks the train without overriding explicit `needs_os`
+/// or ticket-level pins.
+pub(in crate::routes::dispatch) fn bypass_unservable_inherited_exclusion_pins(
+    conn: &Connection,
+    ticket: &Ticket,
+    pins: &mut Pins,
+    heard: &HashSet<String>,
+    routing: &Routing,
+    asker: Option<&MachineFree>,
+    now: Timestamp,
+) -> Result<()> {
+    let own = ignite_core::pins::from_labels(&ticket.labels);
+    let inherited_machine = pins.machine.is_some() && own.machine.is_none();
+    let inherited_provider = pins.provider.is_some() && own.provider.is_none();
+    if !inherited_machine && !inherited_provider {
+        return Ok(());
+    }
+    let active = ActiveWorkers::load(conn, ticket, heard, routing, asker, now)?;
+    if active.serves(ticket, pins) {
+        return Ok(());
+    }
+    if inherited_provider && inherited_machine {
+        let mut without_provider = pins.clone();
+        without_provider.provider = None;
+        if active.serves(ticket, &without_provider) {
+            pins.provider = None;
+            return Ok(());
+        }
+        let mut without_machine = pins.clone();
+        without_machine.machine = None;
+        if active.serves(ticket, &without_machine) {
+            pins.machine = None;
+            return Ok(());
+        }
+    }
+    if inherited_provider {
+        pins.provider = None;
+    }
+    if inherited_machine {
+        pins.machine = None;
+    }
+    Ok(())
+}
+
+struct ActiveWorkers {
+    settings: FleetSettings,
+    holds: BTreeMap<String, Vec<Hold>>,
+    tier: Option<String>,
+    machines: Vec<ActiveMachine>,
+    cloud: Option<ActiveCloud>,
+}
+
+struct ActiveMachine {
+    name: String,
+    os: Os,
+    providers: MachineProviders,
+}
+
+enum MachineProviders {
+    Offers(Vec<ProviderOffer>),
+    Names(Vec<String>),
+}
+
+struct ActiveCloud {
+    claude_accounts: Vec<String>,
+    codex: bool,
+}
+
+impl ActiveWorkers {
+    fn load(
+        conn: &Connection,
+        ticket: &Ticket,
+        heard: &HashSet<String>,
+        routing: &Routing,
+        asker: Option<&MachineFree>,
+        now: Timestamp,
+    ) -> Result<Self> {
+        let settings = fleet_settings::settings(conn)?;
+        let holds = provider_usage::held(conn, &settings, now)?;
+        let reports = capacity::latest(conn, now)?;
+        let tier = label(&ticket.labels, "tier:")
+            .map(str::to_owned)
+            .or_else(|| {
+                pins::model_labels(conn, ticket.id.as_str())
+                    .ok()
+                    .and_then(|labels| labels.tier)
+            });
+        let mut seen_asker = false;
+        let mut machines = Vec::new();
+        for machine in fleet::machines(conn)? {
+            let is_asker =
+                asker.is_some_and(|free| !free.cloud && free.machine.as_str() == machine.id);
+            if is_asker {
+                seen_asker = true;
+            }
+            if settings.machine(&machine.name).state != MachineState::Active
+                || (!is_asker && !heard.contains(&machine.name.to_ascii_lowercase()))
+            {
+                continue;
+            }
+            let providers = if let Some(offers) = asker.filter(|_| is_asker).and_then(asker_offers)
+            {
+                MachineProviders::Offers(offers)
+            } else if let Some(report) = machine
+                .id
+                .parse::<MachineId>()
+                .ok()
+                .and_then(|id| reports.get(&id))
+            {
+                MachineProviders::Offers(dispatch_mix::offers(report))
+            } else if let Some(offers) = machine_asks::latest(conn, &machine.id)?
+                .and_then(|ask| asker_offers(&ask.free))
+            {
+                MachineProviders::Offers(offers)
+            } else {
+                let mut names: Vec<String> =
+                    serde_json::from_str(&machine.cli_apps).unwrap_or_default();
+                if names.is_empty() {
+                    names.extend(
+                        fleet::workers(conn, &machine.id)?
+                            .into_iter()
+                            .map(|worker| worker.app),
+                    );
+                }
+                MachineProviders::Names(names)
+            };
+            let (os, _) = fleet::parse_dispatch_capabilities(&machine.os, &machine.families)?;
+            machines.push(ActiveMachine {
+                name: machine.name,
+                os,
+                providers,
+            });
+        }
+        if !seen_asker && let Some(free) = asker.filter(|free| !free.cloud) {
+            let name = free.name.as_deref().unwrap_or(free.machine.as_str());
+            if settings.machine(name).state == MachineState::Active
+                && let Some(offers) = asker_offers(free)
+            {
+                machines.push(ActiveMachine {
+                    name: name.to_owned(),
+                    os: free.os,
+                    providers: MachineProviders::Offers(offers),
+                });
+            }
+        }
+        let cloud = routing
+            .cloud
+            .as_ref()
+            .filter(|pool| {
+                pool.listener.is_some() && heard.contains(&pool.launcher.to_ascii_lowercase())
+            })
+            .map(|pool| {
+                let policy = settings.cloud();
+                let claude_accounts = if policy.enabled {
+                    pool.session_limits(&settings)
+                        .into_iter()
+                        .filter_map(|(provider, limit)| (limit > 0).then_some(provider))
+                        .collect()
+                } else {
+                    Vec::new()
+                };
+                let codex = policy.codex_sessions > 0 && pool.codex_driver().is_ok();
+                ActiveCloud {
+                    claude_accounts,
+                    codex,
+                }
+            });
+        Ok(Self {
+            settings,
+            holds,
+            tier,
+            machines,
+            cloud,
+        })
+    }
+
+    fn serves(&self, ticket: &Ticket, pins: &Pins) -> bool {
+        let local = self.machines.iter().any(|machine| {
+            pins.admits_machine(&machine.name)
+                && ticket.needs_os.is_none_or(|needed| needed == machine.os)
+                && self.machine_serves_provider(&machine.providers, pins)
+        });
+        if local {
+            return true;
+        }
+        let Some(cloud) = &self.cloud else {
+            return false;
+        };
+        if !pins.admits_machine(CLOUD_MACHINE)
+            || ticket.needs_os.is_some_and(|needed| needed != Os::Linux)
+        {
+            return false;
+        }
+        let claude = cloud
+            .claude_accounts
+            .iter()
+            .any(|provider| self.provider_name_serves(provider, pins));
+        if claude {
+            return true;
+        }
+        let codex = CloudProvider::Codex.as_str();
+        cloud.codex
+            && pins.admits_provider(codex)
+            && self
+                .settings
+                .provider(codex)
+                .takes_ticket(pins.pinned_to_provider(codex))
+            && self.holds.get(codex).is_none_or(Vec::is_empty)
+    }
+
+    fn machine_serves_provider(&self, providers: &MachineProviders, pins: &Pins) -> bool {
+        match providers {
+            MachineProviders::Offers(offers) => {
+                let loads = dispatch_mix::peer_loads(offers, &self.settings, &self.holds);
+                ignite_core::mix::choose(&loads, offers, self.tier.as_deref(), pins).is_ok()
+            }
+            MachineProviders::Names(names) => names
+                .iter()
+                .any(|name| self.provider_name_serves(name, pins)),
+        }
+    }
+
+    fn provider_name_serves(&self, name: &str, pins: &Pins) -> bool {
+        pins.admits_provider(name)
+            && self
+                .settings
+                .provider(name)
+                .takes_ticket(pins.pinned_to_provider(name))
+            && self.holds.get(name).is_none_or(|windows| {
+                let model_ids = BTreeMap::new();
+                let model = model_for_tier(name, self.tier.as_deref(), &model_ids, None);
+                windows.iter().all(|hold| !hold.holds_model(model))
+            })
+    }
+}
+
+fn asker_offers(free: &MachineFree) -> Option<Vec<ProviderOffer>> {
+    if let Some(room) = &free.room {
+        return Some(room.providers.clone());
+    }
+    if !free.idle_workers.is_empty() {
+        return Some(
+            free.idle_workers
+                .iter()
+                .map(|worker| ProviderOffer {
+                    name: worker.app.clone(),
+                    tiers: worker.models.clone(),
+                    model_ids: worker.model_ids.clone(),
+                    default_model: worker.default_model.clone(),
+                })
+                .collect(),
+        );
+    }
+    None
 }

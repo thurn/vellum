@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use ignite_core::config::{Candidate, Os};
 use ignite_core::dispatch_pressure::DispatchPressure;
+use ignite_core::fleet::{MachineState, ProviderSample, ProviderSetting};
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
@@ -458,4 +459,259 @@ fn an_exclusion_owner_in_an_epic_at_its_cap_waits_and_other_work_starts() {
     let claim = crate::routes::dispatch::tests::claim(sibling.as_str(), "local_holder");
     assert_eq!(post(&mut conn, "/claims", &claim, start()).0, 200);
     assert_eq!(ask(&mut conn, "m-1", at(1.0))["ticket"], urgent.as_str());
+}
+
+fn enable_providers(conn: &mut Connection, names: &[&str]) {
+    let mut settings = hub::fleet_settings::settings(conn).unwrap();
+    let version = settings.version;
+    for name in names {
+        settings.providers.insert(
+            (*name).to_owned(),
+            ProviderSetting {
+                enabled: true,
+                share: 50,
+                stop_percent: 99,
+                ..ProviderSetting::default()
+            },
+        );
+    }
+    hub::fleet_settings::put(conn, version, settings, "operator", start()).unwrap();
+}
+
+fn hold_provider(conn: &Connection, provider: &str) {
+    hub::provider_usage::record(
+        conn,
+        &ProviderSample {
+            provider: provider.to_owned(),
+            at: start(),
+            machine: "m-1".parse().unwrap(),
+            status: "ok".into(),
+            label: Some("weekly".into()),
+            percent_used: Some(99.0),
+            resets_at: Some(at(86_400.0).to_string()),
+            note: None,
+        },
+    )
+    .unwrap();
+}
+
+fn ask_room(
+    conn: &mut Connection,
+    machine: &str,
+    os: Os,
+    providers: &[&str],
+    now: Timestamp,
+) -> Value {
+    let mut body = free(machine, &[]);
+    body.as_object_mut().unwrap().remove("idle_workers");
+    body["os"] = json!(os);
+    body["room"] = json!({
+        "start": 2,
+        "providers": providers.iter().map(|name| json!({
+            "name": name,
+            "tiers": ["high", "light", "opus", "sonnet"]
+        })).collect::<Vec<_>>()
+    });
+    let (status, reply) = post(conn, "/next", &body, now);
+    assert_eq!(status, 200, "{reply}");
+    reply
+}
+
+#[test]
+fn an_exclusion_owner_bypasses_unservable_inherited_provider_and_machine_pins() {
+    let mut conn = open();
+    register(&mut conn);
+    enable_providers(&mut conn, &["claude", "codex"]);
+    hold_provider(&conn, "codex");
+
+    let (epic, children) = file_under(
+        &mut conn,
+        Parent::Epic(Some(2)),
+        &[("Sibling", &[], &[]), ("Owner", &[], &[])],
+    );
+    let [_, owner] = <[TicketId; 2]>::try_from(children).unwrap();
+    conn.execute(
+        "UPDATE tickets SET labels = ?2 WHERE id = ?1",
+        rusqlite::params![
+            epic.unwrap().as_str(),
+            json!(["provider:codex", "machine:cloud"]).to_string()
+        ],
+    )
+    .unwrap();
+    exclusion_conflict(&conn, &owner);
+
+    let reply = ask_room(&mut conn, "m-1", Os::Macos, &["claude"], at(1.0));
+    assert_eq!(reply["ticket"], owner.as_str(), "{reply}");
+    assert_eq!(reply["provider"], "claude", "{reply}");
+
+    // Without the active exclusion conflict, inherited epic pins still block local claude.
+    conn.execute(
+        "UPDATE train_records SET record_json = json_remove(record_json, '$.exclusion_conflict')",
+        [],
+    )
+    .unwrap();
+    let blocked = ask_room(&mut conn, "m-1", Os::Macos, &["claude"], at(2.0));
+    assert!(blocked["ticket"].is_null(), "{blocked}");
+}
+
+#[test]
+fn an_exclusion_owner_keeps_inherited_pins_when_an_active_unheld_worker_matches() {
+    let mut conn = open();
+    register(&mut conn);
+    let second = json!({
+        "machine": "m-2",
+        "name": "multivac",
+        "os": "macos",
+        "cores": 18,
+        "memory_mb": 65536,
+        "families": [],
+        "version": "d97ed0e"
+    });
+    assert_eq!(
+        post(&mut conn, "/machines/register", &second, start()).0,
+        200
+    );
+    let beat = json!({
+        "machine": "m-2",
+        "version": "d97ed0e",
+        "workers": [],
+        "cli_apps": ["codex"]
+    });
+    assert_eq!(post(&mut conn, "/machines/heartbeat", &beat, start()).0, 200);
+    enable_providers(&mut conn, &["claude", "codex"]);
+
+    let (epic, children) = file_under(&mut conn, Parent::Epic(Some(2)), &[("Owner", &[], &[])]);
+    let owner = children.into_iter().next().unwrap();
+    conn.execute(
+        "UPDATE tickets SET labels = ?2 WHERE id = ?1",
+        rusqlite::params![epic.unwrap().as_str(), json!(["provider:codex"]).to_string()],
+    )
+    .unwrap();
+    exclusion_conflict(&conn, &owner);
+
+    // Active unheld `m-2` offers `codex`, so `m-1` offering only `claude` does not bypass the pin.
+    let skipped = ask_room(&mut conn, "m-1", Os::Macos, &["claude"], at(1.0));
+    assert!(skipped["ticket"].is_null(), "{skipped}");
+
+    // Once `codex` is held, no active unheld worker matches, so `m-1` claims it on `claude`.
+    hold_provider(&conn, "codex");
+    let rescued = ask_room(&mut conn, "m-1", Os::Macos, &["claude"], at(2.0));
+    assert_eq!(rescued["ticket"], owner.as_str(), "{rescued}");
+    assert_eq!(rescued["provider"], "claude", "{rescued}");
+}
+
+#[test]
+fn an_exclusion_owner_preserves_explicit_needs_os() {
+    let mut conn = open();
+    for (id, name, os) in [
+        ("m-1", "linux-host", "linux"),
+        ("m-2", "mac-host", "macos"),
+    ] {
+        let machine = json!({
+            "machine": id,
+            "name": name,
+            "os": os,
+            "cores": 18,
+            "memory_mb": 65536,
+            "families": [],
+            "version": "d97ed0e"
+        });
+        assert_eq!(
+            post(&mut conn, "/machines/register", &machine, start()).0,
+            200
+        );
+    }
+    enable_providers(&mut conn, &["claude", "codex"]);
+    hold_provider(&conn, "codex");
+
+    let (epic, children) = file_under(&mut conn, Parent::Epic(Some(2)), &[("Owner", &[], &[])]);
+    let owner = children.into_iter().next().unwrap();
+    conn.execute(
+        "UPDATE tickets SET labels = ?2 WHERE id = ?1",
+        rusqlite::params![
+            epic.unwrap().as_str(),
+            json!(["provider:codex", "machine:cloud"]).to_string()
+        ],
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE tickets SET needs_os = 'macos' WHERE id = ?1",
+        [owner.as_str()],
+    )
+    .unwrap();
+    exclusion_conflict(&conn, &owner);
+
+    let wrong_os = ask_room(&mut conn, "m-1", Os::Linux, &["claude"], at(1.0));
+    assert!(wrong_os["ticket"].is_null(), "{wrong_os}");
+    let right_os = ask_room(&mut conn, "m-2", Os::Macos, &["claude"], at(2.0));
+    assert_eq!(right_os["ticket"], owner.as_str(), "{right_os}");
+    assert_eq!(right_os["provider"], "claude", "{right_os}");
+}
+
+#[test]
+fn an_exclusion_owner_preserves_ticket_level_pins() {
+    // A ticket-level machine pin stays intact even when that machine is off.
+    let mut conn = open();
+    register(&mut conn);
+    let cygnus = json!({
+        "machine": "m-2",
+        "name": "cygnus",
+        "os": "macos",
+        "cores": 18,
+        "memory_mb": 65536,
+        "families": [],
+        "version": "d97ed0e"
+    });
+    assert_eq!(
+        post(&mut conn, "/machines/register", &cygnus, start()).0,
+        200
+    );
+    enable_providers(&mut conn, &["claude", "codex"]);
+    hold_provider(&conn, "codex");
+    hub::fleet_settings::set_machine_state(
+        &mut conn,
+        "cygnus",
+        MachineState::Off,
+        "operator",
+        start(),
+    )
+    .unwrap();
+
+    let (epic, children) = file_under(
+        &mut conn,
+        Parent::Epic(Some(2)),
+        &[("Owner", &["machine:cygnus"], &[])],
+    );
+    let owner = children.into_iter().next().unwrap();
+    conn.execute(
+        "UPDATE tickets SET labels = ?2 WHERE id = ?1",
+        rusqlite::params![epic.unwrap().as_str(), json!(["provider:codex"]).to_string()],
+    )
+    .unwrap();
+    exclusion_conflict(&conn, &owner);
+
+    let wrong_machine = ask_room(&mut conn, "m-1", Os::Macos, &["claude"], at(1.0));
+    assert!(wrong_machine["ticket"].is_null(), "{wrong_machine}");
+
+    // A ticket-level provider pin stays intact even when that provider is held.
+    let mut conn = open();
+    register(&mut conn);
+    enable_providers(&mut conn, &["claude", "codex"]);
+    hold_provider(&conn, "codex");
+
+    let (epic, children) = file_under(
+        &mut conn,
+        Parent::Epic(Some(2)),
+        &[("Owner", &["provider:codex"], &[])],
+    );
+    let owner = children.into_iter().next().unwrap();
+    conn.execute(
+        "UPDATE tickets SET labels = ?2 WHERE id = ?1",
+        rusqlite::params![epic.unwrap().as_str(), json!(["machine:cloud"]).to_string()],
+    )
+    .unwrap();
+    exclusion_conflict(&conn, &owner);
+
+    let wrong_provider = ask_room(&mut conn, "m-1", Os::Macos, &["claude"], at(1.0));
+    assert!(wrong_provider["ticket"].is_null(), "{wrong_provider}");
 }

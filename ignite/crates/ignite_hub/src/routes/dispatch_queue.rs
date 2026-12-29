@@ -49,7 +49,7 @@ pub(crate) use allocation::saved_work;
 #[path = "dispatch_held.rs"]
 pub(super) mod held;
 #[path = "dispatch_pins.rs"]
-mod pins;
+pub(in crate::routes::dispatch) mod pins;
 use held::Paused;
 #[path = "dispatch_capacity.rs"]
 mod capacity;
@@ -148,7 +148,14 @@ pub fn next(conn: &Connection, free: &MachineFree, now: Timestamp) -> Result<Cho
     let fallback = (state == MachineState::ChecksOnly)
         .then(|| held::Fallback::load(conn, &settings, &snapshot.heard, &free, now))
         .transpose()?;
-    let mut ready = snapshot.ready_tickets(conn, &history, &landed, now, fallback.as_ref());
+    let mut ready = snapshot.ready_tickets_for(
+        conn,
+        &history,
+        &landed,
+        now,
+        fallback.as_ref(),
+        Some(&free),
+    );
     let mut waiting_for_queue = Vec::new();
     if paused == Paused::MasterOnly {
         if state == MachineState::Active
@@ -440,6 +447,16 @@ impl Snapshot {
 
     /// Apply repository rules before considering the last worker for a continuation.
     fn effective_pins(&self, conn: &Connection, ticket: &Ticket, now: Timestamp) -> Result<Pins> {
+        self.effective_pins_for(conn, ticket, None, now)
+    }
+
+    fn effective_pins_for(
+        &self,
+        conn: &Connection,
+        ticket: &Ticket,
+        asker: Option<&MachineFree>,
+        now: Timestamp,
+    ) -> Result<Pins> {
         let rules = &self.requirements.routing.provider_exclusions;
         let mut excluded = Vec::new();
         if !rules.is_empty() {
@@ -452,7 +469,9 @@ impl Snapshot {
                 }
             }
         }
-        pins::effective(conn, ticket, &self.heard, now, &excluded)
+        let bypass = (self.exclusion_owner.as_ref() == Some(&ticket.id))
+            .then_some((&self.requirements.routing, asker));
+        pins::effective(conn, ticket, &self.heard, now, &excluded, bypass)
     }
 
     /// Builds a [`Budget`] for `free`, reserving one build slot when `master` is held back by a
@@ -533,6 +552,18 @@ impl Snapshot {
         now: Timestamp,
         fallback: Option<&held::Fallback<'_>>,
     ) -> Vec<ReadyTicket> {
+        self.ready_tickets_for(conn, history, landed, now, fallback, None)
+    }
+
+    fn ready_tickets_for(
+        &self,
+        conn: &Connection,
+        history: &[Worked],
+        landed: &[String],
+        now: Timestamp,
+        fallback: Option<&held::Fallback<'_>>,
+        asker: Option<&MachineFree>,
+    ) -> Vec<ReadyTicket> {
         let mut memo = HashMap::new();
         let mut ready = Vec::new();
         let ahead = self.urgent_ahead();
@@ -544,7 +575,7 @@ impl Snapshot {
             let Some(saved) = self.offerable_work(conn, &ticket, now) else {
                 return Ok(None);
             };
-            let mut pins = self.effective_pins(conn, &ticket, now)?;
+            let mut pins = self.effective_pins_for(conn, &ticket, asker, now)?;
             let ahead_since = (ahead > 0 && self.urgent_outside_epics(id))
                 .then(|| pins::ready_since(conn, &ticket))
                 .transpose()?;
