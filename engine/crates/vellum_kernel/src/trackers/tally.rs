@@ -83,7 +83,8 @@ impl Count {
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
             | Tally::GreatestCastManaValue(_)
-            | Tally::SacrificedMatching(_) => None,
+            | Tally::SacrificedMatching(_)
+            | Tally::SpellsPaidFrom(_) => None,
         }
     }
 }
@@ -167,7 +168,8 @@ impl TurnFlag {
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
             | Tally::GreatestCastManaValue(_)
-            | Tally::SacrificedMatching(_) => None,
+            | Tally::SacrificedMatching(_)
+            | Tally::SpellsPaidFrom(_) => None,
         }
     }
 }
@@ -213,6 +215,13 @@ impl<L: Layout> State<L> {
         if let Tally::CountersRemoved(kind) = tally {
             return if span == Span::ThisTurn {
                 self.counters_removed(t, kind, player).to_i64()
+            } else {
+                0
+            };
+        }
+        if let Tally::SpellsPaidFrom(subtype) = tally {
+            return if span == Span::ThisTurn {
+                self.spells_paid_from(t, subtype, player).to_i64()
             } else {
                 0
             };

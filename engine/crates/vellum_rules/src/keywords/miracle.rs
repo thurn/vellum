@@ -80,24 +80,31 @@ pub(crate) fn as_drawn<L: Layout>(
     }
     let printed = miracle_ability(game.state, game.table, slot);
     let printed_cost = printed.and_then(|_| printed_miracle_cost(game.state, game.table, slot));
-    let mut given_costs: L::Queue<(u8, vellum_card::ManaCost), ELSEWHERE> = Default::default();
+    let mut given_costs: L::Queue<(u8, Option<vellum_card::ManaCost>), ELSEWHERE> =
+        Default::default();
     if is_given(game.table) {
         // The instruction that drew the card may have changed which effects there are.
         crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        let face_cost = drawn_face_cost(game.state, game.table, slot);
         for (reach, number) in given(game.state, game.table, slot) {
             hit_giver(game.state, game.table, reach);
-            if let Some((_, cost)) = game
-                .table
-                .keyed_grants()
-                .miracles()
-                .find(|&(n, _)| n == number)
-            {
+            if let Some(grant) = game.table.keyed_grants().get(number) {
+                let cost = if grant.keyword == vellum_card::GrantedKeyword::Miracle {
+                    Some(grant.cost)
+                } else if let vellum_card::GrantedKeyword::MiracleReduced(less) = grant.keyword {
+                    face_cost.map(|printed| vellum_card::reduced_mana_cost(printed, less))
+                } else {
+                    None
+                };
                 given_costs.push((number, cost))?;
             }
         }
     }
     let has_other_cost = |cost: vellum_card::ManaCost| {
-        printed_cost.is_some_and(|c| c != cost) || given_costs.iter().any(|&(_, c)| c != cost)
+        printed_cost.is_some_and(|c| c != cost)
+            || given_costs
+                .iter()
+                .any(|&(_, c)| c.is_some_and(|c| c != cost))
     };
     if let Some(ability) = printed {
         let cost = printed_cost.filter(|&c| has_other_cost(c));
@@ -105,7 +112,7 @@ pub(crate) fn as_drawn<L: Layout>(
         offer(game, player, slot, ability, TriggerInfo::default(), cost)?;
     }
     for &(number, given_cost) in given_costs.iter() {
-        let cost = has_other_cost(given_cost).then_some(given_cost);
+        let cost = given_cost.filter(|&c| has_other_cost(c));
         let info = TriggerInfo::new(None, player, L::Count::from(number));
         offer(
             game,
@@ -117,6 +124,20 @@ pub(crate) fn as_drawn<L: Layout>(
         )?;
     }
     Ok(())
+}
+
+/// The printed mana cost of the card in `slot`, or `None` if it has no mana cost (see CR 118.6).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a card in a hand has the mana cost of its printed face"
+)]
+fn drawn_face_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<vellum_card::ManaCost> {
+    let face = s.copiable(slot).face(t);
+    face.has_mana_cost.then_some(face.cost)
 }
 
 /// Notes that the static ability at `reach` applied, for the coverage of card definitions.
@@ -132,7 +153,7 @@ fn hit_giver<L: Layout>(s: &State<L>, t: &GameTable, reach: Reach<L>) {
 /// Whether a card of the game gives cards in a hand miracle.
 #[inline]
 fn is_given(t: &GameTable) -> bool {
-    t.keyed_grants().miracles().next().is_some()
+    t.keyed_grants().miracle_grants().next().is_some()
 }
 
 /// Each miracle that an effect gives the card in `slot` in a hand, with the number of its cost among
@@ -142,9 +163,9 @@ pub(crate) fn given<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> impl Iterator<Item = (Reach<L>, u8)> {
-    s.miracles_given(t, slot).filter_map(|(reach, cost)| {
-        let mut costs = t.keyed_grants().miracles();
-        costs.find_map(|(number, given)| (given == cost).then_some((reach, number)))
+    s.miracles_given(t, slot).filter_map(|(reach, grant)| {
+        let mut grants = t.keyed_grants().miracle_grants();
+        grants.find_map(|(number, given)| (given == grant).then_some((reach, number)))
     })
 }
 

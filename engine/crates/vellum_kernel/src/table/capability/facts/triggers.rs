@@ -155,6 +155,9 @@ pub(super) fn cast_facts(trigger: &Trigger) -> Capabilities {
         Some(CastNumber::ByCasterMatching(_) | CastNumber::InTurnMatching(_)) => {
             Capability::TracksSpellCasts.bit()
         }
+        Some(CastNumber::ByCasterPaidFrom(_, _)) => {
+            Capability::TracksSpellCasts.bit() | Capability::MarksMana.bit()
+        }
     };
     number | Capabilities::when(names_the_spell(trigger), Capability::ManaValueAmount)
 }

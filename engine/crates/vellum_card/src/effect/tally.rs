@@ -376,6 +376,15 @@ pub enum Tally {
     ///
     /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
     TokensCreated,
+    /// Number of spells this turn paid with mana from that subtype ([CR 601.2i], [CR 106.3]):
+    /// each spell the player cast for which at least one mana from a permanent of that subtype was
+    /// spent counts once as it becomes cast, even if countered or if several such mana were spent
+    /// on it. A copy of a spell never counts ([CR 707.10]). Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    SpellsPaidFrom(crate::Subtype),
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -552,6 +561,7 @@ impl Tally {
                             | Tally::GreatestCastManaValue(_)
                             | Tally::SpellCardTypes
                             | Tally::TokensCreated
+                            | Tally::SpellsPaidFrom(_)
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),

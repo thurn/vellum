@@ -176,6 +176,7 @@ impl<L: Layout> State<L> {
                     | Modification::GrantJumpStart
                     | Modification::GrantBeamMeUp { .. }
                     | Modification::GrantMiracle(_)
+                    | Modification::GrantMiracleReduced(_)
                     | Modification::BorrowKeywords { .. }
                     | Modification::BorrowProtection(_)
                     | Modification::GrantDredge(_)

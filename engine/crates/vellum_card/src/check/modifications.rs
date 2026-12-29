@@ -409,6 +409,7 @@ impl Scope<'_> {
                 Modification::RemoveSubtype(subtype) => removed_subtype(subtype),
                 Modification::GrantBeamMeUp { .. }
                 | Modification::GrantMiracle(_)
+                | Modification::GrantMiracleReduced(_)
                 | Modification::GrantEncoreForManaValue => Err(Malformed::NotYet(
                     "granting beam me up, miracle or encore in a resolving effect",
                 )),
@@ -641,6 +642,7 @@ impl Scope<'_> {
             | Modification::GrantEncoreForManaValue
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
+            | Modification::GrantMiracleReduced(_)
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType

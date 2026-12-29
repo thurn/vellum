@@ -5,7 +5,7 @@ use crate::effect::{Players, Span, Tally};
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::mana_color;
+use super::super::words::{mana_color, with_article};
 
 impl Ctx {
     /// "The number of [creatures] that entered the battlefield under [players'] control [when]".
@@ -145,6 +145,13 @@ impl Ctx {
                 format!("the number of card types among spells {who}{cast} {when}")
             }
             Tally::TokensCreated => format!("the number of tokens {who} created {when}"),
+            Tally::SpellsPaidFrom(subtype) => {
+                let cast = has_done(you, span, "cast", "cast");
+                format!(
+                    "the number of spells {who}{cast} {when} that mana from {} was spent to cast",
+                    with_article(subtype.name())
+                )
+            }
             Tally::DilemmasFaced => {
                 let faced = has_done(you, span, "faced", "faced");
                 format!("the number of dilemmas {who}{faced} {when}")

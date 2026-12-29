@@ -359,6 +359,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::Cast(_)) | Node::Filter(Filter::WasCast) => {
             Capability::RemembersCast.bit()
         }
+        Node::Filter(Filter::SpellCastOrdinalThisTurn(
+            vellum_card::CastNumber::ByCasterPaidFrom(_, _),
+        )) => Capability::MarksMana.bit() | Capability::TracksSpellCasts.bit(),
         Node::Filter(Filter::SpellCastOrdinalThisTurn(_)) => {
             Capability::SpellsCast.bit() | Capability::RemembersCastOrdinal.bit()
         }

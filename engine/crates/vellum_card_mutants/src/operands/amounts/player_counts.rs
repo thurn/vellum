@@ -98,7 +98,8 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 // How many there were, whatever their card types.
                 | Tally::SpellCardTypes
                 // How many there were, whatever their mana values.
-                | Tally::SpellsCastManaValue => Some(Tally::SpellsCast),
+                | Tally::SpellsCastManaValue
+                | Tally::SpellsPaidFrom(_) => Some(Tally::SpellsCast),
                 // All of them added up, and of any kind.
                 Tally::GreatestCastManaValue(_) => Some(Tally::SpellsCastManaValue),
                 // A permanent of another kind.

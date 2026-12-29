@@ -399,6 +399,7 @@ pub mod tokens_pay;
 mod top_card_guess;
 mod toxic;
 pub mod transforming;
+mod treasure_grants;
 pub mod trigger_clauses;
 pub mod trigger_events;
 pub mod triggers;

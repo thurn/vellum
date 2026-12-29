@@ -41,8 +41,11 @@ mod cycles;
 mod greatest_cast;
 mod history;
 mod kinds;
+mod paid_from;
 mod places;
 mod tally;
+
+pub use paid_from::PAID_FROM_PLACES;
 mod this_combat;
 
 pub(crate) use as_cast::AsCast;

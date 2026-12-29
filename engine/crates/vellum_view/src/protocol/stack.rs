@@ -706,9 +706,16 @@ fn warp_trigger_text<L: Layout>(
         // The words of miracle's reminder text, since the card's own text has no miracle.
         let number = u8::try_from(info.amount.to_u64()).ok();
         let cost = number.and_then(|number| {
-            t.keyed_grants()
-                .miracles()
-                .find_map(|(n, cost)| (n == number).then_some(cost))
+            let grant = t.keyed_grants().get(number)?;
+            if grant.keyword == vellum_card::GrantedKeyword::Miracle {
+                Some(grant.cost)
+            } else if let vellum_card::GrantedKeyword::MiracleReduced(less) = grant.keyword {
+                let face = t.def(of.card).face(of.face);
+                face.has_mana_cost
+                    .then(|| vellum_card::reduced_mana_cost(face.cost, less))
+            } else {
+                None
+            }
         });
         return Some(match cost {
             Some(cost) => format!(

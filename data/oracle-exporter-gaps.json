@@ -14031,5 +14031,23 @@
     "card": "Mizzix's Mastery",
     "scenario": "generated 3: cast with options 1 from hand",
     "gap": "XMage's `MizzixsMastery` prompts with `TARGET` inside its custom copy-and-cast loop before asking `chooseUse(\"Continue to choose copies and cast?\")`, and the exporter does not emit that `TARGET` answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aminatou, Veil Piercer",
+    "scenario": "Aminatou reduces an enchantment's miracle cost by 4 generic mana",
+    "gap": "Forge never asks the scripted yes or no to reveal an enchantment drawn under Aminatou's reduced-cost miracle grant, so its game runs to the end before that step. XMage does not implement Aminatou, Veil Piercer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aminatou, Veil Piercer",
+    "scenario": "Aminatou miracle reveal is optional and leaves the card in hand when declined",
+    "gap": "Forge never asks the scripted yes or no to reveal an enchantment drawn under Aminatou's reduced-cost miracle grant, so its game runs to the end before that step. XMage does not implement Aminatou, Veil Piercer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aminatou, Veil Piercer",
+    "scenario": "Aminatou miracle works on an opponent's turn",
+    "gap": "Forge never asks the scripted yes or no to reveal an enchantment drawn under Aminatou's reduced-cost miracle grant, so its game runs to the end before that step. XMage does not implement Aminatou, Veil Piercer."
   }
 ]

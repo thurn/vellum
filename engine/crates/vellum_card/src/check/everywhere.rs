@@ -43,6 +43,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantJumpStart
                 | Modification::GrantBeamMeUp { .. }
                 | Modification::GrantMiracle(_)
+                | Modification::GrantMiracleReduced(_)
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }

@@ -7,14 +7,13 @@
 use std::cmp::Ordering::{Equal, Greater, Less};
 
 use vellum_card::{
-    Amount, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, PermanentRule, RuleChange,
-    Types,
+    Amount, Governed, MODIFY_PARTS, Modification, Objects, PermanentRule, RuleChange, Types,
 };
-use vellum_kernel::memos::Inherited;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 pub(crate) mod ability_cost;
 pub(crate) mod arrival_timestamps;
+mod become_copy;
 mod borrowed_at_once;
 pub(crate) mod bound;
 mod by_choice;
@@ -38,6 +37,7 @@ pub(crate) mod turns;
 pub(crate) mod unlock_cost;
 mod until_cast;
 
+pub(crate) use become_copy::{become_copy_instruction, change_mana_instruction};
 pub(crate) use by_choice::by_choice_instruction;
 pub use control::gain_control;
 pub(crate) use control::{
@@ -47,8 +47,6 @@ pub(crate) use control::{
 pub(crate) use rule_instruction::change_rule_instruction;
 
 use crate::PlayerSet;
-use crate::additions::Addition;
-use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -57,7 +55,7 @@ use crate::interpret::{Outcome, Run, no_primitive};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Event, Impact};
 use crate::resolution::Resolution;
-use crate::state::{Continuous, Duration, LayerChange, Subject, Zone};
+use crate::state::{Continuous, Duration, LayerChange, Subject};
 use crate::table::Capability;
 use vellum_kernel::store::{SeatBound, SeatBoundKind};
 
@@ -383,6 +381,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
+            | Modification::GrantMiracleReduced(_)
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
@@ -617,46 +616,6 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
     clippy::disallowed_methods,
     reason = "reads the resolving spell or ability's printed face to locate its ChangeMana instruction"
 )]
-pub(crate) fn change_mana_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    change: &'static vellum_card::ManaChange,
-    duration: vellum_card::Duration,
-) -> Result<Outcome<L>, Full> {
-    let controller = run.resolution().entry.controller();
-    let duration = lasting(duration, controller);
-    let (game, resolution) = run.resolving();
-    let words = game.state.entry_words(&resolution.entry);
-    let (card, face, ability) = resolution.text();
-    let printed = game.table.def(card).face(face);
-    let ability = match (resolution.entry.item, ability) {
-        (_, Some(vellum_card::FaceAbility::Own(ix))) => ix,
-        (crate::state::StackItem::Spell { .. }, _) => {
-            let ix = printed
-                .abilities
-                .iter()
-                .position(|a| a.kind() == vellum_card::AbilityKind::Spell)
-                .expect("resolving spell has a spell ability");
-            vellum_card::AbilityIx::new(u8::try_from(ix).expect("ability index fits u8"))
-        }
-        _ => unreachable!("ChangeMana needs its instruction on the card face"),
-    };
-    let vellum_card::Behavior::Data(root) = printed.abilities[ability.index()].body() else {
-        unreachable!("ChangeMana comes from a data body");
-    };
-    let part = root
-        .mana_change_part(change)
-        .expect("resolving ChangeMana is in its ability's body");
-    let effect = Continuous::Mana(crate::state::ManaEffect {
-        face,
-        ability,
-        part,
-        controller,
-        words: game.state.capture_ability_words(words)?,
-    });
-    start(game, resolution, effect, duration)?;
-    Outcome::of(Bitboard::EMPTY, 1)
-}
-
 /// Starts the rule change `rule` about `permanent` for `duration`, as "Target creature must
 /// be blocked this turn if able." does about its target: an Effects entry on the permanent,
 /// which ends with the duration or when the permanent leaves the battlefield (see
@@ -697,164 +656,4 @@ pub fn change_rule_about<L: Layout>(
         Continuous::Rule(subject, id)
     };
     start(game, resolution, change, duration)
-}
-
-/// [`Effect::BecomeCopy`](vellum_card::Effect::BecomeCopy): "[objects] become a copy of [of],
-/// except ..." (see [CR 707.2]): "When copying an object, the copy acquires the copiable values of
-/// the original object’s characteristics ... Other effects (including type-changing and
-/// text-changing effects), status, counters, and stickers are not copied." A copy of an X/X
-/// token takes the token's X, which sizes it ([`inherited`](crate::zones::tokens::inherited)).
-/// What it copies is the first permanent `of` names, or a target an instruction before moved, as
-/// it last was on the battlefield (see [CR 608.2h]), as "Exile target creature. Shards you control
-/// become copies of it" does, or a card in exile or in a graveyard: a target, as "target creature
-/// card exiled with it" and "target permanent card in your graveyard" name one, or one just chosen
-/// ([`Objects::Those`]), as "you may choose a creature card from among them" does. Or it is the
-/// spell the ability triggered on ([`triggering_spell`]), as "becomes a copy of that spell" says, or
-/// the permanent it triggered on, as it last was if it has left (see CR 608.2h).
-/// Or it is the card the ability triggered on as it was put into a graveyard
-/// ([`Objects::TriggeredOnIn`]), as it last was there: no copy effect reached it there, so its
-/// values are its card's wherever it has gone since.
-/// With none of them, nothing happens. The exception at `except` of the resolving ability's face
-/// goes after the values it copies
-/// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
-/// copies.
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
-/// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
-pub(crate) fn become_copy_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    objects: Objects,
-    of: Objects,
-    except: Option<ExceptIx>,
-    duration: vellum_card::Duration,
-) -> Result<Outcome<L>, Full> {
-    let mut originals = run.permanents(of);
-    // A copy of an X/X token, or of one that names its creator, remembers the same.
-    let of_object =
-        |s: &crate::state::State<L>, slot: L::Slot| (s.copiable(slot), s.inherited(slot));
-    let (mut values, own) = if let Some(original) = run.state().next_permanent(&mut originals) {
-        of_object(run.state(), original.slot())
-    } else {
-        let scene = run.scene();
-        let moved = (scene.moved(of))
-            .find_map(|known| known.copiable.map(|values| (values, known.inherited)));
-        if let Some(moved) = moved {
-            moved
-        } else if matches!(
-            of,
-            Objects::Target(_) | Objects::Those | Objects::ExiledWithThis
-        ) {
-            let s = run.state();
-            // A card revealed on top of a library is copied there (see CR 701.20a).
-            let elsewhere =
-                s.in_zone(Zone::Exile) | s.in_zone(Zone::Graveyard) | s.in_zone(Zone::Library);
-            let cards = scene.objects(of) & elsewhere;
-            let Some(&card) = run.in_game_order(cards)?.iter().next() else {
-                return Ok(Outcome::NOTHING);
-            };
-            of_object(run.state(), card)
-        } else if matches!(of, Objects::TriggeredOnIn(Zone::Graveyard)) {
-            let Some(card) = run.resolution().entry.info().and_then(|info| info.object) else {
-                return Ok(Outcome::NOTHING);
-            };
-            // The card left the game with its owner, and a token took its place.
-            if run.state().object(card.slot).is_token() {
-                return Ok(Outcome::NOTHING);
-            }
-            let values = run.state().copiable_of_card(card.slot);
-            (values, Inherited::NOTHING)
-        } else if matches!(of, Objects::TriggeredOn) {
-            let left = (scene.departed_triggered_on_row())
-                .filter(|row| row.was_permanent())
-                .map(|row| row.copiable);
-            let Some(values) = left.or_else(|| triggering_spell(run)) else {
-                return Ok(Outcome::NOTHING);
-            };
-            // The spell's X is no copiable value of a permanent, whose X is 0 (see CR 107.3m).
-            (values, Inherited::NOTHING)
-        } else {
-            return Ok(Outcome::NOTHING);
-        }
-    };
-    // A face-down original gives its blank values, never its hidden card (see CR 707.2).
-    values = values.recorded(run.game().table);
-    let attachment = bound::attachment(run, duration);
-    let duration = lasting(duration, run.resolution().entry.controller());
-    let holder = if duration == Duration::WhileHolderAttached {
-        attachment
-    } else if duration.bound_to_source() {
-        let (game, resolution) = run.resolving();
-        let Some(source) = bound::bound_source(game, resolution, duration) else {
-            return Ok(Outcome::NOTHING);
-        };
-        Some(source)
-    } else {
-        None
-    };
-    let kept = crate::zones::tokens::inherited(run.game().table, values, own);
-    let entry = &run.resolution().entry;
-    let source = entry.card();
-    if let Some(ix) = except {
-        // Its color words read through the text changes of the spell or ability (see CR 612.1).
-        let words = run.state().entry_words(entry);
-        let face = entry.face();
-        let addition = Addition::listed(run.game().table, source, face, ix);
-        values = values.with_addition_read(addition, run.game().table, &words)?;
-    }
-    let mut copies = run.permanents(objects);
-    // An attachment keeps only what it is attached to a copy (see CR 611.2b).
-    if duration == Duration::WhileHolderAttached {
-        copies = bound::hosts_of(run, holder, copies);
-    }
-    // Each target in `Objects::Target` names a single permanent, never a whole token stack.
-    let one_per_target = matches!(objects, Objects::Target(_));
-    let mut became = Bitboard::EMPTY;
-    while let Some(mut copy) = run.state().next_permanent(&mut copies) {
-        if one_per_target && run.state().has_stacks() && run.state().multiplicity(copy.slot()) > 1 {
-            let game = run.game();
-            let one = crate::zones::tokens::stack::split_one(game.state, game.sink, copy.slot())?;
-            copy = game
-                .state
-                .permanent_at(one)
-                .expect("split token is a permanent");
-        }
-        let game = run.game();
-        if let Some(holder) = holder {
-            game.state
-                .become_copy_bound(game.table, holder, source, copy, values, duration)?;
-        } else {
-            game.state
-                .become_copy(game.table, source, copy, values, duration)?;
-        }
-        game.state.inherit(copy.slot(), kept)?;
-        became.insert(copy.slot());
-    }
-    let game = run.game();
-    layers::refresh(game.state, game.table, game.sink)?;
-    crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
-    if game.table.can(Capability::WorldRule) {
-        crate::sba::world::note(game.state, game.table, game.sink)?;
-    }
-    Ok(Outcome::acted_on(run.state(), became))
-}
-
-/// The values a permanent takes that becomes a copy of the spell the resolving ability triggered
-/// on, as "becomes a copy of that spell" says: the spell's copiable values, the blank ones of a
-/// face-down spell among them (see CR 708.2), or those it had as it left the stack, as when it was
-/// countered in response (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the
-/// object's last known information." None if the ability triggered on no spell.
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[cold]
-#[inline(never)]
-fn triggering_spell<L: Layout>(run: &mut Run<'_, '_, L>) -> Option<crate::query::Copiable<L>> {
-    let table = run.game().table;
-    let object = run.resolution().entry.info()?.object?;
-    let s = run.state();
-    let values = match s.spell(object) {
-        Some(spell) => s.copiable(spell.slot()),
-        None => s.departed_spell(object)?.copiable,
-    };
-    Some(crate::zones::tokens::as_copied(table, values))
 }

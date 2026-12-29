@@ -652,10 +652,12 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 .into_iter()
                 .filter(|&other| other > 0 && other != n)
                 .map(|other| {
-                    let changed = if let CastNumber::ByCaster(_) = number {
-                        CastNumber::ByCaster(other)
-                    } else {
-                        CastNumber::InTurn(other)
+                    let changed = match number {
+                        CastNumber::ByCaster(_) => CastNumber::ByCaster(other),
+                        CastNumber::ByCasterPaidFrom(_, subtype) => {
+                            CastNumber::ByCasterPaidFrom(other, subtype)
+                        }
+                        _ => CastNumber::InTurn(other),
                     };
                     (
                         format!("spell {other} of the turn"),

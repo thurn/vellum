@@ -253,11 +253,14 @@ fn made_by_asker<L: Layout>(
 /// ([`GameTable::mana_marks_of_entrants`]), a bit each: none for a spell that is no permanent's.
 #[inline]
 fn noted<L: Layout>(t: &GameTable, paying: &Paying<L>) -> u8 {
-    if paying.object.is_some() && t.mana_marks_of_entrants() != 0 {
-        noted_by_face(t, paying)
-    } else {
-        0
+    if paying.object.is_none() || !t.can(Capability::MarksMana) {
+        return 0;
     }
+    let mut marks = t.mana_marks_of_spells_paid_from();
+    if t.mana_marks_of_entrants() != 0 {
+        marks |= noted_by_face(t, paying);
+    }
+    marks
 }
 
 /// Whether the spell `paying` is for remembers some mark for other permanents to count, so that
@@ -300,7 +303,7 @@ fn remember<L: Layout>(
     };
     let read = paying.marks | noted(t, paying);
     for (mark, n) in (0u8..).zip(spent) {
-        if read & (1 << mark) != 0 {
+        if n > 0 && read & (1 << mark) != 0 {
             let n = L::Count::try_from_u64(n).ok_or(Full::here())?;
             s.add_mana_spent_from(spell.slot(), mark, n)?;
         }
@@ -380,13 +383,14 @@ pub(super) fn counted_as_cast<L: Layout>(
     (card, face): (L::Card, FaceIx),
     object: Option<(Spell<L>, Seat)>,
 ) -> u8 {
-    if t.can(Capability::MarksMana)
-        && t.mana_marks_of_spells_cast() | t.mana_marks_of_entrants() != 0
-    {
-        counted_by_triggers(s, t, (card, face), object)
-    } else {
-        0
+    if !t.can(Capability::MarksMana) {
+        return 0;
     }
+    let mut marks = t.mana_marks_of_spells_paid_from();
+    if t.mana_marks_of_spells_cast() | t.mana_marks_of_entrants() != 0 {
+        marks |= counted_by_triggers(s, t, (card, face), object);
+    }
+    marks
 }
 
 #[cold]

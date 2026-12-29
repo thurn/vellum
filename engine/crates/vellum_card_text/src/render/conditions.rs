@@ -33,6 +33,7 @@ mod negated;
 mod opponents;
 mod players_who;
 mod tally;
+mod tally_phrases;
 mod this_way;
 mod turn_history;
 mod turns;
@@ -400,7 +401,7 @@ impl Ctx {
                     return said;
                 }
                 let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
-                if let Some(said) = tally::scried_or_surveilled(conditions, &each) {
+                if let Some(said) = tally_phrases::scried_or_surveilled(conditions, &each) {
                     return said;
                 }
                 // "Activate only if [this] or if you've sacrificed a Food this turn."

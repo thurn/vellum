@@ -252,10 +252,21 @@ fn with_options(
         cost.generic = 0;
     }
     let mut announced = u64::from(cost.x).saturating_mul(x);
-    if (costs.granted_keyed()).is_some_and(|number| grants.foretell() == Some(number)) {
+    if let Some(less) = (costs.granted_keyed())
+        .and_then(|number| grants.get(number))
+        .and_then(|grant| {
+            if grant.keyword == vellum_card::GrantedKeyword::Foretell {
+                Some(2u64)
+            } else if let vellum_card::GrantedKeyword::MiracleReduced(less) = grant.keyword {
+                Some(u64::from(less))
+            } else {
+                None
+            }
+        })
+    {
         // "Any X in its mana cost or in any alternative cost ... equals the announced value" (see CR
-        // 107.3a), so what the printed generic mana left of the {2} comes off the mana for X.
-        let left = 2u64.saturating_sub(face.cost.generic.into());
+        // 107.3a), so what the printed generic mana left of the reduction comes off the mana for X.
+        let left = less.saturating_sub(face.cost.generic.into());
         announced -= left
             .min(u64::from(face.cost.x).saturating_mul(x))
             .min(announced);

@@ -75,7 +75,8 @@ pub const LARGE_PLACES: usize = TALLY_PLACES
     + REMOVED_KIND_PLACES
     + MET_PLACES
     + SACRIFICED_FILTER_PLACES
-    + super::GREATEST_CAST_PLACES;
+    + super::GREATEST_CAST_PLACES
+    + super::PAID_FROM_PLACES;
 
 /// Every place fits a byte.
 const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
@@ -131,6 +132,7 @@ pub struct Tallies {
     sacrificed: Vec<(&'static Filter, u8)>,
     /// Each filter whose spells' greatest mana value a card reads, with its place.
     pub(super) greatest_casts: Vec<(&'static Filter, u8)>,
+    pub(super) paid_from: Vec<(vellum_card::Subtype, u8)>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -211,6 +213,7 @@ pub(crate) struct HistoryFilters {
     pub(crate) moves: Vec<ZoneMoves>,
     /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].
     pub(crate) removed: Vec<CounterKind>,
+    pub(crate) paid_from: Vec<vellum_card::Subtype>,
     /// The questions that count permanents, each once, at most [`MET_PLACES`]
     /// ([`HistoryFilters::count_once`]).
     pub(crate) met_counts: Vec<Met>,
@@ -257,6 +260,7 @@ impl Tallies {
         met_counts: Vec::new(),
         sacrificed: Vec::new(),
         greatest_casts: Vec::new(),
+        paid_from: Vec::new(),
         layers: false,
         entered: false,
         cast_filters: Vec::new(),
@@ -370,6 +374,7 @@ impl Tallies {
             tallies.departures = true;
         }
         tallies.place_greatest_casts(history.greatest_casts);
+        tallies.place_paid_from(history.paid_from);
         tallies
     }
 
@@ -400,6 +405,7 @@ impl Tallies {
             .chain(self.met_counts.iter().map(|&(_, at)| at))
             .chain(self.sacrificed.iter().map(|&(_, at)| at))
             .chain(self.greatest_casts.iter().map(|&(_, at)| at))
+            .chain(self.paid_from.iter().map(|&(_, at)| at))
             .any(|at| usize::from(at) == place)
     }
 

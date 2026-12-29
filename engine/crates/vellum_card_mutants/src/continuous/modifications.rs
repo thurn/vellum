@@ -95,6 +95,10 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
             generic: cost.generic + 1,
             ..cost
         })),
+        M::GrantMiracleReduced(less) => {
+            add(M::GrantMiracleReduced(less.saturating_sub(1)));
+            add(M::GrantMiracleReduced(less.saturating_add(1)));
+        }
         M::GrantFlashback { cost } => {
             let other = match cost {
                 FlashbackCost::ItsManaCost => FlashbackCost::Generic(0),

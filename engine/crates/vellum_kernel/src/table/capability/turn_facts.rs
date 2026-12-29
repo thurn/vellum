@@ -120,6 +120,9 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     if span == Span::ThisGame {
         return Capability::SpellsCastThisGame.bit();
     }
+    if matches!(tally, Tally::SpellsPaidFrom(_)) {
+        return Capability::TracksSpellCasts.bit() | Capability::MarksMana.bit();
+    }
     if matches!(
         tally,
         Tally::SpellsCastFromHand

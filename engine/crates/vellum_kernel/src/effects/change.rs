@@ -451,7 +451,9 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantRetrace => LayerChange::GrantRetrace,
             Modification::GrantJumpStart => LayerChange::GrantJumpStart,
             Modification::GrantBeamMeUp { .. } => LayerChange::GrantBeamMeUp,
-            Modification::GrantMiracle(_) => LayerChange::GrantMiracle,
+            Modification::GrantMiracle(_) | Modification::GrantMiracleReduced(_) => {
+                LayerChange::GrantMiracle
+            }
             Modification::GrantMayhem => LayerChange::GrantMayhem,
             Modification::GrantDredge(_) => LayerChange::GrantDredge,
             Modification::GrantFlashback { .. } => LayerChange::GrantFlashback,
@@ -724,6 +726,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantJumpStart
         | Modification::GrantBeamMeUp { .. }
         | Modification::GrantMiracle(_)
+        | Modification::GrantMiracleReduced(_)
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType

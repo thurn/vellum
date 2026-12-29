@@ -220,9 +220,10 @@ const fn damaged_by_carried(trigger: &crate::Trigger, filter: &Filter) -> Checke
 )]
 const fn counts_casts_otherwise(filter: &Filter) -> bool {
     match filter {
-        Filter::SpellCastOrdinalThisTurn(number) => {
-            !matches!(number, CastNumber::InTurn(_) | CastNumber::ByCaster(_))
-        }
+        Filter::SpellCastOrdinalThisTurn(number) => !matches!(
+            number,
+            CastNumber::InTurn(_) | CastNumber::ByCaster(_) | CastNumber::ByCasterPaidFrom(_, _)
+        ),
         Filter::Not(filter) => counts_casts_otherwise(filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             let mut i = 0;

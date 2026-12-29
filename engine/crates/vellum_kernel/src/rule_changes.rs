@@ -164,6 +164,8 @@ impl RuleChanges {
                 KeyedGrant::beam_me_up(*exclude_source)
             } else if let Modification::GrantMiracle(cost) = modification {
                 KeyedGrant::miracle(*cost)
+            } else if let Modification::GrantMiracleReduced(less) = modification {
+                KeyedGrant::miracle_reduced(*less)
             } else {
                 return Ok(());
             };

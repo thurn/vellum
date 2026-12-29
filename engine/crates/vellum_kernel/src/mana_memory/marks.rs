@@ -129,6 +129,8 @@ pub(crate) struct ManaMarks {
     /// The marks a permanent's ability counts of the mana spent to cast other permanents as they
     /// enter, a bit each.
     of_entrants: u8,
+    /// The marks counted on every cast spell for [`vellum_card::Tally::SpellsPaidFrom`], a bit each.
+    of_spells_paid_from: u8,
 }
 
 impl ManaMarks {
@@ -178,6 +180,14 @@ impl ManaMarks {
                 if let Node::Condition(Condition::ActivationSpentFrom(from)) = node {
                     marks.place(ManaMark::Subtype(*from));
                 }
+                if let Node::Amount(Amount::Tally(_, vellum_card::Tally::SpellsPaidFrom(from), _))
+                | Node::Filter(vellum_card::Filter::SpellCastOrdinalThisTurn(
+                    vellum_card::CastNumber::ByCasterPaidFrom(_, from),
+                )) = node
+                {
+                    let place = marks.place(ManaMark::Subtype(*from));
+                    marks.of_spells_paid_from |= 1 << place;
+                }
                 let Some((objects, mark)) = ManaMark::asked(node) else {
                     return;
                 };
@@ -225,6 +235,14 @@ impl GameTable {
     #[inline]
     pub fn mana_marks_of_entrants(&self) -> u8 {
         self.mana_marks.of_entrants
+    }
+
+    /// The marks counted on every cast spell for [`vellum_card::Tally::SpellsPaidFrom`], a bit
+    /// each: every spell remembers whether such mana was spent to cast it, even before the
+    /// permanent that asks enters the battlefield.
+    #[inline]
+    pub fn mana_marks_of_spells_paid_from(&self) -> u8 {
+        self.mana_marks.of_spells_paid_from
     }
 }
 

@@ -407,6 +407,7 @@ fn read<L: Layout>(
         | Modification::GrantJumpStart
         | Modification::GrantBeamMeUp { .. }
         | Modification::GrantMiracle(_)
+        | Modification::GrantMiracleReduced(_)
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType

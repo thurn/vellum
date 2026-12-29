@@ -113,7 +113,26 @@ impl<L: Layout> State<L> {
     /// CR 707.10), so it remembers no number and is none of them.
     #[cold]
     #[inline(never)]
-    pub(crate) fn was_nth_cast(&self, slot: L::Slot, number: CastNumber) -> bool {
+    pub(crate) fn was_nth_cast(
+        &self,
+        t: &crate::table::GameTable,
+        slot: L::Slot,
+        number: CastNumber,
+    ) -> bool {
+        if self.object(slot).zone != Zone::Stack {
+            return false;
+        }
+        if let CastNumber::ByCasterPaidFrom(n, subtype) = number {
+            let Some(mark) = t.mana_mark(crate::mana_memory::marks::ManaMark::Subtype(subtype))
+            else {
+                return false;
+            };
+            let Some(caster) = self.controller_or_owner(slot) else {
+                return false;
+            };
+            return !self.mana_spent_from(slot, mark).is_zero()
+                && self.spells_paid_from(t, subtype, caster) == L::Count::from(n);
+        }
         let nth = |memo| {
             if let Memo::CastOrdinal(in_turn, by_caster) = memo {
                 Some((in_turn, by_caster))
@@ -121,18 +140,18 @@ impl<L: Layout> State<L> {
                 None
             }
         };
-        self.object(slot).zone == Zone::Stack
-            && (self.memos.find(Kinds::MODES, slot, nth)).is_some_and(|(in_turn, by_caster)| {
-                match number {
-                    CastNumber::InTurn(n) => in_turn == L::Count::from(n),
-                    CastNumber::ByCaster(n) => by_caster == L::Count::from(n),
-                    CastNumber::ByCasterMatching(_)
-                    | CastNumber::ByCasterAtLeast(_)
-                    | CastNumber::InTurnMatching(_) => {
-                        unreachable!("the definition check refuses the other numbers of a spell")
-                    }
+        (self.memos.find(Kinds::MODES, slot, nth)).is_some_and(
+            |(in_turn, by_caster)| match number {
+                CastNumber::InTurn(n) => in_turn == L::Count::from(n),
+                CastNumber::ByCaster(n) => by_caster == L::Count::from(n),
+                CastNumber::ByCasterPaidFrom(_, _)
+                | CastNumber::ByCasterMatching(_)
+                | CastNumber::ByCasterAtLeast(_)
+                | CastNumber::InTurnMatching(_) => {
+                    unreachable!("the definition check refuses the other numbers of a spell")
                 }
-            })
+            },
+        )
     }
 
     /// The zone other than the stack that the permanent in `slot` was put onto the battlefield

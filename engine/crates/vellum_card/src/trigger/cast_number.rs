@@ -24,6 +24,9 @@ pub enum CastNumber {
     /// that was countered counts, and so does one cast before the ability's source was on the
     /// battlefield. Nullstone Gargoyle.
     InTurnMatching(u8),
+    /// "The first spell you cast each turn that mana from a Treasure was spent to cast": count the
+    /// event's caster's spells paid with mana from that subtype ([`crate::Tally::SpellsPaidFrom`]).
+    ByCasterPaidFrom(u8, crate::Subtype),
 }
 
 impl CastNumber {
@@ -34,7 +37,8 @@ impl CastNumber {
             | CastNumber::ByCaster(n)
             | CastNumber::ByCasterMatching(n)
             | CastNumber::ByCasterAtLeast(n)
-            | CastNumber::InTurnMatching(n) => n,
+            | CastNumber::InTurnMatching(n)
+            | CastNumber::ByCasterPaidFrom(n, _) => n,
         }
     }
 

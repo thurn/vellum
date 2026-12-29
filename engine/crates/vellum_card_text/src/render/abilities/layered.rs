@@ -18,13 +18,22 @@ fn nth_spell_you_cast(layer: &LayerSpec) -> Option<String> {
     };
     let (yours, on_stack) = (Filter::Whose(&Players::You), Filter::InZone(Zone::Stack));
     let mut others = (parts.iter()).filter(|&&part| part != yours && part != on_stack);
-    let (Some(Filter::SpellCastOrdinalThisTurn(CastNumber::ByCaster(n))), None) =
-        (others.next(), others.next())
+    let (Some(Filter::SpellCastOrdinalThisTurn(number)), None) = (others.next(), others.next())
     else {
         return None;
     };
-    (parts.contains(&yours) && parts.contains(&on_stack))
-        .then(|| format!("the {} spell you cast each turn", ordinal(*n)))
+    if !(parts.contains(&yours) && parts.contains(&on_stack)) {
+        return None;
+    }
+    match number {
+        CastNumber::ByCaster(n) => Some(format!("the {} spell you cast each turn", ordinal(*n))),
+        CastNumber::ByCasterPaidFrom(n, subtype) => Some(format!(
+            "the {} spell you cast each turn that mana from {} was spent to cast",
+            ordinal(*n),
+            with_article(subtype.name()),
+        )),
+        _ => None,
+    }
 }
 
 impl Ctx {
@@ -122,6 +131,7 @@ impl Ctx {
                 [Modification::GrantFlashback { .. }
                     | Modification::GrantJumpStart
                     | Modification::GrantBeamMeUp { .. }
+                    | Modification::GrantMiracleReduced(_)
                     | Modification::GrantToCards(_)
                     | Modification::GrantEncoreForManaValue]
             )
@@ -282,6 +292,19 @@ impl Ctx {
         // +1/+1 for each Aura attached to it".
         let saved_it = self.this_is_it;
         self.this_is_it |= layer.affected == Objects::This;
+        // A granted ability on Treasures names its holder "this artifact", not the granting card.
+        let grants_treasure = matches!(
+            layer.affected,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(parts),
+            } if parts.contains(&Filter::Subtype(crate::Subtype::Treasure))
+        ) && layer
+            .modifications
+            .iter()
+            .any(|m| matches!(m, Modification::Grant(_)));
+        let saved_this =
+            grants_treasure.then(|| std::mem::replace(&mut self.this, "this artifact".to_owned()));
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
         let mut after_keywords = false;
@@ -396,6 +419,9 @@ impl Ctx {
             }
         }
         self.this_is_it = saved_it;
+        if let Some(this) = saved_this {
+            self.this = this;
+        }
         if self.where_x
             && let [has_list, gets] = &predicates[..]
             && has_list.contains(", and ")

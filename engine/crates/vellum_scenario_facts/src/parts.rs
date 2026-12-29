@@ -212,6 +212,8 @@ fn card_keyword_facts(face: &Face) -> impl Iterator<Item = KeyedFacts> {
                 ("BeamMeUp", String::new())
             } else if let vellum_card::Modification::GrantMiracle(cost) = part {
                 ("Miracle", mana_text(*cost).unwrap_or_default())
+            } else if let vellum_card::Modification::GrantMiracleReduced(_) = part {
+                ("Miracle", String::new())
             } else {
                 return None;
             };
@@ -243,6 +245,7 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                     | GrantedKeyword::BeamMeUp { .. }
                     | GrantedKeyword::Madness
                     | GrantedKeyword::Miracle
+                    | GrantedKeyword::MiracleReduced(_)
                     | GrantedKeyword::ManaValue => variant(&grant.keyword),
                 },
                 mana: mana_text(grant.cost).unwrap_or_default(),

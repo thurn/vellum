@@ -24,6 +24,10 @@ use super::top;
     clippy::disallowed_methods,
     reason = "reads the announced spell face from its stack entry"
 )]
+#[allow(
+    clippy::too_many_lines,
+    reason = "updates each per-turn cast counter once as the spell becomes cast"
+)]
 pub(super) fn count_spell<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -132,6 +136,7 @@ pub(super) fn count_spell<L: Layout>(
         s.count_by(t, Count::SpellsCastManaValue, controller, value)?;
     }
     s.note_greatest_cast(t, controller, object.slot)?;
+    s.note_paid_from(t, controller, object.slot)?;
     // A static ability may read a count of the turn, and what follows reads permanents.
     layers::refresh(s, t, sink)?;
     if t.can(Capability::HeldAsCast) {

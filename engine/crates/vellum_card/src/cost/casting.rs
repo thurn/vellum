@@ -10,6 +10,7 @@ use crate::mana::ManaCost;
 
 mod creature_types;
 mod granted;
+mod granted_castings;
 mod keyed;
 mod kinds;
 mod option;
@@ -28,6 +29,40 @@ pub use option::{
 
 /// What a granted emerge sacrifices.
 const GRANTED_EMERGE_PARTS: &[CostPart] = &[CostPart::sacrifice(Filter::Types(Types::CREATURE))];
+
+/// A mana cost reduced by `less` generic mana ([CR 118.7a](https://yawgatog.com/resources/magic-rules/#R1187a)):
+/// "Effects that reduce a cost by an amount of generic mana affect only the generic mana component
+/// of that cost."
+pub const fn reduced_mana_cost(printed: ManaCost, less: u8) -> ManaCost {
+    ManaCost {
+        generic: printed.generic.saturating_sub(less),
+        ..printed
+    }
+}
+
+impl KeyedGrant {
+    /// Granted miracle ([`GrantedKeyword::MiracleReduced`]) for the drawn card's mana cost less
+    /// `less` generic mana.
+    pub const fn miracle_reduced(less: u8) -> KeyedGrant {
+        KeyedGrant {
+            keyword: GrantedKeyword::MiracleReduced(less),
+            cost: ManaCost::NONE,
+            parts: &[],
+        }
+    }
+}
+
+impl KeyedGrants {
+    /// The number and grant of each miracle that this game's cards give, fixed or reduced.
+    pub fn miracle_grants(&self) -> impl Iterator<Item = (u8, KeyedGrant)> + '_ {
+        self.iter().filter(|&(_, grant)| {
+            matches!(
+                grant.keyword,
+                GrantedKeyword::Miracle | GrantedKeyword::MiracleReduced(_)
+            )
+        })
+    }
+}
 
 /// A set of a face's casting options ([`Face::casting`]): those chosen for one cast, as its
 /// decision option and stack entry record them. A bit for each option the face lists, then one for

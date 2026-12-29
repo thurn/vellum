@@ -208,6 +208,14 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
                 if let Filter::ControlledByDealtCombatDamageBy { sources, .. } = filter {
                     found.count_once(Met::DealtCombatDamage(sources));
                 }
+                if let Filter::SpellCastOrdinalThisTurn(vellum_card::CastNumber::ByCasterPaidFrom(
+                    _,
+                    subtype,
+                )) = filter
+                    && !found.paid_from.contains(&subtype)
+                {
+                    found.paid_from.push(subtype);
+                }
             }
             Node::Amount(&Amount::Tally(_, Tally::ZoneMoves(moves), _))
                 if !found.moves.contains(&moves) =>
@@ -224,6 +232,11 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
                 if !found.removed.contains(&kind) =>
             {
                 found.removed.push(kind);
+            }
+            Node::Amount(&Amount::Tally(_, Tally::SpellsPaidFrom(subtype), _))
+                if !found.paid_from.contains(&subtype) =>
+            {
+                found.paid_from.push(subtype);
             }
             Node::Condition(&Condition::FirstCastThisTurn {
                 filters,
@@ -254,6 +267,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             || found.met_counts.len() > crate::trackers::MET_PLACES
             || found.sacrificed.len() > crate::trackers::SACRIFICED_FILTER_PLACES
             || found.greatest_casts.len() > crate::trackers::GREATEST_CAST_PLACES
+            || found.paid_from.len() > crate::trackers::PAID_FROM_PLACES
         {
             return Err(TableError::Rule {
                 card: def.name,

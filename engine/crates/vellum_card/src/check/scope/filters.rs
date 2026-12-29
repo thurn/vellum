@@ -332,6 +332,7 @@ impl Scope<'_> {
             Filter::SpellCastOrdinalThisTurn(
                 CastNumber::InTurn(0)
                 | CastNumber::ByCaster(0)
+                | CastNumber::ByCasterPaidFrom(0, _)
                 | CastNumber::ByCasterMatching(_)
                 | CastNumber::InTurnMatching(_)
                 | CastNumber::ByCasterAtLeast(_),

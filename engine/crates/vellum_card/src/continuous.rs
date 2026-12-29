@@ -429,6 +429,8 @@ pub enum Modification {
     /// "Miracle is a static ability linked to a triggered ability". Only an effect on
     /// [`crate::Objects::Everywhere`] reaches it.
     GrantMiracle(crate::ManaCost),
+    /// Layer 6: use the drawn card's mana cost less this much generic mana for miracle (see CR 702.94a).
+    GrantMiracleReduced(u8),
     /// Layer 6: "has [keywords] as long as a card [from] has [keyword]" ([CR 613.1f]), as
     /// Urborg Scavengers's "This creature has flying as long as a card exiled with it has
     /// flying. The same is true for ...". Borrows each keyword in `keywords` that any matching
@@ -664,6 +666,7 @@ impl Modification {
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
+            | Modification::GrantMiracleReduced(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)
@@ -732,6 +735,7 @@ impl Modification {
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
+            | Modification::GrantMiracleReduced(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)

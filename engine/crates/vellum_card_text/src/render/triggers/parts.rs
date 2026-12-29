@@ -2,7 +2,7 @@
 //! graveyard triggers, batched subjects and whose step.
 
 use super::super::filters::{Kind, zone_name};
-use super::super::words::{self, ordinal, step_name};
+use super::super::words::{self, ordinal, step_name, with_article};
 use super::Ctx;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
@@ -114,6 +114,10 @@ impl Ctx {
     }
 
     /// A player casts a spell, optionally specifying its previous zone.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per cast number and trigger shape"
+    )]
     pub(in crate::render) fn cast_trigger_text(
         &mut self,
         trigger: &Trigger,
@@ -134,6 +138,18 @@ impl Ctx {
                         "their"
                     };
                     format!("whenever {cast} {whose} {} spell each turn", ordinal(n))
+                }
+                CastNumber::ByCasterPaidFrom(n, subtype) => {
+                    let whose = if trigger.whose == Players::You {
+                        "your"
+                    } else {
+                        "their"
+                    };
+                    format!(
+                        "whenever {cast} {whose} {} spell each turn that mana from {} was spent to cast",
+                        ordinal(n),
+                        with_article(subtype.name()),
+                    )
                 }
                 CastNumber::InTurnMatching(n) => format!(
                     "whenever the {} {} of a turn is cast",

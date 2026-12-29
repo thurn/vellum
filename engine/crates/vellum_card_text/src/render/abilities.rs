@@ -375,6 +375,10 @@ impl Ctx {
             // "Land cards in your graveyard have dredge 2", as The Necrobloom says.
             Modification::GrantDredge(n) => format!("{has} dredge {n}"),
             Modification::GrantMiracle(cost) => format!("{has} miracle {}", mana_text(cost)),
+            Modification::GrantMiracleReduced(less) => format!(
+                "{has} miracle. Its miracle cost is equal to its mana cost reduced by {}",
+                mana_text(crate::ManaCost::generic(less))
+            ),
             Modification::GrantOthers => format!("{has} this card's other abilities"),
             Modification::GrantFlashback { cost } => {
                 format!("{has} {}", super::lent::flashback(cost))

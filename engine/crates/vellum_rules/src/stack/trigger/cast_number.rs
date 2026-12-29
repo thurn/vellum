@@ -51,6 +51,9 @@ pub(super) fn matches<L: Layout>(
             };
             s.casts_matching(t, &filter, caster) == L::Count::from(number)
         }
+        Some(CastNumber::ByCasterPaidFrom(_, _)) => {
+            unreachable!("ByCasterPaidFrom is used only in Filter::SpellCastOrdinalThisTurn")
+        }
         Some(CastNumber::InTurnMatching(number)) => {
             use vellum_kernel::UnsignedNumber as _;
             let Subject::A(filter) = trigger.subject else {
