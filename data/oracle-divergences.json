@@ -16580,5 +16580,61 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spark Rupture",
+    "scenario": [
+      "generated 5: beside permanents its filter tells apart on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "XMage's SparkRuptureEffect removes all card types and adds Creature ",
+      "without removing the planeswalker subtype, so Jace, the Mind Sculptor ",
+      "keeps the Jace subtype."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SparkRupture.java#SparkRuptureEffect",
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Flectomancer",
+    "scenario": [
+      "Goblin Flectomancer moves Searing Blaze to the other player and their ",
+      "creature"
+    ],
+    "reason": [
+      "XMage's GoblinFlectomancer uses ChooseNewTargetsTargetEffect() ",
+      "(optional per-target changes) instead of requiring all targets to ",
+      "change to other legal targets together under CR 115.7a."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/g/GoblinFlectomancer.java#GoblinFlectomancer"
+    ],
+    "cr": [
+      "CR 115.7a (https://yawgatog.com/resources/magic-rules/#R1157a): \"If ",
+      "an effect allows a player to 'change the target(s)' of a spell or ",
+      "ability, each target can be changed only to another legal target. If a ",
+      "target can't be changed to another legal target, the original target ",
+      "is unchanged, even if the original target is itself illegal by then. ",
+      "If all the targets aren't changed to other legal targets, none of them ",
+      "are changed.\""
+    ]
   }
 ]

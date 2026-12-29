@@ -55,7 +55,7 @@ pub static CARD: CardDef = Printed::BasriKet
         .effect(&create_tokens_arriving(
             you(),
             &SOLDIER,
-            Amount::ThatMany,
+            Amount::Carried,
             Arrival::attacking(each_opponent()),
         )),
     ])

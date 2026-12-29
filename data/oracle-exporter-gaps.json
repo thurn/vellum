@@ -14067,5 +14067,29 @@
     "card": "Yggdrasil, Rebirth Engine",
     "scenario": "generated 24: activate ability 2 and on to the next upkeep on the battlefield with two exiled creatures",
     "gap": "YggdrasilRebirthEngine.java calls player.chooseTarget on the linked exile zone, and the exporter writes no TARGET command for it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goblin Flectomancer",
+    "scenario": "Goblin Flectomancer moves Krosan Reclamation to the other player's graveyard",
+    "gap": "Forge's script marks the change of targets as not optional, so Forge never asks Vellum's \"you may\", and the game ends before the scripted change-target step for Wetland Sambar."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Flectomancer",
+    "scenario": "Goblin Flectomancer moves Krosan Reclamation to the other player's graveyard",
+    "gap": "XMage's GoblinFlectomancer uses ChooseNewTargetsTargetEffect (optional per-target changes) instead of changing every target together, and the retarget exporter only tracks ChangeTheTarget, so Wetland Sambar stays in PlayerB's graveyard."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goblin Flectomancer",
+    "scenario": "generated 10: respond with exact mana for ability 0 on the battlefield",
+    "gap": "Forge's script marks the change of targets as not optional, so Forge never asks Vellum's \"you may\", and the game ends before the scripted No answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Flectomancer",
+    "scenario": "generated 10: respond with exact mana for ability 0 on the battlefield",
+    "gap": "When Goblin Flectomancer targets a spell with no targets (Army of Allah), XMage does not ask Vellum's \"you may\", leaving the scripted No choice unanswered."
   }
 ]
