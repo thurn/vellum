@@ -49,6 +49,15 @@ use crate::steps;
 const WAIT_S: f64 = 20.0 * 60.0;
 const POLL_S: f64 = 15.0;
 
+/// What a comparison runner did after claiming checks on the hub.
+pub(super) enum RunOutcome {
+    /// The runner executed the checks and produced their verdicts.
+    Ran(Vec<CheckVerdict>),
+    /// Existing comparison evidence arrived while waiting for a landing tree, so the runner
+    /// withdrew its tree wait without executing the checks.
+    Settled,
+}
+
 /// What is known of a landing's failing checks on a `staging` commit.
 #[derive(Default)]
 pub(super) struct Compared {
@@ -259,7 +268,9 @@ impl Landing {
                 inputs,
             }),
         };
-        self.compare_once(ctx, &question, |left| self.at_base(ctx, pass, onto, left))
+        self.compare_once(ctx, &question, |left, settled| {
+            self.at_base(ctx, pass, onto, left, settled)
+        })
     }
 
     /// What the checks of `question` do on its `staging` commit: from an open regression, from a
@@ -270,13 +281,12 @@ impl Landing {
         &self,
         ctx: &Context,
         question: &Question<'_>,
-        mut run: impl FnMut(&[CheckName]) -> Result<Vec<CheckVerdict>, E>,
+        mut run: impl FnMut(&[CheckName], &mut dyn FnMut() -> bool) -> Result<RunOutcome, E>,
     ) -> Result<Compared, E> {
         let Question {
             onto,
             ticket,
             checks,
-            refuses_regression,
             waits,
             passes,
             ..
@@ -287,7 +297,6 @@ impl Landing {
                 .as_ref()?
                 .reuse(ctx, self.gate.as_ref(), checks, known)
         };
-        let mut run = |checks: &[CheckName]| retry::run(retry.as_ref(), ctx, checks, &mut run);
         let mut compared = Compared::default();
         let mut left: Vec<CheckName> = checks.to_vec();
         let started = ctx.clock.now();
@@ -296,36 +305,22 @@ impl Landing {
             let Some((ticket, known)) =
                 ticket.and_then(|ticket| Some((ticket, look(ctx, ticket, &left)?)))
             else {
-                let verdicts = reuse(&left, &[]).map_or_else(|| run(&left), Ok)?;
+                let verdicts = match reuse(&left, &[]) {
+                    Some(verdicts) => verdicts,
+                    None => {
+                        match retry::run(retry.as_ref(), ctx, &left, |checks| {
+                            run(checks, &mut || false)
+                        })? {
+                            RunOutcome::Ran(verdicts) => verdicts,
+                            RunOutcome::Settled => Vec::new(),
+                        }
+                    }
+                };
                 compared.verdicts.extend(verdicts);
                 break;
             };
-            let mut others = BTreeSet::new();
-            let mut unanswered = Vec::new();
-            for row in known {
-                let check = row.check.clone();
-                let open = if refuses_regression(&check) {
-                    None
-                } else {
-                    self.held_by(ctx, &row, onto, ticket)
-                };
-                if let Some(open) = open {
-                    compared.known.insert(check.clone(), open);
-                } else if let Some(verdict) = self.known_verdict(ctx, question, &row, ticket) {
-                    compared.verdicts.push(verdict);
-                } else {
-                    let running = row
-                        .runs
-                        .iter()
-                        .find(|r| r.commit == *onto && r.ticket != *ticket);
-                    if let Some(running) = running {
-                        others.insert((check, running.ticket.clone()));
-                    }
-                    unanswered.push(row);
-                    continue;
-                }
-                left.retain(|c| *c != check);
-            }
+            let (others, unanswered) =
+                self.apply_known(ctx, question, ticket, known, &mut compared, &mut left);
             compared.passed = refused_for(ctx, ticket, passes.among(ctx, onto, &unanswered));
             if !compared.passed.is_empty() {
                 break;
@@ -343,12 +338,17 @@ impl Landing {
                 let (mut begun, mine) = Begun::claim(ctx, ticket, onto, mine, waits);
                 if !mine.is_empty() {
                     waiting = None;
-                    let verdicts = run(&mine)?;
-                    if !steps::stop_requested() {
-                        begun.verdicts = verdicts.iter().filter_map(shared).collect();
-                    }
-                    compared.verdicts.extend(verdicts);
-                    left.retain(|c| !mine.contains(c));
+                    self.run_claimed(
+                        ctx,
+                        question,
+                        ticket,
+                        retry.as_ref(),
+                        &mine,
+                        &mut begun,
+                        &mut compared,
+                        &mut left,
+                        &mut run,
+                    )?;
                     continue;
                 }
             }
@@ -370,6 +370,114 @@ impl Landing {
         Ok(compared)
     }
 
+    fn apply_known(
+        &self,
+        ctx: &Context,
+        question: &Question<'_>,
+        ticket: &TicketId,
+        known: Vec<KnownCheck>,
+        compared: &mut Compared,
+        left: &mut Vec<CheckName>,
+    ) -> (BTreeSet<(CheckName, TicketId)>, Vec<KnownCheck>) {
+        let mut others = BTreeSet::new();
+        let mut unanswered = Vec::new();
+        for row in known {
+            let check = row.check.clone();
+            let open = if (question.refuses_regression)(&check) {
+                None
+            } else {
+                self.held_by(ctx, &row, question.onto, ticket)
+            };
+            if let Some(open) = open {
+                compared.known.insert(check.clone(), open);
+            } else if let Some(verdict) = self.known_verdict(ctx, question, &row, ticket) {
+                compared.verdicts.push(verdict);
+            } else {
+                let running = row
+                    .runs
+                    .iter()
+                    .find(|r| r.commit == *question.onto && r.ticket != *ticket);
+                if let Some(running) = running {
+                    others.insert((check, running.ticket.clone()));
+                }
+                unanswered.push(row);
+                continue;
+            }
+            left.retain(|c| *c != check);
+        }
+        (others, unanswered)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn run_claimed<E>(
+        &self,
+        ctx: &Context,
+        question: &Question<'_>,
+        ticket: &TicketId,
+        retry: Option<&retry::Cache>,
+        mine: &[CheckName],
+        begun: &mut Begun<'_>,
+        compared: &mut Compared,
+        left: &mut Vec<CheckName>,
+        run: &mut impl FnMut(&[CheckName], &mut dyn FnMut() -> bool) -> Result<RunOutcome, E>,
+    ) -> Result<(), E> {
+        let mut settled = || self.comparison_settled(ctx, question, ticket, mine);
+        match retry::run(retry, ctx, mine, |checks| run(checks, &mut settled))? {
+            RunOutcome::Ran(verdicts) => {
+                if !steps::stop_requested() {
+                    begun.verdicts = verdicts.iter().filter_map(shared).collect();
+                }
+                compared.verdicts.extend(verdicts);
+                left.retain(|c| !mine.contains(c));
+            }
+            RunOutcome::Settled => {
+                let n = mine.len();
+                let word = if n == 1 { "check" } else { "checks" };
+                steps::step(format!(
+                    "withdrawing the landing tree wait for {n} {word} at {}: \
+                     comparison evidence arrived",
+                    short(question.onto)
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether existing hub comparison evidence now answers at least one check in `checks` at
+    /// `question.onto`, so a caller awaiting a landing tree can withdraw its request and recheck
+    /// before starting a replay.
+    fn comparison_settled(
+        &self,
+        ctx: &Context,
+        question: &Question<'_>,
+        ticket: &TicketId,
+        checks: &[CheckName],
+    ) -> bool {
+        let Some(known) = look(ctx, ticket, checks) else {
+            return false;
+        };
+        let mut unanswered = Vec::new();
+        for row in known {
+            let open = if (question.refuses_regression)(&row.check) {
+                None
+            } else {
+                self.held_by(ctx, &row, question.onto, ticket)
+            };
+            if open.is_some()
+                || self
+                    .find_known_verdict(ctx, question, &row, ticket)
+                    .is_some()
+            {
+                return true;
+            }
+            unanswered.push(row);
+        }
+        !question
+            .passes
+            .among(ctx, question.onto, &unanswered)
+            .is_empty()
+    }
+
     fn known_verdict(
         &self,
         ctx: &Context,
@@ -377,13 +485,30 @@ impl Landing {
         row: &KnownCheck,
         ticket: &TicketId,
     ) -> Option<CheckVerdict> {
+        let (run, verdict) = self.find_known_verdict(ctx, question, row, ticket)?;
+        steps::step(format!(
+            "{} ran at {} for {}",
+            verdict.check,
+            short(&run.commit),
+            run.ticket
+        ));
+        Some(verdict)
+    }
+
+    fn find_known_verdict<'a>(
+        &self,
+        ctx: &Context,
+        question: &Question<'_>,
+        row: &'a KnownCheck,
+        ticket: &TicketId,
+    ) -> Option<(&'a ComparisonRun, CheckVerdict)> {
         let onto = question.onto;
         row.runs
             .iter()
             // A retry needs the complete input evidence in its local cache to
             // carry its own comparison forward to a newer commit.
             .filter(|run| question.retry.is_none() || run.ticket != *ticket || run.commit == *onto)
-            .find_map(|run| verdict_at(ctx, run, onto))
+            .find_map(|run| verdict_at(ctx, run, onto).map(|verdict| (run, verdict)))
             .or_else(|| self.still_fails(ctx, row, onto, ticket))
     }
 
@@ -402,13 +527,13 @@ impl Landing {
     /// 11:35 AM Pacific on 2026-12-24, eight cloud landings built the same product at eight
     /// commits and each saw a check of one family fail there. Every card that lands changes an
     /// input of that family.
-    fn still_fails(
+    fn still_fails<'a>(
         &self,
         ctx: &Context,
-        row: &KnownCheck,
+        row: &'a KnownCheck,
         onto: &Commit,
         ticket: &TicketId,
-    ) -> Option<CheckVerdict> {
+    ) -> Option<(&'a ComparisonRun, CheckVerdict)> {
         row.runs.iter().find_map(|run| {
             // A retry already tried verdict_at. If its inputs moved, compare again
             // instead of reporting this ticket's old failure as new evidence.
@@ -445,11 +570,14 @@ impl Landing {
             if !self.unedited(ctx, &row.check, seen, onto) {
                 return None;
             }
-            Some(CheckVerdict {
-                seen_at: Some(seen.clone()),
-                took_ms: 0,
-                ..answered(run, verdict.clone())
-            })
+            Some((
+                run,
+                CheckVerdict {
+                    seen_at: Some(seen.clone()),
+                    took_ms: 0,
+                    ..from_shared(verdict.clone())
+                },
+            ))
         })
     }
 }
@@ -525,18 +653,7 @@ fn verdict_at(ctx: &Context, run: &ComparisonRun, onto: &Commit) -> Option<Check
             return None;
         }
     }
-    Some(answered(run, verdict))
-}
-
-/// The `verdict` of `run`, which another landing made, for this one to use.
-fn answered(run: &ComparisonRun, verdict: ComparedCheck) -> CheckVerdict {
-    steps::step(format!(
-        "{} ran at {} for {}",
-        verdict.check,
-        short(&run.commit),
-        run.ticket
-    ));
-    from_shared(verdict)
+    Some(from_shared(verdict))
 }
 
 fn from_shared(verdict: ComparedCheck) -> CheckVerdict {

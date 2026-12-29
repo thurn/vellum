@@ -766,7 +766,9 @@ fn a_landing_that_holds_a_landing_tree_does_not_wait_for_another() {
     let checks = ["unit:both".parse().unwrap()];
     let started = world.clock.now();
 
-    let compared = world.landing.at_base(&world.ctx, &pass, &tip, &checks);
+    let compared = world
+        .landing
+        .at_base(&world.ctx, &pass, &tip, &checks, &mut || false);
 
     assert!(compared.is_err());
     assert!(world.clock.now().seconds_since(started) < 1.0);

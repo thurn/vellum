@@ -75,6 +75,30 @@ impl Landing {
         options: &RunOptions,
         turns: &mut Turns,
     ) -> Result<Result<Ran, String>, Stop> {
+        match self.verdicts_at_or_settled(
+            ctx, holder, candidate, commit, recheck, skip, options, turns, None,
+        )? {
+            Ok(Some(ran)) => Ok(Ok(ran)),
+            Ok(None) => unreachable!("settled callback was not provided"),
+            Err(why) => Ok(Err(why)),
+        }
+    }
+
+    /// [`Landing::verdicts_at`], withdrawing the tree wait and returning `Ok(Ok(None))` when
+    /// `settled` reports that existing comparison evidence answered the checks while waiting.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn verdicts_at_or_settled(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        candidate: &Rebased,
+        commit: &Commit,
+        recheck: &Recheck<'_>,
+        skip: &HashSet<CheckName>,
+        options: &RunOptions,
+        turns: &mut Turns,
+        mut settled: Option<&mut dyn FnMut() -> bool>,
+    ) -> Result<Result<Option<Ran>, String>, Stop> {
         let holder = format!("{holder}:replay");
         // A cloud container's one tree is warm from the gate, whether or not a pass kept it.
         if !self.trees.lends_only_tree() {
@@ -97,13 +121,21 @@ impl Landing {
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let mut partial_verdicts = Vec::new();
         let mut moved = None;
+        let mut answered = false;
         let ran = turns.limited(ctx, at_limit, || {
             let replay = self
                 .wait_for_tree_until(ctx, &holder, commit, &families, limit_s, |polls| {
                     if heeds != Heeds::Nothing {
                         moved = Self::moved_while_waiting(ctx, &candidate.onto, polls);
                     }
-                    moved.is_some()
+                    if moved.is_some() {
+                        return true;
+                    }
+                    if polls > 0 && settled.as_deref_mut().is_some_and(|check| check()) {
+                        answered = true;
+                        return true;
+                    }
+                    false
                 })
                 .map(|leased| {
                     let tree = leased?;
@@ -128,6 +160,12 @@ impl Landing {
         if counts && in_turn && !turns.has_turn() {
             turns.still_due();
         }
+        if answered {
+            if let Some(kept) = kept {
+                turns.kept.set(kept);
+            }
+            return Ok(Ok(None));
+        }
         if let (Some(None), Some(tip)) = (&ran, moved) {
             if let Some(kept) = kept {
                 turns.kept.set(kept);
@@ -136,31 +174,44 @@ impl Landing {
             let staging = &ctx.config.repository.staging;
             return Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)));
         }
+        let Some(ran) = ran else {
+            turns.remember_verdicts(&candidate.onto, &partial_verdicts, 0.0);
+            return Ok(Err(turns.over_limit("recheck")));
+        };
+        self.finish_verdicts(ctx, candidate, recheck, limit_s, turns, ran)
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn finish_verdicts(
+        &self,
+        ctx: &Context,
+        candidate: &Rebased,
+        recheck: &Recheck<'_>,
+        limit_s: f64,
+        turns: &mut Turns,
+        ran: Option<(Result<Results, Stale>, KeptTree)>,
+    ) -> Result<Result<Option<Ran>, String>, Stop> {
         match ran {
-            None => {
-                turns.remember_verdicts(&candidate.onto, &partial_verdicts, 0.0);
-                Ok(Err(turns.over_limit("recheck")))
-            }
-            Some(None) if turns.has_turn() => {
+            None if turns.has_turn() => {
                 turns.end();
                 Ok(Err(format!(
                     "this landing's turn ended because {NO_FREE_TREE} within {limit_s:.0} seconds"
                 )))
             }
-            Some(None) => Err(not_run(
+            None => Err(not_run(
                 candidate,
                 recheck,
                 &self.tree_wait_timeout(limit_s),
             )),
-            Some(Some((Ok((verdicts, (held, held_s), seconds, reads)), tree))) => Ok(Ok(Ran {
+            Some((Ok((verdicts, (held, held_s), seconds, reads)), tree)) => Ok(Ok(Some(Ran {
                 verdicts,
                 held,
                 held_s,
                 seconds,
                 reads,
                 tree,
-            })),
-            Some(Some((Err(stale), tree))) => {
+            }))),
+            Some((Err(stale), tree)) => {
                 turns.remember_verdicts(&candidate.onto, &stale.verdicts, 0.0);
                 if let Some(files) = stale.conflicts {
                     return Err(super::super::replies::conflict(ctx, &stale.tip, &files));
@@ -231,20 +282,6 @@ impl Landing {
             })
     }
 
-    /// Leases a landing tree at `commit` for `families`, waiting up to `limit_s` seconds while
-    /// every one is busy. `None` when none came free in that time; `Err` when the lease failed
-    /// or the landing was stopped.
-    pub(in crate::land) fn wait_for_tree(
-        &self,
-        ctx: &Context,
-        holder: &str,
-        commit: &Commit,
-        families: &[String],
-        limit_s: f64,
-    ) -> Result<Option<GateTree>, Error> {
-        self.wait_for_tree_until(ctx, holder, commit, families, limit_s, |_| false)
-    }
-
     /// The tip, if it has moved from `onto` by the poll numbered `polls` of the wait for a tree.
     ///
     /// A moved tip can leave the next pass with fewer checks, or with nothing left to land.
@@ -264,7 +301,7 @@ impl Landing {
     }
 
     /// Withdraws the request when the pass is obsolete before trying to lease again.
-    fn wait_for_tree_until(
+    pub(in crate::land) fn wait_for_tree_until(
         &self,
         ctx: &Context,
         holder: &str,
@@ -279,7 +316,7 @@ impl Landing {
         let mut guard = WaitGuard {
             trees: self.trees.as_ref(),
             holder,
-            active: true,
+            active: false,
         };
         loop {
             if steps::stop_requested() {
@@ -295,6 +332,7 @@ impl Landing {
                 guard.active = false;
                 return Ok(Some(tree));
             }
+            guard.active = true;
             if steps::stop_requested() {
                 return Err(Error::Conflict("the landing was stopped".to_owned()));
             }

@@ -5445,5 +5445,10 @@
     "label": "The set-epic template sends routine client edits through the existing phone Clippy gate and tip checks, and gives device-target selectors for investigating a phone-specific failure.",
     "metric": "repeated-command agent-hours a week for build client-phone-clippy in tier:high",
     "expect": "down"
+  },
+  {
+    "label": "A queued comparison waiting for a landing tree rechecks existing hub comparison evidence before leasing the next free tree, withdraws its landing-tree wait and hub comparison claim when another caller supplies an applicable answer, and skips its replay. In the deterministic landing tests, queued comparisons resolved at the same base or an ancestor avoid 1 landing-tree lease and 1 replay run each while a different base without applicable evidence still replays.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -69,29 +69,10 @@ impl Landing {
         // The hub was just asked for open regressions. In a turn the landing holds the lease, so
         // it reads another landing's verdict but never waits for one.
         let waits = !turns.has_turn();
-        let run = |left: &[CheckName]| {
-            let first = Recheck {
-                source: recheck.source,
-                repairs: &[],
-                checks: left,
-                left: &[],
-                families: &[],
-                tree_families: &[],
-                sides: &Sides::default(),
-                known: &[],
-                held: &[],
-                gated_on: recheck.gated_on,
-            };
-            let empty = std::collections::HashSet::new();
-            match self.verdicts_at(ctx, holder, candidate, onto, &first, &empty, options, turns) {
-                Ok(Ok(ran)) => {
-                    turns.note_on_staging(ran.seconds);
-                    turns.kept.set(ran.tree);
-                    Ok(ran.verdicts)
-                }
-                Ok(Err(why)) => Err(Ok(Checked::EndedEarly(why))),
-                Err(stop) => Err(Err(stop)),
-            }
+        let run = |left: &[CheckName], settled: &mut dyn FnMut() -> bool| {
+            self.run_on_staging(
+                ctx, holder, candidate, onto, recheck, left, options, turns, settled,
+            )
         };
         let ticket = options.ticket.as_ref();
         let question = Question {
@@ -153,6 +134,54 @@ impl Landing {
             known,
             lines,
         }))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn run_on_staging(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        candidate: &Rebased,
+        onto: &Commit,
+        recheck: &Recheck<'_>,
+        left: &[CheckName],
+        options: &RunOptions,
+        turns: &mut Turns,
+        settled: &mut dyn FnMut() -> bool,
+    ) -> Result<super::super::comparison::RunOutcome, Result<Checked, Stop>> {
+        let first = Recheck {
+            source: recheck.source,
+            repairs: &[],
+            checks: left,
+            left: &[],
+            families: &[],
+            tree_families: &[],
+            sides: &Sides::default(),
+            known: &[],
+            held: &[],
+            gated_on: recheck.gated_on,
+        };
+        let empty = std::collections::HashSet::new();
+        match self.verdicts_at_or_settled(
+            ctx,
+            holder,
+            candidate,
+            onto,
+            &first,
+            &empty,
+            options,
+            turns,
+            Some(settled),
+        ) {
+            Ok(Ok(Some(ran))) => {
+                turns.note_on_staging(ran.seconds);
+                turns.kept.set(ran.tree);
+                Ok(super::super::comparison::RunOutcome::Ran(ran.verdicts))
+            }
+            Ok(Ok(None)) => Ok(super::super::comparison::RunOutcome::Settled),
+            Ok(Err(why)) => Err(Ok(Checked::EndedEarly(why))),
+            Err(stop) => Err(Err(stop)),
+        }
     }
 }
 

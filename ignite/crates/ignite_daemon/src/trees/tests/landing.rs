@@ -473,3 +473,48 @@ fn a_landing_tree_over_its_ceiling_keeps_the_builds_of_the_commit_it_holds() {
         assert!(!profile.exists(), "{case:?}");
     }
 }
+
+#[test]
+fn a_withdrawn_comparison_wait_leaves_the_next_released_tree_available() {
+    let f = Fixture::with_landing(0, 2, 2);
+    let tip = f.tip();
+    let first = f.trees.lease_landing("land 1", &tip).unwrap().unwrap();
+    let second = f.trees.lease_landing("land 2", &tip).unwrap().unwrap();
+    let one = Handle::new("L-50").unwrap();
+    let two = Handle::new("L-51").unwrap();
+    f.record_handle("L-50", "running");
+    f.record_handle("L-51", "running");
+
+    assert!(
+        f.trees
+            .lease_landing_for_replay("local:T1:base", Some(&one), &tip, &[])
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        f.trees
+            .lease_landing_for_replay("local:T2:base", Some(&two), &tip, &[])
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(f.trees.lock().landing_waiters.len(), 2);
+
+    // Withdrawing the first comparison leaves only the second waiter queued.
+    f.trees.cancel_landing_wait("local:T1:base", Some(&one));
+    assert_eq!(f.trees.lock().landing_waiters.len(), 1);
+
+    // Releasing one tree covers the remaining waiter, so background callers yield until it too
+    // withdraws.
+    f.trees.release_landing(&second.tree, Some(&tip)).unwrap();
+    assert!(f.trees.lease_landing("tip round", &tip).unwrap().is_none());
+
+    f.trees.cancel_landing_wait("local:T2:base", Some(&two));
+    assert!(!f.trees.replay_waits());
+    let next = f
+        .trees
+        .lease_landing("tip round", &tip)
+        .unwrap()
+        .expect("withdrawn waits leave the released tree available");
+    assert_eq!(next.tree, second.tree);
+    drop(first);
+}

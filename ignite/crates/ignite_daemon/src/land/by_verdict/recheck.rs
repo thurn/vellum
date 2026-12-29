@@ -100,7 +100,8 @@ impl Landing {
     }
 
     /// Runs the checks that failed on a replay at `commit`, the staging commit it was replayed
-    /// onto, in a tree from [`Landing::wait_for_tree`]. Returns the seconds they ran and the tree.
+    /// onto, in a tree from [`Landing::wait_for_tree_until`]. Returns `Ok(None)` when comparison
+    /// evidence arrives while waiting, otherwise the seconds they ran and the tree.
     fn run_at_base(
         &self,
         ctx: &Context,
@@ -108,23 +109,33 @@ impl Landing {
         commit: &Commit,
         checks: &[CheckName],
         options: &RunOptions,
-    ) -> Result<Ran, Error> {
-        let tree = self
-            .wait_for_tree(ctx, holder, commit, &[], TREE_WAIT_S)?
-            .ok_or_else(|| Error::Conflict(self.tree_wait_timeout(TREE_WAIT_S)))?;
+        settled: &mut dyn FnMut() -> bool,
+    ) -> Result<Option<Ran>, Error> {
+        let mut answered = false;
+        let tree = self.wait_for_tree_until(ctx, holder, commit, &[], TREE_WAIT_S, |polls| {
+            if polls > 0 && settled() {
+                answered = true;
+                return true;
+            }
+            false
+        })?;
+        if answered {
+            return Ok(None);
+        }
+        let tree = tree.ok_or_else(|| Error::Conflict(self.tree_wait_timeout(TREE_WAIT_S)))?;
         let started = ctx.clock.now();
         let verdicts = self
             .gate
             .run_checks_and_families(ctx, &tree, checks, &[], None, options);
         let seconds = ctx.clock.now().seconds_since(started);
-        Ok(Ran {
+        Ok(Some(Ran {
             verdicts,
             held: CheckRun::default(),
             held_s: 0.0,
             seconds,
             reads: HashSet::new(),
             tree: KeptTree::new(self.trees.clone(), tree, commit.clone()),
-        })
+        }))
     }
 
     /// Runs `recheck` on the replayed commit. A confirmed failure, or a build that fails, is
@@ -395,14 +406,18 @@ impl Landing {
                     inputs: &inputs,
                 }),
             };
-            self.compare_once(ctx, &question, |left| {
+            self.compare_once(ctx, &question, |left, settled| {
                 let holder = format!("{holder}:replay");
-                let ran = self.run_at_base(ctx, &holder, &candidate.onto, left, options)?;
+                let Some(ran) =
+                    self.run_at_base(ctx, &holder, &candidate.onto, left, options, settled)?
+                else {
+                    return Ok(super::super::comparison::RunOutcome::Settled);
+                };
                 // With checks left over, the landing may wait for the one that compares them,
                 // which may itself wait for a tree. So this one is freed now.
                 compared_in = (left.len() == uncompared.len()).then_some(ran.tree);
                 turns.note_on_staging(ran.seconds);
-                Ok(ran.verdicts)
+                Ok(super::super::comparison::RunOutcome::Ran(ran.verdicts))
             })
         };
         if steps::stop_requested() {

@@ -273,7 +273,7 @@ impl Landing {
 
     /// Runs `checks` at `onto`, the tip the landing was rebased onto or a newer one, in a
     /// landing tree checked out there. A landing that holds no landing tree waits for one, as a
-    /// replay's recheck does (see [`Landing::wait_for_tree`]). It holds no `staging` lease
+    /// replay's recheck does (see [`Landing::wait_for_tree_until`]). It holds no `staging` lease
     /// either, because a gate that does not pass ends its turn before any comparison. A landing
     /// that holds a tree never waits, or two could wait for each other: it uses a free tree, or
     /// else its own, which is then checked out at the rebased commit again. Nor does a cloud
@@ -284,7 +284,8 @@ impl Landing {
         pass: &Pass<'_>,
         onto: &Commit,
         checks: &[CheckName],
-    ) -> Result<Vec<CheckVerdict>, String> {
+        settled: &mut dyn FnMut() -> bool,
+    ) -> Result<super::comparison::RunOutcome, String> {
         let n = checks.len();
         let word = if n == 1 { "check" } else { "checks" };
         steps::step(format!(
@@ -294,15 +295,27 @@ impl Landing {
         let holder = format!("{}:base", pass.holder);
         if !pass.borrowable && !self.trees.lends_only_tree() {
             let families = families_of(checks, &[]);
+            let mut answered = false;
             let tree = self
-                .wait_for_tree(ctx, &holder, onto, &families, TREE_WAIT_S)
-                .map_err(|e| e.to_string())?
-                .ok_or_else(|| self.tree_wait_timeout(TREE_WAIT_S))?;
-            return Ok(self.run_in_landing_tree(ctx, &tree, onto, checks, &[], None, pass.options));
+                .wait_for_tree_until(ctx, &holder, onto, &families, TREE_WAIT_S, |polls| {
+                    if polls > 0 && settled() {
+                        answered = true;
+                        return true;
+                    }
+                    false
+                })
+                .map_err(|e| e.to_string())?;
+            if answered {
+                return Ok(super::comparison::RunOutcome::Settled);
+            }
+            let tree = tree.ok_or_else(|| self.tree_wait_timeout(TREE_WAIT_S))?;
+            return Ok(super::comparison::RunOutcome::Ran(
+                self.run_in_landing_tree(ctx, &tree, onto, checks, &[], None, pass.options),
+            ));
         }
         if let Ok(compared) = self.checks_in_landing_tree(ctx, &holder, onto, checks, pass.options)
         {
-            return Ok(compared);
+            return Ok(super::comparison::RunOutcome::Ran(compared));
         }
         if !pass.borrowable {
             return Err(NO_FREE_TREE.to_owned());
@@ -321,7 +334,9 @@ impl Landing {
         }
         let compared = self.gate.run_checks(ctx, pass.tree, checks, pass.options);
         match self.trees.lease_landing(pass.holder, &pass.rebased.head) {
-            Ok(Some(tree)) if tree.tree == pass.tree.tree => Ok(compared),
+            Ok(Some(tree)) if tree.tree == pass.tree.tree => {
+                Ok(super::comparison::RunOutcome::Ran(compared))
+            }
             _ => Err(format!(
                 "{} could not be checked out at the rebased commit again",
                 pass.tree.tree

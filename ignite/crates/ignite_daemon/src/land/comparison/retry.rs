@@ -17,7 +17,7 @@ use ignite_core::protocol::hub::{
 use ignite_core::protocol::{Class, Outcome};
 use ignite_core::time::Timestamp;
 
-use super::{CheckVerdict, Context, Question, from_shared, shared, short};
+use super::{CheckVerdict, Context, Question, RunOutcome, from_shared, shared, short};
 use crate::land::env::LandGate;
 use crate::land::records::Records;
 use crate::steps;
@@ -191,13 +191,13 @@ pub(super) fn run<E>(
     cache: Option<&Cache>,
     ctx: &Context,
     checks: &[CheckName],
-    run: impl FnOnce(&[CheckName]) -> Result<Vec<CheckVerdict>, E>,
-) -> Result<Vec<CheckVerdict>, E> {
-    let verdicts = run(checks)?;
-    if let Some(cache) = cache {
-        cache.keep(ctx, checks, &verdicts);
+    run: impl FnOnce(&[CheckName]) -> Result<RunOutcome, E>,
+) -> Result<RunOutcome, E> {
+    let outcome = run(checks)?;
+    if let (Some(cache), RunOutcome::Ran(verdicts)) = (cache, &outcome) {
+        cache.keep(ctx, checks, verdicts);
     }
-    Ok(verdicts)
+    Ok(outcome)
 }
 
 fn equivalent(

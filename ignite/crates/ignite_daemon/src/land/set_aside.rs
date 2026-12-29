@@ -194,7 +194,9 @@ impl Landing {
             retry: None,
         };
         let compared = self
-            .compare_once(ctx, &question, |left| self.at_base(ctx, pass, onto, left))
+            .compare_once(ctx, &question, |left, settled| {
+                self.at_base(ctx, pass, onto, left, settled)
+            })
             .map_err(|why| {
                 stop(
                     Exit::Conflict,

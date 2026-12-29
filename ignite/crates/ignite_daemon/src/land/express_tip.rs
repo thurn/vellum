@@ -94,8 +94,9 @@ impl Landing {
             passes: Passes::AtBase,
             retry: None,
         };
-        let compared = self.compare_once(ctx, &question, |left| {
+        let compared = self.compare_once(ctx, &question, |left, _| {
             self.checks_in_landing_tree(ctx, &holder, onto, left, options)
+                .map(super::comparison::RunOutcome::Ran)
         });
         let compared = match compared {
             Ok(compared) => compared,
