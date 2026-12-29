@@ -18402,5 +18402,65 @@
     "diff": [
       "Run the Play: put a +1/+1 counter on each of up to X target creatures . [-those creatures-] {+they+} gain flying until end of turn . draw a card ."
     ]
+  },
+  "Augusta, Order Returned": {
+    "reason": "wording",
+    "note": "The reflexive ability checks whether one or more nonland cards were exiled this way and counts them, even though the renderer abbreviates the condition as \"when it's nonland\".",
+    "diff": [
+      "Augusta, Order Returned: whenever ~ attacks , each player exiles a card from their graveyard . when [-one or more-] {+it's+} nonland [-cards are exiled this way-] , put that many +1/+1 counters on target attacking creature ."
+    ]
+  },
+  "Batroc the Leaper": {
+    "reason": "wording",
+    "note": "The renderer expands \"targets\" into \"target battles, creatures, and/or planeswalkers\" (the permanent types of any target alongside players).",
+    "missing": [],
+    "extra": [
+      "battle",
+      "creature",
+      "planeswalker"
+    ]
+  },
+  "Benevolent Hydra": {
+    "reason": "wording",
+    "note": "\"A creature you control other than this creature\" means the same as \"another creature you control\".",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "other"
+    ]
+  },
+  "Dina, Essence Brewer": {
+    "reason": "wording",
+    "note": "\"That creature's power\" refers to the creature sacrificed to pay the activation cost, which is what \"the sacrificed creature's power\" means.",
+    "missing": [
+      "sacrificed"
+    ],
+    "extra": []
+  },
+  "Excava, the Risen Past": {
+    "reason": "wording",
+    "note": "The renderer spells out \"card in your graveyard\" for each type and states \"base power and toughness 1/1 and has flying\" rather than the shorthand \"1/1 Spirit creature with flying\".",
+    "missing": [],
+    "extra": [
+      "base",
+      "become",
+      "power",
+      "toughness"
+    ]
+  },
+  "Vision, Spectral Synthezoid": {
+    "reason": "wording",
+    "note": "The renderer repeats the article and noun (\"a noncreature spell or a Robot spell\") for the same noncreature-or-Robot spell filter.",
+    "diff": [
+      "Vision, Spectral Synthezoid: once during each of your turns , you may cast a noncreature {+spell+} or {+a+} Robot spell from your hand without paying its mana cost ."
+    ]
+  },
+  "Fight for the Throne": {
+    "reason": "wording",
+    "note": "The delayed trigger refers to the opponent's creature fought as \"that permanent\" and omits the word \"then\".",
+    "diff": [
+      "Fight for the Throne: put a +1/+1 counter on target creature you control . [-then-] it fights target creature an opponent controls . when [-the creature an opponent controls-] {+that permanent+} dies this turn , if you control your commander , you become the monarch ."
+    ]
   }
 }

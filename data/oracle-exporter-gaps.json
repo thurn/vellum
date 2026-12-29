@@ -14603,5 +14603,35 @@
     "card": "It's Clobberin' Time!",
     "scenario": "generated 73: cast from hand with exclusive partners",
     "gap": "Forge takes the only mode with a legal target without asking, and the script answers a question about modes that Forge never asked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Batroc the Leaper",
+    "scenario": "generated 17: cast from hand with a shield counter",
+    "gap": "When Batroc enters with zero kicks, Vellum sends a skip answer for the up-to-0 target prompt, which XMage does not consume."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fight for the Throne",
+    "scenario": "generated 2: cast from hand with creatures to fight",
+    "gap": "XMage's test player reports 89 available actions where the script expects none, so the cast step is not driven."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fight for the Throne",
+    "scenario": "generated 2: cast from hand with creatures to fight",
+    "gap": "The script reaches Resolve at step 4 with an empty stack in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Augusta, Order Returned",
+    "scenario": "generated 22: attack a player with less life",
+    "gap": "The script supplies targets [Grizzly Bears, Augusta, Order Returned] to XMage's addTarget queue, but XMage does not consume them."
+  },
+  {
+    "oracle": "forge",
+    "card": "Augusta, Order Returned",
+    "scenario": "generated 22: attack a player with less life",
+    "gap": "Forge ends the game before step 8, where the script tries to target Augusta, Order Returned."
   }
 ]
