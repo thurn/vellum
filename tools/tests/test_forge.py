@@ -599,6 +599,15 @@ def test_forge_replays_recorded_taps_and_entry_choices(
     def tap(card: str, color: str, **more: object) -> Json:
         return {"card": card, "color": color, "restricted": False, **more}
 
+    def target_card(card: str) -> Json:
+        return {
+            "op": "answer",
+            "player": 0,
+            "kind": "Target",
+            "purpose": "target",
+            "pick": {"pick": "Card", "card": card},
+        }
+
     portal = {"zone": "Battlefield", "player": 0, "name": "Thran Portal", "index": 0}
     cases: dict[str, tuple[str, list[Json]]] = {
         # Burn Together is red, so White Knight's protection from black does not stop the target.
@@ -606,17 +615,10 @@ def test_forge_replays_recorded_taps_and_entry_choices(
             "p0hand=Callous Sell-Sword\np0battlefield=Callous Sell-Sword;Mountain\n"
             "p1battlefield=Silver Knight;White Knight",
             [
-                cast_with("Callous Sell-Sword", "Mountain") | {"spell": "Burn Together"},
-                *[
-                    {
-                        "op": "answer",
-                        "player": 0,
-                        "kind": "Target",
-                        "purpose": "target",
-                        "pick": {"pick": "Card", "card": card},
-                    }
-                    for card in ("Callous Sell-Sword", "White Knight")
-                ],
+                cast_with("Callous Sell-Sword", "Mountain")
+                | {"spell": "Burn Together"},
+                target_card("Callous Sell-Sword"),
+                target_card("White Knight"),
                 {"op": "resolve"},
                 controls(1, "White Knight"),
             ],
@@ -663,13 +665,7 @@ def test_forge_replays_recorded_taps_and_entry_choices(
                     "ability": "You may tap",
                     "taps": ["Island"],
                 },
-                {
-                    "op": "answer",
-                    "player": 0,
-                    "kind": "Target",
-                    "purpose": "target",
-                    "pick": {"pick": "Card", "card": "Runeclaw Bear"},
-                },
+                target_card("Runeclaw Bear"),
                 {"op": "resolve"},
                 {
                     "op": "answer",
