@@ -797,7 +797,7 @@ class Cards:
         Siege's "choose Abzan or Mardu" (CR 614.12a), or None if it has no such choice.
         """
         found = re.search(
-            r"enters, choose ([A-Z]\w*) or [A-Z]\w*\.", self.oracle.get(card, "")
+            r"enters, choose ([A-Za-z]\w*) or [A-Za-z]\w*\.", self.oracle.get(card, "")
         )
         return found[1] if found else None
 

@@ -82,6 +82,8 @@ import mage.abilities.keyword.FearAbility;
 import mage.abilities.keyword.HorsemanshipAbility;
 import mage.abilities.keyword.IntimidateAbility;
 import mage.abilities.keyword.SkulkAbility;
+import mage.abilities.common.AsEntersBattlefieldAbility;
+import mage.abilities.effects.common.DamageControllerEffect;
 import mage.abilities.mana.ActivatedManaAbilityImpl;
 import mage.cards.Card;
 import mage.cards.Cards;
@@ -123,6 +125,8 @@ import mage.target.TargetPermanent;
 import mage.target.common.TargetDiscard;
 import mage.target.common.TargetPermanentOrPlayer;
 import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
+import mage.target.common.TargetCardInYourGraveyard;
+import mage.target.common.TargetOpponent;
 import mage.target.common.TargetSpellOrPermanent;
 import mage.target.targetadjustment.XTargetsCountAdjuster;
 import mage.util.CardUtil;
@@ -715,6 +719,21 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
                 return true;
             }
+            if (target.isNotTarget() && target.getOriginalTarget() instanceof TargetCardInYourGraveyard
+                    && ((game.getTurnStepType() == null && source instanceof AsEntersBattlefieldAbility)
+                        || target.possibleTargets(target.getAffectedAbilityControllerId(getId()), source, game).isEmpty())) {
+                // A setup permanent has no exiled card. During the game, there may be no eligible card.
+                return false;
+            }
+            if (target.isNotTarget() && target.getOriginalTarget() instanceof TargetOpponent
+                    && (getTargets().isEmpty() || !getTargets().get(0).startsWith("targetPlayer="))) {
+                // Vellum settles a choice of the only opponent without asking.
+                Set<UUID> opponents = target.possibleTargets(target.getAffectedAbilityControllerId(getId()), source, game);
+                if (opponents.size() == 1) {
+                    target.addTarget(opponents.iterator().next(), source, game);
+                    return true;
+                }
+            }
             if (game.getTurnStepType() == null && target.getMinNumberOfTargets() == 0) {
                 // A setup permanent that takes any number of cards as it enters took none, as
                 // Vellum's setup records none. The queued targets are for the live game.
@@ -753,12 +772,33 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
                 return true;
             }
+            if (getTargets().isEmpty() && target.getOriginalTarget() instanceof TargetPermanent
+                    && !target.isNotTarget() && target.getMinNumberOfTargets() == 2
+                    && target.getTargets().isEmpty() && !hasLegalTargetPair(target, source, game)) {
+                // XMage can ask when two permanents are individually legal but cannot be chosen
+                // together. Vellum never creates a decision for an impossible pair (CR 603.3d).
+                return false;
+            }
             if (target.getMinNumberOfTargets() == 0
                     && getTargets().isEmpty()
                     && target.possibleTargets(getId(), source, game).isEmpty()) {
                 return false;
             }
             return super.chooseTarget(outcome, target, source, game);
+        }
+
+        private boolean hasLegalTargetPair(Target target, Ability source, Game game) {
+            UUID controller = target.getAffectedAbilityControllerId(getId());
+            Set<UUID> possible = target.possibleTargets(controller, source, game);
+            for (UUID first : possible) {
+                Target copy = target.copy();
+                copy.add(first, game);
+                if (possible.stream().anyMatch(id -> !id.equals(first)
+                        && copy.canTarget(controller, id, source, game))) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private boolean paymentTarget(Permanent permanent, String name) {
@@ -784,8 +824,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 // There is no chosen name to replay, so leave the live target queue alone.
                 return false;
             }
+            Set<UUID> possible = target.possibleTargets(target.getAffectedAbilityControllerId(getId()), source, game, cards);
             if (target instanceof mage.target.common.TargetCardInLibrary) {
-                if (target.possibleTargets(target.getAffectedAbilityControllerId(getId()), source, game, cards).isEmpty()) {
+                if (possible.isEmpty()) {
                     return false;
                 }
                 // XMage marks searches for a stated quality as optional (CR 701.23b).
@@ -797,7 +838,43 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     return found > 0;
                 }
             }
+            if (!getTargets().isEmpty() && getTargets().get(0).contains("^")
+                    && takeRepeatedCardNames(target, source, game, possible)) {
+                return true;
+            }
+            if (target.getMinNumberOfTargets() == 1 && possible.isEmpty()) {
+                // A revealed set of cards can contain no card of the quality the effect asks for.
+                return false;
+            }
+            if (target.getMinNumberOfTargets() == 1 && possible.size() == 1 && getTargets().isEmpty()) {
+                target.addTarget(possible.iterator().next(), source, game);
+                return true;
+            }
             return super.chooseTarget(outcome, cards, target, source, game);
+        }
+
+        /**
+         * A card list can name multiple copies of a card. XMage's test player finds the same
+         * copy for every name, so match each name to an unused card.
+         */
+        private boolean takeRepeatedCardNames(TargetCard target, Ability source, Game game, Set<UUID> possible) {
+            List<String> names = Arrays.asList(getTargets().get(0).split("\\^"));
+            if (names.size() > target.getMaxNumberOfTargets() || new HashSet<>(names).size() == names.size()) {
+                return false;
+            }
+            List<UUID> selected = new ArrayList<>();
+            for (String name : names) {
+                UUID next = possible.stream()
+                        .filter(id -> !selected.contains(id) && !target.contains(id) && isNamed(game, id, name))
+                        .findFirst().orElse(null);
+                if (next == null) {
+                    return false;
+                }
+                selected.add(next);
+            }
+            selected.forEach(id -> target.addTarget(id, source, game));
+            getTargets().remove(0);
+            return true;
         }
 
         /**
@@ -1379,41 +1456,48 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             text = text.replaceFirst(" \\([^()]*\\)$", "");
             // Command Tower's own "any color in your commander's color identity", which makes no
             // mana without a commander, starts as a granted "any color" does.
-            for (boolean whole : new boolean[] {true, false}) {
-            for (Permanent permanent : game.getBattlefield().getAllActivePermanents(getId())) {
-                if (permanent.isTapped() != untaps || !named(permanent, name, namesSet)) {
-                    continue;
-                }
-                for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
-                        .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, getId(), game)) {
-                    // XMage leaves `{this}` in the text of a conditional mana ability.
-                    // XMage writes an ability word in markup, "<i>Fathomless descent</i> &mdash;".
-                    String written = ability.toString().replace("<i>", "").replace("</i>", "")
-                            .replace("&mdash;", "\u2014");
-                    written = written.replace("{this}", name);
-                    String wanted = text.replace("{this}", name);
-                    // `text` may leave out an ability word, which has no rules meaning (CR 207.2c).
-                    String unnamed = written.replaceFirst("^[\\p{L}' ]+ \u2014 ", "");
-                    if (whole
-                            ? isWhole(written, wanted) || isWhole(unnamed, wanted)
-                            : written.startsWith(wanted) || unnamed.startsWith(wanted)) {
-                        if (reflectedColor == null) {
-                            return activateAbility(ability.copy(), game);
+            // Vellum uses the printed mana ability before a basic land type's ability.
+            // A painland's printed tap also deals damage, so its text extends the fixed tap.
+            boolean fixedColored = text.matches("\\{T\\}: Add \\{[WUBRG]\\}");
+            for (int rank = fixedColored ? 0 : 1; rank < 3; rank++) {
+                for (Permanent permanent : game.getBattlefield().getAllActivePermanents(getId())) {
+                    if (permanent.isTapped() != untaps || !named(permanent, name, namesSet)) {
+                        continue;
+                    }
+                    for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
+                            .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, getId(), game)) {
+                        // XMage leaves `{this}` in the text of a conditional mana ability.
+                        // XMage writes an ability word in markup, "<i>Fathomless descent</i> &mdash;".
+                        String written = ability.toString().replace("<i>", "").replace("</i>", "")
+                                .replace("&mdash;", "\u2014");
+                        written = written.replace("{this}", name);
+                        String wanted = text.replace("{this}", name);
+                        // `text` may leave out an ability word, which has no rules meaning (CR 207.2c).
+                        String unnamed = written.replaceFirst("^[\\p{L}' ]+ \u2014 ", "");
+                        boolean found = switch (rank) {
+                            case 0 -> isWhole(unnamed.split("\\. ", 2)[0], wanted)
+                                    && ability.getEffects().stream().anyMatch(DamageControllerEffect.class::isInstance);
+                            case 1 -> isWhole(written, wanted) || isWhole(unnamed, wanted);
+                            default -> written.startsWith(wanted) || unnamed.startsWith(wanted);
+                        };
+                        if (found) {
+                            if (reflectedColor == null) {
+                                return activateAbility(ability.copy(), game);
+                            }
+                            Set<ManaType> offered = ability.getProducableManaTypes(game);
+                            Assert.assertTrue(name + " cannot reflect " + reflectedColor + "; XMage offers " + offered,
+                                    offered.contains(ManaType.findByName(reflectedColor)));
+                            int choices = getChoices().size();
+                            if (offered.size() > 1) {
+                                getChoices().add(0, reflectedColor);
+                            }
+                            boolean activated = activateAbility(ability.copy(), game);
+                            Assert.assertTrue("could not tap " + name + " for " + reflectedColor, activated);
+                            Assert.assertEquals("reflected mana choice for " + name, choices, getChoices().size());
+                            return true;
                         }
-                        Set<ManaType> offered = ability.getProducableManaTypes(game);
-                        Assert.assertTrue(name + " cannot reflect " + reflectedColor + "; XMage offers " + offered,
-                                offered.contains(ManaType.findByName(reflectedColor)));
-                        int choices = getChoices().size();
-                        if (offered.size() > 1) {
-                            getChoices().add(0, reflectedColor);
-                        }
-                        boolean activated = activateAbility(ability.copy(), game);
-                        Assert.assertTrue("could not tap " + name + " for " + reflectedColor, activated);
-                        Assert.assertEquals("reflected mana choice for " + name, choices, getChoices().size());
-                        return true;
                     }
                 }
-            }
             }
             if (tapOfferedColor(name, text, game)) {
                 return true;
@@ -2236,7 +2320,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         ((VellumTestPlayer) player).clearStartingPlusOneCounters.add(alias);
     }
 
-    /** The aliased setup permanent starts with `count` counters of `type`, put on with no event. */
+    /** Sets the aliased setup permanent's counter total without firing events. */
     protected void setCountersAtStart(TestPlayer player, String alias, CounterType type, int count) {
         ((VellumTestPlayer) player).startingCounters.put(alias, new java.util.AbstractMap.SimpleEntry<>(type, count));
     }

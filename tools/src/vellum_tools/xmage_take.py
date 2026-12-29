@@ -77,9 +77,11 @@ def queue_hidden_pick(
                 f"setChoice({who}, {java_string(position.object_name(card))});"
             )
         return True
-    if purpose in {*SEARCH_PURPOSES, "replace"} or not exporter.cards.hidden_pick(
-        source
-    ):
+    if purpose in {
+        *SEARCH_PURPOSES,
+        "replace",
+        "scry",
+    } or not exporter.cards.hidden_pick(source):
         return False
     # XMage asks whether to put a card from the hand before asking which one.
     if card is None:

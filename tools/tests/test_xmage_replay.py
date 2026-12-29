@@ -318,12 +318,26 @@ def test_xmage_setup_and_game_end_preserve_scripted_actions(
             "assertWonTheGame(playerB);",
         ],
     )
+    printed_tap = Export(
+        "Sulfurous Springs",
+        "the printed black mana ability deals damage even with Urborg in play",
+        "s01_printed_tap",
+        [
+            'addCard(Zone.BATTLEFIELD, playerA, "Sulfurous Springs");',
+            'addCard(Zone.BATTLEFIELD, playerB, "Urborg, Tomb of Yawgmoth");',
+            "setStrictChooseMode(true);",
+            'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Sulfurous Springs", "{T}: Add {B}");',
+            "setStopAt(1, PhaseStep.PRECOMBAT_MAIN);",
+            "execute();",
+            "assertLife(playerA, 19);",
+        ],
+    )
     with oracles.locked():
         result = oracles.check_xmage(
-            oracle_exports.Exports([opening_untap, last_life], [], []),
+            oracle_exports.Exports([opening_untap, last_life, printed_tap], [], []),
             tmp_path / "xmage.log",
         )
-    assert result["pass"] == 2, result["scenarios"]
+    assert result["pass"] == 3, result["scenarios"]
 
 
 def test_a_bounce_lands_return_comes_from_the_target_queue(

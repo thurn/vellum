@@ -5798,12 +5798,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Devastating Mastery",
-    "scenario": "generated 14: cast with options 1 from hand with regeneration shields",
-    "gap": "XMage asks which opponent returns permanents as a target choice as the spell resolves. The exporter has no answer to it in this scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Ardent Dustspeaker",
     "scenario": "generated 18: attack and play the exiled card on the battlefield",
     "gap": "The XMage harness cannot find the cast-from-exile activation command for the exiled Ornithopter after Ardent Dustspeaker's attack trigger."
@@ -8865,12 +8859,6 @@
     "card": "Fertile Thicket",
     "scenario": "generated 23: play from hand with three creatures among the top six cards",
     "gap": "Forge asks to pick a basic land card from among the Forests looked at, and the script skips the decline and sends the next bottom-order pick (Eager Cadet) instead."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Living Lore",
-    "scenario": "A creature that finds no card to exile as it enters is a 0/0",
-    "gap": "XMage's LivingLoreExileEffect asks its controller to choose a card even when their graveyard holds no instant or sorcery card, and its test player fails without a scripted target. Vellum asks nothing, so the script has no answer to queue."
   },
   {
     "oracle": "xmage",
@@ -12707,12 +12695,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Animal Magnetism",
-    "scenario": "generated 1: cast from hand",
-    "gap": "XMage asks for a choice that has a single legal answer, which Vellum makes without asking, so the script queues none and XMage stops with a missing target."
-  },
-  {
-    "oracle": "xmage",
     "card": "Cabal Interrogator",
     "scenario": "generated 15: activate ability 0 on the battlefield",
     "gap": "XMage asks for a choice that has a single legal answer, which Vellum makes without asking, so the script queues none and XMage stops with a missing target."
@@ -12758,18 +12740,6 @@
     "card": "Chain of Plasma",
     "scenario": "Chain of Plasma lets a creature's controller discard to copy it",
     "gap": "XMage asks once whether to discard and copy (CR 608.2d gives the copy its own choice), so the script's second answer is left unused."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Animal Magnetism",
-    "scenario": "Animal Magnetism puts the creature onto the battlefield and bins the rest",
-    "gap": "XMage asks for a choice that has a single legal answer, which Vellum makes without asking, so the script queues none and XMage stops with a missing target."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Animal Magnetism",
-    "scenario": "Animal Magnetism leaves a creature Grafdigger's Cage stops in the library",
-    "gap": "XMage asks for a choice that has a single legal answer, which Vellum makes without asking, so the script queues none and XMage stops with a missing target."
   },
   {
     "oracle": "xmage",

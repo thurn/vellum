@@ -41,10 +41,15 @@ def queue_entry_sacrifice(
     if action.get("purpose", p.purpose) != "sacrifice" or kind != "ChooseUpTo":
         return False
     oracle = exporter.faces.oracle.get(resolving, "").lower()
+    move = exporter.cards.instruction(resolving, "PutOntoBattlefield")
+    if move is not None and move.get("objects") == "Target 0":
+        # A reanimation spell stays on the stack while its target chooses what to devour.
+        entering = exporter.targeted.get(resolving, {}).get("card")
+        if isinstance(entering, str):
+            oracle = exporter.faces.oracle.get(entering, "").lower()
     if "devour" in oracle:
-        # XMage's `DevourEffect` asks whether to devour, then takes every creature as one
-        # target list. Vellum picks the creatures one at a time and ends with Done, or ends
-        # unasked once every creature is picked, so they are queued together.
+        # XMage's `DevourEffect` asks whether to devour, then takes one list of sacrifices.
+        # Vellum picks them one at a time until Done or until there are no more candidates.
         if card is not None:
             if exporter.devour is None:
                 exporter.devour = (who, [])
@@ -92,8 +97,9 @@ def queue_scry_bottom(exporter: Exporter, done: bool = False) -> None:
     """
     assert exporter.scry is not None
     who, picked, _ = exporter.scry
-    # XMage also asks the order of two or more cards for the bottom, which Vellum sets unasked.
-    if len(picked) > 1:
+    # XMage also asks the bottom order. If Vellum picked copies of one card, their order
+    # makes no difference and all but the final copy need an answer.
+    if len(set(picked)) > 1 or (exporter.fateseals and len(picked) > 1):
         raise Unsupported("ordering a scry's cards on the bottom")
     bottom = "^".join(picked)
     command, skip = (
@@ -104,6 +110,8 @@ def queue_scry_bottom(exporter: Exporter, done: bool = False) -> None:
     exporter.emit(f"{command}({who}, {java_string(bottom) if bottom else skip});")
     if exporter.fateseals and done and picked:
         exporter.emit(f"{command}({who}, {skip});")
+    for name in picked[1:]:
+        exporter.emit(f"setChoice({who}, {java_string(name)});")
     picked.clear()
 
 

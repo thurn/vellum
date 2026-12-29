@@ -152,7 +152,7 @@ def entering_counters(oracle: str, kind: str) -> int:
     # "You may cast a creature spell from your graveyard this turn. If you do, it enters with ...".
     # "If you cast it from your hand" is likewise false of a card that `addCard` puts there.
     found = re.search(
-        rf"(?<!that creature )(?<!f you do, it )enters with (\w+) {re.escape(word)} counters? on (?:it|her|him)\b(?! for each| if you cast it| if you attacked)",
+        rf"(?<!that creature )(?<!f you do, it )enters (?:tapped )?with (\w+) {re.escape(word)} counters? on (?:it|her|him)\b(?! for each| if you cast it| if you attacked)",
         oracle,
     )
     return NUMBER_WORDS.get(found.group(1), 0) if found else 0
@@ -596,9 +596,12 @@ def battlefield_card(
     riot = re.search(r"(?m)^Riot\b", cards.oracle.get(name, "")) is not None
     saga = lore is not None or name in faces.sagas
     clear = riot or (not saga and xmage_start.counts_on_entering(cards, name))
+    starting = (
+        xmage_start.starting_counters(cards, name, counters) if lore is None else None
+    )
     silent_alias = source_alias or (
         f"vellum_counters_{who}_{index}"
-        if clear or counters is not None
+        if clear or starting is not None
         else f"vellum_tap_{who}_{index}" if retap else None
     )
     if saga:
@@ -659,7 +662,7 @@ def battlefield_card(
         )
     if lore is not None:
         return lines
-    if (starting := xmage_start.starting_counters(cards, name, counters)) is not None:
+    if starting is not None:
         kind, count = starting
         assert silent_alias is not None
         lines.append(

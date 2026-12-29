@@ -372,7 +372,7 @@ def queue_answer(
         return
     if (
         kind == "ChooseUpTo"
-        and action.get("purpose", p.purpose) not in {*SEARCH_PURPOSES, "replace"}
+        and purpose not in {*SEARCH_PURPOSES, "replace", "scry"}
         and hidden_picks_as_one_choice(exporter, source)
     ):
         # Vellum asks for the cards one pick after another, and asks again after a Done;

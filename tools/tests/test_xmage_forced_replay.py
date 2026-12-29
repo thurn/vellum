@@ -5,8 +5,9 @@ import pytest
 from vellum_tools import xmage_classes
 from vellum_tools.card_facts import Cards
 from vellum_tools.xmage import Exporter
-from vellum_tools.xmage_java import ORDER, Export, Faces
+from vellum_tools.xmage_java import ORDER, Export, Faces, battlefield_card
 from vellum_tools.xmage_optional import optional_graveyard_exile
+from vellum_tools.xmage_start import entry_choices
 from vellum_tools.xmage_take import look_take
 from vellum_tools.xmage_trace import Position
 
@@ -207,3 +208,128 @@ def test_an_opponent_separates_revealed_piles_from_the_choice_queue(
     assert writer.lines[-1] == "setChoice(playerB, TestPlayer.CHOICE_SKIP);"
     assert all(line.startswith("setChoice(playerB, ") for line in writer.lines)
     assert all(any(card in line for line in writer.lines) for card in picks)
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "commands"),
+    [
+        (
+            "Council of the Absolute",
+            "As this creature enters, choose a noncreature, nonland card name.",
+            ['setChoice(playerA, "Black Lotus");'],
+        ),
+        (
+            "Lavabrink Venturer",
+            "As this creature enters, choose odd or even.",
+            [
+                'setChoice(playerA, "odd");',
+                'clearModeAtStart(playerA, "Lavabrink Venturer");',
+            ],
+        ),
+    ],
+)
+def test_setup_answers_the_permanents_entry_choices(
+    name: str, text: str, commands: list[str]
+) -> None:
+    assert entry_choices(Cards({}, {name: text}), name, "playerA") == commands
+
+
+def test_scry_answers_before_a_spell_can_offer_a_card_from_hand() -> None:
+    source = "Joint Exploration"
+    writer = replay_writer(
+        source,
+        [
+            {
+                "kind": "Spell",
+                "instructions": [
+                    {"kind": "Scry", "count": 2},
+                    {"kind": "Choose", "hidden": True, "optional": True},
+                    {"kind": "PutOntoBattlefield", "objects": "Those"},
+                ],
+            }
+        ],
+    )
+    position = Position(
+        3,
+        "PrecombatMain",
+        0,
+        "ChooseUpTo",
+        "scry",
+        [{"name": source}],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [0, 0],
+    )
+    pick: Json = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "ChooseUpTo",
+        "pick": {"pick": "Card", "card": "Island"},
+    }
+    writer.answer(pick, position)
+    writer.answer(pick, position)
+    writer.answer({**pick, "pick": {"pick": "Done"}}, position)
+    assert writer.lines == [
+        'addTarget(playerA, "Island^Island");',
+        'setChoice(playerA, "Island");',
+    ]
+
+
+def test_declining_devour_when_a_spell_returns_its_target() -> None:
+    source = "Grim Return"
+    entering = "Famished Worldsire"
+    writer = replay_writer(
+        source,
+        [
+            {
+                "kind": "Spell",
+                "instructions": [{"kind": "PutOntoBattlefield", "objects": "Target 0"}],
+            }
+        ],
+    )
+    writer.faces.oracle[entering] = "Devour land 3"
+    writer.targeted[source] = {"pick": "Card", "card": entering}
+    position = Position(
+        3,
+        "PrecombatMain",
+        0,
+        "ChooseUpTo",
+        "sacrifice",
+        [{"name": source}],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [0, 0],
+    )
+    writer.answer(
+        {
+            "action": "Answer",
+            "player": 0,
+            "kind": "ChooseUpTo",
+            "pick": {"pick": "Done"},
+        },
+        position,
+    )
+    assert writer.lines == ["setChoice(playerA, false);"]
+
+
+def test_setup_removes_counters_a_land_would_get_as_it_enters() -> None:
+    name = "Vivid Crag"
+    oracle = {name: "This land enters tapped with two charge counters on it."}
+    lines = battlefield_card(
+        Faces({}, {}, {}, {}, oracle),
+        Cards({}, oracle),
+        "playerA",
+        {"card": name, "tapped": False, "face": 0, "counters": None},
+        "PrecombatMain",
+        0,
+    )
+    assert (
+        'setCountersAtStart(playerA, "vellum_counters_playerA_0", CounterType.CHARGE, 0);'
+        in lines
+    )

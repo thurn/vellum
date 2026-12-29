@@ -168,7 +168,9 @@ def entry_choices(
         # XMage's card-type chooser asks no confirmation. Land is a neutral choice
         # for a setup permanent that would otherwise tax spells of its chosen type.
         lines.append(f'setChoice({who}, "Land");')
-    elif cards.chooses_as_it_enters(name, "card name", "nonland card name"):
+    elif cards.chooses_as_it_enters(
+        name, "card name", "nonland card name", "noncreature, nonland card name"
+    ):
         lines.append(f"setChoice({who}, {java_string(ANOTHER_CARD)});")
     elif "cast a creature spell of the chosen type" in oracle:
         # Vellum's setup chooses no type, which pays as a type no card names does: changelings.
@@ -226,15 +228,16 @@ def counts_on_entering(cards: Cards, name: str) -> bool:
 def starting_counters(
     cards: Cards, name: str, counters: Json | None
 ) -> tuple[str, int] | None:
-    """Read the starting total for a permanent with explicit counters."""
+    """The fixture's counter total when XMage would otherwise start with different counters."""
     if counters is not None:
         kind = cast(str, counters["kind"])
         if kind not in COUNTERS:
             raise Unsupported(f"starting {kind} counters on a permanent")
         return COUNTERS[kind], cast(int, counters["count"])
     oracle = cards.oracle.get(name, "")
-    if any(entering_counters(oracle, kind) for kind in COUNTERS):
-        raise Unsupported(f"{name} starts with fewer counters than it enters with")
+    for kind, counter in COUNTERS.items():
+        if entering_counters(oracle, kind):
+            return counter, 0
     return None
 
 
