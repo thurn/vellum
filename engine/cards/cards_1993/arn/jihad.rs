@@ -62,7 +62,12 @@ pub mod scenarios {
         Scenario::new("Jihad pumps every player's white creatures")
             .battlefield(
                 P0,
-                &[Card::Plains, Card::Plains, Card::Plains, Prop::GreenWhiteCreature],
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Prop::GreenWhiteCreature,
+                ],
             )
             .battlefield(P1, &[Prop::FlashCreature, Prop::Flier])
             .hand(P0, &[JIHAD])
@@ -81,7 +86,12 @@ pub mod scenarios {
             .graveyard(P1, &[Card::FeastOrFamine])
             .battlefield(
                 P0,
-                &[Card::Plains, Card::Plains, Card::Plains, Prop::GreenWhiteCreature],
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Prop::GreenWhiteCreature,
+                ],
             )
             .permanents(P1, &[Permanent::token(BLACK_TOKEN)])
             .battlefield(P1, &[Prop::Vanilla])
@@ -99,7 +109,12 @@ pub mod scenarios {
             .seats(3)
             .battlefield(
                 P0,
-                &[Card::Plains, Card::Plains, Card::Plains, Prop::GreenWhiteCreature],
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Prop::GreenWhiteCreature,
+                ],
             )
             .battlefield(P1, &[Prop::FlashCreature])
             .hand(P0, &[JIHAD])
