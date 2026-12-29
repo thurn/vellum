@@ -30,4 +30,3 @@ pub static CARD: CardDef = Printed::ForgeOfHeroes
             ])),
     ])
     .card();
-

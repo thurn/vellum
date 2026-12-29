@@ -43,4 +43,3 @@ pub static CARD: CardDef = Printed::DancersChakrams
     })])
     .card()
     .creating(&[&HERO]);
-

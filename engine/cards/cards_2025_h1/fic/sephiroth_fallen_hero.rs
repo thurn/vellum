@@ -57,4 +57,3 @@ pub static CARD: CardDef = Printed::SephirothFallenHero
         FlavorWord::new(1, "The Reunion"),
     ])
     .card();
-

@@ -21,4 +21,3 @@ pub static CARD: CardDef = Printed::DeepglowSkate
             kind: None,
         })])
     .card();
-

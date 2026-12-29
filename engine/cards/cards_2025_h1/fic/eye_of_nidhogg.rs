@@ -35,4 +35,3 @@ pub static CARD: CardDef = Printed::EyeOfNidhogg
     ])
     .wordings(&[Wording::of(3).refers(&[(1, Reference::It), (2, Reference::It)])])
     .card();
-

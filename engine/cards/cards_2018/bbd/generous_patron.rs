@@ -30,4 +30,3 @@ pub static CARD: CardDef = Printed::GenerousPatron
         Ability::triggered(&TRIGGER_0).effect(&draw(you(), 1)),
     ])
     .card();
-

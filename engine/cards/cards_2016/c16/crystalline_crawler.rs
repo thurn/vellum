@@ -26,4 +26,3 @@ pub static CARD: CardDef = Printed::CrystallineCrawler
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It), (2, Reference::It)])])
     .flavor_words(&[FlavorWord::new(0, "Converge")])
     .card();
-

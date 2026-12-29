@@ -32,4 +32,3 @@ pub static CARD: CardDef = Printed::LongRangeSensor
         .effect(&DISCOVER_4),
     ])
     .card();
-

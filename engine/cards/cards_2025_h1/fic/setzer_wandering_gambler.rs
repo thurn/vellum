@@ -18,22 +18,22 @@ static THE_BLACKJACK: CardDef = Token::TheBlackjack
     .abilities(&[Ability::crew(2)])
     .card();
 
-pub static CARD: CardDef = Printed::SetzerWanderingGambler
-    .abilities(&[
-        when_enters(&create_tokens(you(), &THE_BLACKJACK, 1)),
-        Ability::triggered(&Trigger::deals_damage(
-            Subject::A(Filter::All(&[
-                Filter::Subtype(Subtype::Vehicle),
-                Filter::Whose(&Players::You),
-            ])),
-            Dealing::Combat,
-            DealtTo::Player,
-        ))
-        .effect(&flip_coin(you())),
-        Ability::triggered(&Trigger::wins_coin_flip(Players::You)).effect(
-            &create_tokens_arriving(you(), &TREASURE, Amount::Fixed(2), Arrival::TAPPED),
-        ),
-    ])
-    .card()
-    .creating(&[&THE_BLACKJACK, &TREASURE]);
-
+pub static CARD: CardDef =
+    Printed::SetzerWanderingGambler
+        .abilities(&[
+            when_enters(&create_tokens(you(), &THE_BLACKJACK, 1)),
+            Ability::triggered(&Trigger::deals_damage(
+                Subject::A(Filter::All(&[
+                    Filter::Subtype(Subtype::Vehicle),
+                    Filter::Whose(&Players::You),
+                ])),
+                Dealing::Combat,
+                DealtTo::Player,
+            ))
+            .effect(&flip_coin(you())),
+            Ability::triggered(&Trigger::wins_coin_flip(Players::You)).effect(
+                &create_tokens_arriving(you(), &TREASURE, Amount::Fixed(2), Arrival::TAPPED),
+            ),
+        ])
+        .card()
+        .creating(&[&THE_BLACKJACK, &TREASURE]);

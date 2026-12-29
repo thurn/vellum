@@ -51,4 +51,3 @@ pub static CARD: CardDef = Printed::CloudExSoldier
     ])
     .card()
     .creating(&[&TREASURE]);
-

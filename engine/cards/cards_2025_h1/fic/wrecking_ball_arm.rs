@@ -35,4 +35,3 @@ pub static CARD: CardDef = Printed::WreckingBallArm
         Ability::equip(mana("{7}")),
     ])
     .card();
-

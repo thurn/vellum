@@ -43,4 +43,3 @@ pub static CARD: CardDef = Printed::CidFreeflierPilot
     ])
     .flavor_words(&[FlavorWord::new(1, "Jump")])
     .card();
-

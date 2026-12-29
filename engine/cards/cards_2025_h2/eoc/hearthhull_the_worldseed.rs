@@ -50,4 +50,3 @@ pub static CARD: CardDef = Printed::HearthhullTheWorldseed
         ),
     ]))])
     .card();
-

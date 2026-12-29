@@ -11,10 +11,12 @@
 
 use crate::prelude::*;
 
-const COUNTERS_PUT_ON_CREATURE: Trigger =
-    Trigger::counters_put(None, vellum_card::Subject::A(Filter::Types(Types::CREATURE)))
-        .batched()
-        .whose(Players::You);
+const COUNTERS_PUT_ON_CREATURE: Trigger = Trigger::counters_put(
+    None,
+    vellum_card::Subject::A(Filter::Types(Types::CREATURE)),
+)
+.batched()
+.whose(Players::You);
 
 pub static CARD: CardDef = Printed::RikkuResourcefulGuardian
     .abilities(&[
@@ -38,4 +40,3 @@ pub static CARD: CardDef = Printed::RikkuResourcefulGuardian
     ])
     .flavor_words(&[FlavorWord::new(1, "Steal")])
     .card();
-

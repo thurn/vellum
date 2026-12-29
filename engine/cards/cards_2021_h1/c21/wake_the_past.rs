@@ -24,4 +24,3 @@ pub static CARD: CardDef = Printed::WakeThePast
     ]))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();
-

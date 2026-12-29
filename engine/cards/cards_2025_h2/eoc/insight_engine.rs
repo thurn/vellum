@@ -22,4 +22,3 @@ pub static CARD: CardDef = Printed::InsightEngine
         .joined(&[Join::Then])
         .refers(&[(1, Reference::It)])])
     .card();
-
