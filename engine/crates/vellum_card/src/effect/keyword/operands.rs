@@ -96,7 +96,9 @@ impl KeywordEffect {
             | KeywordEffect::MoveBlocker { blocker: objects }
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::GainInExile(super::super::CardGrant { cards: objects, .. })
-            | KeywordEffect::GrantSpellAbility(super::super::CardGrant { cards: objects, .. })
+            | KeywordEffect::GrantSpellAbility(super::super::CardGrant {
+                cards: objects, ..
+            })
             | KeywordEffect::BecomeSaddled(objects)
             | KeywordEffect::CantBeCountered(objects)
             | KeywordEffect::ExileAndCollectEvidence { card: objects, .. } => Operands {

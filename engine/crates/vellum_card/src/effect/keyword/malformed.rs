@@ -1,6 +1,6 @@
 //! What the definition check asks of a keyword's instruction by itself ([`crate::Malformed`]).
 
-use super::{next_resolve, KeywordEffect};
+use super::{KeywordEffect, next_resolve};
 use crate::effect::Players;
 use crate::ids::Zone;
 

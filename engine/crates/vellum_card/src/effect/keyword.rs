@@ -17,15 +17,15 @@ mod started;
 mod subject;
 mod upkeep;
 
-pub use jace::{empower_jace, EMPOWER_JACE_MOST, JACE_TOKEN};
+pub use jace::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use upkeep::{UpkeepAction, UpkeepLimit};
 
+use crate::CardDef;
 use crate::characteristics::{Keywords, Subtype};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::CardDef;
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
