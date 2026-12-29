@@ -173,6 +173,14 @@ impl Game {
                     .map_err(|reason| SessionError::BadReplay { reason })?;
             }
             game.replay.setup.clone_from(&file.setup);
+            if let Some(chooser) = file.chooser.filter(|_| file.format_version >= 3) {
+                let chooser = Seat::try_new(chooser)
+                    .filter(|seat| seat.index() < file.decks.len())
+                    .ok_or_else(|| SessionError::BadReplay {
+                        reason: Msg::error_replay_no_seat_won_flip(i64::from(chooser)),
+                    })?;
+                game.set_flip_winner(chooser);
+            }
             return Ok(game);
         };
         let mut state = perturb::new_game(&game.table, file.seed, game.board.profile())?;
@@ -203,15 +211,6 @@ impl Game {
     ) -> Result<(), SessionError> {
         let chance = file.format_version >= 3;
         if chance {
-            // A game rebuilt from a turn's beginning is past the coin flip.
-            if let Some(chooser) = file.chooser.filter(|_| file.from.is_none()) {
-                let chooser = Seat::try_new(chooser)
-                    .filter(|seat| seat.index() < file.decks.len())
-                    .ok_or_else(|| SessionError::BadReplay {
-                        reason: Msg::error_replay_no_seat_won_flip(i64::from(chooser)),
-                    })?;
-                self.set_flip_winner(chooser);
-            }
             self.chance.replay([]);
         }
         // Each entry replay takes, with the outcomes of chance logged after it, and those logged
