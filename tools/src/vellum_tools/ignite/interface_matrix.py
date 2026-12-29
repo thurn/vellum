@@ -10,12 +10,12 @@ import subprocess
 import tempfile
 import tomllib
 from collections.abc import Callable, Iterable
+from contextlib import suppress
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
 from ..client import pack, paths
-from ..system import write_atomic_text
 from . import Listed, listed, stage_history
 from .client_profile_digests import PROFILE_FILES, window_key
 from .rust import asked
@@ -290,19 +290,6 @@ def static_cards_by_recording(
     return found
 
 
-def replay_manifest(binary: Path) -> str:
-    """List current generated moments and keep required recordings in the inventory.
-
-    The recorder can replace stale generated names when it builds a pack. A missing
-    handwritten moment still needs a check so its absence is reported.
-    """
-    declared = pack.manifest(binary).splitlines()
-    verified = pack.manifest(binary, verify=True).splitlines()
-    rows = [row for row in declared if not pack.generated_name(row.partition("\t")[0])]
-    rows.extend(row for row in verified if pack.generated_name(row.partition("\t")[0]))
-    return "\n".join(sorted(rows))
-
-
 def _inventory_key(
     root: Path, recorder: Path, inspector: Path, variants: Iterable[str]
 ) -> str:
@@ -354,21 +341,22 @@ def manifest_names(
     ):
         try:
             key = _inventory_key(root, recorder, inspector, variants)
-            checkout = hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
-            kept = paths.cache() / f"ignite-interface-names-{checkout}.json"
-            previous = json.loads(kept.read_text(encoding="utf-8"))
-            if isinstance(previous, dict) and previous.get("key") == key:
-                names = previous.get("names")
-                if (
-                    isinstance(names, list)
-                    and names
-                    and all(isinstance(name, str) for name in names)
-                ):
-                    return names
+            # A landing can alternate between the base and candidate. Each inventory
+            # keeps its own file so a changed candidate cannot evict the base's names.
+            kept = paths.cache() / f"ignite-interface-names-{key}.json"
+            names = json.loads(kept.read_text(encoding="utf-8"))
+            if (
+                isinstance(names, list)
+                and names
+                and all(isinstance(name, str) for name in names)
+            ):
+                with suppress(OSError):
+                    os.utime(kept)
+                return names
         except (OSError, ValueError):
             pass
 
-    manifest = replay_manifest(recorder)
+    manifest = pack.interface_manifest(recorder)
     with tempfile.TemporaryDirectory(prefix="vellum-manifest-") as tmp:
         file = Path(tmp) / "manifest.tsv"
         file.write_text(manifest, encoding="utf-8")
@@ -377,7 +365,10 @@ def manifest_names(
     if kept is not None:
         try:
             if _inventory_key(root, recorder, inspector, variants) == key:
-                write_atomic_text(kept, json.dumps({"key": key, "names": names}))
+                with tempfile.TemporaryDirectory(dir=kept.parent) as directory:
+                    pending = Path(directory) / kept.name
+                    pending.write_text(json.dumps(names), encoding="utf-8")
+                    pending.replace(kept)
         except OSError:
             pass
     return names

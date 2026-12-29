@@ -123,22 +123,48 @@ impl Selection {
     }
 }
 
-/// Lists full-pack entries by name and seat. Verification discovers the current card moments
-/// without playing each viewer's recording. With `stop_on_missing`, verification may stop as
-/// soon as some line of the corpus list certainly names no recording: the cards it has not
-/// played then keep their listed names, so every name the listing lacks is truly missing.
-pub fn manifest(root: &Path, verify: bool, stop_on_missing: bool) -> Result<String, String> {
+#[derive(Clone, Copy)]
+pub enum Manifest {
+    Declared,
+    /// Check every corpus name, or stop when one is known to be missing.
+    Verified {
+        stop_on_missing: bool,
+    },
+    /// Keep declared names so missing required recordings fail when replayed.
+    /// Discover current moments only for groups with generated names.
+    Interface,
+}
+
+/// Lists full-pack entries by name and seat without playing each viewer's recording.
+pub fn manifest(root: &Path, mode: Manifest) -> Result<String, String> {
     let source = root.join(FIXTURE_DEFINITIONS);
     let definitions = fixture::definitions(&source)?;
     let mut names = full_pack::names(root)?;
-    if verify {
-        let cards: Vec<_> = specs::cards(&CATALOG)
-            .iter()
-            .filter(|spec| lists_card(&names, &spec.slug))
-            .collect();
-        let stop = stop_on_missing.then(|| corpus::names(root)).transpose()?;
-        let fixtures = definitions.iter().map(fixture::Definition::name).collect();
-        names = verified_names(&names, &cards, stop.as_ref(), &fixtures);
+    match mode {
+        Manifest::Declared => {}
+        Manifest::Verified { stop_on_missing } => {
+            let cards: Vec<_> = specs::cards(&CATALOG)
+                .iter()
+                .filter(|spec| lists_card(&names, &spec.slug))
+                .collect();
+            let stop = stop_on_missing.then(|| corpus::names(root)).transpose()?;
+            let fixtures = definitions.iter().map(fixture::Definition::name).collect();
+            names = verified_names(&names, &cards, stop.as_ref(), &fixtures);
+        }
+        Manifest::Interface => {
+            let generated: BTreeSet<_> = names
+                .extract_if(.., |name| {
+                    corpus::generated_card(name).is_some_and(|slug| !slug.is_empty())
+                })
+                .collect();
+            if !generated.is_empty() {
+                let cards: Vec<_> = specs::cards(&CATALOG)
+                    .iter()
+                    .filter(|spec| lists_card(&generated, &spec.slug))
+                    .collect();
+                names.extend(verified_names(&generated, &cards, None, &BTreeSet::new()));
+            }
+        }
     }
     let mut entries: BTreeMap<(String, u8), usize> = BTreeMap::new();
     let mut fixture_names: BTreeSet<String> = BTreeSet::new();
@@ -146,7 +172,9 @@ pub fn manifest(root: &Path, verify: bool, stop_on_missing: bool) -> Result<Stri
         fixture_names.insert(def.name().to_owned());
         let players = def.player_count().unwrap_or(2);
         let seats = match def.seats() {
-            Err(why) if verify => return Err(format!("fixture {}: {why}", def.name())),
+            Err(why) if !matches!(mode, Manifest::Declared) => {
+                return Err(format!("fixture {}: {why}", def.name()));
+            }
             seats => seats.unwrap_or_else(|_| vec![Seat::P0]),
         };
         for seat in seats {

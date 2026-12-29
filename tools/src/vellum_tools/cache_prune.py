@@ -35,7 +35,8 @@ AGE_ONLY = ("llvm",)
 DISPOSABLE_DIRS = ("out", "frames", "match", "phone", "motion-film")
 # Entries of `b3d/` whose name is a content hash or a checkout-path hash.
 HASHED: re.Pattern[str] = re.compile(
-    r"^(ignite-cards-recordings-.+|ignite-completion-rows-.+|recordings-.+|corpus-.+|web-timelines-.+|build-[0-9a-f]{16}(\.lock)?)$"
+    r"^(ignite-cards-recordings-.+|ignite-completion-rows-.+|ignite-interface-names-.+|"
+    r"recordings-.+|corpus-.+|web-timelines-.+|build-[0-9a-f]{16}(\.lock)?)$"
 )
 BUILD_DIR: re.Pattern[str] = re.compile(r"^build-[0-9a-f]{16}$")
 BASELINE_KEY: re.Pattern[str] = re.compile(r"^[0-9a-f]{64}$")

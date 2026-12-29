@@ -1549,14 +1549,14 @@ list_groups = [
   "client-interface", "groups",
 ]
 # Ungrouped listings read the recorder manifest and compute static card inputs. Use the
-# current generated names from the verified manifest and keep the declared non-generated
-# recordings so a missing required recording can still fail. This avoids building the
+# current generated names by verifying only groups with generated recordings. Keep the declared
+# non-generated recordings so a missing required recording can still fail. This avoids building the
 # full 160 MB pack, which took 240 to 305 s on one core (500 to 800 s on a 4-core cloud
 # container) after an engine, card or fixture change. The run builds only the requested
 # recordings up to MOST_RECORDINGS.
-# When their programs and checkout inputs match, subsequent passes and stages reuse
-# the unfiltered names. Each listing applies the current history, card inputs and
-# fault allowances.
+# When their programs and checkout inputs match, subsequent passes and stages reuse the
+# unfiltered names, even after listing another candidate. Each listing applies the current
+# history, card inputs and fault allowances.
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true

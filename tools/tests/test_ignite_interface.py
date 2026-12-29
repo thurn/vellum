@@ -30,7 +30,7 @@ def manifest() -> dict[str, dict[str, dict[str, object]]]:
 @pytest.fixture(autouse=True)
 def fake_pack_for_replay_commands(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pack, "record", lambda *_: Path("stub-pack"))
-    monkeypatch.setattr(pack, "manifest", lambda *_, **__: "")
+    monkeypatch.setattr(pack, "interface_manifest", lambda _: "")
     # A listing builds the headless binaries when `record` is missing. No test compiles them.
     monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
 
@@ -767,15 +767,16 @@ def test_ungrouped_listing_tracks_the_current_generated_replays(
     family: str = "client-interface"
     generated: str = old
 
-    def manifest(_: Path, *, verify: bool = False) -> str:
-        wanted = [generated] if verify else [old, missing]
-        return "".join(f"{adapter.recording_of(name)}\t0\t2\n" for name in wanted)
+    def manifest(_: Path) -> str:
+        return "".join(
+            f"{adapter.recording_of(name)}\t0\t2\n" for name in (generated, missing)
+        )
 
     def names() -> list[str]:
         entries = pack.manifest_entries(Path(os.environ[pack.MANIFEST_ENV]).read_text())
         return [f"{name}/you/375x647" for name, _ in sorted(entries)]
 
-    monkeypatch.setattr(pack, "manifest", manifest)
+    monkeypatch.setattr(pack, "interface_manifest", manifest)
     monkeypatch.setattr(adapter, "test_names", names)
     monkeypatch.setattr(adapter, "card_names", lambda: {})
     monkeypatch.setattr(adapter, "fixture_deck_cards", lambda _: {})

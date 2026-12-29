@@ -527,6 +527,59 @@ fn the_manifest_lists_no_scene_the_inspector_makes() {
     assert_eq!(made, Vec::<&str>::new());
 }
 
+#[test]
+fn the_interface_manifest_verifies_only_groups_with_generated_names() {
+    let root = scratch("interface-manifest");
+    let data = root.join("data/client");
+    std::fs::create_dir_all(data.join("conventions")).unwrap();
+    std::fs::write(data.join("fixtures.json"), r#"{"fixtures":[]}"#).unwrap();
+    std::fs::write(
+        data.join("corpus.txt"),
+        "counterspell/generated-999-stale\nrolling-thunder/missing-required\n",
+    )
+    .unwrap();
+    let recorder = Path::new(env!("CARGO_BIN_EXE_client"))
+        .with_file_name(format!("record{}", std::env::consts::EXE_SUFFIX));
+    let manifest = |switches: &[&str]| {
+        let output = Command::new(&recorder)
+            .current_dir(&root)
+            .env("VELLUM_CACHE", root.join("cache"))
+            .arg(vellum_inspect::full_pack::MANIFEST)
+            .args(switches)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+
+    let interface = manifest(&["--interface"]);
+    let played = std::fs::read_dir(root.join("cache/b3d"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|file| file.extension().is_some_and(|extension| extension == "tsv"))
+        .unwrap();
+    let played = std::fs::read_to_string(played).unwrap();
+    assert_eq!(played.lines().count(), 1);
+    assert!(played.starts_with("counterspell\t"));
+    assert!(interface.contains("counterspell/generated-"));
+    assert!(!interface.contains("generated-999-stale"));
+    assert!(interface.contains("rolling-thunder/missing-required\t"));
+
+    let declared = manifest(&[]);
+    let verified = manifest(&["--verify"]);
+    let generated = |row: &str| {
+        let (name, _) = row.split_once('\t').unwrap();
+        vellum_inspect::corpus::generated_card(name).is_some()
+    };
+    let mut full: Vec<_> = declared
+        .lines()
+        .filter(|row| !generated(row))
+        .chain(verified.lines().filter(|row| generated(row)))
+        .collect();
+    full.sort_unstable();
+    assert_eq!(interface.lines().collect::<Vec<_>>(), full);
+}
+
 /// A command that names its tests records and lists only their groups. What it finds must be what
 /// the full pack holds of them, or a check would be judged on another recording or be missing.
 #[test]

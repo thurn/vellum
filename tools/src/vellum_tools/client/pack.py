@@ -63,6 +63,15 @@ def manifest(
     switches = ["--verify"] if verify else []
     if stop_on_missing:
         switches.append("--stop-on-missing")
+    return _manifest(binary, *switches)
+
+
+def interface_manifest(binary: Path) -> str:
+    """List interface recordings, discovering only the groups with generated moments."""
+    return _manifest(binary, "--interface")
+
+
+def _manifest(binary: Path, *switches: str) -> str:
     done = subprocess.run(
         [str(binary), MANIFEST, *switches],
         cwd=paths.WORKSPACE,

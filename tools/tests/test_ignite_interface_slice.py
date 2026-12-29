@@ -72,7 +72,7 @@ def test_the_scheduled_listing_is_a_slice_and_all_lists_the_matrix(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # An ungrouped listing reads the manifest and builds the headless binaries first.
-    monkeypatch.setattr(pack, "manifest", lambda *_, **__: "story-0/p0/0\t0\t2\n")
+    monkeypatch.setattr(pack, "interface_manifest", lambda _: "story-0/p0/0\t0\t2\n")
     monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
     monkeypatch.setattr(adapter, "test_names", lambda: NAMES)
     monkeypatch.setattr(
@@ -113,15 +113,15 @@ def test_ungrouped_listing_uses_manifest_without_building_the_full_pack(
     import os
 
     recorded: list[tuple[str, ...]] = []
-    manifests: list[tuple[Path, bool]] = []
+    manifests: list[Path] = []
     seen_env: list[str | None] = []
 
     def fail_record(_: Path, *selection: str) -> Path:
         recorded.append(selection)
         raise AssertionError("ungrouped listing must not build the full pack")
 
-    def fake_manifest(binary: Path, *, verify: bool = False) -> str:
-        manifests.append((binary, verify))
+    def fake_manifest(binary: Path) -> str:
+        manifests.append(binary)
         return "lightning-bolt/cast\t0\t2\n"
 
     def fake_names(*groups: str) -> list[str]:
@@ -139,7 +139,7 @@ def test_ungrouped_listing_uses_manifest_without_building_the_full_pack(
     )
     monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
     monkeypatch.setattr(pack, "record", fail_record)
-    monkeypatch.setattr(pack, "manifest", fake_manifest)
+    monkeypatch.setattr(pack, "interface_manifest", fake_manifest)
     monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
     monkeypatch.setattr(adapter, "test_names", fake_names)
     monkeypatch.setattr(
@@ -154,7 +154,7 @@ def test_ungrouped_listing_uses_manifest_without_building_the_full_pack(
     rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert recorded == []
     binary = adapter.exe(adapter.DEBUG / "record")
-    assert manifests == [(binary, False), (binary, True)]
+    assert manifests == [binary]
     assert seen_env[0] is not None
     assert pack.MANIFEST_ENV not in os.environ
     assert rows or args[0] == "client-interface-nightly"
@@ -230,14 +230,12 @@ def test_a_moved_tip_reuses_names_and_reselects_checks(
     )
     before: str = relevant.read_text() if relevant.exists() else ""
 
-    def manifest(_: Path, *, verify: bool = False) -> str:
-        if verify:
-            operations.append("record --manifest --verify")
-            if relevant.read_text() != before:
-                return f"{adapter.recording_of(new)}\t0\t2\n"
-            return ""
-        operations.append("record --manifest")
-        return "fixture\t0\t2\n"
+    def manifest(_: Path) -> str:
+        operations.append("record --manifest --interface")
+        fixture_row = "fixture\t0\t2\n"
+        if relevant.read_text() != before:
+            return fixture_row + f"{adapter.recording_of(new)}\t0\t2\n"
+        return fixture_row
 
     def list_names() -> list[str]:
         operations.append("client test --list")
@@ -254,7 +252,7 @@ def test_a_moved_tip_reuses_names_and_reselects_checks(
     def cannot_sample(*_: object) -> None:
         pytest.fail("a gate with no rule changes must not scan the rule sample")
 
-    monkeypatch.setattr(pack, "manifest", manifest)
+    monkeypatch.setattr(pack, "interface_manifest", manifest)
     monkeypatch.setattr(adapter, "test_names", list_names)
     monkeypatch.setattr(interface_matrix, "rule_sample", cannot_sample)
     command: list[str] = [adapter.INTERFACE_FAMILY, "list", "--stage", "gate"]
@@ -276,7 +274,7 @@ def test_a_moved_tip_reuses_names_and_reselects_checks(
     assert [row["check"] for row in reused] == [
         f"client-interface:{name}" for name in (old, extra)
     ]
-    setup = ["record --manifest", "record --manifest --verify", "client test --list"]
+    setup = ["record --manifest --interface", "client test --list"]
     assert operations == setup
 
     # A relevant edit invalidates the cache. The next listing and replay see the
@@ -287,6 +285,10 @@ def test_a_moved_tip_reuses_names_and_reselects_checks(
         f"client-interface:{name}" for name in (old, extra, new)
     ]
     assert operations == setup * 2
+    relevant.write_text(before)
+    assert listing() == reused
+    assert operations == setup * 2
+    relevant.write_text(before + "\n")
     monkeypatch.delenv("IGNITE_PROGRAMS")
     assert listing() == refreshed
 

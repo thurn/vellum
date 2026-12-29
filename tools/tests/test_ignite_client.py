@@ -1139,6 +1139,28 @@ def test_frame_trend_discovery_needs_no_recorder(
     assert json.loads(capsys.readouterr().out) == row
 
 
+def test_interface_listing_and_corpus_validation_request_different_manifest_work(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    commands: list[list[str]] = []
+
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        return subprocess.CompletedProcess[str](command, 0, "fixture\t0\t2\n")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert (
+        pack.interface_manifest(adapter.exe(tmp_path / "record")) == "fixture\t0\t2\n"
+    )
+    assert client_build.recording_manifest(tmp_path, stop_on_missing=True) == {
+        ("fixture", 0)
+    }
+    assert [command[1:] for command in commands] == [
+        ["--manifest", "--interface"],
+        ["--manifest", "--verify", "--stop-on-missing"],
+    ]
+
+
 def test_full_interface_batch_keeps_every_window_and_variant(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

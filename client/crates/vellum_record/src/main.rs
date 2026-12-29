@@ -14,21 +14,37 @@ fn main() -> ExitCode {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     if arguments == ["--help"] || arguments == ["-h"] {
         println!(
-            "just client record [--all | --manifest [--verify [--stop-on-missing]] | --groups <group>... | --recordings <name>... \
+            "just client record [--all | --manifest [--verify [--stop-on-missing] | --interface] | --groups <group>... | --recordings <name>... \
              | --prefix <recording> | --cards <card>... | --names <prefix>...]"
         );
         println!("With no arguments, record the checked-in corpus and every fixture.");
         println!("--manifest prints each full-pack recording's name, seat and player count.");
         println!("--manifest --verify discovers the current card moments before listing them.");
         println!("--stop-on-missing ends that at the first sign of a missing corpus line.");
+        println!("--interface verifies generated moments and keeps declared required names.");
         println!("--groups records the part of that whose names start with a group.");
         println!("--recordings records only the exact recordings named.");
         return ExitCode::SUCCESS;
     }
     let root = vellum_inspect::recordings::root();
-    let stop_on_missing = arguments == [MANIFEST, "--verify", "--stop-on-missing"];
-    if arguments == [MANIFEST] || arguments == [MANIFEST, "--verify"] || stop_on_missing {
-        return match recorder::manifest(&root, arguments.len() > 1, stop_on_missing) {
+    let mode = match arguments
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
+        [MANIFEST] => Some(recorder::Manifest::Declared),
+        [MANIFEST, "--verify"] => Some(recorder::Manifest::Verified {
+            stop_on_missing: false,
+        }),
+        [MANIFEST, "--verify", "--stop-on-missing"] => Some(recorder::Manifest::Verified {
+            stop_on_missing: true,
+        }),
+        [MANIFEST, "--interface"] => Some(recorder::Manifest::Interface),
+        _ => None,
+    };
+    if let Some(mode) = mode {
+        return match recorder::manifest(&root, mode) {
             Ok(text) => {
                 print!("{text}");
                 ExitCode::SUCCESS
