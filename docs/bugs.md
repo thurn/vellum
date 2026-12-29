@@ -19,6 +19,7 @@ was not found and fixed in the same session. Newest first.
   stack. The engine stored the change but skipped it when reading the spell's
   characteristics. The color layer now applies those changes in timestamp order.
   A scenario in `chaoslace.rs` checks the spell before it resolves.
+
 - The engine failed to detect that Throw on Captain America, First Avenger reads
   the mana value of the Equipment unattached to pay its cost.
   `Amount::names_paid` now checks the expression that computes the total for

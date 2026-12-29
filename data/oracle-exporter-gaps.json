@@ -13841,5 +13841,32 @@
     "scenario": "Returning the Steward ends the loan but not an activated ability",
     "failure": "Player PlayerA must have 0 actions but found 57",
     "gap": "The XMage replay leaves scripted actions pending in the fixture that activates the lent Strip Mine ability and returns the Steward with that ability on the stack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Duelist's Flame",
+    "scenario": "generated 10: target an attacker on your turn from hand",
+    "failure": "Missing CHOICE def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "The XMage exporter does not emit the combat-damage trigger choice for the granted ability of Duelist's Flame in turn 1 COMBAT_DAMAGE."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Duelist's Flame",
+    "scenario": "generated 14: target an attacker on your turn from hand and on to the next upkeep",
+    "failure": "Found wrong choice command (invalid target or miss skip command):",
+    "gap": "The XMage exporter emits a choice command that does not match XMage's prompt for Duelist's Flame's granted combat-damage trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Duelist's Flame",
+    "scenario": "generated 25: target an attacker on your turn from hand and on to the next upkeep",
+    "failure": "Found wrong choice command (invalid target or miss skip command):",
+    "gap": "The XMage exporter emits a choice command that does not match XMage's prompt for Duelist's Flame's granted combat-damage trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Szarel, Genesis Shepherd",
+    "scenario": "generated 5: sacrifice another creature on the battlefield",
+    "gap": "The Forge harness offers Whisperwood Elemental's own sacrifice ability instead of prompting for the creature sacrificed to activate it, so it rejects the scripted pick of Geist of the Moors."
   }
 ]

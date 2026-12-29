@@ -18950,5 +18950,46 @@
       "toughness",
       "type"
     ]
+  },
+  "Duelist's Flame": {
+    "reason": "wording",
+    "note": "\"You may exile a nonland card\" allows choosing 0 or 1 nonland card just like \"exile up to one nonland card\", and \"that card\" refers to the same exiled card.",
+    "missing": [
+      "1",
+      "up"
+    ],
+    "extra": []
+  },
+  "Search for Dagger": {
+    "reason": "wording",
+    "note": "In Commander, \"your commander\" means a commander you own, and triggering when it enters and when it attacks covers the same events as \"enters or attacks\".",
+    "missing": [],
+    "extra": [
+      "own"
+    ]
+  },
+  "Summoner's Sending": {
+    "reason": "wording",
+    "note": "Placing the \"if that card's mana value is 4 or greater\" condition before \"put a +1/+1 counter on it\" gives the same instruction about the exiled card.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
+  },
+  "Ultimate Magic: Holy": {
+    "reason": "wording",
+    "note": "\"If you cast it from exile\" checks the same cast zone as \"if this spell was cast from exile\".",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Vivi's Persistence": {
+    "reason": "wording",
+    "note": "In Commander, \"your commander\" means a commander you own, and triggering when it enters and when it attacks covers the same events as \"enters or attacks\".",
+    "missing": [],
+    "extra": [
+      "own"
+    ]
   }
 }
