@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A new effect that unblocks what one removed blocker alone had blocked
+  (`KeywordEffect::RemoveFromCombatUnblocking`) asked for the memory of earlier
+  blocks without the step that records declared blocks
+  (`Capability::BlockDeclarationRules`), so a card with no block trigger would
+  have unblocked an attacker that another creature still blocked. Review caught
+  it before landing. Guard: its capability arm is now shared with
+  `MoveBlocker`, which needs the same record; no test can fail yet, because the
+  only card with the effect listens for blocks and so records them anyway.
+
 - A mana ability implemented with a custom Rust body (`Behavior::Custom`) was
   excluded from tap-for-mana payment planning and skipped during resolution,
   causing `Test Choice Mana` to fail to pay for a cast offer in
