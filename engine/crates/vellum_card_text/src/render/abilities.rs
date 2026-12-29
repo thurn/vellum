@@ -13,7 +13,7 @@ use crate::ability::{Ability, AbilityKind, Behavior};
 use crate::characteristics::Keywords;
 use crate::continuous::{LayerSpec, Modification, Replacement, Rewrite};
 use crate::cost::{CastingKind, Cost, CostPart, ESCAPE_EXILES, Measure};
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects};
+use crate::effect::{Amount, Condition, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
 use crate::index::GrantIx;
@@ -44,12 +44,13 @@ pub(super) use modal::mode_of_shared;
 mod permanent_costs;
 mod said;
 mod soulbond;
+mod triggered;
 pub(super) use commander::says_the_next;
 pub(super) use entry::{fabricate_choice, may_add_counter_clauses, processes_as_it_enters};
 pub(super) use firebending::firebending_label;
 pub(super) use permanent_costs::{blitz_line, cast_self_using, permissions_using, warp_line};
 pub(super) use said::removes_its_source;
-use said::{keyword_prefix, limit_keyword, returns_itself, saying_x};
+use said::{keyword_prefix, limit_keyword, saying_x};
 
 /// What [`Modification::GrantMayhem`] gives a card, as Oracle text says it.
 const GRANTED_MAYHEM: &str = "mayhem. The mayhem cost is equal to its mana cost";
@@ -190,90 +191,9 @@ impl Ctx {
     }
 }
 
-/// The sentences that say how often a triggered ability triggers or acts.
-fn say_trigger_limits(ability: &Ability, clauses: &mut Vec<String>) {
-    if ability.is_once_each_turn() {
-        clauses.push("This ability triggers only once each turn".to_owned());
-    }
-    if ability.limit() == crate::Limit::Once {
-        clauses.push("This ability triggers only once".to_owned());
-    }
-    if ability.limit() == crate::Limit::TwiceEachTurn {
-        clauses.push("This ability triggers only twice each turn".to_owned());
-    }
-    if ability.limit() == crate::Limit::DoOnceEachTurn {
-        clauses.push("Do this only once each turn".to_owned());
-    }
-}
-
-/// "Draw a card if your life total is greater than your starting life total.": the "if" of a
-/// trigger's whole effect, asked only as it resolves, follows the instruction. An "if" that
-/// follows the trigger event is the intervening one instead
-/// ([CR 603.4](https://yawgatog.com/resources/magic-rules/#R6034)): "A triggered ability may
-/// read “When/Whenever/At [trigger event], if [condition], [effect].”" An "Otherwise" that does
-/// the same thing as the instruction keeps the "if" first.
-fn resolution_if_last(body: Behavior, clauses: &mut [String]) {
-    let Behavior::Data(Effect::If {
-        condition: condition @ (Condition::Compare(..) | Condition::Is(..)),
-        then,
-        otherwise,
-    }) = body
-    else {
-        return;
-    };
-    // "If five or more mana was spent to cast that spell, ... instead" keeps its "if" first.
-    if matches!(condition, Condition::Compare(Amount::ManaSpent(_), ..)) {
-        return;
-    }
-    let other = otherwise.is_some_and(|otherwise| {
-        std::mem::discriminant(*then) != std::mem::discriminant(otherwise)
-    });
-    if clauses.len() != 1 + usize::from(other) || otherwise.is_some() != other {
-        return;
-    }
-    let Some(first) = clauses.first_mut() else {
-        return;
-    };
-    let Some((condition, instruction)) = first
-        .strip_prefix("if ")
-        .and_then(|rest| rest.split_once(", "))
-    else {
-        return;
-    };
-    // A pronoun would come before what it names.
-    let pronoun = instruction
-        .split(' ')
-        .any(|word| matches!(word, "it" | "its" | "them" | "instead"));
-    if !pronoun && !instruction.contains(',') {
-        *first = format!("{instruction} if {condition}");
-    }
-}
-
 /// The intervening "if" of an ability that asks whether its card is still in its owner's
 /// graveyard.
 pub(in crate::render) const BURIED: Condition = exists(&this_card_in_graveyard());
-
-/// Whether an intervening "if" about this object leaves "it" for the instruction after: "At the
-/// beginning of your draw step, if this artifact is tapped, it deals 1 damage to you", "if Katara
-/// is tapped, put a +1/+1 counter on her", "if Hydro-Man is a creature, he gets +1/+1 until end
-/// of turn."
-const fn condition_names_this(ability: &Ability) -> bool {
-    matches!(ability.condition(), Some(Condition::Is(Objects::This, _)))
-        && matches!(
-            ability.body(),
-            Behavior::Data(
-                Effect::DealDamage { .. }
-                    | Effect::AddCounters {
-                        objects: Objects::This,
-                        ..
-                    }
-                    | Effect::Modify {
-                        objects: Objects::This,
-                        ..
-                    }
-            )
-        )
-}
 
 impl Ctx {
     /// What a spell or an ability does: its effect's clauses, or a marked placeholder for a
@@ -283,139 +203,6 @@ impl Ctx {
             Behavior::Data(effect) => self.effect_after_choosing(effect),
             Behavior::Custom(_) => vec!["[custom ability]".to_owned()],
         }
-    }
-
-    fn trigger_lead(&mut self, trigger: &crate::Trigger, ability: &Ability) -> String {
-        let mut lead = self.trigger_text(trigger);
-        if entry::enters_or_attacks(trigger) {
-            lead = format!("whenever {} enters or attacks", self.this);
-        } else if let Some(both) = self
-            .either_of_two_verbs(trigger)
-            .or_else(|| self.transforms_or_enters_transformed(trigger))
-            .or_else(|| self.enters_or_becomes_target(trigger))
-            .or_else(|| self.you_or_a_permanent_becomes_target(trigger))
-        {
-            lead = both;
-        } else {
-            let several = trigger.events().nth(2).is_some();
-            for other in trigger.events().skip(1) {
-                let said = self.trigger_text(other);
-                if super::acts::join_next(trigger, &mut lead, &said) {
-                    continue;
-                }
-                // "Whenever you cast an instant or sorcery spell or activate an ability".
-                if super::acts::casts_or_activates(trigger)
-                    && let Some(rest) = said.strip_prefix("whenever you ")
-                {
-                    lead.push_str(" or ");
-                    lead.push_str(rest);
-                    continue;
-                }
-                // "Whenever a creature dies or a creature card is put into a graveyard from a
-                // library": two ways into a graveyard share one "whenever".
-                match said.strip_prefix("whenever ") {
-                    Some(rest)
-                        if trigger.event == TriggerEvent::Dies
-                            && matches!(
-                                other.event,
-                                TriggerEvent::PutIntoGraveyard { .. }
-                                    | TriggerEvent::PutIntoGraveyardFrom(_)
-                                    | TriggerEvent::LeavesGraveyard
-                            )
-                            && lead.starts_with("whenever ") =>
-                    {
-                        lead.push_str(if several { ", or " } else { " or " });
-                        lead.push_str(rest);
-                    }
-                    _ => {
-                        lead.push_str(" and ");
-                        lead.push_str(&said);
-                    }
-                }
-            }
-        }
-        // "At the beginning of each player's upkeep, this artifact deals 1 damage to that
-        // player": Oracle text says whose step it is when the effect refers to that player.
-        if super::triggers::names_the_steps_player(ability) {
-            lead = lead.replacen("each ", "each player's ", 1);
-        }
-        // "At the beginning of the end step, sacrifice this creature": an ability that takes
-        // its own object away happens once, and Oracle text says "the" end step.
-        if super::turn_points::takes_itself_away_once(ability) {
-            lead = lead.replacen("of each end step", "of the end step", 1);
-        }
-        if ability.limit() == crate::Limit::FirstTimeEachTurn {
-            lead.push_str(" for the first time each turn");
-        }
-        // "When you cast a spell, return this creature": the ability removes its source, so
-        // it happens once.
-        // "When enchanted creature leaves the battlefield": its Aura leaves with it.
-        let loses_host = matches!(
-            (trigger.event, trigger.subject),
-            (TriggerEvent::Leaves, Subject::AttachedTo)
-        );
-        // "Whenever a player cycles a card, return this creature" keeps "whenever".
-        let cycles = matches!(trigger.event, TriggerEvent::Cycles);
-        // "When enchanted creature is dealt damage, destroy it": it happens once.
-        if (removes_its_source(ability.body()) && !cycles
-            || (self.in_graveyard
-                && trigger.event == TriggerEvent::Casts
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::Sequence([Effect::Exile(Objects::This), ..]))
-                ))
-            || loses_host
-            || super::triggers::destroys_damaged_host(trigger, &ability.body()))
-            && let Some(rest) = lead.strip_prefix("whenever ")
-        {
-            lead = format!("when {rest}");
-        }
-        // "At the beginning of your upkeep, if this card is in your graveyard, you may pay
-        // {2}{G}. If you do, return it to your hand": the condition has said where the card
-        // is, so the return doesn't say it again. The words come only from the condition, so
-        // a definition that never re-checks it (CR 603.4) doesn't render them.
-        self.said_buried = ability.condition() == Some(&BURIED)
-            && self.in_graveyard
-            && !returns_itself(ability.body());
-        self.trigger_condition(lead, ability)
-    }
-
-    /// A triggered ability's clauses ([CR 603.1](https://yawgatog.com/resources/magic-rules/#R6031)):
-    /// "Triggered abilities have a trigger condition and an effect. They are written as
-    /// '[When/Whenever/At] [trigger condition or event], [effect]. [Instructions (if
-    /// any).]'"
-    pub(super) fn triggered(&mut self, ability: &Ability) -> Vec<String> {
-        let Some(trigger) = ability.trigger() else {
-            return self.body(ability.body());
-        };
-        let lead = self.trigger_lead(trigger, ability);
-        self.this_is_it = lead_names_this(trigger, ability);
-        self.it_next
-            .set(Self::lead_names_the_actor(trigger, ability));
-        let mut clauses = self.body(ability.body());
-        self.this_is_it = false;
-        self.it_next.set(false);
-        if ability.condition().is_none() {
-            resolution_if_last(ability.body(), &mut clauses);
-        }
-        match clauses.first_mut() {
-            Some(first)
-                if matches!(trigger.subject, Subject::Carried(_))
-                    && matches!(ability.body(), Behavior::Data(Effect::Earthbend { .. })) =>
-            {
-                *first = format!("{lead}, you {}", super::words::uncapitalized(first));
-            }
-            Some(first) => *first = format!("{lead}, {}", super::words::uncapitalized(first)),
-            None => clauses.push(lead),
-        }
-        say_trigger_limits(ability, &mut clauses);
-        // The trigger has said where the card is, so what moves it need not.
-        if self.said_buried {
-            for clause in &mut clauses {
-                *clause = clause.replace(" from your graveyard on top of ", " on top of ");
-            }
-        }
-        clauses
     }
 
     /// The whole of an ability that a keyword names, as its keyword: "Crew 5", "Cycling
@@ -736,126 +523,4 @@ pub(super) fn part_of_keyword(ability: &Ability) -> bool {
             .layer()
             .and_then(|layer| layer.condition.as_ref())
             .is_some_and(keyword)
-}
-
-/// Whether the words before a triggered ability's instructions have named the object it is on, so
-/// that the instructions call it "it".
-fn lead_names_this(trigger: &crate::Trigger, ability: &Ability) -> bool {
-    // A state trigger about the object names it, so its instructions say "it": "When
-    // Dark Depths has no ice counters on it, sacrifice it." An intervening paid-cost
-    // condition on this object also refers to it as "it" when the body immediately deals
-    // damage: "When this creature enters, if it was kicked with its {R} kicker, it deals 2
-    // damage to any target."
-    matches!(
-            trigger.event,
-            TriggerEvent::State(&Condition::Compare(Amount::Counters(Objects::This, _), ..))
-        ) || (matches!(trigger.subject, Subject::This)
-            && matches!(ability.condition(), Some(Condition::Paid(_)))
-            && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
-            // "Whenever this creature attacks while you don't control another Dinosaur, put a
-            // stun counter on it."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(
-                    ability.condition(),
-                    Some(Condition::Compare(
-                        Amount::Count(Objects::Other(_)),
-                        Comparison::Equal,
-                        Amount::Fixed(0)
-                    ))
-                )
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::AddCounters {
-                        objects: Objects::This,
-                        ..
-                    })
-                ))
-            // "Whenever this creature is dealt damage, it deals that much damage to any target."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(
-                    trigger.event,
-                    TriggerEvent::IsDealtDamage { .. } | TriggerEvent::IsDealtDamageAtLeast(_)
-                ))
-            // A trigger for damage this creature deals has already named the creature.
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::DealsDamage { .. })
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::RemoveCounters {
-                        objects: Objects::This,
-                        ..
-                    })
-                ))
-            // "Whenever this creature becomes the target of a spell or ability you control for
-            // the first time each turn, put a +1/+1 counter on it." Damage the object deals
-            // names it again: "Whenever Bonecrusher Giant becomes the target of a spell,
-            // Bonecrusher Giant deals 2 damage to that spell's controller."
-            || (matches!(trigger.subject, Subject::This)
-                && !matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. }))
-                && matches!(
-                    trigger.event,
-                    TriggerEvent::BecomesTarget
-                        | TriggerEvent::BecomesTargetOfSpell
-                        | TriggerEvent::BecomesTargetOfSpellOf(_)
-                        | TriggerEvent::BecomesTargetOfSpellOrAbility
-                        | TriggerEvent::BecomesTargetOfBackupAbility
-                        | TriggerEvent::BecomesTargetOfAbilityOf(_)
-                ))
-            // "Whenever this creature blocks, it gets +1/+1 until end of turn."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Blocks { what: None }))
-            // "When this creature enters, if tribute wasn't paid, it gains haste until end of
-            // turn."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(ability.condition(), Some(Condition::TributeNotPaid))
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::Modify {
-                        objects: Objects::This,
-                        ..
-                    })
-                ))
-            // "Whenever this creature attacks, you may pay 2 life. If you do, it gains flying
-            // until end of turn."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Attacks)
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::Sequence([Effect::MayPay { .. }, Effect::If { .. }]))
-                ))
-            // "Whenever this creature attacks, it deals damage to defending player equal to ..."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Attacks)
-                && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
-            || condition_names_this(ability)
-            // "When this Spacecraft enters, it deals damage equal to ...", and "When this
-            // creature dies, it deals damage equal to its power ...", where no intervening "if"
-            // has called it "it" already.
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Enters | TriggerEvent::Dies)
-                && ability.condition().is_none()
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(
-                        Effect::DealDamage { .. }
-                            | Effect::Sequence([Effect::DealDamage { .. }, ..])
-                    )
-                ))
-            || matches!(ability.body(), Behavior::Data(effect) if super::triggers::names_itself_again(trigger, ability, effect))
-            // "When this creature enters, it connives."
-            || (matches!(trigger.subject, Subject::This) && super::keyword_effects::names_itself(&ability.body()))
-            // A self enters trigger has already named the permanent receiving X counters.
-            || (matches!(trigger.subject, Subject::This)
-                && trigger.event == TriggerEvent::Enters
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::Sequence([
-                        Effect::AddCounters {
-                            objects: Objects::This,
-                            count: Amount::X,
-                            ..
-                        },
-                        ..
-                    ]))
-                ))
 }
