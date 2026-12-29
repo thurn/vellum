@@ -473,6 +473,9 @@ impl RuleChange {
                     .to_owned()
             }
             (Governed::SearchLibraries, _) => "unable to search libraries".to_owned(),
+            (Governed::ControlSearchAndExileFound, _) => {
+                "controlled while searching their libraries, exiling found cards".to_owned()
+            }
             (Governed::BlockSameSector, _) => {
                 "able to block only creatures in the same sector".to_owned()
             }

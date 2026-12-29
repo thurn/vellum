@@ -258,6 +258,36 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Starts scoped control of `searcher` by `controller` while `searcher` searches their
+    /// library (see [CR 724.2], see [CR 724.4], [`vellum_card::ControlSpan::WhileSearching`]),
+    /// returning the prior scoped search control so nested searches restore it. A player who
+    /// controls themselves still decides normally (see [CR 724.9]).
+    ///
+    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+    /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
+    /// [CR 724.9]: https://yawgatog.com/resources/magic-rules/#R7249
+    pub fn begin_search_control(
+        &mut self,
+        searcher: Seat,
+        controller: Seat,
+    ) -> Option<(Seat, Seat)> {
+        let prev = self.turn.search_control;
+        if controller == searcher {
+            self.turn.search_control = None;
+        } else {
+            self.turn.search_control = Some((searcher, controller));
+            let seen = self.knowledge[searcher.index()];
+            self.knowledge[controller.index()] |= seen;
+        }
+        prev
+    }
+
+    /// Ends the current scoped search control and restores `prev`, the one active before the
+    /// search began.
+    pub fn end_search_control(&mut self, prev: Option<(Seat, Seat)>) {
+        self.turn.search_control = prev;
+    }
+
     /// Ends every continuous effect that gives `player`, who has left the game, control of an
     /// object or of a player (see [CR 800.4a]): "any effects which give that player control of
     /// any objects or players end." It ends every effect on `player` too: a rule changed for
@@ -307,6 +337,9 @@ impl<L: Layout> State<L> {
         // would be controlled by a player who has left the game, they aren't.").
         if self.turn.controller == Some(player) {
             self.turn.controller = None;
+        }
+        if matches!(self.turn.search_control, Some((a, b)) if a == player || b == player) {
+            self.turn.search_control = None;
         }
     }
 }

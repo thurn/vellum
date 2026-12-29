@@ -282,6 +282,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::TargetGraveyardCards
         | G::CantSearchLibraryByOpponents
         | G::SearchLibraries
+        | G::ControlSearchAndExileFound
         | G::BlockSameSector
         | G::CycleCards
         | G::EchoCostZero

@@ -332,6 +332,7 @@ pub mod sacrificed_modified;
 pub mod sacrificed_x;
 pub mod scoped_exceptions;
 pub mod scry_and_triggers;
+mod search_control;
 pub mod seasons;
 mod second_draws_and_other_deaths;
 pub mod second_halves;

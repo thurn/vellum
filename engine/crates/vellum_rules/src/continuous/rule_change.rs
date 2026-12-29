@@ -81,7 +81,7 @@ pub(crate) use hexproof::{ignores_hexproof, ignores_opponent_hexproof};
 pub(crate) use legends::exempt_legends;
 pub(crate) use lethal::judged_by_power;
 pub use lethal::lethal_total;
-pub(crate) use library_search::cant_search;
+pub(crate) use library_search::{cant_search, search_controllers};
 pub(crate) use locks::{
     Lock, asks_each_ability, bans_ability, card_mana_locked, loyalty_prohibited, mana_locked,
     prohibitions, simple_lock_types, unprohibited,

@@ -122,6 +122,19 @@ pub(super) fn no_graveyard_targets(players: Players) -> String {
 pub(super) fn search_ban(rule: &RuleChange, who: &str) -> String {
     match (rule.what, rule.players) {
         (Governed::Ignored, _) => format!("{who} ignore this effect"),
+        (Governed::ControlSearchAndExileFound, Players::EachOpponent) => {
+            "you control your opponents while they're searching their libraries.\n\
+             While an opponent is searching their library, they exile each card they find. \
+             You may play those cards for as long as they remain exiled, and you may spend mana \
+             as though it were mana of any color to cast them"
+                .to_owned()
+        }
+        (Governed::ControlSearchAndExileFound, _) => format!(
+            "you control {who} while they're searching their libraries.\n\
+             While they're searching their library, they exile each card they find. \
+             You may play those cards for as long as they remain exiled, and you may spend mana \
+             as though it were mana of any color to cast them"
+        ),
         (_, Players::EachPlayer) => "players can't search libraries".to_owned(),
         _ => format!("{who} can't search libraries"),
     }

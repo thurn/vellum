@@ -75,8 +75,14 @@ pub(crate) fn zones_instruction<L: Layout>(
     } else {
         zones
     };
-    let portion = if !cant_search_library && zones.contains(&Zone::Library) {
+    let searching_library = !cant_search_library && zones.contains(&Zone::Library);
+    let portion = if searching_library {
         crate::replacement::library_searched(run.game(), searcher, owner)?
+    } else {
+        None
+    };
+    let controlled = if searching_library {
+        super::control::SearchControl::begin(run.game(), searcher, owner)?
     } else {
         None
     };
@@ -181,9 +187,23 @@ pub(crate) fn zones_instruction<L: Layout>(
             choices::pick_up_to(game, resolution, searcher, candidates, min, limit, prompt)
         })?
     };
-    let (game, _) = run.resolving();
-    if !cant_search_library && zones.contains(&Zone::Library) {
+    let (game, resolution) = run.resolving();
+    let exiled = match controlled {
+        Some(control) => control.finish_and_exile(game, resolution, searcher, cards)?,
+        None => false,
+    };
+    if searching_library {
         searched(game, searcher, owner)?;
+    }
+    if exiled {
+        if zones.contains(&Zone::Library)
+            && !(either && cant_search_library)
+            && found != Found::KeepWithoutShuffle
+        {
+            shuffle::shuffle(game, owner)?;
+        }
+        run.keep_found(Bitboard::EMPTY);
+        return Ok(Outcome::NOTHING);
     }
     if let Found::DifferentNamesOpponentShuffle { to_library } = found {
         opponent_shuffles_in(run, searcher, cards, to_library)?;

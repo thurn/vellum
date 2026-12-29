@@ -483,6 +483,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
+                | Governed::ControlSearchAndExileFound
         ),
         Capability::CastsExiled,
     ) | Capabilities::when(
@@ -511,6 +512,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                     any_color: true,
                     ..
                 }
+                | Governed::ControlSearchAndExileFound
         ),
         Capability::AnyTypeMana,
     ) | Capabilities::when(

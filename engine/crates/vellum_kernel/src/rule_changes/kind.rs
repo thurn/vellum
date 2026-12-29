@@ -623,6 +623,17 @@ pub enum RuleKind {
     /// player would search, since a player may ignore one of them ([`RuleKind::Ignored`]), and of
     /// the resolved effects that do.
     CantSearchLibraries,
+    /// Control each affected player only while they search their library (see [CR 724.2],
+    /// see [CR 724.4], see [CR 724.5]). Exile each card they find and give this effect's
+    /// controller permission to play it for as long as it remains exiled with flexible color (see
+    /// [CR 701.23a], see [CR 400.7]).
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// [CR 701.23a]: https://yawgatog.com/resources/magic-rules/#R70123a
+    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+    /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
+    /// [CR 724.5]: https://yawgatog.com/resources/magic-rules/#R7245
+    ControlSearchAndExileFound,
     /// The players this applies to can't cycle cards (see CR 702.29a, see CR 101.2).
     CantCycleCards,
     /// The players this applies to may pay {0} rather than the echo cost of a permanent they

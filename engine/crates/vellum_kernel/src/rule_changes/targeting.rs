@@ -22,6 +22,9 @@ pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, U
             RuleKind::CantCauseDiscardOrSacrifice
         }
         (Governed::SearchLibraries, When::Never) => RuleKind::CantSearchLibraries,
+        (Governed::ControlSearchAndExileFound, When::AsUsual) => {
+            RuleKind::ControlSearchAndExileFound
+        }
         (Governed::BlockSameSector, When::AsUsual) => RuleKind::BlocksSameSector,
         (Governed::CycleCards, When::Never) => RuleKind::CantCycleCards,
         (Governed::EchoCostZero, When::AsUsual) => RuleKind::EchoCostZero,

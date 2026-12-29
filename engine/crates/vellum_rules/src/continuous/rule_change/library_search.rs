@@ -58,3 +58,49 @@ fn banned<L: Layout>(game: &mut Game<'_, L>, searcher: Seat) -> Result<bool, Ful
         }),
     )
 }
+
+/// The permanents whose [`RuleKind::ControlSearchAndExileFound`] applies while `searcher`
+/// searches `owner`'s library (only when `searcher == owner`, their own library), paired with
+/// each permanent's controller and ordered by ascending timestamp so the last entry is the most
+/// recently created controlling effect (see [CR 724.1a]). One bit test when no card in the game
+/// says so.
+///
+/// [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
+#[inline]
+pub(crate) fn search_controllers<L: Layout>(
+    game: &mut Game<'_, L>,
+    searcher: Seat,
+    owner: Seat,
+) -> Result<Vec<(L::Slot, Seat)>, Full> {
+    if searcher != owner
+        || game
+            .table
+            .rules_of(RuleKind::ControlSearchAndExileFound)
+            .is_empty()
+    {
+        return Ok(Vec::new());
+    }
+    active_search_controllers(game, searcher)
+}
+
+#[cold]
+#[inline(never)]
+fn active_search_controllers<L: Layout>(
+    game: &mut Game<'_, L>,
+    searcher: Seat,
+) -> Result<Vec<(L::Slot, Seat)>, Full> {
+    layers::refresh(game.state, game.table, game.sink)?;
+    let (s, t) = (&*game.state, game.table);
+    let mut found: Vec<(L::Slot, Seat, u16)> = makers(s, t, RuleKind::ControlSearchAndExileFound)
+        .filter(|&(maker, id, controller)| {
+            filter::is_for(&t.rule(id).players, searcher, controller)
+                && !ignoring::ignores(s, t, maker, searcher)
+        })
+        .map(|(maker, _, controller)| (maker, controller, s.object(maker).timestamp()))
+        .collect();
+    found.sort_by_key(|&(_, _, ts)| ts);
+    Ok(found
+        .into_iter()
+        .map(|(maker, controller, _)| (maker, controller))
+        .collect())
+}

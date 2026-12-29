@@ -9,7 +9,8 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
+from .card_facts import ESCAPE, Cards, Json, Unsupported
+from .trace_answers import xmage_as_their_own, xmage_decider
 from . import xmage_commander
 from .xmage_commander import PLAYERS
 from .xmage_automatic import AutomaticTake
@@ -286,7 +287,7 @@ class Position:
             ],
             turn=cast(int, t["turn"]),
             step=cast(str, t["step"]),
-            decider=cast("int | None", t.get("decides_for", t["decider"])),
+            decider=cast("int | None", xmage_decider(t)),
             kind=cast("str | None", t["kind"]),
             purpose=cast("str | None", t.get("purpose")),
             stack=cast(list[Json], t["stack"]),
@@ -294,10 +295,7 @@ class Position:
             rolls=cast(list[Json], t.get("rolls", [])),
             taps=mana_taps(t),
             mana=priced_mana(t),
-            forced=[
-                as_their_own(f, f.get("decides_for"))
-                for f in cast(list[Json], t["forced"])
-            ],
+            forced=[xmage_as_their_own(f, f) for f in cast(list[Json], t["forced"])],
             flashback=cast(list[str], t.get("flashback", [])),
             renamed=cast(list[tuple[str, str]], t.get("renamed", [])),
             flashback_costs=dict(cast(list[list[str]], t.get("flashback_costs", []))),

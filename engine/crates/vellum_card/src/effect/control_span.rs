@@ -19,14 +19,19 @@ pub enum ControlSpan {
     ///
     /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
     NextCombatPhase,
+    /// "While they're searching their libraries", as Opposition Agent says: a limited duration
+    /// ([CR 724.2]) scoped to the search continuation.
+    ///
+    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+    WhileSearching,
 }
 
 impl ControlSpan {
-    /// Whether the control is of a whole turn, not of one phase.
+    /// Whether the control is of a whole turn, not of one phase or search.
     pub const fn is_turn(self) -> bool {
         match self {
             ControlSpan::NextTurn | ControlSpan::NextTurnThenExtra => true,
-            ControlSpan::NextCombatPhase => false,
+            ControlSpan::NextCombatPhase | ControlSpan::WhileSearching => false,
         }
     }
 }

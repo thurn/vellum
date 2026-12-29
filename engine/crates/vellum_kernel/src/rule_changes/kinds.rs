@@ -318,6 +318,7 @@ impl RuleKind {
                 | RuleKind::ExtraDevotion
                 | RuleKind::CantBeTargeted
                 | RuleKind::CantSearchLibraries
+                | RuleKind::ControlSearchAndExileFound
                 | RuleKind::ReachAgainst
                 | RuleKind::BlocksShadow
                 | RuleKind::BlockThoughTapped

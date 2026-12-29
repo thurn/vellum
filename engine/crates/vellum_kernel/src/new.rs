@@ -399,6 +399,7 @@ impl<L: Layout> State<L> {
                 cleanup_check: false,
                 attacked: false,
                 controller: None,
+                search_control: None,
                 after_extra: None,
                 extra: false,
                 starting_draw_later: false,

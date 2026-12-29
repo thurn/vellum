@@ -554,6 +554,9 @@ pub enum Governed {
     CantSearchLibraryByOpponents,
     /// "Players can't search libraries" ([rules](opponent_docs#searchlibraries)).
     SearchLibraries,
+    /// Control each affected player only while they search. Exile what they find and give this
+    /// effect's controller permission to play it with flexible color.
+    ControlSearchAndExileFound,
     /// The permanent whose effect a player ignores ([rules](opponent_docs#ignored)).
     Ignored,
     /// Spells and abilities opponents control can't cause you to discard or sacrifice ([rules](opponent_docs#cantcausediscardorsacrifice)).

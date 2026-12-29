@@ -104,6 +104,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
+        | Governed::ControlSearchAndExileFound
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice

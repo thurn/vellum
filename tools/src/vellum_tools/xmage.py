@@ -59,9 +59,9 @@ from .card_facts import (
     Cards,
     Json,
     Unsupported,
-    as_their_own,
     payment_position,
 )
+from .trace_answers import xmage_as_their_own
 from . import moved_counters, xmage_counters, xmage_start
 from .xmage_start import life_setup
 from .xmage_take import (
@@ -302,7 +302,7 @@ class Exporter:
         xmage_guards.refuse_targeted_start_trigger(self)
         self.trace = trace
         self.actions = actions = [
-            as_their_own(a, raw[i].get("decides_for")) if i < len(raw) else a
+            xmage_as_their_own(a, raw[i]) if i < len(raw) else a
             for i, a in enumerate(self.actions)
         ]
         for i, (action, p) in enumerate(zip(actions, trace)):

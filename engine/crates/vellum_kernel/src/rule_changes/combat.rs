@@ -494,6 +494,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
+        | Governed::ControlSearchAndExileFound
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::EchoCostZero

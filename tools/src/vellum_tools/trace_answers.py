@@ -28,3 +28,21 @@ def as_their_own(action: Json, decides_for: object) -> Json:
     if action.get("kind") in ("Blocker", "BlockTarget"):
         return {**action, "chosen_for": decides_for}
     return {**action, "player": decides_for}
+
+
+_XMAGE_CONTROLLED_SEARCH = ("search", "search-pair", "search-different-names")
+
+
+def xmage_as_their_own(action: Json, entry: Json) -> Json:
+    """Like `as_their_own`, but keeps controlled library-search picks on the controlling
+    player, whom XMage asks directly during Opposition Agent searches."""
+    if entry.get("purpose") in _XMAGE_CONTROLLED_SEARCH:
+        return action
+    return as_their_own(action, entry.get("decides_for"))
+
+
+def xmage_decider(entry: Json) -> object:
+    """The seat XMage asks for `entry`, keeping controlled library searches on the controller."""
+    if entry.get("purpose") in _XMAGE_CONTROLLED_SEARCH:
+        return entry["decider"]
+    return entry.get("decides_for", entry["decider"])

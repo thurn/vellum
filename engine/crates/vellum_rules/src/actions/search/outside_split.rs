@@ -57,11 +57,25 @@ pub(crate) fn outside_split<L: Layout>(
     } else {
         None
     };
+    let controlled = if searches {
+        super::control::SearchControl::begin(game, player, player)?
+    } else {
+        None
+    };
     let found = resolution.described_by(filter, |resolution| {
         find(game, resolution, player, filter, count, searches, portion)
     })?;
+    let exiled = match controlled {
+        Some(control) => control.finish_and_exile(game, resolution, player, found)?,
+        None => false,
+    };
     if searches {
         searched(game, player, player)?;
+    }
+    if exiled {
+        game.state.withdraw_offered()?;
+        shuffle::shuffle(game, player)?;
+        return Ok(Outcome::NOTHING);
     }
     if found.count() < u32::from(count) {
         game.state.withdraw_offered()?;

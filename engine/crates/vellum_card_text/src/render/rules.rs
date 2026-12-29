@@ -371,7 +371,9 @@ impl Ctx {
             Governed::UnlockCosts(change) => return unlock_costs(rule.players, &who, change),
             Governed::MorphCost(cost) => return morph_cost(rule.players, &who, cost),
             Governed::MaximumHandSize(size) => return self.hand_size(rule.players, size),
-            Governed::SearchLibraries | Governed::Ignored => return steps::search_ban(rule, &who),
+            Governed::SearchLibraries
+            | Governed::ControlSearchAndExileFound
+            | Governed::Ignored => return steps::search_ban(rule, &who),
             // "Creatures in each sector can be blocked only by creatures in the same sector."
             Governed::BlockSameSector => return super::sectors::same_sector_blocks(""),
             // "Players can't cycle cards."

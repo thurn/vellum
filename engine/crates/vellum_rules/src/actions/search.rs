@@ -27,6 +27,7 @@ use crate::zones;
 use crate::zones::library;
 use described::Described;
 
+mod control;
 mod found;
 mod outside_split;
 mod placed;
@@ -72,6 +73,7 @@ pub fn search_library<L: Layout>(
         &Described::by_x(x),
         Purpose::Search,
     )
+    .map(|(cards, _)| cards)
 }
 
 fn library_picks<L: Layout>(
@@ -82,14 +84,15 @@ fn library_picks<L: Layout>(
     n: u32,
     described: &Described<L>,
     purpose: Purpose,
-) -> Result<Bitboard<L::Slot>, Stop> {
+) -> Result<(Bitboard<L::Slot>, bool), Stop> {
     // See CR 101.2: an effect may stop the player from searching. The search is skipped without
     // triggering "searches their library" abilities; subsequent non-search instructions (such as
     // shuffling) still resolve.
     let you = resolution.controller();
     if crate::continuous::rule_change::cant_search(game, player, owner, you)? {
-        return Ok(Bitboard::EMPTY);
+        return Ok((Bitboard::EMPTY, false));
     }
+    let controlled = control::SearchControl::begin(game, player, owner)?;
     // CR 701.23f: "If searching a zone is replaced with searching a portion of that zone, any
     // other instructions that refer to searching the zone still apply."
     let portion = crate::replacement::library_searched(game, player, owner)?;
@@ -98,7 +101,7 @@ fn library_picks<L: Layout>(
     let min = if any_cards { n } else { 0 };
     let prompt = Prompt::new(purpose).most(u16::try_from(n).unwrap_or(u16::MAX));
     // The prompt names what the search finds, as the card says it.
-    let found = resolution.described_by(filter, |resolution| {
+    let found = match resolution.described_by(filter, |resolution| {
         if purpose != Purpose::Search
             || described.total.is_some()
             || (game.table.can(Capability::CastWhileSearching) && player == owner && n != 0)
@@ -121,9 +124,23 @@ fn library_picks<L: Layout>(
             limit,
             prompt,
         )
-    })?;
+    }) {
+        Ok(found) => found,
+        Err(err) => {
+            if !matches!(err, Stop::Pause)
+                && let Some(control) = controlled
+            {
+                control.abort(game);
+            }
+            return Err(err);
+        }
+    };
+    let exiled = match controlled {
+        Some(control) => control.finish_and_exile(game, resolution, player, found)?,
+        None => false,
+    };
     searched(game, player, owner)?;
-    Ok(found)
+    Ok((found, exiled))
 }
 
 /// The cards of `library` that a search looks at: those of `portion`, if it searches only that
@@ -493,7 +510,7 @@ pub(crate) fn instruction<L: Layout>(
             described.kept = run.scene().objects(Objects::Those);
         }
         let (game, resolution) = run.resolving();
-        let cards = library_picks(
+        let (cards, exiled) = library_picks(
             game,
             resolution,
             (player, player),
@@ -502,6 +519,15 @@ pub(crate) fn instruction<L: Layout>(
             &described,
             purpose(found),
         )?;
+        if exiled {
+            if !matches!(
+                found,
+                Found::OntoBattlefieldTappedWithoutShuffle | Found::KeepWithoutShuffle
+            ) {
+                shuffle::shuffle(run.game(), player)?;
+            }
+            continue;
+        }
         match found {
             Found::ToHand | Found::ItToHand => {
                 for &slot in game.state.in_game_order(game.table, cards)?.iter() {

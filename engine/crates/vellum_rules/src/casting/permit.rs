@@ -156,6 +156,28 @@ fn became_plotted<L: Layout>(game: &mut Game<'_, L>, card: ObjectRef<L>) -> Resu
     Ok(())
 }
 
+/// Starts a permission from `source` for `player` to cast or play `object` under `terms` for
+/// `duration`, if `object` is still that incarnation (see [CR 400.7], [CR 601.3]).
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+#[cold]
+#[inline(never)]
+pub(crate) fn grant_from_source<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: L::Card,
+    object: ObjectRef<L>,
+    player: Seat,
+    duration: Duration,
+    terms: CastTerms,
+) -> Result<(), Full> {
+    if !game.state.is_current(object) {
+        return Ok(());
+    }
+    let permission = permission_on(game, object, player, terms);
+    (game.state).start_effect(source, Continuous::Cast(object, permission), duration)
+}
+
 /// Starts a permission of what is resolving to cast the card `object`, if it is still that
 /// object.
 pub(crate) fn permit<L: Layout>(

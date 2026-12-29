@@ -1095,6 +1095,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             if (INFINITE_LOOP.equals(message)) {
                 return true;
             }
+            if (message.startsWith("You got control of ")
+                    && message.endsWith("Use switch hands button to view opponent's hand.")) {
+                // XMage's UI-only notice when gaining control of a searching player; acknowledge
+                // without consuming a scripted choice.
+                return true;
+            }
             if (game.getTurnStepType() == null
                     && (source instanceof OpeningHandAction || source instanceof DevourAbility)) {
                 // Opening hands and setup permanents already reflect pregame and entry choices.

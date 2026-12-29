@@ -801,6 +801,7 @@ impl crate::RuleChange {
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
+            | Governed::ControlSearchAndExileFound
             | Governed::UntapOnlyChosenType(_)
             | Governed::BlockSameSector
             | Governed::CycleCards

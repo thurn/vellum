@@ -698,10 +698,10 @@ impl Ctx {
                      that player takes an extra turn"
                 )];
             }
-            // "You control target opponent during their next turn."
             crate::ControlSpan::NextTurn if named || who == "target opponent" => "their next turn",
             crate::ControlSpan::NextTurn => "that player's next turn",
             crate::ControlSpan::NextCombatPhase => "their next combat phase",
+            crate::ControlSpan::WhileSearching => "their library search",
         };
         vec![format!("you control {who} during {when}")]
     }

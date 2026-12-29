@@ -63,6 +63,13 @@ pub struct Turn {
     ///
     /// [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
     pub(crate) controller: Option<Seat>,
+    /// Scoped control of a player while they search their library: `(controlled, controller)`
+    /// (see [CR 724.2], [`vellum_card::ControlSpan::WhileSearching`]). Takes precedence over
+    /// [`Self::controller`] for that player until the search ends, and works even when the
+    /// searching player is not the active player.
+    ///
+    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+    pub(crate) search_control: Option<(Seat, Seat)>,
     /// The seat the regular turn order continues from, when the last actual turn was extra
     /// or a regular turn was skipped (see [CR 500.7]): "Some effects can give
     /// a player extra turns. They do this by adding the turns directly after the specified
@@ -99,6 +106,7 @@ impl std::hash::Hash for Turn {
             cleanup_check,
             attacked,
             controller,
+            search_control,
             after_extra,
             // Once a turn has begun, it is extra exactly when there is a turn it follows, which is
             // hashed below.
@@ -110,6 +118,10 @@ impl std::hash::Hash for Turn {
         (passes, cleanup_check, attacked).hash(h);
         if let Some(controller) = controller {
             controller.hash(h);
+        }
+        if let Some((controlled, controller)) = search_control {
+            // Tagged, so that it hashes apart from turn controller and other optional fields.
+            (u8::MAX - 2, controlled, controller).hash(h);
         }
         if let Some(regular) = after_extra {
             // Tagged, so that it hashes apart from a controller's seat.
@@ -222,6 +234,13 @@ impl Turn {
     #[inline]
     pub fn controller(self) -> Option<Seat> {
         self.controller
+    }
+
+    /// Whether any player-controlling effect (turn, combat, or library search) is currently
+    /// active.
+    #[inline]
+    pub fn has_controller(self) -> bool {
+        self.controller.is_some() || self.search_control.is_some()
     }
 }
 
@@ -371,6 +390,7 @@ impl<L: Layout> State<L> {
             }
         }
         let controller = self.effects.take_control(self.turn.active);
+        self.turn.search_control = None;
         self.set_turn_controller(controller);
         self.turn.number += 1;
         if t.can(Capability::TurnsBegun) {
@@ -452,6 +472,11 @@ impl<L: Layout> State<L> {
     /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
     #[inline]
     pub fn sharer(&self, player: Seat) -> Option<Seat> {
+        if let Some((controlled, controller)) = self.turn.search_control
+            && controlled == player
+        {
+            return Some(controller);
+        }
         self.turn.controller.filter(|_| player == self.turn.active)
     }
 
@@ -477,6 +502,11 @@ impl<L: Layout> State<L> {
         } else {
             player
         };
+        if let Some((controlled, controller)) = self.turn.search_control
+            && player == controlled
+        {
+            return controller;
+        }
         match self.turn.controller {
             Some(controller) if player == self.turn.active => controller,
             _ => player,

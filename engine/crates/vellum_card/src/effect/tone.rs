@@ -639,6 +639,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
+        | Governed::ControlSearchAndExileFound
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::EchoCostZero

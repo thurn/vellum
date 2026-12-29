@@ -307,10 +307,21 @@ pub(crate) fn answer_inline<L: Layout>(
     }
     // A body builds its questions for the player each belongs to; the player controlling
     // them answers (see CR 724.5, `engine::controlled`).
-    let c = if s.turn().controller().is_some() {
-        answer_controlled(s, paused, a, question)
+    let c = if paused.turn().has_controller() || s.turn().has_controller() {
+        let decider = if paused.turn().has_controller() {
+            paused.decider(question.player)
+        } else {
+            s.decider(question.decider)
+        };
+        if decider == question.decider {
+            a.answer(Observation::paused(paused, s, decider), question)
+        } else {
+            let mut asked = question.clone();
+            asked.decider = decider;
+            a.answer(Observation::paused(paused, s, decider), &asked)
+        }
     } else {
-        a.answer(Observation::paused(paused, s, question.player), question)
+        a.answer(Observation::paused(paused, s, question.decider), question)
     };
     debug_assert!(c.is_some(), "an inline answer source declined to answer");
     Ok(Some(c.unwrap_or(Choice(0))))

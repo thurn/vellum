@@ -338,7 +338,7 @@ fn advance<L: Layout>(
         x.counts.decisions += 1;
         // Only a decision `next` returns needs its decider: one answered silently is answered
         // with its first candidate whoever answers it.
-        if s.turn().controller().is_some() || s.has_departures() {
+        if s.turn().has_controller() || s.has_departures() {
             return Some(Step::Decide(controlled(s, d)));
         }
         return Some(Step::Decide(d));

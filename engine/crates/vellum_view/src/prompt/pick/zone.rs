@@ -413,3 +413,67 @@ fn searches<L: Layout>(
     let several = purpose.is_search() && offered.iter().any(elsewhere);
     (lies.zone == ZoneName::Library || several) && table.record.count == 0
 }
+
+#[cfg(test)]
+mod tests {
+    use vellum_engine::card::{CardDef, Face};
+    use vellum_engine::event::Sink;
+    use vellum_engine::state::{Zone, ZoneKey};
+    use vellum_engine::{CardTable, Format, GameTable, Large, Observation, Profile, Seat, State};
+
+    /// During a controlled library search, only the searching seat and the controlling seat may
+    /// see the library; a third seat learns none of its cards (CR 724.4).
+    #[test]
+    fn controlled_search_keeps_library_private_from_third_seat() {
+        static LEADER: CardDef = CardDef {
+            name: "Test Leader",
+            shape: vellum_card::definition::Shape::Single,
+            faces: &[Face {
+                supertypes: vellum_card::Supertypes::LEGENDARY,
+                types: vellum_card::Types::CREATURE,
+                ..Face::EMPTY
+            }],
+            tokens: &[],
+        };
+        static CARD: CardDef = CardDef {
+            name: "Hidden Card",
+            shape: vellum_card::definition::Shape::Single,
+            faces: &[Face::EMPTY],
+            tokens: &[],
+        };
+        static CARDS: CardTable = CardTable::new(&[&LEADER, &CARD]);
+        let deck: &[(u8, &str)] = &[(10, CARD.name)];
+        let leader: &[(u8, &str)] = &[(1, LEADER.name)];
+        let table = GameTable::with_commanders(
+            Format::commander(),
+            &CARDS,
+            &[deck, deck, deck],
+            &[leader, leader, leader],
+            &[],
+        )
+        .unwrap();
+        let mut s = State::<Large>::deal(&table, 1, Profile::EXACT).unwrap();
+        let mut sink = Sink::off();
+        let library = s.zone(ZoneKey::Of(Seat::P1, Zone::Library));
+        assert!(!library.is_empty());
+
+        let prev = s.begin_search_control(Seat::P1, Seat::P2);
+        s.look(&mut sink, Seat::P1, library);
+
+        assert_eq!(s.decider(Seat::P1), Seat::P2);
+        assert_eq!(s.decider(Seat::P0), Seat::P0);
+        assert_eq!(s.decider(Seat::P2), Seat::P2);
+
+        let viewer_controller = Observation::new(&s, Seat::P2);
+        let viewer_searcher = Observation::new(&s, Seat::P1);
+        let viewer_other = Observation::new(&s, Seat::P0);
+        for &slot in s.library(Seat::P1) {
+            assert!(viewer_controller.knows(slot));
+            assert!(viewer_searcher.knows(slot));
+            assert!(!viewer_other.knows(slot));
+        }
+
+        s.end_search_control(prev);
+        assert_eq!(s.decider(Seat::P1), Seat::P1);
+    }
+}

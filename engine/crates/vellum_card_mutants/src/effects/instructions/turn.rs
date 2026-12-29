@@ -67,7 +67,9 @@ pub(super) fn control_player(
     }
     let other = match span {
         ControlSpan::NextTurn => ControlSpan::NextCombatPhase,
-        ControlSpan::NextCombatPhase | ControlSpan::NextTurnThenExtra => ControlSpan::NextTurn,
+        ControlSpan::NextCombatPhase
+        | ControlSpan::NextTurnThenExtra
+        | ControlSpan::WhileSearching => ControlSpan::NextTurn,
     };
     add(
         Kind::ModifyDuration,

@@ -381,7 +381,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
                     &asked,
                     self.ability,
                 )
-            } else if game.state.turn().controller().is_some() {
+            } else if game.state.turn().has_controller() {
                 crate::stack::resolve::answer_controlled(game.state, game.state, answers, d)
             } else {
                 answers.answer(Observation::new(game.state, d.player), d)
@@ -399,7 +399,11 @@ impl<'a, L: Layout> Resolution<'a, L> {
         if self.ability.kind() == AbilityKind::Mana && !game.sink.asking.is_open() {
             return Ok(Choice(0));
         }
-        self.question = Some(d.clone().described_by(self.filter));
+        let mut asked = d.clone().described_by(self.filter);
+        if game.state.turn().has_controller() {
+            asked = crate::engine::controlled(game.state, asked);
+        }
+        self.question = Some(asked);
         Err(Stop::Pause)
     }
 }
