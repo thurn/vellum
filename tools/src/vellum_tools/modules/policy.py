@@ -8,7 +8,7 @@ from . import manifest
 PATH = "data/modules.json"
 FIELDS = ("core", "main_menu", "on_by_default", "switched_off")
 # Until their own migrations land, these modes have built-in descriptors.
-BUILT_IN = frozenset({"dandan", "commander"})
+BUILT_IN: frozenset[str] = frozenset({"dandan", "commander"})
 
 
 def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
