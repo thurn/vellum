@@ -8803,6 +8803,7 @@ teferi-hero-of-dominaria/8s-emblem-exiles-a-permanent-whenever-its-owner-draws-b
 teferi-hero-of-dominaria/8s-emblem-exiles-a-permanent-whenever-its-owner-draws-next-turn
 teferi-hero-of-dominaria/8s-emblem-exiles-a-permanent-whenever-its-owner-draws-pass
 teferi-hero-of-dominaria/a-delayed-ability-triggers-at-the-next-end-step-and-at-no-later-one
+teferi-hero-of-dominaria/a-delayed-ability-triggers-at-the-next-end-step-and-at-no-later-one-pass
 teferi-hero-of-dominaria/ability-0
 teferi-hero-of-dominaria/ability-1
 teferi-hero-of-dominaria/ability-2
@@ -8814,7 +8815,6 @@ teferi-hero-of-dominaria/casts-and-enters-the-battlefield
 teferi-hero-of-dominaria/casts-and-enters-the-battlefield-next-turn
 teferi-hero-of-dominaria/casts-and-enters-the-battlefield-pass
 teferi-hero-of-dominaria/untapping-up-to-two-lands-offers-every-tapped-land-and-no-other
-teferi-hero-of-dominaria/untapping-up-to-two-lands-offers-every-tapped-land-and-no-other-pass
 teferi-time-raveler/1-lets-a-sorcery-be-cast-on-the-opponents-turn-until-the-next
 teferi-time-raveler/1-lets-a-sorcery-be-cast-on-the-opponents-turn-until-the-next-pass
 teferi-time-raveler/3-returns-an-opposing-artifact-and-draws-a-card
