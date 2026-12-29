@@ -22,9 +22,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use app_client::Input;
 use game_art::faces::{FaceList, stack_items};
 use vellum_host::Inbox;
-use vellum_protocol::GameUpdate;
+use vellum_protocol::match_play::MatchId;
 use vellum_protocol::prompt::ShapeBody;
 use vellum_protocol::protocol::{PlayerView, StackItem, Status};
+use vellum_protocol::{GameUpdate, SessionId};
 use vellum_session::card_records::{CardRecords, CardRecordsRequest, card_records};
 
 /// The records last given to the client, shared by the session thread and the callback that
@@ -38,6 +39,9 @@ pub struct CardFeed {
 /// What the client's face list was last made from.
 #[derive(Default)]
 struct Given {
+    /// The latest local game announced by the session. A retired worker can still emit.
+    session: Option<SessionId>,
+    match_id: Option<MatchId>,
     /// The decklists, main decks then sideboards, whose records were last given in full; none
     /// when the list was built only from views.
     decks: Option<Vec<Vec<(u8, String)>>>,
@@ -62,24 +66,49 @@ impl CardFeed {
     /// calls this when the client's face list is about to be replaced by another feed's (a game
     /// joined as a guest) or by a game with no decklist (a prepared game).
     pub fn forget(&self) {
-        *self.lock() = Given::default();
+        let mut given = self.lock();
+        *given = Given {
+            session: given.session,
+            ..Given::default()
+        };
+    }
+
+    /// Announces a new local game before any of its views, excluding any later views of
+    /// the retired game from the same inbox.
+    pub fn started(&self, session: SessionId, game: Option<String>, resumed: bool) {
+        let mut given = self.lock();
+        given.session = Some(session);
+        self.inbox.send(Input::GameStarted {
+            session,
+            game,
+            resumed,
+        });
     }
 
     /// Gives the client `records` for a game of the decklists `lists`, unless the client was
     /// last given them. `records` is called only when they are sent.
-    pub fn decks(&self, lists: Vec<Vec<(u8, String)>>, records: impl FnOnce() -> CardRecords) {
+    pub fn decks(
+        &self,
+        match_id: Option<MatchId>,
+        lists: Vec<Vec<(u8, String)>>,
+        records: impl FnOnce() -> CardRecords,
+    ) {
         let mut given = self.lock();
+        given.select_match(match_id);
         if given.decks.as_ref() == Some(&lists) {
             return;
         }
         let records = records();
-        let faces = FaceList::from_records(&records);
-        self.inbox.send(Input::Cards(Box::new(records)));
-        *given = Given {
-            decks: Some(lists),
-            sent: Some(faces),
-            asked: BTreeSet::new(),
-        };
+        // The first view can precede this decklist, including a resumed sideboard break.
+        // Keep the records already given for that break and those offered in earlier games.
+        if match_id.is_some() {
+            self.send_records(&mut given, records);
+        } else {
+            given.sent = Some(FaceList::from_records(&records));
+            given.asked.clear();
+            self.inbox.send(Input::Cards(Box::new(records)));
+        }
+        given.decks = Some(lists);
     }
 
     /// Hands the client `update`, after the records of every card its view names that the
@@ -87,6 +116,13 @@ impl CardFeed {
     /// that another thread gives meanwhile (`decks`) cannot come between them.
     pub fn give(&self, update: GameUpdate) {
         let mut given = self.lock();
+        if given
+            .session
+            .is_some_and(|session| update.session != session)
+        {
+            return;
+        }
+        given.select_match(update.view.match_view.as_ref().map(|view| view.match_id));
         self.cover(&mut given, &update.view);
         self.inbox.send(Input::Update(Box::new(update)));
     }
@@ -144,6 +180,10 @@ impl CardFeed {
             &vellum_cards::CARDS,
         );
         given.asked.extend(missing);
+        self.send_records(given, found);
+    }
+
+    fn send_records(&self, given: &mut Given, found: CardRecords) {
         if let Some(faces) = given.sent.as_mut() {
             if !found.cards.is_empty() || !found.tokens.is_empty() || !found.printings.is_empty() {
                 faces.extend_records(&found);
@@ -158,6 +198,18 @@ impl CardFeed {
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Given> {
         self.given.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl Given {
+    fn select_match(&mut self, match_id: Option<MatchId>) {
+        if self.match_id != match_id {
+            *self = Self {
+                session: self.session,
+                match_id,
+                ..Self::default()
+            };
+        }
     }
 }
 
@@ -182,6 +234,31 @@ mod tests {
     use vellum_messages::Msg;
     use vellum_protocol::prompt::{ModeOption, ModeSelection, PartName, PromptView, Purpose};
     use vellum_protocol::protocol::{DecisionId, DecisionView, Kind, PlayerState, SessionId};
+
+    #[test]
+    fn best_of_three_local_card_feed_drops_a_retired_game_view() {
+        let (send, receive) = std::sync::mpsc::channel();
+        let feed = CardFeed::new(Inbox::new(send, || true));
+        let first = SessionId(1);
+        let second = SessionId(2);
+        let view = PlayerView::neutral(PlayerState::neutral(20), PlayerState::neutral(20));
+        feed.started(second, None, false);
+        feed.give(GameUpdate {
+            session: first,
+            view: view.clone(),
+        });
+        feed.give(GameUpdate {
+            session: second,
+            view,
+        });
+
+        let inputs: Vec<_> = receive.try_iter().collect();
+        assert!(matches!(
+            inputs.as_slice(),
+            [Input::GameStarted { session, .. }, Input::Update(update)]
+                if *session == second && update.session == second
+        ));
+    }
 
     /// In a game whose decklists the session doesn't know, the chooser of a token to create had
     /// no card to draw: its options are tokens that no object of the view is yet.

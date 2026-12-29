@@ -4,7 +4,7 @@
 //! started with no recording plays a live game, whose first view wakes the host, and whose frame
 //! log is summarized when the app is suspended, since a phone's app never exits by itself.
 
-mod app;
+pub(super) mod app;
 mod library_log;
 mod lobby_discovery;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]

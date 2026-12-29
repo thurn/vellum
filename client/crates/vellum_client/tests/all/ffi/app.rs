@@ -15,9 +15,9 @@ use vellum_client::multiplayer::connect::{Connector, connect_this_thread_with};
 
 /// How long one wait for something on screen may take before the test fails, which only a
 /// hang reaches.
-pub(super) const WAIT: Duration = Duration::from_secs(60);
+pub(crate) const WAIT: Duration = Duration::from_secs(60);
 
-pub(super) struct TestApp {
+pub(crate) struct TestApp {
     pub(super) app: *mut VellumClient,
     now: u64,
     woke: Receiver<u64>,
@@ -27,18 +27,22 @@ pub(super) struct TestApp {
 
 #[allow(unsafe_code)]
 impl TestApp {
-    pub(super) fn start(connector: Connector, dir: &Path) -> Self {
+    pub(crate) fn start(connector: Connector, dir: &Path) -> Self {
+        Self::start_with_handoff(connector, dir, &[])
+    }
+
+    pub(crate) fn start_with_handoff(connector: Connector, dir: &Path, handoff: &[u8]) -> Self {
         connect_this_thread_with(connector);
-        Self::open(dir, None)
+        Self::open(dir, None, handoff)
     }
 
     pub(super) fn replay(dir: &Path, name: &str) -> Self {
         fixture::write(name, &dir.join(format!("{name}.json"))).expect("the recording writes");
         let name = CString::new(name).expect("no NUL in recording name");
-        Self::open(dir, Some(&name))
+        Self::open(dir, Some(&name), &[])
     }
 
-    fn open(dir: &Path, recording: Option<&CStr>) -> Self {
+    fn open(dir: &Path, recording: Option<&CStr>, handoff: &[u8]) -> Self {
         let path = CString::new(dir.to_string_lossy().as_bytes()).expect("no NUL in data path");
         let (sender, woke) = channel::<u64>();
         let sender = Box::new(sender);
@@ -51,6 +55,8 @@ impl TestApp {
                 VELLUM_MODE_COMPUTER
             },
             native_text_entry: 1,
+            handoff: handoff.as_ptr(),
+            handoff_len: u32::try_from(handoff.len()).expect("the handoff is small"),
             wake: Some(woken),
             context,
             ..replay_config(&path)
@@ -89,12 +95,12 @@ impl TestApp {
         wake.kind != VELLUM_WAKE_NEVER
     }
 
-    pub(super) fn shows(&self, name: &str) -> bool {
+    pub(crate) fn shows(&self, name: &str) -> bool {
         // SAFETY: `app` is live on this thread.
         unsafe { shows(self.app, name) }
     }
 
-    pub(super) fn wait_for(&mut self, description: &str, mut predicate: impl FnMut(&Self) -> bool) {
+    pub(crate) fn wait_for(&mut self, description: &str, mut predicate: impl FnMut(&Self) -> bool) {
         let deadline = Instant::now() + WAIT;
         loop {
             let scheduled = self.frame();
@@ -122,12 +128,12 @@ impl TestApp {
     }
 
     /// Whether the table is on screen.
-    pub(super) fn at_table(&self) -> bool {
+    pub(crate) fn at_table(&self) -> bool {
         self.shows("your orb")
     }
 
     /// Whether a button named `name` is shown and enabled.
-    pub(super) fn can_press(&self, name: &str) -> bool {
+    pub(crate) fn can_press(&self, name: &str) -> bool {
         // SAFETY: `app` is live on this thread.
         let frame = unsafe { last_frame(self.app) }.expect("frame rendered");
         (frame.resolved.iter())
@@ -177,7 +183,7 @@ impl TestApp {
     }
 
     /// The names of the last frame's elements, for a failure to say what was on screen.
-    pub(super) fn names(&self) -> Vec<String> {
+    pub(crate) fn names(&self) -> Vec<String> {
         // SAFETY: `app` is live on this thread.
         let frame = unsafe { last_frame(self.app) }.expect("frame rendered");
         (frame.resolved.iter())
@@ -186,7 +192,7 @@ impl TestApp {
             .collect()
     }
 
-    pub(super) fn close(self, dir: &Path) {
+    pub(crate) fn close(self, dir: &Path) {
         let dirs = vellum_shell::Dirs::new(dir, dir.join("logs"), vellum_shell::Profile::current());
         // The restart reads the first quit marker but can leave it in place.
         let marker = dirs.quit_marker();
@@ -217,7 +223,7 @@ impl TestApp {
         self.frame();
     }
 
-    pub(super) fn click(&mut self, name: &str) {
+    pub(crate) fn click(&mut self, name: &str) {
         // SAFETY: `app` is live on this thread.
         let visible = unsafe { last_frame(self.app) }.expect("frame rendered");
         let element = visible
@@ -229,7 +235,7 @@ impl TestApp {
         self.click_point(at.x, at.y);
     }
 
-    pub(super) fn click_in(&mut self, parent_name: &str, child_name: &str) {
+    pub(crate) fn click_in(&mut self, parent_name: &str, child_name: &str) {
         // SAFETY: `app` is live on this thread.
         let visible = unsafe { last_frame(self.app) }.expect("frame rendered");
         let parent = visible

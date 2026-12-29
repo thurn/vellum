@@ -183,7 +183,7 @@ impl Editor {
             .shrink(0.0)
             .align_items(Align::Center)
             .justify_content(Justify::End);
-        if let Some(error) = &preview.error {
+        if let Some(error) = draft.error() {
             footer = footer.child(
                 text(&words.format(&error.message()))
                     .style(type_style::CAPTION)

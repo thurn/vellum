@@ -5,9 +5,18 @@ use app_screens::screens::Screen;
 use app_screens::screens::start::{self, StartScreen};
 use game_hud::screens::game_over::{self, GameOver};
 use kit_ui::element::Element;
+use vellum_protocol::match_play::SideboardReply;
 
 use super::{Features, Mounted, ViewInputs, update};
 use crate::client::{Client, SessionCommand};
+
+impl Client {
+    pub(in crate::client) fn take_sideboard_reply(&mut self, reply: SideboardReply) {
+        if update::<GameOver>(self, &game_over::Message::Submission(reply)) {
+            self.show_screen();
+        }
+    }
+}
 
 impl Mounted for GameOver {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
