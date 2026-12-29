@@ -2557,6 +2557,11 @@ recordings do not show them.
 - **A permanent changing sides.** It flies across the battlefield to its new
   controller's row. Seen only before and after its move (0VsYGs88NXA 27:39.5,
   gIhJjyoJ0_M 53:21.5).
+- **A permanent made every creature type.** A creature that another card makes
+  every creature type, as Maskwood Nexus does, shows the types it has by name
+  and then "(All)", as Arena shows a changeling (1y3mXeCC8tw 21:53): "Creature —
+  Bear (All)". An animated land with no creature type by name says "All creature
+  types".
 - **A player leaving a game of more than two.** Arena has no game of more than
   two players. When a player leaves, each object they own fades out where it
   lies, as a token does when it ceases to exist, and their avatar takes the

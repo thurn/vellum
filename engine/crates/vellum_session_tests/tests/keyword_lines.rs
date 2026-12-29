@@ -360,3 +360,57 @@ fn a_card_that_says_it_is_every_creature_type_is_marked_as_a_changeling_is() {
         assert_eq!(object.keywords, []);
     }
 }
+
+/// Another object can make a permanent every creature type, as Maskwood Nexus does. Each seat's
+/// type line keeps the type the card prints and is marked as a changeling's is. A land that
+/// becomes a creature without a creature type of its own says so in words.
+#[test]
+fn a_permanent_made_every_creature_type_keeps_its_own_and_is_marked() {
+    use vellum_cards::names::{
+        CHANGELING_OUTCAST, MASKWOOD_NEXUS, MUTAVAULT, NATURES_REVOLT, OMO_QUEEN_OF_VESUVA,
+    };
+    use vellum_engine::state::CounterKind;
+    use vellum_scenario::Permanent;
+
+    // The visitor sees the board at the decision that this action answers.
+    const PLAY: &[Action] = &[ME.plays(ISLAND)];
+    const NEXUS: Scenario = BASE.battlefield(
+        P0,
+        &[MASKWOOD_NEXUS, GRIZZLY_BEARS, CHANGELING_OUTCAST, SWAMP],
+    );
+    const ANIMATED: Scenario =
+        BASE.battlefield(P0, &[MASKWOOD_NEXUS, NATURES_REVOLT, SWAMP, MUTAVAULT]);
+    const OMO: Scenario = BASE.permanents(
+        P0,
+        &[
+            Permanent::new(OMO_QUEEN_OF_VESUVA),
+            Permanent::new(GRIZZLY_BEARS).counters(CounterKind::Everything, 1),
+        ],
+    );
+    let line = |scenario: &Scenario, name: &str| {
+        let scenario = scenario.hand(P0, &[ISLAND]).actions(PLAY);
+        let mut lines = [None, None];
+        vellum_scenario::visit(&CARDS, &scenario, |t, s, _| {
+            lines = [P0, P1].map(|viewer| {
+                let obs = Observation::new(s, viewer);
+                let view = player_view(t, obs, Moment::Playing, StopsSetting::SMART, &[]);
+                let object = (view.objects.iter()).find(|o| o.name.as_deref() == Some(name));
+                Some(object.unwrap().type_line.clone())
+            });
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+        let lines = lines.map(|line| line.expect("the visitor saw the board"));
+        assert_eq!(lines[0], lines[1], "both seats read the same line");
+        lines[0].clone()
+    };
+    let bear = Some("Creature — Bear (All)".to_owned());
+    assert_eq!(line(&NEXUS, GRIZZLY_BEARS), bear);
+    assert_eq!(line(&OMO, GRIZZLY_BEARS), bear);
+    let outcast = Some("Creature — Shapeshifter (All)".to_owned());
+    assert_eq!(line(&NEXUS, CHANGELING_OUTCAST), outcast);
+    assert_eq!(line(&NEXUS, SWAMP), None);
+    let swamp = Some("Basic Land Creature — Swamp, All creature types".to_owned());
+    assert_eq!(line(&ANIMATED, SWAMP), swamp);
+    let vault = Some("Land Creature — All creature types".to_owned());
+    assert_eq!(line(&ANIMATED, MUTAVAULT), vault);
+}
