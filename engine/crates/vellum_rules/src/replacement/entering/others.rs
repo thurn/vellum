@@ -110,7 +110,10 @@ enum Given {
 /// ([`Rewrite::EntersTappedAndAttacking`]), for [`super::attacking::whom`] to ask what.
 ///
 /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
-#[allow(clippy::too_many_lines, reason = "matches all entering replacement rewrites")]
+#[allow(
+    clippy::too_many_lines,
+    reason = "matches all entering replacement rewrites"
+)]
 fn others_entering<L: Layout>(
     s: &State<L>,
     t: &GameTable,
