@@ -387,10 +387,17 @@ pub(in crate::derive) fn named_copies(def: &'static CardDef) -> Vec<Opening> {
     let mut counted = [false; 2];
     let named = Filter::Named(def.name);
     def.walk(&mut |node| {
-        if let Node::Objects(Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        }) = node
+        if let Node::Objects(
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }
+            | Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                filter,
+                ..
+            },
+        ) = node
             && (*filter == named || matches!(filter, Filter::All(parts) if parts.contains(&named)))
         {
             for seat in sides(*filter) {

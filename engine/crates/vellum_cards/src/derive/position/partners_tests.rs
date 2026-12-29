@@ -24,8 +24,8 @@ fn chooses_a_tapped_creature_within_the_bound_and_an_untapped_contrast() {
     assert!(!contrasting.unwrap().tapped);
 }
 
-/// Whether `parts` together ask for a Vehicle that is a creature. No Vehicle is printed as a
-/// creature: crewing or another effect makes it one during the game, so none starts as one.
+/// Whether `parts` ask for a Vehicle or Spacecraft that is a creature. Crewing, a station
+/// ability, or another effect makes these artifacts creatures during play.
 fn becomes_a_creature_in_play(parts: &[Filter]) -> bool {
     let creature = parts
         .iter()
@@ -33,7 +33,7 @@ fn becomes_a_creature_in_play(parts: &[Filter]) -> bool {
     creature
         && parts.iter().any(|part| {
             matches!(part, Filter::SubtypeWord(word)
-                if word.read(&Words::NONE) == Subtype::Vehicle)
+                if matches!(word.read(&Words::NONE), Subtype::Vehicle | Subtype::Spacecraft))
         })
 }
 

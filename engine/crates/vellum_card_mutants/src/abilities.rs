@@ -138,7 +138,7 @@ fn own_neighbours(
             let found = at_node(&format!("{at}, cost"), || {
                 // A mana cost change has to leave a real activation. Dropping the
                 // only tap or replacing a sacrifice with a second tap cannot witness it.
-                costs::costs(*ability.cost(), generic, |cost| {
+                costs::costs(*ability.cost(), generic, face.is_none(), |cost| {
                     generic
                         || playable_mana(
                             &with_cost_or_product(ability, cost, ability.produces()),
@@ -276,7 +276,7 @@ fn ward_cost_neighbours(
         return;
     };
     let found = at_node(&format!("{at}, cost"), || {
-        costs::costs(cost, true, |changed| {
+        costs::costs(cost, true, false, |changed| {
             valid(preserve(ability, Ability::ward(changed))).is_ok()
         })
     });

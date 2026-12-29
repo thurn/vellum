@@ -15,6 +15,7 @@ pub(super) fn signed(n: i8) -> impl Iterator<Item = i8> {
 pub(super) fn costs(
     cost: Cost,
     generic: bool,
+    granted: bool,
     valid: impl Fn(Cost) -> bool,
 ) -> Vec<(Kind, String, Cost)> {
     let mut out = Vec::new();
@@ -37,7 +38,7 @@ pub(super) fn costs(
         |parts| valid(Cost::of(cost.mana, parts)),
         priced.is_some(),
     );
-    if parts.is_empty() {
+    if granted || parts.is_empty() {
         out.extend(priced.map(|cost| (Kind::CostPart, "generic 1 added".to_owned(), cost)));
     }
     out.extend(
@@ -48,10 +49,9 @@ pub(super) fn costs(
     out
 }
 
-/// "{1}, {T}" for a mana ability whose whole cost is {T}. A static ability grants a mana ability
-/// only in a form the mana solver reads from the permanent it is granted to, and that form always
-/// has the {T}. So the {T} of "Lands you control have '{T}: Add one mana of any color'" can't be
-/// left out or replaced, and an added price is its only neighbour.
+/// "{1}, {T}" for a mana ability whose whole cost is {T}. For a granted ability, keep this
+/// neighbour even when sacrificing the recipient is also supported. An exact-mana payment
+/// distinguishes an added mana price from a change to what happens to the recipient.
 fn priced_tap(cost: Cost, valid: impl Fn(Cost) -> bool) -> Option<Cost> {
     if !cost.mana.is_zero() || *cost.parts() != [CostPart::TAP] {
         return None;
@@ -379,7 +379,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::OneOf(options) => {
             let mut out = Vec::new();
             for (index, &option) in options.iter().enumerate() {
-                for (_, name, changed) in costs(option, true, |_| true) {
+                for (_, name, changed) in costs(option, true, false, |_| true) {
                     let mut options = options.to_vec();
                     options[index] = changed;
                     out.push((

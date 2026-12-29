@@ -3269,5 +3269,25 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ornery Tumblewagg",
+    "scenario": [
+      "generated 91: cannot pay ability 2 with power 1 on the battlefield"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "XMage offers Saddle 2 with only 1 power among other untapped ",
+      "creatures. Its availability check ignores the source exclusion, but ",
+      "payment must still meet the minimum with other creatures."
+    ],
+    "cr": [
+      "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): ",
+      "\"Saddle is an activated ability. 'Saddle N' means 'Tap any number of ",
+      "other untapped creatures you control with total power N or greater: ",
+      "This permanent becomes saddled until end of turn. Activate only as a ",
+      "sorcery.'\""
+    ]
   }
 ]

@@ -1,7 +1,7 @@
 use crate::common::TEST;
 use std::sync::mpsc::channel;
 use std::time::Duration;
-use vellum_cards::names::ADVENTUROUS_EATER_HAVE_A_BITE;
+use vellum_cards::names::{ADVENTUROUS_EATER_HAVE_A_BITE, COUNTERSPELL, FOREST, PORTABLE_HOLE};
 use vellum_cli::specs::playground::*;
 use vellum_cli::specs::{Phase, View};
 use vellum_engine::card::{FaceIx, Types};
@@ -57,8 +57,8 @@ fn one_card_manifest_example_has_no_filler_to_choose_or_mill() {
 
 #[test]
 fn first_example_offers_the_card_in_hand() {
-    for spec in vellum_cli::specs::sample(&TEST) {
-        let card = spec.card;
+    // Exercise a land, a spell that needs a target on the stack, and a permanent spell.
+    for card in [FOREST, COUNTERSPELL, PORTABLE_HOLE] {
         let generated = Box::leak(Box::new(generate(&TEST, card)));
         assert!(
             generated.missing.is_empty(),

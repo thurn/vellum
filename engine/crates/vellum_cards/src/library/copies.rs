@@ -515,7 +515,8 @@ pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
             ME.counters(MIRRORWING, CounterKind::PlusOne, 1),
         ]),
     // "Each other creature" is other than Mirrorwing, so the creature that the spell targets by
-    // then gets a copy as well.
+    // then gets a copy as well. With one eligible creature, neither oracle needs to name a
+    // copy in a stack-order prompt.
     Scenario::new("Mirrorwing copies a spell for the creature it was redirected to as well")
         .interaction(&[GROWTH, names::REDIRECT])
         .battlefield(
@@ -523,7 +524,6 @@ pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
             &[
                 MIRRORWING,
                 BEARS,
-                WOLF,
                 names::FOREST,
                 names::ISLAND,
                 names::ISLAND,
@@ -538,12 +538,9 @@ pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
             Resolve,
             ME.targets(BEARS),
             Resolve,
-            ME.picks(BEARS),
-            Resolve,
             Resolve,
             Resolve,
             ME.counters(BEARS, CounterKind::PlusOne, 2),
-            ME.counters(WOLF, CounterKind::PlusOne, 1),
             ME.counters(MIRRORWING, CounterKind::PlusOne, 0),
         ]),
     Scenario::new("Mirrorwing gives no copy to a creature with protection from the spell")

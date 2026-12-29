@@ -6185,6 +6185,12 @@
     "gap": "The script cannot drive Forge through this response: after the answer that targets Ajani's Welcome, Forge's game ends before step 6."
   },
   {
+    "oracle": "forge",
+    "card": "Quandrix Command",
+    "scenario": "generated 115: respond to Aegis of Honor spell from hand",
+    "gap": "Forge's replay ends before the scripted target choice for Aegis of Honor as a spell. XMage plays the same response."
+  },
+  {
     "oracle": "xmage",
     "card": "Syr Konrad, the Grim",
     "scenario": "A countered copy of a creature spell is no creature card",
