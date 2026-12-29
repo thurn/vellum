@@ -5,7 +5,8 @@ use vellum_engine::event::{Event, Sink};
 use vellum_engine::state::ZoneKey;
 use vellum_engine::{Decision, Large, Layout, Relayout, State, compute_decision};
 use vellum_module::{
-    Choice, Deck, DeckList, DeckRole, Format, Mode, Msg, Prepare, Seat, Setup, SetupInput, Zone,
+    Choice, Deck, DeckList, DeckRole, Format, Mode, Msg, Prepare, Seat, Setup, SetupInput,
+    SetupPolicy, SetupQuestion, Zone,
 };
 use vellum_protocol::{MatchLength, SelectedMode, SessionError, StartRequest};
 use vellum_session::Game;
@@ -32,6 +33,15 @@ const MODE: Mode = Mode::new(
 );
 
 fn deal(deck: &str, prepare: Prepare, choice: Choice) -> Result<Game, SessionError> {
+    deal_with_policy(deck, prepare, choice, None)
+}
+
+fn deal_with_policy(
+    deck: &str,
+    prepare: Prepare,
+    choice: Choice,
+    policy: Option<SetupPolicy>,
+) -> Result<Game, SessionError> {
     let request = StartRequest {
         match_length: MatchLength::One,
         mode: Some(SelectedMode {
@@ -54,6 +64,7 @@ fn deal(deck: &str, prepare: Prepare, choice: Choice) -> Result<Game, SessionErr
         &request,
         &Mode {
             prepare: Some(prepare),
+            policy,
             ..MODE
         },
         SESSION,
@@ -175,4 +186,71 @@ fn mode_setup_rejects_bad_answers_and_missing_cards() {
             Err(SessionError::Deck { .. })
         ));
     }
+}
+
+fn computer(input: SetupInput<'_>) -> Seat {
+    input.seats.iter().find(|s| !s.human).unwrap().seat
+}
+
+fn hidden_hand(input: SetupInput<'_>, setup: &mut dyn Setup) -> Result<(), Msg> {
+    opening(input, setup)?;
+    let seat = computer(input);
+    setup.place(seat, "Forest", Zone::Hand)?;
+    let candidates = [Msg::error_cause("keep"), Msg::error_cause("change")];
+    let answer = setup.choose(seat, Msg::error_cause("opening"), &candidates)?;
+    assert_eq!(answer, Choice::at(0));
+    Ok(())
+}
+
+#[test]
+fn setup_policy_sees_the_same_question_for_different_hidden_cards() {
+    fn check<const REMAINING: usize>(q: &SetupQuestion<'_>) -> Choice {
+        assert_eq!(
+            q,
+            &SetupQuestion {
+                seat: Seat::try_new(1).unwrap(),
+                hand: vec!["Forest"],
+                library_size: REMAINING,
+                prompt: &Msg::error_cause("opening"),
+                candidates: &[Msg::error_cause("keep"), Msg::error_cause("change")],
+            }
+        );
+        Choice::at(2)
+    }
+    for (deck, policy) in [
+        ("short", check::<59> as SetupPolicy),
+        ("long", check::<119>),
+    ] {
+        for hidden in [Choice::at(0), Choice::at(1)] {
+            deal_with_policy(deck, hidden_hand, hidden, Some(policy)).unwrap();
+            deal(deck, hidden_hand, hidden).unwrap();
+        }
+    }
+}
+
+#[test]
+fn setup_policy_checks_computer_answers() {
+    fn ask(input: SetupInput<'_>, setup: &mut dyn Setup) -> Result<(), Msg> {
+        let seat = computer(input);
+        let prompt = Msg::error_cause("pick");
+        let options = [Msg::error_cause("first"), Msg::error_cause("second")];
+        assert_eq!(setup.choose(seat, prompt.clone(), &options)?, Choice::at(1));
+        assert_eq!(
+            setup.choose(seat, prompt.clone(), &options[..1])?,
+            Choice::at(0)
+        );
+        assert!(setup.choose(seat, prompt, &[]).is_err());
+        Ok(())
+    }
+    deal_with_policy(
+        "short",
+        ask,
+        Choice::at(0),
+        Some(|q| match q.candidates.len() {
+            2 => Choice::at(1),
+            1 => Choice::Number(0),
+            _ => panic!("empty question reached policy"),
+        }),
+    )
+    .unwrap();
 }

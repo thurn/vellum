@@ -3,18 +3,40 @@
 use vellum_card::{FaceIx, Types};
 use vellum_engine::edit::EditError;
 use vellum_engine::reference::Library;
-use vellum_engine::{Choice, GameTable, Layout, Seat, put_onto_battlefield};
-use vellum_module::{Msg, Prepare, Setup, SetupInput, Zone};
+use vellum_engine::state::ZoneKey;
+use vellum_engine::{Choice, GameTable, Layout, Observation, Seat, put_onto_battlefield};
+use vellum_module::{Msg, Prepare, Setup, SetupInput, SetupPolicy, SetupQuestion, Zone};
 
 use super::boards::Board;
 use super::edits::checked_change;
-use super::{Boards, Game};
+use super::{Boards, Game, on_board};
 use crate::SessionError;
 use crate::replay::SetupStep;
 
 struct Position<'a> {
     game: &'a mut Game,
+    policy: Option<SetupPolicy>,
     answer: &'a mut dyn FnMut(Seat, &Msg, &[Msg]) -> Choice,
+}
+
+fn question<'a, L: Layout>(
+    view: Observation<'_, L>,
+    table: &GameTable,
+    prompt: &'a Msg,
+    candidates: &'a [Msg],
+) -> SetupQuestion<'a> {
+    let seat = view.viewer();
+    let hand = view
+        .zone(ZoneKey::Of(seat, Zone::Hand))
+        .filter(|slot| view.knows(slot))
+        .sorted(|slot| table.def(view.card(slot).expect("known hand card")).name);
+    SetupQuestion {
+        seat,
+        hand,
+        library_size: view.library(seat).len(),
+        prompt,
+        candidates,
+    }
 }
 
 fn valid_count(count: usize) -> bool {
@@ -59,7 +81,19 @@ impl Setup for Position<'_> {
         if seat.index() >= self.game.seat_count() || !valid_count(candidates.len()) {
             return Err(invalid("invalid setup seat or candidate count"));
         }
-        let choice = (self.answer)(seat, &prompt, candidates);
+        let choice = if self.game.human_decides(seat) {
+            (self.answer)(seat, &prompt, candidates)
+        } else if let Some(policy) = self.policy {
+            let question = on_board!(&self.game.board, b => question(
+                Observation::new(&b.state, seat), &self.game.table, &prompt, candidates
+            ));
+            match policy(&question) {
+                Choice::Index(i) if usize::from(i) < candidates.len() => Choice::Index(i),
+                _ => Choice::at(0),
+            }
+        } else {
+            Choice::at(0)
+        };
         let Choice::Index(index) = choice else {
             return Err(invalid("expected a setup candidate"));
         };
@@ -77,10 +111,18 @@ impl Game {
         &mut self,
         input: SetupInput<'_>,
         prepare: Prepare,
+        policy: Option<SetupPolicy>,
         answer: &mut dyn FnMut(Seat, &Msg, &[Msg]) -> Choice,
     ) -> Result<(), SessionError> {
-        prepare(input, &mut Position { game: self, answer })
-            .map_err(|reason| SessionError::Deck { reason })
+        prepare(
+            input,
+            &mut Position {
+                game: self,
+                policy,
+                answer,
+            },
+        )
+        .map_err(|reason| SessionError::Deck { reason })
     }
 
     pub(super) fn setup_step(&mut self, step: &SetupStep) -> Result<(), Msg> {

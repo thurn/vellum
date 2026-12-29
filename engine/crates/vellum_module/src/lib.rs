@@ -20,6 +20,20 @@ pub use vellum_kernel::format::{
 pub use vellum_kernel::rng::SplitMix64;
 pub use vellum_messages::{Arg, ModuleMessage, Msg};
 
+/// Information available to the computer seat answering a module question.
+/// Hand names are sorted so the order of internal card slots stays private.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SetupQuestion<'a> {
+    pub seat: Seat,
+    pub hand: Vec<&'static str>,
+    pub library_size: usize,
+    pub prompt: &'a Msg,
+    pub candidates: &'a [Msg],
+}
+
+/// Return a candidate index. A missing or invalid answer selects the first candidate.
+pub type SetupPolicy = fn(&SetupQuestion<'_>) -> Choice;
+
 /// A module's directory name, also used to look up its mode in requests and saves.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct ModuleId<'a>(&'a str);
@@ -95,6 +109,7 @@ pub struct Mode {
     pub validate: Option<Validate>,
     pub assign: Option<Assign>,
     pub prepare: Option<Prepare>,
+    pub policy: Option<SetupPolicy>,
 }
 
 impl Mode {
@@ -111,6 +126,7 @@ impl Mode {
             validate: None,
             assign: None,
             prepare: None,
+            policy: None,
         }
     }
 

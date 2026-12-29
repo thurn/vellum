@@ -17,7 +17,7 @@ impl Sessions {
         self.start_mode_with_choices(request, mode, &mut |_, _, _| Choice::at(0))
     }
 
-    /// Answer setup questions synchronously before replacing the current game.
+    /// Answer human setup questions synchronously before replacing the current game.
     pub fn start_mode_with_choices(
         &self,
         request: &StartRequest,
@@ -27,7 +27,7 @@ impl Sessions {
         with_deal(self.cards, request, mode, |start, input| {
             self.start_seeded(&start, None, None, |game| {
                 if let Some(prepare) = mode.prepare {
-                    game.prepare_position(input, prepare, answer)?;
+                    game.prepare_position(input, prepare, mode.policy, answer)?;
                 }
                 Ok(())
             })
@@ -47,7 +47,7 @@ impl Game {
         with_deal(cards, request, mode, |start, input| {
             let mut game = Game::new(cards, &start, session)?;
             if let Some(prepare) = mode.prepare {
-                game.prepare_position(input, prepare, answer)?;
+                game.prepare_position(input, prepare, mode.policy, answer)?;
             }
             Ok(game)
         })
