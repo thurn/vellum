@@ -4,9 +4,9 @@ use vellum_card::{
     ChoiceEffect, CoinFlips, Effect, Filter, Modification, Objects, Players, Prompt,
 };
 
-use super::super::super::leak_slice;
 use super::super::super::accepted;
-use super::{objects_in, Kind};
+use super::super::super::leak_slice;
+use super::{Kind, objects_in};
 
 /// Neighbours for the later arms of [`ChoiceEffect`] in `super::neighbours`.
 #[allow(clippy::too_many_lines, reason = "one arm per choice")]
@@ -143,11 +143,15 @@ pub(super) fn in_each_graveyard(
 /// land you control becomes the basic land type of your choice" does
 /// ([`Modification::Chosen`]), so dropping the choice changes nothing.
 pub(in crate::effects::instructions) fn asks_again(steps: &[Effect]) -> bool {
-    let [Effect::ChooseValue {
-        player: Players::You,
-        kind: chosen,
-        among: None,
-    }, Effect::Modify { modifications, .. }, ..] = steps
+    let [
+        Effect::ChooseValue {
+            player: Players::You,
+            kind: chosen,
+            among: None,
+        },
+        Effect::Modify { modifications, .. },
+        ..,
+    ] = steps
     else {
         return false;
     };
