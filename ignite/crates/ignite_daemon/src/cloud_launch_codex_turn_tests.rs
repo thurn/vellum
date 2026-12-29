@@ -281,23 +281,43 @@ fn setup_progress_keeps_a_claim_before_the_checkout_reports_its_tree() {
 /// ticket back in the round that reads it, once.
 #[test]
 fn a_setup_that_fails_before_first_contact_releases_once_with_its_stage() {
-    let rig = launched_unclaimed("failed-setup");
-    *lock(&rig.codex.turn) = Some(CodexTurn::Failed {
-        reason: "turn failed in Codex Cloud".to_owned(),
-    });
-    for _ in 0..3 {
-        rig.clock.advance(15.0);
-        rig.launcher.round().unwrap();
+    for (name, detail, expected) in [
+        (
+            "failed-setup-legacy",
+            "turn failed in Codex Cloud",
+            "turn failed in Codex Cloud (legacy adapter report without a category)",
+        ),
+        (
+            "failed-setup-tool-started",
+            "turn failed in Codex Cloud (no provider error details, tool started)",
+            "turn failed in Codex Cloud (no provider error details, tool started)",
+        ),
+    ] {
+        let rig = launched_unclaimed(name);
+        *lock(&rig.codex.turn) = Some(CodexTurn::Failed {
+            reason: detail.to_owned(),
+        });
+        for _ in 0..3 {
+            rig.clock.advance(15.0);
+            rig.launcher.round().unwrap();
+        }
+        let released = rig.released();
+        assert_eq!(released.len(), 1);
+        let release = &released[0];
+        assert!(release.reservation_only);
+        assert!(release.saved.is_none());
+        let reason = &release.reason;
+        assert!(reason.contains(expected), "{reason}");
+        assert!(
+            reason.contains("Ignite command outcome is unknown"),
+            "{reason}"
+        );
+        assert!(
+            reason.contains("last confirmed stage: prompt delivery"),
+            "{reason}"
+        );
+        assert!(rig.launcher.followed().is_empty());
     }
-    let released = rig.released();
-    assert_eq!(released.len(), 1);
-    let reason = &released[0].reason;
-    assert!(reason.contains("turn failed in Codex Cloud"), "{reason}");
-    assert!(
-        reason.contains("last confirmed stage: prompt delivery"),
-        "{reason}"
-    );
-    assert!(rig.launcher.followed().is_empty());
 }
 
 #[test]
@@ -315,9 +335,19 @@ fn a_claim_racing_a_failed_turns_release_keeps_the_ticket() {
 
 #[test]
 fn a_failed_turn_after_checkout_requests_a_guarded_handoff() {
-    for (name, progress) in [
-        ("failed-with-progress", Some(at(90.0))),
-        ("failed-without-progress", None),
+    for (name, progress, detail, expected) in [
+        (
+            "failed-with-progress",
+            Some(at(90.0)),
+            "turn failed in Codex Cloud (context limit exceeded, tool completed)",
+            "turn failed in Codex Cloud (context limit exceeded, tool completed)",
+        ),
+        (
+            "failed-without-progress",
+            None,
+            "turn failed in Codex Cloud (context limit exceeded, private provider text igcw_deadbeef)",
+            "unrecognized adapter failure reason",
+        ),
     ] {
         let rig = Rig::new(name);
         rig.reserve();
@@ -326,7 +356,7 @@ fn a_failed_turn_after_checkout_requests_a_guarded_handoff() {
         lock(&rig.hub.status).sessions[0].last_progress = progress;
         let observed = lock(&rig.hub.status).sessions[0].clone();
         *lock(&rig.codex.turn) = Some(CodexTurn::Failed {
-            reason: "worker was interrupted using igcc_deadbeef and igcw_deadbeef".to_owned(),
+            reason: detail.to_owned(),
         });
         rig.clock.set(at(120.0));
         for _ in 0..2 {
@@ -344,8 +374,11 @@ fn a_failed_turn_after_checkout_requests_a_guarded_handoff() {
                 .unwrap()
                 .ends_with(observed.ticket.as_str())
         );
-        assert!(release.reason.contains("worker was interrupted"));
-        assert!(!release.reason.contains("deadbeef"));
+        let reason = &release.reason;
+        assert!(reason.contains(expected), "{reason}");
+        assert!(!reason.contains("private provider text"), "{reason}");
+        assert!(!reason.contains("deadbeef"), "{reason}");
+        assert!(!reason.contains("was saved"), "{reason}");
         assert!(rig.launcher.followed().is_empty());
         assert_eq!(rig.tried().len(), 1, "only the original prompt was sent");
     }

@@ -589,14 +589,19 @@ fn record_completed_test(conn: &mut Connection, id: &TicketId) -> u64 {
 }
 
 #[test]
-fn a_failed_codex_turn_reports_what_survived_checkout() {
-    for pushed in [true, false] {
+fn a_failed_codex_turn_reports_which_records_and_bundles_reached_the_hub() {
+    for (checked_out, pushed, completed) in [
+        (true, true, true),
+        (true, false, true),
+        (true, false, false),
+        (false, false, false),
+    ] {
         let mut conn = hub_with_cloud();
         let id = ticket(&mut conn, "engine work", &[], "engine/src/rules.rs");
         claimed_by(&mut conn, &id, CODEX, false);
         conn.execute(
-            "UPDATE tickets SET tree = 'checkout', allocation = 7 WHERE id = ?1",
-            [id.as_str()],
+            "UPDATE tickets SET tree = ?2, allocation = 7 WHERE id = ?1",
+            rusqlite::params![id.as_str(), checked_out.then_some("checkout")],
         )
         .unwrap();
         conn.execute(
@@ -609,24 +614,28 @@ fn a_failed_codex_turn_reports_what_survived_checkout() {
             .unwrap()
             .sessions
             .remove(0);
+        assert_eq!(observed.session.is_some(), checked_out);
         let saved = format!("refs/ignite/tickets/{id}");
         // A bundle and records can arrive after the launcher read status. They are read under
         // the same write lock as the release.
-        let record_id = if pushed {
+        if pushed {
             hub::cloud_tokens::mark_bundle_pushed(&conn, "work-hash", at(5.0)).unwrap();
-            Some(record_completed_test(&mut conn, &id))
+        }
+        let record_id = completed.then(|| record_completed_test(&mut conn, &id));
+        let reason = if completed {
+            "turn failed in Codex Cloud (legacy adapter report without a category)"
         } else {
-            None
+            "turn failed in Codex Cloud (no provider error details, tool started)"
         };
         let request = json!({"ticket": id, "session": CODEX, "observed": observed,
-                             "reason": "Codex worker was interrupted", "saved": saved});
+                             "reason": reason, "saved": saved});
         let (_, reply) = private_call(&mut conn, "/cloud/sessions/release", &request, at(6.0));
         assert_eq!(reply, json!({"released": true}));
         let (_, reply) = private_call(&mut conn, "/cloud/sessions/release", &request, at(7.0));
         assert_eq!(reply, json!({"released": false}));
         let (recorded, note) = saved_and_note(&conn, &id);
         assert_eq!(recorded, pushed.then(|| json!(saved)));
-        assert!(note.contains("Codex worker was interrupted"), "{note}");
+        assert!(note.contains(reason), "{note}");
         assert!(note.contains(&at(3.0).to_string()), "{note}");
         assert!(
             note.contains("without a completion record is unknown"),
@@ -640,13 +649,17 @@ fn a_failed_codex_turn_reports_what_survived_checkout() {
                 )),
                 "{note}"
             );
-            assert!(note.contains("`ignite start` resumes"), "{note}");
         } else {
             assert!(note.contains("no completed command record"), "{note}");
+        }
+        if pushed {
+            assert!(note.contains("`ignite start` resumes"), "{note}");
+        } else {
             assert!(
                 note.contains("no bundle") && note.contains("No earlier ref"),
                 "{note}"
             );
+            assert!(!note.contains("was saved"), "{note}");
         }
         let released = hub::tickets::load(&conn, id.as_str()).unwrap().unwrap();
         assert_eq!(released.allocation, Some(7));

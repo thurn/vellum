@@ -483,22 +483,54 @@ fn deliver(
 
 const MAX_COMPLETED_SUMMARY_CHARS: usize = 500;
 
-/// Formats a failed turn's service reason without putting cloud credentials in the handoff.
+/// Formats a failed turn using only diagnostics from the adapter's fixed vocabulary.
 pub(super) fn failed_turn_reason(
     session: &CloudSessionId,
     ticket: &TicketId,
     detail: &str,
+    before_contact: bool,
 ) -> String {
-    let detail = ignite_hub::routes::cloud::redact_text(detail);
-    let fault = source_fault(&detail).map_or_else(String::new, |fault| format!(" ({fault})"));
-    let base = format!("the Codex thread {session} for {ticket} failed{fault}");
-    let detail = detail.split_whitespace().collect::<Vec<_>>().join(" ");
-    if detail.is_empty() {
-        base
-    } else {
-        let excerpt: String = detail.chars().take(MAX_COMPLETED_SUMMARY_CHARS).collect();
-        format!("{base}: {excerpt}")
+    let detail = safe_failure_detail(detail.trim());
+    let mut reason = format!("the Codex thread {session} for {ticket} failed: {detail}");
+    // For an ended turn released before contact, the hub has no worker command to look up.
+    if before_contact {
+        reason.push_str(". The Ignite command outcome is unknown");
     }
+    reason
+}
+
+fn safe_failure_detail(detail: &str) -> &str {
+    // Older installations returned the bare status, even if the provider supplied an error.
+    match detail {
+        "turn failed in Codex Cloud" => {
+            return "turn failed in Codex Cloud (legacy adapter report without a category)";
+        }
+        "turn interrupted" => return "turn interrupted (legacy adapter report without a category)",
+        _ => {}
+    }
+    // Keep the categorized format and its optional tool activity. Arbitrary provider
+    // text can contain credentials or private input, even after credential redaction.
+    if let Some((state, diagnosis)) = detail.strip_suffix(')').and_then(|s| s.split_once(" ("))
+        && matches!(state, "turn failed in Codex Cloud" | "turn interrupted")
+    {
+        let category = diagnosis
+            .strip_suffix(", tool started")
+            .or_else(|| diagnosis.strip_suffix(", tool completed"))
+            .unwrap_or(diagnosis);
+        if matches!(
+            category,
+            "no provider error details"
+                | "unclassified provider error"
+                | "rate limit reached"
+                | "context limit exceeded"
+                | "worker ran out of memory"
+                | "turn timed out"
+                | "worker environment failed to start"
+        ) {
+            return detail;
+        }
+    }
+    "unrecognized adapter failure reason"
 }
 
 /// Formats the release reason when a Codex thread finishes its turn before claiming its ticket.

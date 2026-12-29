@@ -372,9 +372,7 @@ fn release_claim(
                     " The last attached command reported progress at {at}."
                 );
             }
-            if let Some(session) = session.filter(|id| id.is_codex_thread())
-                && current.session.is_some()
-            {
+            if let Some(session) = session.filter(|id| id.is_codex_thread()) {
                 record_completed_command(tx, release, session)?;
             }
         }

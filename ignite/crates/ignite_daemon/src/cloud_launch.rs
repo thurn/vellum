@@ -699,6 +699,7 @@ impl CloudLauncher {
                         &session.session,
                         &session.ticket,
                         reason,
+                        claimed_at.is_none(),
                     ));
                     if claimed_at.is_none() {
                         return self.release_ended_turn(session, &reason);

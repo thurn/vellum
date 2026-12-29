@@ -432,7 +432,7 @@ fn a_failed_turn_gives_the_ticket_back_naming_the_thread() {
     rig.launcher.round().unwrap();
     assert!(rig.released().is_empty(), "a running turn is followed");
     *lock(&rig.codex.turn) = Some(CodexTurn::Failed {
-        reason: "the environment failed to start".to_owned(),
+        reason: "turn failed in Codex Cloud (worker environment failed to start)".to_owned(),
     });
     rig.clock.advance(15.0);
     rig.launcher.round().unwrap();
@@ -786,8 +786,8 @@ fn preclaim_failures_back_off_trip_circuit_breaker_and_reset_on_claim() {
         (
             2,
             300.0,
-            failed("container exited"),
-            Some("container exited"),
+            failed("turn failed in Codex Cloud (unclassified provider error)"),
+            Some("unclassified provider error"),
         ),
         (3, 900.0, done(None), None),
     ] {
