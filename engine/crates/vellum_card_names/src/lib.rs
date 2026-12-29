@@ -483,9 +483,8 @@ pub mod decks {
         (1, names::VOICE_OF_VICTORY),
     ];
 
-    /// The 80-card shared library of the Secret Lair Dandân deck ("From the Chaos Vault: Secret
-    /// Lair Dandân Decklist", magic.wizards.com, 2026-03-15), which both players draw from in
-    /// the shared-deck format (`Format::SHARED_DECK`). Deck key `forgetful-fish`.
+    /// Frozen shared library for standalone engine tools, tests and benchmarks.
+    /// The app's offered deck is registered by the Dandân module.
     pub const FORGETFUL_FISH: &[(u8, &str)] = &[
         (10, names::DANDAN),
         (20, names::ISLAND),

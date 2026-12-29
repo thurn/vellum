@@ -287,6 +287,11 @@ impl Format {
         self.0.zones
     }
 
+    /// Ante needs cards with individual owners, so it is unavailable with a shared library.
+    pub const fn allows_ante(self) -> bool {
+        !matches!(self.zones(), ZoneRule::SharedLibraryAndGraveyard)
+    }
+
     /// How cards are dealt when players draw at the same time. See [CR 101.4]: "If multiple
     /// players would make choices and/or take actions at the same time, the active player
     /// ... makes any choices required, then the next player in turn order". The shared-deck

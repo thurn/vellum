@@ -29,8 +29,9 @@ pub struct DeckChoice {
 /// The [`crate::StartRequest::format`] and [`DeckChoice::format`] name of Commander.
 pub const COMMANDER_FORMAT: &str = "commander";
 
-/// The decks the start screen offers, in the order it lists them.
+/// Legacy named decks for compatibility readers and standalone tools.
 pub const DECKS: [DeckChoice; 13] = [
+    // Keep the old key available when reading requests that predate explicit mode IDs.
     DeckChoice {
         key: "forgetful-fish",
         mode_id: DANDAN_MODE,

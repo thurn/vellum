@@ -696,7 +696,7 @@ fn check_options(
     if options.match_length == MatchLength::BestOfThree && (format != CONSTRUCTED || seats != 2) {
         return Err("Best of three requires a two-player Constructed room".to_owned());
     }
-    if options.ante && mode.shared() {
+    if options.ante && !mode.format().allows_ante() {
         return Err("a shared deck can't be played for ante".to_owned());
     }
     Ok(())

@@ -22,6 +22,7 @@ pub(super) enum Setup {
 pub struct FormatPick {
     id: &'static str,
     label: MessageId,
+    shared_deck: Option<&'static str>,
     pub(super) setup: Setup,
     pub(super) opening_seats: u8,
     pub(super) max_seats: u8,
@@ -51,7 +52,7 @@ impl ModeMenu {
         if let Some(constructed) = take(FormatPick::CONSTRUCTED.id()) {
             let after_dandan = primary
                 .iter()
-                .position(|mode| *mode == FormatPick::DANDAN)
+                .position(|mode| mode.id() == FormatPick::DANDAN.id())
                 .map_or(0, |index| index + 1);
             primary.insert(after_dandan, constructed);
         }
@@ -84,6 +85,7 @@ impl FormatPick {
     pub const DANDAN: Self = Self {
         id: DANDAN_MODE,
         label: MessageId::ScreenDandan,
+        shared_deck: Some("forgetful-fish"),
         setup: Setup::Shared,
         opening_seats: 2,
         max_seats: 2,
@@ -91,6 +93,7 @@ impl FormatPick {
     pub const CONSTRUCTED: Self = Self {
         id: CONSTRUCTED_MODE,
         label: MessageId::ScreenConstructed,
+        shared_deck: None,
         setup: Setup::Match,
         opening_seats: 2,
         max_seats: *SEATS.end(),
@@ -98,6 +101,7 @@ impl FormatPick {
     pub const COMMANDER: Self = Self {
         id: COMMANDER_FORMAT,
         label: MessageId::ScreenCommander,
+        shared_deck: None,
         setup: Setup::Pod,
         opening_seats: DEFAULT_OPPONENTS + 1,
         max_seats: *SEATS.end(),
@@ -111,6 +115,15 @@ impl FormatPick {
     #[must_use]
     pub fn title(self) -> Msg {
         Msg::Id(self.label, Vec::new())
+    }
+
+    /// Use the shared library key from the installed rules descriptor.
+    #[must_use]
+    pub fn with_shared_deck(mut self, key: &'static str) -> Self {
+        if self.setup == Setup::Shared {
+            self.shared_deck = Some(key);
+        }
+        self
     }
 
     /// Only modes with a deck in this build can open a game.
@@ -172,15 +185,16 @@ impl Catalog<'_> {
 
     fn picks(&self, mode: FormatPick) -> impl Iterator<Item = DeckPick> {
         let random = (mode.setup == Setup::Match).then_some(DeckPick::RANDOM);
+        let shared = mode.shared_deck.map(|key| DeckPick { mode: mode.id, key });
         let named = self
             .decks
             .iter()
-            .filter(move |deck| deck.mode_id == mode.id)
+            .filter(move |deck| !deck.shared && deck.mode_id == mode.id)
             .map(|deck| DeckPick {
                 mode: deck.mode_id,
                 key: deck.key,
             });
-        random.into_iter().chain(named)
+        random.into_iter().chain(shared).chain(named)
     }
 }
 

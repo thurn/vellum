@@ -6,12 +6,14 @@ use std::sync::LazyLock;
 use serde::Deserialize;
 use vellum_client::app::{FormatPick, ModeMenu};
 use vellum_module::ModuleId;
+use vellum_module_registry_rules::MODES;
 
 const POLICY: &str = include_str!("../../../../data/modules.json");
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Policy {
+    legacy_built_in: Vec<String>,
     core: Vec<String>,
     main_menu: Vec<String>,
     on_by_default: Vec<String>,
@@ -22,6 +24,7 @@ impl Policy {
     fn read(source: &str) -> Result<Self, String> {
         let policy: Self = serde_json::from_str(source).map_err(|error| error.to_string())?;
         for (field, ids) in [
+            ("legacy_built_in", &policy.legacy_built_in),
             ("core", &policy.core),
             ("main_menu", &policy.main_menu),
             ("on_by_default", &policy.on_by_default),
@@ -53,71 +56,3 @@ impl Policy {
         Ok(policy)
     }
 
-    fn menu(&self, available: &[FormatPick]) -> ModeMenu {
-        ModeMenu::new(available, &self.main_menu, &self.switched_off)
-    }
-}
-
-pub(super) fn installed() -> Result<&'static ModeMenu, &'static str> {
-    static MENU: LazyLock<Result<ModeMenu, String>> = LazyLock::new(|| {
-        let policy = Policy::read(POLICY).map_err(|error| format!("data/modules.json: {error}"))?;
-        // Each core mode supplies a built-in descriptor until its migration replaces it.
-        Ok(policy.menu(&ModeMenu::built_in().primary))
-    });
-    MENU.as_ref().map_err(String::as_str)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn module_menu_keeps_shipped_modes_with_an_empty_registry() {
-        assert!(installed().unwrap().more.is_empty());
-        assert_eq!(
-            installed().unwrap().primary,
-            [
-                FormatPick::DANDAN,
-                FormatPick::CONSTRUCTED,
-                FormatPick::COMMANDER
-            ],
-        );
-    }
-
-    #[test]
-    fn module_menu_skips_unavailable_modes_and_preserves_promotion_order() {
-        let policy = Policy::read(
-            r#"{"core":[],"main_menu":["commander","missing","dandan"],"on_by_default":[],"switched_off":[]}"#,
-        )
-        .unwrap();
-        let dandan = FormatPick::DANDAN;
-        let commander = FormatPick::COMMANDER;
-        assert_eq!(
-            policy.menu(&[dandan, commander]).primary,
-            [commander, dandan]
-        );
-        assert_eq!(policy.menu(&[dandan]).primary, [dandan]);
-    }
-
-    #[test]
-    fn module_menu_excludes_switched_off_descriptors() {
-        let policy = Policy::read(
-            r#"{"core":[],"main_menu":["dandan"],"on_by_default":[],"switched_off":["commander"]}"#,
-        )
-        .unwrap();
-        let available = [FormatPick::COMMANDER, FormatPick::DANDAN];
-        assert!(policy.menu(&available).more.is_empty());
-        assert_eq!(policy.menu(&available).primary, [FormatPick::DANDAN]);
-        assert_eq!(FormatPick::find("commander"), Some(FormatPick::COMMANDER));
-    }
-
-    #[test]
-    fn module_menu_rejects_conflicting_policy() {
-        let error = Policy::read(
-            r#"{"core":["dandan"],"main_menu":[],"on_by_default":[],"switched_off":["dandan"]}"#,
-        )
-        .err()
-        .unwrap();
-        assert!(error.contains("switched_off conflicts"));
-    }
-}
