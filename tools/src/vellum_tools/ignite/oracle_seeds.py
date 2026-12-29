@@ -1,6 +1,4 @@
-"""The seeds of `oracle-generated`, the random scenarios `ignite/oracle.py` plays in XMage and
-Forge: how many a batch tries, how they are dumped, and how a batch is divided among the
-engines that run at once.
+"""Select, dump and divide the exploration scenarios that Ignite plays in XMage and Forge.
 
 On the night of 2026-12-22 a cloud container ran 105 batches of about 110 checks one after
 another. Each used 40 CPU seconds, most of them to start the two engines, and about 1.2 of the
@@ -10,29 +8,42 @@ container's 4 cores.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from random import Random
+from typing import Protocol, TypeVar
 
-from .. import oracle_batch, oracle_runner, split_runs
+from .. import oracle_batch, oracle_exports, oracle_runner, split_runs
 
 Entry = dict[str, object]
-# Dumps the scenarios of a count of seeds from a first one, for the labels it is given.
-Dump = Callable[[int, int, list[str]], list[Entry]]
+T = TypeVar("T")
 
-# The card the dump files random scenarios under (`vellum_cards::generate::CARD`), and what
-# each one's name starts with before its seed.
+
+class Dump(Protocol):
+    def __call__(
+        self,
+        generated: int,
+        seed: int | None = None,
+        names: Iterable[str] | None = None,
+        /,
+        *,
+        cards: Iterable[str] | None = None,
+        pairs: int = 0,
+        windows: int = 0,
+    ) -> list[Entry]: ...
+
+
+# All three seeded sources are filed under this card.
 GENERATED = "Generated"
-GENERATED_PREFIX = f"{GENERATED} "
+SEED_SOURCES: tuple[str, ...] = (GENERATED, "Pair", "Window")
 # XMage and Forge each play every scenario.
 ENGINES = 2
 
-# The seeds `next` tries in one batch. A seed whose script the runner refuses gives no
-# scenario, so a batch yields a few fewer. Each seed can yield two checks.
+# The default number of scenarios `next` lists in a batch, with up to two checks per scenario.
 BATCH = 64
-# How many checks Ignite wants from `next`, when it has measured how long they take. Without it,
-# `next` tries `BATCH` seeds.
+# How many checks Ignite wants from `next`, when it has measured how long they take.
 WANTED_ENV = "IGNITE_NEXT_CHECKS"
-# The most seeds `next` tries, whatever Ignite wants.
+# The most scenarios `next` lists, whatever Ignite wants.
 MAX_BATCH = 8192
 
 # The random scenarios one start of an engine plays. All of them are one test class of XMage's,
@@ -42,44 +53,89 @@ CHUNK = 256
 
 
 def batch_seeds(env: Mapping[str, str]) -> int:
-    """The seeds `next` tries: `BATCH`, or enough for the checks Ignite wants, two a seed."""
+    """How many scenarios `next` should list for the requested check count."""
     raw = env.get(WANTED_ENV, "").strip()
     wanted = (int(raw) + ENGINES - 1) // ENGINES if raw.isdigit() else 0
     return min(max(BATCH, wanted), MAX_BATCH)
 
 
-def generated_label(seed: int) -> str:
-    return f"{GENERATED} / {GENERATED_PREFIX}{seed}"
+def dump_group(
+    group: list[T], run: Callable[[list[T]], list[Entry]]
+) -> split_runs.Split[T, list[Entry]]:
+    """Isolate panics to one seed or card, and propagate errors such as a missing build."""
+
+    def one(part: list[T]) -> list[Entry] | str:
+        try:
+            return run(part)
+        except RuntimeError as error:
+            return str(error)
+
+    result = split_runs.split(group, one, lambda message: "panicked at" in message)
+    if result.failed:
+        raise RuntimeError(result.failed[0][1])
+    return result
 
 
 def dump_seeds(
-    dump: Dump, seeds: list[int]
-) -> tuple[list[Entry], list[tuple[int, str]]]:
-    """The scenarios of `seeds`, and each seed whose own dump panics with its panic. One
-    panicking seed ends a whole dump, so the seeds are split until it is alone."""
+    dump: Dump, seeds: list[int], source: str = GENERATED
+) -> tuple[list[Entry], list[tuple[Entry, str]]]:
+    """Rebuild the given seeds for one source and identify any seed whose dump panics."""
 
-    def is_panic(error: str) -> bool:
-        return "panicked at" in error
+    def entry(seed: int) -> Entry:
+        return {"card": GENERATED, "name": f"{source} {seed}"}
 
-    def one(group: list[int]) -> list[Entry] | str:
-        first, last = min(group), max(group)
-        labels = [generated_label(s) for s in group]
-        try:
-            found = dump(last - first + 1, first, labels)
-        except RuntimeError as e:
-            return str(e)
+    def run(group: list[int]) -> list[Entry]:
+        first = group[0]
+        count = group[-1] - first + 1
+        labels = [oracle_exports.label(entry(seed)) for seed in group]
         wanted = set(labels)
-        return [e for e in found if f"{e['card']} / {e['name']}" in wanted]
+        if source == "Pair":
+            found = dump(0, first, labels, pairs=count)
+        elif source == "Window":
+            found = dump(0, first, labels, windows=count)
+        else:
+            found = dump(count, first, labels)
+        return [item for item in found if oracle_exports.label(item) in wanted]
 
-    parts = [seeds[i : i + BATCH] for i in range(0, len(seeds), BATCH)]
+    # Do not generate an entire range when the named checks come from distant batches.
+    parts: list[list[int]] = []
+    for seed in seeds:
+        if not parts or seed - parts[-1][0] >= BATCH:
+            parts.append([])
+        parts[-1].append(seed)
     with ThreadPoolExecutor(max_workers=lanes()) as pool:
-        dumps = list(pool.map(lambda p: split_runs.split(p, one, is_panic), parts))
-    for found in dumps:
-        if found.failed:
-            raise RuntimeError(found.failed[0][1])
-    entries = [e for found in dumps for _, group in found.finished for e in group]
-    crashed = [(s, oracle_batch.panic(e)) for found in dumps for s, e in found.crashed]
+        dumps = list(pool.map(lambda group: dump_group(group, run), parts))
+    entries = [item for found in dumps for _, group in found.finished for item in group]
+    crashed = [
+        (entry(seed), oracle_batch.panic(error))
+        for found in dumps
+        for seed, error in found.crashed
+    ]
     return entries, crashed
+
+
+def sample_cards(dump: Dump, cards: list[str], count: int, rng: Random) -> list[Entry]:
+    """Choose cards uniformly among candidates that yield a dump, then one scenario per card."""
+    rng.shuffle(cards)
+    chosen: dict[str, Entry] = {}
+    for start in range(0, len(cards), BATCH):
+        result = dump_group(
+            cards[start : start + BATCH],
+            lambda group: dump(0, cards=group),
+        )
+        by_card: dict[str, list[Entry]] = {}
+        for _, entries in result.finished:
+            for entry in entries:
+                by_card.setdefault(str(entry["card"]), []).append(entry)
+        available = sorted(by_card.keys() - chosen.keys())
+        rng.shuffle(available)
+        for card in available[: count - len(chosen)]:
+            chosen[card] = rng.choice(by_card[card])
+        if len(chosen) == count:
+            return list(chosen.values())
+    raise RuntimeError(
+        f"found only {len(chosen)} cards with exported scenarios, need {count}"
+    )
 
 
 def lanes() -> int:
@@ -101,37 +157,57 @@ def chunks(entries: list[Entry], width: int) -> list[list[Entry]]:
 
 
 def selected(
-    family: str, names: Sequence[str], dump: Dump
+    dump: Dump, checks: Mapping[str, tuple[str, str, str]]
 ) -> tuple[list[Entry], dict[str, set[str]], list[dict[str, str]]]:
-    """The scenarios the checks name, the engines each label is named for, and a failed result
-    for each check whose scenario panics Vellum's own engine while it is generated."""
-    seeds: dict[int, set[str]] = {}
-    for name in names:
-        seed, _, engine = name.removeprefix(f"{family}:").partition("/")
-        seeds.setdefault(int(seed), set()).add(engine)
-    entries, crashed = dump_seeds(dump, sorted(seeds))
-    failed = [
-        {
-            "check": f"{family}:{seed}/{engine}",
-            "outcome": "fail",
-            "message": "[crash] " + " ".join(panic.split())[:292],
-        }
-        for seed, panic in crashed
-        for engine in sorted(seeds[seed])
-    ]
-    # A seed can stop giving a scenario as cards are added. Its check still needs a result.
-    dumped = {e["name"] for e in entries} | {
-        f"{GENERATED_PREFIX}{seed}" for seed, _ in crashed
-    }
-    empty = [
-        {
-            "check": f"{family}:{seed}/{engine}",
-            "outcome": "pass",
-            "message": "the seed gives no scenario with the cards as they are now",
-        }
-        for seed, engines in seeds.items()
-        if f"{GENERATED_PREFIX}{seed}" not in dumped
-        for engine in sorted(engines)
-    ]
-    wanted = {generated_label(seed): engines for seed, engines in seeds.items()}
-    return entries, wanted, failed + empty
+    """Dump the named checks and give a verdict for any scenario that cannot be dumped."""
+    wanted: dict[str, set[str]] = {}
+    seeds: dict[str, set[int]] = {}
+    cards: dict[str, str] = {}
+    for card, scenario, engine in checks.values():
+        label = f"{card} / {scenario}"
+        wanted.setdefault(label, set()).add(engine)
+        source, _, seed = scenario.partition(" ")
+        if card == GENERATED and source in SEED_SOURCES:
+            seeds.setdefault(source, set()).add(int(seed))
+        else:
+            cards[label] = card
+
+    entries: list[Entry] = []
+    crashes: dict[str, str] = {}
+    for source, named in seeds.items():
+        found, crashed = dump_seeds(dump, sorted(named), source)
+        entries.extend(found)
+        crashes.update((oracle_exports.label(entry), panic) for entry, panic in crashed)
+    if cards:
+
+        def run(labels: list[str]) -> list[Entry]:
+            return dump(
+                0, None, labels, cards=sorted({cards[label] for label in labels})
+            )
+
+        result = dump_group(list(cards), run)
+        entries.extend(entry for _, group in result.finished for entry in group)
+        crashes.update(
+            (label, oracle_batch.panic(error)) for label, error in result.crashed
+        )
+
+    entries = [entry for entry in entries if oracle_exports.label(entry) in wanted]
+    dumped = {oracle_exports.label(entry) for entry in entries}
+    results: list[dict[str, str]] = []
+    for check, (card, scenario, _) in checks.items():
+        label = f"{card} / {scenario}"
+        if label in dumped:
+            continue
+        if label in crashes:
+            outcome, message = (
+                "fail",
+                "[crash] " + " ".join(crashes[label].split())[:292],
+            )
+        else:
+            outcome, message = "pass", (
+                "the seed gives no scenario with the cards as they are now"
+                if card == GENERATED
+                else "the card no longer exports this scenario"
+            )
+        results.append({"check": check, "outcome": outcome, "message": message})
+    return entries, wanted, results

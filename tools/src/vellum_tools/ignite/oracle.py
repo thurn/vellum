@@ -10,8 +10,9 @@ Run from the repository's root as `python -m vellum_tools.ignite.oracle <verb> <
   those generated from card definitions, and the random ones of the first 100 seeds. Groups
   after the stage (`list oracle --stage author Trinket+Mage`) list only those cards' checks.
 - `groups <family>` prints the names that may follow, for `ignite test` of named checks.
-- `list oracle-generated` prints nothing, and `next oracle-generated` prints, in the same format, the random scenarios of a batch of seeds
-  this machine has never yielded before: `{"check": "oracle-generated:1048577/forge", ...}`.
+- `list oracle-generated` prints nothing. `next oracle-generated` lists an equal share of
+  generated positions, pairs, windows and randomly chosen card scenarios. A check name such
+  as `oracle-generated:window-1048577/forge` can also be passed to `run` on its own.
 - `run <family> <check>...` plays the checks named and writes one JSON line per check that
   reached a verdict to the file named by `IGNITE_RESULTS`: `{"check", "outcome"}` and, for a
   failure or a pass with something to say, `message`. A check the oracles ended without judging
@@ -54,6 +55,7 @@ import hashlib
 import heapq
 import json
 import os
+import random
 import secrets
 import shutil
 import subprocess
@@ -83,7 +85,6 @@ RESULTS_ENV = "IGNITE_RESULTS"
 FAMILIES = ("oracle", "oracle-nightly", "oracle-generated")
 
 GENERATED: str = oracle_seeds.GENERATED
-GENERATED_PREFIX: str = oracle_seeds.GENERATED_PREFIX
 
 # The first seed a machine explores is a random multiple of this, so two machines explore
 # different seeds, all far above the regression set's 1 to 100.
@@ -273,6 +274,10 @@ def dump_lines(
     cards: Iterable[str] | None = None,
     page: int | None = None,
     pages: bool = False,
+    *,
+    pairs: int = 0,
+    windows: int = 0,
+    checkpoints: bool = False,
 ) -> Iterator[bytes]:
     """The lines `vellum_scenario dump` writes, one scenario each, as it writes them: with the
     random scenarios of `generated` seeds from `seed` on (from the binary's own first seed
@@ -282,6 +287,12 @@ def dump_lines(
     consecutive pages from that offset onward in one process."""
     with tempfile.TemporaryDirectory(prefix="vellum-ignite-oracle-") as work:
         command = [*dump_command(repo), "--generated", str(generated)]
+        if pairs:
+            command += ["--pairs", str(pairs)]
+        if windows:
+            command += ["--windows", str(windows)]
+        if checkpoints:
+            command.append("--checkpoints")
         if page is not None:
             flag = "--pages" if pages else "--page"
             command += [flag, str(page), str(oracle_listing.PAGE_CARDS)]
@@ -323,9 +334,26 @@ def dump(
     generated: int,
     seed: int | None = None,
     names: Iterable[str] | None = None,
+    *,
+    cards: Iterable[str] | None = None,
+    pairs: int = 0,
+    windows: int = 0,
+    checkpoints: bool = False,
 ) -> list[dict[str, object]]:
     """The scenarios `dump_lines` gives, parsed."""
-    return [json.loads(line) for line in dump_lines(repo, generated, seed, names)]
+    return [
+        json.loads(line)
+        for line in dump_lines(
+            repo,
+            generated,
+            seed,
+            names,
+            cards,
+            pairs=pairs,
+            windows=windows,
+            checkpoints=checkpoints,
+        )
+    ]
 
 
 @functools.cache
@@ -586,16 +614,36 @@ def next_checks(
             f"{family} is a regression family: its checks come from `list`"
         )
     oracles.require_built()
-    start = take_seeds(state, count)
-    entries, panics = oracle_seeds.dump_seeds(
-        functools.partial(dump, repo), list(range(start, start + count))
-    )
-    # A seed that panics the engine is a finding, so its check is listed too, for one oracle.
-    # `run` meets the same panic and reports it.
-    listed = lines(family, entries, exported(entries), repo)
-    for seed, _ in panics:
-        listed.append({"check": f"{family}:{seed}/{ENGINES[0]}"})
-    return listed
+    # Windows often have no playable script. Give each source room to skip seeds within the
+    # same reservation. Each kind has its own name, so they can use the same seed range.
+    reserved = max(oracle_seeds.BATCH, count * 4)
+    start = take_seeds(state, reserved)
+    dump_checked = functools.partial(dump, repo, checkpoints=True)
+    share, extra = divmod(count, len(oracle_seeds.SEED_SOURCES) + 1)
+    entries: list[oracle_seeds.Entry] = []
+    crashed: list[dict[str, object]] = []
+    for index, source in enumerate(oracle_seeds.SEED_SOURCES):
+        target = share + (index < extra)
+        seed = start
+        while target and seed < start + reserved:
+            tries = min(target, start + reserved - seed)
+            found, panics = oracle_seeds.dump_seeds(
+                dump_checked, list(range(seed, seed + tries)), source
+            )
+            entries.extend(found)
+            for panic, _ in panics:
+                crashed.append({"check": check_name(family, panic, ENGINES[0])})
+            target -= len(found) + len(panics)
+            seed += tries
+        if target:
+            raise RuntimeError(f"too few {source} scenarios in the reserved seeds")
+    if share:
+        entries.extend(
+            oracle_seeds.sample_cards(
+                dump_checked, sorted(card_paths(repo)), share, random.Random(start)
+            )
+        )
+    return lines(family, entries, exported(entries), repo) + crashed
 
 
 # --- run ---
@@ -636,7 +684,8 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
     generated: bool = family == "oracle-generated"
     if generated:
         entries, wanted, failed = oracle_seeds.selected(
-            family, names, functools.partial(dump, repo)
+            functools.partial(dump, repo, checkpoints=True),
+            {name: parse_name(name) for name in names},
         )
         oracle_playback.append(results, failed)
     else:
@@ -685,10 +734,18 @@ def main(argv: Sequence[str]) -> int:
                 print(json.dumps(line))
             return 0
         results = os.environ.get(RESULTS_ENV)
-        if not results:
+        if results:
+            run_checks(family, rest, repo, Path(results))
+        elif family == "oracle-generated":
+            with tempfile.TemporaryDirectory(prefix="vellum-oracle-replay-") as work:
+                replay = Path(work) / "results.jsonl"
+                run_checks(family, rest, repo, replay)
+                if not replay.is_file() or not (reported := replay.read_text()):
+                    raise RuntimeError("the replay reported no verdict")
+                print(reported, end="")
+        else:
             print(f"{RESULTS_ENV} is not set", file=sys.stderr)
             return 1
-        run_checks(family, rest, repo, Path(results))
     except (oracles.StepFailed, RuntimeError, ValueError) as e:
         print(f"oracle: {e}", file=sys.stderr)
         return 1

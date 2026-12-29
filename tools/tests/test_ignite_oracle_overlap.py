@@ -354,8 +354,9 @@ def random_scenarios(
     runs: list[tuple[str, int]] = []
 
     def dump(
-        _repo: Path, _count: int, _seed: int, names: list[str]
+        _repo: Path, _count: int, _seed: int, names: list[str], *, checkpoints: bool
     ) -> list[dict[str, object]]:
+        assert checkpoints
         seeds = [int(name.rpartition(" ")[2]) for name in names]
         if panics & set(seeds):
             raise RuntimeError(

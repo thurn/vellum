@@ -17,7 +17,6 @@ from . import oracle_seeds
 
 ENGINES = ("xmage", "forge")
 GENERATED: str = oracle_seeds.GENERATED
-GENERATED_PREFIX: str = oracle_seeds.GENERATED_PREFIX
 
 # Characters that stay as they are in a check name; `+` and `/` are escaped.
 SAFE = "!$&'()*,;:=@"
@@ -27,7 +26,12 @@ def check_name(family: str, entry: Mapping[str, object], engine: str) -> str:
     """The check that plays `entry` in `engine`."""
     card, name = cast(str, entry["card"]), cast(str, entry["name"])
     if family == "oracle-generated":
-        return f"{family}:{name.removeprefix(GENERATED_PREFIX)}/{engine}"
+        source, _, seed = name.partition(" ")
+        if card == GENERATED and source in oracle_seeds.SEED_SOURCES:
+            prefix = "" if source == GENERATED else f"{source.lower()}-"
+            return f"{family}:{prefix}{seed}/{engine}"
+        # The replay command joins these arguments as shell words.
+        return f"{family}:card-{quote_plus(card)}/{quote_plus(name)}/{engine}"
     return (
         f"{family}:{quote_plus(card, safe=SAFE)}/{quote_plus(name, safe=SAFE)}/{engine}"
     )
@@ -37,8 +41,24 @@ def parse_name(check: str) -> tuple[str, str, str]:
     """The card, scenario and engine a check names."""
     family, _, rest = check.partition(":")
     parts = rest.split("/")
-    if family == "oracle-generated" and len(parts) == 2:
-        return GENERATED, f"{GENERATED_PREFIX}{parts[0]}", parts[1]
+    if family == "oracle-generated" and parts[-1] in ENGINES:
+        if len(parts) == 3 and parts[0].startswith("card-"):
+            card = unquote_plus(parts[0].removeprefix("card-"))
+            if card and parts[1]:
+                return card, unquote_plus(parts[1]), parts[2]
+        if len(parts) == 2:
+            prefix, dashed, seed = parts[0].partition("-")
+            source = prefix.capitalize() if dashed else GENERATED
+            if not dashed:
+                seed = prefix
+            if (
+                source in oracle_seeds.SEED_SOURCES
+                and (not dashed or prefix in {"pair", "window"})
+                and seed.isascii()
+                and seed.isdecimal()
+                and int(seed) < 2**64
+            ):
+                return GENERATED, f"{source} {int(seed)}", parts[1]
     if family in {"oracle", "oracle-nightly"} and len(parts) == 3:
         return unquote_plus(parts[0]), unquote_plus(parts[1]), parts[2]
     raise ValueError(f"not a check of the oracle families: {check!r}")

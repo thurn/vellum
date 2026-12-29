@@ -2492,11 +2492,21 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
   as unsupported with the reason, and the rulings ledger is their outside check.
 - A card an oracle does not implement, or a scenario outside its harness's
   vocabulary, is reported as unsupported, not failed.
+- `oracle-generated` divides each exploration batch evenly among generated
+  positions, pairs, windows and exported scenarios from randomly chosen cards.
+  Each batch reserves a fresh seed range on the machine. The three seeded
+  sources skip seeds that produce no script. The card source chooses one
+  scenario per sampled card that exports a scenario. Every source dumps with
+  `--checkpoints`. The check names are `oracle-generated:<seed>/<engine>`,
+  `oracle-generated:pair-<seed>/<engine>`,
+  `oracle-generated:window-<seed>/<engine>`, and
+  `oracle-generated:card-<card>/<scenario>/<engine>`. Card and scenario names
+  are URL-encoded. Each name can be replayed individually.
 - The `oracle-generated` exploration checks classify the first failure in
   playback order. A failed assertion about the game state is a disagreement, a
   command the oracle could not carry out is a script fault, and a panic in
   Vellum or the harness is a crash. A disagreement says whether the other oracle
-  agreed with Vellum, also disagreed, or had no verdict for that seed. Each
+  agreed with Vellum, also disagreed, or had no verdict for that scenario. Each
   disagreement and crash is reported separately. Within a batch, the first
   script fault with a given message after removing names, quoted text and
   numbers fails, and the rest pass as unsupported with the name of the check

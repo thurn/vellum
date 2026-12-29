@@ -261,8 +261,9 @@ inputs = [
   "tools/src/vellum_tools/system.py",
 ]
 
-# Random scenarios from seeds nobody has played: `next` reserves a batch of new seeds on this
-# machine and yields the scenarios they make.
+# Each batch shares its slots evenly among generated positions, pairs, windows and randomly
+# chosen card scenarios. `next` reserves fresh seeds, fills the seeded shares from that range,
+# and requests checkpoints for all four sources. Each check name identifies its scenario.
 [family.oracle-generated]
 stage = "nightly"
 cpu_minutes = 260.0

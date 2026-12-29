@@ -11,7 +11,7 @@ import os
 import subprocess
 import sys
 import zipfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import IO, cast
@@ -117,15 +117,31 @@ def fake_oracles(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, int]]:
         count: int,
         seed: int | None = None,
         names: object = None,
-    ) -> list[dict[str, object]]:
+        *,
+        cards: Iterable[str] = (),
+        pairs: int = 0,
+        windows: int = 0,
+        checkpoints: bool = False,
+    ) -> list[dict[str, str]]:
+        assert checkpoints
+        if cards:
+            return [
+                {"card": card, "name": "finds + nothing / (yet)!"}
+                for card in cards
+                if card != "No scenario"
+            ]
         assert seed is not None
         dumps.append((count, seed))
-        card: dict[str, object] = {"card": "Trinket Mage", "name": "finds nothing"}
-        generated: list[dict[str, object]] = []
-        for s in range(seed, seed + count):
-            if s % 3:
-                generated.append({"card": adapter.GENERATED, "name": f"Generated {s}"})
-        return [card, *generated]
+        source, length = (
+            ("Pair", pairs)
+            if pairs
+            else ("Window", windows) if windows else ("Generated", count)
+        )
+        return [
+            {"card": adapter.GENERATED, "name": f"{source} {s}"}
+            for s in range(seed, seed + length)
+            if s % 3
+        ]
 
     monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
     monkeypatch.setattr(adapter, "dump", dump)
@@ -147,22 +163,46 @@ def fake_named_dump(
     monkeypatch.setattr(adapter.oracle_listing, "named_dump", lambda *_: lines)
 
 
-def test_next_never_yields_a_scenario_it_yielded_before(
+def test_next_fills_each_source_and_reserves_fresh_seeds(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     fake_oracles(monkeypatch)
+    monkeypatch.setattr(
+        adapter,
+        "card_paths",
+        lambda _: {"Trinket Mage": "", "Ponder": "", "No scenario": ""},
+    )
     root = repo_with_lists(tmp_path, [])
     state = tmp_path / "state.json"
     seen: set[str] = set()
     for _ in range(3):
         found = [
             str(line["check"])
-            for line in adapter.next_checks("oracle-generated", root, state, 7)
+            for line in adapter.next_checks("oracle-generated", root, state, 8)
         ]
-        assert found, "a batch yields some scenarios"
-        assert all(name.startswith("oracle-generated:") for name in found)
-        assert not seen & set(found)
-        seen |= set(found)
+        assert len(set(found)) == 16
+        cards = [name for name in found if name.startswith("oracle-generated:card-")]
+        assert len(cards) == 4
+        assert all("No+scenario" not in name for name in cards)
+        assert sum(name.startswith("oracle-generated:pair-") for name in found) == 4
+        assert sum(name.startswith("oracle-generated:window-") for name in found) == 4
+        seeded = set(found) - set(cards)
+        assert not seen & seeded
+        seen |= seeded
+        for name in found:
+            card, scenario, engine = adapter.parse_name(name)
+            assert (
+                adapter.check_name(
+                    "oracle-generated", {"card": card, "name": scenario}, engine
+                )
+                == name
+            )
+            entries, _, results = oracle_seeds.selected(
+                functools.partial(adapter.dump, root, checkpoints=True),
+                {name: (card, scenario, engine)},
+            )
+            assert entries == [{"card": card, "name": scenario}]
+            assert not results
     assert adapter.list_checks("oracle-generated", root) == []
 
 
@@ -170,10 +210,10 @@ def test_run_plays_the_seeds_its_checks_name(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     dumps = fake_oracles(monkeypatch)
+    names = ["oracle-generated:41/xmage", "oracle-generated:44/forge"]
     entries, wanted, failed = oracle_seeds.selected(
-        "oracle-generated",
-        ["oracle-generated:41/xmage", "oracle-generated:44/forge"],
-        functools.partial(adapter.dump, tmp_path),
+        functools.partial(adapter.dump, tmp_path, checkpoints=True),
+        {name: adapter.parse_name(name) for name in names},
     )
     assert dumps == [(4, 41)]
     assert failed == []
@@ -188,10 +228,10 @@ def test_a_seed_that_gives_no_scenario_still_gets_a_result(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     fake_oracles(monkeypatch)
+    check = "oracle-generated:42/forge"
     entries, _, results = oracle_seeds.selected(
-        "oracle-generated",
-        ["oracle-generated:42/forge"],
-        functools.partial(adapter.dump, tmp_path),
+        functools.partial(adapter.dump, tmp_path, checkpoints=True),
+        {check: adapter.parse_name(check)},
     )
     assert entries == []
     assert [(r["check"], r["outcome"]) for r in results] == [
@@ -1115,7 +1155,12 @@ def test_a_vellum_panic_is_an_exploration_crash(
 ) -> None:
     monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
     monkeypatch.setattr(
-        oracle_seeds, "dump_seeds", lambda *_: ([], [(41, "Vellum panicked")])
+        oracle_seeds,
+        "dump_seeds",
+        lambda *_: (
+            [],
+            [({"card": "Generated", "name": "Generated 41"}, "Vellum panicked")],
+        ),
     )
     results = tmp_path / "results.jsonl"
     check = "oracle-generated:41/xmage"
