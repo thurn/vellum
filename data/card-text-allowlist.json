@@ -18632,5 +18632,38 @@
     "extra": [
       "no"
     ]
+  },
+  "Ghoulish Impetus": {
+    "reason": "wording",
+    "note": "The renderer spells out that the card returns to the battlefield under its owner's control, which is the default when an Aura returns from the graveyard.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Timeline Inquiry": {
+    "reason": "wording",
+    "note": "\"If this spell wasn't cast using teamwork, discard a card\" and \"discard a card unless this spell was cast using teamwork\" are the same condition.",
+    "missing": [
+      "unless",
+      "was"
+    ],
+    "extra": [
+      "wasn't"
+    ]
+  },
+  "Puppet Master, String Puller": {
+    "reason": "wording",
+    "note": "The trigger listens to combat damage dealt to any opponent, which is the same as \"one of your opponents\".",
+    "missing": [
+      "1",
+      "every-opponent"
+    ],
+    "extra": [
+      "opponent"
+    ]
   }
 }

@@ -14729,5 +14729,17 @@
     "card": "Casey & Raph, Hotheads",
     "scenario": "Casey & Raph both modes let the opponent cast the exiled card on their turn",
     "gap": "The script names only the first mode's target player, since Vellum gives the second mode the only other player itself, and Forge then has no answer for that target and plays the mode on the wrong player."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Beast Mode",
+    "scenario": "Beast Mode with teamwork buffs and adds a +1/+1 counter",
+    "gap": "XMage asks an unscripted CHOICE prompt during PRECOMBAT_MAIN when casting Beast Mode with teamwork."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Beast Mode",
+    "scenario": "Beast Mode still adds a counter if the tapped creature is removed",
+    "gap": "XMage asks an unscripted CHOICE prompt during PRECOMBAT_MAIN when casting Beast Mode with teamwork."
   }
 ]
