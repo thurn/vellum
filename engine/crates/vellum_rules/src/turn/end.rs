@@ -35,6 +35,9 @@ pub(super) fn combat_ends<L: Layout>(
 ) -> Result<(), Full> {
     s.end_combat();
     s.forget_combat_attackers(t);
+    if !s.delayed().is_empty() {
+        crate::stack::delayed_triggers::expire(s, t, Duration::EndOfCombat);
+    }
     if t.can(Capability::BoundDurations) {
         s.expire(Duration::EndOfCombat);
         s.end_phase_rules();

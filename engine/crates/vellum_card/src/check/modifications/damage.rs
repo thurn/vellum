@@ -56,7 +56,7 @@ impl Scope<'_> {
         // attacking creature instead". Or "all damage that would be dealt to it this turn is dealt
         // to target creature instead", of the permanent with the ability.
         if let crate::Rewrite::DealtTo(to) = rewrite {
-            return if (matches!(to, Objects::Those)
+            return if (matches!(to, Objects::Those | Objects::Target(_))
                 && (to_permanents_of_a_kind(matching) || to_you_and_yours(matching)))
                 || (matches!(to, Objects::AttachedTo) && to_you_and_yours(matching))
                 || (matches!(to, Objects::This | Objects::Target(_))

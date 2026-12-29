@@ -51,14 +51,14 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             else {
                 return Ok(());
             };
-            // "Put them onto the battlefield" names every card of the batch that matched, not
-            // only the one that made the ability trigger.
-            let names_batch = names_the_batch(ability(t, &of));
-            // "For the first time each turn" is asked of the whole batch too.
-            let first_only = ability(t, &of).limit() == Limit::FirstTimeEachTurn;
+            let def = ability(t, &of);
+            let (names_batch, counts_batch, first_only) = (
+                names_the_batch(def),
+                def.counts_put_into_graveyard(),
+                def.limit() == Limit::FirstTimeEachTurn,
+            );
             let mut named = Bitboard::EMPTY;
             let mut first_match = None;
-            // The arrivals a silenced death hides, which the count of arrivals still holds.
             let mut silenced = Bitboard::EMPTY;
             let listener = Arrivals {
                 trigger,
@@ -97,7 +97,7 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             };
             for (slot, from) in moved.clone() {
                 let (info, claimed) = arrival(s, slot, from);
-                if names_batch || first_only {
+                if names_batch || counts_batch || first_only {
                     if let Some(info) = info {
                         named.insert(slot);
                         first_match.get_or_insert(info);
@@ -118,13 +118,7 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             }
             if let Some(mut info) = first_match {
                 if first_only
-                    && !first_arrivals_this_turn(
-                        s,
-                        t,
-                        ability(t, &of),
-                        of.controller.seat(),
-                        named | silenced,
-                    )
+                    && !first_arrivals_this_turn(s, t, def, of.controller.seat(), named | silenced)
                 {
                     return Ok(());
                 }
@@ -132,6 +126,10 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                     // A group nothing comes to name, where the ability does not trigger after
                     // all, is forgotten at the next priority.
                     info = s.carry(info, named)?;
+                }
+                if counts_batch {
+                    info.amount =
+                        L::Count::try_from_u64(u64::from(named.count())).ok_or_else(Full::here)?;
                 }
                 queue_batched_zone_trigger(s, t, of, info, words, caused)?;
             }

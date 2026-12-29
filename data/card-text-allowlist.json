@@ -18816,5 +18816,40 @@
       "otherwise"
     ],
     "order": "deal, draw, discard, draw 3 -> deal, draw 3, draw, discard"
+  },
+  "Heroic Sacrifice": {
+    "reason": "wording",
+    "note": "The renderer folds \"choose target creature you control\" into \"is dealt to target creature you control instead\" and uses \"this turn\" rather than \"until end of turn\". Both redirect all damage this turn to the chosen target creature.",
+    "missing": [
+      "chosen",
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Love on the Battlefield": {
+    "reason": "wording",
+    "note": "The renderer writes \"whenever that creature deals combat damage to a player this combat\" for a delayed trigger watching the carried pair of attackers rather than \"whenever either of those creatures\".",
+    "missing": [
+      "either"
+    ],
+    "extra": []
+  },
+  "Winter Soldier, Reborn Avenger": {
+    "reason": "wording",
+    "note": "The renderer expresses \"mana value less than or equal to Winter Soldier's power\" as \"mana value X or less ... where X is Winter Soldier's power\", which is the same numeric bound.",
+    "missing": [
+      "most"
+    ],
+    "extra": [
+      "less"
+    ]
+  },
+  "Stensian Sanguinist // Exsanguinate": {
+    "reason": "wording",
+    "note": "Exsanguinate's renderer joins the life loss and life gain with \"and\" instead of a period; both resolve in order with the same total life lost.",
+    "diff": [
+      "Exsanguinate: each opponent loses X life [-.-] {+and+} you gain life equal to the life lost this way ."
+    ]
   }
 }

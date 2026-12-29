@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A permanent entering the battlefield with a keyword counter from `Effect::Dig`
+  under `Taken::ChooseThenRevealed` (such as `Wakanda Forever!`) kept the
+  counter but did not gain the keyword in layers. `Effect::placed_counter` in
+  `vellum_card/src/walk/effect.rs` only inspected `Taken::Choose`, so
+  `Effect::walk` never visited `Node::PlacedCounter` for other `Taken` variants
+  and `Capability::KeywordCounters` stayed disabled in `GameTable`. Guard:
+  `dig_placed_counters` now matches exhaustively on both `Taken` and `PutTo`, so
+  the compiler refuses any new variant that is not classified.
+
 - Players could not add creatures once they met a Vehicle's crew cost unless a
   card in the game tracked the crew. The engine now lets a player keep picking
   until they submit. The session tests in
@@ -63,6 +72,7 @@ was not found and fixed in the same session. Newest first.
   `two_tokens_from_one_stack_convoke_beside_a_mana_creature` pays a white symbol
   and a generic mana with tokens from a stack of two or six, leaving the mana
   creature to pay the green symbol.
+
 - When `Slip Out the Back` phased out `Ledger Shredder` before its connive
   ability resolved, its controller skipped the draw and discard. The lookup for
   the last controller required a zone change, but phasing preserves the object's

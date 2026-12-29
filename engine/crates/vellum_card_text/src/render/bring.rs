@@ -81,14 +81,7 @@ impl Ctx {
                 let counters = self.additional_counters(put, &only);
                 vec![returned, format!("each of them enters with {counters}")]
             }
-            Bring::ReturnCountedByFilter { put, only } => {
-                let returned = self.put_onto(&PutOnto {
-                    counters: &[],
-                    ..*put
-                });
-                let counters = self.additional_counters(put, only);
-                vec![returned, format!("each of them enters with {counters}")]
-            }
+            Bring::ReturnCountedByFilter { put, only } => self.return_counted_by_filter(put, only),
             Bring::PutBlocking { put, attacker } => {
                 vec![format!(
                     "{} blocking {}",
@@ -164,6 +157,36 @@ impl Ctx {
         let said = self.hidden_put(choose, &Effect::PutOntoBattlefield(bare))?;
         let counters = self.additional_counters(put, only);
         Some(format!("{said}. It enters with {counters}"))
+    }
+
+    /// Renders [`Bring::ReturnCountedByFilter`]: singular targets read "if a <filter> enters this
+    /// way, it enters with ..."; plural returns read "each of them enters with ...".
+    fn return_counted_by_filter(
+        &mut self,
+        put: &PutOnto,
+        only: &[(CounterKind, &Filter)],
+    ) -> Vec<String> {
+        let returned = self.put_onto(&PutOnto {
+            counters: &[],
+            ..*put
+        });
+        if !self.is_plural(put.objects)
+            && let &[(kind, filter)] = only
+            && let &[(c_kind, amount)] = put.counters
+            && c_kind == kind
+        {
+            let noun = self.noun(*filter, Kind::Permanent);
+            let counters = self.additional_counter(kind, amount, &[]);
+            return vec![
+                returned,
+                format!(
+                    "if {} enters this way, it enters with {counters}",
+                    noun.indefinite(Kind::Permanent)
+                ),
+            ];
+        }
+        let counters = self.additional_counters(put, only);
+        vec![returned, format!("each of them enters with {counters}")]
     }
 
     /// Each kind of counter that `put` gives, and what `only` says it asks of the permanent.

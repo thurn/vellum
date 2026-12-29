@@ -320,18 +320,11 @@ impl Effect {
                 found: crate::Found::OntoBattlefieldWithCounted { kind, .. },
                 ..
             }
-            | Effect::Dig {
-                take:
-                    crate::Taken::Choose(crate::Choose {
-                        to: crate::PutTo::BattlefieldWithCounter(kind),
-                        ..
-                    }),
-                ..
-            }
             | Effect::PreventDamage {
                 prevention: crate::Prevention::AllThen(crate::Follow::Counters(kind)),
                 ..
             } => Some(*kind),
+            Effect::Dig { take, .. } => dig_placed_counters(take)[0],
             Effect::CreateTokensWithCounters(made) => Some(made.kind),
             Effect::Earthbend { .. }
             | Effect::Assimilate(_)
@@ -431,7 +424,6 @@ impl Effect {
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }
             | Effect::ShuffleTogether { .. }
-            | Effect::Dig { .. }
             | Effect::ExileUntil { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
@@ -540,6 +532,11 @@ impl Effect {
         }
         for (_, amount) in self.arrival_counters() {
             amount.walk(visit);
+        }
+        if let &Effect::Dig { take, .. } = self
+            && let Some(kind) = dig_placed_counters(&take)[1]
+        {
+            visit(Node::PlacedCounter(kind));
         }
         if let &Effect::AddCounterOfChoice { kinds, .. }
         | &Effect::AddRandomMissingCounter { kinds, .. } = self
@@ -722,5 +719,74 @@ impl Effect {
                 }
             }
         }
+    }
+}
+
+/// The counter kinds placed on permanents entering via `PutTo::BattlefieldWithCounter` inside
+/// an `Effect::Dig`'s `Taken`. Exhaustive so every new `Taken` variant must be classified.
+fn dig_placed_counters(take: &crate::Taken) -> [Option<CounterKind>; 2] {
+    const fn of_put_to(to: crate::PutTo) -> Option<CounterKind> {
+        match to {
+            crate::PutTo::BattlefieldWithCounter(kind) => Some(kind),
+            crate::PutTo::Hand { .. }
+            | crate::PutTo::Battlefield { .. }
+            | crate::PutTo::BattlefieldMayTransform
+            | crate::PutTo::BattlefieldFaceDown(_)
+            | crate::PutTo::Graveyard
+            | crate::PutTo::Exile
+            | crate::PutTo::LibraryBottom
+            | crate::PutTo::BattlefieldOrHand { .. }
+            | crate::PutTo::BattlefieldOrHandIf { .. }
+            | crate::PutTo::MayEnterMatchingElseHand(_)
+            | crate::PutTo::BattlefieldIfElseHand(_)
+            | crate::PutTo::BattlefieldLandsTapped
+            | crate::PutTo::BattlefieldUnderYours { .. }
+            | crate::PutTo::BattlefieldAttacking
+            | crate::PutTo::CastFreeOrBottom
+            | crate::PutTo::RevealOnTop => None,
+        }
+    }
+    match take {
+        crate::Taken::Choose(c)
+        | crate::Taken::ChooseAmount(c, _)
+        | crate::Taken::ChooseRevealed(c)
+        | crate::Taken::ChooseLooked(c) => [of_put_to(c.to), None],
+        crate::Taken::ChooseThen(a, b)
+        | crate::Taken::ChooseThenRevealed(a, b)
+        | crate::Taken::ChooseElse(a, b) => {
+            let first = of_put_to(a.to);
+            let second = of_put_to(b.to);
+            if first.is_some() {
+                [first, second]
+            } else {
+                [second, None]
+            }
+        }
+        crate::Taken::ChooseTotal(c) => [of_put_to(c.to), None],
+        crate::Taken::OneOfEach(_, to)
+        | crate::Taken::RevealAllMatching { to, .. }
+        | crate::Taken::RandomRevealed { to, .. } => [of_put_to(*to), None],
+        crate::Taken::None
+        | crate::Taken::PutIf { .. }
+        | crate::Taken::IntoHand(_)
+        | crate::Taken::MayTakeRevealed(_)
+        | crate::Taken::MayCastFreeBelow(_)
+        | crate::Taken::MayCastFree
+        | crate::Taken::RevealMayCastBelowOrHand(_)
+        | crate::Taken::ExileThenShare { .. }
+        | crate::Taken::RevealMayCastFreeAtMost(_)
+        | crate::Taken::OneOfEachType
+        | crate::Taken::OneOfEachCastNoncreatureType
+        | crate::Taken::ExiledOneOfEachType
+        | crate::Taken::OneOfEachLooked(_)
+        | crate::Taken::OneOfEachColorPair
+        | crate::Taken::FaceDown(_)
+        | crate::Taken::Alternate { .. }
+        | crate::Taken::FaceDownPile { .. }
+        | crate::Taken::RevealedPiles { .. }
+        | crate::Taken::OneFromRevealedPileRestBottom { .. }
+        | crate::Taken::SeparatedBy { .. }
+        | crate::Taken::OpponentSeparatesPiles
+        | crate::Taken::ExiledPiles { .. } => [None, None],
     }
 }

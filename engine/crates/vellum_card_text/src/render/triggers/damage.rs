@@ -150,10 +150,10 @@ impl Ctx {
         } else {
             ""
         };
-        let duration = if trigger.until == Some(Duration::EndOfTurn) {
-            " this turn"
-        } else {
-            ""
+        let duration = match trigger.until {
+            Some(Duration::EndOfTurn) => " this turn",
+            Some(Duration::EndOfCombat) => " this combat",
+            _ => "",
         };
         let equal = if exactly_toughness {
             format!(" equal to {}'s toughness", damaged(to))

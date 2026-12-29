@@ -370,6 +370,31 @@ impl Ability {
         self.names(|objects| matches!(objects, Objects::AttachedTo))
     }
 
+    /// "Whenever one or more creature cards are put into your graveyard from anywhere, put that
+    /// many +1/+1 counters on this creature": the batch carries how many cards it moved
+    /// ([`crate::Amount::Carried`]).
+    pub const fn counts_put_into_graveyard(&self) -> bool {
+        matches!(
+            self.trigger(),
+            Some(trigger) if trigger.batched
+                && matches!(
+                    trigger.event,
+                    crate::TriggerEvent::PutIntoGraveyard { .. }
+                        | crate::TriggerEvent::PutIntoGraveyardFrom(_)
+                )
+        ) && self.condition().is_none()
+            && self.targets().is_empty()
+            && self.modes().is_none()
+            && matches!(
+                self.body(),
+                Behavior::Data(Effect::AddCounters {
+                    objects: Objects::This,
+                    count: crate::Amount::Carried,
+                    ..
+                })
+            )
+    }
+
     /// "Whenever one or more cards are put into exile from your graveyard, put that many
     /// +1/+1 counters on this creature": the batch carries how many cards it moved
     /// ([`crate::Amount::Carried`]), so a card that has left exile since still counts.

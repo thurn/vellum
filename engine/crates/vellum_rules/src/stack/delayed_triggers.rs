@@ -418,6 +418,7 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
         }
         let lasts = match until {
             vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
+            vellum_card::Duration::EndOfCombat => Duration::EndOfCombat,
             vellum_card::Duration::UntilYourNextTurn => {
                 Duration::until_your_next_turn(d.of.controller.seat())
             }
@@ -437,7 +438,6 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             // The definition check refuses these.
             duration @ (vellum_card::Duration::WhileControlled
             | vellum_card::Duration::WhileAttached
-            | vellum_card::Duration::EndOfCombat
             | vellum_card::Duration::ControllersNextCombat
             | vellum_card::Duration::ThatCombat
             | vellum_card::Duration::UntilAnotherExiledWithThis

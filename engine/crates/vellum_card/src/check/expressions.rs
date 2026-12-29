@@ -400,7 +400,13 @@ impl Scope<'_> {
                 Some(trigger) if trigger.event.damages_one_or_more() => Err(Malformed::Carried),
                 // Nor is one of several players' damage "that much".
                 Some(trigger) if trigger.is_batched_player_damage() => Err(Malformed::Carried),
-                Some(_) if self.ability.counts_entrants() || self.ability.counts_exiled() => Ok(()),
+                Some(_)
+                    if self.ability.counts_entrants()
+                        || self.ability.counts_exiled()
+                        || self.ability.counts_put_into_graveyard() =>
+                {
+                    Ok(())
+                }
                 Some(trigger) if trigger.delayed => Ok(()),
                 // The value discovered (see CR 701.57a), and the life paid (see CR 119.4).
                 Some(Trigger {

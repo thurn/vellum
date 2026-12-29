@@ -271,11 +271,13 @@ pub(super) const fn counts_damage(trigger: &crate::Trigger) -> bool {
     ) && matches!(trigger.subject, Subject::Carried(_))
 }
 
-/// Whether an ability that carries what it watches may last as long as `trigger` says: this turn, or
-/// "until your next turn, whenever either of those creatures deals combat damage".
+/// Whether an ability that carries what it watches may last as long as `trigger` says: this turn,
+/// this combat, or "until your next turn, whenever either of those creatures deals combat damage".
 pub(super) const fn carries_until(trigger: &crate::Trigger) -> bool {
-    matches!(trigger.until, Some(Duration::EndOfTurn))
-        || matches!(trigger.until, Some(Duration::UntilYourNextTurn)) && counts_damage(trigger)
+    matches!(
+        trigger.until,
+        Some(Duration::EndOfTurn | Duration::EndOfCombat)
+    ) || matches!(trigger.until, Some(Duration::UntilYourNextTurn)) && counts_damage(trigger)
 }
 
 /// Whether `trigger` is on a step and lasts "for as long as any of those cards remain exiled"

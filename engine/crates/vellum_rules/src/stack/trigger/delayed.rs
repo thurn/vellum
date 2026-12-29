@@ -204,9 +204,13 @@ pub(super) fn match_delayed<L: Layout>(
             let mut info = if !carried {
                 info
             } else if of_the_damage {
-                TriggerInfo {
-                    amount: info.amount,
-                    ..d.info
+                if d.info.carries_group() {
+                    info
+                } else {
+                    TriggerInfo {
+                        amount: info.amount,
+                        ..d.info
+                    }
                 }
             } else {
                 d.info
