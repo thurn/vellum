@@ -9,7 +9,7 @@ use vellum_messages::Msg;
 use vellum_protocol::protocol::{
     LossReason, ObjectId, ObjectView, OutcomeView, SeenCard, Side, Status, Why, ZoneName,
 };
-use vellum_protocol::script::{Act, Fact, SeenCards, Table};
+use vellum_protocol::script::{Act, Fact, SeenCards, Subject, Table};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
 use super::flat_layer::{centre, edges, find};
@@ -71,6 +71,12 @@ fn done_resumes_a_private_look_in_each_layout_and_tier() {
                 .card(ZoneName::Graveyard, Side::OPPONENT, "Island")
                 .clone();
             let mut script = ScriptBuilder::default();
+            // The host prepares a frame before drawing it. Cross the start of the look
+            // between frames so the previous frame still shows the preceding step.
+            script.beat([Act::Dwell {
+                subject: Subject::Player { player: Side::YOU },
+                loss: None,
+            }]);
             script.beat([look_at(seen)]);
             script.beat([appear(later.clone())]);
             builder.script(script.build().timed(&Table::of(&start.view)));
@@ -81,6 +87,7 @@ fn done_resumes_a_private_look_in_each_layout_and_tier() {
             client.frame(MS);
             client.frame(2 * MS);
             let target_points = client.table().profile().data().checks.target_points;
+            client.prepare(2_000 * MS);
             let frame = client.frame(2_000 * MS);
             assert!(has(frame, Role::Text, "Seen Cards"));
             assert!(has(frame, Role::Region, &format!("Island #{}", seen.0)));

@@ -301,6 +301,24 @@ fn turns(from: Pose, to: Pose) -> bool {
 /// orientations turns via those instead, so its flight drops this.
 fn turning_of(step: &StepIn<'_>, (from, to): (Pose, Pose)) -> Option<Turn> {
     let fly = &step.verbs.fly;
+    // A private exile leaves the library as a back. The player who can read it
+    // sees it turn over as it reaches their fan, at the speed of a drawn card.
+    if let Act::Fly {
+        from: ZoneName::Library,
+        object,
+        ..
+    } = step.act
+        && object.zone == ZoneName::Exile
+        && object.facing == Facing::Down
+        && from.turn > to.turn
+        && game_table::faces::in_hand_fan(object)
+    {
+        let each = fly.turn.draw.each;
+        return Some(Turn {
+            at: 1.0 - each,
+            each,
+        });
+    }
     turns(from, to).then_some(match step.timing.case.as_deref() {
         Some("mill") => fly.mill.turn,
         _ if draws(step.act) => fly.turn.draw,

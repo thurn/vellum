@@ -8,7 +8,7 @@ use game_table::table::Table;
 use game_table::table::labels::ABILITY_ROLE;
 use vellum_protocol::GameUpdate;
 use vellum_protocol::protocol::{
-    ExileCastKind, ObjectId, PlayerView, Side, StackItem, Why, ZoneName,
+    ExileCastKind, Facing, ObjectId, PlayerView, Side, StackItem, Why, ZoneName,
 };
 
 use game_play::play::Show;
@@ -607,6 +607,45 @@ fn an_airbent_card_is_held_then_lifted_and_a_token_fades_in_the_air() {
             assert!(pose(1_300).opacity < 0.5, "the token fades");
         }
     }
+}
+
+/// A flight can end on the correct face but show it too early over the damaged player's library.
+#[test]
+fn a_private_exile_travels_as_a_back_and_turns_in_the_fan() {
+    let mut builder = ViewBuilder::new();
+    let mut card = builder
+        .card(ZoneName::Library, Side::OPPONENT, "Island")
+        .clone();
+    builder.script(ScriptBuilder::reset().build());
+    let start = builder.update();
+    card.zone = ZoneName::Exile;
+    card.name = Some("Island".to_owned());
+    card.facing = Facing::Down;
+    card.castable_from_exile = true;
+    let slot = card.slot;
+    let act = Act::Fly {
+        from: ZoneName::Library,
+        why: Why::Effect,
+        object: card.clone(),
+        at: None,
+        item: None,
+        origin: None,
+    };
+    let moved = after(&start, act, |view| {
+        view.players.at_mut(Side::OPPONENT).library.clear();
+        view.objects[0] = card;
+    });
+    let (show, moments) = play(&[start, moved], Some(slot));
+    let script = last(&show);
+    let step = script.steps.last().expect("a flight");
+    let turn = |time| {
+        at(&moments, script.start.expect("it started") + time)
+            .card
+            .expect("the card is drawn")
+            .turn
+    };
+    assert!(turn(step.from.midpoint(step.to)) > 0.5, "a back in flight");
+    assert!(turn(step.to) < 0.5, "the face in the fan");
 }
 
 /// On a phone a player's exile pile lies unseen under their graveyard. A card that leaves the one

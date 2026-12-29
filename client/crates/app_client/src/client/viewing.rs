@@ -208,8 +208,9 @@ impl Client {
     }
 
     pub(super) fn seen_cards_view(&self) -> Option<kit_ui::element::Element> {
-        let now = self.features.bug().table_time(self.now);
-        let (_, look) = self.show.seen_cards(now)?;
+        // The host prepares the next frame before drawing it. The last frame's clock
+        // can still precede the look that preparation just mounted.
+        let look = self.show.mounted_look(self.features.screen_cards.seen?)?;
         game_hud::hud::viewer::seen_cards(
             self.show.table().profile(),
             self.show.faces().list(),

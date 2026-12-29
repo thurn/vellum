@@ -819,5 +819,11 @@ fn side_of(object: &ObjectView) -> Side {
 
 /// The turn of a card that shows its face (0) or its back (1).
 pub(super) fn turn(object: &ObjectView) -> f32 {
-    if face_up(object) { 0.0 } else { 1.0 }
+    // A card can be exiled face down and still be readable by the player who may play it.
+    // Only a viewer who knows its name can have that card in the fan.
+    if face_up(object) || (object.zone == ZoneName::Exile && in_hand_fan(object)) {
+        0.0
+    } else {
+        1.0
+    }
 }

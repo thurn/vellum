@@ -34,6 +34,16 @@ impl Show {
         (now >= time).then_some(((playing.number, playing.seen), look))
     }
 
+    /// The private look that was mounted at the playback cursor, while it is still current.
+    #[must_use]
+    pub fn mounted_look(&self, key: (usize, usize)) -> Option<&SeenCards> {
+        let playing = self.playing.as_ref()?;
+        if key != (playing.number, playing.seen) {
+            return None;
+        }
+        Some(&playing.compiled.seen.get(playing.seen)?.1)
+    }
+
     /// When the current browser first stopped playback.
     #[must_use]
     pub fn seen_cards_at(&self, now: u64) -> Option<u64> {

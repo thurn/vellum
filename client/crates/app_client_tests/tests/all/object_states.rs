@@ -11,7 +11,7 @@ use kit_probe::agent::Context;
 use kit_probe::agent::checks::{duplicates, on_screen, reachable};
 use kit_probe::agent::tree::{TreeOptions, tree};
 use kit_ui::input::{Insets, Size};
-use vellum_protocol::protocol::{CardType, ObjectId, Side, Status, ZoneName};
+use vellum_protocol::protocol::{CardType, Facing, ObjectId, Side, Status, ZoneName};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
 use super::flat_layer::{client, deciding, prompt};
@@ -132,6 +132,38 @@ fn the_card_under_a_merged_permanent_peeks_out_to_its_left_and_away() {
     assert!(under_at.y < host_at.y, "{under_at} above {host_at}");
     assert!(under.depth > host.depth, "the permanent lies over its card");
     assert!(!under.interactive);
+}
+
+// A layout check cannot tell which player may read a card exiled face down.
+#[test]
+fn only_the_player_allowed_to_play_a_private_exile_sees_its_face_in_hand() {
+    for owner in [Side::OPPONENT, Side::YOU] {
+        let mut builder = ViewBuilder::new();
+        let exiled = builder.card(ZoneName::Exile, owner, "Island");
+        exiled.facing = Facing::Down;
+        if owner == Side::OPPONENT {
+            exiled.castable_from_exile = true;
+        } else {
+            exiled.name = None;
+        }
+        let slot = exiled.slot;
+        builder.script(ScriptBuilder::reset().build());
+        let mut client = client();
+        client.handle(Input::Update(Box::new(builder.update())));
+        let frame = client.frame(0);
+        let shown = card(frame, slot);
+        if owner == Side::OPPONENT {
+            assert_eq!(shown.place.label(), "hand.yours");
+            assert_eq!(frame.name(shown.name), "Island");
+            assert!(!shown.state.has(StateBits::FACE_DOWN));
+            assert!(shown.interactive);
+        } else {
+            assert_eq!(shown.place.label(), "exile.yours");
+            assert!(frame.name(shown.name).is_empty());
+            assert!(shown.state.has(StateBits::FACE_DOWN));
+            assert!(!shown.interactive);
+        }
+    }
 }
 
 #[test]
