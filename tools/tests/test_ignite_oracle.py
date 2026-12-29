@@ -976,7 +976,7 @@ def test_exploration_classifies_reported_messages(
     from vellum_tools.ignite import oracle_findings
 
     check = f"oracle-generated:41/{engine}"
-    entry: dict[str, object] = {"card": "Generated", "name": "Generated 41"}
+    entry = scenario("Generated 41", card="Generated")
     other = "Forge" if engine == "xmage" else "XMage"
     prefix = f"disagreement, {other} has no verdict" if kind == "disagreement" else kind
     monkeypatch.setattr(adapter.oracles, "apply_gaps", lambda *_: [])
@@ -1006,12 +1006,12 @@ def test_exploration_reports_the_first_fault_and_the_other_oracles_verdict(
         + '" (seed 47)',
     }
     cards = {41: "Izzet Guildgate", 44: "Maraleaf Pixie", 47: "Plague Myr"}
-    entries: dict[int, dict[str, object]] = {
-        seed: {
-            "card": "Generated",
-            "name": f"Generated {seed}",
-            "setup": {"players": [{"hand": [cards[seed]]}] if seed in cards else []},
-        }
+    entries = {
+        seed: scenario(
+            f"Generated {seed}",
+            card="Generated",
+            setup={"players": [{"hand": [cards[seed]]}] if seed in cards else []},
+        )
         for seed in (41, 44, 47, 50, 53, 56, 59, 62)
     }
 
