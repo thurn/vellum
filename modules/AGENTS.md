@@ -129,14 +129,13 @@ too, list their IDs and the reason in a commit trailer such as
 `Adapts-Modules: dandan, commander: update calls to the setup API`. Use one ID
 or a comma-separated list, then a colon and the reason. The normal core gate and
 the edited module's fast tests both apply. Tests of an affected outside module
-the change leaves untouched run in tip verification as
-`module-outside:<id>`. One check covers every crate in that module. A failure
-opens an Ignite regression for that check. Reproduce it with
-`ignite test module-outside:<id>`.
+the change leaves untouched run in tip verification as `module-outside:<id>`.
+One check covers every crate in that module. A failure opens an Ignite
+regression for that check. Reproduce it with `ignite test module-outside:<id>`.
 
 If the regression is still open after 14 days, Ignite's scheduled action queues
-a normal core edit for a registered outside module that can be switched off.
-Use `just module switch-off <id>` on that ticket after confirming the test still
+a normal core edit for a registered outside module that can be switched off. Use
+`just module switch-off <id>` on that ticket after confirming the test still
 fails, then land the edit to `data/modules.json`. Verification keeps running
 while the module is hidden. When the repair passes, use
 `just module restore <id>` and land it through the module gate. Leave the module
