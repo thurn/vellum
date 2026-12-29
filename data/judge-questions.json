@@ -418,6 +418,20 @@
       ]
     }
   ],
+  "https://rulesguru.org/?60RGBwnIIIfq9VQyveGG": [
+    {
+      "hash": "0b92b868edf0",
+      "cards": [
+        "Blade of the Sixth Pride",
+        "Colossal Whale",
+        "Pillar of Flame"
+      ],
+      "cr": "702.26b",
+      "scenario": [
+        "A phased-out Whale leaves its prey in exile when its owner loses"
+      ]
+    }
+  ],
   "https://rulesguru.org/?6258RGBwnIII2CLaj4GG": [
     {
       "hash": "cbf2b333298c",

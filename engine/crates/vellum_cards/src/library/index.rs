@@ -354,6 +354,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     standing_reads::BY_CARD,
     shields::BY_CARD,
     silent_entries::BY_CARD,
+    changing_objects::BY_CARD,
     chaos_and_replicas::BY_CARD,
     single_targets::BY_CARD,
     small_triggers::BY_CARD,

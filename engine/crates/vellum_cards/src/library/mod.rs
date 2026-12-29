@@ -51,6 +51,7 @@ pub mod cast_memory;
 pub mod casting;
 mod casting_permits;
 pub mod causes_and_batches;
+mod changing_objects;
 mod chaos_and_replicas;
 pub mod checks_and_targeting;
 pub mod choices;
