@@ -368,7 +368,9 @@ fn update_hud_features(
     let opening = features.opening.shown;
     let defeated = defeated(show, features, table_now);
     let inspector = layer.float_rect(floats::INSPECTOR);
-    let previous_pools = inspector.map(|_| floats::POOL.map(|pool| layer.float_rect(pool)));
+    let readouts = [floats::POOL, floats::PLAYER_COUNTERS];
+    let previous_readouts =
+        inspector.map(|_| readouts.map(|group| group.map(|id| layer.float_rect(id))));
     features.totals(counts::Draw {
         layer,
         counts: show.counts(),
@@ -394,15 +396,16 @@ fn update_hud_features(
         layer.float(floats::INSPECTOR, None);
         features.inspect(&game_hud::hud::inspector::Message::Invalidate);
     }
-    // A pool can return with the table after the inspector chose its position from the last
-    // frame. If the pool would cover it, wait for the next frame, when placement can see both.
-    if let Some((inspector, previous_pools)) = inspector.zip(previous_pools)
-        && floats::POOL
+    // A readout can return with the table after the inspector chose its position from the last
+    // frame. If it would cover the inspector, wait for the next frame, when placement can see both.
+    if let Some((inspector, previous_readouts)) = inspector.zip(previous_readouts)
+        && readouts
             .into_iter()
-            .zip(previous_pools)
-            .any(|(pool, previous)| {
+            .flatten()
+            .zip(previous_readouts.into_iter().flatten())
+            .any(|(id, previous)| {
                 layer
-                    .float_rect_now(pool, |anchor| builder.anchor_bounds(anchor))
+                    .float_rect_now(id, |anchor| builder.anchor_bounds(anchor))
                     .is_some_and(|rect| {
                         Some(rect) != previous
                             && kit_scene::hit::intersection(rect, inspector).is_some()

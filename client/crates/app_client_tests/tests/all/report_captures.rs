@@ -43,6 +43,41 @@ fn captured(name: &str) -> Page {
     page
 }
 
+/// The story runner settles the view before checking it. Check the first native frame after
+/// the menu closes, when the inspector and the energy readout can return together.
+#[test]
+fn inspector_clears_energy_on_the_first_frame_back_from_the_menu() {
+    use app_client::settings::FontScale;
+    use app_screens::screens::game_menu::Message;
+    use kit_ui::element::Action;
+
+    let mut page = captured("inspector-clears-energy").with_font_scale(FontScale::Percent130);
+    page.run("hover card #35\nstep 16ms");
+    page.find("text \"1 Flying Counter\"");
+    page.client_mut().dispatch(&Action::new(Message::Open));
+    page.step(Duration::from_millis(500));
+    assert!(page.try_find("region \"energy counter: 2\"").is_err());
+
+    page.client_mut().dispatch(&Action::new(Message::Close));
+    let now = page.now();
+    let bounds = |frame: &Frame, name| {
+        frame
+            .resolved
+            .iter()
+            .find(|element| frame.name(element.name) == name)
+            .map(kit_scene::hit::bounds)
+    };
+    let frame = page.client_mut().frame(now);
+    let energy = bounds(frame, "energy counter: 2").expect("the energy readout returns");
+    assert!(
+        bounds(frame, "1 Flying Counter")
+            .is_none_or(|label| kit_scene::hit::intersection(energy, label).is_none())
+    );
+    let frame = page.client_mut().frame(now);
+    let label = bounds(frame, "1 Flying Counter").expect("the inspector returns");
+    assert!(kit_scene::hit::intersection(energy, label).is_none());
+}
+
 /// The interface checks know where controls are, but a finger held on a card is
 /// not a control. Replay both touches in the frame log and two other rows.
 #[test]
