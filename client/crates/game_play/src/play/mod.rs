@@ -36,6 +36,7 @@ mod hand_play;
 mod index;
 mod notices;
 mod pace;
+mod parley;
 mod part;
 #[cfg(feature = "driver")]
 pub mod parts;

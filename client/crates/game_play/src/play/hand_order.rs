@@ -32,6 +32,7 @@ pub(super) struct HandOrder {
     arriving: Vec<ObjectId>,
     /// The slots the view's script moves into a hand, in the order of the steps that first do.
     moved: Vec<Moved>,
+    hidden_draws: Vec<ObjectId>,
 }
 
 impl HandOrder {
@@ -50,6 +51,7 @@ impl HandOrder {
             in_hand: Vec::with_capacity(OBJECTS),
             arriving: Vec::with_capacity(OBJECTS),
             moved: Vec::with_capacity(OBJECTS),
+            hidden_draws: Vec::new(),
         }
     }
 
@@ -76,7 +78,10 @@ impl HandOrder {
         self.next.clear();
         self.next.resize(end, 0);
         self.arriving.clear();
-        moved_into_hand(view, &mut self.moved);
+        let reveals = moved_into_hand(view, &mut self.moved);
+        if reveals || !self.hidden_draws.is_empty() {
+            super::parley::arrange(view, &mut self.hidden_draws);
+        }
         for &index in &self.in_hand {
             let object = &view.objects[index];
             let slot = usize::from(object.slot.0);
@@ -157,7 +162,9 @@ struct Moved {
 
 /// Fills `moved` with the slots `view`'s script moves into a hand, in the order of the steps
 /// that first do, each marked when some step brings it from another zone.
-fn moved_into_hand(view: &PlayerView, moved: &mut Vec<Moved>) {
+/// Returns whether the same script shows any library faces.
+fn moved_into_hand(view: &PlayerView, moved: &mut Vec<Moved>) -> bool {
+    let mut reveals = false;
     moved.clear();
     let steps = (view.script.iter())
         .flat_map(|script| &script.beats)
@@ -166,6 +173,9 @@ fn moved_into_hand(view: &PlayerView, moved: &mut Vec<Moved>) {
         let Some(object) = step.act.object() else {
             continue;
         };
+        if object.zone == ZoneName::Library && matches!(step.act, Act::Showcase { .. }) {
+            reveals = true;
+        }
         if object.zone != ZoneName::Hand {
             continue;
         }
@@ -183,6 +193,7 @@ fn moved_into_hand(view: &PlayerView, moved: &mut Vec<Moved>) {
             }),
         }
     }
+    reveals
 }
 
 impl super::Show {

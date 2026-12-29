@@ -6,17 +6,64 @@
 //! card's own, which lies where the table has it.
 
 use glam::{Quat, Vec2, Vec3};
-use vellum_protocol::protocol::{ObjectId, ObjectView};
+use vellum_protocol::protocol::{ObjectId, ObjectView, Side};
 
 use super::look::Look;
 use super::scene::{Table, face_of};
 use crate::faces::Faces;
 use crate::table::Place;
 use kit_base::pose::{Curve, Interval, Pose, Segment, Shape};
+use kit_base::tokens::ratio;
 use kit_frame::frame::{ElementId, FrameBuilder, REVEALED_FACE, Role, StateBits};
 use kit_space::arrange::Pile;
 
 impl Table {
+    /// The public stop between a library and the draw. A paged opponent has only a badge,
+    /// so use its column even when another opponent's board is in focus.
+    #[must_use]
+    pub fn reveal_pose(&self, side: Side) -> Pose {
+        let camera = self.camera();
+        let window = camera.window.size;
+        let aspect = camera.data.card.width / camera.data.card.height;
+        let (at, height) = if let Some(pager) = &self.layout().pager
+            && side != Side::YOU
+        {
+            let badge = pager.badges[side];
+            let height = (badge.width * ratio::PARLEY_BADGE_WIDTH / aspect)
+                .min(window.height * ratio::PARLEY_BADGE_HEIGHT);
+            let x = badge.centre().x;
+            let y = badge.bottom() + pager.gap + height / 2.0;
+            (
+                Vec2::new(2.0 * x / window.width - 1.0, 1.0 - 2.0 * y / window.height),
+                height / window.height,
+            )
+        } else {
+            let pile = self.layout().region(side).piles[0];
+            let height = ratio::PARLEY_HEIGHT
+                .min(ratio::PARLEY_WIDTH * window.width / (window.height * aspect));
+            let half_width = height * aspect * window.height / window.width;
+            let right = self
+                .layout()
+                .stack_front(camera)
+                .map_or(ratio::PARLEY_EDGE, |(left, _)| {
+                    window.ndc(left.x, left.y).x - ratio::PARLEY_STACK_GAP
+                });
+            let x = pile
+                .x
+                .min(right - half_width)
+                .max(-ratio::PARLEY_EDGE + half_width);
+            let y = if pile.y > 0.0 {
+                ratio::PARLEY_FAR_Y
+            } else if self.layout().regions.len() > 2 && self.layout().pager.is_none() {
+                -ratio::PARLEY_GRID_Y
+            } else {
+                -ratio::PARLEY_NEAR_Y
+            };
+            (Vec2::new(x, y), height)
+        };
+        camera.screen_pose(at, self.data().revealed.depth, Quat::IDENTITY, height)
+    }
+
     /// Keeps `object`, the record of a card held up to be read, for the Revealed Cards pile to
     /// draw its face from once the step that holds it up plays.
     pub fn reveal(&mut self, object: &ObjectView) {

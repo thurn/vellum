@@ -7141,6 +7141,9 @@ parallel-lives/generated-3-create-tokens-on-the-battlefield
 parallel-lives/generated-4-create-tokens-on-the-battlefield
 parallel-lives/generated-5-create-tokens-on-the-battlefield
 parallel-lives/two-parallel-lives-make-four-tokens-without-asking
+parley
+parley-empty
+parley-six
 party-and-coven
 path-of-peril/casting-path-of-peril-for-free-retains-the-mana-value-limit
 path-of-peril/cleaved-path-of-peril-destroys-all-creatures

@@ -6,12 +6,12 @@ use vellum_card_names::names::{
     BEZA_THE_BOUNDING_SPRING, COUNTERSPELL, CURRENCY_CONVERTER, DAMN, ELITE_SPELLBINDER, FOREST,
     GOLD_MYR, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_WIELDER_OF_MYSTERIES, LLANOWAR_ELVES,
     MANA_CRYPT, MIND_STONE, ORNITHOPTER, OUST, OVERLORD_OF_THE_MISTMOORS, PANGLACIAL_WURM, PLAINS,
-    PORTABLE_HOLE, REPRIEVE, ROD_OF_RUIN, SNAPCASTER_MAGE, STOCK_UP, SUBTLETY,
-    SWIFT_RECONFIGURATION, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER,
+    PORTABLE_HOLE, REPRIEVE, ROD_OF_RUIN, SELVALA_EXPLORER_RETURNED, SNAPCASTER_MAGE, STOCK_UP,
+    SUBTLETY, SWIFT_RECONFIGURATION, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER,
     THIRST_FOR_DISCOVERY, TRINKET_MAGE, WRATH_OF_GOD,
 };
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
 
 use super::shorthand::{
     INSECT_TOKEN, ISLAND_, LANDS, PLAINS_, TREASURE_TOKEN, cast_with_option, choose, play_land,
@@ -419,6 +419,42 @@ pub(super) const VERBS: &[Scenario] = &[
         .actions(&[
             Action::cast(P0, WRATH_OF_GOD),
             Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 0 }),
+        ]),
+    // A land keeps priority with the player after the rewards and draws.
+    Scenario::new("parley")
+        .seats(2)
+        .hand(P0, &[FOREST])
+        .battlefield(P0, &[SELVALA_EXPLORER_RETURNED])
+        .library(P0, &[COUNTERSPELL, PLAINS])
+        .library(P1, &[ISLAND, PLAINS])
+        .actions(&[
+            Action::activate(P0, SELVALA_EXPLORER_RETURNED, 0),
+            Action::Resolve,
+        ]),
+    Scenario::new("parley-six")
+        .seats(6)
+        .hand(P0, &[FOREST])
+        .battlefield(P0, &[SELVALA_EXPLORER_RETURNED])
+        .library(P0, &[COUNTERSPELL, PLAINS])
+        .library(P1, &[ISLAND, PLAINS])
+        .library(P2, &[GOLD_MYR, PLAINS])
+        .library(P3, &[FOREST, PLAINS])
+        .library(P4, &[ORNITHOPTER, PLAINS])
+        .library(P5, &[PLAINS, PLAINS])
+        .actions(&[
+            Action::activate(P0, SELVALA_EXPLORER_RETURNED, 0),
+            Action::Resolve,
+        ]),
+    Scenario::new("parley-empty")
+        .seats(3)
+        .hand(P0, &[FOREST])
+        .battlefield(P0, &[SELVALA_EXPLORER_RETURNED])
+        .library(P0, &[COUNTERSPELL, PLAINS])
+        .library(P1, &[ISLAND, PLAINS])
+        .library(P2, &[])
+        .actions(&[
+            Action::activate(P0, SELVALA_EXPLORER_RETURNED, 0),
+            Action::Resolve,
         ]),
     // Cards revealed: the first seat's Trinket Mage finds Mana Crypt, revealed before it goes
     // to the hand; and in their turn the opponent Ousts the first seat's face-down Snapcaster

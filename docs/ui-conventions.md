@@ -2779,7 +2779,11 @@ recordings do not show them.
 - **Both players revealing a card for one effect.** When one effect has both
   players each reveal the top card of their library, each library shows its card
   face up on its owner's side, and both cards join Revealed Cards together, the
-  viewer's own included. Any life lost for them follows.
+  viewer's own included. Any life lost for them follows. In parley every player
+  with a card left reveals it at once. A gold outline marks each nonland. The
+  cards wait beside their libraries, or below their owners' badges on a phone,
+  through the rewards. Each goes straight to its owner's hand, face down for the
+  other players.
 - **Cards a look returns.** Cards a look puts back into a library fly straight
   to it. The opponent's look at the top of their library that is not a scry
   lifts nothing: while they choose, their library lies as it was; each card it

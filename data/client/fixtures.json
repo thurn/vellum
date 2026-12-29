@@ -574,6 +574,24 @@
       "clicks": ["Rod of Ruin"]
     },
     {
+      "name": "parley",
+      "board": "parley",
+      "until": "first priority decision for seat 0",
+      "where": ["mana floating"]
+    },
+    {
+      "name": "parley-six",
+      "board": "parley-six",
+      "until": "first priority decision for seat 0",
+      "where": ["mana floating"]
+    },
+    {
+      "name": "parley-empty",
+      "board": "parley-empty",
+      "until": "first priority decision for seat 0",
+      "where": ["mana floating"]
+    },
+    {
       "name": "verbs-reveal",
       "board": "verbs-reveal",
       "until": "first priority decision for seat 0 from turn 5"

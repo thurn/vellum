@@ -473,7 +473,7 @@ fn graveyard_outline((look, own): (&Look, &Own), band: PaintBand, builder: &mut 
 }
 
 /// Rings a card with one outline of `tint`, `grow` card widths past its edge.
-fn solid_outline(
+pub(super) fn solid_outline(
     (tint, opacity, grow): ([u8; 4], f32, f32),
     (look, own): (&Look, &Own),
     band: PaintBand,

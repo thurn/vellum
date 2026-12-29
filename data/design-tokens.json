@@ -1777,6 +1777,42 @@
         "value": 0.8,
         "note": "How far through its run the turn banner starts to slide away: `max(0, (var(--through) - 0.8) / 0.2)` in `.turn-banner.stage-notice`."
       },
+      "PARLEY_BADGE_WIDTH": {
+        "value": 0.92,
+        "note": "Width of a revealed top card as a fraction of its phone badge, leaving space between neighbors."
+      },
+      "PARLEY_BADGE_HEIGHT": {
+        "value": 0.18,
+        "note": "Maximum fraction of the screen height below an opponent badge for a revealed card."
+      },
+      "PARLEY_HEIGHT": {
+        "value": 0.25,
+        "note": "Fraction of the window height for a card held beside its library."
+      },
+      "PARLEY_WIDTH": {
+        "value": 0.26,
+        "note": "Maximum share of the window width for one reveal on a narrow table."
+      },
+      "PARLEY_EDGE": {
+        "value": 0.94,
+        "note": "Outer edge of a reveal in normalized screen coordinates, leaving room for the outline."
+      },
+      "PARLEY_STACK_GAP": {
+        "value": 0.03,
+        "note": "Gap in normalized screen coordinates between a reveal and the stack."
+      },
+      "PARLEY_FAR_Y": {
+        "value": 0.47,
+        "note": "Centre of the far reveal in normalized screen coordinates, below the opposing hand."
+      },
+      "PARLEY_GRID_Y": {
+        "value": 0.15,
+        "note": "Distance below centre for near reveals in the desktop grid, clear of the life totals."
+      },
+      "PARLEY_NEAR_Y": {
+        "value": 0.24,
+        "note": "Distance below centre for a near reveal beside the library."
+      },
       "PUBLIC_TOP_SCALE": {
         "value": 1.25,
         "note": "The minimum height of a library's public preview relative to the card on the pile."
