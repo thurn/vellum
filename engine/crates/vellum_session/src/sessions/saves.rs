@@ -99,6 +99,15 @@ pub fn list_saves(dir: &Path) -> Vec<SaveInfo> {
             .push(SaveGeneration { index, path });
     }
 
+    let records = super::matches::Records::read(dir);
+    grouped.retain(|path, _| !records.previous.contains_key(path));
+    for (path, record) in records.active {
+        if record.over() {
+            grouped.remove(&path);
+        } else {
+            grouped.entry(path).or_default();
+        }
+    }
     let mut saves: Vec<(Option<(u64, u32)>, SaveInfo)> = grouped
         .into_iter()
         .map(|(path, mut generations)| {

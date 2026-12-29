@@ -2,6 +2,8 @@
 //! The session lock serializes submissions, replacement and abandonment. The worker
 //! only takes the inner lock, since an inline caller already holds the session lock.
 
+mod storage;
+pub(super) use storage::Records;
 mod views;
 
 use std::path::{Path, PathBuf};
@@ -24,6 +26,7 @@ pub(super) type Checkpoint =
 
 pub(super) struct MatchLaunch {
     pub(super) state: MatchState,
+    files: Vec<String>,
     feeds: Arc<Feeds>,
     last: [Option<OutcomeView>; 2],
 }
@@ -57,6 +60,7 @@ impl MatchLaunch {
             feeds: Arc::new(Feeds::new(sessions, &state)),
             state,
             last: [None, None],
+            files: Vec::new(),
         })
     }
 }
@@ -65,6 +69,7 @@ impl MatchLaunch {
 pub(crate) struct LiveMatch(Arc<Deal>);
 
 struct Deal {
+    files: Vec<String>,
     session: SessionId,
     replay: Option<PathBuf>,
     checkpoint: Option<Arc<Checkpoint>>,
@@ -73,10 +78,12 @@ struct Deal {
 }
 
 struct Coordinator {
+    pending: Option<MatchState>,
     state: MatchState,
     last: [Option<OutcomeView>; 2],
     boards: Option<Boards>,
     detached: bool,
+    abandoned: bool,
 }
 
 impl LiveMatch {
@@ -106,18 +113,24 @@ impl LiveMatch {
     pub(super) fn abandon(&self) {
         let mut live = self.lock();
         live.detached = true;
+        live.abandoned = true;
         if live.state.phase != MatchPhase::Finished
-            && let Err(error) = self.save(&live.state, true)
+            && let Err(error) = self.save(&live.state, &live.last, true)
         {
             journal::write_failed("match", &error);
         }
     }
 
-    fn save(&self, state: &MatchState, abandoned: bool) -> Result<(), SessionError> {
+    fn save(
+        &self,
+        state: &MatchState,
+        last: &[Option<OutcomeView>; 2],
+        abandoned: bool,
+    ) -> Result<(), SessionError> {
         if let Some(checkpoint) = &self.0.checkpoint {
             checkpoint(state, self.0.replay.as_deref(), abandoned)?;
         }
-        Ok(())
+        self.store(state, last, abandoned, None)
     }
 }
 
@@ -149,11 +162,23 @@ impl Sessions {
         launch: MatchLaunch,
         replay: Option<PathBuf>,
     ) -> Result<LiveMatch, SessionError> {
-        let MatchLaunch { state, last, feeds } = launch;
-        if let Some(checkpoint) = &self.checkpoint {
-            checkpoint(&state, replay.as_deref(), false)?;
+        let MatchLaunch {
+            state,
+            last,
+            feeds,
+            mut files,
+        } = launch;
+        if let Some(path) = &replay {
+            let name = path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .ok_or_else(Self::match_unavailable)?;
+            if files.last().is_none_or(|file| file != name) {
+                files.push(name.to_owned());
+            }
         }
-        Ok(LiveMatch(Arc::new(Deal {
+        let series = LiveMatch(Arc::new(Deal {
+            files,
             session: state.game,
             replay,
             checkpoint: self.checkpoint.clone(),
@@ -162,9 +187,16 @@ impl Sessions {
                 state,
                 last,
                 boards: None,
+                pending: None,
                 detached: false,
+                abandoned: false,
             }),
-        })))
+        }));
+        {
+            let live = series.lock();
+            series.save(&live.state, &live.last, false)?;
+        }
+        Ok(series)
     }
 
     /// Submits for the local human.
@@ -230,6 +262,7 @@ impl Sessions {
             }
             let launch = MatchLaunch {
                 state: next,
+                files: series.0.files.clone(),
                 feeds: series.0.feeds.clone(),
                 last: live.last.clone(),
             };
@@ -247,7 +280,7 @@ impl Sessions {
             .map_err(|error| SideboardError::Session { error })?;
         } else {
             series
-                .save(&next, false)
+                .save(&next, &live.last, false)
                 .map_err(|error| SideboardError::Session { error })?;
             live.state = next;
             let updates = live.refresh();

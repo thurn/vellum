@@ -21,7 +21,7 @@ use vellum_engine::Seat;
 /// re-emit an already answered decision, so only play may reopen it.
 pub(super) fn publish_view(
     game: &mut Game,
-    view: PlayerView,
+    mut view: PlayerView,
     reopen: bool,
     shared: &Shared,
     replay: Option<&Path>,
@@ -29,59 +29,7 @@ pub(super) fn publish_view(
     emit: &mut impl FnMut(PlayerView),
 ) -> bool {
     let open = game.open();
-    let over = matches!(view.status, Status::Over { .. });
-    // A human who loses or concedes a game of more than two leaves it, and the game goes on
-    // without them. Once every human has left, no decision of theirs follows to save at. The
-    // replay is saved at the first agent's decision after the last leaves, so that it records
-    // that they left and the next launch does not resume the game from a decision before it
-    // (`Sessions::resume_latest`). A replay saved between decisions, part way through a step,
-    // does not replay.
-    let leaving = game.every_human_left()
-        && matches!(view.status, Status::Thinking | Status::Stopped)
-        && !shared.left_saved.replace(true);
-    let decides = open.is_some() || over || leaving;
-    if over || leaving {
-        game.mark_ended();
-    }
-    let mut completion = shared.ledger.as_ref().and_then(|ledger| {
-        let finished = FinishedGame::new(replay, game.replay(), &view)?;
-        Some((Arc::clone(ledger), finished))
-    });
-    let mut replay_saved = replay.is_none();
-    if let Some(path) = replay
-        && let Some(writer) = &shared.writer
-        && decides
-    {
-        // The writer thread writes the file while the view goes out, so the file on disk can
-        // be some decisions behind until the next flush (see `crate::writer`).
-        let submitted = match game.replay().to_bytes() {
-            Ok(bytes) => writer.submit(path, bytes, completion.take()),
-            Err(e) => {
-                journal::write_failed("replay", &e);
-                false
-            }
-        };
-        if over || leaving {
-            replay_saved = submitted && writer.flush();
-        }
-    }
-    if let Some(latest) = &shared.latest
-        && decides
-    {
-        *latest.lock().unwrap_or_else(PoisonError::into_inner) = Some(game.replay().clone());
-    }
-    // The writer records games with replays once their final replay is in place. A session
-    // with no replay directory can record the result here.
-    if over && replay_saved {
-        if let Some((ledger, game)) = completion {
-            ledger.record_end(&game);
-        }
-        if let Some(path) = replay
-            && let Some(finished) = shared.finished.take()
-        {
-            finished(path);
-        }
-    }
+    save_view(game, &mut view, shared, replay, open.is_some());
     journal::debug("view", view_kind(&view), view_summary(game, &view));
     let open_summary = match &view.status {
         Status::Deciding { decision } => Some(OpenDecisionSummary {
@@ -136,6 +84,87 @@ pub(super) fn publish_view(
         emit(view);
     }
     false
+}
+
+/// Stage the match result before the replay writer can commit a terminal game.
+fn save_view(
+    game: &mut Game,
+    view: &mut PlayerView,
+    shared: &Shared,
+    replay: Option<&Path>,
+    open: bool,
+) {
+    let over = matches!(view.status, Status::Over { .. });
+    // A human who loses or concedes a game of more than two leaves it, and the game goes on
+    // without them. Once every human has left, no decision of theirs follows to save at. The
+    // replay is saved at the first agent's decision after the last leaves, so that it records
+    // that they left and the next launch does not resume the game from a decision before it
+    // (`Sessions::resume_latest`). A replay saved between decisions, part way through a step,
+    // does not replay.
+    let leaving = game.every_human_left()
+        && matches!(view.status, Status::Thinking | Status::Stopped)
+        && !shared.left_saved.replace(true);
+    // A restored editor uses the terminal board without finishing the game a second time.
+    let restored = over
+        && shared
+            .series
+            .as_ref()
+            .is_some_and(crate::sessions::LiveMatch::settled);
+    let mut decides = !restored && (open || over || leaving);
+    if over
+        && !restored
+        && let Some(series) = &shared.series
+        && let Err(error) = series.stage(game)
+    {
+        journal::write_failed("match", &error);
+        decides = false;
+        view.status = Status::Stopped;
+    }
+    if over || leaving {
+        game.mark_ended();
+    }
+    let mut completion = shared.ledger.as_ref().and_then(|ledger| {
+        let finished = FinishedGame::new(replay, game.replay(), view)?;
+        Some((Arc::clone(ledger), finished))
+    });
+    let mut replay_saved = replay.is_none();
+    if let Some(path) = replay
+        && let Some(writer) = &shared.writer
+        && decides
+    {
+        // The writer thread writes the file while the view goes out, so the file on disk can
+        // be some decisions behind until the next flush (see `crate::writer`).
+        let submitted = match game.replay().to_bytes() {
+            Ok(bytes) => writer.submit(path, bytes, completion.take()),
+            Err(e) => {
+                journal::write_failed("replay", &e);
+                false
+            }
+        };
+        if over || leaving {
+            replay_saved = submitted && writer.flush();
+        }
+    }
+    if let Some(latest) = &shared.latest
+        && decides
+    {
+        *latest.lock().unwrap_or_else(PoisonError::into_inner) = Some(game.replay().clone());
+    }
+    // The writer records games with replays once their final replay is in place. A session
+    // with no replay directory can record the result here.
+    if over && !restored && !replay_saved && shared.series.is_some() {
+        view.status = Status::Stopped;
+    }
+    if over && !restored && replay_saved {
+        if let Some((ledger, game)) = completion {
+            ledger.record_end(&game);
+        }
+        if let Some(path) = replay
+            && let Some(finished) = shared.finished.take()
+        {
+            finished(path);
+        }
+    }
 }
 
 /// Applies a requested concession once, the lowest seat's first if several humans conceded. A

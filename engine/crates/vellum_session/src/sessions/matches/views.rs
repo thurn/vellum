@@ -102,25 +102,16 @@ impl LiveMatch {
         if live.detached || live.boards.is_some() {
             return;
         }
-        if over {
-            let mut next = live.state.clone();
-            match next.settle(game).and_then(|scored| {
-                if scored {
-                    self.save(&next, false).map_err(|error| {
-                        vellum_protocol::match_play::SideboardError::Session { error }
-                    })?;
+        if over && (live.state.phase == MatchPhase::Sideboarding || live.pending.is_some()) {
+            boards.each(feeds.local, |seat, view| {
+                if let Status::Over { outcome } = &view.status {
+                    live.last[seat.index()] = Some(outcome.clone());
                 }
-                Ok(scored)
-            }) {
-                Ok(true) => {
-                    live.state = next;
-                    boards.each(feeds.local, |seat, view| {
-                        if let Status::Over { outcome } = &view.status {
-                            live.last[seat.index()] = Some(outcome.clone());
-                        }
-                    });
-                }
-                Ok(false) => {}
+            });
+        }
+        if over && let Some(next) = live.pending.take() {
+            match self.save(&next, &live.last, false) {
+                Ok(()) => live.state = next,
                 Err(error) => {
                     journal::error(
                         "session",

@@ -644,3 +644,142 @@ fn a_shared_deck_save_replays_a_free_mulligan() {
         perturb::with(reversed, || Game::from_replay(&CARDS, &parsed, SESSION)).unwrap();
     assert_eq!(replayed_view.players, view.players);
 }
+
+// A crash after the writer flushes but before the coordinator publishes must leave
+// the editor recoverable, including a submitted match-only basic.
+#[test]
+fn best_of_three_save_restores_ante_locks_and_the_next_deal() {
+    use vellum_cards::names::{ISLAND, SWAMP};
+    use vellum_protocol::match_play::{MatchChange, MatchPhase};
+    use vellum_session::Sessions;
+    use vellum_session::ipc::SubmitSideboardRequest;
+
+    let dir = tempfile::tempdir().unwrap();
+    let open = || Sessions::new(&CARDS, Some(dir.path().to_owned()), |_| {}).on_calling_thread();
+    let mut opening = start(3);
+    opening.humans.push(Seat::P1);
+    opening.agents.clear();
+    opening.decks = vec![vec![(60, ISLAND.to_owned())], vec![(60, SWAMP.to_owned())]];
+    opening.ante = true;
+    opening.stops = StopsSetting::SMART;
+    let (id, first) = saved_ante_game(&open(), &opening);
+    let sessions = open().with_match_checkpoint(|state, _, _| {
+        if state.phase == MatchPhase::Sideboarding {
+            return Err(SessionError::Ended);
+        }
+        Ok(())
+    });
+    assert_eq!(sessions.resume_latest().session, Some(first));
+    sessions.concede(first).unwrap();
+    assert_eq!(sessions.current().unwrap().view.status, Status::Stopped);
+    sessions.close();
+
+    let sessions = open().with_match_checkpoint(|state, _, _| {
+        if state.game_number == 2 {
+            return Err(SessionError::Ended);
+        }
+        Ok(())
+    });
+    let saves = sessions.saves();
+    assert_eq!(saves.len(), 1);
+    let name = &saves[0].name;
+    assert!(sessions.find_latest().unfinished);
+    assert_eq!(sessions.resume_save(name).unwrap().session, Some(first));
+    let info = sessions.current().unwrap().view.match_view.unwrap();
+    assert_eq!(info.match_id, id);
+    assert_eq!(info.wins.opponent, 1);
+    assert_eq!(
+        info.sideboard.unwrap().opening.main,
+        [(59, ISLAND.to_owned())]
+    );
+    let mine = SubmitSideboardRequest {
+        match_id: id,
+        completed_game: 1,
+        main: opening.decks[0].clone(),
+        basic_additions: vec![(1, ISLAND.to_owned())],
+    };
+    let other = SubmitSideboardRequest {
+        main: opening.decks[1].clone(),
+        basic_additions: vec![],
+        ..mine.clone()
+    };
+    let lock = sessions.submit_sideboard(&mine).unwrap();
+    assert!(sessions.submit_sideboard_as(Seat::P1, &other).is_err());
+    sessions.close();
+
+    let sessions = open();
+    assert_eq!(sessions.resume_latest().session, Some(first));
+    let info = sessions.current().unwrap().view.match_view.unwrap();
+    assert_eq!(info.sideboard.unwrap().locked, Some(lock.locked.clone()));
+    assert_eq!(info.changes.len(), 2);
+    assert!(matches!(
+        info.changes[1],
+        MatchChange::BasicLandsAdded { .. }
+    ));
+    assert_eq!(sessions.submit_sideboard(&mine).unwrap(), lock);
+    sessions.submit_sideboard_as(Seat::P1, &other).unwrap();
+    let second = sessions.current().unwrap().session;
+    assert!(second > first);
+    sessions.close();
+    let saves = sessions.saves();
+    assert_eq!(saves.len(), 1);
+    assert_ne!(&saves[0].name, name);
+    // Simulate termination before the first decision reached disk.
+    std::fs::remove_file(&saves[0].path).unwrap();
+    let sessions = open();
+    assert_eq!(sessions.resume_latest().session, Some(second));
+    let replay = sessions.current_replay().unwrap();
+    assert_eq!(replay.decks, opening.decks);
+    assert_eq!(replay.sideboards[1], [(1, ISLAND.to_owned())]);
+    assert_eq!(replay.seed, 4);
+    assert_eq!(replay.chooser, Some(0));
+    sessions.close();
+    let sessions = open();
+    assert_eq!(sessions.resume_save(name).unwrap().session, Some(second));
+    assert_eq!(
+        sessions
+            .current()
+            .unwrap()
+            .view
+            .match_view
+            .unwrap()
+            .wins
+            .opponent,
+        1
+    );
+    sessions.abandon(std::time::Duration::from_secs(1));
+    assert!(open().saves().is_empty());
+    assert!(!open().resume_latest().unfinished);
+}
+
+fn saved_ante_game(
+    sessions: &vellum_session::Sessions,
+    opening: &StartGame,
+) -> (vellum_protocol::match_play::MatchId, SessionId) {
+    use vellum_session::ipc::ChooseRequest;
+
+    let (send, views) = std::sync::mpsc::channel();
+    sessions.set_seat_views(Box::new(move |_, update| send.send(update.view).unwrap()));
+    let (id, first) = sessions.start_match(opening).unwrap();
+    for _ in 0..3 {
+        let local = sessions.current().unwrap().view;
+        let guest = views.try_iter().last().unwrap();
+        let (seat, decision) = match (local.status, guest.status) {
+            (Status::Deciding { decision }, _) => (Seat::P0, decision.id),
+            (_, Status::Deciding { decision }) => (Seat::P1, decision.id),
+            _ => panic!("expected a decision"),
+        };
+        sessions
+            .choose_as(
+                seat,
+                ChooseRequest {
+                    decision,
+                    index: CandidateIndex(0),
+                    continuation: None,
+                },
+            )
+            .unwrap();
+    }
+    sessions.close();
+    (id, first)
+}

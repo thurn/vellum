@@ -104,7 +104,7 @@ impl Sessions {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn launch_locked(
+    pub(super) fn launch_locked(
         &self,
         current: &mut Current,
         session: SessionId,
@@ -133,7 +133,7 @@ impl Sessions {
             }
             Ok((game, first))
         });
-        let (game, first) = match started {
+        let (mut game, first) = match started {
             Ok(game) => game,
             Err(e) => {
                 about["error"] = json!(e.to_string());
@@ -144,6 +144,9 @@ impl Sessions {
         let series = series
             .map(|launch| self.begin_match_game(launch, replay.clone()))
             .transpose()?;
+        if let Some(link) = series.as_ref().and_then(super::LiveMatch::link) {
+            game.link_match(link);
+        }
         // Keep the old game until setup succeeds, then stop it before the new one can emit.
         if let Some((old, _)) = &current.game {
             journal::info("session", "game replaced", json!({ "session": old.0 }));
