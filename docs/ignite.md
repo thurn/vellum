@@ -5140,9 +5140,9 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
 - Outside express, the `ignite` family checks the release. The CLI integration
   suite and selected daemon tests for worktrees, concurrent builds, disk
   pressure and network retries run at the tip in `ignite-integration`. The
-  release can reach workers before those tests finish. The gate's `ignite-tests` skips
-  the CLI integration binary. The tip's `ignite-integration-tests` builds all
-  test targets in the same Cargo directory. To request both families, run
+  release can reach workers before those tests finish. The gate's `ignite-tests`
+  skips the CLI integration binary. The tip's `ignite-integration-tests` builds
+  all test targets in the same Cargo directory. To request both families, run
   `ignite test ignite: ignite-integration:`.
 - The `[express]` section that `ignite check`, `ignite test` and `ignite land`
   use is the one in the `ignite.toml` of the tree they run in (for a landing,
