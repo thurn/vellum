@@ -177,6 +177,32 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
     assert actual == wrapped[1:4] + scopes[-1][1].split() + wrapped[4:]
 
 
+def test_fuzz_audit_prebuild_matches_both_runtime_harnesses() -> None:
+    from vellum_tools.ignite import rest
+
+    family = families()["fuzz"]
+    builds = tables("product")
+    assert family["needs"] == ["fuzz-tests", "python-env"]
+    assert family["list_needs"] == ["python-env"]
+    product = builds["fuzz-tests"]
+    assert product["dir"] == "engine"
+    assert "engine/target/release" in product["outputs"]
+    command = product["build"].split()
+    assert command[:3] == ["cargo", "test", "--release"]
+    assert "--locked" in command
+    assert "--no-run" in command
+    for setting in ("debug-assertions", "overflow-checks"):
+        assert f"profile.release.{setting}=true" in command
+
+    scope = command[command.index("-p") : command.index("--test")]
+    assert scope == rest.FUZZ_CARGO_SCOPE
+    targets = command[command.index("--test") :]
+    assert targets == ["--test", "search_fuzz", "--test", "session_fuzz"]
+    assert set(targets[1::2]) == {
+        harness for (harness, _), _ in rest.FUZZ_TARGETS.values()
+    }
+
+
 def test_ignite_builds_discard_the_games_outputs_before_their_own_caches() -> None:
     """A listed directory that no product declares would never be deleted, and one that Ignite's
     build writes would take the caches that the list is there to keep."""

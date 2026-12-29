@@ -84,17 +84,27 @@ ROLLOUTS = "counts:champion"
 
 # --- fuzz ---
 
-# The searches of `just fuzz`: each is a name, the cargo arguments that select its tests and the
+# Match the audit build's package and feature selection, even when running just one harness.
+FUZZ_CARGO_SCOPE = [
+    "-p",
+    "vellum_search",
+    "-p",
+    "vellum_session_tests",
+    "--features",
+    "vellum_search/nightly-fuzz,vellum_session_tests/nightly-fuzz",
+]
+
+# The searches of `just fuzz`: each is a name, the harness and test filter it uses, and the
 # games it plays per check. A game of the shrinking searches costs a second or more, so they
 # play fewer. Each group reserves enough seeds for its widest search. Ordered longest first so
 # the slowest checks start earliest with the most remaining budget.
-FUZZ_TARGETS: dict[str, tuple[list[str], int]] = {
-    "session": (["-p", "vellum_session_tests", "--test", "session", "fuzz::"], 64),
-    "families": (["-p", "vellum_search", "--test", "all", "families::"], 24),
-    "shrink": (["-p", "vellum_search", "--test", "all", "shrink::"], 100),
-    "games": (["-p", "vellum_search", "--test", "all", "games::"], 200),
-    "commander": (["-p", "vellum_search", "--test", "all", "commander::"], 16),
-    "relations": (["-p", "vellum_search", "--test", "all", "relations::"], 200),
+FUZZ_TARGETS: dict[str, tuple[tuple[str, str], int]] = {
+    "session": (("session_fuzz", "fuzz::"), 64),
+    "families": (("search_fuzz", "families::"), 24),
+    "shrink": (("search_fuzz", "shrink::"), 100),
+    "games": (("search_fuzz", "games::"), 200),
+    "commander": (("search_fuzz", "commander::"), 16),
+    "relations": (("search_fuzz", "relations::"), 200),
 }
 # What the session harness prints for a search's first failing game, before it shrinks it.
 FIRST_FAILURE = "first failure fuzz::"
@@ -603,7 +613,7 @@ def run_fuzz(names: Sequence[str], root: Path, results: Path) -> None:
     check's first failing line, so a later line for the same check changes nothing."""
     for name in names:
         target, first, games = parse_fuzz(name)
-        selected, _ = FUZZ_TARGETS[target]
+        (harness, pattern), _ = FUZZ_TARGETS[target]
         failed = False
 
         def report(line: str, name: str = name) -> None:
@@ -620,7 +630,10 @@ def run_fuzz(names: Sequence[str], root: Path, results: Path) -> None:
                 "test",
                 "--release",
                 "--locked",
-                *selected,
+                *FUZZ_CARGO_SCOPE,
+                "--test",
+                harness,
+                pattern,
                 "--",
                 "--nocapture",
                 "--include-ignored",
