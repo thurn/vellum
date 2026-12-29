@@ -245,5 +245,6 @@ def test_rulings_audit_tree_scans_library_scenarios_once(
 
     spy = Mock(wraps=rulings.scenarios)
     monkeypatch.setattr(rulings, "scenarios", spy)
+    monkeypatch.setattr(rulings.vocabulary, "entries", list)
     rulings.audit_tree(root, root / "missing.jsonl.gz")
     assert spy.call_count == 1
