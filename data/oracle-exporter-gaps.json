@@ -14301,5 +14301,35 @@
     "card": "Scurry of Squirrels",
     "scenario": "Two instances of myriad each attack the other opponent",
     "gap": "Three combat damage triggers are put on the stack together, each scripted to target the same stand-in creature, and XMage ends with one counter on it, not three. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pox",
+    "scenario": "Pox sacrifices a creature land before it counts lands",
+    "gap": "Vellum suppresses or orders Pox's discard and sacrifice choices one object at a time, and XMage asks one multi-object TargetSacrifice or discard target that the exporter does not supply."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pox",
+    "scenario": "generated 17: cast from hand with filter partners",
+    "gap": "Vellum suppresses or orders Pox's discard and sacrifice choices one object at a time, and XMage asks one multi-object TargetSacrifice or discard target that the exporter does not supply."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pox",
+    "scenario": "generated 17: cast from hand with filter partners",
+    "gap": "Forge asks for all the sacrificed lands in one multi-card choice, which the harness leaves to the AI and then waits for the scripted one-land answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mr. Foxglove",
+    "scenario": "generated 22: attack a player with less life",
+    "gap": "XMage picks the creature card with player.choose after chooseUse, and the exporter scripts it as a target that the test player never consumes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Phenomenon Investigators",
+    "scenario": "generated 13: cast from hand with filter partners",
+    "gap": "XMage asks a CHOICE at the end step for Doubt's untargeted return, which the exporter does not supply."
   }
 ]

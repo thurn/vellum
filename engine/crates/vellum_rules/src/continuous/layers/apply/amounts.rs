@@ -429,6 +429,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
+        | Amount::ManaValueDestroyed
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::BushidoPoints(_)

@@ -32,6 +32,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
+        | Amount::ManaValueDestroyed
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::ShuffledFor(_)
@@ -156,6 +157,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
+        | Amount::ManaValueDestroyed
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::ShuffledFor(_)

@@ -216,6 +216,7 @@ mod hand_limits_and_untap_emblem;
 mod haunt;
 mod hone_counters;
 mod index;
+mod instruction_results;
 pub mod instructions;
 pub mod interactions;
 mod investigations;

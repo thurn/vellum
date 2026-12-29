@@ -570,6 +570,7 @@ impl Ctx {
                 | Amount::PowerExiledMatching(_)
                 | Amount::Votes(_)
                 | Amount::DestroyedThisWay
+                | Amount::ManaValueDestroyed
                 | Amount::Carried
                 | Amount::Divided { .. }
                 | Amount::DividedEvenly { .. }

@@ -83,6 +83,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     casting::NEXT_SPELL_STORM,
     casting::SPELL_GRANTS,
     clues_and_found::BY_CARD,
+    instruction_results::BY_CARD,
     investigations::BY_CARD,
     kept_creatures::BY_CARD,
     clashes_and_granters::BY_CARD,

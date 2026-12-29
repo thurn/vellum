@@ -20442,5 +20442,69 @@
       "among"
     ],
     "order": "exile, shuffle -> exile, exile, shuffle"
+  },
+  "Communal Brewing": {
+    "reason": "wording",
+    "note": "The renderer says \"that many\" for the counters counted per card drawn and \"a number of\" for X; both counts are the same.",
+    "missing": [
+      "drawn"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Enchanter's Bane": {
+    "reason": "wording",
+    "note": "The renderer offers the sacrifice first and deals the damage if it is declined, which is what \"deals damage unless that player sacrifices it\" means.",
+    "missing": [
+      "player",
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ],
+    "order": "deal, sacrifice -> sacrifice, deal"
+  },
+  "Mr. Foxglove": {
+    "reason": "wording",
+    "note": "The renderer calls the defending player's hand size minus yours \"the difference\", and \"if you don't\" asks whether any card was drawn this way.",
+    "missing": [
+      "defending",
+      "minu",
+      "player"
+    ],
+    "extra": [
+      "difference"
+    ],
+    "order": "draw, draw -> draw"
+  },
+  "Phenomenon Investigators": {
+    "reason": "wording",
+    "note": "The renderer spells the untargeted return as a choice of a nonland permanent you own, then returns it to its owner's hand, which is yours.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Pox": {
+    "reason": "wording",
+    "note": "The renderer says each step's \"rounded up\" and \"that player\" where the card says \"Round up each time\" once; the four steps, their order and their thirds are the same.",
+    "missing": [
+      "round",
+      "time"
+    ],
+    "extra": [
+      "choice",
+      "rounded"
+    ]
+  },
+  "Star Athlete": {
+    "reason": "wording",
+    "note": "The renderer folds \"choose up to one target\" into the sacrifice offer and calls that player the permanent's controller.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

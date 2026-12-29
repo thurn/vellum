@@ -361,6 +361,7 @@ impl Amount {
             | Amount::NontokensExiledThisWay
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
+            | Amount::ManaValueDestroyed
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
