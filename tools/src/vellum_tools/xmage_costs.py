@@ -435,7 +435,8 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
         paid = 0
         if paid_at is not None:
             paid = sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
-            paid -= sum(map(sum, xmage_pool.tap_prices(paid_at.mana)))
+            for price in xmage_pool.tap_prices(paid_at.mana):
+                paid -= sum(price)
         with_life = min(phyrexian, max(0, total - paid))
     colors = {symbol for symbol in symbols if symbol.endswith("/P")}
     if len(colors) > 1 and 0 < with_life < phyrexian:
