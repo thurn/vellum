@@ -6,18 +6,13 @@
 //! A tree in the middle of a rebase is saved as it is: its `HEAD` is the rebase's progress, and
 //! files with conflicts are saved with their conflict markers.
 
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::path::Path;
 
 use ignite_core::ids::Commit;
 use ignite_core::refname;
 use ignite_core::traits::{Error, Push, Result};
 
 use crate::{cmd, push};
-
-/// Gives each temporary index in this process a distinct name.
-static NEXT_INDEX: AtomicU64 = AtomicU64::new(0);
 
 /// What [`save`] pushed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -98,21 +93,21 @@ pub fn bundle(
     write_bundle(tree, snapshot(tree, branch, message)?, base, file)
 }
 
-/// Saves the tree's committed work, its `HEAD`, into the git bundle `file` as [`bundle`] does,
-/// leaving out edits that are not committed: for saving work while its session goes on editing
-/// the tree. The `uncommitted` of what is returned is always empty.
-pub fn bundle_committed(
+/// Bundles the exact commit the caller inspected, returning the number of commits
+/// that `base` lacks. A count of zero means no bundle was written.
+pub fn bundle_count(
     tree: &Path,
+    commit: &Commit,
     branch: &str,
     base: &str,
     file: &Path,
-) -> Result<Option<(Saved, u32)>> {
+) -> Result<u32> {
     let saved = Saved {
-        commit: head(tree)?,
+        commit: commit.clone(),
         branch: branch.to_owned(),
         uncommitted: Vec::new(),
     };
-    write_bundle(tree, saved, base, file)
+    Ok(write_bundle(tree, saved, base, file)?.map_or(0, |(_, count)| count))
 }
 
 /// Writes `commit` of the repository at `tree` into the git bundle `file` as [`bundle`] does, for
@@ -124,12 +119,7 @@ pub fn bundle_commit(
     base: &str,
     file: &Path,
 ) -> Result<bool> {
-    let saved = Saved {
-        commit: commit.clone(),
-        branch: branch.to_owned(),
-        uncommitted: Vec::new(),
-    };
-    Ok(write_bundle(tree, saved, base, file)?.is_some())
+    Ok(bundle_count(tree, commit, branch, base, file)? > 0)
 }
 
 /// Writes `saved.commit`, less every commit `base` has, into the bundle `file` (see [`bundle`]).
@@ -223,28 +213,8 @@ pub fn uncommitted(tree: &Path) -> Result<Vec<String>> {
 
 /// Commits every file of the working tree on top of `head` without moving any ref.
 fn commit_working_tree(tree: &Path, head: &Commit, message: &str) -> Result<Commit> {
-    let real = cmd::run(
-        tree,
-        ["rev-parse", "--path-format=absolute", "--git-path", "index"],
-    )?;
-    let real = PathBuf::from(real.trim());
-    let temporary = TemporaryIndex(PathBuf::from(format!(
-        "{}.ignite-save-{}-{}",
-        real.display(),
-        std::process::id(),
-        NEXT_INDEX.fetch_add(1, Ordering::Relaxed)
-    )));
-    if real.exists() {
-        fs::copy(&real, &temporary.0)?;
-    }
-    // `add --all` also settles paths with conflicts, staging each file as it stands.
-    let mut add = cmd::git(tree, ["add", "--all", "--", "."]);
-    add.env("GIT_INDEX_FILE", &temporary.0);
-    cmd::checked(&mut add)?;
-    let mut write = cmd::git(tree, ["write-tree"]);
-    write.env("GIT_INDEX_FILE", &temporary.0);
-    let root = cmd::oid(&cmd::checked(&mut write)?)?;
-    drop(temporary);
+    // Staging all files also settles each conflict with the file as it stands.
+    let root = crate::treehash::write_tree(tree, &["."])?;
     cmd::commit(&cmd::run(
         tree,
         [
@@ -256,13 +226,4 @@ fn commit_working_tree(tree: &Path, head: &Commit, message: &str) -> Result<Comm
             message,
         ],
     )?)
-}
-
-/// A temporary index file, deleted when dropped.
-struct TemporaryIndex(PathBuf);
-
-impl Drop for TemporaryIndex {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
-    }
 }

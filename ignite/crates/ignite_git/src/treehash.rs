@@ -155,6 +155,12 @@ fn list_tree(tree: &Path, root: Oid) -> Result<HashMap<String, Oid>> {
 /// untracked files included and ignored files and merge drivers' inputs left out, as
 /// `git add -A` and a commit would make it. It is written through a copy of the index, so the real index is never touched.
 pub(crate) fn write_working_tree(tree: &Path) -> Result<Oid> {
+    write_tree(tree, &[".", NO_MERGE_FILES])
+}
+
+/// Stage these paths in a temporary index. Release includes the entire checkout, while
+/// checks and in-progress snapshots exclude transient inputs of merge drivers.
+pub(crate) fn write_tree(tree: &Path, paths: &[&str]) -> Result<Oid> {
     let real = cmd::run(
         tree,
         ["rev-parse", "--path-format=absolute", "--git-path", "index"],
@@ -169,9 +175,17 @@ pub(crate) fn write_working_tree(tree: &Path) -> Result<Oid> {
     // Starting from a copy keeps git's cached file sizes and times, so `add -A` hashes only
     // the files that changed.
     if real.exists() {
+        // Git rechecks content when a file and the index have the same timestamp.
+        // A newer copy of the index can make Git miss a same-size edit in that tick.
+        let modified = real.metadata()?.modified()?;
         fs::copy(&real, &temporary.0)?;
+        fs::File::options()
+            .write(true)
+            .open(&temporary.0)?
+            .set_modified(modified)?;
     }
-    let mut add = cmd::git(tree, ["add", "--all", "--", ".", NO_MERGE_FILES]);
+    let mut add = cmd::git(tree, ["add", "--all", "--"]);
+    add.args(paths);
     add.env("GIT_INDEX_FILE", &temporary.0);
     cmd::checked(&mut add)?;
     let mut write = cmd::git(tree, ["write-tree"]);

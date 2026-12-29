@@ -27,6 +27,7 @@ use crate::trees::TreeLease;
 use crate::trees::tests::{Fixture, git, refuse_remote};
 
 mod retry;
+mod snapshot;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 

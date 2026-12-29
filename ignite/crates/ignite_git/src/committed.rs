@@ -74,6 +74,11 @@ pub struct Snapshot {
 /// The [`Snapshot`] of `tree`. Modified, staged and untracked files count; files git ignores do
 /// not, as they would not be in a commit. Neither the real index nor any branch is touched.
 pub fn snapshot(tree: &Path) -> Result<Snapshot> {
+    snapshot_with_message(tree, "ignite: uncommitted edits")
+}
+
+/// Like [`snapshot`], with a message that identifies a recoverable commit on a saved branch.
+pub fn snapshot_with_message(tree: &Path, message: &str) -> Result<Snapshot> {
     let head = cmd::commit(&cmd::run(tree, ["rev-parse", "--verify", "HEAD"])?)?;
     let head_tree = cmd::run(tree, ["rev-parse", "--verify", "HEAD^{tree}"])?;
     let head_tree = head_tree.trim();
@@ -93,7 +98,7 @@ pub fn snapshot(tree: &Path) -> Result<Snapshot> {
             "-p",
             head.as_str(),
             "-m",
-            "ignite: uncommitted edits",
+            message,
         ],
     );
     for (name, value) in [
@@ -146,6 +151,42 @@ mod tests {
             text_files(&dir, &commit, Path::new("checks"), "toml").unwrap(),
             [(PathBuf::from("checks/family.toml"), "reviewed".to_owned())]
         );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_same_size_edit_in_the_index_timestamp_is_saved() {
+        let dir = ignite_core::test_files::temp_dir()
+            .join(format!("ignite-same-time-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        git(&dir, &["init", "--quiet", "-b", "main"]);
+        git(&dir, &["config", "core.trustctime", "false"]);
+        git(&dir, &["config", "core.checkStat", "minimal"]);
+        let stamp = |path: &Path| {
+            let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+            fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(at)
+                .unwrap();
+        };
+        let file = dir.join("a.txt");
+        fs::write(&file, "old").unwrap();
+        stamp(&file);
+        git(&dir, &["add", "a.txt"]);
+        git(&dir, &["commit", "--quiet", "-m", "base"]);
+        fs::write(&file, "new").unwrap();
+        stamp(&file);
+        stamp(&dir.join(".git/index"));
+
+        let saved = snapshot(&dir).unwrap();
+        assert_eq!(
+            git(&dir, &["show", &format!("{}:a.txt", saved.commit)]),
+            "new"
+        );
+        assert_eq!(git(&dir, &["show", ":a.txt"]), "old");
         let _ = fs::remove_dir_all(&dir);
     }
 

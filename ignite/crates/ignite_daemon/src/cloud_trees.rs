@@ -4,7 +4,7 @@
 //! The container may push no ref but a branch, and may delete none, because the provider's git
 //! proxy refuses both. So a release sends the ticket's saved work to the hub as a git bundle,
 //! which the hub's own machine pushes to the ticket's saved-work ref (as `crate::cloud_save`
-//! does with the committed work after each check and each refused landing), and nothing here deletes
+//! does before tests and runs and after checks and refused landings), and nothing here deletes
 //! the saved-work ref after a landing or a close: the hub's machine does that. Freeing the
 //! checkout leaves its files and processes alone, since the session itself works there.
 //!
@@ -65,7 +65,7 @@ impl TreeDesk for CloudTreeDesk {
             .ok_or_else(|| Error::NotFound(format!("tree {tree}")))?;
         let message = format!("wip: {ticket} saved at release\n\n{}", trees::SAVED_TRAILER);
         let base = ignite_core::refname::tracking_ref(&config.remote, &self.staging);
-        std::fs::create_dir_all(&self.scratch)?;
+        let _lock = crate::cloud_save::lock_saves(&self.scratch, ticket)?;
         let file = self
             .scratch
             .join(format!("ignite-{ticket}-{}.bundle", std::process::id()));
@@ -94,7 +94,7 @@ impl TreeDesk for CloudTreeDesk {
         _still_orphaned: &dyn Fn() -> Result<bool>,
     ) -> Result<Option<Saved>> {
         Err(Error::Invalid(
-            "a cloud session saves its work when it releases its ticket, and its committed work \
+            "a cloud session saves its work before tests and runs and at release, and its commits \
              after each check and each refused landing"
                 .to_owned(),
         ))

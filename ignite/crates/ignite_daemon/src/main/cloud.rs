@@ -14,6 +14,8 @@
 //! the process dies before writing a verdict. `check`, and a `land` that did not land, send
 //! the ticket's committed work to the hub when they end (`crate::cloud_save`). Both refuse a
 //! change that touches a path `[pool.cloud] refuse_paths` names (`crate::checks::deferred`).
+//! The daemon saves edits before starting a local test or run. These commands have no gate
+//! process and may outlive the worker.
 //! Every long verb reports its progress to the hub while it runs (`crate::cloud_progress`).
 
 use std::path::PathBuf;
@@ -144,8 +146,15 @@ impl Daemon {
         register_holding_verbs(&mut registry, session, &trees, &cloud, &claims, &own_server)?;
         registry.register(Box::new(CloseVerb(claims.clone())));
         registry.register(Box::new(tell));
+        let saver = Arc::new(CloudSaver {
+            trees: trees.clone(),
+            hub: cloud.clone(),
+            staging: staging.clone(),
+            scratch: base.options.home.root.join("bundles"),
+        });
         for (verb, _) in assemble::long_verbs(&checks, &landing, &idle) {
             let verb = RefusedPathsVerb::wrap(verb, &checks);
+            let verb = SavingVerb::wrap(verb, &saver);
             registry.register(ProgressVerb::wrap(verb, cloud.clone()));
         }
         registry.register(Box::new(WhyVerb { checks }));
