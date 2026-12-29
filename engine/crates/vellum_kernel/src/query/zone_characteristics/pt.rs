@@ -70,6 +70,10 @@ impl<L: Layout> State<L> {
     clippy::too_many_arguments,
     reason = "mirrors passes_so_far with prospective spell controller"
 )]
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "every filter other than Whose and combinators delegates to passes_so_far"
+)]
 fn passes_prospective<L: Layout>(
     filter: &Filter,
     s: &State<L>,

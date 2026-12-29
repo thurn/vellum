@@ -33,8 +33,8 @@ impl<L: Layout> State<L> {
         face: FaceIx,
     ) -> (i64, i64) {
         let values = self.copiable(slot).turned(t, face);
-        if !t.can(Capability::DefinesPt)
-            && !(t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere())
+        if !(t.can(Capability::DefinesPt)
+            || t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere())
         {
             return (values.power(t).into(), values.toughness(t).into());
         }
