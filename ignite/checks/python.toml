@@ -92,7 +92,10 @@ inputs = [
 # entry changes the inputs of the tests it belongs to.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.pytest]
-gate_skip_under = ["modules"]
+# The gate listing leaves the whole-tree card audits to candidate verification. Ignite
+# hashes the changed paths with the stage listing, so a card-only gate can skip discovery
+# before collecting tests. Mixed landings still include tests that read sample card files.
+gate_skip_under = ["modules", "engine/cards"]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.
 severity = 10
@@ -119,7 +122,7 @@ needs = ["python-env"]
 # day a change landed whose own test passed on the base its gate used and failed on `staging`.
 # A new test file of the translator takes one of these two prefixes.
 gate_inputs_run_on_replay = true
-list = "uv run --quiet --project tools python -m vellum_tools.ignite.python list pytest"
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.python list pytest {stage}"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.python run pytest {checks}"
 inputs = [
   "tools/pyproject.toml",
@@ -130,6 +133,7 @@ inputs = [
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/names.py",
+  "tools/src/vellum_tools/ignite/stage_history.py",
 ]
 
 [family.pytest.gate_inputs]

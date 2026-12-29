@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from vellum_tools import check_inputs
+from vellum_tools.ignite import python as python_checks
 
 
 def run(
@@ -206,6 +207,64 @@ def test_interface_rows_preserve_card_inputs_and_variant_allowances(
     assert [
         json.loads(line) for line in capsys.readouterr().out.splitlines()
     ] == expected
+
+
+def test_pytest_leaves_card_readers_to_candidate_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    audit = "tools/tests/test_card_files_audit.py"
+    sample = "tools/tests/test_sample.py"
+    fixture = "tools/tests/test_fixture.py"
+    card = "engine/cards/cards_1993/lea/counterspell.rs"
+    for file in (audit, sample, fixture, card, python_checks.RECORD):
+        target = tmp_path / file
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("")
+    python_checks.write_record(tmp_path, {sample: [card]})
+    monkeypatch.setattr(
+        python_checks,
+        "collect",
+        lambda project, _: (
+            [
+                f"{file.removeprefix('tools/')}::test_it"
+                for file in (audit, sample, fixture)
+            ]
+            if project.folder == "tools"
+            else []
+        ),
+    )
+
+    for stage in ("author", "candidate"):
+        listed = {
+            row["check"]: row["inputs"]
+            for row in python_checks.list_checks("pytest", tmp_path, stage)
+        }
+        assert listed[f"pytest:{audit}::test_it"] == ["engine/cards", audit]
+        assert listed[f"pytest:{sample}::pytest-reads"] == [card, sample]
+    monkeypatch.delenv("IGNITE_STAGE_HISTORY", raising=False)
+    gate = python_checks.list_checks("pytest", tmp_path, "gate")
+    assert {row["check"] for row in gate} == {
+        f"pytest:{fixture}::test_it",
+        f"pytest:{fixture}::pytest-reads",
+    }
+
+    history = tmp_path / "history.json"
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
+    history.write_text(json.dumps({"changed_paths": [card, sample]}))
+    assert {
+        row["check"] for row in python_checks.list_checks("pytest", tmp_path, "gate")
+    } == {
+        f"pytest:{file}::{name}"
+        for file in (sample, fixture)
+        for name in ("test_it", "pytest-reads")
+    }
+
+    def unexpected_collect(*_args: object) -> list[str]:
+        pytest.fail("A card-only gate must skip pytest collection")
+
+    monkeypatch.setattr(python_checks, "collect", unexpected_collect)
+    history.write_text(json.dumps({"changed_paths": [card]}))
+    assert python_checks.list_checks("pytest", tmp_path, "gate") == []
 
 
 def test_compiling_products_in_cloud_gates_declare_warm_gb() -> None:
