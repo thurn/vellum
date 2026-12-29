@@ -92,7 +92,10 @@ impl Checks {
             self.families().any(|(family_name, family)| {
                 family_name == name
                     && inventories(family)
-                    && !family.list.as_deref().is_some_and(|l| l.contains("{stage}"))
+                    && !family
+                        .list
+                        .as_deref()
+                        .is_some_and(|l| l.contains("{stage}"))
             })
         };
         let mut unlisted = BTreeSet::new();

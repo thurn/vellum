@@ -11,9 +11,7 @@ use ignite_core::protocol::hub::{CheckFix, IncompleteReason, RunStage, Verdict, 
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 
-use super::output::{
-    absent_from_tree, build_failure_text, failure_text, family_fault, unfinished,
-};
+use super::output::{absent_from_tree, build_failure_text, failure_text, family_fault, unfinished};
 use super::{CheckVerdict, GateTree, LandGate};
 use crate::checks::reach;
 use crate::checks::{
@@ -227,7 +225,11 @@ impl ChecksGate {
             let keyed_checks = keyed_inputs(&prepared);
             runner.run_prepared(ctx, &open, prepared, options, run);
             // The parts run at once, so each check is timed from their common start.
-            (keyed_checks, (started.seconds(ctx) * 1000.0) as u64, unlisted)
+            (
+                keyed_checks,
+                (started.seconds(ctx) * 1000.0) as u64,
+                unlisted,
+            )
         });
         let mut run = CheckRun::default();
         let mut keyed_checks = BTreeMap::new();

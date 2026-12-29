@@ -2772,19 +2772,19 @@ The fields:
   `{"groups":["red","red-fox","blue"],"reserved":["fixtures"]}`. Together the
   arrays must cover every group in the current tree, because a comparison with
   `staging` takes a check whose group is in neither as one the tree does not
-  have (see "A check the change adds" below). Each check name has only
-  one colon. The ordinary list command must accept one or more names from
-  `groups` as trailing arguments and return those groups' checks in full,
-  including their digests and failures. The index and checks must depend only on
-  the normal listing inputs. Keep groups in listing order.
-  `ignite test family:red/` can then list just `red`. A request for `family:red`
-  still lists the whole family because it also matches `red-fox`. Reserved
-  groups and globs in the group name also use full discovery, and so does a name
-  without a prefix in a family that declares no `list_cpu_seconds`. Only the
-  local machine remembers partial listings. A landing's recheck does the same
-  for a check it runs by name, unless it rechecks the whole family. A listing
-  with a `{stage}` can have groups, because the key of a partial listing covers
-  the stage's command and history.
+  have (see "A check the change adds" below). Each check name has only one
+  colon. The ordinary list command must accept one or more names from `groups`
+  as trailing arguments and return those groups' checks in full, including their
+  digests and failures. The index and checks must depend only on the normal
+  listing inputs. Keep groups in listing order. `ignite test family:red/` can
+  then list just `red`. A request for `family:red` still lists the whole family
+  because it also matches `red-fox`. Reserved groups and globs in the group name
+  also use full discovery, and so does a name without a prefix in a family that
+  declares no `list_cpu_seconds`. Only the local machine remembers partial
+  listings. A landing's recheck does the same for a check it runs by name,
+  unless it rechecks the whole family. A listing with a `{stage}` can have
+  groups, because the key of a partial listing covers the stage's command and
+  history.
 - `list_cpu_seconds` says how many CPU seconds listing the whole family takes,
   for a family whose `list` does its checks' work. When a cloud container's
   cores (`[pool.cloud] cores`) would need more than half the command's hang
@@ -4111,9 +4111,9 @@ checks it has, using the listings that build no product: a family's
 not listed, built or run, and the refusal says that it is new or renamed. So
 does a check that the listing made to run the others turns out not to name,
 unless the family's `list` has a `{stage}`, which may list only part of the
-family. A family that can answer neither way is compared as before. Without this,
-a landing that failed three scenarios of cards it added listed the whole family
-at `staging` to look for them, which took 2,432 CPU seconds.
+family. A family that can answer neither way is compared as before. Without
+this, a landing that failed three scenarios of cards it added listed the whole
+family at `staging` to look for them, which took 2,432 CPU seconds.
 
 - **An open regression.** The check already fails on `staging` when it failed at
   the commit compared or an ancestor of it, and the regression's ticket is open
