@@ -208,6 +208,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final String LEAVE_STACK = "leave the stack to XMage";
     private static final String STACK = "vellum:stack:";
     private static final String OPTIONAL = "vellum:optional:";
+    private static final String REVEALED_TARGET = "vellum:revealed:";
     /** A discard of the named card, or of another where a random discard already took it. */
     private static final String OR_ANOTHER = "vellum:or-another:";
     private static final String OWNED = "owned\t";
@@ -855,6 +856,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 return false;
             }
             Set<UUID> possible = target.possibleTargets(target.getAffectedAbilityControllerId(getId()), source, game, cards);
+            MageObject origin = source == null ? null : game.getObject(source.getSourceId());
+            if (target.getZone() == Zone.LIBRARY && origin != null) {
+                String prefix = REVEALED_TARGET + origin.getName() + "\t";
+                if (queued(choice -> choice.startsWith(prefix))) {
+                    return withOptional(choice -> choice.startsWith(prefix), () -> {
+                        String name = getChoices().remove(0).substring(prefix.length());
+                        UUID pick = possible.stream().filter(id -> isNamed(game, id, name)).findFirst()
+                                .orElseThrow(() -> new AssertionError("no revealed card named " + name));
+                        target.addTarget(pick, source, game);
+                        return true;
+                    });
+                }
+            }
             if (target instanceof mage.target.common.TargetCardInLibrary) {
                 if (possible.isEmpty()) {
                     return false;
@@ -1225,6 +1239,17 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 // "Face up or face down" (Deathmist Raptor), yes for the second.
                 if (message.endsWith(" face down to battlefield (otherwise face up)?")) {
                     return takeBranch() == 1;
+                }
+            }
+            if ("Exile a card in your hand or a permanent you control?".equals(message)) {
+                // Vellum picks the object directly, preferring the hand if both zones have that name.
+                // Use the choice to answer XMage's earlier zone question without taking it off the queue.
+                Predicate<String> hand = name -> getHand().getCards(game).stream()
+                        .anyMatch(card -> hasObjectTargetNameOrAlias(card, name));
+                Predicate<String> offered = hand.or(name -> game.getBattlefield().getAllActivePermanents(getId())
+                        .stream().anyMatch(permanent -> hasObjectTargetNameOrAlias(permanent, name)));
+                if (queued(offered)) {
+                    return withOptional(offered, () -> hand.test(getChoices().get(0)));
                 }
             }
             if (INFINITE_LOOP.equals(message)) {

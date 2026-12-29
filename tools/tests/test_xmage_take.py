@@ -7,7 +7,13 @@ from typing import Any, cast
 
 import pytest
 
-from vellum_tools import xmage_classes, xmage_take
+from vellum_tools import (
+    xmage_classes,
+    xmage_division,
+    xmage_forced,
+    xmage_piles,
+    xmage_take,
+)
 from vellum_tools.card_facts import Cards, Json, Unsupported
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_optional import answer_optional_pick
@@ -164,3 +170,183 @@ def test_a_hand_card_put_on_the_bottom_has_a_separate_yes(
     )
     assert lines == ["setChoice(playerA, true);"]
     assert exporter.may_choose == "setChoice"
+
+
+def test_an_activated_ability_can_use_the_target_queue_for_a_graveyard_pick(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda _card, call: call == "targetPlayer.chooseTarget(Outcome.Exile, target,",
+    )
+    exporter = cast(Exporter, SimpleNamespace(cards=Cards({})))
+    assert (
+        xmage_take.choice_command(
+            exporter, "Scrabbling Claws", "ChooseObject", "choose"
+        )
+        == "addTarget"
+    )
+
+
+def test_a_singleton_pile_has_a_separate_choice_for_the_card_to_keep(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    name = "Truth or Tale"
+    dig = {"kind": "Dig", "take": "OneFromRevealedPileRestBottom"}
+    cards = Cards(
+        {name: {"faces": [{"name": name, "abilities": [{"instructions": [dig]}]}]}}
+    )
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda _card, call: call == "cards to put in the first pile",
+    )
+    choose_card: Json = {"action": "Answer", "player": 0, "pick": {"card": "Island"}}
+    stop: Json = {"action": "Answer", "player": 0, "pick": {"pick": "Done"}}
+    pile: Json = {"action": "Answer", "player": 1, "pick": {"pick": "Number", "n": 0}}
+    separate = SimpleNamespace(
+        purpose="separate-revealed", object_name=lambda card: card
+    )
+    reveal = cast(
+        Position,
+        SimpleNamespace(purpose="choose-revealed-pile", stack=[{"name": name}]),
+    )
+    lines: list[str] = []
+    exporter = cast(
+        Exporter,
+        SimpleNamespace(
+            cards=cards,
+            look_take=None,
+            last_answer=(name, "ChooseUpTo"),
+            emit=lines.append,
+            player=lambda seat: f"player{'AB'[seat]}",
+            actions=[choose_card, stop, pile],
+            trace=[separate, separate, reveal],
+            index=2,
+        ),
+    )
+    xmage_take.look_take(exporter, "playerA", cast(Position, separate), "Island", name)
+    xmage_take.look_take(exporter, "playerA", cast(Position, separate), None, name)
+    assert xmage_piles.answered(exporter, "playerB", pile, reveal, reveal.purpose)
+    assert lines == [
+        'setChoice(playerA, "Island");',
+        "setChoice(playerA, TestPlayer.CHOICE_SKIP);",
+        'setChoice(playerA, "Island");',
+    ]
+
+
+def test_a_revealed_pick_the_opponent_made_silently_stays_with_the_reveal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    name = "Karn, Scion of Urza"
+    choose = {"kind": "Choose", "player": "EachOpponent", "objects": "RevealedBy"}
+    cards = Cards(
+        {name: {"faces": [{"name": name, "abilities": [{"instructions": [choose]}]}]}}
+    )
+    monkeypatch.setattr(
+        xmage_classes, "uses", lambda _card, call: call == "opponent.chooseTarget("
+    )
+    answer: Json = {
+        "kind": "ChooseObject",
+        "purpose": "choose",
+        "player": 1,
+        "pick": {"pick": "Card", "card": "Island"},
+    }
+    spell = cast(Position, SimpleNamespace(stack=[{"name": name, "controller": 0}]))
+    after = cast(Position, SimpleNamespace(stack=[], forced=[answer]))
+    lines: list[str] = []
+    exporter = cast(
+        Exporter,
+        SimpleNamespace(
+            cards=cards,
+            may_choose=None,
+            scry=None,
+            taken=set(),
+            cost_choices=set(),
+            last_answer=(None, ""),
+            actions=[{"action": "Resolve"}, {"action": "AdvanceTo"}],
+            trace=[spell, after],
+            index=1,
+            player=lambda seat: f"player{'AB'[seat]}",
+            at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+            emit=lines.append,
+        ),
+    )
+    xmage_forced.forced(exporter, answer, after)
+    assert lines == [
+        'setOptionalChoice(playerB, 1, PhaseStep.PRECOMBAT_MAIN, "vellum:revealed:Karn, Scion of Urza\\tIsland");'
+    ]
+
+
+def test_divided_counter_targets_can_precede_the_permanent_the_trigger_destroys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    name = "Rhino, Terrible Trampler"
+    ability = {
+        "kind": "Triggered",
+        "instructions": [
+            {"kind": "Destroy", "objects": "Target 0"},
+            {"kind": "DistributeCounters", "objects": "Target 1"},
+        ],
+    }
+    cards = Cards({name: {"faces": [{"name": name, "abilities": [ability]}]}})
+    monkeypatch.setattr(xmage_classes, "uses", lambda *_: True)
+    destroy: Json = {
+        "action": "Answer",
+        "kind": "Target",
+        "player": 0,
+        "pick": {"pick": "Card", "card": "Boros Garrison"},
+    }
+    count: Json = {
+        "action": "Answer",
+        "kind": "TargetCount",
+        "player": 0,
+        "pick": {"n": 1},
+    }
+    grow: Json = {
+        "action": "Answer",
+        "kind": "Target",
+        "player": 0,
+        "pick": {"card": "Grizzly Bears"},
+    }
+    position = cast(
+        Position,
+        SimpleNamespace(
+            stack=[{"name": name, "spell": False}],
+            purpose="target",
+            forced=[],
+            object_name=lambda card: card,
+        ),
+    )
+    lines: list[str] = []
+    exporter = cast(
+        Exporter,
+        SimpleNamespace(
+            cards=cards,
+            actions=[destroy, count, grow, {"action": "Resolve"}],
+            trace=[position] * 4,
+            entry={
+                "trace": [
+                    {},
+                    {},
+                    {},
+                    {},
+                    {
+                        "kind": "Priority",
+                        "counters": [{"card": "Grizzly Bears", "count": 3}],
+                    },
+                ]
+            },
+            taken=set(),
+            index=0,
+            emit=lines.append,
+            player=lambda _: "playerA",
+        ),
+    )
+    assert xmage_division.announce_trigger_counters(exporter, destroy, position, name)
+    assert lines == [
+        'addTargetAmount(playerA, "Grizzly Bears", 3);',
+        'addTarget(playerA, "Boros Garrison");',
+    ]
+    assert exporter.taken == {id(destroy), id(count), id(grow)}

@@ -7446,12 +7446,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Scrabbling Claws",
-    "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
-    "gap": "XMage asks the target player which card to exile even when only one can be chosen. Vellum takes it without asking, so the exporter has no answer to this extra choice."
-  },
-  {
-    "oracle": "xmage",
     "card": "Ilharg, the Raze-Boar",
     "scenario": "generated 32: attack a player with less life",
     "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step."
@@ -7599,20 +7593,6 @@
     "card": "Divine Visitation",
     "scenario": "Divine Visitation applied first leaves Jinnie Fay to make Cats",
     "gap": "The script answers which replacement effect applies first, and Forge never asks that question, so its game ends before the answer is used."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Nicol Bolas, Dragon-God",
-    "scenario": "An opponent can exile a card in hand and keep their land",
-    "gap": "XMage asks whether to exile from hand before it asks which object to exile. The script has only the single pick of Forest, so it cannot select the hand first.",
-    "failure": "(Exile PlayerB) Card counts are not equal (Forest). expected:<1> but was:<0>"
-  },
-  {
-    "oracle": "xmage",
-    "card": "Nicol Bolas, Dragon-God",
-    "scenario": "Bolas exiles the first opponent's card and the second opponent's permanent together",
-    "gap": "XMage asks whether to exile from hand before it asks which object to exile. The script has only the single pick of Forest, so it cannot select the hand first.",
-    "failure": "(Exile PlayerC) Card counts are not equal (Forest). expected:<1> but was:<0>"
   },
   {
     "oracle": "xmage",
@@ -13582,12 +13562,6 @@
   {
     "oracle": "xmage",
     "card": "Rhino, Terrible Trampler",
-    "scenario": "generated 17: cast from hand with regeneration shields",
-    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Rhino, Terrible Trampler",
     "scenario": "generated 4: cast from hand",
     "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
   },
@@ -13595,12 +13569,6 @@
     "oracle": "xmage",
     "card": "Rhino, Terrible Trampler",
     "scenario": "generated 63: cast and on to the next upkeep from hand with a shield counter",
-    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Rhino, Terrible Trampler",
-    "scenario": "Rhino destroys an artifact and puts three +1/+1 counters on another creature",
     "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
   },
   {

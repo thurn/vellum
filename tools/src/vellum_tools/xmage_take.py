@@ -330,6 +330,7 @@ def look_take(
         shown = taken in (
             "FaceDownPile",
             "RevealedPiles",
+            "OneFromRevealedPileRestBottom",
             "SeparatedBy",
             "OpponentSeparatesPiles",
         ) or (
@@ -451,6 +452,9 @@ def exiles_as_target(source: str) -> bool:
     return bool(source) and (
         xmage_classes.uses(source, "ExileFromZoneTargetEffect")
         or xmage_classes.uses(source, "opponent.chooseTarget(Outcome.Exile, target,")
+        or xmage_classes.uses(
+            source, "targetPlayer.chooseTarget(Outcome.Exile, target,"
+        )
     )
 
 
@@ -574,9 +578,21 @@ def zone_pick(
         and xmage_classes.uses(source, "opponent.chooseTarget(")
     ):
         return "addTarget"
-    if (
-        p.purpose == "choose"
-        and p.stack
+    if p.purpose == "choose" and opponent_picks_revealed(cards, source, p, player):
+        return "addTarget"
+    if cards.chooses_exiled_card_with_counter(source) or (
+        p.purpose == "choose" and exiles_chosen_graveyard_card(exporter, source)
+    ):
+        return "setChoice"
+    return None
+
+
+def opponent_picks_revealed(
+    cards: Cards, source: str, p: Position, player: object
+) -> bool:
+    """Whether XMage takes this opponent's pick from the revealed cards as a target."""
+    return (
+        bool(p.stack)
         and player != p.stack[-1].get("controller")
         and any(
             i["kind"] == "Choose"
@@ -585,13 +601,7 @@ def zone_pick(
             for i in cards.instructions(source)
         )
         and xmage_classes.uses(source, "opponent.chooseTarget(")
-    ):
-        return "addTarget"
-    if cards.chooses_exiled_card_with_counter(source) or (
-        p.purpose == "choose" and exiles_chosen_graveyard_card(exporter, source)
-    ):
-        return "setChoice"
-    return None
+    )
 
 
 def queue_sacrifice_target(

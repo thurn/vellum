@@ -614,6 +614,10 @@ class Exporter:
     ) -> None:
         """Queues one answer's commands. `of` names what it answers where the stack at `p` no
         longer holds it, as for a forced answer of a spell that has since resolved."""
+        if id(action) not in self.taken and xmage_division.announce_trigger_counters(
+            self, action, p, of
+        ):
+            return
         xmage_answer.queue_answer(self, action, p, of, enter_as_copy=enter_as_copy)
 
     def stop(self) -> None:

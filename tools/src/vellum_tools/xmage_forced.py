@@ -23,6 +23,7 @@ from .xmage_take import (
     conditionally_takes,
     discards_together,
     hidden_pick_directly,
+    opponent_picks_revealed,
     queue_discard,
     queue_take,
 )
@@ -199,6 +200,26 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         exporter.answer(answer, p)
         return
     pick = cast(Json, answer["pick"])
+    if kind == "ChooseObject" and "card" in pick and exporter.index:
+        previous = exporter.trace[exporter.index - 1]
+        if (
+            answer.get("purpose") == "choose"
+            and exporter.actions[exporter.index - 1]["action"] == "Resolve"
+            and previous.stack
+            and opponent_picks_revealed(
+                exporter.cards,
+                cast(str, previous.stack[-1]["name"]),
+                previous,
+                answer["player"],
+            )
+        ):
+            # XMage skips this prompt only when fewer than two cards were revealed.
+            who = exporter.player(answer["player"])
+            name = java_string(
+                f"vellum:revealed:{previous.stack[-1]['name']}\t{pick['card']}"
+            )
+            exporter.emit(f"setOptionalChoice({who}, {exporter.at(previous)}, {name});")
+            return
     if (kind == "CastOffer" and pick.get("pick") == "Pass") or empty_hand_pick(
         exporter, answer
     ):

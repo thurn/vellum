@@ -7,7 +7,7 @@ from itertools import takewhile
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_classes
-from .card_facts import Json, Unsupported
+from .card_facts import Cards, Json, Unsupported
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
@@ -52,6 +52,36 @@ def _search_each_library(
     name = "TestPlayer.TARGET_SKIP" if card is None else java_string(card)
     exporter.emit(f"addTarget({who}, {name});")
     return True
+
+
+def one_card_from_pile(cards: Cards, source: str | None) -> bool:
+    """Whether XMage asks for a single card from the chosen pile."""
+    return (
+        source is not None
+        and any(
+            effect["kind"] == "Dig"
+            and effect.get("take") == "OneFromRevealedPileRestBottom"
+            for effect in cards.instructions(source)
+        )
+        and xmage_classes.uses(source, "cards to put in the first pile")
+    )
+
+
+def first_pile(exporter: Exporter) -> list[Json]:
+    """The scripted picks that put cards in the first revealed pile."""
+    cards: list[Json] = []
+    for index in range(exporter.index - 1, -1, -1):
+        action = exporter.actions[index]
+        if action["action"] == "Assert":
+            continue
+        if (
+            action["action"] != "Answer"
+            or exporter.trace[index].purpose != "separate-revealed"
+        ):
+            break
+        if "card" in cast(Json, action["pick"]):
+            cards.append(action)
+    return cards
 
 
 def answered(
@@ -115,10 +145,19 @@ def answered(
         exporter.emit(f"setChoice({who}, true);")
         return True
     if purpose == "choose-revealed-pile":
+        resolving = cast(str, p.stack[-1]["name"]) if p.stack else None
         # `IntrudeOnTheMindEffect` asks with `choosePile`, which XMage's test player leaves to its
         # computer player, who always takes the first pile.
         if pick["n"] != 0:
             raise Unsupported("choosing the second of two revealed piles")
+        if (
+            one_card_from_pile(exporter.cards, resolving)
+            and len(pile := first_pile(exporter)) == 1
+        ):
+            only = pile[0]
+            chooser = exporter.player(only["player"])
+            name = java_string(cast(str, cast(Json, only["pick"])["card"]))
+            exporter.emit(f"setChoice({chooser}, {name});")
         return True
     if (
         purpose == "separate"

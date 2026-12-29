@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from . import distribution, xmage_classes
-from .card_facts import Json, Unsupported
+from .card_facts import Cards, Json, Unsupported
 from .xmage_java import REPEATED, java_string
+from .xmage_retarget import target_command
 from .xmage_trace import Position
 
 if TYPE_CHECKING:
@@ -148,6 +149,83 @@ def queue(
     exporter.taken.update(id(a) for a in answers if a["kind"] not in ("Mode", "X"))
 
 
+def counters_before_other_target(cards: Cards, source: str) -> bool:
+    """Whether XMage announces the divided counters before the other target of a trigger."""
+    return (
+        any(
+            ability["kind"] == "Triggered"
+            and [
+                (e["kind"], e.get("objects"))
+                for e in cast(list[Json], ability.get("instructions", []))
+                if e["kind"] in ("Destroy", "DistributeCounters")
+            ]
+            == [("Destroy", "Target 0"), ("DistributeCounters", "Target 1")]
+            for ability in cards.abilities(source)
+        )
+        and xmage_classes.uses(
+            source,
+            "new TargetCreaturePermanentAmount(",
+        )
+        and xmage_classes.uses(source, "new SecondTargetPointer()")
+    )
+
+
+def announce_trigger_counters(
+    exporter: Exporter, action: Json, position: Position, source: str | None
+) -> bool:
+    """Reorder a trigger's target queues where XMage takes the divided targets first."""
+    if (
+        action["kind"] not in ("Target", "TargetCount")
+        or not position.stack
+        or position.stack[-1].get("spell") is not False
+    ):
+        return False
+    source = source or cast(str, position.stack[-1]["name"])
+    if not counters_before_other_target(exporter.cards, source):
+        return False
+    answers = [a for a in position.forced if a["kind"] in ("Target", "TargetCount")]
+    if exporter.actions[exporter.index] is action:
+        answers.append(action)
+    answers.extend(
+        a for a in announcements(exporter) if a["kind"] in ("Target", "TargetCount")
+    )
+    targets = [a for a in answers if a["kind"] == "Target"]
+    index = next(
+        (
+            i
+            for i in range(exporter.index, len(exporter.actions))
+            if exporter.actions[i]["action"] not in ("Answer", "Assert")
+        ),
+        None,
+    )
+    if (
+        not targets
+        or index is None
+        or exporter.actions[index]["action"] != "Resolve"
+        or exporter.trace[index].stack != position.stack
+    ):
+        raise Unsupported(
+            "a divided counter trigger with unfinished or interrupted targets"
+        )
+    destroy, *divided = targets
+    trace = cast("list[Json]", exporter.entry["trace"])
+    shares = distribution.shares(exporter.cards, position.stack, trace[index + 1 :])
+    chosen_names = sorted(cast(str, cast(Json, a["pick"])["card"]) for a in divided)
+    if shares is None or sorted(cast(str, s["card"]) for s in shares) != chosen_names:
+        raise Unsupported(
+            "a divided counter trigger without the shares for its original targets"
+        )
+    who = exporter.player(destroy["player"])
+    if not shares:
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+    for share in shares:
+        name = java_string(position.object_name(cast(str, share["card"])))
+        exporter.emit(f"addTargetAmount({who}, {name}, {share['count']});")
+    exporter.emit(target_command(who, cast(Json, destroy["pick"]), position, exporter))
+    exporter.taken.update(id(answer) for answer in answers)
+    return True
+
+
 def resolving(exporter: Exporter, who: str, position: Position) -> None:
     """XMage asks which permanents get counters distributed on resolution together with the
     share of each, and asks nothing about a permanent that gets none. A trigger's division
@@ -156,6 +234,14 @@ def resolving(exporter: Exporter, who: str, position: Position) -> None:
         instructions, x = exporter.division
         exporter.division = None
         queue(exporter, instructions, who, position, x)
+    if (
+        position.stack
+        and position.stack[-1].get("spell") is False
+        and counters_before_other_target(
+            exporter.cards, cast(str, position.stack[-1]["name"])
+        )
+    ):
+        return
     later = cast("list[Json]", exporter.entry["trace"])[exporter.index + 1 :]
     shares = distribution.shares(exporter.cards, position.stack, later)
     if shares is None:
