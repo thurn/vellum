@@ -215,6 +215,7 @@ fn live_dirs(data: &std::path::Path) -> vellum_shell::Dirs {
 
 fn test_start_request() -> vellum_protocol::StartRequest {
     vellum_protocol::StartRequest {
+        mode: None,
         format: None,
         opponents: None,
         agent: "random".to_owned(),

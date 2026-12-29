@@ -121,6 +121,7 @@ fn play(seed: u32, moves: &mut Seen) -> (PlayerView, ReplayFile) {
     let sessions = Sessions::new(&CARDS, None, move |u| sent.send(u).unwrap())
         .with_across(move |u| sent_across.send(u).unwrap());
     let request = StartRequest {
+        mode: None,
         format: None,
         opponents: None,
         agent: "random".to_owned(),

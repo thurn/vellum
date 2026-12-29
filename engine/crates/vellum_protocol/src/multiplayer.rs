@@ -9,7 +9,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    DecisionId, GameUpdate, SessionError, SessionId,
+    DecisionId, DeckChoice, GameUpdate, ModeError, RANDOM_DECK, SelectedMode, SessionError,
+    SessionId,
     ipc::{
         CancelProposalRequest, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest,
         PassOnRequest, ProposeRequest, RespondRequest, SetStopsRequest, UndoRequest,
@@ -119,7 +120,11 @@ pub enum Refusal {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct RoomView {
+    /// Stable mode and setup data. Older rooms identify the mode by their format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<SelectedMode>,
     /// The format: `"constructed"`, `"commander"` ([`crate::COMMANDER_FORMAT`]) or `"dandan"`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub format: String,
     /// The link that invites a player to the room (`vellum_link::Invite::link`), which the
     /// room offers to copy. A guest gets it too: it carries no secret.
@@ -129,6 +134,21 @@ pub struct RoomView {
     /// The index in `seats` of the player this view is for.
     pub you: u8,
     pub state: RoomState,
+}
+
+impl RoomView {
+    /// Resolve a room's mode and verify each occupied deck key against that mode's catalog.
+    pub fn normalized_mode(&self, decks: &[DeckChoice]) -> Result<SelectedMode, ModeError> {
+        let format = (!self.format.is_empty()).then_some(self.format.as_str());
+        let mode = SelectedMode::resolve(self.mode.as_ref(), format, None, decks)?;
+        for deck in self.seats.iter().filter_map(|seat| seat.deck.as_deref()) {
+            // A Commander room can deal a random deck, unlike a solo Commander request.
+            if deck != RANDOM_DECK || mode.id != crate::COMMANDER_FORMAT {
+                mode.check_deck(decks, deck)?;
+            }
+        }
+        Ok(mode)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

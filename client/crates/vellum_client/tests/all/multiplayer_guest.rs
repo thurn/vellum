@@ -106,6 +106,7 @@ pub(super) fn room(guest_connected: bool) -> RoomView {
         connected,
     };
     RoomView {
+        mode: None,
         format: "constructed".into(),
         invite: INVITE.link(),
         seats: vec![
@@ -385,6 +386,7 @@ fn commands_go_to_the_host_and_its_replies_come_back() {
     );
     let _connection = answering.join().unwrap();
     let start = StartRequest {
+        mode: None,
         agent: "champion".into(),
         seed: None,
         fair: false,

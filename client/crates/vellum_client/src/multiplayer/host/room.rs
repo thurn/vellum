@@ -262,6 +262,7 @@ impl Room {
             })
             .collect();
         RoomView {
+            mode: None,
             format: self.format.clone(),
             invite: String::new(),
             seats,

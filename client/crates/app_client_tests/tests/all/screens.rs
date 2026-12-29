@@ -39,6 +39,7 @@ fn agents() -> Vec<AgentView> {
 /// default of 30M engine steps a decision.
 fn request(agent: &str) -> StartRequest {
     StartRequest {
+        mode: None,
         format: None,
         opponents: None,
         agent: agent.to_owned(),
