@@ -2,9 +2,26 @@
 //! each other player".
 
 use super::super::Ctx;
-use crate::effect::{Amount, Comparison, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 
 impl Ctx {
+    /// "If five or more mana was spent to cast that spell": a check of the triggering spell's
+    /// mana made as the ability resolves. An intervening "if" says "at least five mana was spent
+    /// to cast it" instead. `None` for any other condition.
+    pub(in crate::render) fn spent_or_more(&mut self, condition: Condition) -> Option<String> {
+        let Condition::Compare(
+            Amount::ManaSpent(spell @ Objects::TriggeredOn),
+            Comparison::AtLeast,
+            Amount::Fixed(n),
+        ) = condition
+        else {
+            return None;
+        };
+        let many = super::super::words::number(n);
+        let spell = self.naming(spell, "that spell".to_owned());
+        Some(format!("{many} or more mana was spent to cast {spell}"))
+    }
+
     /// One amount held against another, in the words a card uses for the common shapes.
     #[allow(
         clippy::too_many_lines,

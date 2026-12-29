@@ -381,7 +381,11 @@ impl Ctx {
         // "Spend this mana only to cast Dragon spells": mana made two or more at a time may
         // pay for several.
         if restriction.rider.is_none() && adds_several(made) {
-            let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
+            let mut spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
+            // "Instant and sorcery spells": the same spells, named as two groups.
+            if (self.wording).is_some_and(|wording| wording.names_and_spells()) {
+                spells = spells.replace(" or ", " and ");
+            }
             return format!("Spend this mana only to cast {spells}.");
         }
         format!("Spend this mana only to cast {spell}{rider}.")

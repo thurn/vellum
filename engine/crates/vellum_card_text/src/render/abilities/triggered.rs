@@ -46,7 +46,10 @@ fn resolution_if_last(body: Behavior, clauses: &mut [String]) {
     let other = otherwise.is_some_and(|otherwise| {
         std::mem::discriminant(*then) != std::mem::discriminant(otherwise)
     });
-    if clauses.len() != 1 + usize::from(other) || otherwise.is_some() != other {
+    // The sentence about a copy's targets follows the instruction that copies.
+    let retargets = otherwise.is_none()
+        && matches!(clauses, [_, targets] if targets.starts_with("you may choose new targets for "));
+    if clauses.len() != 1 + usize::from(other || retargets) || otherwise.is_some() != other {
         return;
     }
     let Some(first) = clauses.first_mut() else {
@@ -58,10 +61,12 @@ fn resolution_if_last(body: Behavior, clauses: &mut [String]) {
     else {
         return;
     };
-    // A pronoun would come before what it names.
-    let pronoun = instruction
-        .split(' ')
-        .any(|word| matches!(word, "it" | "its" | "them" | "instead"));
+    // A pronoun would come before what it names, except the "it" of "When you cast this
+    // spell, copy it", which is the spell the lead has named.
+    let pronoun = !(retargets && instruction == "copy it")
+        && instruction
+            .split(' ')
+            .any(|word| matches!(word, "it" | "its" | "them" | "instead"));
     if !pronoun && !instruction.contains(',') {
         *first = format!("{instruction} if {condition}");
     }

@@ -63,6 +63,13 @@ impl Ctx {
             .is_none_or(|next| next == Join::And)
     }
 
+    /// Whether the card's text makes the next join with "and", which counts that join as made.
+    pub(super) fn takes_and_join(&mut self) -> bool {
+        let and = self.recorded_join(self.joins_written) == Some(Join::And);
+        self.joins_written += usize::from(and);
+        and
+    }
+
     /// How the card's text makes the join at `n`, as its face records it.
     fn recorded_join(&self, n: usize) -> Option<Join> {
         self.wording.and_then(|wording| wording.join(n))
