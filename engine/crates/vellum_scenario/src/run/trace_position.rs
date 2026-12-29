@@ -301,6 +301,15 @@ impl<L: Layout> Runner<L> {
             flips: events.flips,
             rolls: events.rolls,
             taps: events.taps,
+            pools: self
+                .s
+                .seated()
+                .in_seat_order()
+                .filter_map(|player| {
+                    let pool = self.unspent_by_color(player);
+                    (pool != [0; 6]).then_some((player.index(), pool))
+                })
+                .collect(),
             mana: events.mana,
             tap_payments: events.tap_payments,
             counters: events.counters,

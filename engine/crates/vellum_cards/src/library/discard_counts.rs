@@ -1,3 +1,5 @@
+//! How many cards a player discards and how many they draw afterward.
+//!
 //! "That many", of each player's own cards ([`vellum_card::Amount::DiscardedThisWayBy`]): what
 //! a player discarded in the resolution, counted for that player alone and for that resolution
 //! alone ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
@@ -47,6 +49,22 @@ const SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+// Declining the alternative still matters when all three cards have the same name.
+// The player chooses how many to discard without needing to choose which copies.
+const RESEARCH: &str = names::COMPULSIVE_RESEARCH;
+const DECLINE: &[Scenario] = &[Scenario::new("Discard two identical lands instead of one")
+    .battlefield(P0, &[ISLAND; 3])
+    .hand(P0, &[RESEARCH])
+    .library(P0, &[ISLAND; 3])
+    .actions(&[
+        ME.casts(RESEARCH),
+        ME.targets_player(ME),
+        Resolve,
+        ME.no(),
+        ME.has_cards(Zone::Hand, 1),
+        ME.has(Zone::Graveyard, ISLAND, 2),
+    ])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(DEAL, SCENARIOS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(DEAL, SCENARIOS), (RESEARCH, DECLINE)];

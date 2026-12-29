@@ -334,6 +334,12 @@ def priced_ability_text(
     produces = cast(Json, ability["produces"])
     colors = cast(list[str], produces["colors"])
     amount = cast(int, produces["amount"])
+    if payment and not amount and cost.get("mana") and parts == [tap]:
+        # A priced tap can count colors as it resolves. Both oracles compute the
+        # product themselves, so identify the ability by its cost and instruction.
+        each = prefix + " For each color among"
+        if sum(p.startswith(each + " ") for p in paragraphs) == 1:
+            return each
     start = " Add "
     if amount and len(colors) == 1:
         start += SYMBOLS[colors[0]] * amount
@@ -444,7 +450,10 @@ def priced_made_text(
             continue
         production = text.partition(": Add ")[2]
         counted = COUNTED_MANA.fullmatch(production)
-        if counted:
+        if text.endswith(": For each color among"):
+            if len(set(symbols)) == len(symbols) and "{C}" not in symbols:
+                matches.append(text)
+        elif counted:
             # The oracle calculates the amount when the ability resolves.
             if set(symbols) == {counted[1]}:
                 matches.append(text)

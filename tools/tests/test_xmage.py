@@ -34,6 +34,7 @@ from vellum_tools import (
     xmage_optional,
     xmage_order,
     xmage_payment,
+    xmage_pool,
     xmage_retarget,
     xmage_rooms,
     xmage_stack,
@@ -4689,7 +4690,7 @@ def test_a_priced_tap_is_paid_with_the_mana_vellum_spent_on_it() -> None:
     ):
         production = {"color": color, "amount": 1, "restricted": False}
         made.append({"source": name, "tap": i, **production})
-    mana = xmage_trace.priced_mana(
+    mana = xmage_pool.priced_mana(
         {"mana": made, "tap_payments": [{"tap": 2, "spent": [0, 0, 0, 0, 1, 0]}]}
     )
     taps = ["Forest", "Swamp", "Capital City"]
@@ -4739,6 +4740,25 @@ def test_phyrexian_symbols_the_mana_did_not_pay_are_paid_with_life(
     )
     xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{1}{B/P}{B/P}")
     assert lines == ["setChoice(playerA, true);"] * with_life
+
+
+def test_a_filter_spends_one_mana_before_the_phyrexian_cost() -> None:
+    mana = xmage_pool.priced_mana(
+        {
+            "mana": [{"tap": i, "amount": 1} for i in (0, 1, 2, 2)],
+            "tap_payments": [{"tap": 2, "spent": [0, 1, 0, 0, 0, 0]}],
+        }
+    )
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        payment=lambda: SimpleNamespace(mana=mana),
+        emit=lines.append,
+        index=0,
+        actions=[],
+        trace=[],
+    )
+    xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{2}{U/P}{U/P}")
+    assert lines == ["setChoice(playerA, true);"]
 
 
 def test_a_creature_tapped_for_station_is_not_a_mana_source() -> None:

@@ -38,9 +38,9 @@ def spend_recorded(exporter: Exporter, who: str, cost: str) -> None:
 
 
 def spent_colors(exporter: Exporter, cost: str) -> list[str]:
-    """The color of each mana Vellum paid the plain mana cost `cost` with: what the recorded taps
-    made, less their own prices and what the next assertion of the pool says is left. Empty where
-    they don't add up to `cost`, or where XMage has no choice of colors."""
+    """Add the taps to the starting pool, then subtract their prices and the ending pool.
+    Return the colors spent only when they cover the printed cost exactly and XMage
+    could choose a different color for generic mana."""
     paid = exporter.payment()
     if paid is None or not re.fullmatch(r"(?:\{(?:[0-9]+|[WUBRGC])\})+", cost):
         return []
@@ -49,25 +49,48 @@ def spent_colors(exporter: Exporter, cost: str) -> list[str]:
     if any(m.get("restricted") or m["source"] not in paid.taps for m in paid.mana):
         return []
     pool: Counter[str] = Counter()
-    prices: dict[object, list[int]] = {}
     for m in paid.mana:
         pool[cast(str, m["color"])] += cast(int, m.get("amount", 1))
-        if "spent" in m:
-            prices[m.get("tap")] = cast(list[int], m["spent"])
-    for price in prices.values():
+    for price in tap_prices(paid.mana):
         pool.subtract(dict(zip(SYMBOLS, price, strict=True)))
-    left = next_pool(exporter)
+    # An earlier action can leave mana floating. Use both sides of this payment
+    # even when a later action changes the pool before the first assertion.
+    seat = cast(int, exporter.actions[exporter.index]["player"])
+    before = exporter.trace[exporter.index]
+    if before and (seat in before.pools or seat in paid.pools):
+        pool.update(dict(zip(SYMBOLS, before.pools.get(seat, [0] * 6), strict=True)))
+        left = Counter(dict(zip(SYMBOLS, paid.pools.get(seat, [0] * 6), strict=True)))
+    else:
+        left = next_pool(exporter)
     if left is None or not left.total() or len(+pool) < 2:
         return []
     pool.subtract(left)
     printed = {color: cost.count(symbol) for color, symbol in SYMBOLS.items()}
     generic = sum(map(int, re.findall(r"\{([0-9]+)\}", cost)))
-    if any(pool[color] < n for color, n in printed.items()) or (
-        pool.total() != sum(printed.values()) + generic
+    if (
+        not generic
+        or any(pool[color] < n for color, n in printed.items())
+        or (pool.total() != sum(printed.values()) + generic)
     ):
         return []
     # XMage puts each mana to a symbol of its color first, whatever the order.
     return [color for color in SYMBOLS for _ in range(pool[color])]
+
+
+def priced_mana(t: Json) -> list[Json]:
+    """A trace entry's recorded mana. The mana of a tap with a mana cost also carries
+    `spent`, how much of each color Vellum paid that cost with."""
+    spent = {p["tap"]: p["spent"] for p in cast(list[Json], t.get("tap_payments", []))}
+    return [
+        {**m, "spent": spent[m["tap"]]} if m.get("tap") in spent else m
+        for m in cast(list[Json], t.get("mana", []))
+    ]
+
+
+def tap_prices(mana: list[Json]) -> list[list[int]]:
+    """Each priced tap's cost once, even if it made mana of several colors."""
+    prices = {m.get("tap"): cast(list[int], m["spent"]) for m in mana if "spent" in m}
+    return list(prices.values())
 
 
 def next_pool(exporter: Exporter) -> Counter[str] | None:

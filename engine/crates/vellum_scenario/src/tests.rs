@@ -625,6 +625,14 @@ fn the_snapshot_keeps_a_spell_on_the_stack_and_unspent_mana() {
     let json: serde_json::Value = serde_json::from_str(&to_json(&SPELLS, &[(B, &[S])])).unwrap();
     let plain = vellum_scenario::entry_json(&SPELLS, B, &S);
     assert_eq!(json[0]["snapshot"], S.actions.len());
+    assert_eq!(
+        json[0]["trace"][2]["pools"],
+        serde_json::json!([[0, [3, 0, 0, 0, 0, 0]]])
+    );
+    assert_eq!(
+        json[0]["trace"][3]["pools"],
+        serde_json::json!([[0, [1, 0, 0, 0, 0, 0]]])
+    );
     assert!(!plain.contains("SpellState") && !plain.contains("ManaValue"));
     assert!(json[0].get("failure").is_none(), "{}", json[0]["failure"]);
     let actions = json[0]["actions"].as_array().unwrap();

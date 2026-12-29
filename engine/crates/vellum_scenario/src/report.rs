@@ -218,6 +218,10 @@ pub struct Position {
     /// The permanents that became tapped since the previous action began, by name: among
     /// them the mana sources a payment tapped, which an oracle may choose differently.
     pub taps: Vec<&'static str>,
+    /// Nonempty mana pools by seat, in WUBRGC order. Together with the taps, the pools
+    /// before and after a payment tell an oracle which colors paid the generic cost.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pools: Vec<(usize, [u64; 6])>,
     /// The mana that permanents and spells made since the previous action began, in order:
     /// which kind each made, and whether it is restricted mana. An oracle asks the color a
     /// source of several makes and which of its mana abilities to activate.

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, cast
 from .card_facts import EFFECT_WORDS, Cards, Json, Unsupported
 from .keyword_costs import alternate_crew_power
 from .mana_symbols import cost_text, equip_line
-from . import xmage_classes, xmage_guards
+from . import xmage_classes, xmage_guards, xmage_pool
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
@@ -435,6 +435,7 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
         paid = 0
         if paid_at is not None:
             paid = sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
+            paid -= sum(map(sum, xmage_pool.tap_prices(paid_at.mana)))
         with_life = min(phyrexian, max(0, total - paid))
     colors = {symbol for symbol in symbols if symbol.endswith("/P")}
     if len(colors) > 1 and 0 < with_life < phyrexian:

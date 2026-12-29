@@ -1259,17 +1259,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         @Override
         public boolean playMana(Ability ability, ManaCost unpaid, String promptText, Game game) {
-            if (!spending.isEmpty()) {
-                ManaType spent = ManaType.findByName(spending.remove(0));
-                Assert.assertTrue("no " + spent + " in pool to pay " + unpaid.getText(),
-                        getManaPool().get(spent) > 0);
-                getManaPool().unlockManaType(spent);
-                return true;
-            }
-            if (payment == null) {
-                return super.playMana(ability, unpaid, promptText, game);
-            }
-            if (!payment.activated) {
+            if (payment != null && !payment.activated) {
                 payment.activated = true;
                 for (ManaTap source : payment.script.sources) {
                     int choices = getChoices().size();
@@ -1282,6 +1272,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     payment.mana.merge(ManaType.findByName(source.color), source.amount, Integer::sum);
                 }
                 getManaPool().lockManaType();
+            }
+            if (!spending.isEmpty()) {
+                ManaType spent = ManaType.findByName(spending.remove(0));
+                Assert.assertTrue("no " + spent + " in pool to pay " + unpaid.getText(),
+                        getManaPool().get(spent) > 0);
+                getManaPool().unlockManaType(spent);
+                return true;
+            }
+            if (payment == null) {
+                return super.playMana(ability, unpaid, promptText, game);
             }
             Mana remaining = unpaid.getMana();
             int objects = payment.script.objects.length - payment.nextObject;
@@ -1979,9 +1979,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             boolean automatic = getManaPool().isAutoPayment();
             spending.addAll(command.spent);
             getManaPool().setAutoPayment(false);
+            // Some sources have to be activated during the cast. Keep that script
+            // when the payment also specifies which colors pay the generic cost.
             if (command.paid instanceof CastCommand cast) {
                 castCost = cast.cost;
                 castExileCount = cast.exileCount;
+                payment = cast.payment == null ? null : new PaymentReplay(cast.payment);
             }
             try {
                 boolean result = super.priority(game);
@@ -1994,6 +1997,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             } finally {
                 castCost = null;
                 castExileCount = null;
+                payment = null;
                 spending.clear();
                 getManaPool().setAutoPayment(automatic);
             }

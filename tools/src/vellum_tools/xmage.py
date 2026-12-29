@@ -707,7 +707,7 @@ class Exporter:
             xmage_costs.crew_picks(self, who, p)
         if cast_payment is not None:
             self.emit(cast_payment)
-        elif objects is None and face == 0 and not action["costs"]:
+        if objects is None and face == 0 and not action["costs"]:
             xmage_pool.spend_recorded(self, who, self.faces.mana_cost.get(card, ""))
         if objects is not None:
             if no_mana:

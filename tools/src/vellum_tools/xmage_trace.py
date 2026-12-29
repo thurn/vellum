@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import ESCAPE, Cards, Json, Unsupported
 from .trace_answers import xmage_as_their_own, xmage_decider
-from . import xmage_commander
+from . import xmage_commander, xmage_pool
 from .xmage_commander import PLAYERS
 from .xmage_automatic import AutomaticTake
 from .xmage_combat_costs import (
@@ -56,16 +56,6 @@ FORCED_TARGETS = ("put-back",)
 TAPPED_FOR_A_SPELL = ("convoke", "improvise")
 
 
-def priced_mana(t: Json) -> list[Json]:
-    """A trace entry's recorded mana. The mana of a tap with a mana cost also carries
-    `spent`, how much of each color Vellum paid that cost with."""
-    spent = {p["tap"]: p["spent"] for p in cast(list[Json], t.get("tap_payments", []))}
-    return [
-        {**m, "spent": spent[m["tap"]]} if m.get("tap") in spent else m
-        for m in cast(list[Json], t.get("mana", []))
-    ]
-
-
 @dataclass
 class Position:
     turn: int
@@ -86,6 +76,8 @@ class Position:
     kept: Json | None = None
     # The mana permanents and spells made, in order: `source`, `color` and `restricted`.
     mana: list[Json] = field(default_factory=list)
+    # Mana left in each nonempty pool, by seat in WUBRGC order.
+    pools: dict[int, list[int]] = field(default_factory=dict)
     # The die rolls since the previous action began, in order: `player`, `sides` and `result`.
     rolls: list[Json] = field(default_factory=list)
     # The cards in each seat's graveyard before the cast.
@@ -294,7 +286,8 @@ class Position:
             flips=cast(list[Json], t["flips"]),
             rolls=cast(list[Json], t.get("rolls", [])),
             taps=mana_taps(t),
-            mana=priced_mana(t),
+            mana=xmage_pool.priced_mana(t),
+            pools=dict(cast(list[tuple[int, list[int]]], t.get("pools", []))),
             forced=[xmage_as_their_own(f, f) for f in cast(list[Json], t["forced"])],
             flashback=cast(list[str], t.get("flashback", [])),
             renamed=cast(list[tuple[str, str]], t.get("renamed", [])),

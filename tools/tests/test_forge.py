@@ -2915,6 +2915,21 @@ def mana_of(
             id="a color chosen for a free tap",
         ),
         pytest.param(
+            "Tarnation Vista",
+            [mana_of([], 0), mana_of([], 0, price="{1}")],
+            "{T}: Add one mana of the chosen color.\n"
+            "{1}, {T}: For each color among monocolored permanents you control, "
+            "add one mana of that color.",
+            [("White", 1), ("Black", 1)],
+            [1, 0, 0, 0, 0, 0],
+            {
+                "ability": "{1}, {T}: For each color among",
+                "colors": "W B",
+                "spent": [1, 0, 0, 0, 0, 0],
+            },
+            id="a priced tap that counts colors",
+        ),
+        pytest.param(
             "Bloom Tender",
             [mana_of([], 0)],
             "Vivid — {T}: For each color among permanents you control, add one mana of "

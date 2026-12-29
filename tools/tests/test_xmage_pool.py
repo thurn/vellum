@@ -134,6 +134,32 @@ def test_a_source_that_counts_before_it_adds_is_tapped_by_name() -> None:
 
 
 @pytest.mark.parametrize(
+    ("cost", "floating", "made_color", "left", "spent"),
+    [
+        ("{1}", [0, 0, 0, 0, 1, 0], "Red", [0, 0, 0, 0, 1, 0], "Red"),
+        ("{3}", [0, 0, 3, 0, 0, 0], "Blue", [0, 0, 1, 0, 0, 0], "Blue,Black,Black"),
+    ],
+)
+def test_an_activation_can_keep_or_spend_mana_left_by_an_earlier_action(
+    cost: str, floating: list[int], made_color: str, left: list[int], spent: str
+) -> None:
+    lines: list[str] = []
+    payment = SimpleNamespace(
+        mana=made("Land", made_color), taps=["Land"], pools={1: left}
+    )
+    exporter = SimpleNamespace(
+        index=0,
+        actions=[{"action": "Activate", "player": 1}, {"action": "Resolve"}],
+        trace=[SimpleNamespace(pools={1: floating}), payment],
+        payment=lambda: payment,
+        payments=SimpleNamespace(left_to_xmage=set()),
+        emit=lines.append,
+    )
+    spend_recorded(cast(Exporter, exporter), "playerB", cost)
+    assert lines == [f'spendFromPool(playerB, "{spent}");']
+
+
+@pytest.mark.parametrize(
     ("cost", "left", "taps", "spent"),
     [
         ("{2}{W}{U}", [0, 0, 0, 0, 1, 0], ["Quarry"], "White,Blue,Black,Red"),

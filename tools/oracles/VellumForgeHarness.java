@@ -7053,6 +7053,11 @@ public final class VellumForgeHarness {
                     && (hand.size() < 2 || yes(YES_NO, "discard " + String.join(",", uTypes) + " instead", false));
             List<Card> options = instead ? ofType : List.copyOf(hand);
             int count = instead ? 1 : Math.min(num, hand.size());
+            // With identical cards Vellum asks only whether to discard one instead. Giving
+            // the whole decision back to the AI can reverse the answer the player gave.
+            if (alike(options) && !run.isAnswerFor(run.peekPastAsserts(), player, "discard")) {
+                return new CardCollection(options.subList(0, count));
+            }
             List<Card> picked = pickMany(options, count, count, "discard");
             return picked != null ? new CardCollection(picked) : super.chooseCardsToDiscardUnlessType(num, hand, uTypes, sa);
         }
