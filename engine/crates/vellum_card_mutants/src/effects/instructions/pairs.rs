@@ -1,9 +1,9 @@
 //! Neighbouring values of the instructions that name two objects, each changed alone: a fight and
-//! an attachment.
+//! an attachment. And those of untapping up to a number of permanents.
 
-use vellum_card::{Effect, Objects, Stat};
+use vellum_card::{Amount, Effect, Objects, Players, Stat};
 
-use super::super::super::operands::{objects_in, objects_of, recipients};
+use super::super::super::operands::{amounts, objects_in, objects_of, recipients};
 use super::Kind;
 
 /// The neighbours of an [`Effect::Fight`].
@@ -79,4 +79,22 @@ pub(super) fn attach(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
             Effect::Attach { objects: which, to },
         );
     }
+}
+
+/// The neighbours of an [`Effect::UntapUpTo`].
+pub(super) fn untap_up_to(
+    player: Players,
+    count: Amount,
+    permanents: Objects,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let with = |count, permanents| Effect::UntapUpTo {
+        player,
+        count,
+        permanents,
+    };
+    for (name, count) in amounts(count) {
+        add(Kind::Amount, name, with(count, permanents));
+    }
+    objects_of(permanents, |permanents| with(count, permanents), add);
 }

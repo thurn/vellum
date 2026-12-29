@@ -278,6 +278,7 @@ impl<L: Layout> State<L> {
                 .sort_unstable_by_key(|slot| objects[slot.index()].card);
             next.shuffle_library(player)?;
         }
+        next.record_starting_decks(table)?;
         // Turn counts saturate at `u16::MAX` rather than wrapping elapsed turns.
         next.restarted_turns = self
             .restarted_turns

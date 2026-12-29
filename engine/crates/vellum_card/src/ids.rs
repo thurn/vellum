@@ -218,6 +218,11 @@ impl ZoneSet {
         panic!("a zone with a bit is missing from ZoneSet::HELD")
     }
 
+    /// Whether this is [`ZoneSet::ALL`].
+    pub const fn holds_all(self) -> bool {
+        self.0 == Self::ALL.0
+    }
+
     /// The zones of either set.
     #[must_use]
     pub const fn union(self, other: ZoneSet) -> ZoneSet {

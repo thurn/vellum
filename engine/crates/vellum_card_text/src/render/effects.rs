@@ -157,6 +157,10 @@ impl Ctx {
                 "attach {} to another permanent it can enchant",
                 self.objects(aura)
             )],
+            Effect::ReattachEachToChosenOpponent(auras) => vec![format!(
+                "for {}, attach it to an opponent of your choice",
+                self.each_of(auras)
+            )],
             Effect::AttachToPlayer { aura, player } => {
                 let rest = format!(" to {}", self.player(player));
                 vec![self.acts(("attach", "attaches"), aura, &rest)]

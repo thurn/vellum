@@ -363,4 +363,8 @@ with_first_capabilities! {
     /// battlefield ([`Condition::EnteredWithThisAbility`]), so putting permanents onto the
     /// battlefield records [`crate::effects::damage_sources::TurnFact::EnteredWithAbility`].
     ChecksEnteredWithAbility = 359,
+    /// A card asks how many cards were in a player's starting deck
+    /// ([`Condition::StartingDeckAtLeast`]), so a restarted game and a subgame record how many each
+    /// player begins with ([`crate::State::record_starting_decks`]).
+    ReadsStartingDeck = 360,
 }

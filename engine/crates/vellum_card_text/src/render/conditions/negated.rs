@@ -158,6 +158,9 @@ impl Ctx {
             | Condition::PlayerCastSameNameThisTurn(..) => self.noted_this_turn(condition, false),
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
             Condition::PlayedLandThisTurn => "you didn't play a land this turn".to_owned(),
+            Condition::StartingDeckAtLeast(n) => {
+                format!("you had fewer than {n} cards in your starting deck")
+            }
             Condition::IsExtraTurn => "it isn't an extra turn".to_owned(),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, true),
             Condition::AttackedYouLastTurn(_)

@@ -459,7 +459,8 @@ impl Wording {
     }
 
     /// "Create a number of tokens equal to the number of +1/+1 counters on this creature",
-    /// where another card says "create a token for each".
+    /// where another card says "create a token for each", and "draw cards equal to twice the
+    /// number of Auras you control", where another says "draw two cards for each".
     #[must_use]
     pub const fn says_number_of(self) -> Wording {
         Wording {

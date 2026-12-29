@@ -223,6 +223,7 @@ static CARDS: CardTable = CardTable::new(&[
     &enchanted::NEMESIS,
     &enchanted::MENTOR,
     &enchanted::BOND,
+    &enchanted::SCAPEGOAT,
 ]);
 
 const DECK: &Decklist = &[

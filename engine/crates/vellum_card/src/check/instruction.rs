@@ -591,6 +591,7 @@ impl Scope<'_> {
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
+            | Effect::ReattachEachToChosenOpponent(_)
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
             | Effect::PhaseOutUntilThisLeaves(_)

@@ -14265,5 +14265,35 @@
     "card": "Flitwing, Lyev Detective",
     "scenario": "generated 2: create tokens on the battlefield",
     "gap": "Vellum asks which kind of token to create even though Flitwing offers only Clue tokens, and the Forge harness's game neither asks that question nor consumes the scripted answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Whtz, the Bibliophile",
+    "scenario": "With 199 cards in the starting deck the ability costs three mana",
+    "gap": "The exporter names an activated ability by its Oracle text, \"{3}, {T}: You draw a ...\", and XMage's DrawCardSourceControllerEffect writes this one as \"{3}, {T}: Draw a card ...\", so the test player can't find the ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Whtz, the Bibliophile",
+    "scenario": "With 100 cards in the starting deck three lands pay for the ability",
+    "gap": "The exporter names an activated ability by its Oracle text, \"{3}, {T}: You draw a ...\", and XMage's DrawCardSourceControllerEffect writes this one as \"{3}, {T}: Draw a card ...\", so the test player can't find the ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Whtz, the Bibliophile",
+    "scenario": "With 200 cards in the starting deck the ability costs only the tap",
+    "gap": "XMage reads a starting deck's size as the game begins, from the deck its test framework loads, before the harness puts the scenario's cards in the library. That deck has fewer than 200 cards, so XMage charges the full cost."
+  },
+  {
+    "oracle": "forge",
+    "card": "Whtz, the Bibliophile",
+    "scenario": "With 200 cards in the starting deck the ability costs only the tap",
+    "gap": "Forge reads a starting deck's size from the deck a player registered (Player.getStartingLibrarySize), and the harness registers an empty deck and then places the scenario's cards, so Forge charges the full cost."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Unluckiest Planeswalker",
+    "scenario": "Mana kept until your next turn makes no Gremlin",
+    "gap": "XMage has no class for the card, so no divergence can be confirmed. Forge makes the Gremlin on a later turn, because AbilityManaPart.addTriggersWhenSpent registers the trigger as the mana is spent and nothing checks that it is still the turn the mana was added, where the card says \"this turn\"."
   }
 ]

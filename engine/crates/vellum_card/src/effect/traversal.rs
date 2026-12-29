@@ -116,6 +116,7 @@ impl Effect {
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
+            | Effect::ReattachEachToChosenOpponent(_)
             | Effect::AttachToPlayer { .. }
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
@@ -529,6 +530,7 @@ impl Effect {
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
+            | Effect::ReattachEachToChosenOpponent(_)
             | Effect::AttachToPlayer { .. }
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)

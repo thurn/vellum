@@ -92,6 +92,11 @@ pub enum Rider {
     /// sorcery spell, copy that spell and you may choose new targets for the copy."
     /// (Pyromancer's Goggles). The ability finds the spell as [`crate::Objects::TriggeredOn`].
     Triggers { spells: Filter, ability: AbilityIx },
+    /// [`Rider::Triggers`] for the turn the mana is made in: "When you spend this mana to cast an
+    /// Aura spell this turn, ..." (The Unluckiest Planeswalker). Mana that some effect keeps into
+    /// the next turn, as Upwelling does, no longer triggers anything. The mana pays for anything
+    /// ([`AlsoPays::Everything`], every spell from every zone), so then it is mana like any other.
+    TriggersThisTurn { spells: Filter, ability: AbilityIx },
     /// "Whenever you cast [spells] using mana produced by [this permanent], ...": the face's own
     /// ability `ability`, written with [`crate::Trigger::REFLEXIVE`], triggers once for each such
     /// spell, however much of the mana was spent on it ([CR 603.2c]): "An ability triggers only
@@ -136,6 +141,7 @@ impl Rider {
             Rider::Rule(rule) | Rider::RuleFor { rule, .. } => Some(rule),
             Rider::Gains { .. }
             | Rider::Triggers { .. }
+            | Rider::TriggersThisTurn { .. }
             | Rider::WheneverCast { .. }
             | Rider::EntersWithCounters { .. }
             | Rider::EntersWithCountersBy { .. } => None,
@@ -149,6 +155,7 @@ impl Rider {
             Rider::RuleFor { spells, .. }
             | Rider::Gains { spells, .. }
             | Rider::Triggers { spells, .. }
+            | Rider::TriggersThisTurn { spells, .. }
             | Rider::WheneverCast { spells, .. }
             | Rider::EntersWithCounters { spells, .. }
             | Rider::EntersWithCountersBy { spells, .. } => Some(spells),

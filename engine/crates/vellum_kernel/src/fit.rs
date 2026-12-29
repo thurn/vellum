@@ -16,6 +16,7 @@ use crate::object::{Derived, Object};
 use crate::pending::{CastStep, Casting, Pending, Resolving, hidden_pick_of};
 use crate::player::Player;
 use crate::relayout::Relayout;
+use crate::seating::Seating as _;
 use crate::stack::{SpentMana, StackEntry};
 use crate::stacks::{TokenMultiplicity, TriggerBatch};
 use crate::state::State;
@@ -52,6 +53,9 @@ pub enum Misfit {
     IndexTooWide { index: usize },
     /// An active subgame or its completed turns require Large.
     Subgame,
+    /// A restarted game in which a card asks about starting decks requires Large, which records
+    /// them ([`crate::State::record_starting_decks`]).
+    StartingDecks,
     /// An ability on the stack remembers the mana spent on its X, which only Large holds
     /// ([`crate::state::SpentMana`]).
     SpentOnX,
@@ -84,6 +88,9 @@ impl fmt::Display for Misfit {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
             Misfit::Subgame => f.write_str("subgames require the Large layout"),
+            Misfit::StartingDecks => {
+                f.write_str("a restarted game's starting decks require the Large layout")
+            }
             Misfit::SpentOnX => f.write_str("mana spent on X requires the Large layout"),
             Misfit::TokenStack => f.write_str("token stacks require the Large layout"),
             Misfit::BatchedTrigger => f.write_str("batched triggers require the Large layout"),
@@ -287,7 +294,8 @@ impl<L: Layout> State<L> {
             stacked: _,
             // Everyone dealt in has a seat wherever the table fits, which seats them all; and a
             // game in which a player has left seated more than two.
-            seating: _,
+            // Only the starting decks of a restarted game can lack room.
+            seating,
             // Its own check says ([`State::command_fits`]).
             command: _,
             // As the ante zone does ([`State::ante_fits`]).
@@ -299,6 +307,11 @@ impl<L: Layout> State<L> {
         self.ante_fits::<M>()?;
         if !M::Outer::SUPPORTED && (self.in_subgame() || subgame_turns.get() != 0) {
             return Err(Misfit::Subgame);
+        }
+        if let Some(cards) = seating.starting_decks()
+            && M::Seating::default().record_starting_decks(cards).is_err()
+        {
+            return Err(Misfit::StartingDecks);
         }
         if !M::Multiplicity::SUPPORTED && self.has_stacks() {
             return Err(Misfit::TokenStack);

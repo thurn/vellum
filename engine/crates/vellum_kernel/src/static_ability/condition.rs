@@ -13,23 +13,27 @@ mod counted;
 
 use counted::{Counted, counted, different_powers, flag_compared, player_counters};
 
+use super::LayerResults;
 use super::mentions::{
     mentions_attacking, mentions_block, mentions_counter, mentions_entered, mentions_tapped,
 };
 use super::player_totals::each_total;
-use super::{Inputs, LayerResults, read_by_the_layers};
 
 mod after_layers;
+mod inputs;
 mod library_top;
 mod results;
+mod support;
 mod turns;
 mod watched;
 
 pub use after_layers::{reads_keywords, reads_only_controller};
 pub(crate) use after_layers::{supported_after_layers, supported_once};
 pub use counted::NamedPlayer;
+pub(super) use inputs::inputs_read;
 use library_top::asked_of_top;
 pub use results::{reads_results, state_condition};
+pub(crate) use support::supported;
 use turns::{asks_step, asks_turn, during, during_supported, is_turn_of, turn_of};
 pub use watched::{shared, watched};
 
@@ -72,6 +76,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::CameUnderControlThisTurn
         | Condition::EchoDue
         | Condition::PlayedLandThisTurn
+        | Condition::StartingDeckAtLeast(_)
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
@@ -182,6 +187,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::PlayedLandThisTurn
+        | Condition::StartingDeckAtLeast(_)
         | Condition::CameUnderControlThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
@@ -300,96 +306,6 @@ fn reads_amount(amount: &Amount, read: &dyn Fn(&Counted) -> bool) -> bool {
     })
 }
 
-/// What `condition`, an "as long as" or a state trigger's condition, reads that no layer writes.
-pub(super) fn inputs_read(condition: &Condition) -> Inputs {
-    let compared = |read: fn(&Counted) -> bool| compares(condition, &read);
-    [
-        (
-            compared(|n| matches!(n, Counted::Counters(_) | Counted::AllCounters)),
-            Inputs::COUNTERS,
-        ),
-        (
-            compared(|n| matches!(n, Counted::Life | Counted::LowestOpposingLife)),
-            Inputs::LIFE,
-        ),
-        (
-            compared(|n| {
-                matches!(
-                    n,
-                    Counted::PlayerCounters(_) | Counted::MostOpposingCounters(_)
-                )
-            }),
-            Inputs::PLAYER_COUNTERS,
-        ),
-        (
-            compared(|n| matches!(n, Counted::UnspentMana(_))),
-            Inputs::UNSPENT_MANA,
-        ),
-        (
-            compared(|n| {
-                matches!(
-                    n,
-                    Counted::Hand | Counted::FewestOpposingHand | Counted::MostOpposingHand
-                )
-            }),
-            Inputs::HAND,
-        ),
-        (
-            compared(|n| matches!(n, Counted::Library | Counted::SmallestLibrary))
-                || condition.any(&|c| asked_of_top(c).is_some()),
-            Inputs::LIBRARY,
-        ),
-        (
-            compared(|n| matches!(n, Counted::ExiledWithThisTypes | Counted::ExiledWithThis(_))),
-            Inputs::LINKED,
-        ),
-        (
-            compared(|n| {
-                matches!(
-                    n,
-                    Counted::GraveyardCards(..)
-                        | Counted::MostOpposingGraveyard(_)
-                        | Counted::GraveyardTypes(_)
-                        | Counted::GraveyardManaValues(_)
-                )
-            }),
-            Inputs::GRAVEYARDS,
-        ),
-        (
-            compared(|n| matches!(n, Counted::ExiledCards | Counted::OwnedInExile(..))),
-            Inputs::EXILE,
-        ),
-        (reads_filter(condition, mentions_tapped), Inputs::TAPPED),
-        (
-            reads_filter(condition, mentions_counter),
-            Inputs::ANY_COUNTERS,
-        ),
-        (
-            asks_turn(condition) || reads_filter(condition, mentions_entered),
-            Inputs::TURN,
-        ),
-        (asks_step(condition), Inputs::STEP),
-        (
-            compared(|n| {
-                matches!(
-                    n,
-                    Counted::CounterKinds(_) | Counted::CountersOn(..) | Counted::CountersAmong(_)
-                )
-            }),
-            Inputs::ANY_COUNTERS,
-        ),
-        (
-            reads_filter(condition, mentions_attacking)
-                || condition.any(&|c| matches!(c, Condition::AttackingAlone(_))),
-            Inputs::ATTACKERS,
-        ),
-        (reads_filter(condition, mentions_block), Inputs::BLOCKS),
-    ]
-    .into_iter()
-    .filter(|&(reads, _)| reads)
-    .fold(Inputs::NONE, |inputs, (_, input)| inputs.union(input))
-}
-
 /// Whether a static ability's "as long as" reads the number of `kind` counters on the
 /// permanent with the ability, alone or among those of every kind, so that a change in it may change whether the ability
 /// applies.
@@ -397,155 +313,6 @@ pub fn reads_counters(condition: &Condition, kind: CounterKind) -> bool {
     compares(condition, &|n| {
         matches!(n, Counted::AllCounters) || matches!(n, Counted::Counters(k) if *k == kind)
     })
-}
-
-/// Whether [`holds`] reads `condition`.
-#[allow(clippy::too_many_lines, reason = "one arm per condition")]
-pub(crate) fn supported(condition: &Condition) -> bool {
-    match condition {
-        Condition::Paid(_)
-        | Condition::OnBattlefield(Objects::This)
-        | Condition::Monstrous(Objects::This)
-        | Condition::Cast(Objects::This)
-        // "As long as it attacked a battle this turn", marked as attackers are declared.
-        | Condition::AttackedBattleThisTurn(Objects::This)
-        // "As long as it's attacking alone", read of the attackers as they are now.
-        | Condition::AttackingAlone(Objects::This)
-        | Condition::Renowned(Objects::This)
-        | Condition::Paired(Objects::This)
-        // "As long as this Aura entered this turn", of the permanent with the ability.
-        | Condition::EnteredThisTurn(Objects::This)
-        // "As long as equipped creature is attacking", of the creature the permanent with the
-        // ability is attached to.
-        | Condition::Is(Objects::AttachedTo, Filter::Attacking)
-        | Condition::Holds(
-            Players::You,
-            vellum_card::PlayerDesignation::CitysBlessing
-            | vellum_card::PlayerDesignation::EnduringStory,
-        )
-        // "As long as you've completed a dungeon": completing one marks the results stale.
-        | Condition::CompletedDungeon(Players::You)
-        // "During extra turns", settled as the turn begins.
-        | Condition::IsExtraTurn => true,
-        Condition::Compare(..) if flag_compared(condition).is_some() => true,
-        Condition::Compare(left, _, right) => counted(left).is_some() && counted(right).is_some(),
-        Condition::Is(Objects::This | Objects::AttachedTo, filter) => read_by_the_layers(*filter),
-        Condition::Not(condition) => supported(condition),
-        Condition::All(conditions) | Condition::Any(conditions) => conditions.iter().all(supported),
-        // "As long as you've cast an instant or sorcery spell this turn", noted as each spell
-        // becomes cast. "As long as another Knight entered the battlefield under your control
-        // this turn", noted as each permanent enters. "As long as you attacked with three or more
-        // Merfolk this turn", noted as the attack is declared.
-        Condition::TurnOf(players)
-        | Condition::CastSpellThisTurn(players, _)
-        | Condition::AttackedWithAtLeast(players, _, _)
-        | Condition::PutCounterOnThisTurn(players, _)
-        | Condition::EnteredThisTurnUnder { players, .. } => turn_of(*players).is_some(),
-        Condition::During { turn, .. } => during_supported(*turn),
-        // "As long as the top card of your library is black".
-        Condition::CardIs(..) => asked_of_top(condition).is_some(),
-        Condition::AbilityNotUsedThisTurn
-        | Condition::EchoDue
-        | Condition::PlayedLandThisTurn
-        | Condition::CameUnderControlThisTurn
-        | Condition::HasAnotherActivatedAbility
-        | Condition::TributeNotPaid
-        | Condition::ItIs(_)
-        | Condition::Did
-        | Condition::DidEach
-        | Condition::PowerBecameThisWay(_)
-        | Condition::DealtDamageToPlayer
-        | Condition::WonFlip
-        | Condition::WonClash
-        | Condition::RolledAtLeast(_)
-        | Condition::WasCastWith(..)
-        | Condition::Is(..)
-        | Condition::EnteredThisTurn(_)
-        | Condition::FirstTimeTappedThisTurn(_)
-        | Condition::FirstCountersThisTurn(_)
-        | Condition::FirstCountersOfKindThisTurn(..)
-        | Condition::ReceivedCounterThisTurn(_)
-        | Condition::PutCounterThisTurn(..)
-        | Condition::OnBattlefield(_)
-        | Condition::StrictlyGreatestPower(_)
-        | Condition::Cast(_)
-        | Condition::CastFrom(..)
-        | Condition::EnteredOrCastFromYour(_)
-        | Condition::ChoseOtherRingBearer
-        | Condition::EnteredLastTurnUnder { .. }
-        | Condition::YouDiscarded(_)
-        | Condition::Monstrous(_)
-        | Condition::AttackingBattle(_)
-        | Condition::AttackingAlone(_)
-        | Condition::AttackedOrBlockedThisCombat(_)
-        | Condition::AttackedAlongside(..)
-        | Condition::AttackedBattleThisTurn(_)
-        | Condition::DealtCombatDamageToCreatureThisTurn(_)
-        | Condition::DamagedAnotherCreatureThisTurn(_)
-        | Condition::ColoredManaSymbolsAtLeast(..)
-        | Condition::HasSingleTarget(_)
-        | Condition::Renowned(_)
-        | Condition::Paired(_)
-        | Condition::PairedWithSoulbond(_)
-        | Condition::WasControlledBy(..)
-        | Condition::AnyWasControlledBy(..) | Condition::ExiledMatching(_)
-        | Condition::SpentMana(_)
-        | Condition::ActivationSpentFrom(_)
-        | Condition::SpentSnowMana
-        | Condition::SpentSnowManaOfSpellsColor
-        | Condition::UnattachedFrom(_)
-        | Condition::ReturnedLandHadNonbasicType
-        | Condition::ActivationCostHasX
-        | Condition::ActivationCostHasTap
-        | Condition::RemovedLoyaltyAtLeast(_)
-        | Condition::ExploitedByThis
-        | Condition::EnteredWithThisAbility
-        | Condition::HasChosenName(_)
-        | Condition::DrewInDrawStep(_)
-        | Condition::HadNoCardsInHandAtTurnStart(_)
-        | Condition::PlayerCastSameNameThisTurn(..)
-        | Condition::BentAll(_)
-        | Condition::FaceDownPlay(_)
-        | Condition::FirstOfTurn(_)
-        | Condition::StartingPlayer(_)
-        | Condition::IsPlayer(..)
-        | Condition::Holds(..)
-        | Condition::RingTempted { .. }
-        | Condition::TurnsBegun(..)
-        | Condition::BegunExtraTurnThisGame(_)
-        | Condition::CompletedDungeon(_)
-        | Condition::CompletedDungeonNamed(..)
-        | Condition::CastSpellOfColor(..)
-        | Condition::AttackedWith(..)
-        | Condition::AttackedWithThisCombat(..)
-        | Condition::AttackedWithTotalPower(..)
-        | Condition::AttackedWithThis(..)
-        | Condition::DealtCombatDamageBy { .. }
-        | Condition::DealtCombatDamageWith { .. }
-        | Condition::DealtCombatDamageWithTypeOfThis
-        | Condition::DealtCombatDamageByThis(_)
-        | Condition::BeenAttackedThisStep(_)
-        | Condition::AttackedYouLastTurn(_)
-        | Condition::AttackedYouThisCombat(_)
-        | Condition::HigherLifeThanAnotherOpponent(_)
-        | Condition::AttackedPlayerThisTurn { .. }
-        | Condition::MeldPair(_)
-        | Condition::SacrificedThisTurn(..)
-        | Condition::DealtExcessDamage(_)
-        | Condition::ActivatedAtLeastThisTurn(_)
-        | Condition::CycledThisNameAtLeast(_)
-        | Condition::CastAnotherOfThisName
-        | Condition::CastAnother(_)
-        | Condition::CrewedThisTurnBy(_)
-        | Condition::ShareNameAtLeast { .. }
-        | Condition::ShareCardType(_)
-        | Condition::AllShareCardType(_)
-        | Condition::ShareColor(_)
-        | Condition::SameColors(_)
-        | Condition::FirstCastThisTurn { .. }
-        | Condition::AsCast(_)
-        | Condition::Token(_) => false,
-    }
 }
 
 /// What `amount` is for the permanent at battlefield position `at`, as [`holds`] compares it.
@@ -754,6 +521,7 @@ pub fn holds<L: Layout>(
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::PlayedLandThisTurn
+        | Condition::StartingDeckAtLeast(_)
         | Condition::CameUnderControlThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid

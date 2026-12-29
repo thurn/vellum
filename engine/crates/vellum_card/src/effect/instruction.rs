@@ -777,6 +777,9 @@ pub enum Effect {
     Unattach(Objects),
     /// "Attach [aura] to another permanent it can enchant" (see CR 701.3a). Aura Graft.
     ReattachAura { aura: Objects },
+    /// "For each [Aura], attach it to an opponent of your choice"
+    /// ([`super::build::reattach_each_to_chosen_opponent`]).
+    ReattachEachToChosenOpponent(Objects),
     /// "It becomes night", "it becomes day" (see CR 732.2). The Celestus and Brimstone Vandal.
     ItBecomes(super::TimeOfDay),
     /// "[Player's] speed increases by [n]", or with a negative `by` is reduced (see CR 702.179).

@@ -254,6 +254,7 @@ impl Effect {
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
+            | Effect::ReattachEachToChosenOpponent(_)
             | Effect::ExiledInstead { .. }
             | Effect::Transform(_)
             | Effect::Unless { .. }

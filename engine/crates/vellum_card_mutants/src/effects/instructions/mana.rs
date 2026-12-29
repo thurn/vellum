@@ -534,6 +534,19 @@ fn restrictions(
             out.push((format!("spend rider {name}"), with_rider(players)));
         }
     }
+    if let Some(Rider::TriggersThisTurn { spells, ability }) = restriction.rider {
+        let with_spells = |spells| {
+            leak(ManaRestriction {
+                rider: Some(Rider::TriggersThisTurn { spells, ability }),
+                ..*restriction
+            })
+        };
+        let spells_found =
+            targets::filters_matching(spells, Scope::Stack, &|spells| accepts(with_spells(spells)));
+        for (name, spells) in spells_found {
+            out.push((format!("when spent on {name}"), with_spells(spells)));
+        }
+    }
     if let Some(Rider::WheneverCast { spells, ability }) = restriction.rider {
         let with_spells = |spells| {
             leak(ManaRestriction {

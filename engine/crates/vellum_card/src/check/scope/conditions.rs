@@ -76,6 +76,7 @@ impl Scope<'_> {
             | Condition::CycledThisNameAtLeast(_)
             | Condition::CastAnotherOfThisName
             | Condition::EchoDue
+            | Condition::StartingDeckAtLeast(_)
             | Condition::PlayedLandThisTurn
             | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility

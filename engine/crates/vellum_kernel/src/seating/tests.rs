@@ -2,7 +2,8 @@
 
 use crate::format::fixtures::{COMMANDER_FORMAT, SHARED_ZONES_FORMAT};
 use vellum_card::definition::Shape;
-use vellum_card::{AbilityIx, CardDef, Face, FaceIx, Types, Zone};
+use vellum_card::effect::build::{draw, you};
+use vellum_card::{Ability, AbilityIx, CardDef, Condition, Cost, Face, FaceIx, Types, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::fit::Misfit;
@@ -313,4 +314,72 @@ fn subgame_and_restart_after_departure_record_remaining_starting_players() {
         s.players().in_seat_order().collect::<Vec<_>>(),
         [Seat::P0, Seat::P2]
     );
+}
+
+/// A 2/2 with "{T}: Draw a card. Activate only if you had 61 or more cards in your starting deck",
+/// which makes a game keep the numbers.
+static HOARDER: CardDef = CardDef {
+    name: "Test Hoarder",
+    shape: Shape::Single,
+    faces: &[Face {
+        name: "Test Hoarder",
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[Ability::activated(Cost::TAP)
+            .only_if(&Condition::StartingDeckAtLeast(61))
+            .effect(&draw(you(), 1))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+static HOARDERS: CardTable = CardTable::new(&[&BEAR, &HOARDER]);
+
+/// The commander counts (see CR 702.139b), and cards drawn or gone since the game began do too. A
+/// restarted game and a subgame have starting decks of their own (see CR 728.1, see CR 730.2).
+#[test]
+fn a_starting_deck_counts_its_commander_and_a_new_game_has_its_own() {
+    let leader: &Decklist = &[(1, "Test Hoarder")];
+    let decks: [&Decklist; 3] = [DECK; 3];
+    let t =
+        GameTable::with_commanders(COMMANDER_FORMAT, &HOARDERS, &decks, &[leader; 3], &[]).unwrap();
+    let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+    assert_eq!(s.starting_deck_len(&t, Seat::P1), 61);
+
+    // Seven cards in hand are not in the library a subgame begins with.
+    let hand: Vec<_> = s.library(Seat::P1).iter().copied().take(7).collect();
+    for slot in hand {
+        s.board().place(slot, Zone::Hand).unwrap();
+    }
+    assert_eq!(s.starting_deck_len(&t, Seat::P1), 61);
+    let mut sub = s.deal_subgame(COMMANDER_FORMAT).unwrap();
+    sub.record_starting_decks(&t).unwrap();
+    assert_eq!(sub.starting_deck_len(&t, Seat::P1), 54);
+    assert_eq!(sub.starting_deck_len(&t, Seat::P2), 61);
+
+    // One card stays in exile, exempt from the restart (see CR 728.5).
+    let exempt = s.library(Seat::P2)[0];
+    s.board().place(exempt, Zone::Exile).unwrap();
+    s.restart(&t, Seat::P0, Bitboard::single(exempt)).unwrap();
+    assert_eq!(s.starting_deck_len(&t, Seat::P1), 61);
+    assert_eq!(s.starting_deck_len(&t, Seat::P2), 60);
+}
+
+/// Small has no room for the numbers of a restarted game, so the restart widens it, and the
+/// widened game stays wide. A game no card of which asks restarts in Small.
+#[test]
+fn a_restart_that_keeps_starting_decks_needs_large() {
+    let hoards: &Decklist = &[(30, "Test Bear"), (30, "Test Hoarder")];
+    for (deck, fits) in [(DECK, true), (hoards, false)] {
+        let t = GameTable::for_seats(Format::CONSTRUCTED, &HOARDERS, &[deck; 2], &[]).unwrap();
+        let s = State::<Small>::deal(&t, 3, Profile::EXACT).unwrap();
+        assert_eq!(s.starting_deck_len(&t, Seat::P0), 60);
+        let restarted = s.clone().restart(&t, Seat::P0, Bitboard::EMPTY);
+        assert_eq!(restarted.is_ok(), fits);
+        let mut wide = s.try_relayout::<Large>(&t).unwrap();
+        wide.restart(&t, Seat::P0, Bitboard::EMPTY).unwrap();
+        assert_eq!(wide.starting_deck_len(&t, Seat::P0), 60);
+        let back = wide.try_relayout::<Small>(&t);
+        assert_eq!(back.err(), (!fits).then_some(Misfit::StartingDecks));
+    }
 }

@@ -5,9 +5,12 @@
 
 use std::hash::{Hash, Hasher};
 
+use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
 use crate::layout::{Item, Layout};
 use crate::player_set::PlayerSet;
+
+mod starting_decks;
 
 /// A layout's record of the seats of a game ([`crate::Layout::Seating`]): who was dealt in,
 /// and who of them has left the game since.
@@ -41,6 +44,18 @@ pub trait Seating: Item + Copy + Default {
     /// while recording the remaining player count as who began the new game.
     #[must_use]
     fn for_new_game(self) -> Self;
+
+    /// How many cards each seat's starting deck had, in a game that did not begin with the
+    /// table's decks: a restarted game or a subgame. `None` in any other game, and in a game no
+    /// card of which asks ([`crate::State::record_starting_decks`]).
+    fn starting_decks(self) -> Option<[u16; Seat::MAX]>;
+
+    /// Records what [`Seating::starting_decks`] says.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] in [`crate::Small`], which has no room for it.
+    fn record_starting_decks(&mut self, cards: [u16; Seat::MAX]) -> Result<(), Full>;
 
     /// Records that `player` has left the game.
     fn leave(&mut self, player: Seat);
@@ -104,6 +119,15 @@ impl Seating for () {
     #[inline]
     fn for_new_game(self) -> Self {}
 
+    #[inline]
+    fn starting_decks(self) -> Option<[u16; Seat::MAX]> {
+        None
+    }
+
+    fn record_starting_decks(&mut self, _cards: [u16; Seat::MAX]) -> Result<(), Full> {
+        Err(Full::here())
+    }
+
     fn leave(&mut self, _player: Seat) {
         panic!("a game of two ends when a player leaves, so Small records no departure");
     }
@@ -131,6 +155,8 @@ pub struct LargeSeating {
     left: PlayerSet,
     lost: PlayerSet,
     began_with: u8,
+    /// [`Seating::starting_decks`].
+    starting_decks: Option<[u16; Seat::MAX]>,
 }
 
 /// Two players, as [`crate::Small`] seats them: the seating of a game widened from it.
@@ -153,6 +179,9 @@ impl Hash for LargeSeating {
             if u32::from(self.began_with) != self.seated.count() {
                 self.began_with.hash(h);
             }
+            if let Some(cards) = self.starting_decks {
+                cards.hash(h);
+            }
         }
     }
 }
@@ -169,6 +198,7 @@ impl Seating for LargeSeating {
             left: PlayerSet::NOBODY,
             lost: PlayerSet::NOBODY,
             began_with: seats,
+            starting_decks: None,
         }
     }
 
@@ -213,7 +243,18 @@ impl Seating for LargeSeating {
             left: self.left,
             lost: PlayerSet::NOBODY,
             began_with,
+            starting_decks: None,
         }
+    }
+
+    #[inline]
+    fn starting_decks(self) -> Option<[u16; Seat::MAX]> {
+        self.starting_decks
+    }
+
+    fn record_starting_decks(&mut self, cards: [u16; Seat::MAX]) -> Result<(), Full> {
+        self.starting_decks = Some(cards);
+        Ok(())
     }
 
     fn leave(&mut self, player: Seat) {

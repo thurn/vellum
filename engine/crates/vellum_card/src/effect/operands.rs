@@ -229,6 +229,7 @@ impl Effect {
             | Effect::SkipNextUntap(objects)
             | Effect::Unattach(objects)
             | Effect::ReattachAura { aura: objects }
+            | Effect::ReattachEachToChosenOpponent(objects)
             | Effect::PutOneOfEachTriggeredCounterKind(objects)
             | Effect::PutTriggeredCounters(objects)
             | Effect::AddCounterKinds { objects, .. }

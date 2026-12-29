@@ -245,6 +245,10 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 self.one_of_counted(*objects)
             ),
+            // "Draw cards equal to twice the number of Auras you control."
+            Amount::Times(_, Amount::Count(_)) if self.says_number_of() => {
+                format!("{plural} equal to {}", self.amount(amount))
+            }
             // "Create two 1/1 green Saproling creature tokens for each card of the chosen type
             // revealed this way."
             Amount::Times(n, Amount::Count(objects)) => format!(

@@ -208,6 +208,18 @@ pub const fn reattach_aura(aura: Objects) -> Effect {
     Effect::ReattachAura { aura }
 }
 
+/// [`Effect::ReattachEachToChosenOpponent`]: "for each [Aura], attach it to an opponent of your
+/// choice". The controller of the effect chooses an opponent for each Aura apart from the others,
+/// so several may go to one opponent, and targets nobody. Only an opponent the Aura can enchant
+/// may be chosen ([CR 608.2d]): "The player can’t choose an option that’s illegal or impossible".
+/// An Aura that can enchant none of them stays where it is. Then all of them move. The outcome is
+/// the Auras that moved. The Unluckiest Planeswalker.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub const fn reattach_each_to_chosen_opponent(auras: Objects) -> Effect {
+    Effect::ReattachEachToChosenOpponent(auras)
+}
+
 /// [`Effect::UntapUpTo`]: "[player] untaps up to [count] [permanents]", of their choice as the
 /// instruction is reached
 /// ([CR 701.26b](https://yawgatog.com/resources/magic-rules/#R70126b)): "To untap a permanent,

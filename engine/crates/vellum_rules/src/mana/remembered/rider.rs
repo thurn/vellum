@@ -90,6 +90,7 @@ impl<L: Layout> Paying<L> {
                 restriction.rider,
                 Some(
                     Rider::Triggers { .. }
+                        | Rider::TriggersThisTurn { .. }
                         | Rider::EntersWithCounters { .. }
                         | Rider::EntersWithCountersBy { .. }
                 )
@@ -147,7 +148,7 @@ pub(super) fn ride<L: Layout>(
             modifications,
             duration,
         )?,
-        Rider::Triggers { ability, .. } => {
+        Rider::Triggers { ability, .. } | Rider::TriggersThisTurn { ability, .. } => {
             trigger(s, t, player, (mana, spell), restriction, ability)?;
         }
         // Of the permanent and not of the mana, so any mana it made has it trigger
@@ -327,6 +328,7 @@ pub(super) fn asks_about(
         | Rider::RuleFor { .. }
         | Rider::Gains { .. }
         | Rider::Triggers { .. }
+        | Rider::TriggersThisTurn { .. }
         | Rider::EntersWithCounters { .. }
         | Rider::EntersWithCountersBy { .. } => None,
     })

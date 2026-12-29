@@ -36,7 +36,9 @@ impl Ctx {
                 modifications,
                 duration,
             }) => Some(self.gained_as_spent(spells, modifications, duration, made)),
-            Some(Rider::Triggers { ability, .. }) => Some(self.triggered_as_spent(ability)),
+            Some(Rider::Triggers { ability, .. } | Rider::TriggersThisTurn { ability, .. }) => {
+                Some(self.triggered_as_spent(ability))
+            }
             // A paragraph of its own says what triggers ([`Ctx::whenever_cast_with_its_mana`]).
             Some(Rider::WheneverCast { .. }) => Some(String::new()),
             Some(Rider::EntersWithCounters {
@@ -202,17 +204,28 @@ impl Ctx {
     }
 
     /// What this face's mana does to trigger the ability being written as the mana is spent on a
-    /// spell ([`Rider::Triggers`], [`Rider::WheneverCast`]), if mana of the face does.
+    /// spell ([`Rider::Triggers`], [`Rider::TriggersThisTurn`], [`Rider::WheneverCast`]), if mana of the
+    /// face does.
     pub(in crate::render) fn triggering_mana(&self) -> Option<Rider> {
         let (face, trigger) = (self.face?, self.trigger?);
-        face.abilities.iter().find_map(|mana| {
-            let rider = mana.spend()?.rider?;
-            let (Rider::Triggers { ability, .. } | Rider::WheneverCast { ability, .. }) = rider
+        let names_it = |restriction: &ManaRestriction| {
+            let rider = restriction.rider?;
+            let (Rider::Triggers { ability, .. }
+            | Rider::TriggersThisTurn { ability, .. }
+            | Rider::WheneverCast { ability, .. }) = rider
             else {
                 return None;
             };
             let named = face.abilities.get(ability.index())?.trigger()?;
             std::ptr::eq(named, trigger).then_some(rider)
+        };
+        face.abilities.iter().find_map(|mana| {
+            let mut found = mana.spend().and_then(names_it);
+            // Or mana that an instruction of the ability adds, as a loyalty ability's does.
+            mana.restricted_mana(&mut |restriction| {
+                found = found.or_else(|| names_it(restriction));
+            });
+            found
         })
     }
 
@@ -241,6 +254,9 @@ impl Ctx {
                 "whenever you cast {spell} using mana produced by {}",
                 self.this
             );
+        }
+        if matches!(rider, Rider::TriggersThisTurn { .. }) {
+            return format!("when you spend this mana to cast {spell} this turn");
         }
         format!("when that mana is spent to cast {spell}")
     }
@@ -549,6 +565,7 @@ fn also_to_the_spell(rider: Option<Rider>) -> &'static str {
             Rider::RuleFor { .. }
             | Rider::Gains { .. }
             | Rider::Triggers { .. }
+            | Rider::TriggersThisTurn { .. }
             | Rider::WheneverCast { .. }
             | Rider::EntersWithCounters { .. }
             | Rider::EntersWithCountersBy { .. },

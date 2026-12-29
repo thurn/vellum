@@ -822,6 +822,10 @@ pub enum Condition {
     ///
     /// [CR 305.2a]: https://yawgatog.com/resources/magic-rules/#R3052a
     PlayedLandThisTurn,
+    /// "If you had 200 or more cards in your starting deck": the starting deck of the ability's
+    /// controller had at least this many cards, those of a Commander game counting the commander
+    /// (`vellum_kernel`'s `State::starting_deck_len`). Whtz, the Bibliophile.
+    StartingDeckAtLeast(u16),
     /// "If you had no cards in hand at the beginning of this turn": each of the players had an empty
     /// hand as the turn began, before its first step ([CR 500.1](https://yawgatog.com/resources/magic-rules/#R5001)). Mindstorm Crown.
     HadNoCardsInHandAtTurnStart(Players),

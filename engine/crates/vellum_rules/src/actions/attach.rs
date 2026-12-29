@@ -23,6 +23,8 @@ use crate::replacement::protection;
 use crate::state::{Continuous, Duration, LayerChange, State};
 use crate::table::{Capability, GameTable};
 
+pub(crate) mod each_to_opponent;
+
 /// Whether the Aura in `aura`, on the battlefield, may enchant the object in `host`, on the
 /// battlefield or in a graveyard.
 ///
@@ -700,17 +702,7 @@ pub(crate) fn to_player<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let game = run.game();
-    let aura = crate::zones::tokens::stack::split_one(game.state, game.sink, aura)?;
-    let attachment = game
-        .state
-        .permanent_at(aura)
-        .expect("a selected attachment");
-    // Moving from another host is becoming unattached from it (see CR 701.3d).
-    if game.state.object(aura).attachment().is_some() {
-        crate::stack::trigger::unattaching(game.state, game.table, aura)?;
-        end_while_attached(game.state, attachment);
-    }
-    game.state.attach_to_player(attachment, player);
+    let aura = each_to_opponent::put_on_player(game, aura, player)?;
     // An instruction after this one may read the layer results of the Aura.
     crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
     crate::continuous::bound::settle_unmatched(game.state, game.table, game.sink)?;

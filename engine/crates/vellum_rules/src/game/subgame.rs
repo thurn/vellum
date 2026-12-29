@@ -119,7 +119,8 @@ pub(crate) fn enter<L: Layout>(
         state.end_game(Outcome::Stalled(StallReason::DecisionsPerTurn));
         return Ok(());
     }
-    let inner = instruction.deal_subgame(table.format())?;
+    let mut inner = instruction.deal_subgame(table.format())?;
+    inner.record_starting_decks(table)?;
     resolve::keep_what_was_seen(state, instruction, chance::replaying(sink));
     state.reset_passes();
     state.pause_resolution(record, random, sink.asking.random_slots(), question, false);

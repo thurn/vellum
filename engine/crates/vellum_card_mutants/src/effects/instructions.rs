@@ -640,29 +640,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::PermitCast { .. } => casting::permit_cast(effect, &mut add),
         Effect::PermitCastFreeFor { .. } => casting::permit_free_for(effect, &mut add),
         Effect::MayCast { .. } => casting::may_cast(effect, &mut add),
-        Effect::UntapUpTo {
-            player,
-            count,
-            permanents,
-        } => {
-            for (name, count) in amounts(count) {
-                add(
-                    Kind::Amount,
-                    name,
-                    Effect::UntapUpTo {
-                        player,
-                        count,
-                        permanents,
-                    },
-                );
-            }
-            let untap = |permanents| Effect::UntapUpTo {
-                player,
-                count,
-                permanents,
-            };
-            objects_of(permanents, untap, &mut add);
-        }
+        Effect::UntapUpTo { player, count, permanents } => pairs::untap_up_to(player, count, permanents, &mut add),
         Effect::Delay { ability, carrying, object, player } => {
             flow::delay(ability, carrying, object, player, &mut add);
         }
@@ -785,6 +763,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             objects_of(o, Effect::ReturnWithLandsTapped, &mut add);
         }
         Effect::BecomeBlocked(_) | Effect::ReturnFlipped(_) | Effect::DealDamageByEach(..) => faces::named(effect, &mut add),
+        Effect::ReattachEachToChosenOpponent(o) => objects_of(o, Effect::ReattachEachToChosenOpponent, &mut add),
         Effect::ExileLinked(o) => objects_of(o, Effect::ExileLinked, &mut add),
         Effect::Reveal(o) => objects_of(o, Effect::Reveal, &mut add),
         Effect::Explore(o) => objects_of(o, Effect::Explore, &mut add),

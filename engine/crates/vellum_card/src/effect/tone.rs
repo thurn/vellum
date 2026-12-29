@@ -454,6 +454,7 @@ impl Effect {
             | Effect::DealDamageByEach { .. }
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
+            | Effect::ReattachEachToChosenOpponent(_)
             | Effect::AttachToPlayer { .. }
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)

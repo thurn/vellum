@@ -41,6 +41,7 @@ impl Condition {
             | Condition::CastAnother(_)
             | Condition::EchoDue
             | Condition::PlayedLandThisTurn
+            | Condition::StartingDeckAtLeast(_)
             | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid

@@ -12,7 +12,7 @@ use vellum_card::{
 };
 
 use crate::command_zone::COMMANDERS;
-use crate::format::{DeckRole, Format};
+use crate::format::{DeckRole, Format, ZoneRule};
 use crate::ids::{CardId, Seat};
 
 use super::{CardTable, Decklist, GameTable, TableError};
@@ -194,6 +194,19 @@ impl GameTable {
     #[inline]
     pub fn deck_len(&self, player: Seat) -> usize {
         seat_list(&self.decks, player).len()
+    }
+
+    /// How many cards were in the starting deck of `player` as a game of this table began
+    /// (see CR 103.2a): their deck once any sideboard is set aside. In a Commander game that is
+    /// with their commanders, which are set aside later (see CR 702.139b). In the shared-deck
+    /// format it is the one deck both players use.
+    pub(crate) fn starting_deck_len(&self, player: Seat) -> usize {
+        let owner = if self.format.zones() == ZoneRule::SharedLibraryAndGraveyard {
+            Seat::P0
+        } else {
+            player
+        };
+        self.deck_len(owner) + seat_list(&self.commanders, owner).len()
     }
 }
 

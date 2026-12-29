@@ -160,6 +160,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::SkipNextUntap(_)
         | Effect::Unattach(_)
         | Effect::ReattachAura { .. }
+        | Effect::ReattachEachToChosenOpponent(_)
         | Effect::ExiledInstead { .. }
         | Effect::PhaseOut(_)
         | Effect::PhaseOutUntilThisLeaves(_)

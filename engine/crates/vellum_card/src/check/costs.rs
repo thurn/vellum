@@ -1,5 +1,5 @@
 //! Whether a cost has no mana, whether its parts and terms go with its mana, whether an optional
-//! payment or ward can ask for it, and whether a rule change is one a definition may hold.
+//! payment or ward can ask for it.
 
 use super::choices::choosable;
 use super::chosen_costs::{discards, takes_several};
@@ -8,68 +8,16 @@ use crate::cost::{Chosen, CostAction, CostPart, Measure, Removed};
 use crate::effect::PermitStatus;
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::{CastTerms, CastingKind, CastingOption, Cost, Face, ManaCost, Modification, Rider};
+use crate::{CastTerms, CastingKind, CastingOption, Cost, Face, ManaCost};
 
 mod of_a_face;
+mod restricted_mana;
+mod valid_rule;
 mod ward;
 use of_a_face::of_a_face;
+pub(super) use restricted_mana::{restricted_mana, rides_this_turn};
+pub(super) use valid_rule::valid_rule;
 pub(super) use ward::ward_cost_ok;
-
-/// Whether the restriction on the mana an instruction adds is one the engine remembers with
-/// it: with no value its source chose, which a source that has left no longer has, and with no
-/// rider but one that gives a spell keywords or abilities of the face ([`Rider::Gains`]). The rules
-/// number the others only for a mana ability. A granted ability gives none of the face's
-/// abilities, as its mana remembers the card that has the ability and not the one that grants it.
-pub(super) const fn restricted_mana(scope: Scope<'_>, effect: &crate::Effect) -> Checked {
-    let Some(restriction) = effect.restricted_mana() else {
-        return Ok(());
-    };
-    if restriction.cast.chosen_values() > 0 {
-        return Err(Malformed::NotYet(
-            "a chosen value in the restriction of mana an instruction adds",
-        ));
-    }
-    let (spells, modifications) = match restriction.rider {
-        None => return Ok(()),
-        Some(Rider::Gains {
-            spells,
-            modifications,
-            ..
-        }) => (spells, modifications),
-        Some(
-            Rider::Rule(_)
-            | Rider::RuleFor { .. }
-            | Rider::Triggers { .. }
-            | Rider::WheneverCast { .. }
-            | Rider::EntersWithCounters { .. }
-            | Rider::EntersWithCountersBy { .. },
-        ) => {
-            return Err(Malformed::NotYet(
-                "a rider other than what a spell gains, on mana an instruction adds",
-            ));
-        }
-    };
-    if spells.chosen_values() > 0 {
-        return Err(Malformed::NotYet(
-            "a chosen value in the rider of mana an instruction adds",
-        ));
-    }
-    let mut i = 0;
-    while i < modifications.len() {
-        if !matches!(modifications[i], Modification::AddKeywords(_))
-            && (scope.granted || !matches!(modifications[i], Modification::Grant(_)))
-        {
-            return Err(Malformed::NotYet(
-                "mana an instruction adds that gives a spell other than keywords or the face's abilities",
-            ));
-        }
-        if let Err(malformed) = scope.modification(&modifications[i]) {
-            return Err(malformed);
-        }
-        i += 1;
-    }
-    Ok(())
-}
 
 /// Whether `filter` asks of what a cost took only its card types, supertypes, subtypes, colors,
 /// whether it was multicolored, and whether it was modified or suspected, which are read from its
@@ -485,133 +433,6 @@ pub(super) const fn face_generic_x(face: &Face) -> Checked {
     generic_x(face.cost, face.additional_cost)
 }
 
-/// Zone prohibitions need a source zone and a prohibition timing.
-#[allow(clippy::too_many_lines, reason = "one arm per rule change")]
-pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
-    if let Some(rule) = rule
-        && let crate::Governed::CastFromZone { zones, .. }
-        | crate::Governed::PlayFromZone { zones }
-        | crate::Governed::EnterFromZone { from: zones, .. } = rule.what
-    {
-        matches!(rule.when, crate::When::Never)
-            && !zones.is_empty()
-            && crate::ZoneSet::ALL.includes(zones)
-    } else if let Some(rule) = rule
-        && let crate::Governed::KeyedCost { keyword, cost, .. }
-        | crate::Governed::GraveyardKeyed { keyword, cost, .. } = rule.what
-    {
-        // "Your graveyard" is the controller's own.
-        let in_graveyard = matches!(rule.what, crate::Governed::GraveyardKeyed { .. });
-        matches!(rule.when, crate::When::AsUsual)
-            && (!in_graveyard || matches!(rule.players, crate::Players::You))
-            && keyword.may_be_given(cost, in_graveyard)
-    } else if let Some(rule) = rule
-        && let crate::Governed::GrantWarp { cost, .. } = rule.what
-    {
-        // "Cards in your hand": the hand is the controller's own.
-        matches!(rule.when, crate::When::AsUsual)
-            && matches!(rule.players, crate::Players::You)
-            && cost.x == 0
-    } else if let Some(rule) = rule
-        && let crate::Governed::GrantMadness(_)
-        | crate::Governed::GrantRebound(_)
-        | crate::Governed::GrantSplitSecond(_)
-        | crate::Governed::GrantConspire(_)
-        | crate::Governed::PayMoreForCounters { .. }
-        | crate::Governed::GrantReplicate(_) = rule.what
-    {
-        // "Each card you own": its owner discards it, and is the one who may cast it. "Spells you
-        // control": the player who cast the spell is the one who casts it again. "Spell you cast":
-        // its caster pays for conspire or replicate, or extra mana for counters.
-        matches!(rule.when, crate::When::AsUsual) && matches!(rule.players, crate::Players::You)
-    } else if let Some(rule) = rule
-        && let crate::Governed::GrantReplicateCost { .. }
-        | crate::Governed::StationsWithPowerTimes { .. } = rule.what
-    {
-        says_its_number(rule)
-    } else if let Some(rule) = rule
-        && let crate::Governed::CastFreeOnceEachTurn { from, .. } = rule.what
-    {
-        // The zones a card is offered in for its own cost: a cast from a graveyard is offered apart.
-        matches!(rule.when, crate::When::AsUsual)
-            && matches!(rule.players, crate::Players::You)
-            && !from.is_empty()
-            && crate::ZoneSet::HAND
-                .union(crate::ZoneSet::LIBRARY)
-                .union(crate::ZoneSet::EXILE)
-                .includes(from)
-    } else if let Some(rule) = rule
-        && let crate::Governed::LifeForManaValueOnce { from, .. } = rule.what
-    {
-        matches!(rule.when, crate::When::AsUsual)
-            && matches!(rule.players, crate::Players::You)
-            && !from.is_empty()
-    } else if let Some(rule) = rule
-        && let crate::Governed::CollectEvidenceInstead { evidence, .. } = rule.what
-    {
-        // Evidence 0 would be a free cast in other words.
-        matches!(rule.when, crate::When::AsUsual) && evidence > 0
-    } else if let Some(rule) = rule
-        && let crate::Governed::GrantPayment { keyword, .. } = rule.what
-    {
-        use crate::Keywords;
-        // One keyword that pays with objects as a spell is cast.
-        matches!(rule.when, crate::When::AsUsual)
-            && matches!(
-                keyword,
-                Keywords::DELVE | Keywords::CONVOKE | Keywords::IMPROVISE
-            )
-    } else if let Some(rule) = rule
-        && let crate::Governed::GrantCastAbility { .. }
-        | crate::Governed::GrantFirstCastAbility { .. } = rule.what
-    {
-        matches!(rule.when, crate::When::AsUsual)
-    } else if let Some(rule) = rule
-        && let crate::Governed::LifeForMana(color) | crate::Governed::LifeForLess { color, .. } =
-            rule.what
-    {
-        // {C} is no colored symbol, so no rule makes life pay for one (see CR 107.4f).
-        matches!(rule.when, crate::When::AsUsual) && !matches!(color, crate::ManaColor::Colorless)
-    } else if let Some(rule) = rule
-        && let Some(life) = rule.what.life_for_mana()
-    {
-        matches!(rule.when, crate::When::AsUsual) && life > 0
-    } else if let Some(rule) = rule
-        && let crate::Governed::LoyaltyCosts(added) = rule.what
-    {
-        matches!(rule.when, crate::When::AsUsual) && added != 0
-    } else if let Some(rule) = rule
-        && let crate::Governed::ExtraLoyaltyActivations(added)
-        | crate::Governed::ExtraPowerUpActivations(added) = rule.what
-    {
-        matches!(rule.when, crate::When::AsUsual) && added > 0
-    } else if let Some(rule) = rule
-        && let crate::Governed::ExtraDevotion(added) = rule.what
-    {
-        matches!(rule.when, crate::When::AsUsual) && added > 0
-    } else if let Some(rule) = rule
-        && let crate::Governed::Equip(equip) = rule.what
-    {
-        // Both are said of "you", the player who activates.
-        matches!(rule.players, crate::Players::You)
-            && matches!(
-                (equip, rule.when),
-                (crate::EquipRule::Timing, crate::When::AsInstant)
-                    | (
-                        crate::EquipRule::FirstIsFree | crate::EquipRule::FirstEachTurnIsFree,
-                        crate::When::AsUsual
-                    )
-            )
-    } else if let Some(rule) = rule
-        && let crate::Governed::SpendAnyTypeToActivate(objects)
-        | crate::Governed::SpendColorAsAnyColor(_, objects) = rule.what
-    {
-        matches!(rule.when, crate::When::AsUsual) && matches!(objects, crate::Objects::This)
-    } else {
-        true
-    }
-}
-
 impl Scope<'_> {
     /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
     /// alone, generic mana for an amount alone, some of the payer's own counters or of the source's alone, a discard from hand, a sacrifice from the
@@ -821,22 +642,5 @@ impl Scope<'_> {
             || crate::Cost::of_parts(self.face.additional_cost).discards_x_at_random()
             || crate::Cost::of_parts(self.face.additional_cost).puts_x_counters()
             || self.ability.takes_x_from_cost()
-    }
-}
-
-/// Whether a rule change with a written replicate cost, or one that has a creature station with its
-/// power some number of times, is for "you" and writes a cost or a number that means something.
-const fn says_its_number(rule: &crate::RuleChange) -> bool {
-    if !matches!(rule.when, crate::When::AsUsual) || !matches!(rule.players, crate::Players::You) {
-        return false;
-    }
-    if let crate::Governed::GrantReplicateCost { cost, .. } = rule.what {
-        // Its caster pays it any number of times, so it is some mana, of symbols that ask for no
-        // choice of their own.
-        !cost.is_empty() && cost.x == 0 && cost.hybrid.phyrexian() == 0
-    } else if let crate::Governed::StationsWithPowerTimes { creatures, factor } = rule.what {
-        matches!(creatures, crate::Objects::This) && factor > 1
-    } else {
-        false
     }
 }

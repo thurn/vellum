@@ -2,8 +2,10 @@
 //! reader's Auras, in a game with several players.
 
 use super::*;
-use vellum_card::effect::build::{attach_to_player, gain_life, lose_life, may, this, you};
-use vellum_card::{Declared, Subtype, Subtypes, Trigger};
+use vellum_card::effect::build::{
+    attach_to_player, gain_life, lose_life, may, reattach_each_to_chosen_opponent, this, you,
+};
+use vellum_card::{Declared, ObjectAbility, Subtype, Subtypes, Trigger};
 
 const AURA: Face = Face::EMPTY
     .types(Types::ENCHANTMENT)
@@ -131,5 +133,86 @@ fn creatures_enchanted_by_your_auras_count_whoever_controls_them() {
         g.attack(&[(bears[0], Seat::P2), (bears[1], Seat::P2)]);
         settle(&mut g, false);
         assert_eq!(life(&g)[0], 20 + gained, "{aura_owner:?}");
+    }
+}
+
+/// "{0}: For each Aura attached to you, attach it to an opponent of your choice."
+static PASS_ON: Ability = Ability::activated(Cost::NONE).effect(&reattach_each_to_chosen_opponent(
+    permanents(Filter::All(&[
+        Filter::Subtype(Subtype::Aura),
+        Filter::AttachedToPlayer(&Players::You),
+    ])),
+));
+
+pub(super) static SCAPEGOAT: CardDef = vellum_card::card(
+    "Test Scapegoat",
+    &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[PASS_ON])],
+);
+
+const PASSING: &Decklist = &[
+    (20, "Test Land"),
+    (4, "Test Nemesis"),
+    (4, "Test Scapegoat"),
+];
+
+/// P0 activates the Scapegoat and it resolves. Answers each choice of a player with the next of
+/// `chosen`, and returns the players each of them was made among.
+fn pass_on(g: &mut Pod, chosen: &[Seat]) -> Vec<Vec<Seat>> {
+    let scapegoat = g.put(Seat::P0, "Test Scapegoat");
+    let d = g.decide();
+    g.pick(
+        &d,
+        Opt::Activate {
+            slot: scapegoat,
+            ability: ObjectAbility::own(0),
+        },
+    );
+    let mut offers = Vec::new();
+    loop {
+        let d = g.decide();
+        if d.kind == DecisionKind::Priority {
+            if g.s.stack().is_empty() {
+                assert_eq!(offers.len(), chosen.len());
+                return offers;
+            }
+            g.pick(&d, Opt::Pass);
+            continue;
+        }
+        assert_eq!(d.player, Seat::P0, "the controller chooses");
+        let players = d.candidates.options().map(|o| match o {
+            Opt::Player(player) => player,
+            other => panic!("{other:?} offered"),
+        });
+        let players: Vec<Seat> = players.collect();
+        g.pick(&d, Opt::Player(chosen[offers.len()]));
+        offers.push(players);
+    }
+}
+
+/// Each Aura attached to you goes to a player chosen for it alone, among the opponents it can
+/// enchant (see CR 303.4c): one with "enchant opponent" can't go to its own controller. An Aura on
+/// another player stays.
+#[test]
+fn each_aura_on_you_goes_to_an_opponent_it_can_enchant() {
+    let mut g = pod_with(PASSING, 4, Seat::P0);
+    let of_p1 = nemesis(&mut g, Seat::P1, Seat::P0);
+    let of_p2 = nemesis(&mut g, Seat::P2, Seat::P0);
+    let elsewhere = nemesis(&mut g, Seat::P0, Seat::P3);
+    let offers = pass_on(&mut g, &[Seat::P3, Seat::P1]);
+    assert_eq!(offers, [[Seat::P2, Seat::P3], [Seat::P1, Seat::P3]]);
+    for (aura, host) in [(of_p1, Seat::P3), (of_p2, Seat::P1), (elsewhere, Seat::P3)] {
+        assert_eq!(g.s.object(aura).enchanted_player(), Some(host));
+    }
+}
+
+/// With one opponent the Aura can enchant nothing is asked, and with none it stays where it is
+/// (see CR 701.3b).
+#[test]
+fn an_aura_with_one_place_to_go_or_none_asks_nothing() {
+    for (seats, host) in [(3, Seat::P2), (2, Seat::P0)] {
+        let mut g = pod_with(PASSING, seats, Seat::P0);
+        let aura = nemesis(&mut g, Seat::P1, Seat::P0);
+        assert!(pass_on(&mut g, &[]).is_empty());
+        assert_eq!(g.s.object(aura).enchanted_player(), Some(host), "{seats}");
     }
 }

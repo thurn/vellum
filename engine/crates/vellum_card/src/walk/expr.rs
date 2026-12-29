@@ -527,6 +527,7 @@ impl Condition {
             | Condition::CastAnotherOfThisName
             | Condition::EchoDue
             | Condition::PlayedLandThisTurn
+            | Condition::StartingDeckAtLeast(_)
             | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid

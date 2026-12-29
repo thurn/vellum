@@ -625,6 +625,10 @@ impl<L: Layout> Scene<'_, L> {
             }
             // See CR 305.2a: the lands "you" have played this turn.
             Condition::PlayedLandThisTurn => self.s.player(self.you()).lands_played() > 0,
+            // See CR 103.2a: what "you" had left after setting aside the sideboard.
+            Condition::StartingDeckAtLeast(n) => {
+                self.s.starting_deck_len(self.t, self.you()) >= usize::from(n)
+            }
             // See CR 500.7: whether an effect gave the active player this turn.
             Condition::IsExtraTurn => self.s.turn().is_extra_turn(),
             // See CR 506.2: "that player, planeswalkers they control, and battles they

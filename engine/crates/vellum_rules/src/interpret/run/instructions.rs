@@ -254,6 +254,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Attach { objects, to } => attach::instruction(self, objects, to)?,
             Effect::AttachToPlayer { aura, player } => attach::to_player(self, aura, player)?,
             Effect::ReattachAura { aura } => attach::reattach(self, aura)?,
+            Effect::ReattachEachToChosenOpponent(auras) => {
+                attach::each_to_opponent::instruction(self, auras)?
+            }
             Effect::Exile(objects) => exile::instruction(self, objects)?,
             Effect::ExileUntil {
                 player,

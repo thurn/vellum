@@ -200,6 +200,7 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
                 Rider::Rule(_)
                 | Rider::RuleFor { .. }
                 | Rider::Triggers { .. }
+                | Rider::TriggersThisTurn { .. }
                 | Rider::EntersWithCounters { .. }
                 | Rider::EntersWithCountersBy { .. },
             )

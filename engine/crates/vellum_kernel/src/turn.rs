@@ -422,6 +422,9 @@ impl<L: Layout> State<L> {
         if t.can(Capability::AttackedBattle) {
             self.forget_attacked_battles();
         }
+        if t.can(Capability::KeepsUnspentMana) {
+            self.end_turns_riders(t)?;
+        }
         // A static ability that applies during one player's turn (`Condition::TurnOf`),
         // during extra turns (`Condition::IsExtraTurn`), or during the turn its permanent entered (`Condition::EnteredThisTurn`), may
         // begin or stop applying (see [CR 611.3a](https://yawgatog.com/resources/magic-rules/#R6113a)):

@@ -150,6 +150,7 @@ impl Effect {
             // The new host is chosen as it resolves.
             | Effect::Attach { objects: Objects::This, to: Objects::Those }
             | Effect::ReattachAura { .. }
+            | Effect::ReattachEachToChosenOpponent(_)
             | Effect::AttachToPlayer { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -506,6 +507,7 @@ impl Effect {
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
+            | Effect::ReattachEachToChosenOpponent(_)
             | Effect::AttachToPlayer { .. }
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)

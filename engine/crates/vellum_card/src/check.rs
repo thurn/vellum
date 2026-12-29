@@ -311,11 +311,18 @@ const fn check_abilities(
         // Mana that triggers an ability as it is spent names it by index too.
         if let Some(restriction) = abilities[i].spend()
             && let Some(
-                crate::Rider::Triggers { ability, .. } | crate::Rider::WheneverCast { ability, .. },
+                crate::Rider::Triggers { ability, .. }
+                | crate::Rider::TriggersThisTurn { ability, .. }
+                | crate::Rider::WheneverCast { ability, .. },
             ) = restriction.rider
             && !is_reflexive(abilities, ability)
         {
             return Err(Malformed::Delayed);
+        }
+        if let Some(restriction) = abilities[i].spend()
+            && let Err(malformed) = costs::rides_this_turn(restriction)
+        {
+            return Err(malformed);
         }
         // The rules read the number of the spell alone, as it becomes a permanent.
         if let Some(restriction) = abilities[i].spend()
@@ -383,7 +390,11 @@ const fn check_granted_riders(grants: &[Ability]) -> Checked {
         if let Some(restriction) = grants[i].spend()
             && matches!(
                 restriction.rider,
-                Some(crate::Rider::Triggers { .. } | crate::Rider::WheneverCast { .. })
+                Some(
+                    crate::Rider::Triggers { .. }
+                        | crate::Rider::TriggersThisTurn { .. }
+                        | crate::Rider::WheneverCast { .. }
+                )
             )
         {
             return Err(Malformed::Delayed);
