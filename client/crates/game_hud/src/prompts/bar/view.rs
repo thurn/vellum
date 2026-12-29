@@ -154,7 +154,7 @@ fn action_dock(
         // it does not wrap to a height that covers the permanents above the dock.
         let long = super::question::is_long_question(title_length, input.font_scale);
         if fitted_dock || long {
-            question_title(asks, long, input.profile)
+            question_title(asks, long, input)
         } else {
             text(asks)
                 .style(type_style::TITLE)
@@ -210,7 +210,7 @@ fn action_dock(
     } else {
         (None, controls)
     };
-    let dock = bar_column(input.profile)
+    let dock = bar_column(input)
         .gap(gap)
         .children(title)
         .children(subtitle)

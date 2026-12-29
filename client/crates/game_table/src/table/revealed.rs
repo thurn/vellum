@@ -13,7 +13,7 @@ use super::scene::{Table, face_of};
 use crate::faces::Faces;
 use crate::table::Place;
 use kit_base::pose::{Curve, Interval, Pose, Segment, Shape};
-use kit_base::tokens::ratio;
+use kit_base::tokens::{ratio, space};
 use kit_frame::frame::{ElementId, FrameBuilder, REVEALED_FACE, Role, StateBits};
 use kit_space::arrange::Pile;
 
@@ -52,13 +52,28 @@ impl Table {
                 .x
                 .min(right - half_width)
                 .max(-ratio::PARLEY_EDGE + half_width);
-            let y = if pile.y > 0.0 {
+            let mut y = if pile.y > 0.0 {
                 ratio::PARLEY_FAR_Y
             } else if self.layout().regions.len() > 2 && self.layout().pager.is_none() {
                 -ratio::PARLEY_GRID_Y
             } else {
                 -ratio::PARLEY_NEAR_Y
             };
+            // On a two-player phone layout the middle band (and its phase icon, which is
+            // centred on the band and can extend above it) sits above vertical centre; keep
+            // the far reveal above both.
+            if pile.y > 0.0
+                && let Some(bands) = self.layout().bands
+            {
+                let phase_half = f32::from(kit_ui::widgets::icons::PHASE_SIDE) / 2.0;
+                let phase_top = bands.middle.top + bands.middle.height / 2.0 - phase_half;
+                let max_bottom = bands.middle.top.min(phase_top) - space::S;
+                let half_h = height * window.height / 2.0;
+                let min_centre = camera.window.safe_area.top + half_h;
+                let max_centre = (max_bottom - half_h).max(min_centre);
+                let min_ndc_y = 1.0 - 2.0 * max_centre / window.height;
+                y = y.max(min_ndc_y);
+            }
             (Vec2::new(x, y), height)
         };
         camera.screen_pose(at, self.data().revealed.depth, Quat::IDENTITY, height)

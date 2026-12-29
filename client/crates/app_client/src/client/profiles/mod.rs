@@ -147,6 +147,36 @@ impl super::Client {
         }
     }
 
+    /// The right edge of the viewer's player counter badges beside their step stops, in window
+    /// points, so the desktop prompt dock wraps before reaching them.
+    pub(super) fn your_counters_right(&self) -> Option<f32> {
+        let side = Side::YOU;
+        self.layer
+            .float_rect(floats::PLAYER_COUNTERS[side.index()])
+            .or_else(|| {
+                let view = &self.show.latest()?.view;
+                let state = view.players.at(side);
+                let count = state.named_counters.iter().filter(|c| c.count != 0).count();
+                if count == 0 {
+                    return None;
+                }
+                let table = self.show.table();
+                let font_scale = self.settings.font_scale.factor();
+                let centre = table.life_centre(side) + table.counter_offset(side);
+                let height = (kit_base::tokens::type_style::ENERGY_SYMBOL.size * font_scale + 4.0)
+                    .max(kit_base::tokens::size::PLAYER_COUNTER_WIDTH);
+                let width = (kit_base::tokens::size::PLAYER_COUNTER_WIDTH * 2.5 * font_scale)
+                    * count as f32;
+                Some(Rect {
+                    x: centre.x - kit_base::tokens::size::PLAYER_COUNTER_WIDTH / 2.0,
+                    y: centre.y - height / 2.0,
+                    width,
+                    height,
+                })
+            })
+            .map(Rect::right)
+    }
+
     /// The right edge of the permanents in the back row at the bottom of the table, where the
     /// profile writes a prompt's question in the desktop's dock. The dock's title is written right
     /// of it. On a table of more than two players the row beside the dock is another player's.

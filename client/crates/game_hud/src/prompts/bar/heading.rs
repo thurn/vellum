@@ -133,7 +133,7 @@ pub(super) fn candidate_dock(
         .map(|b| super::dock_sized(candidate_button(b, false)));
     let rows = (candidates.len(), title.is_some());
     let dock =
-        super::question::bar_column(input.profile)
+        super::question::bar_column(input)
             .children(title)
             .children(subtitle)
             .children(others)

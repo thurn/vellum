@@ -21,7 +21,6 @@ use crate::art::spinner;
 use glam::Vec2;
 use vellum_protocol::protocol::{Combat, Kind, PlayerView, Side, Status, Step};
 
-use crate::hud::counts::index;
 use game_table::table::{HudAnchor, Table};
 use game_table::words::Words;
 use kit_base::atlas::Tier;
@@ -299,9 +298,8 @@ impl Banner {
             width: size::BANNER_WIDTH,
             height: size::BANNER_HEIGHT,
         };
-        // The opponent's life-change popup drifts down beside the banner's column. In a language
-        // whose title is wide it would be drawn through the title, so the banner waits.
-        let popup = layer.float_rect(floats::LIFE_CHANGE[index(Side::OPPONENT)]);
+        // Any player's life-change popup drifts down beside their orb. In a multi-player grid or a
+        // language whose title is wide it can cross the banner's text, so the banner waits.
         let show = self
             .wanted
             .filter(|_| {
@@ -315,14 +313,17 @@ impl Banner {
                         .any(|&id| layer.float_text_meets(id, place))
             })
             .filter(|&(detail, _)| {
-                !popup.is_some_and(|popup| {
-                    layer.prepared_text_meets(
-                        floats::STEP_BANNER,
-                        detail as u64,
-                        Vec2::new(place.x, place.y),
-                        popup,
-                    )
-                })
+                !floats::LIFE_CHANGE
+                    .iter()
+                    .filter_map(|&id| layer.float_rect(id))
+                    .any(|popup| {
+                        layer.prepared_text_meets(
+                            floats::STEP_BANNER,
+                            detail as u64,
+                            Vec2::new(place.x, place.y),
+                            popup,
+                        )
+                    })
             })
             .map(|(detail, _)| detail);
         if show != self.shown {

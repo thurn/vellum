@@ -129,6 +129,9 @@ pub struct ScreenIn<'a> {
     /// The right edge of the permanents in the viewer's back row on the desktop, in window points,
     /// so that the dock's question can be written right of them.
     pub back_row_right: Option<f32>,
+    /// The right edge of the viewer's player counter badges beside their step stops, in window
+    /// points, so the desktop dock keeps clear of them.
+    pub your_counters_right: Option<f32>,
     /// Interface font-scale multiplier (`1.0` at 100%).
     pub font_scale: f32,
     /// Whether the game log panel is open.
@@ -171,6 +174,7 @@ impl<'a> ScreenIn<'a> {
             log_panel: self.log_panel,
             inspector_panel: self.inspector_panel,
             back_row_right: self.back_row_right,
+            your_counters_right: self.your_counters_right,
             fields: self.fields,
             font_scale: self.font_scale,
             log_open: self.log_open,

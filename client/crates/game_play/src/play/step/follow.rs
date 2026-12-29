@@ -49,6 +49,9 @@ impl Motion<'_> {
         };
         if self.show_or_hide(slot, number, changes_at) {
             self.record_follower_place(slot, own.to, number, place_changed);
+            if changes_at > own.to {
+                self.note_closing(Some(slot), changes_at, number);
+            }
             return;
         }
         let before = self

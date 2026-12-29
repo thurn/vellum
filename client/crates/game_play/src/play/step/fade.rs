@@ -49,6 +49,26 @@ pub(super) fn retarget(
     }
     let start = last.start;
     let duration = last.duration;
+    // An in-place fade-in (`appear`) that has not started by `room.from` moves its origin to
+    // the new resting place too, so it fades in where it will rest rather than gliding from a
+    // stale pre-collapse position.
+    let new_from =
+        (start >= room.from && last.from.opacity <= 0.0 && last.from.position == last.to.position)
+            .then(|| {
+                let scale_ratio = if last.to.scale > 0.0 {
+                    last.from.scale / last.to.scale
+                } else {
+                    1.0
+                };
+                Pose {
+                    opacity: 0.0,
+                    scale: to.scale * scale_ratio,
+                    ..*to
+                }
+            });
+    if let Some(from) = new_from {
+        last.from = from;
+    }
     last.to = *to;
     // The same segment in the records, which the interface checks read.
     if let Some(record) = records.iter_mut().rev().find(|record| {
@@ -57,6 +77,9 @@ pub(super) fn retarget(
             && record.segment.duration == duration
             && &record.segment.to == was
     }) {
+        if let Some(from) = new_from {
+            record.segment.from = from;
+        }
         record.segment.to = *to;
     }
     true

@@ -104,7 +104,7 @@ impl Feature for PromptBar {
                 .unwrap_or_default(),
             candidates,
             cancellable,
-            stops_right: question::stops_right(inputs.hud.profile),
+            stops_right: question::stops_right(inputs.hud.profile, inputs.hud.your_counters_right),
             back_row_right: inputs.hud.back_row_right,
             log_open: inputs.hud.log_open,
             shortcut: (inputs.hud.prompt).and_then(|prompt| shortcut::label(prompt, &inputs.hud)),

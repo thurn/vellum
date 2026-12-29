@@ -16,7 +16,7 @@ use game_table::words::Words;
 
 /// How far, in logical points, a stacked control's place may reach into a table card (the
 /// interface check's `SLACK` in `kit_probe`).
-const PICK_SLACK: f32 = 1.0;
+pub(super) const PICK_SLACK: f32 = 1.0;
 
 /// How many places `PromptSlots::stacked_middles` lists.
 pub(super) const STACKED_MIDDLES: usize = 10;

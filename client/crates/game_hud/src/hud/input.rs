@@ -60,6 +60,9 @@ pub struct HudIn<'a> {
     /// The right edge of the permanents in the viewer's back row on the desktop, in window points,
     /// so that the dock's question can be written right of them.
     pub back_row_right: Option<f32>,
+    /// The right edge of the viewer's player counter badges (such as energy or radiation) beside
+    /// their step stops, in window points, so the desktop dock keeps clear of them.
+    pub your_counters_right: Option<f32>,
     pub fields: &'a Fields,
     /// Interface font-scale multiplier (`1.0` at 100%).
     pub font_scale: f32,

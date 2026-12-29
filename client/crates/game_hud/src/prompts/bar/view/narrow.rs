@@ -559,8 +559,8 @@ pub(super) fn fit_dock(
     }
 }
 
-/// The narrower width of a dock in the viewer's strip when a zone pile or the viewer's
-/// controls take part of its room.
+/// The narrower width of a dock in the viewer's strip when a zone pile, a viewer back-row
+/// permanent, or the viewer's controls take part of its room.
 pub(super) fn dock_width_beside_obstacles(
     slots: &PromptSlots,
     slot: usize,
@@ -572,17 +572,25 @@ pub(super) fn dock_width_beside_obstacles(
     }
     let scene = slots.scene?;
     let overlap = slots.metrics.overlap;
+    let card_overlap = overlap.min(super::slots::PICK_SLACK);
     let right = placed.right();
+    let meets = |rect: Rect, slack: f32| {
+        placed.y + slack < rect.bottom()
+            && rect.y + slack < placed.bottom()
+            && placed.x + slack < rect.right()
+            && rect.x + slack < right
+    };
     let obstacle_right = scene
         .group(Group::Piles)
         .into_iter()
         .chain(scene.viewer_controls_bounds())
-        .filter(|rect| {
-            placed.y + overlap < rect.bottom()
-                && rect.y + overlap < placed.bottom()
-                && placed.x + overlap < rect.right()
-                && rect.x + overlap < right
-        })
+        .filter(|&rect| meets(rect, overlap))
+        .chain(
+            scene
+                .group(Group::YourRows)
+                .into_iter()
+                .filter(|&rect| meets(rect, card_overlap)),
+        )
         .map(Rect::right)
         .reduce(f32::max)?;
     let width = right - obstacle_right - slots.metrics.gap;

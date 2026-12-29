@@ -56,7 +56,7 @@ fn dock(input: &HudIn, words: &str, cancel: bool) -> Element {
         ))
     };
     let Some(slots) = PromptSlots::new(input, false) else {
-        let dock = bar_column(input.profile)
+        let dock = bar_column(input)
             .children(cancel.then(|| dock_sized(cancel_button())))
             .child(turn_action(dock_sized(label), None, ""));
         return scale_short_dock(dock, input.profile);

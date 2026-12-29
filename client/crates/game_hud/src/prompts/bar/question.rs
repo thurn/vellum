@@ -29,7 +29,7 @@ pub(super) fn is_long_question(title_length: usize, font_scale: f32) -> bool {
 }
 
 /// The question wraps above the standard-width dock. Long questions extend to its left.
-pub(super) fn question_title(asks: &str, long: bool, profile: Profile) -> Element {
+pub(super) fn question_title(asks: &str, long: bool, input: &HudIn) -> Element {
     // PromptBar.tsx uses the length of the session's title to choose the narrowly spaced type.
     let (style, mut extension) = if long {
         (
@@ -42,9 +42,9 @@ pub(super) fn question_title(asks: &str, long: bool, profile: Profile) -> Elemen
     // The extension reaches left of the dock, so on a table of more than two players it can
     // cover another player's life total in the bottom row. Shorten it to stop short of what
     // `stops_right` keeps clear; the title then wraps onto more lines.
-    let window = profile.window();
+    let window = input.profile.window();
     if window.size.height >= size::SHORT_WINDOW_HEIGHT
-        && let Some(stops_right) = stops_right(profile)
+        && let Some(stops_right) = stops_right(input.profile, input.your_counters_right)
     {
         let dock_left = window.size.width - DOCK_RIGHT - size::BUTTON_WIDTH;
         extension = extension.min((dock_left - stops_right - space::M).max(0.0));
@@ -61,7 +61,8 @@ pub(super) fn question_title(asks: &str, long: bool, profile: Profile) -> Elemen
         .drop_shadow(shadow::QUESTION_TITLE.to_vec())
 }
 
-pub(super) fn bar_column(profile: Profile) -> Element {
+pub(super) fn bar_column(input: &HudIn) -> Element {
+    let profile = input.profile;
     let mut dock = captioned_dock();
     if let Some(slot) = profile.slot(SlotName::PromptBar) {
         let bounds = slot.rect;
@@ -69,7 +70,7 @@ pub(super) fn bar_column(profile: Profile) -> Element {
         let scale = (window.size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
         if scale < 1.0 {
             let corner_x = bounds.right() + DOCK_RIGHT * (1.0 - scale);
-            let width = if let Some(stops_right) = stops_right(profile) {
+            let width = if let Some(stops_right) = stops_right(profile, input.your_counters_right) {
                 let available = (corner_x - stops_right - space::M) / scale;
                 bounds.width.min(available.max(size::BUTTON_WIDTH))
             } else {
@@ -84,7 +85,7 @@ pub(super) fn bar_column(profile: Profile) -> Element {
         // Keep the column in the root's flex layout so its title wraps with the buttons.
         // The desktop's phase stops stay beside the life total even when a smaller window
         // brings them close to the action dock. Wrap the dock before it reaches those stops.
-        let width = if let Some(stops_right) = stops_right(profile) {
+        let width = if let Some(stops_right) = stops_right(profile, input.your_counters_right) {
             bounds
                 .width
                 .min((bounds.right() - stops_right - space::M).max(size::BUTTON_WIDTH))
@@ -368,15 +369,16 @@ fn scale_dock_above(mut dock: Element, profile: Profile, lift: f32, fit: f32) ->
 }
 
 /// The right edge of what stands left of the dock in the table's bottom row, which the dock
-/// keeps clear: the viewer's step stops, and the life total of each other player whose region
-/// is in the bottom row.
-pub(super) fn stops_right(profile: Profile) -> Option<f32> {
+/// keeps clear: the viewer's step stops, any counter badges beside them, and the life total of
+/// each other player whose region is in the bottom row.
+pub(super) fn stops_right(profile: Profile, your_counters_right: Option<f32>) -> Option<f32> {
     let stops = profile
         .data()
         .hud
         .table
         .contains(&Piece::StepStops)
         .then(|| face_centre(Side::YOU, profile).x + size::STEPS_WIDTH / 2.0)?;
+    let stops = your_counters_right.map_or(stops, |right| stops.max(right));
     // On a table of more than two players, another player's region can stand in the bottom
     // row between the viewer's and the dock, with its life total where a long label of the
     // dock would reach.
