@@ -3,7 +3,7 @@
 
 use app_screens::screens::Sheet;
 use game_hud::hud::banner;
-use game_hud::hud::{counts, notices, piles};
+use game_hud::hud::{counts, inspector, notices, piles};
 use game_hud::prompts::throw;
 use game_play::play::Show;
 use game_table::faces::CARD_BACK;
@@ -69,6 +69,10 @@ impl Client {
         self.show.advance_pointer(table_now);
         self.show.advance_slide(table_now);
         self.inspect_and_view(table_now);
+        self.features.update_inspector(inspector::PrepareBackFace {
+            layer: &self.layer,
+            frame: &self.frame,
+        });
         self.pose_opening_coin(table_now);
         self.layer
             .visit_shows(|placement| self.show.update_show(placement));

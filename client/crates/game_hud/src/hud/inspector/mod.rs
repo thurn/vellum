@@ -326,7 +326,7 @@ impl StateUpdate<Inspector> for Draw<'_> {
             state.inspected_now(self.frame, (view, self.faces), self.prompt, self.decision)
         });
         if let Some(inspected) = &mut inspected
-            && (inspected.permission_tip).is_none_or(|tip| tip.back_face().is_some())
+            && inspected.permission_tip.is_none()
         {
             inspected.controls = gather_controls(
                 (&mut state.controls, &mut state.buttons),
@@ -461,14 +461,18 @@ impl Inspector {
         frame: &FrameBuilder<'_>,
         profile: Profile<'_>,
     ) {
-        if let Some(inspected) = self.shown()
-            && inspected
+        if let Some(inspected) = self.shown_back_face() {
+            permission::place_back_face(layer, frame, profile, inspected, &self.controls);
+        }
+    }
+
+    fn shown_back_face(&self) -> Option<&Inspected> {
+        self.shown().filter(|shown| {
+            shown
                 .permission_tip
                 .and_then(permission::PermissionTip::back_face)
                 .is_some()
-        {
-            permission::place_back_face(layer, frame, profile, inspected, &self.controls);
-        }
+        })
     }
 
     #[must_use]
@@ -650,6 +654,27 @@ impl Inspector {
             refusal,
             permission_tip,
         })
+    }
+}
+
+/// Collects the controls for the hand preview after switching inspectors can move the prompt.
+pub struct PrepareBackFace<'a> {
+    pub layer: &'a Layer,
+    pub frame: &'a Frame,
+}
+
+impl StateUpdate<Inspector> for PrepareBackFace<'_> {
+    type Output = ();
+
+    fn apply(self, state: &mut Inspector) -> (bool, ()) {
+        if state.shown_back_face().is_some() {
+            gather_controls(
+                (&mut state.controls, &mut state.buttons),
+                self.frame,
+                self.layer,
+            );
+        }
+        (false, ())
     }
 }
 

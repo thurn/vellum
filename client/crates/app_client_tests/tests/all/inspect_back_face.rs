@@ -182,7 +182,7 @@ fn the_back_face_of_a_hand_card_clears_a_prompt_question() {
                 held_slots.push(object.slot);
             }
         }
-        ask_for_discards(
+        ask_for_hand_pick(
             &mut update,
             &held_slots,
             Purpose::Discard,
@@ -220,7 +220,82 @@ fn the_back_face_of_a_hand_card_clears_a_prompt_question() {
     }
 }
 
-fn ask_for_discards(
+/// Moving from a stack spell to a transforming hand card can position the question again
+/// in the same frame that first shows the back face. Step the client directly to check that
+/// frame, since the story driver settles the scene before measuring it.
+#[test]
+fn the_first_back_face_frame_clears_the_moved_prompt_question() {
+    let mut view = table();
+    view.card(ZoneName::Hand, Side::YOU, "Island");
+    let card = view.card(ZoneName::Hand, Side::YOU, "Tamiyo, Inquisitive Student");
+    card.other_face = Some("Tamiyo, Seasoned Scholar".to_owned());
+    let tamiyo = card.slot;
+    for _ in 0..3 {
+        view.card(ZoneName::Hand, Side::YOU, "Island");
+    }
+    view.card(ZoneName::Stack, Side::OPPONENT, "Flame of Anor");
+    view.card(ZoneName::Stack, Side::YOU, "Force of Negation");
+    let mut update = view.update();
+    ask_for_hand_pick(
+        &mut update,
+        &[tamiyo],
+        Purpose::ExileCost,
+        "Exile a creature card.",
+        testing::one_pick(),
+    );
+    let mut messages = vec![FixtureMessage::game_update(&update)];
+    messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+    let size = Size {
+        width: 1440.0,
+        height: 900.0,
+    };
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        size,
+    )
+    .expect("the exile prompt opens")
+    .with_font_scale(app_client::settings::FontScale::Percent150);
+    hover(&mut page, "card \"Force of Negation\"");
+    page.still();
+    page.find("region \"Force of Negation, inspected\"");
+    let index = page.find(&format!("card #{}", tamiyo.0)).index;
+    let position = kit_scene::hit::uncovered(page.frame(), index)
+        .unwrap()
+        .centre();
+    let client = page.client_mut();
+    let at = 60_000 * MS;
+    client.frame(at);
+    client.handle(Input::Device(DeviceInput::Pointer(Pointer {
+        id: 0,
+        kind: PointerKind::Mouse,
+        phase: PointerPhase::Move,
+        position,
+        button: Button::None,
+        wheel: Vec2::ZERO,
+        modifiers: Modifiers::default(),
+    })));
+    let mut preview_shown = false;
+    for step in 1..=5 {
+        let frame = client.frame(at + step * 16 * MS);
+        let drawn = |name| {
+            frame
+                .resolved
+                .iter()
+                .any(|element| element.role == Role::Text && frame.name(element.name) == name)
+        };
+        assert!(drawn("Exile a creature card."));
+        if drawn("Transforms Into") {
+            preview_shown = true;
+            let faults = text_overlap(frame, &context(size));
+            assert!(faults.is_empty(), "frame {step}: {faults:?}");
+        }
+    }
+    assert!(preview_shown, "hovering Tamiyo shows her back face");
+}
+
+fn ask_for_hand_pick(
     update: &mut GameUpdate,
     held_slots: &[ObjectId],
     purpose: Purpose,
@@ -325,7 +400,7 @@ fn quick_drag_faults(transforming_index: usize, drop: Vec2) -> Vec<kit_probe::ag
         .filter(|object| object.zone == ZoneName::Hand && object.owner == Side::YOU)
         .map(|object| object.slot)
         .collect();
-    ask_for_discards(
+    ask_for_hand_pick(
         &mut update,
         &hand,
         Purpose::Cleanup,
