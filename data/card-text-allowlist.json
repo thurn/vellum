@@ -18354,5 +18354,53 @@
     "extra": [
       "1"
     ]
+  },
+  "Cut a Deal": {
+    "reason": "wording",
+    "note": "Both draw one card for each opponent who drew a card from the first instruction.",
+    "missing": [
+      "drew",
+      "you"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Dirgur Focusmage // Braingeyser": {
+    "reason": "wording",
+    "note": "A player can only cast a spell from their own hand, so \"that was cast from its owner's hand\" matches \"from your hand\" for a spell you cast.",
+    "diff": [
+      "Dirgur Focusmage: whenever you cast an instant or sorcery spell with mana value 5 or greater {+that was cast+} from [-your-] {+its owner's+} hand , ~ becomes prepared ."
+    ]
+  },
+  "Eiganjo Dynastorian // Replenish": {
+    "reason": "wording",
+    "note": "Returning enchantment cards in your graveyard to the battlefield under their owner's control means the same as returning all enchantment cards from your graveyard to the battlefield.",
+    "diff": [
+      "Replenish: return [-all-] enchantment cards [-from-] {+in+} your graveyard to the battlefield {+under their owner's control+} ."
+    ]
+  },
+  "Inspired Skypainter // Maestro's Gift": {
+    "reason": "wording",
+    "note": "Writing the enters trigger and the batched combat damage trigger as two separate triggered abilities with the same effect means the same as joining them with \"and\".",
+    "diff": [
+      "Inspired Skypainter: whenever ~ enters [-and whenever one or more creature tokens you control deal combat damage to a player-] , ~ becomes prepared .",
+      "Inspired Skypainter: {+whenever one or more creature tokens you control deal combat damage to a player , ~ becomes prepared .+}",
+      "Maestro's Gift: create a token that's a copy of target creature you control . [-that token-] {+it+} gains haste until end of turn ."
+    ]
+  },
+  "Lorehold Archivist // Restore Relic": {
+    "reason": "wording",
+    "note": "The filter is a union of Types::ARTIFACT and Types::CREATURE, which counts cards that are artifact, creature, or both, matching \"artifact and/or creature cards\".",
+    "diff": [
+      "Lorehold Archivist: at the beginning of your upkeep , if there are three or more artifact [-and/or-] {+and+} creature cards in your graveyard , ~ becomes prepared ."
+    ]
+  },
+  "Striding Shotcaller // Run the Play": {
+    "reason": "wording",
+    "note": "\"They\" refers directly to the creatures targeted by the previous instruction, matching \"those creatures\".",
+    "diff": [
+      "Run the Play: put a +1/+1 counter on each of up to X target creatures . [-those creatures-] {+they+} gain flying until end of turn . draw a card ."
+    ]
   }
 }

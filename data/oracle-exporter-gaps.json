@@ -14597,5 +14597,11 @@
     "card": "Maralen, Fae Ascendant",
     "scenario": "Maralen's limit is counted as the spell is cast",
     "gap": "XMage makes the exiled card's one cast free by itself (`allowCardToPlayWithoutMana`), so it shows no menu of costs, and the script fails because it expects to choose \"Cast without paying its mana cost\" there. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "It's Clobberin' Time!",
+    "scenario": "generated 73: cast from hand with exclusive partners",
+    "gap": "Forge takes the only mode with a legal target without asking, and the script answers a question about modes that Forge never asked."
   }
 ]
