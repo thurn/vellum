@@ -5,6 +5,7 @@ use super::Ctx;
 use super::abilities::sentences;
 use super::filters::Kind;
 use super::words::{number, plural};
+use crate::Words;
 use crate::ability::Ability;
 use crate::characteristics::{Supertypes, Types};
 use crate::continuous::{BlockedBy, Governed};
@@ -38,7 +39,48 @@ fn landwalk(lands: Filter) -> Option<&'static str> {
     .find_map(|(named, quality)| (lands == named).then_some(quality))
 }
 
+/// The land type of the landwalk that `lands` make up, for a type that no keyword names: Desert, of
+/// "desertwalk" (see CR 702.14a).
+fn typed_landwalk(lands: Filter, words: &Words) -> Option<String> {
+    let Filter::All([Filter::Types(Types::LAND), Filter::SubtypeWord(word)]) = lands else {
+        return None;
+    };
+    let subtype = word.read(words);
+    (subtype.card_type() == Types::LAND).then(|| format!("{}walk", subtype.name().to_lowercase()))
+}
+
 impl Ctx {
+    /// "Equipped creature has nonbasic landwalk." and "Desertwalk." Said of another quality, of a
+    /// `group` or for a turn, the restriction is spelled out. `this` is whether the attacker is the
+    /// creature with the ability, whose landwalk of a land type stands alone as printed keywords do.
+    fn landwalk_restriction(
+        &mut self,
+        attackers: &str,
+        lands: Filter,
+        when: &str,
+        this: bool,
+        group: bool,
+    ) -> String {
+        if !group && when.is_empty() {
+            if let Some(walk) = typed_landwalk(lands, &self.words) {
+                return if this {
+                    walk
+                } else {
+                    format!("{attackers} has {walk}")
+                };
+            }
+            if let Some(quality) = landwalk(lands) {
+                return format!("{attackers} has {quality} landwalk");
+            }
+        }
+        let controlled = self
+            .noun(lands, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!(
+            "{attackers} can't be blocked{when} as long as defending player controls {controlled}"
+        )
+    }
+
     /// "[Attackers] can't be blocked by Walls.", "... except by creatures with flying.", "...
     /// by more than one creature.", "... except by three or more creatures." and "... by
     /// creatures with greater power." `when` follows "blocked": "" of a static ability, " this
@@ -63,6 +105,7 @@ impl Ctx {
         // artifact land.": each may attack another player. A group has no landwalk.
         let group = matches!(attackers, Objects::All { .. });
         let counted = counted || matches!(by, BlockedBy::DefendingPlayerControls(_));
+        let this = attackers == Objects::This;
         let attackers = if let Objects::All { zone, filter } = attackers {
             if counted {
                 format!("each {}", self.every_object(zone, filter, false))
@@ -89,21 +132,8 @@ impl Ctx {
                 "creatures with power less than {this}'s power can't block {attackers}{when}"
             );
         }
-        // "Equipped creature has nonbasic landwalk." Said of another quality, or for a turn,
-        // the restriction is spelled out.
         if let BlockedBy::DefendingPlayerControls(filter) = by {
-            if let Some(quality) = landwalk(*filter)
-                && !group
-                && when.is_empty()
-            {
-                return format!("{attackers} has {quality} landwalk");
-            }
-            let controlled = self
-                .noun(*filter, Kind::Permanent)
-                .indefinite(Kind::Permanent);
-            return format!(
-                "{attackers} can't be blocked{when} as long as defending player controls {controlled}"
-            );
+            return self.landwalk_restriction(&attackers, *filter, when, this, group);
         }
         // "Creatures with power less than the number of Islands you control can't block this
         // creature.": a power below a counted number is said of the blockers. So is a missing

@@ -316,6 +316,12 @@ impl GameSubtypes {
         self.has_bit(EVERY_NONBASIC_LAND_TYPE)
     }
 
+    /// Whether the set has a nonbasic land type (see CR 205.3i), one that the game numbers or
+    /// every one there is.
+    pub fn has_nonbasic_land_type(self, numbers: &SubtypeNumbers) -> bool {
+        self.every_nonbasic_land_type() || self.iter(numbers).any(is_nonbasic_land_type)
+    }
+
     /// The number of creature types in the set (see CR 205.3m): every one there is for an
     /// object that is every creature type ([CR 702.73a]): "'Changeling' means 'This object is
     /// every creature type.'"
@@ -552,6 +558,31 @@ mod tests {
             every.without_types(&numbers, Types::LAND),
             GameSubtypes::NONE
         );
+    }
+
+    /// CR 205.3i: a Desert has a nonbasic land type, and so does a land with every one of them. A
+    /// basic Island, a creature and a land with no subtypes have none.
+    #[test]
+    fn a_basic_land_type_is_no_nonbasic_one() {
+        static DESERT: CardDef = card(
+            "Test Desert",
+            &[Face::EMPTY
+                .types(Types::LAND)
+                .subtypes(Subtypes::of(&[Subtype::Desert, Subtype::Island]))],
+        );
+        let numbers = SubtypeNumbers::new(&[&DESERT, &KNIGHT]).unwrap();
+        let of = |subtypes: &[Subtype]| {
+            numbers
+                .of(Subtypes::of(subtypes))
+                .has_nonbasic_land_type(&numbers)
+        };
+        assert!(of(&[Subtype::Desert]));
+        assert!(of(&[Subtype::Island, Subtype::Desert]));
+        assert!(!of(&[Subtype::Island]));
+        assert!(!of(&[Subtype::Knight]));
+        assert!(!of(&[]));
+        let every = GameSubtypes::NONE.with_every_nonbasic_land_type();
+        assert!(every.has_nonbasic_land_type(&numbers));
     }
 
     /// A game whose cards name more subtypes than a set holds makes no numbers.

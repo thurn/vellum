@@ -263,7 +263,15 @@ impl Ctx {
             crate::Filter::Whose(&crate::effect::Players::You),
             crate::Filter::Not(&crate::Filter::InZone(crate::ids::Zone::Battlefield)),
         ]);
-        let (who, plural) = if layer.affected == Objects::Everywhere(off_battlefield) {
+        // Dune Chanter names the lands in every zone in one sentence.
+        let your_lands = crate::Filter::All(&[
+            crate::Filter::Types(crate::Types::LAND),
+            crate::Filter::Whose(&crate::effect::Players::You),
+        ]);
+        let (who, plural) = if layer.affected == Objects::Everywhere(your_lands) {
+            let lands = "lands you control and land cards you own that aren't on the battlefield";
+            (lands.to_owned(), true)
+        } else if layer.affected == Objects::Everywhere(off_battlefield) {
             let modifies_pt = layer
                 .modifications
                 .iter()

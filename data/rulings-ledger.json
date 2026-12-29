@@ -8423,6 +8423,22 @@
       ]
     }
   ],
+  "Hazezon, Shaper of Sand": [
+    {
+      "published_at": "2022-09-09",
+      "hash": "a69d4a648942",
+      "scenario": [
+        "a Desert in the graveyard can't be cycled from there"
+      ]
+    },
+    {
+      "published_at": "2022-09-09",
+      "hash": "c064ab88ae1d",
+      "scenario": [
+        "a Desert in the graveyard is played in a main phase as the one land of the turn"
+      ]
+    }
+  ],
   "Healing Technique": [
     {
       "published_at": "2021-04-16",
@@ -18942,6 +18958,22 @@
     }
   ],
   "Wolfir Silverheart": [],
+  "Wonderscape Sage": [
+    {
+      "published_at": "2024-06-07",
+      "hash": "b6a99ab89901",
+      "scenario": [
+        "a basic land that was a Desert as it was returned stops the discard"
+      ]
+    },
+    {
+      "published_at": "2024-06-07",
+      "hash": "1d2f8c940355",
+      "scenario": [
+        "a returned Copy Land had the land types it copied"
+      ]
+    }
+  ],
   "Woodfall Primus": [
     {
       "published_at": "2013-06-07",

@@ -61,6 +61,21 @@ impl<L: Layout> Scene<'_, L> {
         self.was_kind(row, filter)
     }
 
+    /// Whether the land that the ability's cost returned to a hand had a nonbasic land type (see
+    /// CR 205.3i) as it last existed on the battlefield, with the types that effects gave it then:
+    /// the row kept as the cost was paid ([CR 608.2h]). "If it's no longer in that zone, or if the
+    /// effect has moved it from a public zone to a hidden zone, the effect uses the object's last
+    /// known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub(super) fn returned_land_had_nonbasic_type(&self) -> bool {
+        (self.paid_object())
+            .and_then(|paid| self.s.last_known(paid))
+            .is_some_and(|row| (row.derived.subtypes).has_nonbasic_land_type(self.t.subtypes()))
+    }
+
     /// Whether a permanent that `filter` accepted entered under `player`'s control in the turn
     /// `span` names, with `another` one that is not the ability's source: a second one entered, or the one
     /// that did is not the source. A source that has left remembers nothing, and the answer

@@ -591,11 +591,14 @@ impl Scope<'_> {
             Condition::UnattachedFrom(_) => Err(Malformed::NotYet(
                 "Condition::UnattachedFrom outside an activated ability",
             )),
-            Condition::ActivationSpentFrom(_)
+            Condition::ActivationSpentFrom(_) | Condition::ReturnedLandHadNonbasicType
                 if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
             {
                 Ok(())
             }
+            Condition::ReturnedLandHadNonbasicType => Err(Malformed::NotYet(
+                "Condition::ReturnedLandHadNonbasicType outside an activated ability",
+            )),
             Condition::SpentSnowMana
                 if matches!(self.ability.kind(), crate::AbilityKind::Spell)
                     || self.ability.triggers_as_this_enters() =>

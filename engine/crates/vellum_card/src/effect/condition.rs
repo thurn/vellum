@@ -60,6 +60,14 @@ pub enum Condition {
     ///
     /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
     UnattachedFrom(&'static Filter),
+    /// "The land returned to pay this cost had a nonbasic subtype immediately before leaving"
+    /// (Wonderscape Sage): the one land that the cost of this activated ability returned to its
+    /// owner's hand had a land type other than the five basic ones ([CR 205.3i]) as it last
+    /// existed on the battlefield (see CR 608.2h). A basic land that an effect gave such a type
+    /// had one, and a nonbasic land with no subtypes had none.
+    ///
+    /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+    ReturnedLandHadNonbasicType,
     /// "If it was kicked", "if its evoke cost was paid": the spell was cast with this kind of
     /// alternative or additional cost, or the permanent's spell was ([CR 702.33d]): "If a spell's
     /// controller declares the intention to pay any of that spell's kicker costs, that spell has

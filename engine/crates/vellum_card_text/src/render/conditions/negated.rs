@@ -50,6 +50,9 @@ impl Ctx {
             Condition::SpentSnowManaOfSpellsColor => {
                 "{S} of any of that spell's colors wasn't spent to cast it".to_owned()
             }
+            Condition::ReturnedLandHadNonbasicType => {
+                "that land didn't have a nonbasic land type".to_owned()
+            }
             Condition::UnattachedFrom(filter) => self.unattached_from(*filter, "wasn't"),
             Condition::RemovedLoyaltyAtLeast(n) => counters::removed_loyalty(n, false),
             Condition::ActivationCostHasX => {

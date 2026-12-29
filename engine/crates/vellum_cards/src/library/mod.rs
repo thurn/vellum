@@ -278,6 +278,7 @@ mod next_resolves;
 mod next_spell_windows;
 mod no_abilities;
 mod nonbasic_land_types;
+mod nonbasic_types_elsewhere;
 mod nonmana_abilities;
 pub mod nth_cast;
 mod numbered_examples;

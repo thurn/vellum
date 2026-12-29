@@ -118,6 +118,9 @@ impl Ctx {
             Condition::ActivationCostHasTap => "it has {T} in its activation cost".to_owned(),
             Condition::RemovedLoyaltyAtLeast(n) => counters::removed_loyalty(n, true),
             Condition::UnattachedFrom(filter) => self.unattached_from(*filter, "was"),
+            Condition::ReturnedLandHadNonbasicType => {
+                "that land had a nonbasic land type".to_owned()
+            }
             Condition::CameUnderControlThisTurn => self.came_under_control(true),
             Condition::ExploitedByThis => "it exploited that creature".to_owned(),
             Condition::EnteredWithThisAbility => {

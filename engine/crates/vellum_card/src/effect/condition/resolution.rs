@@ -22,6 +22,7 @@ impl Condition {
             | Condition::FirstCastThisTurn { .. }
             | Condition::AsCast(_)
             | Condition::RolledAtLeast(_)
+            | Condition::ReturnedLandHadNonbasicType
             | Condition::ExiledMatching(_) => true,
             Condition::Paid(_)
             | Condition::SpentMana(_)

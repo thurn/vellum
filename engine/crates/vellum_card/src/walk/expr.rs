@@ -601,6 +601,10 @@ impl Condition {
                 players.walk(visit);
                 filter.walk(visit);
             }
+            // It reads what the cost returned, as an expression that names that does.
+            Condition::ReturnedLandHadNonbasicType => {
+                Objects::Paid(crate::CostAction::ReturnToHand).walk(visit);
+            }
             Condition::CrewedThisTurnBy(filter)
             | Condition::CastAnother(filter)
             | Condition::UnattachedFrom(filter) => {

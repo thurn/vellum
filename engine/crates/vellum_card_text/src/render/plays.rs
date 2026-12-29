@@ -626,7 +626,14 @@ impl Ctx {
 
     /// The lands a permission to play them from another zone names: "lands", "historic lands".
     pub(super) fn played_lands(&mut self, what: Governed) -> String {
-        if let Governed::PlayMatchingLandsFrom { lands, .. } = what {
+        if let Governed::PlayMatchingLandsFrom {
+            lands: Filter::SubtypeWord(word),
+            ..
+        } = what
+        {
+            // "You may play Desert lands from your graveyard."
+            format!("{} lands", word.read(&self.words).name())
+        } else if let Governed::PlayMatchingLandsFrom { lands, .. } = what {
             let mut noun = self.noun(lands, Kind::Permanent);
             noun.kind_or_adjective(vec!["land".to_owned()]);
             noun.plural(Kind::Permanent)

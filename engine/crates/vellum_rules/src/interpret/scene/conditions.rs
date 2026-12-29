@@ -487,6 +487,7 @@ impl<L: Layout> Scene<'_, L> {
             // "If the sacrificed permanent was a Vehicle". See CR 608.2h: "the effect uses the
             // object’s last known information."
             Condition::Is(Objects::Paid(_), filter) if self.paid_gone() => self.paid_was(filter),
+            Condition::ReturnedLandHadNonbasicType => self.returned_land_had_nonbasic_type(),
             Condition::Is(Objects::Sacrificed, filter) => self.sacrificed_are(filter),
             // "If a land was destroyed this way": last-known battlefield characteristics of the
             // permanents that left the battlefield due to destruction (see CR 608.2h).

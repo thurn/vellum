@@ -28,7 +28,8 @@ pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Con
     if matches!(inner, Condition::FaceDownPlay(_)) {
         return Some(inner);
     }
-    // "Discard a card unless this creature's additional cost was paid."
+    // "Discard a card unless this creature's additional cost was paid", "... unless that land had
+    // a nonbasic land type."
     if discards_unless_paid(inner, then) {
         return Some(inner);
     }
@@ -56,9 +57,13 @@ pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Con
     }
 }
 
-/// Whether `then` is a discard that a paid additional cost with no keyword's name prevents.
+/// Whether `then` is a discard that how a cost was paid prevents: an additional cost with no
+/// keyword's name, or the kind of land returned.
 fn discards_unless_paid(inner: &Condition, then: &Effect) -> bool {
-    *inner == Condition::Paid(CastingKind::Additional) && matches!(then, Effect::Discard { .. })
+    matches!(
+        inner,
+        Condition::Paid(CastingKind::Additional) | Condition::ReturnedLandHadNonbasicType
+    ) && matches!(then, Effect::Discard { .. })
 }
 
 impl Ctx {

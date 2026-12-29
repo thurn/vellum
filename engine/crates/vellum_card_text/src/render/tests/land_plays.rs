@@ -53,6 +53,23 @@ fn a_ban_on_land_plays_renders_as_an_oracle_sentence() {
     );
 }
 
+/// Hazezon, Shaper of Sand's permission to play the lands of one type.
+#[test]
+fn lands_of_one_type_are_named_before_the_noun() {
+    static DESERTS: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::PlayMatchingLandsFrom {
+            zone: Zone::Graveyard,
+            lands: Filter::Subtype(crate::Subtype::Desert),
+        },
+        when: When::AsUsual,
+    };
+    assert_eq!(
+        render_ability(&Ability::rule_change(&DESERTS)),
+        "You may play Desert lands from your graveyard."
+    );
+}
+
 /// Crucible of Worlds' static ability and temporary graveyard land-play permissions.
 #[test]
 fn play_lands_from_graveyard_renders_as_oracle_sentences() {

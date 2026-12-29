@@ -229,3 +229,22 @@ fn a_quality_of_the_defending_players_lands_is_landwalk() {
         "This creature has artifact landwalk."
     );
 }
+
+/// CR 702.14a: a land type with no landwalk keyword of its own still makes one, which stands alone
+/// on the creature that has it.
+#[test]
+fn a_land_type_of_the_defending_players_lands_is_landwalk() {
+    static DESERT: Filter =
+        Filter::All(&[Filter::Types(Types::LAND), Filter::Subtype(Subtype::Desert)]);
+    static WALK: RuleChange =
+        blocked_by(Objects::This, BlockedBy::DefendingPlayerControls(&DESERT));
+    static EQUIPPED: RuleChange = blocked_by(
+        Objects::AttachedTo,
+        BlockedBy::DefendingPlayerControls(&DESERT),
+    );
+    assert_eq!(render_creature_rule(&WALK), "Desertwalk.");
+    assert_eq!(
+        render_creature_rule(&EQUIPPED),
+        "The permanent it's attached to has desertwalk."
+    );
+}

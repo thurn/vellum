@@ -16915,5 +16915,25 @@
       "comes first. A creature remains blocked even if all the creatures ",
       "blocking it are removed from combat.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wonderscape Sage",
+    "scenario": "a land that is every nonbasic land type stops the discard",
+    "reason": [
+      "Planar Nexus is every nonbasic land type through a flag ",
+      "(isAllNonbasicLandTypes) that adds no entry to its subtype list. The ",
+      "cost reads only that list, so it finds no nonbasic land type and the ",
+      "player discards a card."
+    ],
+    "code": "Mage.Sets/src/mage/cards/w/WonderscapeSage.java#addReturnTarget",
+    "cr": [
+      "CR 205.3i (https://yawgatog.com/resources/magic-rules/#R2053i): ",
+      "\"Lands have their own unique set of subtypes; these subtypes are ",
+      "called land types. The land types are Cave, Desert, Forest, Gate, ",
+      "Island, Lair, Locus, Mine, Mountain, Plains, Planet, Power-Plant, ",
+      "Sphere, Swamp, Tower, Town, and Urza's. Of that list, Forest, Island, ",
+      "Mountain, Plains, and Swamp are the basic land types. See rule 305.6.\""
+    ]
   }
 ]

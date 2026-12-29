@@ -54,6 +54,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
         | Condition::UnattachedFrom(_)
+        | Condition::ReturnedLandHadNonbasicType
         | Condition::ActivationCostHasX
         | Condition::ActivationCostHasTap
         | Condition::RemovedLoyaltyAtLeast(_)
