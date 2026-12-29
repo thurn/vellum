@@ -253,6 +253,42 @@ pub(super) fn order(events: &[GameEvent], told: &[Told]) -> Vec<usize> {
     order
 }
 
+/// A player's energy badge waits for the streak from the stack. When one effect
+/// gives counters to several recipients at once (UI Conventions, "Proliferate"),
+/// let the streak lead all their badges. Only cross adjacent counter updates
+/// from that effect in this beat. An energy payment keeps its original place.
+pub(super) fn energy_before_counts(beat: &mut [super::Step]) {
+    use super::{Act, Stream, Subject, Tally};
+
+    for i in 1..beat.len() {
+        if !matches!(
+            beat[i].act,
+            Act::Streak {
+                stream: Stream::Energy,
+                to: Subject::Player { .. },
+                ..
+            }
+        ) {
+            continue;
+        }
+        let mut first = i;
+        while first > 0
+            && beat[first - 1].cause == beat[i].cause
+            && matches!(
+                beat[first - 1].act,
+                Act::Count {
+                    tally: Tally::Counters { .. }
+                        | Tally::NamedCounters { .. }
+                        | Tally::PlayerCounters { .. }
+                }
+            )
+        {
+            first -= 1;
+        }
+        beat[first..=i].rotate_right(1);
+    }
+}
+
 /// Whether the noncombat damage event `i` is one half of a fight: the same effect has the
 /// creature it damages deal noncombat damage back to its source
 /// ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a): "Each of those

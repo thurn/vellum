@@ -510,7 +510,10 @@ impl Builder<'_> {
     /// The script's beats: each beat of steps after the beat of the spans that end before it.
     pub(super) fn beats(&mut self) -> Vec<Vec<Step>> {
         let ends = std::mem::take(&mut self.ends);
-        let beats = std::mem::take(&mut self.beats);
+        let mut beats = std::mem::take(&mut self.beats);
+        for beat in &mut beats {
+            super::staging::energy_before_counts(beat);
+        }
         ends.into_iter()
             .zip(beats)
             .flat_map(|(ends, beat)| [ends, beat])
