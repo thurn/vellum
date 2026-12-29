@@ -18,11 +18,12 @@ from .card_facts import (
 from . import xmage_guards
 from .casting_facts import (
     EXILES_FROM_GRAVEYARD,
-    SACRIFICES_ANY_NUMBER,
     GIVEN_COST,
     GIVEN_COST_FROM,
     NAMED_BY_THE_CAST,
+    OPTIONAL_SACRIFICE_MANY,
     REPEATED_KEYWORDS,
+    SACRIFICES_ANY_NUMBER,
     UNLISTED_WAY,
 )
 from .given_costs import given_keyed
@@ -62,6 +63,21 @@ if TYPE_CHECKING:
 
 # How the ability of a source that makes mana of a commander's colors ends.
 COMMANDER_IDENTITY = "in your commander's color identity"
+
+
+def mana_can_trigger(cards: Cards, made: Json) -> bool:
+    """Whether the recorded mana can come from an ability that sacrifices or deals damage."""
+    abilities = cards.abilities(cast(str, made["source"]))
+    return sacrifice_tap_text(abilities, made) is not None or any(
+        ability["kind"] == "Mana"
+        and made["color"]
+        in cast(list[str], cast(Json, ability.get("produces", {})).get("colors", []))
+        and any(
+            effect["kind"] == "DealDamage"
+            for effect in cast(list[Json], ability.get("instructions", []))
+        )
+        for ability in abilities
+    )
 
 
 class Payments:
@@ -133,10 +149,7 @@ class Payments:
             return None
         if not xmage_guards.has_tapped_for_mana_trigger(
             self.cards, paid.taps
-        ) and not any(
-            sacrifice_tap_text(self.cards.abilities(cast(str, m["source"])), m)
-            for m in paid.mana
-        ):
+        ) and not any(mana_can_trigger(self.cards, made) for made in paid.mana):
             return None
         return self.for_cast(who, ObjectPayment("mana", [], [], paid.taps, paid.mana))
 
@@ -704,12 +717,12 @@ def cast_answers(
     answers: list[tuple[str, str | None]] = []
     for option in cards.casting(card, face):
         keyword = cast(str, option["keyword"])
-        # Repeated costs, and the cards exiled or permanents sacrificed for a lower one, are asked
-        # as a count, not as a yes or no.
+        # Repeated costs and costs paid with any number of objects have their own prompts.
         if (
             keyword in REPEATED_KEYWORDS
             or keyword in NAMED_BY_THE_CAST
-            or keyword in (EXILES_FROM_GRAVEYARD, SACRIFICES_ANY_NUMBER)
+            or keyword
+            in (EXILES_FROM_GRAVEYARD, SACRIFICES_ANY_NUMBER, OPTIONAL_SACRIFICE_MANY)
         ):
             answers.append(("", None))
         elif not option["alternative"]:

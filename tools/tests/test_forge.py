@@ -3538,6 +3538,7 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
         ("one-of", False),
         ("vote", False),
         ("read-ahead", False),
+        ("add-counter-kind", False),
     ],
 )
 def test_a_choice_asked_inside_a_resolution_adds_no_resolve(

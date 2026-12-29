@@ -369,6 +369,24 @@ def test_the_one_pick_of_a_look_xmage_asks_for_comes_from_the_target_queue(
     assert not exiles_one_looked_at(cards, "Ashiok")
 
 
+def test_a_hand_pick_after_targeting_an_opponent_can_use_the_choice_queue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    choose: Json = {"kind": "Choose", "objects": "InZoneOf Hand"}
+    exile: Json = {"kind": "ExileLinked"}
+    cards = facts("Mesmeric Fiend", "", [{"instructions": [choose, exile]}])
+    exporter = cast(Exporter, SimpleNamespace(cards=cards))
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda _card, name: name == "controller.choose(Outcome.Exile,",
+    )
+    assert (
+        xmage_take.choice_command(exporter, "Mesmeric Fiend", "ChooseObject", "choose")
+        == "setChoice"
+    )
+
+
 def test_a_cost_xmage_pays_unasked_takes_an_optional_yes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

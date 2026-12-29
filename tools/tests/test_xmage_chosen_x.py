@@ -6,12 +6,25 @@ from typing import cast
 import pytest
 
 from vellum_tools import xmage_classes
-from vellum_tools.card_facts import Json
+from vellum_tools.card_facts import Cards, Json
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_chosen_x import answered, exile
+from vellum_tools.xmage_payment import cast_answers
 from vellum_tools.xmage_trace import Position
 
 END = "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);"
+
+
+def test_an_optional_sacrifice_of_many_has_no_separate_yes_or_no() -> None:
+    card = "Plumb the Forbidden"
+    option = {
+        "bit": 0,
+        "keyword": "OptionalSacrificeMany",
+        "alternative": False,
+        "cost": {},
+    }
+    face = {"name": card, "casting": [option]}
+    assert cast_answers(Cards({card: {"faces": [face]}}, {}), card) == [("", None)]
 
 
 def test_artifacts_of_a_total_mana_value_end_once_after_the_last() -> None:

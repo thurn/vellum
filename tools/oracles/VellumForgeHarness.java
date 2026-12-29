@@ -3007,7 +3007,14 @@ public final class VellumForgeHarness {
                     .filter(sa -> sa.toString().replaceFirst("^(Equip [^{(]*?) you control \\{", "$1 {")
                             .startsWith(selector))
                     .toList();
-            List<SpellAbility> matches = starting.size() == 1 ? starting : offered.stream()
+            if (starting.isEmpty()) {
+                // An animation can quote the regeneration ability it grants. Match the
+                // effect after its own cost before matching words elsewhere in the text.
+                starting = offered.stream()
+                        .filter(sa -> sa.toString().replaceFirst("^[^:\"]+: ", "").startsWith(selector))
+                        .toList();
+            }
+            List<SpellAbility> matches = !starting.isEmpty() ? starting : offered.stream()
                     .filter(sa -> sa.toString().contains(selector))
                     .toList();
             // Forge offers crew once for each cost. Match the payment in the replay.

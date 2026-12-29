@@ -143,6 +143,8 @@ EXILES_FROM_GRAVEYARD = "ReducingExileFromGraveyard"
 # "As an additional cost to cast this spell, you may sacrifice any number of creatures. This spell
 # costs {2} less to cast for each creature sacrificed this way." (`CastingOption::ReducingSacrifice`).
 SACRIFICES_ANY_NUMBER = "ReducingSacrifice"
+# An additional cost that may sacrifice one or more permanents without changing the mana cost.
+OPTIONAL_SACRIFICE_MANY = "OptionalSacrificeMany"
 
 # The options whose mechanisms Vellum declares but does not play yet: no game offers them, so
 # no scenario casts with one, and an exporter refuses a card that lists one.

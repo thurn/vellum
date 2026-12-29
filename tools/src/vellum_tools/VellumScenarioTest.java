@@ -1770,7 +1770,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         getManaPool().setAutoPayment(false);
                     }
                     try {
-                        boolean result = tryUnlistedPaidCast(cast, game) || super.priority(game);
+                        boolean result = tryUnlistedZeroTargetCast(cast, game)
+                                || tryUnlistedPaidCast(cast, game) || super.priority(game);
                         if (!getActions().contains(cast)) {
                             Assert.assertTrue("XMage did not offer " + castCost,
                                     castCost == null || NORMAL_COST.equals(castCost));
@@ -1786,7 +1787,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         }
                     }
                 }
-                if (tryUnlistedActivation(action, game)) {
+                if (tryUnlistedZeroTargetCast(action, game) || tryUnlistedActivation(action, game)) {
                     return true;
                 }
                 break;
@@ -1837,6 +1838,32 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return ability.getTargetAdjuster() instanceof XTargetsCountAdjuster
                     && !ability.getTargets().canChoose(getId(), ability, game)
                     && ability.getCosts().canPay(ability, ability, getId(), game);
+        }
+
+        /** Casts a spell whose legal X of 0 XMage omits because it checks its targets before X. */
+        private boolean tryUnlistedZeroTargetCast(PlayerAction action, Game game) {
+            String command = action.getAction();
+            if (!command.startsWith(ACTIVATE_CAST) || command.contains("$")
+                    || castCost != null && !NORMAL_COST.equals(castCost)) {
+                return false;
+            }
+            String name = command.substring(ACTIVATE_CAST.length());
+            for (Card card : getHand().getCards(game)) {
+                if (!hasObjectTargetNameOrAlias(card, name)) {
+                    continue;
+                }
+                SpellAbility ability = card.getSpellAbility();
+                if (ability == null || !omittedForTargets(ability, game)
+                        || getPlayable(game, true).stream().anyMatch(a -> card.getId().equals(a.getSourceId()))) {
+                    return false;
+                }
+                SpellAbility chosen = ability.copy();
+                chosen.getTargets().clear();
+                Assert.assertTrue("could not cast " + name + " with X of 0", activateAbility(chosen, game));
+                finish(action);
+                return true;
+            }
+            return false;
         }
 
         boolean canCastFrom(Zone zone, String name, Game game) {

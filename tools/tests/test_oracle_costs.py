@@ -389,6 +389,41 @@ def test_a_creature_tapped_for_mana_sets_off_a_tap_trigger() -> None:
     assert has_tapped_for_mana_trigger(avenger, ["Newt"])
 
 
+def test_damage_dealt_while_making_mana_keeps_its_trigger_above_the_spell() -> None:
+    source = "Llanowar Wastes"
+    free = activated(None, TAP_SELF, kind="Mana")
+    free["produces"] = {"colors": ["Colorless"], "amount": 1}
+    pain = activated(None, TAP_SELF, kind="Mana")
+    pain["produces"] = {"colors": ["Black", "Green"], "amount": 1}
+    pain["instructions"] = [{"kind": "DealDamage", "player": "You", "count": 1}]
+    payments = Payments(
+        cards(
+            source,
+            "{T}: Add {C}.\n{T}: Add {B} or {G}. This land deals 1 damage to you.",
+            free,
+            pain,
+        )
+    )
+    before = Position(
+        1, "PrecombatMain", 0, "Priority", "priority", [], [], [], [], [], [], []
+    )
+    spell: Json = {"name": "Plumb the Forbidden", "spell": True}
+    trigger: Json = {"name": "Chandra's Spitfire", "spell": False}
+    mana: Json = {"source": source, "color": "Black", "amount": 1, "restricted": False}
+    paid = replace(before, stack=[spell, trigger], taps=[source], mana=[mana])
+    assert payments.for_triggering_cast("playerA", before, paid) == (
+        'setCastPayment(playerA, "Mana", new ManaTap[] '
+        '{new ManaTap("Llanowar Wastes", "{T}: Add {B}", "Black", 1, false)}, '
+        "new ObjectTap[] {});"
+    )
+    assert (
+        payments.for_triggering_cast(
+            "playerA", before, replace(paid, mana=[{**mana, "color": "Colorless"}])
+        )
+        is None
+    )
+
+
 def test_a_payment_names_the_taps_of_cradle_and_caverns() -> None:
     tap: Json = {"parts": [{"action": "Tap", "of": "This"}]}
     green: Json = {"colors": ["Green"], "amount": 1}

@@ -393,9 +393,14 @@ CHOOSE_AS_TARGETS = ("Bolster", "Populate")
 
 def choose_as_targets(cards: Cards, source: str) -> bool:
     """Whether XMage takes a `Purpose::Choose` pick resolving `source` from the target queue."""
+    hand_exile = any(not i.get("optional") for i in cards.hand_exile_choices(source))
+    if hand_exile and xmage_classes.uses(source, "controller.choose(Outcome.Exile,"):
+        # A card-specific effect can take the pick with choose, even if the
+        # opponent revealing their hand was a target.
+        return False
     return (
         any(i["kind"] in CHOOSE_AS_TARGETS for i in cards.instructions(source))
-        or any(not i.get("optional") for i in cards.hand_exile_choices(source))
+        or hand_exile
         or chooses_destroyed(cards, source)
         or chooses_creature(source)
         or chooses_to_counter(cards, source)

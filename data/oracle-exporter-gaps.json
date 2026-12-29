@@ -5534,24 +5534,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Plumb the Forbidden",
-    "scenario": "Plumb the Forbidden is copied for each creature sacrificed",
-    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Plumb the Forbidden",
-    "scenario": "Plumb the Forbidden with no creature sacrificed is not copied",
-    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Plumb the Forbidden",
-    "scenario": "generated 1: cast from hand",
-    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Geothermal Kami",
     "scenario": "generated 3: cast from hand with filter partners",
     "gap": "XMage chooses the returned enchantment as a cost with its own dialog, and the script's answer for that choice is left unused when the test ends."
@@ -7814,42 +7796,6 @@
     "scenario": "The shared graveyard is the emblem holder's graveyard",
     "failure": "no oracle plays a shared library",
     "gap": "The Forge exporter cannot set up the shared library and graveyard. Vellum checks that the emblem lets its holder cast a spell from that graveyard and exiles it on resolution."
-  },
-  {
-    "oracle": "forge",
-    "card": "Boot Nipper",
-    "scenario": "generated 1: cast from hand",
-    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
-  },
-  {
-    "oracle": "forge",
-    "card": "Ferocious Tigorilla",
-    "scenario": "generated 1: cast from hand",
-    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
-  },
-  {
-    "oracle": "forge",
-    "card": "Flycatcher Giraffid",
-    "scenario": "generated 1: cast from hand",
-    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
-  },
-  {
-    "oracle": "forge",
-    "card": "Grimdancer",
-    "scenario": "generated 1: cast from hand",
-    "gap": "Forge finishes resolving the spell as it takes the choice of counter kinds. The exported script asks it to resolve again, when its stack is empty."
-  },
-  {
-    "oracle": "forge",
-    "card": "Helica Glider",
-    "scenario": "generated 1: cast from hand",
-    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
-  },
-  {
-    "oracle": "forge",
-    "card": "Wingfold Pteron",
-    "scenario": "generated 1: cast from hand",
-    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
   },
   {
     "oracle": "xmage",
@@ -12893,18 +12839,6 @@
     "card": "Krosan Restorer",
     "scenario": "generated 23: observe the ability on the battlefield with 7 counted cards in the graveyard",
     "gap": "XMage asks for another of the up to three target lands, and the script does not answer that it is done, so XMage stops with a missing target."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Mesmeric Fiend",
-    "scenario": "generated 17: choose among two matching cards in opponent's hand from hand",
-    "gap": "XMage asks for the card to exile as a choice while the enters ability resolves, and the exporter queues no answer it accepts."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Mesmeric Fiend",
-    "scenario": "generated 5: target the source with removal from hand",
-    "gap": "XMage asks for the card to exile as a choice while the enters ability resolves, and the exporter queues no answer it accepts."
   },
   {
     "oracle": "xmage",
