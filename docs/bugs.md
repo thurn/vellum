@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   affordable, including when only the base spell can be paid. The fix was
   [`d9a2df1cc5`](https://github.com/thurn/vellum/search?q=%22refresh%20repeatable%20spell%20costs%20after%20concessions%22&type=commits)
   before rebasing.
+
 - A spell could panic when casting it recorded mana from two different kinds of
   sources. The memo store treated these counts as duplicates. It now compares
   source marks, and `mana_spent_stays_separate_by_source_mark` checks that each
