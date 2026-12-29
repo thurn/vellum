@@ -24,6 +24,7 @@ mod counters;
 mod designations;
 mod fewest;
 mod fixed;
+pub(super) use fixed::own_reduction_condition;
 mod has;
 mod in_each_zone;
 mod is;

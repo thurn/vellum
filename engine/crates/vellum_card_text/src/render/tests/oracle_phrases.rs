@@ -379,7 +379,9 @@ fn animating_artifact_creatures_keeps_added_subtypes_in_order() {
 
 #[test]
 fn graveyard_instant_or_sorcery_threshold_distinguishes_spell_mastery_from_eight() {
-    use crate::prelude::{Comparison, Players, RuleChange, SpellCost, Zone, cards_in};
+    use crate::prelude::{
+        Comparison, Players, RuleChange, SpellCost, Trigger, TurnStep, Zone, cards_in,
+    };
     static EIGHT: Ability = Ability::rule_change(&RuleChange::spell_costs(
         Players::You,
         Filter::Any,
@@ -399,5 +401,22 @@ fn graveyard_instant_or_sorcery_threshold_distinguishes_spell_mastery_from_eight
     assert!(
         eight.contains("if you have eight or more instant and/or sorcery cards in your graveyard"),
         "{eight}"
+    );
+    static UPKEEP: Ability =
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).only_if(
+            &Condition::Compare(
+                Amount::Count(&cards_in(
+                    Zone::Graveyard,
+                    &Players::You,
+                    Filter::Types(Types::INSTANT.union(Types::SORCERY)),
+                )),
+                Comparison::AtLeast,
+                Amount::Fixed(3),
+            ),
+        );
+    let upkeep = render_ability(&UPKEEP);
+    assert!(
+        upkeep.contains("if there are three or more instant and/or sorcery cards"),
+        "{upkeep}"
     );
 }

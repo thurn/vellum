@@ -6,6 +6,7 @@ use super::{Ctx, whole_zone};
 use crate::effect::{Amount, Comparison, Objects, Players, Quality};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::Condition;
 
 impl Ctx {
     /// Common phrasings when comparing an amount against a fixed number.
@@ -190,18 +191,6 @@ impl Ctx {
                     "instant and/or sorcery cards",
                     1,
                 );
-                if !(n == 2 && comparison == Comparison::AtLeast)
-                    && matches!(
-                        objects,
-                        Objects::InZoneOf {
-                            zone: Zone::Graveyard,
-                            players: Players::You,
-                            filter: Filter::Types(types),
-                        } if *types == crate::Types::INSTANT.union(crate::Types::SORCERY)
-                    )
-                {
-                    return Some(format!("you have {many} {things}"));
-                }
                 are_blocking(&many, *objects, &things)
                     .or_else(|| Some(format!("there are {many} {things}")))
             }
@@ -474,5 +463,26 @@ impl Ctx {
             | Amount::BushidoPoints(_)
             | Amount::ManaSpentOnEntrants => None,
         }
+    }
+}
+
+/// `said`, the words of `condition`, as a spell's own cost reduction says them: "This spell costs
+/// {8} less to cast if you have eight or more instant and/or sorcery cards in your graveyard."
+/// A trigger or a static ability says "if there are" of the same count.
+pub(in crate::render) fn own_reduction_condition(condition: Condition, said: String) -> String {
+    let counts_instants_and_sorceries = matches!(
+        condition,
+        Condition::Compare(
+            Amount::Count(&Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::You,
+                filter: Filter::Types(types),
+            }),
+            ..
+        ) if types == crate::Types::INSTANT.union(crate::Types::SORCERY)
+    );
+    match said.strip_prefix("there are ") {
+        Some(rest) if counts_instants_and_sorceries => format!("you have {rest}"),
+        _ => said,
     }
 }

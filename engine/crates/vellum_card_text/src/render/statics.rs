@@ -6,6 +6,7 @@ use crate::{
 };
 
 use super::Ctx;
+use super::conditions::own_reduction_condition;
 use super::filters::Kind;
 use super::words::{how_many, with_article};
 
@@ -394,8 +395,10 @@ impl Ctx {
                 }) && ability.zones().includes(ZoneSet::STACK)
                     && !ability.zones().contains(Zone::Battlefield) =>
             {
-                let condition = (super::paid::while_casting(&condition))
-                    .map_or_else(|| self.condition(condition), str::to_owned);
+                let condition = (super::paid::while_casting(&condition)).map_or_else(
+                    || own_reduction_condition(condition, self.condition(condition)),
+                    str::to_owned,
+                );
                 vec![format!("{text} if {condition}")]
             }
             // See `sets_base_pt_alone` for the exception.
