@@ -5440,5 +5440,10 @@
     "label": "Resuming a landing after a daemon restart collects already-finished adopted commands directly without spawning a waiter thread or polling for cancellation, cancels an already-stopped running command before the first poll timeout, and checks verb process completion before sleeping the watch interval.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The set-epic template sends routine client edits through the existing phone Clippy gate and tip checks, and gives device-target selectors for investigating a phone-specific failure.",
+    "metric": "repeated-command agent-hours a week for build client-phone-clippy in tier:high",
+    "expect": "down"
   }
 ]
