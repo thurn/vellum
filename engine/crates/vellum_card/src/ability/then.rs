@@ -183,16 +183,17 @@ impl Ability {
     pub const fn is_effect_mana(&self) -> bool {
         matches!(self.kind, AbilityKind::Mana)
             && !self.is_for_chosen_player()
-            && !matches!(
-                self.body,
-                Behavior::Data(
+            && match self.body {
+                Behavior::Data(effect) => !matches!(
+                    effect,
                     Effect::Mana(ManaGain::Choice { .. } | ManaGain::Product { .. })
                         | Effect::Sequence([
                             Effect::Mana(ManaGain::Choice { .. } | ManaGain::Product { .. }),
                             ..
                         ])
-                )
-            )
+                ),
+                Behavior::Custom(_) => false,
+            }
     }
 
     /// Whether this is a mana ability whose mana goes to a player its controller chooses

@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A mana ability implemented with a custom Rust body (`Behavior::Custom`) was
+  excluded from tap-for-mana payment planning and skipped during resolution,
+  causing `Test Choice Mana` to fail to pay for a cast offer in
+  `payment_and_cast_triggers_commit_when_the_enclosing_resolution_finishes`.
+  `Ability::is_effect_mana` in `vellum_card/src/ability/then.rs` used a negated
+  `matches!` on `Behavior::Data(...)`, so it returned `true` for
+  `Behavior::Custom`. It now matches `Behavior` exhaustively and returns
+  `false` for `Behavior::Custom`, so any future `Behavior` variant must be
+  classified explicitly, and the replay test keeps checking that the custom mana
+  ability pays for the offered cast.
+
 - A Commander game could panic when a player chose a Squad payment after an
   opponent conceded. The casting prompt kept the number of payments the caster
   could afford before the opponent's cards left. The engine now recalculates the
