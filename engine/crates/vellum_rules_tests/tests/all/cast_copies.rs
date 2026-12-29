@@ -510,6 +510,15 @@ fn nonmana_squad_exiles_four_cards_per_payment_and_makes_copies() {
 
 #[test]
 fn nonmana_squad_with_mana_and_discard_caps_by_both() {
+    // 0 extra cards in hand: casting card is not counted in hand, so forced zero is skipped.
+    let mut g = game();
+    add(&mut g, ManaColor::Colorless, 5);
+    let slot = g.give(g.me, DISCARD_SQUADDIE.name, Zone::Hand);
+    g.pick(cast(slot));
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    resolve(&mut g, true);
+    assert_eq!(named(&g, g.me, DISCARD_SQUADDIE.name).len(), 1);
+
     // 3 mana (base {1} + 2 squad mana), only 1 extra card in hand -> capped at 1.
     let mut g = game();
     add(&mut g, ManaColor::Colorless, 3);
@@ -533,6 +542,78 @@ fn nonmana_squad_with_mana_and_discard_caps_by_both() {
     resolve(&mut g, true);
     assert_eq!(named(&g, g.me, DISCARD_SQUADDIE.name).len(), 2);
     assert_eq!(g.s.graveyard(g.me).len(), 1);
+
+    // 2 distinct cards in hand, 3 mana: squad 2 discards two distinct cards and never reuses one.
+    let mut g = game();
+    add(&mut g, ManaColor::Colorless, 3);
+    let first = g.give(g.me, ISLAND.name, Zone::Hand);
+    let second = g.give(g.me, BLUE.name, Zone::Hand);
+    let slot = g.give(g.me, DISCARD_SQUADDIE.name, Zone::Hand);
+    g.pick(cast(slot));
+    g.pick(Opt::Number(2));
+    let mut picked = Vec::new();
+    while g.current().kind == DecisionKind::ChooseObject {
+        let d = g.current();
+        assert_eq!(d.prompt.purpose, Purpose::Discard);
+        let chosen = d.candidates.object(Choice::Index(0)).expect("a card");
+        assert!(
+            !picked.contains(&chosen),
+            "never pay with the same discard twice"
+        );
+        picked.push(chosen);
+        g.choose(Choice::Index(0));
+    }
+    resolve(&mut g, true);
+    assert_eq!(named(&g, g.me, DISCARD_SQUADDIE.name).len(), 3);
+    assert_eq!(g.s.object(first).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(second).zone(), Zone::Graveyard);
+}
+
+#[test]
+fn nonmana_squad_with_cost_reduction_reduces_total_mana_once() {
+    use vellum_card::{RuleChange, SpellCost};
+
+    static REDUCER: CardDef = vellum_card::card(
+        "Test Creature Reducer",
+        &[Face {
+            types: Types::ENCHANTMENT,
+            abilities: &[Ability::rule_change(&RuleChange::spell_costs(
+                Players::You,
+                Filter::Types(Types::CREATURE),
+                SpellCost::Less(1),
+            ))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static TABLE: CardTable = CardTable::new(&[&ISLAND, &BLUE, &DISCARD_SQUADDIE, &REDUCER]);
+    const LIST: &Decklist = &[
+        (30, ISLAND.name),
+        (4, BLUE.name),
+        (4, DISCARD_SQUADDIE.name),
+        (4, REDUCER.name),
+    ];
+
+    // Base {1} + squad 2 ({2}) - {1} reduction (applied once) = {2} total mana.
+    let mut g = Game::with(&TABLE, LIST, Profile::EXACT);
+    g.give(g.me, REDUCER.name, Zone::Battlefield);
+    add(&mut g, ManaColor::Colorless, 2);
+    g.give(g.me, ISLAND.name, Zone::Hand);
+    g.give(g.me, BLUE.name, Zone::Hand);
+    let slot = g.give(g.me, DISCARD_SQUADDIE.name, Zone::Hand);
+    g.pick(cast(slot));
+    let d = g.current();
+    assert_eq!(
+        d.candidates.options().collect::<Vec<_>>(),
+        vec![Opt::Number(0), Opt::Number(1), Opt::Number(2)]
+    );
+    g.pick(Opt::Number(2));
+    while g.current().kind == DecisionKind::ChooseObject {
+        g.choose(Choice::Index(0));
+    }
+    assert_eq!(g.s.player(g.me).mana().amounts(), [0; 6]);
+    resolve(&mut g, true);
+    assert_eq!(named(&g, g.me, DISCARD_SQUADDIE.name).len(), 3);
 }
 
 /// Casting `slot` with its first casting option, conspire, paid.

@@ -234,6 +234,11 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersTappedUnlessPayLife(life) => {
                 entry.tapped |= !super::paid_entry::pay_life(s, t, sink, slot, entry, controller, life)?;
             }
+            Rewrite::EnterTappedForCounters(kind, count) => {
+                entry.tapped |= super::paid_entry::enter_tapped_for_counters(
+                    s, t, sink, slot, controller, kind, count,
+                )?;
+            }
             // CR 614.1c: "Effects that read '[This permanent] enters with . . . ,' ... are
             // replacement effects." X is its spell's, which a permanent that was not cast
             // enters with as zero (see CR 107.3m).

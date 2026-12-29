@@ -682,3 +682,65 @@ fn borrow_keywords_borrows_listed_keywords_and_hexproof_from_quality() {
     assert!(!g.s.keywords(&g.t, s2).contains(Keywords::FLYING));
     assert!(!g.s.keywords(&g.t, s2).contains(Keywords::HEXPROOF));
 }
+
+#[test]
+fn lent_from_exile_with_counter_sees_any_brain_counter_and_revokes_on_departure() {
+    use vellum_card::CounterKind;
+
+    static BRAIN_LENDER: CardDef = CardDef {
+        name: "Test Brain Lender",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(2),
+            toughness: Some(2),
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: &[Modification::Lend(&Lent {
+                    from: LentFrom::Exile(Filter::WithCounter(Some(CounterKind::Brain))),
+                    which: Lends::Activated,
+                })],
+            })],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static TABLE: CardTable = CardTable::new(&[&LAND, &BRAIN_LENDER, &DONOR_A]);
+    const LIST: &Decklist = &[(30, LAND.name), (4, BRAIN_LENDER.name), (4, DONOR_A.name)];
+
+    let mut g = Game::with(&TABLE, LIST, Profile::EXACT);
+    let lender = g.give(g.me, BRAIN_LENDER.name, StateZone::Battlefield);
+    let donor = g.give(g.me, DONOR_A.name, StateZone::Exile);
+    refresh(&mut g);
+    // An exiled card without a brain counter lends nothing.
+    assert!(lent(&g, lender).is_empty());
+
+    // Any brain counter in exile (regardless of source) grants its activated abilities.
+    let at = g.s.current(g.s.object_ref(donor)).unwrap();
+    g.s.add_counters(at, CounterKind::Brain, 1, false).unwrap();
+    refresh(&mut g);
+    assert_eq!(lent(&g, lender), [ObjectAbility::Lent(0, 0)]);
+
+    // Removing the brain counter revokes the ability immediately.
+    let at = g.s.current(g.s.object_ref(donor)).unwrap();
+    let _ = g.s.remove_counters(at, CounterKind::Brain, 1, false);
+    refresh(&mut g);
+    assert!(lent(&g, lender).is_empty());
+
+    // Putting a brain counter back restores it; moving the donor out of exile revokes it.
+    let at = g.s.current(g.s.object_ref(donor)).unwrap();
+    g.s.add_counters(at, CounterKind::Brain, 1, false).unwrap();
+    refresh(&mut g);
+    assert_eq!(lent(&g, lender), [ObjectAbility::Lent(0, 0)]);
+    g.s.move_object(
+        &mut Sink::off(),
+        donor,
+        StateZone::Graveyard,
+        crate::facade::zone::Place::Top,
+    )
+    .unwrap();
+    refresh(&mut g);
+    assert!(lent(&g, lender).is_empty());
+}

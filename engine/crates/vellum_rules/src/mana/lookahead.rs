@@ -346,6 +346,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::NameFromHands(..)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessPayLife(_)
+            | Rewrite::EnterTappedForCounters(..)
             | Rewrite::RevealOrControlCounter { .. }
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)

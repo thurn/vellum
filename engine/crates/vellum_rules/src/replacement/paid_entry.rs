@@ -34,7 +34,7 @@ use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, Sink};
-use crate::state::{AbilityMask, State, Zone};
+use crate::state::{AbilityMask, CounterKind, State, Zone};
 use crate::table::GameTable;
 
 /// The cost an "enters only if paid" replacement of the object in `slot` asks as it enters
@@ -293,4 +293,93 @@ pub(super) fn pay_life<L: Layout>(
         lost?;
     }
     Ok(pay)
+}
+
+/// The question whether `player` has the permanent in `slot` enter tapped to get `count`
+/// counters of `kind` ([`Rewrite::EnterTappedForCounters`]), using the entry counter may picker.
+pub(super) fn tapped_for_counters_decision<L: Layout>(
+    player: Seat,
+    slot: L::Slot,
+    kind: CounterKind,
+    count: u8,
+) -> Result<Decision<L>, Full> {
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    options.push(Opt::Yes)?;
+    options.push(Opt::No)?;
+    let index = CounterKind::ALL
+        .iter()
+        .position(|&k| k == kind)
+        .unwrap_or(0);
+    let prompt = Prompt::new(Purpose::EntryCounter)
+        .most(u16::try_from(index).unwrap_or(0))
+        .count(u16::from(count));
+    Ok(
+        Decision::options(player, DecisionKind::YesNo, options, prompt)
+            .about(Bitboard::single(slot)),
+    )
+}
+
+/// The optional tapped-entry counter question of the object in `slot` as it enters as `entry`
+/// says, if it has one it would keep on the battlefield (see CR 614.12).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with (see CR 614.12)"
+)]
+#[cold]
+#[inline(never)]
+pub(crate) fn tapped_for_counters_question<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<Option<Decision<L>>, Full> {
+    let face = entering_values(s, t, slot, entry, copied).face(t);
+    let Some((n, kind, count)) = (0u8..).zip(face.abilities).find_map(|(n, a)| {
+        let r = a.replacement()?;
+        match (r.replaces, r.rewrite) {
+            (Replaced::ThisEnters, Rewrite::EnterTappedForCounters(kind, count)) => {
+                Some((n, kind, count))
+            }
+            _ => None,
+        }
+    }) else {
+        return Ok(None);
+    };
+    if layers::lost_entering(s, t, slot, entry, face, copied)?.contains(AbilityIx::new(n)) {
+        return Ok(None);
+    }
+    let player = super::entering_player(s, slot, entry.controller);
+    tapped_for_counters_decision(player, slot, kind, count).map(Some)
+}
+
+/// Asks `player` whether the permanent in `slot` enters tapped for `count` counters of `kind`
+/// (see CR 614.1 and see CR 122.1). On Yes, gives `player` those counters during entry even if another
+/// effect also has the permanent enter tapped.
+#[cold]
+#[inline(never)]
+pub(super) fn enter_tapped_for_counters<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    kind: CounterKind,
+    count: u8,
+) -> Result<bool, Full> {
+    let d = tapped_for_counters_decision(player, slot, kind, count)?;
+    let yes = d.candidates.option(answer(s, sink, &d)?) == Some(Opt::Yes);
+    if yes {
+        sink.enter_source(|| s.object_ref(slot));
+        let given = crate::zones::counters::give_player_counters(
+            &mut Game::new(s, t, sink),
+            player,
+            player,
+            kind,
+            L::Count::from(count),
+        );
+        sink.leave();
+        given?;
+    }
+    Ok(yes)
 }

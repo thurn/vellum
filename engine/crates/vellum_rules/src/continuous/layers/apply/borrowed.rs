@@ -33,6 +33,7 @@ fn lenders<L: Layout>(
     let (pool, filter) = match from {
         LentFrom::ExiledWithThis(filter) => (linked(LinkKind::ExiledWith), filter),
         LentFrom::Graveyards(filter) => (s.in_zone(Zone::Graveyard), filter),
+        LentFrom::Exile(filter) => (s.in_zone(Zone::Exile), filter),
         LentFrom::LastChosen => (linked(LinkKind::LastChosen), Filter::Any),
         LentFrom::ChosenPermanent | LentFrom::Battlefield(_) => {
             unreachable!("only a resolving effect borrows from the battlefield, as it begins")

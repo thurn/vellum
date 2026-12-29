@@ -516,7 +516,10 @@ fn choose_or_enter<L: Layout>(
     let chooses = replacement::chosen_to_enter(s, t, slot, entry, copied)?.is_some()
         || (t.can(Capability::ReadAhead)
             && saga::played_land_chapter(s, t, (slot, s.turn().active()), entry, copied)?
-                .is_some());
+                .is_some())
+        || (t.can(Capability::ChoosesAsEnters)
+            && t.can(Capability::PlayerCounters)
+            && replacement::tapped_for_counters_question(s, t, slot, entry, copied)?.is_some());
     if chooses {
         s.ask(Pending::EnterChoosing {
             slot,
@@ -550,6 +553,9 @@ pub(crate) fn choosing_page<L: Layout>(
     let copied = asked.values(s, t, slot)?;
     let (player, entry) = (s.turn().active(), played(s, slot, asked.face));
     let Some(chosen) = replacement::chosen_to_enter(s, t, slot, entry, copied)? else {
+        if let Some(d) = replacement::tapped_for_counters_question(s, t, slot, entry, copied)? {
+            return Ok((d, false));
+        }
         let d = saga::played_land_chapter(s, t, (slot, player), entry, copied)?;
         return Ok((d.expect("a land that chooses as it enters"), false));
     };

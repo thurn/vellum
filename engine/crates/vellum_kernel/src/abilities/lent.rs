@@ -702,6 +702,7 @@ impl<L: Layout> State<L> {
                 (self.referred_to(t, card, linked), filter)
             }
             LentFrom::Graveyards(filter) => (self.in_zone(Zone::Graveyard), filter),
+            LentFrom::Exile(filter) => (self.in_zone(Zone::Exile), filter),
             // The phased-out permanents are "treated as though they don't exist" (see CR 702.26b).
             LentFrom::Battlefield(filter) => (self.battlefield().iter().copied().collect(), filter),
             LentFrom::ChosenPermanent => (self.chosen_as_entered(lender), Filter::Any),

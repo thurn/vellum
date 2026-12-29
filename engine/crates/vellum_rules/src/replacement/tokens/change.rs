@@ -144,6 +144,7 @@ impl Change {
             | Rewrite::EntersTappedUnlessReveal(_)
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersTappedUnlessPayLife(_)
+            | Rewrite::EnterTappedForCounters(..)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::EntersWithCountersAnd(..)

@@ -6,7 +6,7 @@ use crate::effect::{Amount, Players};
 
 impl Ctx {
     /// "[Player] gets [count] [kind] counters" ([`crate::Effect::AddPlayerCounters`]).
-    pub(super) fn player_gets_counters(
+    pub(in crate::render) fn player_gets_counters(
         &mut self,
         player: Players,
         kind: CounterKind,

@@ -7,9 +7,9 @@ impl Scope<'_> {
     /// Checks the cards that keywords or protections are borrowed from.
     pub(super) const fn borrowed_from(&self, from: &crate::LentFrom) -> Result<(), Malformed> {
         match from {
-            crate::LentFrom::ExiledWithThis(filter) | crate::LentFrom::Graveyards(filter) => {
-                self.filter(filter)
-            }
+            crate::LentFrom::ExiledWithThis(filter)
+            | crate::LentFrom::Graveyards(filter)
+            | crate::LentFrom::Exile(filter) => self.filter(filter),
             crate::LentFrom::ChosenPermanent | crate::LentFrom::Battlefield(_) => Err(
                 Malformed::NotYet("keywords borrowed from permanents on the battlefield"),
             ),
@@ -42,6 +42,7 @@ impl Scope<'_> {
             crate::LentFrom::Battlefield(filter) => self.filter(filter),
             crate::LentFrom::ExiledWithThis(_)
             | crate::LentFrom::Graveyards(_)
+            | crate::LentFrom::Exile(_)
             | crate::LentFrom::LastChosen
             | crate::LentFrom::LibraryTop(_)
             | crate::LentFrom::ChosenPermanent

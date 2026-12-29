@@ -577,6 +577,7 @@ impl Scope<'_> {
                 )),
                 crate::LentFrom::ExiledWithThis(filter)
                 | crate::LentFrom::Graveyards(filter)
+                | crate::LentFrom::Exile(filter)
                 | crate::LentFrom::Battlefield(filter)
                 | crate::LentFrom::LibraryTop(filter) => self.filter(filter),
                 crate::LentFrom::ChosenPermanent | crate::LentFrom::LastChosen => Ok(()),

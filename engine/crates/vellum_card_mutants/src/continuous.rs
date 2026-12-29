@@ -350,6 +350,7 @@ fn replacement_events(
 }
 
 /// Every neighbour of a replacement: another event, or another thing that happens instead.
+#[allow(clippy::too_many_lines, reason = "one arm per replacement rewrite")]
 pub(super) fn replacements(
     replacement: &Replacement,
 ) -> Vec<(&'static str, Kind, String, Replacement)> {
@@ -369,7 +370,7 @@ pub(super) fn replacements(
             rewrite(Rewrite::None),
         ));
     }
-    let mut numbers = |n, build: fn(u8) -> Rewrite| {
+    let mut numbers = |n, build: &dyn Fn(u8) -> Rewrite| {
         out.extend(costs::unsigned(n).map(|n| {
             (
                 "replacement rewrite",
@@ -380,18 +381,21 @@ pub(super) fn replacements(
         }));
     };
     match replacement.rewrite {
-        Rewrite::EntersTappedUnlessFewLands(n) => numbers(n, Rewrite::EntersTappedUnlessFewLands),
-        Rewrite::EntersTappedUnlessPayLife(n) => numbers(n, Rewrite::EntersTappedUnlessPayLife),
-        Rewrite::Dredge(n) => numbers(n, Rewrite::Dredge),
-        Rewrite::ScryFirst(n) => numbers(n, Rewrite::ScryFirst),
-        Rewrite::DrawFirst(n) => numbers(n, Rewrite::DrawFirst),
-        Rewrite::Multiply(n) => numbers(n, Rewrite::Multiply),
-        Rewrite::Plus(n) => numbers(n, Rewrite::Plus),
-        Rewrite::Prevent(n) => numbers(n, Rewrite::Prevent),
-        Rewrite::Minus(n) => numbers(n, Rewrite::Minus),
-        Rewrite::SearchTop(n) => numbers(n, Rewrite::SearchTop),
-        Rewrite::DamageLifeFloor(n) => numbers(n, Rewrite::DamageLifeFloor),
-        Rewrite::OneThenChangeRule => numbers(1, Rewrite::Plus),
+        Rewrite::EntersTappedUnlessFewLands(n) => numbers(n, &Rewrite::EntersTappedUnlessFewLands),
+        Rewrite::EntersTappedUnlessPayLife(n) => numbers(n, &Rewrite::EntersTappedUnlessPayLife),
+        Rewrite::EnterTappedForCounters(kind, n) => {
+            numbers(n, &|n| Rewrite::EnterTappedForCounters(kind, n));
+        }
+        Rewrite::Dredge(n) => numbers(n, &Rewrite::Dredge),
+        Rewrite::ScryFirst(n) => numbers(n, &Rewrite::ScryFirst),
+        Rewrite::DrawFirst(n) => numbers(n, &Rewrite::DrawFirst),
+        Rewrite::Multiply(n) => numbers(n, &Rewrite::Multiply),
+        Rewrite::Plus(n) => numbers(n, &Rewrite::Plus),
+        Rewrite::Prevent(n) => numbers(n, &Rewrite::Prevent),
+        Rewrite::Minus(n) => numbers(n, &Rewrite::Minus),
+        Rewrite::SearchTop(n) => numbers(n, &Rewrite::SearchTop),
+        Rewrite::DamageLifeFloor(n) => numbers(n, &Rewrite::DamageLifeFloor),
+        Rewrite::OneThenChangeRule => numbers(1, &Rewrite::Plus),
         Rewrite::Choose(..) | Rewrite::ChooseRandomNumber { .. } => {
             if let Some((name, other)) = small::chosen_rewrite(replacement.rewrite) {
                 out.push((

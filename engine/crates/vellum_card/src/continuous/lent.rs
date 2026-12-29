@@ -38,6 +38,8 @@ pub enum LentFrom {
     ExiledWithThis(Filter),
     /// The cards in all graveyards that the filter accepts.
     Graveyards(Filter),
+    /// The cards in exile that the filter accepts (Rex, Cyber-Hound).
+    Exile(Filter),
     /// The permanents on the battlefield that the filter accepts, read for the controller of the
     /// lender: "creatures you control that don't have the same name as this creature", as Marvin,
     /// Murderous Mimic says. The filter may compare names with the lender

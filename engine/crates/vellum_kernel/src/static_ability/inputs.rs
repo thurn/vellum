@@ -215,8 +215,36 @@ impl Inputs {
         }
         // "The number of cards you own in exile": a move into or out of exile marks the
         // results stale while a permanent reads it.
-        if amounts().any(reads_exile) {
+        let exile_lent = spec.modifications.iter().any(|m| {
+            matches!(
+                m,
+                Modification::Lend(lent) if matches!(lent.from, LentFrom::Exile(_))
+            ) || matches!(
+                m,
+                Modification::BorrowKeywords {
+                    from: LentFrom::Exile(_),
+                    ..
+                } | Modification::BorrowProtection(LentFrom::Exile(_))
+            )
+        });
+        if exile_lent || amounts().any(reads_exile) {
             inputs = inputs.union(Inputs::EXILE);
+        }
+        if spec.modifications.iter().any(|m| {
+            matches!(
+                m,
+                Modification::Lend(lent)
+                    if matches!(lent.from, LentFrom::Exile(filter) if mentions_counter(filter))
+            ) || matches!(
+                m,
+                Modification::BorrowKeywords {
+                    from: LentFrom::Exile(filter),
+                    ..
+                } | Modification::BorrowProtection(LentFrom::Exile(filter))
+                    if mentions_counter(*filter)
+            )
+        }) {
+            inputs = inputs.union(Inputs::ANY_COUNTERS);
         }
         // "Power is equal to the total power of the exiled cards used to craft it".
         for (power, toughness) in spec.modifications.iter().filter_map(|m| m.pt_amounts()) {

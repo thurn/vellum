@@ -263,6 +263,13 @@ impl Ctx {
                 format!("as {this} enters, you may pay {n} life"),
                 "if you don't, it enters tapped".to_owned(),
             ],
+            (_, Rewrite::EnterTappedForCounters(kind, n)) => vec![
+                format!("you may have {this} enter tapped"),
+                format!(
+                    "if you do, {}",
+                    self.player_gets_counters(crate::Players::You, kind, crate::Amount::Fixed(n))
+                ),
+            ],
             (Replaced::ThisTransforms, rewrite) => self.as_transforms(&this, rewrite, ability),
             (_, Rewrite::Choose(ChosenKind::Anchor, _)) => {
                 let words = self.face.map_or(&[][..], |face| face.anchors);

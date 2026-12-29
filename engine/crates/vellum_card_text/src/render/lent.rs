@@ -33,6 +33,7 @@ impl Ctx {
                 }
                 crate::LentFrom::ExiledWithThis(_)
                 | crate::LentFrom::Graveyards(_)
+                | crate::LentFrom::Exile(_)
                 | crate::LentFrom::Battlefield(_)
                 | crate::LentFrom::ChosenPermanent
                 | crate::LentFrom::LibraryTop(_)
@@ -67,6 +68,14 @@ impl Ctx {
             crate::LentFrom::Graveyards(filter) => {
                 let cards = self.noun(filter, kind).plural(kind);
                 format!("{which} of all {cards} in all graveyards")
+            }
+            crate::LentFrom::Exile(filter) => {
+                let cards = self.noun(filter, kind).plural(kind);
+                if let Some((head, tail)) = cards.split_once(" with ") {
+                    format!("{which} of all {head} in exile with {tail}")
+                } else {
+                    format!("{which} of all {cards} in exile")
+                }
             }
             // "Creatures you control that don't have the same name as this creature."
             crate::LentFrom::Battlefield(filter) => {
@@ -307,6 +316,11 @@ impl Ctx {
             crate::LentFrom::Graveyards(filter) => {
                 let card = self.noun(filter, kind).singular(kind);
                 format!("{} in a graveyard", super::words::with_article(&card))
+            }
+            crate::LentFrom::Exile(filter) => {
+                let exiled = Kind::Card(Some(Zone::Exile));
+                let card = self.noun(filter, exiled).singular(exiled);
+                super::words::with_article(&card)
             }
             crate::LentFrom::Battlefield(filter) => {
                 let perm = self.permanents_but_its_namesakes(filter);

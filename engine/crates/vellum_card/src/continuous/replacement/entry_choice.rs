@@ -435,6 +435,7 @@ impl Rewrite {
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersTappedUnlessReveal(_)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::EnterTappedForCounters(..)
                 | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::Tribute(_)

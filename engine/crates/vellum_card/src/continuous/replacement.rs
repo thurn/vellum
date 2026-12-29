@@ -103,6 +103,12 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EntersTappedUnlessPayLife(n))
     }
 
+    /// "You may have this enter tapped. If you do, you get N [kind] counters." (Mariposa
+    /// Military Base)
+    pub const fn enters_tapped_for_counters(kind: CounterKind, count: u8) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterTappedForCounters(kind, count))
+    }
+
     /// "If this would enter, [cost] instead. If you do, put this onto the battlefield. If you
     /// don't, put it into its owner's graveyard." (Lotus Vale, Scorched Ruins: "sacrifice two
     /// untapped lands"). Its controller pays the cost if they can, and it never enters if they
@@ -250,6 +256,9 @@ pub enum Rewrite {
     /// Its controller may pay N life as it enters; if they don't, it enters tapped. Whoever
     /// puts it onto the battlefield asks its controller first.
     EntersTappedUnlessPayLife(u8),
+    /// Its controller may have it enter tapped; if they do, they get N counters of this kind
+    /// ([`Replacement::enters_tapped_for_counters`]).
+    EnterTappedForCounters(CounterKind, u8),
     /// [`Replacement::enters_tapped_unless_reveal_or_control`].
     EntersTappedUnlessRevealOrControl(&'static Filter),
     /// [`Replacement::counter_if_reveal_or_control`].

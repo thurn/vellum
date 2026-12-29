@@ -556,3 +556,76 @@ fn graft_moving_the_last_counter_leaves_a_zero_zero_that_dies() {
     assert!(!on_battlefield(&g, grafter), "the 0/0 dies");
     assert_eq!(plus_ones(&g, bear), 1);
 }
+
+#[test]
+fn enter_tapped_for_counters_gives_counters_even_with_another_tapped_effect() {
+    use vellum_card::effect::build::{hand_of, onto_battlefield, put_onto_battlefield};
+    use vellum_card::{Filter, Replacement};
+
+    static RAD_LAND: CardDef = vellum_card::card(
+        "Test Rad Land",
+        &[Face {
+            types: Types::LAND,
+            abilities: &[Ability::replacing(
+                &Replacement::enters_tapped_for_counters(CounterKind::Rad, 2),
+            )],
+            ..Face::EMPTY
+        }],
+    );
+    static PUT_TAPPED: CardDef = vellum_card::card(
+        "Test Put Land Tapped",
+        &[Face {
+            types: Types::SORCERY,
+            abilities: &[
+                Ability::spell().effect(&put_onto_battlefield(&vellum_card::PutOnto {
+                    tapped: true,
+                    ..onto_battlefield(hand_of(&vellum_card::Players::You))
+                })),
+            ],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static OTHER_TAPPED: CardDef = vellum_card::card(
+        "Test Lands Enter Tapped",
+        &[Face {
+            types: Types::ENCHANTMENT,
+            abilities: &[Ability::replacing(&Replacement {
+                replaces: vellum_card::Replaced::Enters {
+                    objects: &Filter::Types(Types::LAND),
+                    not_cast: false,
+                },
+                rewrite: vellum_card::Rewrite::EntersTapped,
+            })],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &RAD_LAND, &PUT_TAPPED, &OTHER_TAPPED]);
+    const LIST: &Decklist = &[
+        (30, LAND.name),
+        (4, RAD_LAND.name),
+        (4, PUT_TAPPED.name),
+        (4, OTHER_TAPPED.name),
+    ];
+
+    // Even when put onto the battlefield tapped by another effect, Yes still gives two rad counters.
+    let mut g = Game::with(&TABLE, LIST, Profile::EXACT);
+    let rad_land = g.give(g.me, RAD_LAND.name, Zone::Hand);
+    let put = g.give(g.me, PUT_TAPPED.name, Zone::Hand);
+    g.pick(cast(put));
+    answer(&mut g, Purpose::EntryCounter, true);
+    assert!(on_battlefield(&g, rad_land));
+    assert!(g.s.object(rad_land).is_tapped());
+    assert_eq!(u64::from(g.s.player_counters_of(g.me, CounterKind::Rad)), 2);
+
+    // Declining when another effect says lands enter tapped still enters tapped with 0 counters.
+    let mut g = Game::with(&TABLE, LIST, Profile::EXACT);
+    g.give(g.me, OTHER_TAPPED.name, Zone::Battlefield);
+    let rad_land = g.give(g.me, RAD_LAND.name, Zone::Hand);
+    g.pick(Opt::PlayLand(rad_land));
+    answer(&mut g, Purpose::EntryCounter, false);
+    assert!(on_battlefield(&g, rad_land));
+    assert!(g.s.object(rad_land).is_tapped());
+    assert_eq!(u64::from(g.s.player_counters_of(g.me, CounterKind::Rad)), 0);
+}

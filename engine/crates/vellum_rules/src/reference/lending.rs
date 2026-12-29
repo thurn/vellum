@@ -222,6 +222,7 @@ fn lent_by_cards<L: Layout>(
             (s.referred_to(t, card, linked), f)
         }
         LentFrom::Graveyards(f) => (s.in_zone(Zone::Graveyard), f),
+        LentFrom::Exile(f) => (s.in_zone(Zone::Exile), f),
         LentFrom::ChosenPermanent | LentFrom::Battlefield(_) => {
             unreachable!("permanents are read by the abilities they have")
         }
@@ -302,6 +303,7 @@ fn lent_by_permanents<L: Layout>(
         LentFrom::ChosenPermanent => &[],
         LentFrom::ExiledWithThis(_)
         | LentFrom::Graveyards(_)
+        | LentFrom::Exile(_)
         | LentFrom::Battlefield(_)
         | LentFrom::LibraryTop(_)
         | LentFrom::DelvePayment

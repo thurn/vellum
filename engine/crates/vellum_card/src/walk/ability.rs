@@ -356,6 +356,7 @@ impl Ability {
                 | Rewrite::EntersAsFlippedForm(_)
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::EnterTappedForCounters(..)
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn

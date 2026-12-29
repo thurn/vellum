@@ -23,6 +23,10 @@ pub(super) fn replacement_capabilities(
     if matches!(replacement.rewrite, Rewrite::Dredge(_)) {
         found |= Capability::Dredge.bit();
     }
+    if let Rewrite::EnterTappedForCounters(kind, _) = replacement.rewrite {
+        found |=
+            Capability::PlayerCounters.bit() | super::super::keywords::counter_capabilities(kind);
+    }
     // Sunburst counts the colors of mana spent to cast its spell (see CR 702.44a).
     if matches!(replacement.rewrite, Rewrite::Sunburst) {
         found |= Capability::ColorsSpent.bit();

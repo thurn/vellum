@@ -70,6 +70,7 @@ impl Count {
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
             | Rewrite::EntersTappedUnlessPayLife(_)
+            | Rewrite::EnterTappedForCounters(..)
             | Rewrite::RevealOrControlCounter { .. }
             | Rewrite::EntersTappedUnlessRevealOrControl(_)
             | Rewrite::EntersTappedUnlessReveal(_)
