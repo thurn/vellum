@@ -15,6 +15,8 @@
 //! store, which otherwise get no witnesses. This keeps an unrelated draft from breaking a
 //! scoped dump. `--names` selects one `CARD / SCENARIO` per line and `--cards` one `CARD`
 //! per line. Both skip generation and witness selection for cards they exclude.
+//! `--shrink FILE` replays edits from FILE against the single scenario selected by
+//! `--names` and writes one reply per edit (`vellum_scenario::write_edits`).
 //!
 //! Lines sort by card and scenario name regardless of the core grant (`IGNITE_CORES_FILE`,
 //! `IGNITE_CORES`). `--page OFFSET SIZE` takes a page of sorted card names and appends
@@ -80,7 +82,7 @@ use vellum_scenario::Scenario;
 const SEED: u64 = 1;
 
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--seed S] [--card NAME]... \
-                     [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE] \
+                     [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE | --shrink FILE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
                      | same FILE | render [--json] [NAME]... | render --json --written | inventory";
 
@@ -123,6 +125,13 @@ pub fn scenario_command() -> ExitCode {
         Ok(set) => set,
         Err(code) => return code,
     };
+    let edits = match take_lines_flag::<Vec<_>>(&mut args, "--shrink") {
+        Ok(edits) => edits,
+        Err(code) => return code,
+    };
+    if edits.is_some() && args.first().is_none_or(|arg| arg != "dump") {
+        return usage();
+    }
     let checkpoints = args.iter().position(|a| a == "--checkpoints");
     if let Some(i) = checkpoints {
         args.remove(i);
@@ -137,6 +146,7 @@ pub fn scenario_command() -> ExitCode {
         only_cards: only_cards.as_ref().map(Cards::new),
         page: None,
         pages: None,
+        edits: edits.as_deref(),
     };
     dump.pages = match PageStream::take(&mut args) {
         Ok(pages) => pages,
@@ -146,7 +156,17 @@ pub fn scenario_command() -> ExitCode {
         Ok(page) => page,
         Err(code) => return code,
     };
-    if dump.page.is_some() && dump.pages.is_some() {
+    if let Some(edits) = dump.edits {
+        if dump.page.is_some()
+            || dump.pages.is_some()
+            || edits.is_empty()
+            || only
+                .as_ref()
+                .is_none_or(|names: &BTreeSet<String>| names.len() != 1)
+        {
+            return usage();
+        }
+    } else if dump.page.is_some() && dump.pages.is_some() {
         return usage();
     }
     match (args.as_slice(), named.as_slice()) {
@@ -181,6 +201,7 @@ pub fn scenario_command() -> ExitCode {
 /// are named, the generated scenarios of no other card are written.
 struct Dump<'a> {
     checkpoints: bool,
+    edits: Option<&'a [String]>,
     generated: usize,
     pairs: usize,
     seed: u64,
@@ -292,6 +313,15 @@ fn dump_lines(dump: &Dump, write: impl FnMut(&str) -> std::io::Result<()>) -> st
     wanted.retain(|(card, s)| dump.wants(card, s.name));
     wanted.sort_by(|a, b| (a.0, a.1.name).cmp(&(b.0, b.1.name)));
 
+    if let Some(edits) = dump.edits {
+        return vellum_scenario::write_edits(
+            &crate::CARDS,
+            &wanted,
+            edits,
+            dump.checkpoints,
+            write,
+        );
+    }
     write_wanted(&wanted, dump.checkpoints, write)
 }
 

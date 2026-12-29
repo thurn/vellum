@@ -2493,6 +2493,14 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
   script fault with a given message after removing names, quoted text and
   numbers fails, and the rest pass as unsupported with the name of the check
   that failed.
+- `just oracle-shrink <check>` replays an `oracle-generated` disagreement in the
+  oracle named by the check. It tries shorter action prefixes first, then
+  removes starting permanents, hand cards and graveyard cards. The dump replays
+  each edit in Vellum and rebuilds its trace, checkpoints and final assertions.
+  Each of up to 12 rounds sends the playable candidates to the oracle together.
+  An edit survives only if the first failure is still a disagreement with the
+  same normalized message. The command prints the smaller scenario as Rust
+  source and writes the oracle's disagreement to standard error.
 - A disagreement is a bug to investigate, and the Comprehensive Rules decide it.
   When the oracle's own rules or card code makes a game go wrong, the scenario
   joins the list of its rules bugs, each with its CR citation and the code at

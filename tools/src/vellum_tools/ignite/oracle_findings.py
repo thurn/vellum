@@ -54,7 +54,8 @@ def record(outcome: dict[str, str], scenario: Mapping[str, object]) -> None:
         outcome["comparison"] = "disagrees too"
 
 
-def _signature(message: str, entry: card_facts.Json, engine: str) -> str:
+def signature(message: str, entry: card_facts.Json, engine: str) -> str:
+    """Group messages that differ only in their cards, quoted text or numbers."""
     names = set(card_facts.named_cards([entry]))
     for card in cast(dict[str, card_facts.Json], entry.get("cards", {})).values():
         names.update(
@@ -100,8 +101,8 @@ def finish(
         kind = row.get("kind")
         label, _, engine = check.rpartition("/")
         if kind == "script":
-            signature = _signature(message, entries[label], engine)
-            first = representatives.setdefault(signature, check)
+            key = signature(message, entries[label], engine)
+            first = representatives.setdefault(key, check)
             if first != check:
                 result["outcome"] = "pass"
                 result["message"] = f"unsupported: same script fault as {first}"

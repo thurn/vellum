@@ -244,6 +244,11 @@ oracle-setup:
 oracle *cards:
     {{ vl }} oracle "$@"
 
+# Reduce an exploration disagreement and print its remaining setup and actions
+[group('oracles')]
+oracle-shrink check:
+    {{ vl }} oracle-shrink "$1"
+
 # Run one XMage test class and one Forge sim game (xmage or forge for just one)
 [group('oracles')]
 oracle-smoke *args:

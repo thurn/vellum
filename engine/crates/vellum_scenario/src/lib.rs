@@ -10,6 +10,8 @@
 //! (§17.2), each with its [`trace`].
 
 #[cfg(not(test))]
+mod assertion_source;
+#[cfg(not(test))]
 mod json;
 #[cfg(not(test))]
 mod report;
@@ -19,6 +21,8 @@ mod run;
 mod script;
 #[cfg(not(test))]
 mod setup;
+#[cfg(not(test))]
+mod shrink;
 
 // Keep each test at its original path so existing check names and failure
 // histories still identify the same behavior.
@@ -52,6 +56,8 @@ pub use run::{
 pub use script::{script, setup_source, source};
 #[cfg(not(test))]
 pub use setup::{Slots, position, position_in, with_layout};
+#[cfg(not(test))]
+pub use shrink::write_edits;
 pub use vellum_scenario_types::{
     Action, Assertion, Counters, Ending, GameFormat, P0, P1, P2, P3, P4, P5, Permanent, Pick,
     PlayerSetup, Scenario, Setup, SharedSetup, prelude,

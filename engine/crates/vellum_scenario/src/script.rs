@@ -243,8 +243,7 @@ pub(crate) fn value_name<L: Layout>(
     })
 }
 
-/// `action` as a card file's scenarios write it, or as a comment where no builder spells it
-/// (several casting options at once, an assertion).
+/// `action` as a card file's scenarios write it.
 #[allow(clippy::too_many_lines, reason = "one arm for each action")]
 pub fn source(action: &Action) -> String {
     let seat = |p: Seat| format!("P{}", p.get());
@@ -266,13 +265,13 @@ pub fn source(action: &Action) -> String {
             card,
             face,
             costs,
-        } => casting_source(face, costs).map_or_else(
-            || format!("// {action:?}"),
-            |(face, costs)| format!(
+        } => {
+            let (face, costs) = casting_source(face, costs);
+            format!(
                 "Action::Cast {{ player: {}, card: {card:?}, face: {face}, costs: {costs} }}",
                 seat(player)
-            ),
-        ),
+            )
+        }
         Action::Activate {
             player,
             card,
@@ -292,6 +291,16 @@ pub fn source(action: &Action) -> String {
             seat(player),
             i.get()
         ),
+        Action::Activate {
+            player,
+            card,
+            ability: ability @ (ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_)),
+        } => {
+            format!(
+                "Action::Activate {{ player: {}, card: {card:?}, ability: vellum_card::ObjectAbility::{ability:?} }}",
+                seat(player)
+            )
+        }
         Action::TurnFaceUp { player, card } => {
             format!(
                 "Action::TurnFaceUp {{ player: {}, card: {card:?} }}",
@@ -343,18 +352,21 @@ pub fn source(action: &Action) -> String {
             player,
             pick: Pick::Trigger { card, ability },
             ..
-        } => format!("Action::order_trigger({}, {card:?}, {ability})", seat(player)),
+        } => format!(
+            "Action::order_trigger({}, {card:?}, {ability})",
+            seat(player)
+        ),
         Action::Answer {
             player,
             kind,
             pick: Pick::Cast { card, face, costs },
-        } => casting_source(face, costs).map_or_else(
-            || format!("// {action:?}"),
-            |(face, costs)| format!(
+        } => {
+            let (face, costs) = casting_source(face, costs);
+            format!(
                 "Action::answer({}, DecisionKind::{kind:?}, Pick::Cast {{ card: {card:?}, face: {face}, costs: {costs} }})",
                 seat(player)
-            ),
-        ),
+            )
+        }
         Action::Answer { player, kind, pick } => {
             let pick = match pick {
                 Pick::Player { player } => format!("Pick::Player {{ player: {} }}", seat(player)),
@@ -365,16 +377,19 @@ pub fn source(action: &Action) -> String {
                 seat(player)
             )
         }
-        action => format!("// {action:?}"),
+        Action::Assert { assertion } => crate::assertion_source::source(assertion),
     }
 }
 
-fn casting_source(face: FaceIx, costs: Castings) -> Option<(&'static str, String)> {
-    let face = match face {
-        FaceIx::FRONT => "FaceIx::FRONT",
-        FaceIx::BACK => "FaceIx::BACK",
-        _ => return None,
-    };
+fn face_source(face: FaceIx) -> String {
+    match face {
+        FaceIx::FRONT => "FaceIx::FRONT".to_owned(),
+        FaceIx::BACK => "FaceIx::BACK".to_owned(),
+        _ => format!("FaceIx::of_index({})", face.get()),
+    }
+}
+
+fn casting_source(face: FaceIx, costs: Castings) -> (String, String) {
     let costs = match costs {
         Castings::NONE => "Castings::NONE".to_owned(),
         Castings::ESCAPE => "Castings::ESCAPE".to_owned(),
@@ -418,7 +433,7 @@ fn casting_source(face: FaceIx, costs: Castings) -> Option<(&'static str, String
             expr
         }
     };
-    Some((face, costs))
+    (face_source(face), costs)
 }
 
 /// The setup of `scenario` as a card file's scenarios write it: `Scenario::new` and its
@@ -453,68 +468,13 @@ pub fn setup_source(scenario: &Scenario) -> String {
     if setup.ante {
         text.push_str("    .for_ante()\n");
     }
+    match setup.day_night {
+        vellum_card::TimeOfDay::Day => text.push_str("    .day()\n"),
+        vellum_card::TimeOfDay::Night => text.push_str("    .night()\n"),
+        vellum_card::TimeOfDay::Neither => {}
+    }
     for (p, player) in setup.seated() {
-        let p = p.get();
-        if player.life != setup.format.starting_life() {
-            let _ = writeln!(text, "    .life(P{p}, {})", player.life);
-        }
-        if !player.counters.is_empty() {
-            let counters: Vec<String> = player
-                .counters
-                .iter()
-                .map(|c| {
-                    format!(
-                        "Counters {{ kind: CounterKind::{:?}, count: {} }}",
-                        c.kind, c.count
-                    )
-                })
-                .collect();
-            let _ = writeln!(
-                text,
-                "    .player_counters(P{p}, &[{}])",
-                counters.join(", ")
-            );
-        }
-        if !player.battlefield.is_empty() {
-            let _ = writeln!(text, "    .battlefield(P{p}, &{:?})", player.battlefield);
-        }
-        if !player.permanents.is_empty() {
-            let permanents: Vec<String> = player.permanents.iter().map(permanent_source).collect();
-            let _ = writeln!(text, "    .permanents(P{p}, &[{}])", permanents.join(", "));
-        }
-        for (zone, cards) in [
-            ("hand", player.hand),
-            ("graveyard", player.graveyard),
-            ("exile", player.exile),
-            ("ante", player.ante),
-            ("library", player.library),
-            ("sideboard", player.sideboard),
-        ] {
-            if !cards.is_empty() {
-                let _ = writeln!(text, "    .{zone}(P{p}, &{cards:?})");
-            }
-        }
-        if let Some(card) = player.companion {
-            let _ = writeln!(text, "    .companion(P{p}, {card:?})");
-        }
-        for card in player.commanders.into_iter().flatten() {
-            let _ = writeln!(text, "    .commander(P{p}, {card:?})");
-        }
-        if !player.command.is_empty() {
-            let _ = writeln!(text, "    .command_zone(P{p}, &{:?})", player.command);
-        }
-        if player.commander_casts > 0 {
-            let _ = writeln!(
-                text,
-                "    .commander_casts(P{p}, {})",
-                player.commander_casts
-            );
-        }
-        for (owner, &damage) in player.commander_damage.iter().enumerate() {
-            if damage > 0 {
-                let _ = writeln!(text, "    .commander_damage(P{p}, P{owner}, {damage})");
-            }
-        }
+        player_source(&mut text, p, player, setup.format);
     }
     if let Some(shared) = setup.shared {
         let _ = writeln!(text, "    .shared_library(&{:?})", shared.library);
@@ -523,6 +483,79 @@ pub fn setup_source(scenario: &Scenario) -> String {
         }
     }
     text
+}
+
+fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format: GameFormat) {
+    let p = p.get();
+    if player.life != format.starting_life() {
+        let _ = writeln!(text, "    .life(P{p}, {})", player.life);
+    }
+    if player.speed != 0 {
+        let _ = writeln!(text, "    .speed(P{p}, {})", player.speed);
+    }
+    if player.ring_level != 0 {
+        let _ = writeln!(text, "    .ring_level(P{p}, {})", player.ring_level);
+    }
+    if let Some(card) = player.ring_bearer {
+        let _ = writeln!(text, "    .ring_bearer(P{p}, {card:?})");
+    }
+    if !player.counters.is_empty() {
+        let counters: Vec<String> = player
+            .counters
+            .iter()
+            .map(|c| {
+                format!(
+                    "Counters {{ kind: CounterKind::{:?}, count: {} }}",
+                    c.kind, c.count
+                )
+            })
+            .collect();
+        let _ = writeln!(
+            text,
+            "    .player_counters(P{p}, &[{}])",
+            counters.join(", ")
+        );
+    }
+    if !player.battlefield.is_empty() {
+        let _ = writeln!(text, "    .battlefield(P{p}, &{:?})", player.battlefield);
+    }
+    if !player.permanents.is_empty() {
+        let permanents: Vec<String> = player.permanents.iter().map(permanent_source).collect();
+        let _ = writeln!(text, "    .permanents(P{p}, &[{}])", permanents.join(", "));
+    }
+    for (zone, cards) in [
+        ("hand", player.hand),
+        ("graveyard", player.graveyard),
+        ("exile", player.exile),
+        ("ante", player.ante),
+        ("library", player.library),
+        ("sideboard", player.sideboard),
+    ] {
+        if !cards.is_empty() {
+            let _ = writeln!(text, "    .{zone}(P{p}, &{cards:?})");
+        }
+    }
+    if let Some(card) = player.companion {
+        let _ = writeln!(text, "    .companion(P{p}, {card:?})");
+    }
+    for card in player.commanders.into_iter().flatten() {
+        let _ = writeln!(text, "    .commander(P{p}, {card:?})");
+    }
+    if !player.command.is_empty() {
+        let _ = writeln!(text, "    .command_zone(P{p}, &{:?})", player.command);
+    }
+    if player.commander_casts > 0 {
+        let _ = writeln!(
+            text,
+            "    .commander_casts(P{p}, {})",
+            player.commander_casts
+        );
+    }
+    for (owner, &damage) in player.commander_damage.iter().enumerate() {
+        if damage > 0 {
+            let _ = writeln!(text, "    .commander_damage(P{p}, P{owner}, {damage})");
+        }
+    }
 }
 
 /// A permanent of a setup as its builder writes it.
@@ -537,10 +570,8 @@ fn permanent_source(b: &Permanent) -> String {
         FaceIx::BACK => text.push_str(".transformed()"),
         FaceIx::DOWN_WARD if b.manifested => text.push_str(".cloaked()"),
         FaceIx::DOWN if b.manifested => text.push_str(".manifested()"),
-        face if face.is_face_down() => text.push_str(".face_down()"),
-        face => {
-            let _ = write!(text, " /* face {} */", face.get());
-        }
+        FaceIx::DOWN => text.push_str(".face_down()"),
+        face => text = format!("Permanent {{ face: {}, ..{text} }}", face_source(face)),
     }
     if b.tapped {
         text.push_str(".tapped()");
