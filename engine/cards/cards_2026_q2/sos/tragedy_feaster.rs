@@ -7,6 +7,7 @@
 //! Infusion — At the beginning of your end step, sacrifice a permanent unless you gained life this
 //! turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

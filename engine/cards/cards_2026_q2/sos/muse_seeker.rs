@@ -5,6 +5,7 @@
 //! Opus — Whenever you cast an instant or sorcery spell, draw a card. Then discard a card unless
 //! five or more mana was spent to cast that spell.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

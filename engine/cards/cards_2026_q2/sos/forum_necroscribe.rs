@@ -6,6 +6,7 @@
 //! Repartee — Whenever you cast an instant or sorcery spell that targets a creature, return target
 //! creature card from your graveyard to the battlefield.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::casts(

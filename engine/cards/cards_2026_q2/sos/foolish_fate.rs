@@ -5,6 +5,7 @@
 //! Destroy target creature.
 //! Infusion — If you gained life this turn, that creature's controller loses 3 life.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
