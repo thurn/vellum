@@ -27,15 +27,30 @@ impl Selection {
 
 /// A function pointer keeps the installed lists in the app, even across session restarts.
 #[derive(Clone, Copy)]
-pub struct ModeFactory(pub fn(&str) -> Selection);
+pub struct ModeFactory {
+    select: fn(&str) -> Selection,
+    pub(crate) module_versions: &'static [(&'static str, &'static str)],
+}
 
 impl Default for ModeFactory {
     fn default() -> Self {
-        Self(|_| Selection::default())
+        Self::new(|_| Selection::default(), &[])
     }
 }
 
 impl ModeFactory {
+    /// Bind mode lookup to the enabled module versions generated for the app.
+    #[must_use]
+    pub const fn new(
+        select: fn(&str) -> Selection,
+        module_versions: &'static [(&'static str, &'static str)],
+    ) -> Self {
+        Self {
+            select,
+            module_versions,
+        }
+    }
+
     fn select(self, request: &StartRequest) -> Selection {
         // New modules can offer decks outside the built-in catalog. Legacy requests
         // still use the protocol's format aliases and implicit deck selection.
@@ -58,7 +73,7 @@ impl ModeFactory {
         if id == CONSTRUCTED_MODE {
             Selection::default()
         } else {
-            (self.0)(id)
+            (self.select)(id)
         }
     }
 }
@@ -118,8 +133,10 @@ mod tests {
                 ..ClientRegistration::new("unused")
             },
         ];
-        let modes =
-            ModeFactory(|id| Selection::find(id, &Modes::new(&[UNUSED, CHOSEN]).unwrap(), CLIENTS));
+        let modes = ModeFactory::new(
+            |id| Selection::find(id, &Modes::new(&[UNUSED, CHOSEN]).unwrap(), CLIENTS),
+            &[],
+        );
         let request = StartRequest {
             mode: Some(SelectedMode {
                 id: "chosen".to_owned(),

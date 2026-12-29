@@ -97,6 +97,7 @@ pub struct Guest {
     /// Shared so a dial in progress on its own thread never holds the guest's lock.
     pub dial: Arc<Mutex<Dial>>,
     pub timing: Timing,
+    pub(super) module_versions: &'static [(&'static str, &'static str)],
     /// The index of this app's home relay, which its `Hello` tells the host.
     home_relay: Box<dyn Fn() -> Option<u8> + Send>,
 }
@@ -112,6 +113,7 @@ impl Guest {
             data,
             dial: Arc::new(Mutex::new(dial)),
             timing: Timing::default(),
+            module_versions: &[],
             home_relay: Box::new(|| None),
         }
     }

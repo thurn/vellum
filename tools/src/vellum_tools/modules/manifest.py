@@ -136,7 +136,12 @@ def read_module(directory: Path, module_id: str, data: dict[str, Any]) -> Module
     return Module(module_id, roles, tuple(sorted(platforms)), bool(kinds), client)
 
 
-def validate_tree(directory: Path, build_scripts: tuple[Path, ...] = ()) -> None:
+def validate_tree(
+    directory: Path,
+    build_scripts: tuple[Path, ...] = (),
+    *,
+    generated_build_scripts: tuple[Path, ...] = (),
+) -> None:
     if directory.is_symlink() or directory.is_junction():
         raise ValueError(f"{directory}: symlinks and junctions are not allowed")
     for parent, dirs, files in directory.walk(on_error=_raise_walk_error):
@@ -156,7 +161,7 @@ def validate_tree(directory: Path, build_scripts: tuple[Path, ...] = ()) -> None
                 raise ValueError(
                     f"{path}: module instructions and local Cargo or Clippy configuration are not allowed"
                 )
-            if name.casefold() == "build.rs":
+            if name.casefold() == "build.rs" and path not in generated_build_scripts:
                 if path not in build_scripts or not path.is_file():
                     raise ValueError(
                         f"{path}: a module cannot supply its own build script"

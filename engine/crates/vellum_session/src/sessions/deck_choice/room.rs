@@ -57,6 +57,11 @@ impl RoomMode {
         })
     }
 
+    /// The active module's ID when the room uses an installed rules descriptor.
+    pub fn module_id(&self) -> Option<&'static str> {
+        self.rules.map(|mode| mode.id.as_str())
+    }
+
     pub fn format(&self) -> Format {
         self.format
     }

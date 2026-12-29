@@ -5,6 +5,7 @@
 //! The room is also what `<data>/multiplayer/room.json` holds, so that a hosted game left
 //! unfinished can be reopened with the same seats, the same guest keys and the same host key.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use crate::session::ModeFactory;
@@ -14,6 +15,14 @@ use vellum_protocol::multiplayer::{Refusal, RoomState, RoomView, SeatPlayer, Sea
 pub use vellum_protocol::{CONSTRUCTED_MODE as CONSTRUCTED, DANDAN_MODE as DANDAN};
 use vellum_protocol::{DECKS, MatchLength, MatchOptions, SelectedMode, SessionId};
 use vellum_session::{RoomMode, Seat, StartGame};
+
+fn module_version(mode: &RoomMode, modes: ModeFactory) -> Option<&'static str> {
+    let id = mode.module_id()?;
+    modes
+        .module_versions
+        .iter()
+        .find_map(|&(module, version)| (module == id).then_some(version))
+}
 
 fn selection(format: &str) -> SelectedMode {
     SelectedMode {
@@ -109,6 +118,8 @@ pub(crate) struct Room {
     pub format: String,
     #[serde(skip)]
     mode: Option<RoomMode>,
+    #[serde(skip)]
+    module_version: Option<&'static str>,
     /// The options both players see before readying, fixed for the life of the room.
     #[serde(default, skip_serializing_if = "MatchOptions::is_default")]
     options: MatchOptions,
@@ -190,6 +201,7 @@ impl Room {
         };
         Ok(Self {
             format: format.to_owned(),
+            module_version: module_version(&mode, modes),
             mode: Some(mode),
             options,
             seats: std::iter::once(host)
@@ -236,6 +248,7 @@ impl Room {
         {
             return None;
         }
+        room.module_version = module_version(&mode, modes);
         room.mode = Some(mode);
         for place in &mut room.seats {
             place.connected = matches!(place.player, Player::Host { .. } | Player::Agent);
@@ -311,7 +324,22 @@ impl Room {
 
     /// Seats the guest with `key` and `name`: in the seat its key already holds, or before
     /// the start in the lowest open seat. Returns the seat, or why the guest is refused.
-    pub fn admit(&mut self, key: Key, name: &str) -> Result<u8, Refusal> {
+    pub fn admit(
+        &mut self,
+        key: Key,
+        name: &str,
+        modules: &BTreeMap<String, String>,
+        release: Option<&str>,
+    ) -> Result<u8, Refusal> {
+        if let Some(id) = self.mode.as_ref().and_then(RoomMode::module_id)
+            && (self.module_version.is_none()
+                || modules.get(id).map(String::as_str) != self.module_version)
+        {
+            return Err(Refusal::Mismatch {
+                version: release.map(str::to_owned),
+            });
+        }
+
         if let Some(seat) = self.seat_of(key) {
             self.seats[usize::from(seat)].connected = true;
             return Ok(seat);

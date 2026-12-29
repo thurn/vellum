@@ -116,6 +116,18 @@ def test_registry_order_targets_roles_and_descriptor_ids(root: Path) -> None:
     assert "client" not in source
     assert "badge" not in str(rules)
 
+    versions = source[source.index("pub static MODULE_VERSIONS") :]
+    assert '("first", env!("VELLUM_MODULE_first"))' in versions
+    assert f'#[{target}]\n    ("last-mode", env!("VELLUM_MODULE_last-mode")),' in versions
+    assert "badge-only" not in versions
+    build = registry / "rules/build.rs"
+    generated = build.read_text(encoding="utf-8")
+    assert 'mode_fingerprints(&["first", "last-mode"])' in generated
+    build.write_text(generated.replace('"last-mode"', '"badge-only"'), encoding="utf-8")
+    assert cli.main(["module", "sync", "--check"]) == 1
+    assert cli.main(["module", "sync"]) == 0
+    assert build.read_text(encoding="utf-8") == generated
+
     client = (registry / "client/src/lib.rs").read_text(encoding="utf-8")
     assert "module_badge_only::REGISTRATION" in client
     assert "module_last_mode::REGISTRATION" in client
