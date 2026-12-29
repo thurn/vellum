@@ -166,18 +166,24 @@ impl<L: Layout> Runner<L> {
                     value,
                 })
             }));
-            // Monstrous addresses only the first permanent of this name and controller.
+            // The name-based assertion cannot distinguish copies or a face-down card that
+            // a harness counts by its card name. Use the same naming rule as battlefield_facts.
+            let card = self.name(slot);
             if first.index == 0
+                && !card.is_empty()
                 && s.derived(slot).types.contains(Types::CREATURE)
                 && s.copiable(slot)
                     .face(&self.t)
                     .abilities
                     .iter()
                     .any(has_monstrosity)
+                && self
+                    .permanents(first.player, card)
+                    .all(|other| !s.object(other).face().is_face_down())
             {
                 out.push(Action::assert(Assertion::Monstrous {
                     player: first.player,
-                    card: self.name(slot),
+                    card,
                     monstrous: s.is_monstrous(slot),
                 }));
             }

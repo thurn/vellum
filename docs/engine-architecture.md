@@ -2422,10 +2422,13 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
   on top of the stack also records the spells' colors, types, subtypes, mana
   value (including the chosen X) and creature power and toughness. A cast that
   never reaches such a decision has no checkpoint. Each checkpoint and the final
-  snapshot include face-up permanents' mana values and whether creatures with
-  monstrosity are monstrous. The default dump stays unchanged. Both oracles
+  snapshot include face-up permanents' mana values. Permanents with the same
+  name and controller are numbered in battlefield order, including each token in
+  a stack of tokens. The monstrous assertion can address only the first
+  permanent of a name and controller. It checks a creature with monstrosity when
+  no face-down card that player controls shares its scripted name. Both oracles
   check spell characteristics on the stack, including the face used to cast an
-  Adventure.
+  Adventure. The default dump stays unchanged.
 - Of a card's generated scenarios (`vellum_cards::derive`), the dump exports
   only its witnesses (`vellum_cards::mutation::witnesses`): a greedy cover of
   the mutants they kill that its hand-written scenarios don't, as the oracles

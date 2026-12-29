@@ -131,13 +131,8 @@ fn scoped_dump_preserves_witnesses_and_generated_seeds_in_order() {
     panic!("the last dump page did not end the listing");
 }
 
-#[test]
-fn checkpoints_read_the_face_cast_after_the_last_answer() {
-    use serde_json::{Value, json};
-    use vellum_cards::names::{BLAZE, CALLOUS_SELL_SWORD, FLEECEMANE_LION, GRIZZLY_BEARS};
-
-    let cards = [BLAZE, CALLOUS_SELL_SWORD, FLEECEMANE_LION, GRIZZLY_BEARS];
-    let path = std::env::temp_dir().join(format!("checkpoint-cards-{}", std::process::id()));
+fn checkpoint_dumps(cards: &[&str], label: &str) -> (String, String) {
+    let path = std::env::temp_dir().join(format!("checkpoint-{label}-{}", std::process::id()));
     fs::write(&path, cards.join("\n")).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_vellum_scenario"));
     command.args(["dump", "--cards"]).arg(&path);
@@ -148,10 +143,22 @@ fn checkpoints_read_the_face_cast_after_the_last_answer() {
     let checked = command.arg("--checkpoints").output().unwrap();
     fs::remove_file(path).unwrap();
     assert!(plain.status.success() && checked.status.success());
-    let plain = String::from_utf8(plain.stdout).unwrap();
+    (
+        String::from_utf8(plain.stdout).unwrap(),
+        String::from_utf8(checked.stdout).unwrap(),
+    )
+}
+
+#[test]
+fn checkpoints_read_the_face_cast_after_the_last_answer() {
+    use serde_json::{Value, json};
+    use vellum_cards::names::{BLAZE, CALLOUS_SELL_SWORD, FLEECEMANE_LION, GRIZZLY_BEARS};
+
+    let cards = [BLAZE, CALLOUS_SELL_SWORD, FLEECEMANE_LION, GRIZZLY_BEARS];
+    let (plain, checked) = checkpoint_dumps(&cards, "spells");
     assert!(!plain.contains("SpellState"));
     let mut seen = [false; 4];
-    for line in String::from_utf8(checked.stdout).unwrap().lines() {
+    for line in checked.lines() {
         let entry: Value = serde_json::from_str(line).unwrap();
         assert!(entry.get("failure").is_none(), "{}", entry["failure"]);
         let actions = entry["actions"].as_array().unwrap();
@@ -200,4 +207,118 @@ fn checkpoints_read_the_face_cast_after_the_last_answer() {
         }
     }
     assert_eq!(seen, [true; 4]);
+}
+
+#[test]
+fn checkpoints_compare_permanent_mana_values() {
+    use serde_json::Value;
+    use vellum_cards::names::{DELVER_OF_SECRETS, ENDLESS_ONE, RAISE_THE_ALARM};
+
+    let cards = [DELVER_OF_SECRETS, ENDLESS_ONE, RAISE_THE_ALARM];
+    let (plain, checked) = checkpoint_dumps(&cards, "permanents");
+    let entries = |dump: &str| -> Vec<Value> {
+        dump.lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect()
+    };
+    let facts = |actions: &[Value], name: &str| -> Vec<(u64, u64)> {
+        actions
+            .iter()
+            .map(|a| &a["assertion"])
+            .filter(|a| a["assert"] == "ManaValue" && a["object"]["name"] == name)
+            .map(|a| {
+                (
+                    a["object"]["index"].as_u64().unwrap(),
+                    a["value"].as_u64().unwrap(),
+                )
+            })
+            .collect()
+    };
+
+    for entry in entries(&plain) {
+        let actions = entry["actions"].as_array().unwrap();
+        let snapshot = entry["snapshot"]
+            .as_u64()
+            .map_or(actions.len(), |i| i as usize);
+        assert!(
+            actions[snapshot..]
+                .iter()
+                .all(|a| a["assertion"]["assert"] != "ManaValue")
+        );
+    }
+
+    let mut seen = [false; 3];
+    for entry in entries(&checked) {
+        assert!(entry.get("failure").is_none(), "{}", entry["failure"]);
+        let actions = entry["actions"].as_array().unwrap();
+        let snapshot = entry["snapshot"]
+            .as_u64()
+            .map_or(actions.len(), |i| i as usize);
+        match entry["name"].as_str().unwrap() {
+            "a single-faced copy of Insectile Aberration has its back-face characteristics" => {
+                let checkpoint = actions
+                    .iter()
+                    .position(|a| a["assertion"]["assert"] == "SpellState")
+                    .unwrap();
+                let end = actions[checkpoint..snapshot]
+                    .iter()
+                    .position(|a| a["action"] != "Assert")
+                    .unwrap_or(snapshot - checkpoint)
+                    + checkpoint;
+                assert_eq!(
+                    facts(&actions[checkpoint..end], "Insectile Aberration"),
+                    [(0, 1)]
+                );
+                assert_eq!(
+                    facts(&actions[snapshot..], "Insectile Aberration"),
+                    [(0, 1), (1, 0)]
+                );
+                seen[0] = true;
+            }
+            "cast for X=2 it enters as a 2/2" => {
+                assert_eq!(facts(&actions[snapshot..], ENDLESS_ONE), [(0, 0)]);
+                seen[1] = true;
+            }
+            _ if entry["card"] == RAISE_THE_ALARM => {
+                let soldiers = facts(&actions[snapshot..], "Soldier Token");
+                if !soldiers.is_empty() {
+                    assert_eq!(soldiers, [(0, 0), (1, 0)]);
+                    seen[2] = true;
+                }
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(seen, [true; 3]);
+}
+
+#[test]
+fn checkpoints_omit_monstrous_when_a_face_down_card_shares_the_name() {
+    use vellum_cards::{CARDS, names::FLEECEMANE_LION};
+    use vellum_scenario::{P0, Permanent, Scenario, dump_entry};
+
+    const PERMANENTS: &[Permanent] = &[
+        Permanent::new(FLEECEMANE_LION).face_down(),
+        Permanent::new(FLEECEMANE_LION),
+    ];
+    let scenario = Scenario::new("a face-down card shares a name with a creature with monstrosity")
+        .permanents(P0, PERMANENTS);
+    let entry: serde_json::Value =
+        serde_json::from_str(&dump_entry(&CARDS, FLEECEMANE_LION, &scenario, true)).unwrap();
+    assert!(entry.get("failure").is_none(), "{}", entry["failure"]);
+    let actions = entry["actions"].as_array().unwrap();
+    assert!(
+        actions
+            .iter()
+            .all(|a| a["assertion"]["assert"] != "Monstrous")
+    );
+    let mana_values: Vec<_> = actions
+        .iter()
+        .map(|a| &a["assertion"])
+        .filter(|a| a["assert"] == "ManaValue")
+        .collect();
+    assert_eq!(mana_values.len(), 1);
+    assert_eq!(mana_values[0]["object"]["name"], FLEECEMANE_LION);
+    assert_eq!(mana_values[0]["object"]["index"], 0);
+    assert_eq!(mana_values[0]["value"], 2);
 }
