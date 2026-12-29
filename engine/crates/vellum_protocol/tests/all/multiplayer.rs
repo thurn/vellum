@@ -367,3 +367,154 @@ fn match_update() -> vellum_protocol::GameUpdate {
     });
     update
 }
+
+fn sideboard_rows(rows: &[(u8, &str)]) -> Vec<(u8, String)> {
+    rows.iter()
+        .map(|&(count, name)| (count, name.into()))
+        .collect()
+}
+
+#[test]
+fn best_of_three_preview_split_allows_edits_until_done() {
+    use vellum_protocol::sideboard::SideboardPool;
+
+    let opening = DeckSplit {
+        main: sideboard_rows(&[(60, "Island")]),
+        sideboard: sideboard_rows(&[(15, "Plains")]),
+    };
+    let pool = SideboardPool::new(&opening, 60, 15).unwrap();
+    let unchanged = pool.validate(&opening.main, &[]).unwrap();
+    assert_eq!(unchanged.split, opening);
+
+    let larger = sideboard_rows(&[(60, "Island"), (1, "Plains")]);
+    let allowed = pool.validate(&larger, &[]).unwrap();
+    assert_eq!(allowed.split.sideboard, sideboard_rows(&[(14, "Plains")]));
+
+    let smaller = sideboard_rows(&[(59, "Island")]);
+    let draft = pool.preview(&smaller, &[]).unwrap();
+    assert_eq!((draft.main_count, draft.sideboard_count), (59, 16));
+    assert_eq!(
+        draft.split.sideboard,
+        sideboard_rows(&[(1, "Island"), (15, "Plains")])
+    );
+    assert_eq!(
+        pool.validate(&smaller, &[]),
+        Err(SideboardError::MainTooSmall { minimum: 60 })
+    );
+
+    let all_owned = sideboard_rows(&[(60, "Island"), (15, "Plains")]);
+    assert!(
+        pool.validate(&all_owned, &[])
+            .unwrap()
+            .split
+            .sideboard
+            .is_empty()
+    );
+
+    let after_gain = DeckSplit {
+        main: opening.main,
+        sideboard: sideboard_rows(&[(15, "Plains"), (1, "Forest")]),
+    };
+    let pool = SideboardPool::new(&after_gain, 60, 15).unwrap();
+    assert_eq!(
+        pool.preview(&after_gain.main, &[]).unwrap().sideboard_count,
+        16
+    );
+    assert_eq!(
+        pool.validate(&after_gain.main, &[]),
+        Err(SideboardError::SideboardTooLarge { maximum: 15 })
+    );
+    let fallback = pool.fallback("Island").unwrap();
+    assert_eq!(
+        fallback.split.main,
+        sideboard_rows(&[(1, "Forest"), (60, "Island")])
+    );
+    assert_eq!(fallback.split.sideboard, sideboard_rows(&[(15, "Plains")]));
+    assert_eq!(pool.validate(&fallback.split.main, &[]).unwrap(), fallback);
+}
+
+#[test]
+fn best_of_three_split_checks_and_merges_duplicate_rows() {
+    use vellum_protocol::sideboard::SideboardPool;
+
+    let opening = DeckSplit {
+        main: sideboard_rows(&[(30, "Island"), (30, "Island")]),
+        sideboard: sideboard_rows(&[(1, "Island")]),
+    };
+    let pool = SideboardPool::new(&opening, 60, 15).unwrap();
+    let split = pool.validate(&opening.main, &[]).unwrap().split;
+    assert_eq!(split.main, sideboard_rows(&[(60, "Island")]));
+    assert_eq!(split.sideboard, sideboard_rows(&[(1, "Island")]));
+
+    for bad in [
+        sideboard_rows(&[(255, "Island"), (1, "Island")]),
+        sideboard_rows(&[(60, "Island"), (0, "Island")]),
+    ] {
+        assert_eq!(
+            pool.validate(&bad, &[]),
+            Err(SideboardError::InvalidCount {
+                name: "Island".into()
+            })
+        );
+    }
+    for (rows, name) in [
+        (sideboard_rows(&[(60, "Island"), (2, "Island")]), "Island"),
+        (sideboard_rows(&[(60, "Island"), (1, "Forest")]), "Forest"),
+    ] {
+        assert_eq!(
+            pool.validate(&rows, &[]),
+            Err(SideboardError::OutsidePool { name: name.into() })
+        );
+    }
+}
+
+#[test]
+fn best_of_three_split_authorizes_exactly_the_owned_pool_shortage() {
+    use vellum_protocol::sideboard::SideboardPool;
+
+    let mut opening = DeckSplit {
+        main: sideboard_rows(&[(57, "Island")]),
+        sideboard: sideboard_rows(&[(1, "Counterspell")]),
+    };
+    let pool = SideboardPool::new(&opening, 60, 15).unwrap();
+    assert_eq!(pool.constraints().basic_land_deficit, 2);
+    assert_eq!(
+        pool.preview(&opening.main, &[]).unwrap().error,
+        Some(SideboardError::InvalidBasicLands { required: 2 })
+    );
+    let picked = sideboard_rows(&[(1, "Forest"), (1, "Island")]);
+    let main = sideboard_rows(&[(1, "Counterspell"), (1, "Forest"), (58, "Island")]);
+    let legal = pool.validate(&main, &picked).unwrap();
+    assert_eq!(legal.basic_additions, picked);
+    assert!(legal.split.sideboard.is_empty());
+
+    let duplicate_pick = sideboard_rows(&[(1, "Island"), (1, "Island")]);
+    let main = sideboard_rows(&[(1, "Counterspell"), (59, "Island")]);
+    assert_eq!(
+        pool.validate(&main, &duplicate_pick)
+            .unwrap()
+            .basic_additions,
+        sideboard_rows(&[(2, "Island")])
+    );
+
+    for invalid in [
+        Vec::new(),
+        sideboard_rows(&[(3, "Island")]),
+        sideboard_rows(&[(2, "Counterspell")]),
+    ] {
+        assert_eq!(
+            pool.validate(&opening.main, &invalid),
+            Err(SideboardError::InvalidBasicLands { required: 2 })
+        );
+    }
+
+    opening.main.push((2, "Swamp".into()));
+    let pool = SideboardPool::new(&opening, 60, 15).unwrap();
+    assert_eq!(
+        pool.validate(&opening.main, &picked),
+        Err(SideboardError::InvalidBasicLands { required: 0 })
+    );
+    let fallback = pool.fallback("Island").unwrap();
+    assert!(fallback.basic_additions.is_empty());
+    assert!(fallback.split.sideboard.is_empty());
+}

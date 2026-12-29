@@ -1,5 +1,8 @@
 //! State kept across game sessions of a two-seat match.
 
+mod sideboards;
+pub use sideboards::MatchSideboards;
+
 use vellum_messages::Msg;
 use vellum_protocol::match_play::{DeckSplit, MatchId, MatchPhase, SideboardError, SideboardReply};
 use vellum_protocol::{SessionError, SessionId};

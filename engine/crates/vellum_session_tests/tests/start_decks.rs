@@ -78,3 +78,153 @@ fn random_decks_are_constructed_and_replay_from_the_seed() {
         "the two random decks are mostly the same: {mirrors} of 200"
     );
 }
+
+fn counts(rows: &[(u8, &str)]) -> vellum_protocol::match_play::CardCounts {
+    rows.iter()
+        .map(|&(count, name)| (count, name.to_owned()))
+        .collect()
+}
+
+#[test]
+fn best_of_three_split_canonicalizes_and_deals_with_a_locked_opponent() {
+    use vellum_card_names::names;
+    use vellum_cards::CARDS;
+    use vellum_protocol::match_play::{DeckSplit, SideboardError};
+    use vellum_session::{Seat, match_play::MatchSideboards};
+
+    let opening = start_match("legacy-jeskai-control", None, "greedy", 1).unwrap();
+    let drafts = [
+        DeckSplit {
+            main: counts(&[(59, names::ISLAND), (1, "Fire")]),
+            sideboard: counts(&[(1, names::FIRE_ICE)]),
+        },
+        DeckSplit {
+            main: counts(&[(60, names::MOUNTAIN)]),
+            sideboard: Vec::new(),
+        },
+    ];
+    let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
+    let [our_seat, their_seat, ..] = Seat::ALL;
+    let their_fallback = &plans.fallback(their_seat).unwrap().split;
+    let main = counts(&[(59, names::ISLAND), (1, "Fire"), (1, "Ice")]);
+    let committed = plans
+        .validate(our_seat, &main, &[], Some(their_fallback))
+        .unwrap();
+    assert_eq!(
+        committed.split.main,
+        counts(&[(2, names::FIRE_ICE), (59, names::ISLAND)])
+    );
+    assert!(committed.split.sideboard.is_empty());
+
+    let unknown = counts(&[(59, names::ISLAND), (1, "No printed card with this name")]);
+    assert!(matches!(
+        plans.validate(our_seat, &unknown, &[], None),
+        Err(SideboardError::OutsidePool { .. })
+    ));
+    let ineligible = counts(&[(59, names::ISLAND), (1, names::MOUNTAIN)]);
+    assert_eq!(
+        plans.validate(our_seat, &ineligible, &[], None),
+        Err(SideboardError::OutsidePool {
+            name: names::MOUNTAIN.into()
+        })
+    );
+
+    let undealable = DeckSplit {
+        main: their_fallback.main.clone(),
+        sideboard: counts(&[(16, names::MOUNTAIN)]),
+    };
+    assert!(matches!(
+        plans.validate(our_seat, &main, &[], Some(&undealable)),
+        Err(SideboardError::Undealable { .. })
+    ));
+    assert_eq!(
+        plans
+            .validate(our_seat, &main, &[], Some(their_fallback))
+            .unwrap(),
+        committed
+    );
+}
+
+#[test]
+fn best_of_three_split_fallback_uses_registered_mana_without_editing_drafts() {
+    use vellum_card_names::names;
+    use vellum_cards::CARDS;
+    use vellum_protocol::match_play::DeckSplit;
+    use vellum_session::{ReplayFile, Seat, match_play::MatchSideboards};
+
+    let mut opening = start_match("legacy-jeskai-control", None, "greedy", 1).unwrap();
+    opening.ante = true;
+    opening.decks = vec![
+        counts(&[(57, names::ISLAND), (3, names::COUNTERSPELL)]),
+        counts(&[(58, names::MOUNTAIN), (2, names::FIRE_ICE)]),
+    ];
+    opening.sideboards.clear();
+    let drafts = [
+        DeckSplit {
+            main: counts(&[(55, names::ISLAND), (2, names::COUNTERSPELL)]),
+            sideboard: counts(&[(1, names::ISLAND)]),
+        },
+        DeckSplit {
+            main: counts(&[(56, names::MOUNTAIN), (2, names::FIRE_ICE)]),
+            sideboard: Vec::new(),
+        },
+    ];
+    let registered = opening.clone();
+    let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
+    let [our_seat, their_seat, ..] = Seat::ALL;
+    let ours = plans.fallback(our_seat).unwrap();
+    let theirs = plans.fallback(their_seat).unwrap();
+    assert_eq!(ours.basic_additions, counts(&[(2, names::ISLAND)]));
+    // Fire and Ice ask for the same number of red and blue symbols. Blue comes first.
+    assert_eq!(theirs.basic_additions, counts(&[(2, names::ISLAND)]));
+    assert_eq!(
+        plans
+            .pool(our_seat)
+            .unwrap()
+            .constraints()
+            .basic_land_deficit,
+        2
+    );
+    assert_eq!(
+        plans
+            .validate(
+                our_seat,
+                &ours.split.main,
+                &ours.basic_additions,
+                Some(&theirs.split)
+            )
+            .unwrap(),
+        *ours
+    );
+    assert_eq!(opening, registered);
+    assert_eq!(drafts[0].sideboard, counts(&[(1, names::ISLAND)]));
+
+    let alternate = counts(&[(1, names::FOREST), (1, names::PLAINS)]);
+    let main = counts(&[
+        (2, names::COUNTERSPELL),
+        (1, names::FOREST),
+        (56, names::ISLAND),
+        (1, names::PLAINS),
+    ]);
+    assert_eq!(
+        plans
+            .validate(our_seat, &main, &alternate, None)
+            .unwrap()
+            .basic_additions,
+        alternate
+    );
+
+    let fallback = [ours, theirs];
+    let mut replay = ReplayFile::dealt(&opening);
+    replay.decks = fallback
+        .iter()
+        .map(|plan| plan.split.main.clone())
+        .collect();
+    replay.sideboards = fallback
+        .iter()
+        .map(|plan| plan.split.sideboard.clone())
+        .collect();
+    let (table, _) = replay.setup(&CARDS).unwrap();
+    assert_eq!(table.deck_len(our_seat), 60);
+    assert_eq!(table.deck_len(their_seat), 60);
+}

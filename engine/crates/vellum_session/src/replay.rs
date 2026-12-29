@@ -431,16 +431,7 @@ impl ReplayFile {
         let lists = |lists: &[Vec<(u8, String)>]| {
             lists
                 .iter()
-                .map(|list| {
-                    list.iter()
-                        .map(|(count, name)| {
-                            cards
-                                .get(name)
-                                .map(|def| (*count, def.name))
-                                .ok_or_else(|| SessionError::UnknownCard { name: name.clone() })
-                        })
-                        .collect::<Result<Vec<_>, _>>()
-                })
+                .map(|list| resolve_list(cards, list))
                 .collect::<Result<Vec<_>, _>>()
         };
         let decks = lists(&self.decks)?;
@@ -521,6 +512,21 @@ impl ReplayFile {
     pub fn save(&self, path: &Path) -> Result<(), SessionError> {
         write_atomic(path, &self.to_bytes()?).map_err(SessionError::io(path))
     }
+}
+
+/// Resolves each row to the same canonical identity used when dealing a replay.
+pub(crate) fn resolve_list(
+    cards: &CardTable,
+    list: &[(u8, String)],
+) -> Result<Vec<(u8, &'static str)>, SessionError> {
+    list.iter()
+        .map(|(count, name)| {
+            cards
+                .get(name)
+                .map(|def| (*count, def.name))
+                .ok_or_else(|| SessionError::UnknownCard { name: name.clone() })
+        })
+        .collect()
 }
 
 /// What a session says of a table it could not build.
