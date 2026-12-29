@@ -144,11 +144,41 @@ pub(super) fn times(
     manifest: &Manifest,
     ceiling: SystemTime,
 ) -> Result<Vec<Entry>, String> {
+    times_scoped(checkout, built, manifest, ceiling, None)
+}
+
+/// Like [`times`], but when `prefixes` is `Some`, only records mtime entries for paths listed in
+/// `manifest.times` or located under one of `prefixes`, leaving unrelated files untouched.
+pub(super) fn times_scoped(
+    checkout: &Path,
+    built: &Commit,
+    manifest: &Manifest,
+    ceiling: SystemTime,
+    prefixes: Option<&[String]>,
+) -> Result<Vec<Entry>, String> {
     let git = |e: ignite_core::traits::Error| e.to_string();
+    let recorded: HashMap<&str, u64> = manifest
+        .times
+        .iter()
+        .map(|(path, nanos)| (normal(path), *nanos))
+        .collect();
+    let in_scope = |path: &str| {
+        prefixes.is_none_or(|prefixes| {
+            recorded.contains_key(path)
+                || prefixes.iter().any(|prefix| {
+                    let prefix = prefix.trim_end_matches('/');
+                    !prefix.is_empty()
+                        && (path == prefix || path.starts_with(&format!("{prefix}/")))
+                })
+        })
+    };
     // The paths' own times come first, so a write that git's answers below miss shows as a
     // changed time in [`apply`].
     let mut files = Vec::new();
     for file in tracked::files(checkout).map_err(git)? {
+        if !in_scope(&file) {
+            continue;
+        }
         if let Ok(meta) = fs::symlink_metadata(checkout.join(&file))
             && meta.is_file()
             && let Ok(read) = meta.modified()
@@ -175,17 +205,16 @@ pub(super) fn times(
         .into_iter()
         .collect();
     differing.extend(uncommitted.iter().cloned());
-    let recorded: HashMap<&str, u64> = manifest
-        .times
-        .iter()
-        .map(|(path, nanos)| (normal(path), *nanos))
-        .collect();
     let at = |nanos: u64| (UNIX_EPOCH + Duration::from_nanos(nanos)).min(ceiling);
     // An entry added to or deleted from a directory changes that directory's time, and that of
     // each directory above it up to one that both the pack and the checkout have.
     let mut moved = HashSet::new();
     let added_or_deleted = changed::added_or_deleted(checkout, built, &leased).map_err(git)?;
-    for path in added_or_deleted.iter().chain(&uncommitted) {
+    for path in added_or_deleted
+        .iter()
+        .chain(&uncommitted)
+        .filter(|path| in_scope(path))
+    {
         let mut dir = parent(path);
         loop {
             moved.insert(dir.to_owned());

@@ -15,9 +15,11 @@
 //! one ([`Repack`]), so a gate after `ignite land` or `ignite sync` rebases the tree does not
 //! compile every commit between the lease's pack and the new base.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
+
+use ignite_core::config::CloudPackConfig;
 
 use ignite_core::ids::{Commit, Handle, SessionId, TicketId, TreeId};
 use ignite_core::protocol::client::Request;
@@ -174,12 +176,21 @@ pub struct Repack {
     url: String,
     /// `[pool.cloud] repack_paths`.
     paths: Vec<String>,
+    /// `[pool.cloud.packs.<kind>]`: on-demand extra build packs.
+    packs: BTreeMap<String, CloudPackConfig>,
     /// The commit each tree had checked out when it last looked.
     looked: Mutex<HashMap<TreeId, Commit>>,
+    /// The commit each tree had checked out when it last looked at each extra pack.
+    looked_extra: Mutex<HashMap<(TreeId, String), Commit>>,
     /// The commit each tree had checked out at its last successful build since a pack.
     built: Mutex<HashMap<TreeId, Commit>>,
     /// The commit at which a build last went on although the mirror had a newer pack.
     passed: Mutex<HashMap<TreeId, Commit>>,
+}
+
+fn target_matches_dir(target: &str, dir: &str) -> bool {
+    let dir = dir.trim_end_matches('/');
+    target == dir || target.starts_with(&format!("{dir}/"))
 }
 
 impl Repack {
@@ -189,31 +200,73 @@ impl Repack {
         trees: &Trees,
         url: String,
         paths: Vec<String>,
+        packs: BTreeMap<String, CloudPackConfig>,
     ) {
         let repack = Repack {
             trees: trees.build_control(),
             url,
             paths,
+            packs,
             looked: Mutex::new(HashMap::new()),
+            looked_extra: Mutex::new(HashMap::new()),
             built: Mutex::new(HashMap::new()),
             passed: Mutex::new(HashMap::new()),
         };
         builds.before_compiling(Box::new(repack));
     }
 
-    /// Unpacks deferred `outside` folders from the mirror at `url` right before a check family
-    /// that needs them executes uncached checks.
+    /// Unpacks deferred `outside` folders and on-demand extra packs matching a family's
+    /// `adapter_outputs` from the mirror at `url` right before a check family executes.
     pub fn attach_outside(
         checks: &crate::checks::Checks,
         trees: &Trees,
         config: &ignite_core::config::Config,
+        manifest: &ignite_core::manifest::Manifest,
     ) {
         let url = config.hub.mirror.as_ref().map(|mirror| mirror.url.clone());
+        let packs = config
+            .pool
+            .cloud
+            .as_ref()
+            .map_or_default(|cloud| cloud.packs.clone());
+        let family_outputs: HashMap<String, Vec<String>> = manifest
+            .families
+            .iter()
+            .filter(|(_, declared)| !declared.family.adapter_outputs.is_empty())
+            .map(|(name, declared)| (name.clone(), declared.family.adapter_outputs.clone()))
+            .collect();
         let control = trees.build_control();
         checks.before_family(Box::new(move |tree, family| {
             let Some(trees) = control.trees() else {
                 return Ok(None);
             };
+            if let Some(url) = url.as_deref()
+                && let Some(outputs) = family_outputs.get(family)
+            {
+                for (kind, pack) in &packs {
+                    let matched = outputs
+                        .iter()
+                        .find(|out| pack.dirs.iter().any(|dir| target_matches_dir(out, dir)));
+                    if let Some(target) = matched {
+                        let started = std::time::Instant::now();
+                        report(
+                            tree,
+                            &trees.ensure_extra_cloud_pack(
+                                tree,
+                                url,
+                                kind,
+                                &pack.dirs,
+                                &pack.repack_paths,
+                                Some(target),
+                                &trees::fetch_from_mirror,
+                            ),
+                            started,
+                            &format!("unpacked {kind} from"),
+                            false,
+                        );
+                    }
+                }
+            }
             let guard = trees.hold_outside_cache(tree, family)?;
             let Some(url) = url
                 .as_deref()
@@ -245,6 +298,50 @@ impl Repack {
         let Some(head) = self.head(tree) else {
             return;
         };
+        if let Some((kind, pack)) = self
+            .packs
+            .iter()
+            .find(|(_, pack)| pack.dirs.iter().any(|dir| target_matches_dir(target, dir)))
+        {
+            let mut looked_extra = self
+                .looked_extra
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            let key = (tree.clone(), kind.clone());
+            if looked_extra.get(&key) == Some(&head) {
+                return;
+            }
+            let started = std::time::Instant::now();
+            let result = trees.ensure_extra_cloud_pack(
+                tree,
+                &self.url,
+                kind,
+                &pack.dirs,
+                &pack.repack_paths,
+                Some(target),
+                &trees::fetch_from_mirror,
+            );
+            if !matches!(
+                result,
+                Ok(trees::PackOutcome::Skipped(_) | trees::PackOutcome::NoRoom(_))
+            ) {
+                report(
+                    tree,
+                    &result,
+                    started,
+                    &format!("unpacked {kind} from"),
+                    true,
+                );
+            }
+            if !matches!(
+                result,
+                Ok(trees::PackOutcome::InUse(_) | trees::PackOutcome::NotUseful(_))
+            ) && crate::steps::current().is_none_or(|activity| !activity.cancelled())
+            {
+                looked_extra.insert(key, head);
+            }
+            return;
+        }
         let mut looked = self.looked.lock().unwrap_or_else(PoisonError::into_inner);
         if looked.get(tree) == Some(&head) {
             return;

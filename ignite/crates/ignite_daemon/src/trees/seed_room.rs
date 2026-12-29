@@ -26,7 +26,7 @@ use ignite_store::local::trees as store;
 
 /// How often an unpack makes room and tries again. The first shortage can be of room for the
 /// download alone, and only the manifest that it brings says how much the whole pack needs.
-const CLEANINGS: usize = 2;
+pub(super) const CLEANINGS: usize = 2;
 
 /// Inputs to the lease's successful pack restore. Keep the receipt in the Git directory so a
 /// fresh checkout at the same path cannot inherit it.
@@ -191,7 +191,7 @@ impl Trees {
 
     /// Trims `missing` bytes of outputs that no build needs, and returns the bytes freed. The
     /// caller holds the tree's exclusive command lock.
-    fn trim_for_pack(&self, tree: &TreeId, missing: u64) -> Result<u64, String> {
+    pub(super) fn trim_for_pack(&self, tree: &TreeId, missing: u64) -> Result<u64, String> {
         let dirs = {
             let locked = self.lock();
             let row = store::get(&locked.db, tree.as_str())

@@ -122,6 +122,7 @@ fn a_routine_starts_sessions_on_its_tiers_model_without_the_extra_tools() {
         runs: None,
         codex: None,
         accounts: std::collections::BTreeMap::new(),
+        packs: std::collections::BTreeMap::new(),
     };
     let body = routine_body(&cloud, "light", "model-1", "staging", "u-1");
     let ccr = &body["job_config"]["ccr"];

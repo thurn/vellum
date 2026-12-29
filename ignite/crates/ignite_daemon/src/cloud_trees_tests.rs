@@ -258,7 +258,9 @@ fn a_build_that_found_the_tree_in_use_leaves_the_look_to_the_next_build() {
         trees: f.trees.build_control(),
         url,
         paths: vec!["a.txt".to_owned()],
+        packs: std::collections::BTreeMap::new(),
         looked: Mutex::new(HashMap::new()),
+        looked_extra: Mutex::new(HashMap::new()),
         built: Mutex::new(HashMap::new()),
         passed: Mutex::new(HashMap::new()),
     };

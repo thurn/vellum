@@ -106,7 +106,7 @@ impl Daemon {
             |live| Box::new(live),
         )?;
         idle.nightly_checkout(landing_trees.clone());
-        Repack::attach_outside(&checks, &trees, &base.config);
+        Repack::attach_outside(&checks, &trees, &base.config, &base.manifest);
         checks.watch_room(CommandRoom::new(&trees, base.config.pool.cloud.as_ref()));
         record_verb_timing(&base)?;
         let ctx = Context {
@@ -311,7 +311,7 @@ pub(crate) fn gate_process(
         Arc::new(RemoteLender(remote.clone())),
         |live| Box::new(live),
     )?;
-    Repack::attach_outside(&checks, &trees, &base.config);
+    Repack::attach_outside(&checks, &trees, &base.config, &base.manifest);
     checks.watch_room(CommandRoom::new(&trees, base.config.pool.cloud.as_ref()));
     let saver = Arc::new(CloudSaver {
         trees,
@@ -422,11 +422,18 @@ fn machinery(base: &Base) -> Result<Machinery> {
     supervised.attach_trees(&trees);
     trees.adopt_checkout()?;
     if let Some(mirror) = &base.config.hub.mirror {
+        let packs = base
+            .config
+            .pool
+            .cloud
+            .as_ref()
+            .map_or_default(|cloud| cloud.packs.clone());
         Repack::attach(
             &builds,
             &trees,
             mirror.url.clone(),
             repack_paths(&base.config),
+            packs,
         );
     }
     Ok((scheduler, supervised, builds, trees))

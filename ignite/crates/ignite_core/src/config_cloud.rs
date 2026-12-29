@@ -203,6 +203,22 @@ pub struct CloudPool {
     /// provider `claude` uses `environment` above and is never listed here.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub accounts: BTreeMap<String, CloudAccount>,
+    /// `[pool.cloud.packs.<kind>]`: on-demand extra build packs unpacked when a build target or
+    /// check family adapter output falls under one of `dirs`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub packs: BTreeMap<String, CloudPackConfig>,
+}
+
+/// `[pool.cloud.packs.<kind>]`: an extra build pack downloaded from `[hub.mirror]` on demand.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CloudPackConfig {
+    /// Target directories relative to the checkout that this pack provides.
+    pub dirs: Vec<String>,
+    /// Path patterns whose change between the recorded pack commit and a newer pack triggers a
+    /// refresh. Empty refreshes after any change.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub repack_paths: Vec<String>,
 }
 
 /// Where one further Claude account's sessions start. Environments, routines and the number of

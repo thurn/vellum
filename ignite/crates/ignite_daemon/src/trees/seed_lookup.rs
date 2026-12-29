@@ -22,14 +22,51 @@ pub(super) struct Found {
     pub(super) parts: Vec<(String, u64)>,
 }
 
+/// The default build pack kind.
+pub(super) const DEFAULT_KIND: &str = "cloud-target";
+
+/// The pack name of `commit` for `kind`.
+pub(super) fn name_for(kind: &str, commit: &Commit) -> String {
+    format!("{kind}-{commit}.tar.zst")
+}
+
 /// The pack name of `commit`.
+#[cfg(test)]
 pub(super) fn name(commit: &Commit) -> String {
-    format!("cloud-target-{commit}.tar.zst")
+    name_for(DEFAULT_KIND, commit)
+}
+
+/// The mirror's optional recent-pack index name for `kind`.
+pub(super) fn recent_for(kind: &str) -> String {
+    format!("{kind}-recent-v1.txt")
 }
 
 /// Reads one address of the mirror, `None` when it has nothing there: [`fetch`] in the daemon,
 /// a fake mirror in a test.
 pub(super) type Fetch<'a> = dyn Fn(&str) -> Option<String> + 'a;
+
+/// The pack of `from` or of its nearest first-parent ancestor, at most [`ANCESTORS`] back, that
+/// the mirror at `url` holds for `kind`. The search stops before `until`, so a pack found is newer
+/// than it.
+pub(super) fn find_kind(
+    url: &str,
+    checkout: &Path,
+    kind: &str,
+    from: &Commit,
+    until: Option<&Commit>,
+    fetch: &Fetch<'_>,
+) -> Result<Option<Found>, String> {
+    let commits = refs::first_parents(checkout, from, ANCESTORS + 1).map_err(|e| e.to_string())?;
+    for (behind, commit) in commits.into_iter().enumerate() {
+        if Some(&commit) == until {
+            break;
+        }
+        if let Some(found) = read_pack(url, kind, commit, behind, fetch)? {
+            return Ok(Some(found));
+        }
+    }
+    Ok(None)
+}
 
 /// The pack of `from` or of its nearest first-parent ancestor, at most [`ANCESTORS`] back, that
 /// the mirror at `url` holds. The search stops before `until`, so a pack found is newer than it.
@@ -40,31 +77,24 @@ pub(super) fn find(
     until: Option<&Commit>,
     fetch: &Fetch<'_>,
 ) -> Result<Option<Found>, String> {
-    let commits = refs::first_parents(checkout, from, ANCESTORS + 1).map_err(|e| e.to_string())?;
-    for (behind, commit) in commits.into_iter().enumerate() {
-        if Some(&commit) == until {
-            break;
-        }
-        if let Some(found) = read_pack(url, commit, behind, fetch)? {
-            return Ok(Some(found));
-        }
-    }
-    Ok(None)
+    find_kind(url, checkout, DEFAULT_KIND, from, until, fetch)
 }
 
 /// The mirror's optional list of recent target packs, with one full commit hash per line.
+#[cfg(test)]
 pub(super) const RECENT: &str = "cloud-target-recent-v1.txt";
 
 /// Keep the checkout walk and the number of individual pack lookups bounded independently.
 const HISTORY: usize = 1024;
 const RECENT_PACKS: usize = 16;
 
-/// Packs beyond the nearby search window, ordered by their distance along `from`'s first
-/// parents. The published list is only a hint. Missing entries and invalid part lists are
+/// Packs of `kind` beyond the nearby search window, ordered by their distance along `from`'s
+/// first parents. The published list is only a hint. Missing entries and invalid part lists are
 /// skipped, and entries off the first-parent line never trigger a pack request.
-pub(super) fn recent<'a>(
+pub(super) fn recent_kind<'a>(
     url: &'a str,
     checkout: &Path,
+    kind: &'a str,
     from: &Commit,
     until: Option<&Commit>,
     fetch: &'a Fetch<'a>,
@@ -74,7 +104,7 @@ pub(super) fn recent<'a>(
         commits.truncate(stop);
     }
     let published = if commits.len() > ANCESTORS + 1 {
-        listed(url, fetch)
+        listed(url, kind, fetch)
     } else {
         HashSet::new()
     };
@@ -86,18 +116,55 @@ pub(super) fn recent<'a>(
             if !published.contains(&commit) {
                 return None;
             }
-            read_pack(url, commit, behind, fetch).ok().flatten()
+            read_pack(url, kind, commit, behind, fetch).ok().flatten()
         })
 }
 
-/// The commits of the packs that the mirror's list names, or none when it has no list.
-fn listed(url: &str, fetch: &Fetch<'_>) -> HashSet<Commit> {
-    fetch(&format!("{url}/{RECENT}"))
+/// Packs beyond the nearby search window, ordered by their distance along `from`'s first
+/// parents. The published list is only a hint. Missing entries and invalid part lists are
+/// skipped, and entries off the first-parent line never trigger a pack request.
+pub(super) fn recent<'a>(
+    url: &'a str,
+    checkout: &Path,
+    from: &Commit,
+    until: Option<&Commit>,
+    fetch: &'a Fetch<'a>,
+) -> impl Iterator<Item = Found> + 'a {
+    recent_kind(url, checkout, DEFAULT_KIND, from, until, fetch)
+}
+
+/// The commits of the packs that the mirror's list names for `kind`, or none when it has no list.
+fn listed(url: &str, kind: &str, fetch: &Fetch<'_>) -> HashSet<Commit> {
+    let index = recent_for(kind);
+    fetch(&format!("{url}/{index}"))
         .unwrap_or_default()
         .lines()
         .take(RECENT_PACKS)
         .filter_map(|line| Commit::new(line).ok())
         .collect()
+}
+
+/// The nearest pack of `kind` that is newer than the pack of `until`, among `from` and its
+/// first-parent ancestors, for a tree that already builds from the pack of `until`.
+pub(super) fn newer_kind(
+    url: &str,
+    checkout: &Path,
+    kind: &str,
+    from: &Commit,
+    until: &Commit,
+    fetch: &Fetch<'_>,
+) -> Result<Option<Found>, String> {
+    let published = listed(url, kind, fetch);
+    if published.is_empty() {
+        return find_kind(url, checkout, kind, from, Some(until), fetch);
+    }
+    let commits = refs::first_parents(checkout, from, HISTORY + 1).map_err(|e| e.to_string())?;
+    Ok(commits
+        .into_iter()
+        .enumerate()
+        .take_while(|(_, commit)| commit != until)
+        .filter(|(_, commit)| published.contains(commit))
+        .find_map(|(behind, commit)| read_pack(url, kind, commit, behind, fetch).ok().flatten()))
 }
 
 /// The nearest pack that is newer than the pack of `until`, among `from` and its first-parent
@@ -116,26 +183,17 @@ pub(super) fn newer(
     until: &Commit,
     fetch: &Fetch<'_>,
 ) -> Result<Option<Found>, String> {
-    let published = listed(url, fetch);
-    if published.is_empty() {
-        return find(url, checkout, from, Some(until), fetch);
-    }
-    let commits = refs::first_parents(checkout, from, HISTORY + 1).map_err(|e| e.to_string())?;
-    Ok(commits
-        .into_iter()
-        .enumerate()
-        .take_while(|(_, commit)| commit != until)
-        .filter(|(_, commit)| published.contains(commit))
-        .find_map(|(behind, commit)| read_pack(url, commit, behind, fetch).ok().flatten()))
+    newer_kind(url, checkout, DEFAULT_KIND, from, until, fetch)
 }
 
 fn read_pack(
     url: &str,
+    kind: &str,
     commit: Commit,
     behind: usize,
     fetch: &Fetch<'_>,
 ) -> Result<Option<Found>, String> {
-    let name = name(&commit);
+    let name = name_for(kind, &commit);
     let Some(index) = fetch(&format!("{url}/{name}.parts")) else {
         return Ok(None);
     };

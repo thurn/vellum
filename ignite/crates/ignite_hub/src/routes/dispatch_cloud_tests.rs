@@ -95,6 +95,7 @@ inputs = ["bench/**"]
             runs: None,
             codex: None,
             accounts: BTreeMap::new(),
+            packs: BTreeMap::new(),
         }),
     }
     .publish(&conn)

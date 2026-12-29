@@ -43,6 +43,7 @@ fn reserved() -> (Connection, TicketId) {
             runs: None,
             codex: None,
             accounts: BTreeMap::new(),
+            packs: BTreeMap::new(),
         }),
         ..Routing::default()
     }

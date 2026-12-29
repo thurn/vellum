@@ -951,6 +951,10 @@ environment = "env_01Dnm8s3xcKzerXoqkqrZaZH"
 # One session until a trial shows what the account's plan and container ceiling allow.
 max_sessions = 1
 
+[pool.cloud.packs.cloud-ignite]
+dirs = ["ignite/target"]
+repack_paths = ["ignite/crates/**", "ignite/Cargo.toml", "ignite/Cargo.lock"]
+
 # Install the signed-in native launcher adapter with tools/cloud/codex/install.
 # The launcher service must have the install directory on PATH.
 [pool.cloud.codex]

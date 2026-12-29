@@ -43,6 +43,7 @@ fn cloud() -> CloudPool {
         runs: None,
         codex: None,
         accounts: std::collections::BTreeMap::new(),
+        packs: std::collections::BTreeMap::new(),
     }
 }
 

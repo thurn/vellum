@@ -455,6 +455,20 @@ fn unpack_in(
     staging: &Path,
     before_replace: impl FnOnce() -> Result<(), String>,
 ) -> Result<Outcome, String> {
+    unpack_in_scoped(pack, found, wanted, staging, None, before_replace)
+}
+
+/// Like [`unpack_in`], but when `time_prefixes` is `Some`, only sets mtimes for files listed in
+/// the pack's manifest or under `time_prefixes`, and skips overwriting the checkout's deferred
+/// `outside` and `products` state.
+fn unpack_in_scoped(
+    pack: &Pack,
+    found: &Found,
+    wanted: Option<&str>,
+    staging: &Path,
+    time_prefixes: Option<&[String]>,
+    before_replace: impl FnOnce() -> Result<(), String>,
+) -> Result<Outcome, String> {
     let checkout = pack.checkout;
     let targets = outermost(pack.dirs);
     let new = staging.join("new");
@@ -495,7 +509,7 @@ fn unpack_in(
     let ceiling = times::ceiling();
     times::cap(&new, ceiling)?;
     // Everything git says is read before the checkout is touched.
-    let times = times::times(checkout, &found.commit, &manifest, ceiling)?;
+    let times = times::times_scoped(checkout, &found.commit, &manifest, ceiling, time_prefixes)?;
     let outside = place_outside(pack, &manifest, &new, staging, &pairs)?;
     before_replace()?;
     let _step = crate::steps::during("installing the cloud build pack outputs");
@@ -537,11 +551,18 @@ fn unpack_in(
     } else {
         let _ = fs::remove_file(&root_record);
     }
-    outside::save_deferred(checkout, &found.commit, &outside::deferred(&manifest))?;
-    let products = products::restored(checkout, manifest.products, shortfall.as_ref());
+    let (products, age_seconds) = if time_prefixes.is_some() {
+        (None, None)
+    } else {
+        outside::save_deferred(checkout, &found.commit, &outside::deferred(&manifest))?;
+        (
+            products::restored(checkout, manifest.products, shortfall.as_ref()),
+            products::age(checkout, &found.commit),
+        )
+    };
     Ok(Outcome::Unpacked {
         products,
-        age_seconds: products::age(checkout, &found.commit),
+        age_seconds,
         commit: found.commit.clone(),
         behind: found.behind,
         bytes,
@@ -723,6 +744,8 @@ use directories::{PackLock, lock_for_pack};
 #[path = "seed_lookup.rs"]
 mod lookup;
 
+#[path = "seed_extra.rs"]
+mod extra;
 #[path = "seed_repack.rs"]
 mod repack;
 pub use repack::NextBuild;
