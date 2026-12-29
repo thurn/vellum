@@ -571,17 +571,11 @@ impl Checks {
         }
         let mut changes = changes;
         changes.rules = checks.changed_rules(ctx, &open, changes.paths, options.ticket.as_ref());
-        let catches = plan::GateCatches::read(
-            &checks,
-            ctx,
-            &open,
-            changes.paths,
-            options.ticket.as_ref(),
-        );
+        let catches =
+            plan::GateCatches::read(&checks, ctx, &open, changes.paths, options.ticket.as_ref());
         // Priced as the gate prices them, so that a family with `gate_edited_packages = true`
         // builds only the packages the gate would.
-        let priced =
-            Prices::new(&checks, ctx, &open, &selected, &changes, &catches, options);
+        let priced = Prices::new(&checks, ctx, &open, &selected, &changes, &catches, options);
         let ctx = priced.as_ref().map_or(ctx, |prices| &prices.ctx);
         let unbuilt = super::verbs::unbuilt(ctx, &open, selected.iter().map(|(_, family)| *family));
         let shared = PrepassContext {
