@@ -377,7 +377,9 @@ impl<L: Layout> Scene<'_, L> {
             }
             Amount::LifePaidThisWayBy(players) => self.registers.life_paid(self.players(players)),
             // An ability keeps how many permanents its cost took as its X (`casting::parts`).
-            Amount::Count(Objects::Paid(_)) => self.x.to_i64(),
+            // One that counts the mana from a subtype spent on it keeps the number there too
+            // (`State::count_activation_spent`).
+            Amount::Count(Objects::Paid(_)) | Amount::ActivationManaFrom(_) => self.x.to_i64(),
             Amount::Count(Objects::Convoked) => self.convokers(),
             Amount::Count(Objects::Sacrificed) => {
                 self.registers.sacrificed.as_ref().map_or(0, |kept| {

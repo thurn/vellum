@@ -153,8 +153,22 @@ static PARAGON: CardDef = card(
         ])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&RHOX, &TREASURE, &SHRINE, &LAND, &RED, &FIXER, &PARAGON]);
+/// "{3}: You gain 1 life plus 1 life for each mana from Treasures spent to activate this ability."
+static COUNTER: CardDef = card(
+    "Test Counter",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::of(mana("{3}"), &[])).effect(&Effect::GainLife {
+                player: you(),
+                amount: Amount::Plus(1, &Amount::ActivationManaFrom(Subtype::Treasure)),
+            }),
+        ])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &RHOX, &TREASURE, &SHRINE, &LAND, &RED, &FIXER, &PARAGON, &COUNTER,
+]);
 const DECK: &Decklist = &[
     (4, "Test Rhox"),
     (12, "Test Treasure"),
@@ -163,6 +177,7 @@ const DECK: &Decklist = &[
     (8, "Test Red Land"),
     (4, "Test Fixer"),
     (4, "Test Paragon"),
+    (4, "Test Counter"),
 ];
 
 static FLARING: CardTable = CardTable::new(&[&RHOX, &TREASURE, &LAND, &FLARE]);
@@ -422,5 +437,36 @@ fn an_ability_counts_the_colors_that_activated_it() {
             g.give(g.me, PARAGON.name, Zone::Battlefield);
             assert_eq!(gained(&mut g, PARAGON.name), 1, "{profile:?} {names:?}");
         }
+    }
+}
+
+/// Each mana a Treasure made counts, one floating since before the activation too, and a second
+/// activation counts its own mana alone.
+#[test]
+fn an_ability_counts_the_mana_treasures_made_for_it() {
+    for profile in PROFILES {
+        for (names, life) in [
+            (&[LAND.name, LAND.name, LAND.name][..], 1),
+            (&[TREASURE.name, LAND.name, LAND.name], 2),
+            (&[TREASURE.name, TREASURE.name, LAND.name], 3),
+            (&[TREASURE.name, TREASURE.name, TREASURE.name], 4),
+        ] {
+            let mut g = with(&CARDS, DECK, profile, names);
+            g.give(g.me, COUNTER.name, Zone::Battlefield);
+            assert_eq!(gained(&mut g, COUNTER.name), life, "{profile:?} {names:?}");
+            for _ in 0..3 {
+                g.give(g.me, LAND.name, Zone::Battlefield);
+            }
+            assert_eq!(gained(&mut g, COUNTER.name), 1, "{profile:?} {names:?}");
+        }
+        let mut g = with(
+            &CARDS,
+            DECK,
+            profile,
+            &[TREASURE.name, TREASURE.name, LAND.name],
+        );
+        g.give(g.me, COUNTER.name, Zone::Battlefield);
+        float(&mut g, TREASURE.name, ManaColor::Green);
+        assert_eq!(gained(&mut g, COUNTER.name), 3, "{profile:?}");
     }
 }

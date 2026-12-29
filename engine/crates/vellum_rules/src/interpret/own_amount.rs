@@ -188,6 +188,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent
+        | Amount::ActivationManaFrom(_)
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent

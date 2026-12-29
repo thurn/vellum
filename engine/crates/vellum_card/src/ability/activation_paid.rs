@@ -56,13 +56,36 @@ impl Ability {
     }
 
     /// Calls `visit` with each subtype whose mana it asks was spent to activate it
-    /// ([`Condition::ActivationSpentFrom`]).
+    /// ([`Condition::ActivationSpentFrom`]) or whose mana spent on it it counts
+    /// ([`Amount::ActivationManaFrom`]).
     pub fn activation_sources(&self, visit: &mut dyn FnMut(Subtype)) {
         self.walk(&mut |node| {
-            if let Node::Condition(Condition::ActivationSpentFrom(from)) = node {
+            if let Node::Condition(Condition::ActivationSpentFrom(from))
+            | Node::Amount(Amount::ActivationManaFrom(from)) = node
+            {
                 visit(*from);
             }
         });
+    }
+
+    /// Whether it counts the mana from a subtype spent to activate it
+    /// ([`Amount::ActivationManaFrom`]).
+    pub fn counts_activation_mana(&self) -> bool {
+        let mut counts = false;
+        self.walk(&mut |node| {
+            counts |= matches!(node, Node::Amount(Amount::ActivationManaFrom(_)));
+        });
+        counts
+    }
+
+    /// Whether no condition of it asks for the source of mana spent to activate it
+    /// ([`Condition::ActivationSpentFrom`]).
+    pub fn asks_no_activation_source(&self) -> bool {
+        let mut none = true;
+        self.walk(&mut |node| {
+            none &= !matches!(node, Node::Condition(Condition::ActivationSpentFrom(_)));
+        });
+        none
     }
 
     /// Whether it notes the type of mana spent to activate it ([`KeywordEffect::NoteManaSpent`]).

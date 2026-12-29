@@ -233,6 +233,7 @@ impl Scope<'_> {
             | Amount::ColorsSpent
             | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent
+            | Amount::ActivationManaFrom(_)
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
@@ -297,14 +298,16 @@ impl Scope<'_> {
             | Amount::DevouredMatching(Objects::This, _)
             | Amount::CreatureTypesOf(Objects::Those)
             | Amount::PlayersLost => Ok(()),
-            Amount::ActivationColorsSpent
+            Amount::ActivationColorsSpent | Amount::ActivationManaFrom(_)
                 if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
             {
                 Ok(())
             }
-            Amount::ActivationColorsSpent => Err(Malformed::NotYet(
-                "Amount::ActivationColorsSpent outside an activated ability",
-            )),
+            Amount::ActivationColorsSpent | Amount::ActivationManaFrom(_) => {
+                Err(Malformed::NotYet(
+                    "Amount::ActivationColorsSpent or Amount::ActivationManaFrom outside an activated ability",
+                ))
+            }
             Amount::PlayersAttacked => match self.ability.trigger() {
                 Some(Trigger {
                     event: TriggerEvent::Attacks,

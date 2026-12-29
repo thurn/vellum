@@ -796,15 +796,13 @@ pub enum TriggerEvent {
     /// ([`Trigger::fully_unlocks_room`]).
     FullyUnlocksRoom,
     /// "Whenever [subject] becomes attached to [to]" (CR 603.2e): moving onto another permanent or
-    /// entering attached, not staying attached (CR 701.3b) or phasing in (CR 702.26i). The trigger's
-    /// object is the host ([`crate::Objects::TriggeredOn`]); [`crate::Objects::Carried`] is the
-    /// attachment.
+    /// entering attached, not staying so (CR 701.3b) or phasing in (CR 702.26i). Its object is the
+    /// host ([`crate::Objects::TriggeredOn`]); [`crate::Objects::Carried`] is the attachment.
     BecomesAttached {
         to: &'static Filter,
         no_greater_mana_value: bool,
     },
-    /// "When [subject] enters attached to [host]": as [`TriggerEvent::Enters`] while attached.
-    /// The trigger's object is the host ([`crate::Objects::TriggeredOn`]).
+    /// "When [subject] enters attached to [host]", the object ([`crate::Objects::TriggeredOn`]).
     EntersAttached(&'static Filter),
     /// The attachment became unattached from a permanent. The triggering object is the former host.
     BecomesUnattached,
@@ -812,6 +810,8 @@ pub enum TriggerEvent {
     RolledDice,
     /// "When [whose] roll a natural [n]" (CR 706.2): a natural result, not ignored, is `n`.
     RolledNatural(u8),
+    /// "Whenever [whose] roll a [n] or higher" (CR 706.2): once for each final result kept.
+    RolledAtLeast(u8),
     /// "Whenever [whose] win a coin flip" (see CR 705.2): once for each flip won.
     WinsCoinFlip,
     /// "Whenever [whose] lose a coin flip" (see CR 705.2): once for each flip lost.

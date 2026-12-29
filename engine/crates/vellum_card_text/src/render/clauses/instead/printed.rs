@@ -29,6 +29,7 @@ impl Ctx {
     ) -> Option<Vec<String>> {
         self.sacrificed_tokens_instead(condition, then, otherwise)
             .or_else(|| self.more_tokens_instead(condition, then, otherwise))
+            .or_else(|| self.rolled_tokens_instead(condition, then, otherwise))
     }
 
     /// "Create two 1/1 green Saproling creature tokens. If this spell was kicked, create four

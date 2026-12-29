@@ -11,7 +11,7 @@ use crate::{Replaced, Replacement, Rewrite};
 pub struct Roll {
     pub player: &'static Players,
     /// "Roll X six-sided dice": how many, for a roll whose rows are tallies
-    /// ([`DieResult::each`]). `None` rolls one die and reads its result against the table.
+    /// ([`DieResult::is_tally`]). `None` rolls one die and reads its result against the table.
     pub dice: Option<&'static Amount>,
     pub sides: u8,
     /// Optional amount subtracted from the natural roll (CR 706.2b).
@@ -46,8 +46,26 @@ pub struct DieResult {
     /// "For each odd result": the row runs once if any die kept is of this parity, with
     /// "that many" being how many are. `None` is a row of a table, read by its range.
     pub each: Option<Parity>,
+    /// "If you rolled 6 exactly seven times": the row of a roll of several dice runs once if
+    /// exactly this many of the results kept are in its range. `None` everywhere else.
+    pub times: Option<u8>,
     /// What the row does, in order.
     pub effect: &'static [Effect],
+}
+
+impl DieResult {
+    /// Whether the row reads all the results of several dice together, not one die's.
+    pub const fn is_tally(&self) -> bool {
+        self.each.is_some() || self.times.is_some()
+    }
+
+    /// Whether a row of several dice counts a die that came up `result`.
+    pub const fn counts(&self, result: u8) -> bool {
+        match self.each {
+            Some(parity) => parity.counts(result),
+            None => self.holds(result),
+        }
+    }
 }
 
 /// Which results of several dice a tally row counts.
@@ -77,6 +95,7 @@ pub const fn row(low: u8, high: u8, effect: &'static [Effect]) -> DieResult {
         low,
         high,
         each: None,
+        times: None,
         effect,
     }
 }
@@ -87,6 +106,7 @@ pub const fn row_up(low: u8, effect: &'static [Effect]) -> DieResult {
         low,
         high: u8::MAX,
         each: None,
+        times: None,
         effect,
     }
 }
@@ -102,11 +122,28 @@ pub const fn each_even(effect: &'static [Effect]) -> DieResult {
     tally(Parity::Even, effect)
 }
 
+/// [`DieResult`]: "If you rolled [result] exactly [times] times, [effect].", of the dice one
+/// instruction rolled, as Luck Bobblehead says. `times` is one or more.
+pub const fn rolled_exactly(result: u8, times: u8, effect: &'static [Effect]) -> DieResult {
+    assert!(
+        times > 0,
+        "a roll without the result says so in another way"
+    );
+    DieResult {
+        low: result,
+        high: result,
+        each: None,
+        times: Some(times),
+        effect,
+    }
+}
+
 const fn tally(parity: Parity, effect: &'static [Effect]) -> DieResult {
     DieResult {
         low: 1,
         high: u8::MAX,
         each: Some(parity),
+        times: None,
         effect,
     }
 }
@@ -145,7 +182,8 @@ impl Effect {
     }
 
     /// "Roll [dice] d[sides]." and what each result does, as Clown Car says:
-    /// `Effect::roll_dice(&Amount::X, 6, &[each_odd(&[...]), each_even(&[...])])`.
+    /// `Effect::roll_dice(&Amount::X, 6, &[each_odd(&[...]), each_even(&[...])])`. With no rows,
+    /// only what triggers on a roll reads the results, as Mr. House, President and CEO's do.
     pub const fn roll_dice(
         dice: &'static Amount,
         sides: u8,

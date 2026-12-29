@@ -470,6 +470,9 @@ impl Ctx {
             }
             TriggerEvent::RolledDice => super::dice::rolled(&player_verb("roll"), None),
             TriggerEvent::RolledNatural(n) => super::dice::rolled(&player_verb("roll"), Some(n)),
+            TriggerEvent::RolledAtLeast(n) => {
+                format!("whenever {} a {n} or higher", player_verb("roll"))
+            }
             TriggerEvent::GainsLife => format!("whenever {} life", player_verb("gain")),
             TriggerEvent::GainsLifeFromSpell(filter) => self.life_from_spell_text(filter, &who),
             TriggerEvent::LosesLife => format!("whenever {} life", player_verb("lose")),
@@ -614,6 +617,7 @@ impl Ctx {
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid
             | TriggerEvent::RolledNatural(_)
+            | TriggerEvent::RolledAtLeast(_)
             | TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
             | TriggerEvent::ReturnedFromGraveyardToHand
             | TriggerEvent::LeavesGraveyard

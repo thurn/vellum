@@ -813,7 +813,8 @@ pub enum Condition {
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     AsCast(&'static Condition),
     /// "If any of those results was [n] or higher" (CR 706.2): whether the triggering die-rolling
-    /// event had a non-ignored final result of at least `n`. Farideh, Devil's Chosen.
+    /// event had a non-ignored final result of at least `n`. Farideh, Devil's Chosen. Of a trigger
+    /// on one die ([`crate::TriggerEvent::RolledAtLeast`]), "if you rolled [n] or higher".
     RolledAtLeast(u8),
     /// "If you played a land this turn" (River of Tears): the ability's controller has played at
     /// least one land this turn ([CR 305.2a]). A land an effect put onto the battlefield was not

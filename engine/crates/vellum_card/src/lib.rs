@@ -110,10 +110,10 @@ pub use effect::{
     Defenders, Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch,
     FaceDownWay, Found, GraveyardKeyword, KeepEffect, KeptManaInColors, KeywordEffect,
     LibraryOrder, LibraryPosition, LibraryRest, ManaGain, ManaInColorsOf, Manifest, NextSpellFlash,
-    NextTime, Objects, OneColorTerms, OwnRecipient, PermitStatus, PickLimit, Players, PreventSide,
-    Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect,
-    Stop, Taken, Tally, TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed, TurnPoint,
-    TwoColorMana, UpkeepAction, UpkeepLimit, ZoneMoves,
+    NextTime, Objects, OneColorTerms, OwnRecipient, Parity, PermitStatus, PickLimit, Players,
+    PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,
+    StackEffect, Stop, Taken, Tally, TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed,
+    TurnPoint, TwoColorMana, UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{
     ByType, CastBudget, Choose, ChooseTotal, NumberRank, PutTo, RevealCapped, RevealSelection,
@@ -166,7 +166,7 @@ pub mod prelude {
     pub use crate::discover;
     pub use crate::effect::build::*;
     pub use crate::effect::{CHOOSE_SECTOR, JACE_TOKEN, empower_jace};
-    pub use crate::effect::{each_even, each_odd, grant_card_ability, row, row_up};
+    pub use crate::effect::{each_even, each_odd, grant_card_ability, rolled_exactly, row, row_up};
     pub use crate::filter::stat::{
         base_power_is, base_toughness_is, mana_value_at_least, mana_value_at_most,
         mana_value_at_most_amount, mana_value_at_most_x, mana_value_even, mana_value_is,

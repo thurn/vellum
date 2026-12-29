@@ -372,6 +372,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::ColorsSpent
             | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent
+            | Amount::ActivationManaFrom(_)
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
@@ -547,6 +548,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent
+        | Amount::ActivationManaFrom(_)
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent

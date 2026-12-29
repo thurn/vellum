@@ -293,6 +293,14 @@ fn remember<L: Layout>(
 ) -> Result<(), Full> {
     let Some(spell) = paying.object else {
         if paying.activation {
+            // An ability that counts the mana reads one mark (`payable::activation`).
+            if paying.marks.is_power_of_two()
+                && (s.stack().last())
+                    .and_then(|entry| entry.ability_in(t))
+                    .is_some_and(vellum_card::Ability::counts_activation_mana)
+            {
+                return s.count_activation_spent(spent[paying.marks.trailing_zeros() as usize]);
+            }
             let made = (0u8..).zip(spent).filter(|&(_, n)| n > 0);
             let marks = made.fold(0, |marks, (mark, _)| marks | 1 << mark) & paying.marks;
             if marks != 0 {
@@ -508,7 +516,8 @@ pub(crate) struct MarksRead {
     colors: bool,
 }
 
-/// The marks of the mana that `ability` asks whether some was spent to activate it, a bit each.
+/// The marks of the mana that `ability` asks about or counts among that spent to activate it, a bit
+/// each.
 #[cold]
 #[inline(never)]
 fn activation_marks(t: &GameTable, ability: &vellum_card::Ability) -> u8 {
@@ -610,7 +619,8 @@ impl<L: Layout> Paying<L> {
     }
 
     /// The same payment, for the ability `ability` being activated, which may ask whether mana from
-    /// a permanent of some subtype was spent on it (`Condition::ActivationSpentFrom`).
+    /// a permanent of some subtype was spent on it (`Condition::ActivationSpentFrom`), or how much
+    /// (`Amount::ActivationManaFrom`).
     #[inline]
     pub(super) fn reading(self, t: &GameTable, ability: &vellum_card::Ability) -> Self {
         if !t.can(Capability::MarksMana) {

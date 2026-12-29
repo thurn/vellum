@@ -552,6 +552,7 @@ impl<L: Layout> State<L> {
             | Amount::ColorsSpent
             | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent
+            | Amount::ActivationManaFrom(_)
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent

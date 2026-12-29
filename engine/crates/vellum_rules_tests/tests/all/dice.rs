@@ -10,7 +10,7 @@ use super::cast::Game;
 use crate::facade::card::ObjectAbility;
 use crate::facade::chance::{Chance, Random};
 use crate::facade::ids::Slot;
-use crate::facade::replacement::event::Event;
+use crate::facade::replacement::event::{self, Event, Reason};
 use crate::facade::state::ZoneKey;
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile, Scratch};
 
@@ -198,6 +198,39 @@ static SEVERAL: CardDef = card(
         ))])],
 );
 
+/// "Whenever you roll a 4 or higher, you gain 1 life. If you rolled 6 or higher, you gain 10 life
+/// instead."
+static THRESHOLD: CardDef = card(
+    "Test Threshold Watcher",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[
+            Ability::triggered(&Trigger::rolled_at_least(Players::You, 4)).effect(&Effect::If {
+                condition: Condition::RolledAtLeast(6),
+                then: &gain_life(you(), 10),
+                otherwise: Some(&gain_life(you(), 1)),
+            }),
+        ])],
+);
+
+/// "{0}: Roll X six-sided dice, where X is the number of artifacts you control. If you rolled 6 exactly two times, you gain 5 life."
+static EXACT: CardDef = card(
+    "Test Exact Roller",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::roll_dice(
+            &Amount::Count(&permanents(Filter::All(&[
+                Filter::Types(Types::ARTIFACT),
+                Filter::Whose(&Players::You),
+            ]))),
+            6,
+            &[rolled_exactly(6, 2, &[gain_life(you(), 5)])],
+        ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &TABLE,
@@ -210,6 +243,8 @@ static CARDS: CardTable = CardTable::new(&[
     &ADVANTAGE,
     &WATCHER,
     &SEVERAL,
+    &THRESHOLD,
+    &EXACT,
 ]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
@@ -223,6 +258,8 @@ const DECK: &[(u8, &str)] = &[
     (3, ADVANTAGE.name),
     (1, WATCHER.name),
     (1, SEVERAL.name),
+    (1, THRESHOLD.name),
+    (4, EXACT.name),
 ];
 
 /// A game whose events are kept, with `name` on the battlefield and the next die rolls
@@ -560,4 +597,90 @@ fn many_dice_keep_their_results_across_a_question() {
     settle_triggers(&mut game);
     assert_eq!(life(&game) - before, 30 + 10 + 10);
     assert_eq!(rolled(&mut game).len(), 40);
+}
+
+/// "If you rolled 6 exactly two times" counts the dice of one roll: not one six, nor three, nor
+/// two over two rolls, and an ignored die never happened (see CR 706.6).
+#[test]
+fn an_exact_count_reads_the_kept_dice_of_one_roll() {
+    for (dice, advantage, rolls, gained) in [
+        (2, false, &[6, 5][..], 0),
+        (2, false, &[6, 6], 5),
+        (3, false, &[6, 1, 6], 5),
+        (3, false, &[6, 6, 6], 0),
+        (2, true, &[6, 6, 6], 5),
+        (2, true, &[6, 1, 6], 5),
+    ] {
+        let (mut game, roller) = game(EXACT.name, rolls);
+        for _ in 1..dice {
+            game.give(game.me, EXACT.name, Zone::Battlefield);
+        }
+        if advantage {
+            game.give(game.me, ADVANTAGE.name, Zone::Battlefield);
+        }
+        let before = life(&game);
+        roll(&mut game, roller);
+        assert_eq!(life(&game) - before, gained, "{rolls:?}");
+        assert_eq!(rolled(&mut game).len(), dice);
+    }
+    let (mut game, roller) = game(EXACT.name, &[6, 6]);
+    let before = life(&game);
+    roll(&mut game, roller);
+    roll(&mut game, roller);
+    assert_eq!(life(&game), before);
+}
+
+/// The dice are counted as the ability resolves. With none to roll, nobody rolled, so nothing
+/// happens and nothing triggers.
+#[test]
+fn no_dice_are_no_roll() {
+    let (mut game, roller) = game(EXACT.name, &[6]);
+    game.give(game.me, THRESHOLD.name, Zone::Battlefield);
+    game.give(game.me, WATCHER.name, Zone::Battlefield);
+    let before = life(&game);
+    game.pick(Opt::Activate {
+        slot: roller,
+        ability: ObjectAbility::own(0),
+    });
+    event::move_one(
+        &mut game.s,
+        &game.t,
+        &mut game.x.events,
+        roller,
+        Zone::Graveyard,
+        Reason::Destroy,
+    )
+    .unwrap();
+    game.pass_both();
+    assert_eq!(life(&game), before);
+    assert_eq!(rolled(&mut game), []);
+    assert!(game.s.stack().is_empty());
+}
+
+/// "Whenever you roll a 4 or higher" hears each kept die by itself, on a die of any size, and
+/// reads the result after the modifiers (see CR 706.2).
+#[test]
+fn a_threshold_hears_each_die_whose_result_reaches_it() {
+    for (roller_name, dice, advantage, rolls, gained) in [
+        (EXACT.name, 3, false, &[3, 4, 5][..], 2),
+        (EXACT.name, 3, false, &[1, 2, 3], 0),
+        (EXACT.name, 3, false, &[6, 4, 6], 21 + 5),
+        (EXACT.name, 1, true, &[4, 5], 1),
+        (TABLE.name, 1, false, &[20], 2 + 10),
+        (MINUS.name, 1, false, &[8], 2),
+        (MINUS.name, 1, false, &[9], 2 + 1),
+    ] {
+        let (mut game, roller) = game(roller_name, rolls);
+        for _ in 1..dice {
+            game.give(game.me, EXACT.name, Zone::Battlefield);
+        }
+        game.give(game.me, THRESHOLD.name, Zone::Battlefield);
+        if advantage {
+            game.give(game.me, ADVANTAGE.name, Zone::Battlefield);
+        }
+        let before = life(&game);
+        roll(&mut game, roller);
+        settle_triggers(&mut game);
+        assert_eq!(life(&game) - before, gained, "{roller_name} {rolls:?}");
+    }
 }

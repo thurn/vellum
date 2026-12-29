@@ -1,8 +1,8 @@
 //! Die rolls and their results tables, and coins flipped together.
 
 use super::Ctx;
-use super::words::number;
-use crate::effect::{Amount, CoinFlips, DieResult, Effect, Parity, Players, Roll, Stop};
+use super::words::{number, plural, with_article};
+use crate::effect::{Amount, CoinFlips, Condition, DieResult, Effect, Parity, Players, Roll, Stop};
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
 /// `rolls` is who rolls and the verb: "you roll".
@@ -11,6 +11,17 @@ pub(super) fn rolled(rolls: &str, natural: Option<u8>) -> String {
         Some(n) => format!("when {rolls} a natural {n}"),
         None => format!("whenever {rolls} one or more dice"),
     }
+}
+
+/// "Mana from Treasures spent to activate this ability" ([`Amount::ActivationManaFrom`]).
+pub(super) fn mana_from(from: crate::Subtype) -> String {
+    let sources = plural(from.name());
+    format!("mana from {sources} spent to activate this ability")
+}
+
+/// "The amount of mana from Treasures spent to activate this ability."
+pub(super) fn activation_mana(from: crate::Subtype) -> String {
+    format!("the amount of {}", mana_from(from))
 }
 
 /// `amount` of what is done for one flip, where the instruction does it for all of them at once.
@@ -196,12 +207,40 @@ impl Ctx {
         sides: u8,
         results: &[DieResult],
     ) -> String {
-        let dice = self.amount(dice);
         let faces = number(sides);
-        let mut text = self.clause(player, ("roll", "rolls"), |_| {
-            format!("{dice} {faces}-sided dice")
-        });
+        let rolled = if let Amount::Plus(1, &Amount::ActivationManaFrom(from)) = dice {
+            // "Roll a six-sided die plus an additional six-sided die for each mana from Treasures
+            // spent to activate this ability."
+            format!(
+                "{} plus an additional {faces}-sided die for each {}",
+                with_article(&format!("{faces}-sided die")),
+                mana_from(from)
+            )
+        } else {
+            self.count_of(
+                dice,
+                &format!("{faces}-sided die"),
+                &format!("{faces}-sided dice"),
+            )
+        };
+        let mut text = self.clause(player, ("roll", "rolls"), |_| rolled);
         for row in results {
+            if let Some(times) = row.times {
+                let effect = self.effect(&Effect::Sequence(row.effect)).join(". ");
+                let times = number(times);
+                let result = row.low.to_string();
+                for part in [
+                    ". If you rolled ",
+                    &result,
+                    " exactly ",
+                    &times,
+                    " times, ",
+                    &effect,
+                ] {
+                    text.push_str(part);
+                }
+                continue;
+            }
             let parity = match row.each {
                 Some(Parity::Odd) => "odd",
                 _ => "even",
@@ -215,6 +254,40 @@ impl Ctx {
             }
         }
         text
+    }
+
+    /// "Create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead
+    /// create that token and a Treasure token.", of a trigger on one die.
+    pub(super) fn rolled_tokens_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            Condition::RolledAtLeast(n),
+            &Effect::CreateTokensTogether(player, &[(token, 1), (beside, count)]),
+            Some(
+                instruction @ &Effect::CreateTokens {
+                    player: same_player,
+                    token: same_token,
+                    count: Amount::Fixed(1),
+                    arrival: crate::Arrival::NONE,
+                },
+            ),
+        ) = (condition, then, otherwise)
+        else {
+            return None;
+        };
+        if player != same_player || !std::ptr::eq(token, same_token) {
+            return None;
+        }
+        let mut clauses = self.effect(instruction);
+        let beside = self.tokens(beside, Amount::Fixed(count));
+        clauses.push(format!(
+            "if you rolled {n} or higher, instead create that token and {beside}"
+        ));
+        Some(clauses)
     }
 
     /// "Roll a dN. This deals damage to that player equal to the result." or

@@ -375,6 +375,7 @@ impl Amount {
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
+            | Amount::ActivationManaFrom(_)
             | Amount::ManaSpentOnEntrants
             | Amount::SnowManaSpent
             | Amount::UpkeepManaSpent(_)

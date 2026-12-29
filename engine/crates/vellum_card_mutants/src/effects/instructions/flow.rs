@@ -1,6 +1,8 @@
 //! Neighbouring values of instructions that may be done, or done again.
 
-use vellum_card::{AbilityIx, Amount, Condition, Cost, CostPart, Effect, Objects, Players, Stop};
+use vellum_card::{
+    AbilityIx, Amount, Condition, Cost, CostPart, DieResult, Effect, Objects, Parity, Players, Stop,
+};
 
 use super::super::super::costs::unsigned;
 use super::super::super::{here, operands};
@@ -321,7 +323,8 @@ pub(super) fn reflexive(
 }
 
 /// An [`Effect::RollDie`]'s neighbours: each boundary between two rows of its results table
-/// moved one result up or down, where both rows keep a result.
+/// moved one result up or down, where both rows keep a result. A roll of several dice has no
+/// boundary: its neighbours roll another number of dice or count other results.
 pub(super) fn roll_die(roll: vellum_card::Roll, add: &mut impl FnMut(Kind, String, Effect)) {
     let vellum_card::Roll {
         player, results, ..
@@ -329,6 +332,9 @@ pub(super) fn roll_die(roll: vellum_card::Roll, add: &mut impl FnMut(Kind, Strin
     // `Effect::RollDie` rolls one die via `Run::one` and no rule or trigger observes which
     // player rolled it, so no two-player game can distinguish another player here.
     operands::fixed_player(*player);
+    if let Some(dice) = roll.dice {
+        return roll_dice(roll, *dice, add);
+    }
     for i in 1..results.len() {
         let (below, above) = (results[i - 1], results[i]);
         for (name, boundary) in [("up", above.low + 1), ("down", above.low - 1)] {
@@ -346,6 +352,51 @@ pub(super) fn roll_die(roll: vellum_card::Roll, add: &mut impl FnMut(Kind, Strin
                     ..roll
                 }),
             );
+        }
+    }
+}
+
+/// [`roll_die`] of several dice together.
+fn roll_dice(roll: vellum_card::Roll, dice: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
+    let rolling = |n: Amount| {
+        Effect::RollDie(vellum_card::Roll {
+            dice: Some(Box::leak(Box::new(n))),
+            ..roll
+        })
+    };
+    for (name, changed) in operands::amounts_matching(dice, &|n| accepted(rolling(n))) {
+        add(Kind::Amount, name, rolling(changed));
+    }
+    for (i, row) in roll.results.iter().enumerate() {
+        let mut changed = Vec::new();
+        if let Some(parity) = row.each {
+            let other = match parity {
+                Parity::Odd => Parity::Even,
+                Parity::Even => Parity::Odd,
+            };
+            let row = DieResult {
+                each: Some(other),
+                ..*row
+            };
+            changed.push((format!("row {i} counts {other:?} results"), row));
+        }
+        if let Some(times) = row.times {
+            for n in [times - 1, times + 1].into_iter().filter(|&n| n > 0) {
+                let row = DieResult {
+                    times: Some(n),
+                    ..*row
+                };
+                changed.push((format!("row {i} for {n} results"), row));
+            }
+        }
+        for (name, row) in changed {
+            let mut rows = roll.results.to_vec();
+            rows[i] = row;
+            let rolled = Effect::RollDie(vellum_card::Roll {
+                results: leak_slice(rows),
+                ..roll
+            });
+            add(Kind::EffectCondition, name, rolled);
         }
     }
 }

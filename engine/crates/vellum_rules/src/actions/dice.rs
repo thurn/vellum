@@ -102,11 +102,13 @@ pub(crate) fn instruction<L: Layout>(
 const MOST_DICE: i64 = 10_000;
 
 /// "Roll X six-sided dice. For each odd result, ...": the dice are rolled together, then each
-/// tally row runs once, with "that many" the number of results it counts ([CR 706.3b]). An
+/// tally row runs once, with "that many" the number of results it counts ([CR 706.3b]). "If you
+/// rolled 6 exactly seven times" is a row that runs only for that number ([`rolled_exactly`]). An
 /// effect that ignores a lowest roll adds its die to the whole roll, not to each die of it
 /// ([CR 706.6]): "If a player is instructed to ignore a roll, that roll is considered to have
 /// never happened." The die dropped is never settled, so nothing triggers on it.
 ///
+/// [`rolled_exactly`]: vellum_card::prelude::rolled_exactly
 /// [CR 706.3b]: https://yawgatog.com/resources/magic-rules/#R7063b
 /// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
 #[cold]
@@ -144,13 +146,11 @@ fn several<L: Layout>(
     }
     let mut outcome = Outcome::NOTHING;
     for row in roll.results {
-        let tally: u32 = (row.each).map_or(0, |parity| {
-            ((1..=roll.sides).zip(&faces))
-                .filter(|&(result, _)| parity.counts(result))
-                .map(|(_, &shown)| u32::from(shown))
-                .sum()
-        });
-        if tally > 0 {
+        let tally: u32 = ((1..=roll.sides).zip(&faces))
+            .filter(|&(result, _)| row.counts(result))
+            .map(|(_, &shown)| u32::from(shown))
+            .sum();
+        if tally > 0 && row.times.is_none_or(|times| tally == u32::from(times)) {
             let counted = Outcome::of(Bitboard::EMPTY, tally)?;
             outcome = run.carry_out_sequence_after(counted, row.effect)?;
         }

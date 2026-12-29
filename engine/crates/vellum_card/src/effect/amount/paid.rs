@@ -32,6 +32,7 @@ impl Amount {
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
+            | Amount::ActivationManaFrom(_)
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)

@@ -39,6 +39,7 @@ impl Amount {
             | Amount::ChosenNumber
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
+            | Amount::ActivationManaFrom(_)
             | Amount::ManaSpentOnEntrants
             | Amount::UpkeepManaSpent(_)
             | Amount::WereAttached(_)

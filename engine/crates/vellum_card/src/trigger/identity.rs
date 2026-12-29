@@ -30,6 +30,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::RolledNatural(a) => {
                 matches!(other, TriggerEvent::RolledNatural(b) if a == b)
             }
+            TriggerEvent::RolledAtLeast(a) => {
+                matches!(other, TriggerEvent::RolledAtLeast(b) if a == b)
+            }
             TriggerEvent::EntersFrom(a) => matches!(other, TriggerEvent::EntersFrom(b) if a == b),
             TriggerEvent::EntersFromOrCastFrom(a) => {
                 matches!(other, TriggerEvent::EntersFromOrCastFrom(b) if a == b)
@@ -330,7 +333,8 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::Expends(n)
             | TriggerEvent::IsDealtDamageAtLeast(n)
             | TriggerEvent::LosesExactLife(n)
-            | TriggerEvent::RolledNatural(n) => n.hash(h),
+            | TriggerEvent::RolledNatural(n)
+            | TriggerEvent::RolledAtLeast(n) => n.hash(h),
             TriggerEvent::IsDealtDamage { to, dealing } => (to, dealing).hash(h),
             TriggerEvent::Enters
             | TriggerEvent::PlaysLand
