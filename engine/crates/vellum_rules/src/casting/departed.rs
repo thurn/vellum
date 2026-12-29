@@ -22,7 +22,9 @@ use crate::decision::Decision;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue, UnsignedNumber as _};
 use crate::replacement::event::{self, Reason, Sink};
-use crate::state::{AbilityTarget, CastKind, CastStep, Casting, StackEntry, State, Target};
+use crate::state::{
+    AbilityTarget, CastKind, CastStep, Casting, Pending, StackEntry, State, Target,
+};
 use crate::table::{Capability, GameTable};
 
 /// Keeps the open question of `c`, or takes the casting back, once another player has left.
@@ -51,18 +53,22 @@ pub(crate) fn settle<L: Layout>(
         }
         return take_back(s, t, sink, c);
     }
-    if goes_on(s, t, sink, c, before, kept)? {
+    let mut updated = *c;
+    if refresh_question(s, t, sink, &mut updated, before, kept)? {
+        if updated.step != c.step {
+            s.ask(Pending::Casting(updated));
+        }
         return Ok(());
     }
     take_back(s, t, sink, c)
 }
 
-/// Whether `c` can still be completed from its open question.
-fn goes_on<L: Layout>(
+/// Updates the open question and checks whether `c` can still be completed from it.
+fn refresh_question<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    c: &Casting<L>,
+    c: &mut Casting<L>,
     before: Option<&Decision<L>>,
     kept: bool,
 ) -> Result<bool, Full> {
@@ -95,9 +101,17 @@ fn goes_on<L: Layout>(
         | CastStep::OpponentTarget(_)
         | CastStep::Reduced
         | CastStep::CostChoice
-        | CastStep::Gift => Ok((c.triggered() || cast_payable(s, t))
-            && choices_left(s, t, entry, c)
-            && !super::decision(s, t, sink, c)?.is_empty()),
+        | CastStep::Gift => {
+            if !(c.triggered() || cast_payable(s, t)) || !choices_left(s, t, entry, c) {
+                return Ok(false);
+            }
+            // The departing player may take a mana source or a cost reduction with them.
+            if matches!(c.step, CastStep::Replicate { .. }) {
+                let most = super::replicate::max_replicates(s, t, c)?;
+                c.step = CastStep::Replicate { most };
+            }
+            Ok(!super::decision(s, t, sink, c)?.is_empty())
+        }
         // Part of the cost may be paid, so what is left of it is not checked against what its
         // player has: the payment goes on only if it asks the same question as before.
         CastStep::Plan
