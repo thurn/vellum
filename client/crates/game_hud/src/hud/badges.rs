@@ -570,14 +570,16 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         }
     }
     plate.layer_depth = LayerDepth::AboveCards;
-    if snaps {
-        // Every element slides by default, so snapping takes a slide of no length.
-        slides(&mut plate, Timing::new(0.0, 0.0, Curve::EASE_IN_OUT));
-    } else if glides {
+    // Phone rows normally snap into place to clear the hand and prompt. A badge that
+    // changes hands must still cross the table in either direction.
+    if glides {
         slides(
             &mut plate,
             Timing::new(tuning.glide_ms, 0.0, Curve::EASE_IN_OUT),
         );
+    } else if snaps {
+        // Every element slides by default, so snapping takes a slide of no length.
+        slides(&mut plate, Timing::new(0.0, 0.0, Curve::EASE_IN_OUT));
     }
     let room = match shows {
         Shows::Dungeon(dungeon) => dungeon.rooms.get(usize::from(dungeon.room)).cloned(),

@@ -167,6 +167,37 @@ fn the_step_banner_reads_blockers_declared_and_is_gone_two_and_a_half_seconds_la
     );
 }
 
+/// The motion checks follow cards' pose tracks. The crown moves in the HUD, where a
+/// phone used to skip its glide whenever the opponent took it.
+#[test]
+fn the_crown_crosses_the_table_before_the_exiled_creature_returns() {
+    use vellum_protocol::script::Verb;
+
+    let recording = "palace-jailer/an-opponents-creature-that-damages-the-jailers-controller-returns-the-exiled-creature";
+    let size = Size {
+        width: 393.0,
+        height: 759.0,
+    };
+    for side in [Side::YOU, Side::OPPONENT] {
+        let mut page = pages::page(recording, side, SizeClass::Compact, size).unwrap();
+        let mut steps = page.steps().into_iter();
+        let hit = steps.find(|step| step.verb == Verb::Strike).unwrap();
+        let return_card = steps.find(|step| step.verb == Verb::Fly).unwrap();
+        page.seek(&Moment::At(Duration(hit.to))).unwrap();
+        let crown = |page: &mut Page| page.find(r#"region "The Monarch""#).rect().centre().y;
+        let start = crown(&mut page);
+        assert_eq!(start > size.height / 2.0, side == Side::YOU);
+        let mut crossed = false;
+        while page.now() < return_card.from {
+            page.step(Duration::from_millis(20));
+            let y = crown(&mut page);
+            crossed |= (y - size.height / 2.0).abs() < size.height / 6.0;
+        }
+        assert!(crossed, "the crown skipped the middle for {side:?}");
+        assert_eq!(crown(&mut page) > size.height / 2.0, side == Side::OPPONENT);
+    }
+}
+
 /// A game that opens by day shows only the badge. When night falls as a turn begins, the moon opens
 /// over the table once the turn's banner has gone, and leaves by itself. This is a focused test
 /// because no interface check knows that a picture must appear and then leave.
