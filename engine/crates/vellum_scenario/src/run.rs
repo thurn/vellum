@@ -1,6 +1,7 @@
 //! The strict runner: plays a scenario through the public engine API (architecture §17.1).
 
 use vellum_engine::card::{AbilityKind, ManaColor, Purpose};
+use vellum_engine::chance::Chance;
 use vellum_engine::event::{Cause, Event, Reason, Sink, StackIx, Tag};
 use vellum_engine::state::{ObjectRef, Pending};
 use vellum_engine::{
@@ -211,6 +212,9 @@ fn walk<L: Layout>(
         action,
         message,
     };
+    runner
+        .events
+        .set_chance(Some(Chance::tracking_discard_candidates()));
     runner.fix_chance(scenario);
     let mut positions = Vec::with_capacity(scenario.actions.len());
     for (i, &action) in scenario.actions.iter().enumerate() {

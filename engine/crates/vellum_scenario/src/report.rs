@@ -101,6 +101,10 @@ pub struct Position {
     /// asking.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub discards_hand: Option<u16>,
+    /// Each seat and card name that a partial random discard so far could have taken. An
+    /// oracle makes its own pick, so it may no longer hold a card these name.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub random_discards: Vec<(usize, &'static str)>,
     /// At a choice of what to behold among cards in hand and permanents, the cards in hand: an
     /// oracle asks first which of the two it is.
     #[serde(skip_serializing_if = "Vec::is_empty")]

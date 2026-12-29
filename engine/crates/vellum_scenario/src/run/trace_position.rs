@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use vellum_card::FlashbackCost;
 use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
-use vellum_engine::chance::Random;
+use vellum_engine::chance::{Chance, Random};
 use vellum_engine::event::Event;
 use vellum_engine::layout::Queue as _;
 use vellum_engine::state::{CastStep, CounterKind, Pending, StackEntry, StackItem};
@@ -281,7 +281,14 @@ impl<L: Layout> Runner<L> {
             .collect();
         let (face_down, morphed) = self.face_down_names();
         let creatures = self.creature_counts(step);
+        let random_discards = (self.events.chance.as_deref())
+            .and_then(Chance::discard_candidates)
+            .into_iter()
+            .flatten()
+            .map(|&(seat, card)| (seat.index(), card))
+            .collect();
         Position {
+            random_discards,
             combatants: self.combatants(step),
             subgame_depth: self.s.subgame_depth(),
             damage_choice: self.damage_choice(step),

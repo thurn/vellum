@@ -11,6 +11,7 @@ from vellum_tools.card_facts import Cards, Json, Unsupported
 from vellum_tools.random_choices import (
     refuse_battlefield_throw,
     refuse_random_choices,
+    refuse_random_discard_plays,
     refuse_random_piles,
 )
 
@@ -170,3 +171,25 @@ def test_choose_at_random_with_two_cards_in_hand_is_refused() -> None:
     setup: Json = {"players": [{"hand": ["Picker", "Mountain"]}]}
     with pytest.raises(Unsupported, match="random choice"):
         refuse_random_choices(cast(Cards, cards), setup)
+
+
+@pytest.mark.parametrize(
+    ("action", "player", "card", "refused"),
+    [
+        ("Cast", 1, "Get Lost", True),
+        ("PlayLand", 1, "Island", True),
+        ("Cast", 0, "Get Lost", False),
+        ("Cast", 1, "Oust", False),
+        ("Answer", 1, "Island", False),
+    ],
+)
+def test_a_play_of_a_card_a_random_discard_could_have_taken(
+    action: str, player: int, card: str, refused: bool
+) -> None:
+    actions: list[Json] = [{"action": action, "player": player, "card": card}]
+    trace: list[Json] = [{"random_discards": [[1, "Get Lost"], [1, "Island"]]}]
+    if refused:
+        with pytest.raises(Unsupported, match="could have taken"):
+            refuse_random_discard_plays(actions, trace)
+    else:
+        refuse_random_discard_plays(actions, trace)

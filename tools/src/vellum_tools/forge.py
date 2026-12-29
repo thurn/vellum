@@ -56,6 +56,7 @@ from .random_choices import (
     activation_target,
     refuse_battlefield_throw,
     refuse_random_choices,
+    refuse_random_discard_plays,
     refuse_random_piles,
 )
 from .keyword_bits import CHOSEN_KEYWORDS
@@ -360,6 +361,10 @@ def export(
             )
             refuse_random_choices(described, cast(JsonObject, entry["setup"]))
             refuse_random_piles(described, entry)
+            refuse_random_discard_plays(
+                cast(list[JsonObject], entry["actions"]),
+                cast(list[JsonObject], entry.get("trace", [])),
+            )
             steps: list[JsonObject] = []
             unchecked = 0
             snapshot = cast("int | None", entry.get("snapshot"))

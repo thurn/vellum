@@ -700,6 +700,12 @@ fn the_oracle_snapshot_counts_random_discards_without_naming_the_picks() {
         let actions = entry["actions"].as_array().unwrap();
         let snapshot = entry["snapshot"].as_u64().unwrap() as usize;
         assert_eq!(snapshot, S.actions.len());
+        // The trace says which cards the discard could have taken, once it has happened.
+        assert!(entry["trace"][0].get("random_discards").is_none());
+        assert_eq!(
+            entry["trace"][snapshot]["random_discards"],
+            json!([[1, O], [1, B]])
+        );
         let facts: Vec<_> = actions[snapshot..]
             .iter()
             .map(|a| &a["assertion"])

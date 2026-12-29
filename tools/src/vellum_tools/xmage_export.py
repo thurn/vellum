@@ -13,6 +13,7 @@ from .outlets import refuse_outlet_payments
 from .random_choices import (
     refuse_battlefield_throw,
     refuse_random_choices,
+    refuse_random_discard_plays,
     refuse_random_piles,
 )
 from .xmage import Exporter
@@ -71,6 +72,7 @@ def _export_one(
         )
         refuse_random_choices(writer.cards, writer.setup)
         refuse_random_piles(writer.cards, entry)
+        refuse_random_discard_plays(cast(list[Json], entry["actions"]), trace)
         random_trace = trace if export.card == "Generated" else []
         refuse_card_bugs(writer.setup, cast(list[Json], entry["actions"]), random_trace)
         writer.run()

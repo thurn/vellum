@@ -91,6 +91,18 @@ def refuse_random_choices(cards: Cards, setup: Json) -> None:
             )
 
 
+def refuse_random_discard_plays(actions: Sequence[Json], trace: Sequence[Json]) -> None:
+    """Refuses a scenario in which a player casts or plays a card that an earlier random
+    discard could have taken: an oracle makes its own pick, and may no longer hold it.
+    """
+    for action, position in zip(actions, trace, strict=False):
+        if action["action"] not in ("Cast", "PlayLand"):
+            continue
+        taken = cast(list[object], position.get("random_discards", []))
+        if [action["player"], action["card"]] in taken:
+            raise Unsupported("a play of a card that a random discard could have taken")
+
+
 def refuse_random_piles(cards: Cards, entry: Json) -> None:
     """Refuses a scenario in which a player's permanents are separated into three piles, one of
     them chosen at random, unless the three hold the same cards: then the game goes on the same
