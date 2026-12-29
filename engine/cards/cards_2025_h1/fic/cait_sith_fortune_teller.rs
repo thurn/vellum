@@ -29,7 +29,10 @@ pub static CARD: CardDef = Printed::CaitSithFortuneTeller
             .target(&TargetSpec::permanent(creature_you_control()))
             .effect(&modify(
                 target(),
-                &[Modification::plus_pt_by(&Amount::Carried, &Amount::Fixed(0))],
+                &[Modification::plus_pt_by(
+                    &Amount::Carried,
+                    &Amount::Fixed(0),
+                )],
                 Duration::EndOfTurn,
             )),
     ])

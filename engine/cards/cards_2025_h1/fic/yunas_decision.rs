@@ -64,28 +64,30 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         // Mode 1: sacrifice a creature, draw a card, put both a creature and a land from hand onto battlefield.
-        Scenario::new("mode 1 sacrifices, draws, and puts a creature and land onto the battlefield")
-            .hand(P0, &[DECISION, Card::GrizzlyBears, Card::Forest])
-            .battlefield(
-                P0,
-                &[
-                    Prop::Vanilla,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                ],
-            )
-            .library(P0, &[Card::Plains])
-            .actions(&[
-                ME.casts(DECISION),
-                Resolve,
-                ME.picks_up_to(Card::GrizzlyBears),
-                ME.picks_up_to(Card::Forest),
-                ME.controls(Prop::Vanilla, 0),
-                ME.controls(Card::GrizzlyBears, 1),
-                ME.controls(Card::Forest, 5),
-            ]),
+        Scenario::new(
+            "mode 1 sacrifices, draws, and puts a creature and land onto the battlefield",
+        )
+        .hand(P0, &[DECISION, Card::GrizzlyBears, Card::Forest])
+        .battlefield(
+            P0,
+            &[
+                Prop::Vanilla,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+            ],
+        )
+        .library(P0, &[Card::Plains])
+        .actions(&[
+            ME.casts(DECISION),
+            Resolve,
+            ME.picks_up_to(Card::GrizzlyBears),
+            ME.picks_up_to(Card::Forest),
+            ME.controls(Prop::Vanilla, 0),
+            ME.controls(Card::GrizzlyBears, 1),
+            ME.controls(Card::Forest, 5),
+        ]),
         // Mode 2: return two permanent cards from graveyard to hand.
         Scenario::new("mode 2 returns two permanent cards from graveyard to hand")
             .hand(P0, &[DECISION])

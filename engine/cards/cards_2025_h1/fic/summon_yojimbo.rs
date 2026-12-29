@@ -48,12 +48,14 @@ pub static CARD: CardDef = Printed::SummonYojimbo
             },
             Duration::UntilYourNextTurn,
         )),
-        Ability::chapter(4).where_x().effect(&create_tokens_arriving(
-            you(),
-            &TREASURE,
-            OPPONENTS_WITH_POWER_4,
-            Arrival::NONE,
-        )),
+        Ability::chapter(4)
+            .where_x()
+            .effect(&create_tokens_arriving(
+                you(),
+                &TREASURE,
+                OPPONENTS_WITH_POWER_4,
+                Arrival::NONE,
+            )),
     ])
     .card()
     .creating(&[&TREASURE]);
