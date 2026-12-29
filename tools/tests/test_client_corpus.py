@@ -171,7 +171,10 @@ def test_exploration_reports_each_requested_batch_as_it_finishes(
         {"cards_a": ["Bear", "Cub"]}, {"cards_a": ["Draft"]}, {"draft"}
     )
     monkeypatch.setattr(corpus, "cards_by_crate", lambda _: found)
-    first_result = {"check": "client-corpus:cards_a/0002", "outcome": "pass"}
+    first_result: dict[str, str] = {
+        "check": "client-corpus:cards_a/0002",
+        "outcome": "pass",
+    }
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
     monkeypatch.setattr(corpus, "baseline", lambda *_, **__: tmp_path / "signatures")
 
