@@ -210,17 +210,15 @@ class Payments:
         """The commands that replay `who`'s payment at `at` (XMage's turn and step), which
         tapped `taps` and made `mana`, by each source's name and mana ability, excluding
         `source`, an activated ability's own tap. XMage usually pays when the stack is occupied
-        (`stack`) or the exporter cannot replay how a source made its mana. Sacrificing a
-        source for mana of any color needs a choice the trace doesn't record.
+        (`stack`) or the exporter cannot replay how a source made its mana.
         """
         self.as_made = False
-        taps = taps + [
+        untapped = [
             cast(str, m["source"])
             for m in mana
-            for _ in range(
-                untapped_taps(self.cards.abilities(cast(str, m["source"])), m)
-            )
+            for _ in range(untapped_taps(self.cards.abilities(str(m["source"])), m))
         ]
+        taps = taps + untapped
         refuse_exhaust_mana(self.cards, taps)
         if any(map(self.cards.sacrificed_for_mana_of_any_color, taps)):
             raise Unsupported("a payment with mana whose color XMage asks")
@@ -284,7 +282,8 @@ class Payments:
             # ask for its color, which the trace's mana answers.
             or self.asks_color_unscripted(taps, mana)
             or any(map(self.cards.counter_mana, taps))
-            # A tap with a mana cost names the colors that pay it.
+            # The trace records no tap payment for a source that makes mana without tapping.
+            or untapped
             or any("spent" in m for m in mana)
             # XMage's own payment never sacrifices a land for its mana.
             or any(

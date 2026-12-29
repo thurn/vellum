@@ -138,6 +138,17 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             if (
                 choose["kind"] == "Choose"
                 and choose.get("optional")
+                and choose.get("objects") == "InZoneOf Hand"
+                and move["kind"] == "PutIntoLibrary"
+                and move.get("objects") == "Those"
+                and xmage_classes.uses(card, "chooseUse(")
+                and xmage_classes.uses(card, "player.choose(outcome, player.getHand(),")
+            ):
+                # XMage asks whether to move a hand card to the library, then which card.
+                return (True, "setChoice")
+            if (
+                choose["kind"] == "Choose"
+                and choose.get("optional")
                 and move["kind"] == "PutOntoBattlefield"
                 and before is not None
                 and before["kind"] == "Exile"

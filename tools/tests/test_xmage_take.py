@@ -1,5 +1,4 @@
-"""The last card of a look that puts each card somewhere else, which XMage asks for and Vellum
-does not (`xmage_take.pick_down_to_the_last`)."""
+"""The queues XMage uses for card picks during spell and ability resolution."""
 
 from __future__ import annotations
 
@@ -8,8 +7,11 @@ from typing import Any, cast
 
 import pytest
 
-from vellum_tools import xmage_take
+from vellum_tools import xmage_classes, xmage_take
 from vellum_tools.card_facts import Cards, Json, Unsupported
+from vellum_tools.xmage import Exporter
+from vellum_tools.xmage_optional import answer_optional_pick
+from vellum_tools.xmage_trace import Position
 
 
 def queued(library: list[str], picks: list[str], before: list[Json]) -> list[str]:
@@ -116,3 +118,28 @@ def test_a_revealed_card_to_name_is_a_target_also_for_a_permanent_that_returns()
     position: Any = SimpleNamespace(purpose="choose", stack=[])
     for source in ("Arbiter", "Blink"):
         assert xmage_take.zone_pick(exporter, source, position, 0) == "addTarget"
+
+
+def test_a_hand_card_put_on_the_bottom_has_a_separate_yes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    name = "Fire Prophecy"
+    calls = {"chooseUse(", "player.choose(outcome, player.getHand(),"}
+    monkeypatch.setattr(
+        xmage_classes, "uses", lambda card, call: card == name and call in calls
+    )
+    ability = {
+        "instructions": [
+            {"kind": "Choose", "objects": "InZoneOf Hand", "optional": True},
+            {"kind": "PutIntoLibrary", "objects": "Those"},
+        ]
+    }
+    facts = Cards({name: {"faces": [{"name": name, "abilities": [ability]}]}})
+    position = cast(Position, SimpleNamespace(purpose="put-on-bottom"))
+    lines: list[str] = []
+    exporter = cast(Exporter, SimpleNamespace(cards=facts, emit=lines.append))
+    assert answer_optional_pick(
+        exporter, "playerA", position, name, "Yes", position.purpose
+    )
+    assert lines == ["setChoice(playerA, true);"]
+    assert exporter.may_choose == "setChoice"

@@ -7,7 +7,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Cards, Json
-from .mana_symbols import SYMBOLS, tap_text
+from .mana_symbols import SYMBOLS, sacrifice_tap_text, tap_text
 from .xmage_trace import ObjectPayment, Position
 
 if TYPE_CHECKING:
@@ -59,6 +59,10 @@ def alternate_tap(cards: Cards, setup: Json, made: Json) -> str | None:
     ability the permanent borrows from creature cards in graveyards."""
     name = cast(str, made["source"])
     if cards.made_text(name, made) is not None:
+        return None
+    # A land can make the whole amount by sacrificing itself, as Crystal Vein
+    # does. Do not mistake that activation for an amplified plain tap.
+    if sacrifice_tap_text(cards.abilities(name), made) is not None:
         return None
     amount = cast(int, made.get("amount", 1))
     if amount > 1 and any(

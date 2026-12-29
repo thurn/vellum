@@ -16186,5 +16186,23 @@
       "601.2b), plus all additional costs and cost increases, and minus all ",
       "cost reductions.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 2663421437805623",
+    "reason": [
+      "XMage crashes when Dermotaxi’s copy ability resolves with no imprinted ",
+      "card. It reads the first entry of an empty imprint list. Vellum and ",
+      "Forge resolve the ability without changing Dermotaxi."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/d/Dermotaxi.java#DermotaxiCopyEffect.apply"
+    ],
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]
