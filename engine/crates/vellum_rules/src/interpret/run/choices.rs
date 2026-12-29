@@ -246,6 +246,14 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::CreateCopyOfOne { among } => {
             crate::zones::tokens::create_copy_of_one(run, among)
         }
+        ChoiceEffect::ExilePiles { down, up, then } => {
+            let outcome = crate::zones::library::separate::instruction_exile_piles(run, down, up)?;
+            if !outcome.objects.is_empty() {
+                run.set_outcome(outcome);
+                run.carry_out(then)?;
+            }
+            Ok(run.outcome())
+        }
         ChoiceEffect::FlipUntilAllHeads { with, damage } => Ok(
             crate::actions::coins::flip_until_all_heads(run, with, damage)?,
         ),

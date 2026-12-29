@@ -716,6 +716,19 @@ pub enum ChoiceEffect {
     /// [`build::create_copy_of_one`]: crate::build::create_copy_of_one
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     CreateCopyOfOne { among: Objects },
+    /// "An opponent takes one pile out of consideration": exile the top `down` cards of your
+    /// library in a face-down pile, then exile the top `up` cards of your library in a face-up
+    /// pile. An opponent chooses one of those piles. Put that pile into your graveyard. Look at the
+    /// cards in the other pile, then perform `then`. Neither side gets hidden previews before the
+    /// choice (see [CR 608.2c], [CR 608.2d]). Abstract Performance.
+    ///
+    /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ExilePiles {
+        down: u8,
+        up: u8,
+        then: &'static super::Effect,
+    },
 }
 
 impl ChoiceEffect {

@@ -18703,5 +18703,28 @@
       "end",
       "until"
     ]
+  },
+  "Abstract Performance": {
+    "reason": "wording",
+    "note": "The renderer phrases casting from the remaining pile and returning the rest of the cards exiled with the spell to your hand without using \"among\", \"rest\", or \"spell\".",
+    "missing": [
+      "among",
+      "rest",
+      "spell"
+    ],
+    "extra": [
+      "exiled",
+      "owner"
+    ]
+  },
+  "Scarlet Witch, Chaotic Avenger": {
+    "reason": "wording",
+    "note": "Looking at the top two cards of your library and exiling them face down gives the same player the same private view as exiling them face down and allowing that player to look at them while exiled.",
+    "missing": [],
+    "extra": [
+      "long",
+      "remain"
+    ],
+    "order": "deal, look, exile -> deal, exile, look"
   }
 }

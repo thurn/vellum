@@ -372,3 +372,58 @@ fn piles<L: Layout>(
     }
     Ok(Some((chosen, other)))
 }
+
+/// "Exile the top [down] cards of your library in a face-down pile, then exile the top [up] cards
+/// of your library in a face-up pile. An opponent chooses one of those piles. Put that pile into
+/// your graveyard. Look at the cards in the other pile", then run `then`
+/// ([`vellum_card::ChoiceEffect::ExilePiles`]).
+///
+/// Neither side gets hidden previews of the face-down pile before the opponent chooses (see
+/// CR 406.3: "Cards “exiled face down” can't be examined by any player except when instructions
+/// allow it."). The controller chooses which opponent decides and the spell's instructions are
+/// followed in order (see CR 608.2c, see CR 608.2d). Each exiled card is linked to what is
+/// resolving so the prompt view can show both piles with their separate counts. After the opponent
+/// chooses, the chosen pile moves to the graveyard, only the instructed player is allowed to look
+/// at the remaining pile, and `then` runs with those remaining cards as its outcome.
+#[cold]
+#[inline(never)]
+pub(crate) fn instruction_exile_piles<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    down: u8,
+    up: u8,
+) -> Result<Outcome<L>, Stop> {
+    let player = run.you();
+    let first = super::top(run.state(), player, u32::from(down));
+    zones::exile_face_down_by(run.game(), player, first, Reason::Effect)?;
+    let second = super::top(run.state(), player, u32::from(up));
+    zones::move_all_by(run.game(), player, second, Zone::Exile, Reason::Effect)?;
+    let exile = run.state().in_zone(Zone::Exile);
+    let (first, second) = (first & exile, second & exile);
+    let cards = first | second;
+    if cards.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let (game, resolution) = run.resolving();
+    if let Some(source) = resolution.needed_source() {
+        linked::link(game, cards, source, LinkKind::ExiledWith)?;
+    }
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let Some(chooser) = choices::choose_a_player(run, player, Players::EachOpponent)? else {
+        return Ok(Outcome::NOTHING);
+    };
+    let count = u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    let (game, resolution) = run.resolving();
+    let choose = Prompt::new(Purpose::ExiledPiles)
+        .part(Part::Second)
+        .count(count);
+    let (chosen, other) = if choices::choose_pile(game, resolution, chooser, first, choose)? {
+        (first, second)
+    } else {
+        (second, first)
+    };
+    zones::move_all_by(game, player, chosen, Zone::Graveyard, Reason::Effect)?;
+    let viewers = vellum_kernel::PlayerSet::only(player);
+    game.state.allow_exile_look(other, viewers)?;
+    zones::look_at(game, player, other);
+    Ok(Outcome::acted_on(run.state(), other))
+}

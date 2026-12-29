@@ -185,6 +185,20 @@ pub(crate) fn return_instruction<L: Layout>(
     onto_battlefield(run, cards, Entry::default())
 }
 
+/// [`Effect::ReturnWithLandsTapped`](vellum_card::Effect::ReturnWithLandsTapped): return
+/// `cards` to the battlefield under their owners' control simultaneously, with any entering land
+/// entering tapped (see CR 400.7, see CR 614.1c).
+pub(crate) fn return_with_lands_tapped_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: Objects,
+) -> Result<Outcome<L>, Full> {
+    let entry = Entry {
+        lands_tapped: true,
+        ..Entry::default()
+    };
+    onto_battlefield(run, cards, entry)
+}
+
 /// Whether every object `objects` names passes `filter`.
 #[cold]
 #[inline(never)]

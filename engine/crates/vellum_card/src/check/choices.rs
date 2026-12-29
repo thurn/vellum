@@ -126,7 +126,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         // Only the permanents an ability carries keep what they were once they have left.
         | ChoiceEffect::CreateCopyOfOne {
             among: crate::Objects::Carried,
-        } => Ok(()),
+        }
+        | ChoiceEffect::ExilePiles { .. } => Ok(()),
         ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),
         // One option has nothing to vote between, and a tally is kept for each.
         ChoiceEffect::Vote { options, .. } => {

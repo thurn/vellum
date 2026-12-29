@@ -292,6 +292,12 @@ pub const fn return_to_battlefield(cards: Objects) -> Effect {
     Effect::ReturnToBattlefield(cards)
 }
 
+/// [`Effect::ReturnWithLandsTapped`]: "return [cards] to the battlefield under their owner's
+/// control. If a land enters this way, it enters tapped."
+pub const fn return_with_lands_tapped(cards: Objects) -> Effect {
+    Effect::ReturnWithLandsTapped(cards)
+}
+
 /// [`Effect::PutOntoBattlefield`]: "return [objects] to the battlefield under [player]'s
 /// control", tapped or not, remembered by the ability's source or not, as [`PutOnto`] says. An
 /// instant or sorcery card stays where it is

@@ -84,6 +84,7 @@ impl Effect {
             )
             | Effect::ReturnTransformed { cards: objects, .. }
             | Effect::ReturnFlipped(objects)
+            | Effect::ReturnWithLandsTapped(objects)
             | Effect::Untap(objects)
             | Effect::Regenerate(objects)
             | Effect::RemoveAllDamage(objects)
@@ -394,10 +395,15 @@ impl Effect {
             | Effect::ForEachTarget { effect, .. }
             | Effect::ForEachColor(effect)
             | Effect::WithSavedCount(_, effect)
-            | Effect::Choice(crate::ChoiceEffect::Vote { then: effect, .. })
+            | Effect::Choice(
+                crate::ChoiceEffect::Vote { then: effect, .. }
+                | crate::ChoiceEffect::ExilePiles { then: effect, .. },
+            )
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
-            } => effect.tone_acc(target, kind),
+            } => {
+                effect.tone_acc(target, kind)
+            }
             Effect::Repeat { body, stop, .. } => {
                 let acc = body.tone_acc(target, kind);
                 match stop.action() {

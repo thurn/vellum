@@ -170,6 +170,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ReturnTransformed { .. }
         | Effect::ReturnTransformedAttached(_)
         | Effect::ReturnFlipped(_)
+        | Effect::ReturnWithLandsTapped(_)
         | Effect::Transform(_)
         | Effect::Meld(_)
         | Effect::MeldAttacking(_)

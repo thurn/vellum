@@ -30,7 +30,7 @@ mod hide;
 mod owners_choice;
 mod put;
 mod revealed;
-mod separate;
+pub(crate) mod separate;
 mod share;
 
 use put::under_top;

@@ -465,6 +465,24 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             };
             add(Kind::EffectObjects, "chosen by you alone".to_owned(), each);
         }
+        ChoiceEffect::ExilePiles { down, up, then } => {
+            if down > 0 {
+                let fewer = Effect::Choice(ChoiceEffect::ExilePiles {
+                    down: down - 1,
+                    up,
+                    then,
+                });
+                add(Kind::Amount, format!("top {} face down", down - 1), fewer);
+            }
+            if up > 0 {
+                let fewer = Effect::Choice(ChoiceEffect::ExilePiles {
+                    down,
+                    up: up - 1,
+                    then,
+                });
+                add(Kind::Amount, format!("top {} face up", up - 1), fewer);
+            }
+        }
         // Each way up without the choice, and the choice for other cards.
         ChoiceEffect::ReturnEitherFace(cards) => {
             let down = Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards)));

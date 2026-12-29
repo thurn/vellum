@@ -47,6 +47,9 @@ impl Effect {
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => Branches::ForEachPlayer(effect),
+            Effect::Choice(super::ChoiceEffect::ExilePiles { then: effect, .. }) => {
+                Branches::Within(effect)
+            }
             Effect::FirstWilling(_, accept, decline)
             | Effect::FirstToPay {
                 paid: accept,
@@ -129,6 +132,7 @@ impl Effect {
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)
             | Effect::ReturnFlipped(_)
+            | Effect::ReturnWithLandsTapped(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)
@@ -536,6 +540,7 @@ impl Effect {
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)
             | Effect::ReturnFlipped(_)
+            | Effect::ReturnWithLandsTapped(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)

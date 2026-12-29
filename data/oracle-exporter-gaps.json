@@ -14759,5 +14759,41 @@
     "card": "Boggart Mischief",
     "scenario": "generated 14: cast from hand with filter partners",
     "gap": "Vellum answered a \"blight\" choice for p0 that Forge never asked for; the Forge harness does not handle the blight choice purpose."
+  },
+  {
+    "oracle": "forge",
+    "card": "Silver Surfer, Cosmic Voyager",
+    "scenario": "Silver Surfer: returning land enters tapped, creature untapped",
+    "gap": "The Forge harness ends the game before the TargetCount decision for Silver Surfer's enters trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Silver Surfer, Cosmic Voyager",
+    "scenario": "Silver Surfer: zero targets exiles nothing",
+    "gap": "The Forge harness ends the game before the TargetCount decision for Silver Surfer's enters trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abstract Performance",
+    "scenario": "Abstract Performance: opponent sends face-down pile to graveyard",
+    "gap": "The Forge harness does not handle Abstract Performance's exiled-piles choice or resolves the spell with an empty stack at step 2."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abstract Performance",
+    "scenario": "Abstract Performance: short library leaves face-up pile empty",
+    "gap": "The Forge harness does not handle Abstract Performance's exiled-piles choice or resolves the spell with an empty stack at step 2."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abstract Performance",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The Forge harness does not handle the exiled-piles choice for player 1."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abstract Performance",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The XMage exporter supplies an invalid choice command when answering Abstract Performance's exiled-piles prompt."
   }
 ]

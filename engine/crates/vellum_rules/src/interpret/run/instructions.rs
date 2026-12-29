@@ -299,6 +299,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ReturnFlipped(objects) => {
                 crate::actions::flip::return_instruction(self, objects)?
             }
+            Effect::ReturnWithLandsTapped(objects) => {
+                zones::return_with_lands_tapped_instruction(self, objects)?
+            }
             Effect::TurnFaceUp(objects) => {
                 crate::objects::face_down::turn_up_instruction(self, objects)?
             }

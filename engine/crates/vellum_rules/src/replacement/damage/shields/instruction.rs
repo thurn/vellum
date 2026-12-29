@@ -103,6 +103,7 @@ pub(super) fn prevention_filter(
         | Effect::ReturnTransformed { .. }
         | Effect::ReturnTransformedAttached(_)
         | Effect::ReturnFlipped(_)
+        | Effect::ReturnWithLandsTapped(_)
         | Effect::Transform(_)
         | Effect::Meld(_)
         | Effect::MeldAttacking(_)

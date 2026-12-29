@@ -69,6 +69,17 @@ impl Ctx {
             ChoiceEffect::CreateCopyOfOne { .. } => {
                 "create a token that's a copy of one of them".to_owned()
             }
+            ChoiceEffect::ExilePiles { down, up, then } => {
+                let down = super::words::number(down);
+                let up = super::words::number(up);
+                let tail = self.effect(then).join(". ");
+                format!(
+                    "exile the top {down} cards of your library in a face-down pile, then exile \
+                     the top {up} cards of your library in a face-up pile. An opponent chooses one \
+                     of those piles. Put that pile into your graveyard. Look at the cards in the \
+                     other pile. {tail}"
+                )
+            }
             _ => unreachable!("only the keeps, the exchange and the copies come here"),
         }
     }

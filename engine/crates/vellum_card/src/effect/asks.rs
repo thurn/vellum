@@ -300,7 +300,9 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::ReturnTransformed { .. }
-            | Effect::ReturnTransformedAttached(_) | Effect::ReturnFlipped(_)
+            | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnFlipped(_)
+            | Effect::ReturnWithLandsTapped(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_) | Effect::BecomeBlocked(_)
@@ -515,6 +517,7 @@ impl Effect {
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)
             | Effect::ReturnFlipped(_)
+            | Effect::ReturnWithLandsTapped(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)

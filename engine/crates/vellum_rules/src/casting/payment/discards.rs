@@ -169,6 +169,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::ReturnTransformed { .. }
         | Effect::ReturnTransformedAttached(_)
         | Effect::ReturnFlipped(_)
+        | Effect::ReturnWithLandsTapped(_)
         | Effect::Transform(_)
         | Effect::Meld(_)
         | Effect::MeldAttacking(_)

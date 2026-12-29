@@ -225,7 +225,9 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::ReturnToHand(_)
             | Effect::ReturnTransformed { .. }
-            | Effect::ReturnTransformedAttached(_) | Effect::ReturnFlipped(_)
+            | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnFlipped(_)
+            | Effect::ReturnWithLandsTapped(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::RevealUntilCounted { .. }

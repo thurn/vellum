@@ -571,6 +571,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ReturnTransformed { .. }
         | Effect::ReturnTransformedAttached(_)
         | Effect::ReturnFlipped(_)
+        | Effect::ReturnWithLandsTapped(_)
         | Effect::Meld(_)
         | Effect::MeldAttacking(_)
         | Effect::Flip(_)

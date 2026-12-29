@@ -36,6 +36,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
             | Effect::ReturnFlipped(_)
+            | Effect::ReturnWithLandsTapped(_)
             | Effect::BecomeBlocked(_)
             | Effect::Choice(ChoiceEffect::ReturnEitherFace(_))
             | Effect::PutOntoBattlefield(_)

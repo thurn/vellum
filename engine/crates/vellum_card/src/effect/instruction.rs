@@ -221,6 +221,9 @@ pub enum Effect {
     BecomeBlocked(Objects),
     /// Return the cards to the battlefield flipped under their owners’ control.
     ReturnFlipped(Objects),
+    /// Return the cards to the battlefield under their owners' control, with lands entering
+    /// tapped.
+    ReturnWithLandsTapped(Objects),
     /// "Turn [permanents] face up", or cards in exile, with nothing paid ([`super::build::turn_face_up`]).
     TurnFaceUp(Objects),
     /// "Turn [permanents] face down" ([`super::build::turn_face_down`]).

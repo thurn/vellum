@@ -42,6 +42,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::CreateCopiesForControllers { .. }
         | ChoiceEffect::CreateCopyOfOne { .. }
         | ChoiceEffect::VoteForOne { .. }
+        | ChoiceEffect::ExilePiles { .. }
         | ChoiceEffect::BidLife
         | ChoiceEffect::RedistributeLifeTotals
         | ChoiceEffect::AlternateExileFromHand { .. }

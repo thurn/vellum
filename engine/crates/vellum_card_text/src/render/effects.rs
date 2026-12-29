@@ -206,6 +206,16 @@ impl Ctx {
             Effect::ReturnFlipped(cards) => {
                 vec![self.acts(("return", "returns"), cards, " to the battlefield flipped")]
             }
+            Effect::ReturnWithLandsTapped(cards) => {
+                vec![format!(
+                    "{}. If a land enters this way, it enters tapped",
+                    self.acts(
+                        ("return", "returns"),
+                        cards,
+                        " to the battlefield under their owner's control",
+                    )
+                )]
+            }
             Effect::TurnFaceUp(objects) => {
                 vec![self.acts(("turn", "turns"), objects, " face up")]
             }

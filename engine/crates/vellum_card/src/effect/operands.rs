@@ -250,6 +250,7 @@ impl Effect {
             | Effect::Flip(objects)
             | Effect::BecomeBlocked(objects)
             | Effect::ReturnFlipped(objects)
+            | Effect::ReturnWithLandsTapped(objects)
             | Effect::TurnFaceUp(objects)
             | Effect::TurnFaceDown(objects)
             | Effect::Doors { rooms: objects, .. }

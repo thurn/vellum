@@ -87,6 +87,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         }
         | Effect::ReturnTransformed { cards: objects, .. }
         | Effect::ReturnFlipped(objects)
+        | Effect::ReturnWithLandsTapped(objects)
         | Effect::ReturnTransformedAttached(TransformedAttached { cards: objects, .. })
         | Effect::PutIntoLibrary { objects, .. }
         | Effect::Manifest(crate::Manifest { cards: objects, .. })

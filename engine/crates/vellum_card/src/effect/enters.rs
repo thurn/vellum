@@ -206,7 +206,9 @@ impl Effect {
             | Effect::Assimilate(_)
             | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
-            | Effect::ReturnTransformedAttached(_) | Effect::ReturnFlipped(_)
+            | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnFlipped(_)
+            | Effect::ReturnWithLandsTapped(_)
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)
             | Effect::CreateCopies { .. }
