@@ -43,3 +43,34 @@ pub static CARD: CardDef = Printed::SurgeToVictory
         .effect(&may_cast_copy_free(Players::You, exiled_with_this())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Phyrexian Ingester's bonus counts a card in exile, so exiling the Bolt changes what
+        // continuous effects give before "creatures you control" are chosen.
+        Scenario::new("Surge to Victory exiles a card while a creature's bonus reads exile")
+            .interaction(&[Card::PhyrexianIngester, Card::LightningBolt])
+            .hand(P0, &[Card::SurgeToVictory])
+            .battlefield(
+                P0,
+                &[
+                    Card::PhyrexianIngester,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .graveyard(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.casts(Card::SurgeToVictory),
+                Resolve,
+                ME.pt(Card::PhyrexianIngester, 4, 3),
+            ]),
+    ];
+}

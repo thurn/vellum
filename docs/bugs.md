@@ -13182,3 +13182,12 @@ was not found and fixed in the same session. Newest first.
   battle protector could mark layer results dirty. Both paths now refresh stale
   layers before reading. Guard: the debug assertion on reads of stale layers,
   which the fuzzers reach.
+
+- A debug build stopped with "derived read while dirty" when `Surge to Victory`
+  resolved while `Phyrexian Ingester` was on the battlefield. Exiling the target
+  card changes what the Ingester's static ability reads, which makes the layer
+  results stale, and the next instruction of the same spell chose "creatures you
+  control" from them. `Run::carry_out` now refreshes stale layers before every
+  instruction, so no instruction reads what the one before it left behind.
+  Guard: the scenario in `engine/cards/cards_2021_h1/c21/surge_to_victory.rs`,
+  which the debug assertion on stale reads stops without the refresh.

@@ -345,6 +345,9 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         }
         // What an instruction does at once is one event to an ability that says "one or more".
         self.game.state.end_event();
+        // An instruction before may have changed what continuous effects read, as exiling a
+        // card a static ability counts does, and this one reads what they give (see CR 611.3a).
+        layers::refresh(self.game.state, self.game.table, self.game.sink)?;
         let outcome = self.instruction(effect);
         self.game.state.end_event();
         if together {
