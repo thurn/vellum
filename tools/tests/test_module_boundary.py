@@ -71,8 +71,9 @@ def commit(root: Path, trailer: str) -> None:
 
 def module_policy(root: Path, **overrides: list[str]) -> Path:
     data = {
-        "core": ["dandan"],
-        "main_menu": ["dandan", "demo"],
+        "legacy_built_in": ["commander"],
+        "core": ["commander"],
+        "main_menu": ["commander", "demo"],
         "on_by_default": [],
         "switched_off": [],
         **overrides,
@@ -87,7 +88,7 @@ def test_module_policy_accepts_builtin_and_registered_modes(trees: Trees) -> Non
     sync.write(sync.changes(root / "modules"))
     module_policy(root)
     assert modules.run(root, "module:boundary").outcome == "pass"
-    module_policy(root, main_menu=["dandan"], switched_off=["demo"])
+    module_policy(root, main_menu=["commander"], switched_off=["demo"])
     assert modules.run(root, "module:boundary").outcome == "pass"
 
 
@@ -96,10 +97,11 @@ def test_module_policy_accepts_builtin_and_registered_modes(trees: Trees) -> Non
     [
         ({}, "unsupported main_menu entries: demo"),
         ({"core": ["demo"]}, "unsupported core entries: demo"),
-        ({"main_menu": ["dandan", "dandan"]}, "duplicate module ID in main_menu"),
-        ({"switched_off": ["dandan"]}, "switched_off conflicts"),
-        ({"on_by_default": ["dandan"]}, "requires background module support"),
+        ({"main_menu": ["commander", "commander"]}, "duplicate module ID in main_menu"),
+        ({"switched_off": ["commander"]}, "switched_off conflicts"),
+        ({"on_by_default": ["commander"]}, "requires background module support"),
         ({"main_menu": ["constructed"]}, "reserved module id"),
+        ({"legacy_built_in": ["dandan"]}, "invalid legacy built-in"),
         ({"unknown_field": []}, "expected exactly these fields"),
     ],
 )
@@ -116,7 +118,7 @@ def test_module_policy_rejects_invalid_core_policy(
 def test_module_policy_rejects_duplicate_fields(trees: Trees) -> None:
     root, _ = trees
     path = module_policy(root)
-    path.write_text(path.read_text().replace('{"core":', '{"core":[],"core":'))
+    path.write_text(path.read_text().replace('re:', 're:[],re:'))
     result = modules.run(root, "module:boundary")
     assert result.outcome == "fail"
     assert "duplicate field 'core'" in result.message

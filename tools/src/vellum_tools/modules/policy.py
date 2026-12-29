@@ -6,9 +6,8 @@ from pathlib import Path
 from . import manifest
 
 PATH = "data/modules.json"
-FIELDS = ("core", "main_menu", "on_by_default", "switched_off")
-# Until their own migrations land, these modes have built-in descriptors.
-BUILT_IN: frozenset[str] = frozenset({"dandan", "commander"})
+FIELDS = ("legacy_built_in", "core", "main_menu", "on_by_default", "switched_off")
+LEGACY_DESCRIPTORS = frozenset({"commander"})
 
 
 def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -50,7 +49,12 @@ def core_ids(root: Path, modules: list[manifest.Module]) -> set[str]:
             f"{path}: switched_off conflicts with core or main_menu for {ids}"
         )
 
-    modes = BUILT_IN | {item.id for item in modules if item.mode}
+    legacy = entries["legacy_built_in"]
+    registered_modes = {item.id for item in modules if item.mode}
+    if invalid := (legacy - LEGACY_DESCRIPTORS) | (legacy & registered_modes):
+        ids = ", ".join(sorted(invalid))
+        raise ValueError(f"{path}: invalid legacy built-in entries: {ids}")
+    modes = legacy | registered_modes
     registered = modes | {item.id for item in modules if item.client}
     for field, known in (
         ("core", modes),

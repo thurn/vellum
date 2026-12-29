@@ -607,8 +607,9 @@ something, so in version one no player sees one.
 
 The app reads `data/modules.json` when building the Single Player and Host Game
 menus. `core` names the modes covered by the core module gate. `main_menu`
-orders the promoted module modes. During migration, the app takes the Dandân and
-Commander menu descriptors from the built-in catalog. Constructed is a built-in
+orders the promoted module modes. Dandân is available through the generated
+rules registry. During migration, `legacy_built_in` lists Commander, whose menu
+descriptor still comes from the built-in catalog. Constructed is a built-in
 choice. A mode without a supported descriptor on the current target is omitted.
 Only the core file can promote a mode. The other eligible modes appear under
 More in catalog order. Single Player opens the selected setup page. Host Game
@@ -619,6 +620,7 @@ Settings row. Background registrations remain provisional.
 
 ```json
 {
+  "legacy_built_in": ["commander"],
   "core": ["commander", "dandan"],
   "main_menu": ["dandan", "commander"],
   "on_by_default": [],

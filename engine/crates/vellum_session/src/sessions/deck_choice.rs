@@ -432,8 +432,9 @@ pub fn start_table(
         });
     }
     let seats = 1 + usize::from(opponents);
+    // Standalone engine callers use the frozen named deck catalog.
     let format = if deck.shared {
-        Format::SHARED_DECK
+        Format::shared_deck()
     } else {
         Format::CONSTRUCTED
     };
@@ -512,7 +513,7 @@ pub fn start_commander(
 ///
 /// When `ante` and the game shares a deck, whose cards have no owner to ante them.
 fn for_ante(mut start: StartGame, ante: bool) -> Result<StartGame, SessionError> {
-    if ante && start.format.decks().contains(&DeckRole::SharedLibrary) {
+    if ante && !start.format.allows_ante() {
         return Err(SessionError::Deck {
             reason: Msg::error_cause("a shared deck can't be played for ante".to_owned()),
         });

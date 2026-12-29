@@ -8,7 +8,7 @@ pub use setup::{
 };
 pub use vellum_card::{
     Ability, BasicLandTypes, CardDef, Colors, DeckCondition, DeckRule, Face, Keywords, ManaColor,
-    ManaCost, Seat, Subtype, Subtypes, Supertypes, TurnStep, Types, Zone,
+    ManaCost, Seat, Subtype, Subtypes, Supertypes, TurnStep, Types, Zone, card,
 };
 pub use vellum_card_store::facts::is_legendary_type_line;
 pub use vellum_card_store::{Color, ColorSet, Face as CardFace, Record as CardRecord};

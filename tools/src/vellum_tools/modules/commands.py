@@ -109,6 +109,7 @@ def check(
                 "cargo",
                 "clippy",
                 "--all-targets",
+                "--no-deps",
                 "--message-format=json-render-diagnostics",
                 *options,
             ],

@@ -493,7 +493,7 @@ fn historical_deals() -> [(&'static [u8], StartGame); 3] {
     };
     [
         (
-            include_bytes!("replays/shared_deck_before_mode_ids.json"),
+            include_bytes!("../../../../modules/dandan/saves/shared_deck_before_mode_ids.json"),
             StartGame {
                 seed: 5,
                 format: Format::SHARED_DECK,
@@ -617,7 +617,7 @@ fn optional_setup_decodes_at_the_same_save_version() {
 
 #[test]
 fn mode_saves_reject_unknown_or_newer_data_before_writing() {
-    let bytes = include_bytes!("replays/shared_deck_before_mode_ids.json");
+    let bytes = include_bytes!("../../../../modules/dandan/saves/shared_deck_before_mode_ids.json");
     let old: serde_json::Value = serde_json::from_slice(bytes).unwrap();
     let mut alias = old.clone();
     alias["format"] = "dandan".into();
