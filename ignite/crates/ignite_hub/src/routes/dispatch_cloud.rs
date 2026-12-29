@@ -42,7 +42,7 @@ use std::collections::BTreeMap;
 use rusqlite::{Connection, params};
 
 use ignite_core::config::{CloudPool, Os};
-use ignite_core::dispatch::ReadyTicket;
+use ignite_core::dispatch::{ReadyTicket, SavedWork};
 use ignite_core::dispatch_pressure::DispatchPressure;
 use ignite_core::fleet::FleetSettings;
 use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId};
@@ -367,13 +367,11 @@ fn pick_codex(
     Ok(eligible.into_iter().next())
 }
 
-/// The ready tickets in queue order that the cloud can run on Codex: tickets in
-/// pre-claim release backoff are skipped, tickets the `codex` provider's switch and share do not
-/// take are skipped (at share 0 only `provider:codex` pins stay), tickets pinned `provider:codex` come before unpinned
-/// ones, and tickets released by a Codex session in the last 24 hours go to the back so one
-/// failing ticket cannot hold the slot. A ticket that holds `master` back comes before all of
-/// them: one that a release train waited for had been released in a landings freeze, and stayed
-/// behind every other ticket whatever its allocation.
+/// Codex gives tickets that hold back `master` first choice, then prefers tickets pinned to it.
+/// A failed launch or a release of unfinished work puts a ticket behind other ordinary work
+/// for 24 hours. A worker that released a saved landing during a freeze used to lose its place
+/// for the whole day, even after the freeze lifted. Keep saved landings in queue order after a
+/// claim. The hold for repeated counted releases still applies.
 fn codex_eligible(
     conn: &Connection,
     settings: &FleetSettings,
@@ -385,8 +383,7 @@ fn codex_eligible(
     let ready = super::super::queue::ready_for_cloud(conn, CLOUD_MACHINE, now)?;
     let adaptive = super::super::adaptive::load(conn, now)?;
     let preclaim = codex_preclaim_releases(conn, now)?;
-    let mut recent_releases = codex_released_recently(conn, now)?;
-    recent_releases.extend(preclaim.keys().cloned());
+    let recent_releases = codex_released_recently(conn, now)?;
     let setting = settings.provider(CloudProvider::Codex.as_str());
     let mut eligible: Vec<_> = ready
         .into_iter()
@@ -411,7 +408,9 @@ fn codex_eligible(
         })
         .collect();
     eligible.sort_by_key(|ticket| {
-        let released_recently = recent_releases.contains(ticket.id.as_str());
+        let released_recently = preclaim.contains_key(ticket.id.as_str())
+            || (ticket.saved_work != SavedWork::Finished
+                && recent_releases.contains(ticket.id.as_str()));
         let pinned_codex = ticket
             .pins
             .provider

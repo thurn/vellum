@@ -9460,13 +9460,17 @@ in force on `codex`, whatever its window, no automatic session starts, because
 the hub doesn't know which model a Codex Cloud task runs. When this is the
 reason nothing starts and Claude cloud dispatch also refuses, the Fleet page
 names it (`codex is pinned only (share 0)`, `codex is on a usage hold (...)`).
-Tickets pinned `provider:codex` come before unpinned ones, tickets pinned to
-another provider are skipped, and a ticket released by a Codex Cloud session in
-the last 24 hours goes to the back of this choice so one failing ticket cannot
-hold the slot. A ticket that holds `master` back comes before all of these, even
-one that a Codex session released. Manual Codex launches count as open Codex
-sessions, but neither `codex_sessions`, the provider's switch and share nor a
-usage hold refuses a manual launch.
+Tickets pinned `provider:codex` come before unpinned ones. Codex skips tickets
+pinned to another provider. When a Codex session releases unfinished work, it
+goes to the back of this queue for 24 hours so one failing ticket cannot hold
+the slot. A saved landing keeps its place after a worker claims and releases
+it. This includes a saved branch whose landing gate ran, a landing interrupted
+by a freeze and a reverted landing. The usual hold after two counted releases
+still applies. If the launch fails before the worker claims the ticket, the
+cooldown and the 24-hour penalty also apply to saved landings. A ticket that
+holds `master` back comes first once any cooldown ends. Manual Codex launches
+count as open Codex sessions. The session limit, the provider's switch and
+share and a usage hold do not prevent a manual launch.
 
 `ignite pool pause --all` and a full emergency hold automatic cloud dispatch of
 both providers, as they hold every fleet machine, whatever the cloud policy
