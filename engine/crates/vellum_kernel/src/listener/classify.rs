@@ -7,8 +7,8 @@
 //! Implements: none. Groups trigger events by listener kind.
 
 use vellum_card::{
-    Ability, Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Declared, Draws, Filter,
-    PlayKind, PlayerDesignation, Players, TriggerEvent, TurnStep, Zone, ZoneSet,
+    Ability, Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Declared, Draws, Exact,
+    Filter, PlayKind, PlayerDesignation, Players, TriggerEvent, TurnStep, Zone, ZoneSet,
 };
 
 use crate::event::EventKind;
@@ -218,6 +218,11 @@ pub enum ClassifiedTrigger {
     PutIntoGraveyardByOpponent,
     /// A card moved to a library from another zone ([`TriggerEvent::PutIntoLibrary`]).
     PutIntoLibrary,
+    /// A spell or ability that one of these players controls causes cards to be exiled from a
+    /// library ([`TriggerEvent::ExiledFromLibrary`]). It is indexed as [`Self::PutIntoExile`] is.
+    ExiledFromLibrary {
+        by: Players,
+    },
     /// The subject player milled at least one card in this instruction
     /// ([`TriggerEvent::MillsBatch`]).
     MillsBatch,
@@ -343,6 +348,13 @@ pub enum ClassifiedTrigger {
     LifeLost,
     /// One or more players each lose exactly this much life ([`TriggerEvent::LosesExactLife`]).
     LifeLostExactly(u8),
+    /// A spell or ability that one of these players controls causes a player to lose exactly this
+    /// much life ([`Exact::LifeLostToEffect`]). It is indexed as [`Self::LifeLostExactly`] is, so
+    /// that like abilities that resolve together lose life one after another.
+    LifeLostToEffect {
+        by: Players,
+        n: u8,
+    },
     /// One or more opponents lose life together ([`TriggerEvent::OpponentsLostLifeTogether`]).
     OpponentsLostLifeTogether,
     /// A player loses the game ([`TriggerEvent::PlayerLoses`]).
@@ -464,7 +476,20 @@ impl ClassifiedTrigger {
                     | DealtTo::Permanent(_)
                     | DealtTo::SoleTarget(_),
                 ..
-            } => Self::DealsTotal,
+            }
+            // The damage that some one permanent or player is dealt, once all of it is.
+            | TriggerEvent::Exactly(Exact::DamageToAny(_)) => Self::DealsTotal,
+            // So too the damage a player is dealt that is exactly a number.
+            TriggerEvent::Exactly(Exact::DamageToPlayer(_)) => {
+                Self::Damage(DamageTrigger::Source {
+                    dealing: Dealing::Any,
+                    to: Toward::Player,
+                })
+            }
+            TriggerEvent::Exactly(Exact::LifeLostToEffect { by, n }) => {
+                Self::LifeLostToEffect { by, n }
+            }
+            TriggerEvent::ExiledFromLibrary { by } => Self::ExiledFromLibrary { by },
             TriggerEvent::DealsDamage { dealing, to, .. } => Self::Damage(DamageTrigger::Source {
                 dealing,
                 to: Toward::of(to),
@@ -689,7 +714,7 @@ impl ClassifiedTrigger {
             } => EventKind::Dies,
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
             Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,
-            Self::PutIntoExile { .. } => EventKind::PutIntoExile,
+            Self::PutIntoExile { .. } | Self::ExiledFromLibrary { .. } => EventKind::PutIntoExile,
             Self::Draw(_) => EventKind::Draw,
             Self::Targeted(_) | Self::YouTargeted { .. } | Self::PutOntoStack => {
                 EventKind::Targeted
@@ -738,9 +763,9 @@ impl ClassifiedTrigger {
             Self::LifeGained | Self::LifeGainedFromSpell(_) => EventKind::LifeGained,
             Self::CountersGotten(_) => EventKind::PlayerCounters,
             Self::LifeLost => EventKind::LifeLost,
-            Self::LifeLostExactly(_) | Self::OpponentsLostLifeTogether => {
-                EventKind::LifeLostExactly
-            }
+            Self::LifeLostExactly(_)
+            | Self::LifeLostToEffect { .. }
+            | Self::OpponentsLostLifeTogether => EventKind::LifeLostExactly,
             Self::PlayerLost => EventKind::PlayerLost,
             Self::CountersPut(_)
             | Self::CounterThreshold { .. }

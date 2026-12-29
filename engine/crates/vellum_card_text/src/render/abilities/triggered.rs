@@ -221,6 +221,12 @@ impl Ctx {
             None => clauses.push(lead),
         }
         say_trigger_limits(ability, &mut clauses);
+        if ability.condition_at_trigger_only() && ability.condition() == Some(&Condition::EMINENT) {
+            let this = &self.this;
+            clauses.push(format!(
+                "this ability triggers only if {this} is in the command zone or on the battlefield"
+            ));
+        }
         // The trigger has said where the card is, so what moves it need not.
         if self.said_buried {
             for clause in &mut clauses {
@@ -320,7 +326,7 @@ fn lead_names_this(trigger: &crate::Trigger, ability: &Ability) -> bool {
         || (matches!(trigger.subject, Subject::This)
             && matches!(trigger.event, TriggerEvent::Attacks)
             && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
-        || condition_names_this(ability)
+        || (condition_names_this(ability) && ability.condition() != Some(&Condition::EMINENT))
         // "When this Spacecraft enters, it deals damage equal to ...", and "When this
         // creature dies, it deals damage equal to its power ...", where no intervening "if"
         // has called it "it" already.

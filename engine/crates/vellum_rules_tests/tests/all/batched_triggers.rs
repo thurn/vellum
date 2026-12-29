@@ -62,6 +62,7 @@ macro_rules! ench_card {
 mod each_token;
 mod entrants;
 mod events_apart;
+mod exact_damage;
 mod exchanges;
 mod totals;
 mod zone_changes;

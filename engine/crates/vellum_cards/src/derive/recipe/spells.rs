@@ -133,7 +133,8 @@ const EXPLORER: &str = names::MERFOLK_BRANCHWALKER;
 /// Branchwalker explores as it enters, Hit the Mother Lode discovers 10, Steady Progress
 /// proliferates, Thraben Inspector investigates as it enters, Gilt-Leaf Ambush clashes, which
 /// the player wins, Raffine's Informant connives as it
-/// enters, and Goblin Surprise has the player choose one of its modes. `None` for an act no spell performs.
+/// enters, Goblin Surprise has the player choose one of its modes, and Contact Other Plane has
+/// them roll a die. `None` for an act no spell performs.
 pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
     let (label, land, lands, spell) = match act {
         Act::Scry => ("scry", names::PLAINS, 2, names::ERA_OF_ENLIGHTENMENT),
@@ -162,6 +163,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         Act::Connives => ("connive", names::PLAINS, 2, names::RAFFINES_INFORMANT),
         // Neither of its modes has a target.
         Act::FacesDilemma => ("face a dilemma", names::MOUNTAIN, 3, names::GOBLIN_SURPRISE),
+        // A die roll that every engine replays, unlike which cards are discarded at random.
+        Act::Randomizes => ("roll a die", names::ISLAND, 4, names::CONTACT_OTHER_PLANE),
         Act::Crews
         | Act::Saddles
         | Act::Enlists

@@ -142,8 +142,8 @@ pub use target::{
     Abilities, CarriedChoice, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec, TargetTone,
 };
 pub use trigger::{
-    Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, PlayKind, Room, Subject,
-    Trigger, TriggerEvent,
+    Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, Exact, PlayKind, Room,
+    Subject, Trigger, TriggerEvent,
 };
 pub use walk::{FilterIx, Node};
 pub use words::{

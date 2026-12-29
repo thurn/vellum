@@ -3,8 +3,8 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, Condition, CostPart, Filter, Limit, Node, Objects, Players,
-    Replacement, Stat, StatValue, TargetSpec, Trigger, TriggerEvent, Zone,
+    Ability, AbilityKind, Amount, Condition, CostPart, Exact, Filter, Limit, Node, Objects,
+    Players, Replacement, Stat, StatValue, TargetSpec, Trigger, TriggerEvent, Zone,
 };
 
 mod departed;
@@ -131,6 +131,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
                 event.event,
                 TriggerEvent::LosesLife
                     | TriggerEvent::LosesExactLife(_)
+                    | TriggerEvent::Exactly(Exact::LifeLostToEffect { .. })
                     | TriggerEvent::OpponentsLostLifeTogether
             )
         })

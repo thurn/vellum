@@ -30,7 +30,7 @@ mod watched;
 pub use acts::{Act, Acts};
 pub use attackers::Declared;
 pub use cast_number::CastNumber;
-pub use damage::{DamageTaker, Dealing, DealtTo};
+pub use damage::{DamageTaker, Dealing, DealtTo, Exact};
 pub use definition::Trigger;
 pub use event::{Cause, PlayKind};
 pub use room::Room;
@@ -642,34 +642,10 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     GetsCounters(CounterKind),
-    /// "Whenever [whose] loses life": a player loses life, once for each life loss event.
-    /// Life lost to an effect ([CR 119.3]), to damage ([CR 119.2]): "Damage dealt to a player
-    /// normally causes that player to lose that much life.", and to paying life ([CR 119.4]):
-    /// "If a player pays life, the payment is subtracted from their life total; in other words,
-    /// the player loses that much life." all count. A source's noncombat damage to a player is
-    /// one event, and all the combat damage a player is dealt in one step is one, since it is
-    /// dealt at once ([CR 510.2]): "all combat damage that's been assigned is dealt
-    /// simultaneously." Losing 0 life is no event. No subject. The player is the one who lost
-    /// life ("that player"), and the amount how much ("that much", [`crate::Amount::Carried`]).
-    /// Exquisite Blood's and Bloodthirsty Conqueror's "Whenever an opponent loses life".
-    ///
-    /// [CR 119.2]: https://yawgatog.com/resources/magic-rules/#R1192
-    /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
-    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
-    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+    /// "Whenever [whose] loses life" ([`Trigger::loses_life`], which says what counts as one loss).
     LosesLife,
     /// "Whenever one or more [whose] each lose exactly N life"
-    /// ([`Trigger::opponents_lose_exact_life`]): once for each event in which any of the players
-    /// lost exactly this much life in all, however many of them did ([CR 603.2c]): "An ability
-    /// triggers only once each time its trigger event occurs." What a player loses to several
-    /// sources that deal damage at the same time is one total ([CR 510.2]): "all combat damage
-    /// that's been assigned is dealt simultaneously." A player who loses another amount in the
-    /// same event neither triggers it nor stops it. N is 1 or more, since losing 0
-    /// life is no event. No subject, and the trigger names no player, because it is about all of
-    /// them together. Ob Nixilis, Captive Kingpin's.
-    ///
-    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
-    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    /// ([`Trigger::opponents_lose_exact_life`]).
     LosesExactLife(u8),
     /// "When [whose] loses the game" ([CR 104.3]): a player has lost and is about to leave the
     /// game ([CR 104.3a], [CR 800.4a]). It triggers as that player leaves, so it does something
@@ -855,6 +831,11 @@ pub enum TriggerEvent {
     },
     /// A card moved to a library from any zone.
     PutIntoLibrary,
+    /// Damage or a loss of life that is exactly a number ([`Exact`]).
+    Exactly(Exact),
+    /// "Whenever a spell or ability [by] control causes one or more cards to be exiled from
+    /// [whose] library" ([`Trigger::exiled_from_library`]): once for each library.
+    ExiledFromLibrary { by: Players },
     /// The subject player milled at least one card in this instruction.
     MillsBatch,
 }

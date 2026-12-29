@@ -7,7 +7,7 @@ use super::Ctx;
 use crate::Filter;
 use crate::continuous::Duration;
 use crate::effect::{Objects, Players};
-use crate::trigger::{DamageTaker, Dealing, DealtTo, Subject, Trigger, TriggerEvent};
+use crate::trigger::{DamageTaker, Dealing, DealtTo, Exact, Subject, Trigger, TriggerEvent};
 
 pub(super) const fn damage_phrase(dealing: Dealing) -> &'static str {
     match dealing {
@@ -103,6 +103,40 @@ impl Ctx {
             _ => " or a permanent they control".to_owned(),
         };
         format!("whenever {source} deals {damage} to {whom}{permanent}")
+    }
+
+    /// "A spell or ability you control", what causes the event of a trigger.
+    pub(super) fn caused_by_text(&mut self, by: Players) -> String {
+        let (who, third) = self.trigger_player(by);
+        let control = if third { "controls" } else { "control" };
+        format!("a spell or ability {who} {control}")
+    }
+
+    /// The event of a trigger on exactly a number of damage or life ([`TriggerEvent::Exactly`]).
+    pub(super) fn exact_text(&mut self, trigger: &Trigger, exact: Exact) -> String {
+        let source = match trigger.subject {
+            Subject::A(Filter::Any) => "a source".to_owned(),
+            Subject::A(Filter::Whose(&whose)) => {
+                let (who, third) = self.trigger_player(whose);
+                let control = if third { "controls" } else { "control" };
+                format!("a source {who} {control}")
+            }
+            subject => self.damaged_permanent(subject),
+        };
+        let (whom, _) = self.trigger_player(trigger.whose);
+        match exact {
+            Exact::DamageToPlayer(n) => {
+                format!("whenever {source} deals exactly {n} damage to {whom}")
+            }
+            Exact::DamageToAny(n) => format!(
+                "whenever {source} deals damage, if at least one permanent or player was dealt \
+                 exactly {n} of that damage"
+            ),
+            Exact::LifeLostToEffect { by, n } => {
+                let cause = self.caused_by_text(by);
+                format!("whenever {cause} causes {whom} to lose exactly {n} life")
+            }
+        }
     }
 
     /// The permanent a source deals damage to: "this creature", "a creature you control".

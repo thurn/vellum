@@ -96,6 +96,12 @@ impl Ctx {
         if self.carried_cast_spell {
             return "that spell".to_owned();
         }
+        // "You may play those cards", those exiled from one library.
+        if (self.trigger)
+            .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::ExiledFromLibrary { .. }))
+        {
+            return "those cards".to_owned();
+        }
         if self.carries_entrants()
             || self
                 .trigger

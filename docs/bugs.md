@@ -13202,3 +13202,19 @@ was not found and fixed in the same session. Newest first.
   instruction, so no instruction reads what the one before it left behind.
   Guard: the scenario in `engine/cards/cards_2021_h1/c21/surge_to_victory.rs`,
   which the debug assertion on stale reads stops without the refresh.
+
+- With a stack of alike tokens in a `Large` game, an ability of one token that
+  dealt 4 damage counted as 2 damage for "whenever this deals N or more damage",
+  because `match_dealt_total` in `vellum_rules::stack::trigger::damage` divided
+  the damage by the size of the whole stack even when one token dealt it.
+  `SourceTotal` now says how many tokens deal the damage, and the trigger is
+  counted for that many. Guard: `batched_triggers::exact_damage` in
+  `vellum_rules_tests`.
+
+- The damage that a prevention shield's spell deals ("If damage is prevented
+  this way, Deflecting Palm deals that much damage to that source's controller")
+  was never offered to the triggers on all the damage a source deals at one
+  time, because `spell_deals` in
+  `vellum_rules::replacement::damage::prevented::follow_ups` dealt it without
+  calling `dealt_in_all`. It now does. Guard: the scenario "damage dealt by a
+  prevention shield triggers Matoc" in the file of `Matoc, Lavamancer`.

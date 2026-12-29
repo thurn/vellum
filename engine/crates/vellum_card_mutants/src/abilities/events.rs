@@ -1,8 +1,8 @@
 //! The event nearest to the one a trigger listens for.
 
 use vellum_card::{
-    Condition, DamageTaker, Dealing, DealtTo, PlayKind, Players, Subject, Trigger, TriggerEvent,
-    TurnStep, ZoneSet,
+    Condition, DamageTaker, Dealing, DealtTo, Exact, PlayKind, Players, Subject, Trigger,
+    TriggerEvent, TurnStep, ZoneSet,
 };
 
 use super::super::targets::{Scope, filters_in};
@@ -348,6 +348,23 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::GainsLifeFromSpell(_) => Event::GainsLife,
         // Losing any life, instead of the game.
         Event::PlayerLoses | Event::OpponentsLostLifeTogether => Event::LosesLife,
+        // One damage or life more than the ability asks for.
+        Event::Exactly(Exact::DamageToPlayer(n)) => {
+            Event::Exactly(Exact::DamageToPlayer(n.saturating_add(1)))
+        }
+        Event::Exactly(Exact::DamageToAny(n)) => {
+            Event::Exactly(Exact::DamageToAny(n.saturating_add(1)))
+        }
+        Event::Exactly(Exact::LifeLostToEffect { by, n }) => {
+            Event::Exactly(Exact::LifeLostToEffect {
+                by,
+                n: n.saturating_add(1),
+            })
+        }
+        // Exiled from the library, whatever exiled them.
+        Event::ExiledFromLibrary { .. } => Event::PutIntoExile {
+            from: vellum_card::ZoneSet::LIBRARY,
+        },
         // One life more than the ability asks for.
         Event::LosesExactLife(n) => Event::LosesExactLife(n.saturating_add(1)),
         // Another event about a player and a permanent that names the player.

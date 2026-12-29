@@ -77,7 +77,7 @@ fn deal_each<L: Layout>(
         let (dealt, to) = if let Some(gathered) = &mut gathered {
             // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
             let (dealt, to) = gathered.add(game, source, intended, n, tokens, true)?;
-            let mut of_source = SourceTotal::new(source);
+            let mut of_source = SourceTotal::of_tokens(source, tokens);
             gathered.note_total(&mut of_source, to, dealt)?;
             totals.push(of_source);
             (dealt, to)
@@ -98,7 +98,7 @@ fn deal_each<L: Layout>(
             }
             let game = run.game();
             at_once.add(game.state, game.table, source, to, dealt)?;
-            deal_total(run, source, (to, dealt))?;
+            deal_total(run, source, tokens, (to, dealt))?;
             (dealt, to)
         };
         damage::note_player::<L>(&mut to_players, dealt, to);

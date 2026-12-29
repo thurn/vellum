@@ -162,6 +162,18 @@ pub(super) fn fires_other<L: Layout>(
                 return Ok(None);
             }
         }
+        // Once for each player who lost the life (see CR 603.2c).
+        MatchedEvent::LifeLostToEffect { player, amount, by } => {
+            let ClassifiedTrigger::LifeLostToEffect {
+                by: whose_effect,
+                n,
+            } = classified
+            else {
+                return Ok(None);
+            };
+            (whose(player) && is_for(&whose_effect, by, you) && amount.to_i64() == i64::from(n))
+                .then(|| info(None, player, L::Count::from(n)))
+        }
         // "The chosen player" is the one this permanent remembers choosing.
         MatchedEvent::PlayerLost { player } => {
             let ClassifiedTrigger::PlayerLost = classified else {

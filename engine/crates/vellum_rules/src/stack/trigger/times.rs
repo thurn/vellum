@@ -88,6 +88,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Untapped { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::LifeLostExactly { .. }
+        | MatchedEvent::LifeLostToEffect { .. }
         | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersPutOnPlayer { .. }
         | MatchedEvent::CountersGotten { .. }
@@ -502,10 +503,12 @@ pub(super) fn batch<L: Layout>(
                 .saturating_mul(pairs)
                 .saturating_mul(base)
         }
+        MatchedEvent::DealtTotal {
+            source: dmg_source,
+            tokens,
+            ..
+        } => pair_count(source, dmg_source, &trigger.subject, ms, tokens).saturating_mul(base),
         MatchedEvent::Damage {
-            source: dmg_source, ..
-        }
-        | MatchedEvent::DealtTotal {
             source: dmg_source, ..
         } => pair_count(
             source,
@@ -626,6 +629,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::UntappedInStep { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::LifeLostExactly { .. }
+        | MatchedEvent::LifeLostToEffect { .. }
         | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersPutOnPlayer { .. }
         | MatchedEvent::CountersGotten { .. }

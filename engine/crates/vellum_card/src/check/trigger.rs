@@ -239,6 +239,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::LeavesGraveyard
                 | TriggerEvent::PutIntoExile { .. }
                 | TriggerEvent::PermanentOrCardPutIntoExile { .. }
+                | TriggerEvent::ExiledFromLibrary { .. }
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::Taps
                 | TriggerEvent::DealtExcessNoncombatDamage

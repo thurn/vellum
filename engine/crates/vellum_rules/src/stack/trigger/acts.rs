@@ -47,6 +47,21 @@ pub(crate) fn player_acted<L: Layout>(
     player_acted_on(s, t, player, act, None)
 }
 
+/// `player` discarded cards at random, selected targets at random, chose modes at random, flipped
+/// coins or rolled dice ([`Act::Randomizes`]), one or more at one time. A game without a card that
+/// listens for acts pays one test.
+#[inline]
+pub(crate) fn randomized<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Result<(), Full> {
+    if t.listens_anywhere().hears(EventKind::Acted) {
+        player_acted(s, t, player, Act::Randomizes)?;
+    }
+    Ok(())
+}
+
 /// [`player_acted`] of an act that leaves an object for its triggers to name
 /// ([`vellum_card::Objects::TriggeredOn`]), as manifesting dread leaves a card in the graveyard.
 #[cold]
@@ -312,7 +327,8 @@ pub(super) fn acted<L: Layout>(
         | Act::CountersSpell
         | Act::Clashes
         | Act::WinsClash
-        | Act::FacesDilemma => true,
+        | Act::FacesDilemma
+        | Act::Randomizes => true,
         Act::ExploresLand | Act::ExploresNonland | Act::ExploresNoCard | Act::Connives => {
             object.is_some_and(|object| subject.matches_explorer(object, player, words))
         }

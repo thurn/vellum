@@ -175,7 +175,7 @@ fn fight_slots<L: Layout>(
             gathered.deal_of_several(run.game(), &mut excess, None)?;
         }
         damage::note_player::<L>(&mut to_players, dealt.1, dealt.0);
-        damage::dealt_in_all(run.game(), dealt.2)?;
+        damage::dealt_in_all(run.game(), &dealt.2)?;
         dealt.1.to_u64()
     } else {
         let (to_second, to_first) = (count::<L>(from_first)?, count::<L>(from_second)?);
@@ -188,7 +188,7 @@ fn fight_slots<L: Layout>(
         }
         for (to, dealt, total) in [one, other] {
             damage::note_player::<L>(&mut to_players, dealt, to);
-            damage::dealt_in_all(run.game(), total)?;
+            damage::dealt_in_all(run.game(), &total)?;
         }
         to_other.saturating_add(to_one)
     };
@@ -224,16 +224,17 @@ fn offer_fight<L: Layout>(run: &mut Run<'_, '_, L>, fought: Bitboard<L::Slot>) -
     Ok(())
 }
 
-/// Offers what `source` dealt to the one recipient it damaged to the triggers that count what a
+/// Offers what `source`, or `tokens` tokens of its stack, dealt to the one recipient it damaged to the triggers that count what a
 /// source deals at one time ([`damage::dealt_in_all`]).
 fn deal_total<L: Layout>(
     run: &mut Run<'_, '_, L>,
     source: ObjectRef<L>,
+    tokens: u64,
     (to, dealt): (Recipient<L>, L::Count),
 ) -> Result<(), Full> {
-    let mut total = SourceTotal::new(source);
+    let mut total = SourceTotal::of_tokens(source, tokens);
     total.add(to, dealt)?;
-    damage::dealt_in_all(run.game(), total)
+    damage::dealt_in_all(run.game(), &total)
 }
 
 /// An empty list for damage that several sources deal at the same time, in a game with a card that
@@ -258,7 +259,7 @@ fn deal_gathered<L: Layout>(
     let mut excess = Excess::new(run.game().table);
     gathered.deal_of_several(run.game(), &mut excess, Some(at_once))?;
     for total in totals {
-        damage::dealt_in_all(run.game(), total)?;
+        damage::dealt_in_all(run.game(), &total)?;
     }
     Ok(())
 }
@@ -379,7 +380,11 @@ fn deal_each_to_itself<L: Layout>(
                 let tokens = damage::tokens_of(game.state, source);
                 gains.push((source, controller, dealt, tokens));
             }
-            of_source.add(to, dealt)?;
+            // Each token of a stack deals as much to itself.
+            let tokens = damage::tokens_of(run.state(), source);
+            of_source = SourceTotal::of_tokens(source, tokens);
+            let all = dealt.to_u64().saturating_mul(tokens);
+            of_source.add(to, L::Count::try_from_u64(all).ok_or_else(Full::here)?)?;
             (dealt, to)
         };
         totals.push(of_source);
@@ -416,7 +421,7 @@ fn deal_each_to_itself<L: Layout>(
         )?;
     }
     for total in totals {
-        damage::dealt_in_all(run.game(), total)?;
+        damage::dealt_in_all(run.game(), &total)?;
     }
     // See CR 702.15e: each source with lifelink, and each token of a stack, is a life gain event of
     // its own.
@@ -519,7 +524,7 @@ fn deal_from_each<L: Layout>(
             let (dealt, to) = gathered.add(game, source.into(), to, n, tokens, true)?;
             damage::note_player::<L>(&mut to_players, dealt, to);
             total = total.checked_add(dealt).ok_or_else(Full::here)?;
-            let mut of_source = SourceTotal::new(source.into());
+            let mut of_source = SourceTotal::of_tokens(source.into(), tokens);
             gathered.note_total(&mut of_source, to, dealt)?;
             totals.push(of_source);
             continue;
@@ -538,7 +543,7 @@ fn deal_from_each<L: Layout>(
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
         let game = run.game();
         at_once.add(game.state, game.table, source.into(), to, dealt)?;
-        deal_total(run, source.into(), (to, dealt))?;
+        deal_total(run, source.into(), tokens, (to, dealt))?;
     }
     let mut damaged = Bitboard::single(target.slot());
     if let Some(mut gathered) = gathered {

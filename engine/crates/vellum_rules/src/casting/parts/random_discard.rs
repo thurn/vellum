@@ -83,6 +83,7 @@ pub(super) fn pay_last<L: Layout>(
     }
     if !ordered.as_slice().is_empty() {
         event::discard_in_order(s, t, sink, player, ordered.as_slice())?;
+        crate::stack::trigger::randomized(s, t, player)?;
     }
     Ok(())
 }

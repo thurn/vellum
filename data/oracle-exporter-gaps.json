@@ -14343,5 +14343,23 @@
     "card": "Gluttonous Hellkite",
     "scenario": "A copy of Gluttonous Hellkite's ability adds what it sacrifices to the same spell",
     "gap": "The exporter's target for Strionic Resonator, the triggered ability on the stack, is left unused by XMage, which fails with actions still queued. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sahir, Visitor in Darkness",
+    "scenario": "life paid for a spell cast by an ability doesn't trigger Sahir",
+    "gap": "Vellum's player announces X for Toxic Deluge as the cascade ability has them cast it, and the Forge harness never answers that question, so the script's choice of X is left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Madcap Jester",
+    "scenario": "cards an opponent's ability exiles don't trigger your Madcap Jester",
+    "gap": "XMage lacks the card, so no divergence can be confirmed. Forge's card script triggers the ability once for all the cards of one effect (ChangesZoneAll), and a comment in it says that it should trigger once for each opponent (CR 603.2c), so it offers no order for the two triggers that the script answers."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Madcap Jester",
+    "scenario": "each of two opponents exiles a card, and you play both with any mana",
+    "gap": "XMage lacks the card, so no divergence can be confirmed. Forge's card script triggers the ability once for all the cards of one effect (ChangesZoneAll), and a comment in it says that it should trigger once for each opponent (CR 603.2c), so it offers no order for the two triggers that the script answers."
   }
 ]

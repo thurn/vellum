@@ -416,11 +416,15 @@ pub(super) fn pay_cost_toll<L: Layout>(
         super::toll::life_pays(s, t, player, toll.life),
         "life to pay for a mana ability"
     );
-    crate::game::life::pay(
+    // A spell that is resolving meanwhile does not cause what its controller pays to activate this.
+    let resolving_for = sink.resolving_for.take();
+    let paid = crate::game::life::pay(
         &mut crate::game::Game::new(s, t, sink),
         player,
         L::Life::from(life),
-    )
+    );
+    sink.resolving_for = resolving_for;
+    paid
 }
 
 /// Pays the life that a static ability adds to the cost of the mana ability being activated of

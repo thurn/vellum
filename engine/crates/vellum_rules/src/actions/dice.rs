@@ -77,6 +77,7 @@ pub(crate) fn instruction<L: Layout>(
             source,
             leads: true,
         })?;
+        rolled_dice(run, player)?;
         let rolled = Outcome::of(Bitboard::EMPTY, u32::from(event_result))?;
         let outcome = if final_result <= 0 {
             if roll.zero_or_less.is_empty() {
@@ -94,6 +95,14 @@ pub(crate) fn instruction<L: Layout>(
             return Ok(outcome);
         }
     }
+}
+
+/// `player` has rolled one or more dice at one time, each settled
+/// ([`crate::stack::trigger::randomized`]).
+#[inline]
+fn rolled_dice<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<(), Full> {
+    let game = run.game();
+    crate::stack::trigger::randomized(game.state, game.table, player)
 }
 
 /// The most dice one instruction rolls. A card may name any X ("If X is a very large number,
@@ -144,6 +153,7 @@ fn several<L: Layout>(
             leads = false;
         }
     }
+    rolled_dice(run, player)?;
     let mut outcome = Outcome::NOTHING;
     for row in roll.results {
         let tally: u32 = ((1..=roll.sides).zip(&faces))

@@ -225,19 +225,30 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         amount: L::Life,
     },
+    /// A spell or ability that `by` controls caused `player` to lose `amount` life as it resolved,
+    /// not by dealing damage: only from the rules, beside the loss itself.
+    LifeLostToEffect {
+        player: Seat,
+        amount: L::Life,
+        by: Seat,
+    },
     /// `player` lost the game and is about to leave it (see CR 800.4a): only from the rules.
     PlayerLost {
         player: Seat,
     },
     /// `source` dealt `amount` damage in all at one time, to every recipient: only from the
     /// rules, once a combat damage step or an instruction has dealt its damage. Of a stack of
-    /// tokens, what each token dealt. `permanents` are those dealt some of it.
+    /// tokens, what each token dealt. `permanents` are those dealt some of it, and bit `n` of
+    /// `shares` says that some permanent or player was dealt exactly `n`, from 1 to 63.
+    /// `tokens` of a stack each dealt so much, or 1 for any other source.
     DealtTotal {
         source: ObjectRef<L>,
         amount: L::Count,
         combat: bool,
         hit_player: bool,
         permanents: Bitboard<L::Slot>,
+        shares: u64,
+        tokens: u64,
     },
     /// `player` got `amount` counters of `kind` ([`Event::PlayerCounters`]): from
     /// [`Event::matched_secondary`] only.
@@ -441,7 +452,9 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Untapped { .. } => EventKind::Untapped,
             Self::LifeGained { .. } => EventKind::LifeGained,
             Self::LifeLost { .. } => EventKind::LifeLost,
-            Self::LifeLostExactly { .. } => EventKind::LifeLostExactly,
+            Self::LifeLostExactly { .. } | Self::LifeLostToEffect { .. } => {
+                EventKind::LifeLostExactly
+            }
             Self::PlayerLost { .. } => EventKind::PlayerLost,
             Self::CountersPut { .. } | Self::CountersPutOnPlayer { .. } => EventKind::CountersPut,
             Self::CountersGotten { .. } => EventKind::PlayerCounters,

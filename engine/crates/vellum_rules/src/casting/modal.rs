@@ -226,7 +226,7 @@ pub(super) fn of_trigger<L: Layout>(
         return Ok(None);
     }
     if super::random_mode::applies(s, t, modal) {
-        let picks = super::random_mode::pick(s, sink, player, legal)?;
+        let picks = super::random_mode::pick(s, t, sink, player, legal)?;
         return finish(s, t, picks, false).map(Some);
     }
     // "Choose both instead" leaves nothing to ask: each mode is legal and must be chosen.

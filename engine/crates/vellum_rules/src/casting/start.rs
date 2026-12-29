@@ -504,7 +504,10 @@ pub fn cast_during_resolution<L: Layout>(
             game.state.stack().len() + usize::from(entry.is_some()),
         )),
     });
+    // What the player pays to cast it is a cost of that spell, which the resolving one doesn't cause.
+    let resolving_for = game.sink.resolving_for.take();
     let cast = answer_steps(game, resolution, player, option, terms);
+    game.sink.resolving_for = resolving_for;
     game.sink.leave();
     cast
 }

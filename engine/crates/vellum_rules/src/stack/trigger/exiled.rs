@@ -11,6 +11,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{TriggerEvent, Words};
 use crate::filter::is_for;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
 use crate::state::{State, TriggerInfo, Zone};
@@ -136,6 +137,69 @@ pub(super) fn match_batched_exiles<L: Layout>(
                 // Whether it triggers depends on nothing of the one object that matched, but an
                 // ability that carries the batch has claimed all of it already.
                 if triggered || names_batch {
+                    break;
+                }
+            }
+            Ok(())
+        },
+    )
+}
+
+/// Matches each "whenever a spell or ability [by] control causes one or more cards to be exiled from
+/// [whose] library" listener against `cards`, those that a resolving spell or ability `by` controls
+/// is about to exile from libraries. The cards of each library are an event
+/// of their own (see [CR 603.2c]): "However, it can trigger repeatedly if one event contains
+/// multiple occurrences." So each opponent exiling a card triggers it once for each opponent, and
+/// the ability carries that library's cards as the objects they become ([`State::carry_arriving`]).
+///
+/// A card of a shared library is in every player's, so it leaves the library of the first player
+/// that the trigger names ([`super::graveyard::departure`] reads a shared graveyard so).
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+pub(crate) fn match_exiled_from_library<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    by: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    if cards.is_empty() {
+        return Ok(());
+    }
+    super::visit_kind(
+        s,
+        t,
+        EventKind::PutIntoExile,
+        &mut |s, trigger, of, words| {
+            let you = of.controller.seat();
+            let TriggerEvent::ExiledFromLibrary { by: whose_effect } = trigger.event else {
+                return Ok(());
+            };
+            if !is_for(&whose_effect, by, you) {
+                return Ok(());
+            }
+            for player in s.players_in_turn_order(s.players()) {
+                if !is_for(&trigger.whose, player, you) {
+                    continue;
+                }
+                let shared = s.shares_zones();
+                let theirs = cards.filter(|slot| shared || s.object(slot).owner() == Some(player));
+                if theirs.is_empty() {
+                    continue;
+                }
+                let count = L::Count::try_from_u64(theirs.count().into()).ok_or_else(Full::here)?;
+                let info = TriggerInfo::new(None, player, count);
+                let info = s.carry_arriving(info, theirs)?;
+                super::zone_batch::queue_batched_zone_trigger(
+                    s,
+                    t,
+                    of,
+                    info,
+                    words,
+                    Caused::Otherwise,
+                )?;
+                if shared {
                     break;
                 }
             }

@@ -28,6 +28,7 @@ pub(super) fn reselect<L: Layout>(
     let count = run.state().stack()[place].targets.len();
     let mut new_targets = NewTargets::NONE;
     let mut changed = false;
+    let mut selected = false;
     for at in (0..count).map(TargetPlace::new) {
         let (game, resolution) = run.resolving();
         let words = resolution.words(game);
@@ -53,6 +54,7 @@ pub(super) fn reselect<L: Layout>(
         else {
             continue;
         };
+        selected = true;
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
         let spec = target.spec();
         let depth = game.state.stack().len();
@@ -77,6 +79,10 @@ pub(super) fn reselect<L: Layout>(
             note(game.state, new, depth, &mut place, &mut new_targets);
             game.state.set_stack_target(place, at, new);
         }
+    }
+    if selected {
+        let game = run.game();
+        crate::stack::trigger::randomized(game.state, game.table, you)?;
     }
     Ok(changed.then_some((place, new_targets)))
 }
