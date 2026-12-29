@@ -576,4 +576,3 @@ fn unwatched_state_trigger(face: &Face) -> bool {
     face.abilities.iter().any(unwatched)
         || (face.grants.iter()).any(|a| crate::static_ability::state_condition(a).is_some())
 }
-
