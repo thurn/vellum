@@ -11,13 +11,15 @@ use vellum_card_build::catalogs::Catalogs;
 // The session sends GameUpdate to the client, and the multiplayer messages carry it and the
 // IPC requests between two apps. Include the modules that define their fields and the custom
 // serializers and macros they use. Add new sources here when a wire type starts depending on
-// another module.
+// another source file. Deck catalogs and generated module registries are runtime
+// inputs and never enter the core wire fingerprint.
 const WIRE_SOURCES: &[&str] = &[
     "../vellum_card/src/counter.rs",
     "../vellum_card/src/ids.rs",
     "../vellum_card/src/prompt.rs",
     "../vellum_messages/src/json.rs",
     "../vellum_messages/src/lib.rs",
+    "src/game_mode.rs",
     "src/ipc.rs",
     "src/lib.rs",
     "src/multiplayer.rs",

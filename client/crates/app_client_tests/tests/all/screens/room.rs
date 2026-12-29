@@ -32,6 +32,7 @@ pub(super) fn seat(player: SeatPlayer, deck: Option<&str>, ready: bool) -> SeatV
 /// player in seat `you` sees it.
 pub(super) fn room(you: u8, alex_ready: bool) -> RoomView {
     RoomView {
+        mode: None,
         format: "constructed".to_owned(),
         invite: INVITE.to_owned(),
         seats: vec![
@@ -412,6 +413,7 @@ fn host_resuming_open_room_from_multiplayer_opens_room_and_backs_out_to_multipla
 #[test]
 fn two_seat_room_top_aligns_roster_and_sizes_start_button_comfortably() {
     let two_seat = RoomView {
+        mode: None,
         format: "constructed".to_owned(),
         invite: INVITE.to_owned(),
         seats: vec![
@@ -653,6 +655,7 @@ fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
 
 fn two_seat_room(format: &str, second: SeatView) -> RoomView {
     RoomView {
+        mode: None,
         format: format.to_owned(),
         invite: INVITE.to_owned(),
         seats: vec![
@@ -763,6 +766,7 @@ fn dandan_and_commander_follow_the_same_vacant_seat_rule() {
 
     // Commander with a vacancy shows invite and Add AI inside the open seat and Add seat below.
     let commander_open = RoomView {
+        mode: None,
         format: "commander".to_owned(),
         invite: INVITE.to_owned(),
         seats: vec![
@@ -797,6 +801,7 @@ fn dandan_and_commander_follow_the_same_vacant_seat_rule() {
 
     // Once the fourth Commander seat fills, invite and Add AI disappear while Add seat remains.
     let commander_full = RoomView {
+        mode: None,
         format: "commander".to_owned(),
         invite: INVITE.to_owned(),
         seats: vec![

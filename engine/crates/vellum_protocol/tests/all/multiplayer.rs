@@ -22,6 +22,7 @@ const DECISION: DecisionId = DecisionId {
 
 fn room() -> RoomView {
     RoomView {
+        mode: None,
         format: "commander".into(),
         invite: "https://playvellum.com/j#code".into(),
         seats: vec![

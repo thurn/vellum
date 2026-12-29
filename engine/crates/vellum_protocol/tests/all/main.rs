@@ -185,3 +185,123 @@ fn a_start_request_with_no_deck_names_the_random_deck() {
         serde_json::from_str(r#"{"agent":"greedy","seed":7}"#).unwrap();
     assert_eq!(request.deck, vellum_protocol::RANDOM_DECK);
 }
+
+#[test]
+fn start_mode_normalizes_legacy_and_current_requests() {
+    use vellum_protocol::{
+        CONSTRUCTED_MODE, DANDAN_MODE, DECKS, ModuleCompatibility, StartRequest,
+    };
+
+    let legacy: StartRequest =
+        serde_json::from_str(r#"{"agent":"greedy","deck":"forgetful-fish"}"#).unwrap();
+    let current: StartRequest = serde_json::from_str(
+        r#"{"agent":"greedy","deck":"forgetful-fish","mode":{"id":"dandan",
+        "options":{"variant":"classic"},"module":{"saveVersion":2,"fingerprint":"test-build"}}}"#,
+    )
+    .unwrap();
+    let mode = current.normalized_mode(&DECKS).unwrap();
+    assert_eq!(mode.id, DANDAN_MODE);
+    assert_eq!(legacy.normalized_mode(&DECKS).unwrap().id, mode.id);
+    assert_eq!(mode.options["variant"], "classic");
+    assert_eq!(
+        mode.module,
+        Some(ModuleCompatibility {
+            save_version: 2,
+            fingerprint: "test-build".into(),
+        })
+    );
+    let encoded = serde_json::to_string(&current).unwrap();
+    assert_eq!(
+        serde_json::from_str::<StartRequest>(&encoded).unwrap(),
+        current
+    );
+
+    let random: StartRequest = serde_json::from_str(r#"{"agent":"greedy"}"#).unwrap();
+    assert_eq!(random.normalized_mode(&DECKS).unwrap().id, CONSTRUCTED_MODE);
+}
+
+#[test]
+fn start_mode_rejects_unknown_ids_conflicts_and_duplicate_options() {
+    use vellum_protocol::{DECKS, ModeError, StartRequest};
+
+    let parse = |json| serde_json::from_str::<StartRequest>(json).unwrap();
+    assert_eq!(
+        parse(r#"{"agent":"greedy","mode":{"id":"missing"}}"#).normalized_mode(&DECKS),
+        Err(ModeError::UnknownMode("missing".into()))
+    );
+    assert_eq!(
+        parse(
+            r#"{"agent":"greedy","deck":"forgetful-fish","format":"commander",
+            "mode":{"id":"dandan"}}"#
+        )
+        .normalized_mode(&DECKS),
+        Err(ModeError::ContradictoryMode {
+            selected: "dandan".into(),
+            legacy: "commander".into(),
+        })
+    );
+    assert_eq!(
+        parse(r#"{"agent":"greedy","deck":"forgetful-fish","format":"commander"}"#)
+            .normalized_mode(&DECKS),
+        Err(ModeError::UnknownDeck("forgetful-fish".into()))
+    );
+    let error = serde_json::from_str::<StartRequest>(
+        r#"{"agent":"greedy","mode":{"id":"constructed","options":{"rule":"one","rule":"two"}}}"#,
+    )
+    .unwrap_err();
+    assert!(error.to_string().contains("duplicate option \"rule\""));
+}
+
+#[test]
+fn start_mode_uses_deck_keys_after_catalog_reordering() {
+    use vellum_protocol::{DECKS, ModeError, StartRequest};
+
+    let request: StartRequest =
+        serde_json::from_str(r#"{"agent":"greedy","deck":"commander-reki","format":"commander"}"#)
+            .unwrap();
+    let mode = request.normalized_mode(&DECKS).unwrap();
+    let mut reordered = DECKS;
+    reordered.reverse();
+    let choice = *mode.deck(&DECKS, &request.deck).unwrap();
+    assert_eq!(mode.deck(&reordered, &request.deck), Ok(&choice));
+    assert_eq!(
+        request.normalized_mode(&[choice, choice]),
+        Err(ModeError::DuplicateDeck(request.deck))
+    );
+}
+
+#[test]
+fn room_mode_normalizes_both_generations_and_checks_deck_keys() {
+    use serde_json::json;
+    use vellum_protocol::multiplayer::{Message, RoomView};
+    use vellum_protocol::{DANDAN_MODE, DECKS, ModeError};
+
+    let legacy: RoomView = serde_json::from_value(json!({
+        "format": "sharedDeck", "invite": "", "you": 0, "state": "gathering", "seats": [{
+            "player": {"host":{"name":"Ada"}}, "deck": "forgetful-fish",
+            "ready": true, "connected": true
+        }]
+    }))
+    .unwrap();
+    let mode = legacy.normalized_mode(&DECKS).unwrap();
+    assert_eq!(mode.id, DANDAN_MODE);
+
+    let mut current = RoomView {
+        mode: Some(mode.clone()),
+        format: String::new(),
+        ..legacy
+    };
+    let message = Message::Welcome {
+        seat: 0,
+        room: current.clone(),
+    };
+    let encoded = serde_json::to_value(&message).unwrap();
+    assert!(encoded["welcome"]["room"].get("format").is_none());
+    assert_eq!(serde_json::from_value::<Message>(encoded).unwrap(), message);
+    assert_eq!(current.normalized_mode(&DECKS), Ok(mode));
+    current.seats[0].deck = Some("commander-reki".into());
+    assert_eq!(
+        current.normalized_mode(&DECKS),
+        Err(ModeError::UnknownDeck("commander-reki".into()))
+    );
+}

@@ -719,6 +719,7 @@ fn start(
     let request = match state.format {
         // The session seats the other Commander decks in the AI seats.
         FormatPick::Commander => StartRequest {
+            mode: None,
             format: Some(COMMANDER_FORMAT.to_owned()),
             opponents: Some(state.opponents),
             agent,
@@ -731,6 +732,7 @@ fn start(
         },
         // Both players draw from the shared deck, so the opponent names no deck of their own.
         FormatPick::Dandan => StartRequest {
+            mode: None,
             format: None,
             opponents: None,
             agent,
@@ -742,6 +744,7 @@ fn start(
             ante: false,
         },
         FormatPick::Constructed => StartRequest {
+            mode: None,
             format: None,
             opponents: None,
             agent,

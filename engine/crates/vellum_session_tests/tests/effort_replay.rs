@@ -58,6 +58,7 @@ fn plays_and_resumes_at(agent: &str, work: u64, recorded: &str) {
     });
     let session = sessions
         .start(&StartRequest {
+            mode: None,
             format: None,
             opponents: None,
             agent: agent.to_owned(),

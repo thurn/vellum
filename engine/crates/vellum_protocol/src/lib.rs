@@ -5,6 +5,8 @@
 //! the client use the same protocol.
 
 pub mod card_records;
+mod decks;
+mod game_mode;
 pub mod ipc;
 pub mod multiplayer;
 mod performance_probe;
@@ -24,6 +26,8 @@ use vellum_messages::Msg;
 use crate::prompt::MsgText;
 use serde::{Deserialize, Serialize};
 
+pub use decks::{COMMANDER_FORMAT, DECKS, DeckChoice, RANDOM_DECK};
+pub use game_mode::{CONSTRUCTED_MODE, DANDAN_MODE, ModeError, ModuleCompatibility, SelectedMode};
 pub use performance_probe::performance_probe;
 pub use protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, StopsSetting};
 pub use session_ids::SessionIds;
@@ -248,6 +252,9 @@ pub struct StartRequest {
     /// the start screen's effort slider sets. None, or another agent, keeps the agent's own.
     #[serde(default)]
     pub work: Option<u64>,
+    /// Stable mode and setup data. Older requests infer their mode from the legacy fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<SelectedMode>,
     /// The format by [`DeckChoice::format`]'s name, `"commander"` for a Commander game. None
     /// is the format `deck` implies: constructed, or the shared-deck format for a shared deck.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -268,123 +275,3 @@ pub struct StartRequest {
 fn random_deck() -> String {
     RANDOM_DECK.to_owned()
 }
-
-/// The deck key that asks the session to pick one of the constructed decks of [`DECKS`] from
-/// the game's seed, so that a seed replays the same decks.
-pub const RANDOM_DECK: &str = "random";
-
-/// A deck a player can start a game with.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DeckChoice {
-    /// The key a [`StartRequest::deck`] names it by.
-    pub key: &'static str,
-    /// What the start screen calls it.
-    pub title: &'static str,
-    /// The subtitle shown under "New Game" when this deck is chosen and shared. A game of
-    /// constructed decks is subtitled with both decks instead.
-    pub subtitle: &'static str,
-    /// Whether both players draw from one shared library, as in the shared-deck format.
-    pub shared: bool,
-    /// The format a deck is built for when it is not constructed or shared, by the name a
-    /// [`StartRequest::format`] gives it (`"commander"`): such a deck plays only in its
-    /// format, against the other decks of it. None for a constructed or shared deck.
-    pub format: Option<&'static str>,
-}
-
-/// The [`StartRequest::format`] and [`DeckChoice::format`] name of Commander.
-pub const COMMANDER_FORMAT: &str = "commander";
-
-/// The decks the start screen offers, in the order it lists them.
-pub const DECKS: [DeckChoice; 13] = [
-    DeckChoice {
-        key: "forgetful-fish",
-        title: "Dandân",
-        subtitle: "Dandân · shared deck",
-        shared: true,
-        format: None,
-    },
-    DeckChoice {
-        key: "dimir-hogaak",
-        title: "Dimir Hogaak",
-        subtitle: "Dimir Hogaak mirror",
-        shared: false,
-        format: None,
-    },
-    DeckChoice {
-        key: "legacy-omni-aluren",
-        title: "Omni-Aluren",
-        subtitle: "Omni-Aluren mirror",
-        shared: false,
-        format: None,
-    },
-    DeckChoice {
-        key: "legacy-jeskai-control",
-        title: "Jeskai Control",
-        subtitle: "Jeskai Control mirror",
-        shared: false,
-        format: None,
-    },
-    DeckChoice {
-        key: "legacy-deadguy-ale",
-        title: "Deadguy Ale",
-        subtitle: "Deadguy Ale mirror",
-        shared: false,
-        format: None,
-    },
-    DeckChoice {
-        key: "legacy-eldrazi-aggro",
-        title: "Eldrazi Aggro",
-        subtitle: "Eldrazi Aggro mirror",
-        shared: false,
-        format: None,
-    },
-    DeckChoice {
-        key: "legacy-lands",
-        title: "Lands",
-        subtitle: "Lands mirror",
-        shared: false,
-        format: None,
-    },
-    DeckChoice {
-        key: "legacy-badgermole-elves",
-        title: "Badgermole Elves",
-        subtitle: "Badgermole Elves mirror",
-        shared: false,
-        format: None,
-    },
-    DeckChoice {
-        key: "legacy-doomsday",
-        title: "Doomsday",
-        subtitle: "Doomsday mirror",
-        shared: false,
-        format: None,
-    },
-    DeckChoice {
-        key: "commander-adeline",
-        title: "Adeline",
-        subtitle: "Adeline · Commander",
-        shared: false,
-        format: Some(COMMANDER_FORMAT),
-    },
-    DeckChoice {
-        key: "commander-urza",
-        title: "Urza",
-        subtitle: "Urza · Commander",
-        shared: false,
-        format: Some(COMMANDER_FORMAT),
-    },
-    DeckChoice {
-        key: "commander-reki",
-        title: "Reki",
-        subtitle: "Reki · Commander",
-        shared: false,
-        format: Some(COMMANDER_FORMAT),
-    },
-    DeckChoice {
-        key: "commander-griselbrand",
-        title: "Griselbrand",
-        subtitle: "Griselbrand · Commander",
-        shared: false,
-        format: Some(COMMANDER_FORMAT),
-    },
-];

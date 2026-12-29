@@ -25,6 +25,7 @@ fn agents() -> Vec<AgentView> {
 /// The start screen of a fresh install with no game, whose start answers only `work`.
 fn start_screen(work: u64) -> Page {
     let request = StartRequest {
+        mode: None,
         format: None,
         opponents: None,
         agent: "champion".to_owned(),

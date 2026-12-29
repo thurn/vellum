@@ -218,6 +218,7 @@ fn a_joined_guests_console_refuses_to_rewind_or_resume() {
     // A single-player game of the guest's own, which a rewind or resume on this app would
     // replace while it plays the host's game.
     let start = StartRequest {
+        mode: None,
         agent: "random".into(),
         seed: Some(7),
         fair: false,

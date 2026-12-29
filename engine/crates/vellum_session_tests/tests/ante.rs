@@ -140,6 +140,7 @@ fn a_shared_deck_is_not_played_for_ante() {
         let _ = send.send(update);
     });
     let refused = sessions.start(&StartRequest {
+        mode: None,
         agent: "random".to_owned(),
         seed: Some(7),
         fair: false,

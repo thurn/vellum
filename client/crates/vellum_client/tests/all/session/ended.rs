@@ -19,6 +19,7 @@ fn make_conceded_save(dirs: &vellum_shell::Dirs) {
     });
     sessions
         .start(&StartRequest {
+            mode: None,
             format: None,
             opponents: None,
             agent: "random".to_owned(),
