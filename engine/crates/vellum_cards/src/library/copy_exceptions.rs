@@ -7,7 +7,7 @@
 use vellum_card::{Colors, CounterKind, Subtype, TurnStep, Zone};
 use vellum_engine::DecisionKind;
 use vellum_scenario::{P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+use vellum_scenario_types::{Action, ME, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
@@ -18,9 +18,11 @@ const SHIKO: &str = names::SHIKO_AND_NARSET_UNIFIED;
 const HEROISM: &str = names::FRONTLINE_HEROISM;
 const SOLIDARITY: &str = names::RENEWED_SOLIDARITY;
 const STRIDEHANGAR: &str = names::STRIDEHANGAR_AUTOMATON;
+const SPARKS: &str = names::CHOREOGRAPHED_SPARKS;
 
 const BEARS: &str = names::GRIZZLY_BEARS;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const FORK: &str = names::FORK;
 const GROWTH: &str = names::GIANT_GROWTH;
 const SEEDS: &str = names::SEEDS_OF_STRENGTH;
 const COUNTERSPELL: &str = names::COUNTERSPELL;
@@ -269,6 +271,109 @@ const STRIDEHANGAR_SCENARIOS: &[Scenario] = &[
         .actions(&[ME.casts(FRIENDSHIP), Resolve, ME.controls(THOPTER, 0)]),
 ];
 
+const fn mode(index: u8) -> Action {
+    ME.answers(DecisionKind::Mode, Pick::Number { n: index as u64 })
+}
+
+const CHOREOGRAPHED_SPARKS_SCENARIOS: &[Scenario] = &[
+    Scenario::new(
+        "Choreographed Sparks creature mode gives the resolved token haste and end-step sacrifice",
+    )
+    .battlefield(P0, &[FOREST, FOREST, MOUNTAIN, MOUNTAIN])
+    .hand(P0, &[BEARS, SPARKS])
+    .actions(&[
+        ME.casts(BEARS),
+        ME.casts(SPARKS),
+        Resolve,
+        Resolve,
+        Resolve,
+        ME.controls(BEARS, 2),
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(BEARS),
+        advance_to(1, TurnStep::EndOfCombat),
+        THEM.life(18),
+        advance_to(1, TurnStep::End),
+        Resolve,
+        ME.controls(BEARS, 1),
+    ]),
+    Scenario::new(
+        "Choreographed Sparks both modes retargets the instant copy and gives the creature token haste and end-step sacrifice",
+    )
+    .interaction(&[BOLT])
+    .battlefield(P0, &[FOREST, FOREST, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+    .battlefield(P1, &[BEARS])
+    .hand(P0, &[BEARS, BOLT, SPARKS])
+    .actions(&[
+        ME.casts(BEARS),
+        ME.casts(BOLT),
+        ME.targets_player(THEM),
+        ME.casts(SPARKS),
+        mode(0),
+        mode(1),
+        Resolve,
+        ME.targets(BEARS),
+        Resolve,
+        Resolve,
+        THEM.controls(BEARS, 0),
+        Resolve,
+        THEM.life(17),
+        Resolve,
+        ME.controls(BEARS, 2),
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(BEARS),
+        advance_to(1, TurnStep::EndOfCombat),
+        THEM.life(15),
+        advance_to(1, TurnStep::End),
+        Resolve,
+        ME.controls(BEARS, 1),
+    ]),
+    Scenario::new(
+        "Choreographed Sparks countered creature spell copy enters no token and leaves no end-step trigger",
+    )
+    .battlefield(P0, &[FOREST, FOREST, MOUNTAIN, MOUNTAIN])
+    .hand(P0, &[BEARS, SPARKS])
+    .battlefield(P1, &[ISLAND; 4])
+    .hand(P1, &[COUNTERSPELL, COUNTERSPELL])
+    .actions(&[
+        ME.casts(BEARS),
+        ME.casts(SPARKS),
+        Resolve,
+        ME.passes(),
+        THEM.casts(COUNTERSPELL),
+        THEM.targets(BEARS),
+        Resolve,
+        ME.passes(),
+        THEM.casts(COUNTERSPELL),
+        ME.controls(BEARS, 0),
+        ME.has(Zone::Graveyard, BEARS, 1),
+        advance_to(1, TurnStep::End),
+        stack(0),
+        ME.controls(BEARS, 0),
+    ]),
+    Scenario::new(
+        "Choreographed Sparks can be targeted by Fork but cannot be copied",
+    )
+    .interaction(&[BOLT, FORK])
+    .battlefield(P0, &[MOUNTAIN; 5])
+    .hand(P0, &[BOLT, SPARKS, FORK])
+    .actions(&[
+        ME.casts(BOLT),
+        ME.targets_player(THEM),
+        ME.casts(SPARKS),
+        ME.casts(FORK),
+        ME.targets(SPARKS),
+        Resolve,
+        stack(2),
+        Resolve,
+        ME.targets_player(THEM),
+        Resolve,
+        Resolve,
+        THEM.life(14),
+    ]),
+];
+
 pub const BY_CARD: &[(&str, &[Scenario])] = &[
     (BIBLIOPHILE, BIBLIOPHILE_SCENARIOS),
     (HASHATON, HASHATON_SCENARIOS),
@@ -277,4 +382,5 @@ pub const BY_CARD: &[(&str, &[Scenario])] = &[
     (HEROISM, HEROISM_SCENARIOS),
     (SOLIDARITY, SOLIDARITY_SCENARIOS),
     (STRIDEHANGAR, STRIDEHANGAR_SCENARIOS),
+    (SPARKS, CHOREOGRAPHED_SPARKS_SCENARIOS),
 ];

@@ -140,7 +140,12 @@ impl Ctx {
         let single = count == Amount::Fixed(1)
             && !(matches!(spells, Objects::Target(_)) && self.is_plural(spells));
         let the_copy = if single { "the copy" } else { "the copies" };
-        let except = self.copy_exceptions(changes, single);
+        let gained = self.copy_gained_abilities(changes, single);
+        let except = if gained.is_some() {
+            String::new()
+        } else {
+            self.copy_exceptions(changes, single)
+        };
         let again = (self.wording).is_some_and(|wording| wording.copies_additional_time());
         let times = if again {
             " an additional time".to_owned()
@@ -165,6 +170,9 @@ impl Ctx {
             })
         };
         let mut clauses = vec![copy];
+        if let Some(gained) = gained {
+            clauses.push(gained);
+        }
         let inline = self.trigger.is_some_and(|t| t.this_turn) && self.records_and_or_nothing(0);
         if new_targets && controller == Players::You && inline {
             use std::fmt::Write as _;
@@ -241,12 +249,45 @@ impl Ctx {
         for &change in changes {
             if matches!(
                 change,
-                CopyChange::AddKeywords(_) | CopyChange::WithSupertypes(_)
+                CopyChange::AddKeywords(_) | CopyChange::WithSupertypes(_) | CopyChange::Has(_)
             ) {
                 except.push_str(", except ");
                 except.push_str(&self.copy_change(change, !single));
             }
         }
         except
+    }
+
+    /// "the copy gains haste and \"At the beginning of the end step, sacrifice this token.\"":
+    /// a spell-copy exception whose only changes grant keywords or abilities.
+    fn copy_gained_abilities(&mut self, changes: &[CopyChange], single: bool) -> Option<String> {
+        if changes.is_empty()
+            || !changes
+                .iter()
+                .all(|change| matches!(change, CopyChange::AddKeywords(_) | CopyChange::Has(_)))
+        {
+            return None;
+        }
+        let mut parts = Vec::new();
+        for &change in changes {
+            match change {
+                CopyChange::AddKeywords(keywords) => {
+                    parts.extend(super::super::words::keywords(keywords));
+                }
+                CopyChange::Has(ix) => {
+                    let this = std::mem::replace(&mut self.this, "this token".to_owned());
+                    let granted = self.granted(ix);
+                    self.this = this;
+                    parts.push(granted);
+                }
+                _ => unreachable!("guarded by all() above"),
+            }
+        }
+        let the_copy = if single { "the copy" } else { "the copies" };
+        let gains = if single { "gains" } else { "gain" };
+        Some(format!(
+            "{the_copy} {gains} {}",
+            super::super::words::list(&parts, "and")
+        ))
     }
 }
