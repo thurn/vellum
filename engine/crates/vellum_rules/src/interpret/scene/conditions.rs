@@ -383,6 +383,22 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(vellum_kernel::state::LastKnown::attacked_this_combat);
                 attacked == (filter == Filter::AttackedThisCombat)
             }
+            // "If it enlisted a creature this combat", asked again as the ability resolves (see CR
+            // 603.4). What is noted names the attacker as it was, so it answers for one that has left
+            // too (see CR 608.2h).
+            Condition::Is(
+                names @ (Objects::This | Objects::TriggeredOn),
+                filter @ (Filter::EnlistedThisCombat | Filter::Not(&Filter::EnlistedThisCombat)),
+            ) => {
+                let attacker = if names == Objects::This {
+                    self.subject.of.source
+                } else {
+                    self.subject.info.object
+                };
+                attacker.is_some_and(|attacker| {
+                    self.s.enlisted_this_combat(attacker) == (filter == Filter::EnlistedThisCombat)
+                })
+            }
             // "If it's attacking the player with the most life", asked again of a source that has
             // left: it was attacking the player its trigger recorded (see CR 508.5).
             Condition::Is(Objects::This, Filter::AttackingPlayer(&players @ Players::MostLife))

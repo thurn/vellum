@@ -95,6 +95,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
+        | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn

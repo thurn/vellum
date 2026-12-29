@@ -17286,5 +17286,33 @@
       "its mana cost.' Casting a spell using its escape ability follows the ",
       "rules for paying alternative costs in rules 601.2b and 601.2f-h.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aradesh, the Founder",
+    "scenario": [
+      "Aradesh draws a card for a powerful attacker that died after it ",
+      "enlisted"
+    ],
+    "reason": [
+      "XMage does nothing if the attacking creature has left the battlefield ",
+      "as the ability resolves, so it never compares the creature's last ",
+      "known power with 4 and draws no card."
+    ],
+    "code": "Mage.Sets/src/mage/cards/a/AradeshTheFounder.java#apply",
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

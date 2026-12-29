@@ -37,6 +37,7 @@ impl Filter {
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::AttackedThisCombat
+            | Filter::EnlistedThisCombat
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn

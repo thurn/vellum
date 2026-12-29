@@ -107,6 +107,7 @@ pub(super) fn not_parts(
                 | Filter::PutPlusOneCounterOnThisTurn
                 | Filter::PutCounterOnThisTurn
                 | Filter::AttackedThisCombat
+                | Filter::EnlistedThisCombat
                 | Filter::ActivatedThisTurn
                 | Filter::BlockedThisTurn
                 | Filter::AttackedThisTurn

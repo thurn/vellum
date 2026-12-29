@@ -89,6 +89,7 @@ impl Scope<'_> {
             | Filter::PutPlusOneCounterOnThisTurn
             | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
+            | Filter::EnlistedThisCombat
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
@@ -434,6 +435,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
+        | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn

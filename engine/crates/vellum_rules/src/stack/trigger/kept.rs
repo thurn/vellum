@@ -48,7 +48,7 @@ pub(super) fn keep<L: Layout>(
         keep_triggering_objects(s, t, leaving.clone())?;
     }
     if t.can_either(Capability::ReadsPaid, Capability::ReadsGranter) {
-        keep_paid_objects(s, leaving.clone())?;
+        keep_paid_objects(s, t, leaving.clone())?;
     }
     if t.can_either(Capability::ReadsSourceStats, Capability::LorePutBy) {
         keep_source_stats(s, t, leaving.clone())?;
@@ -210,7 +210,7 @@ fn keep_explorers<L: Layout>(
     Ok(())
 }
 
-/// Keeps the last-known information of each departing permanent an ability on the stack
+/// Keeps the last-known information of each departing permanent an ability waiting or on the stack
 /// names as what its cost took, or as what granted it (see [CR 608.2h]): "if it's no longer in that zone ... the effect
 /// uses the object's last known information." Station's charge counters are still the tapped
 /// creature's power after it dies in response.
@@ -220,6 +220,7 @@ fn keep_explorers<L: Layout>(
 #[inline(never)]
 fn keep_paid_objects<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
     for (slot, _) in leaving {
@@ -227,11 +228,30 @@ fn keep_paid_objects<L: Layout>(
             continue;
         };
         let object = Some(permanent.into());
-        if s.stack().iter().any(|entry| entry.paid() == object) {
+        // Enlist's "+X/+0" ability is a trigger, which carries the creature its cost tapped.
+        let waiting = s.triggers().iter().any(|pending| {
+            pending.info.object == object && reads_paid_object(ability(t, &pending.of))
+        });
+        if waiting
+            || s.stack().iter().any(|entry| {
+                entry.paid() == object
+                    || entry.info().and_then(|info| info.object) == object
+                        && entry.ability_in(t).is_some_and(reads_paid_object)
+            })
+        {
             s.record_last_known(permanent)?;
         }
     }
     Ok(())
+}
+
+/// Whether `ability` names what a cost took ([`Objects::Paid`]).
+fn reads_paid_object(ability: &Ability) -> bool {
+    let mut reads = false;
+    ability.walk(&mut |node| {
+        reads |= matches!(node, Node::Objects(Objects::Paid(_)));
+    });
+    reads
 }
 
 /// Keeps the last-known information of a departing source whose ability is waiting or on the

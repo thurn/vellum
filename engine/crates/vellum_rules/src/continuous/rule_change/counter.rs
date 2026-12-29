@@ -230,6 +230,7 @@ fn matches_spell<L: Layout>(
         | Filter::PutCounterOnThisTurn
         | Filter::DoubleFaced
         | Filter::AttackedThisCombat
+        | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn

@@ -87,6 +87,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::PutPlusOneCounterOnThisTurn
             | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
+            | Filter::EnlistedThisCombat
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn

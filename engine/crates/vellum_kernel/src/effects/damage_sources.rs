@@ -161,9 +161,21 @@ impl<L: Layout> Effects<L> {
         let name = t.def(e.source).name;
         Some(if matches!(e.payload, Payload::SpellCast(_)) {
             format!("{name} cast this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::Enlisted(_))) {
+            format!("a creature enlisted by {name} this combat")
         } else {
             format!("damage dealt by {name} this turn")
         })
+    }
+
+    /// Ends the notes of which attackers enlisted a creature, as the combat phase ends. They are
+    /// on players and change no layer, so the state has nothing to settle.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn forget_enlisted(&mut self) {
+        if self.kinds.0 & Kinds::DAMAGE_SOURCE != 0 {
+            self.end(|e| !matches!(e.payload, Payload::TurnFact(TurnFact::Enlisted(_))));
+        }
     }
 
     /// Ends the notes of what dealt damage and of which spells were cast ([`super::spell_names`]), as
@@ -209,6 +221,8 @@ impl<L: Layout> Effects<L> {
                 && source == from
             {
                 entry.payload = Payload::DamageBy(to, dealt);
+            } else if entry.payload == Payload::TurnFact(TurnFact::Enlisted(from)) {
+                entry.payload = Payload::TurnFact(TurnFact::Enlisted(to));
             } else {
                 continue;
             }
@@ -225,6 +239,9 @@ pub enum TurnFact<L: Layout> {
     DamageTakenFrom(ObjectRef<L>, L::Count),
     /// The affected permanent was put onto the battlefield this turn by this ability of `source`.
     EnteredWithAbility(ObjectRef<L>, L::Card, u8),
+    /// This attacker, which the affected player controlled, enlisted a creature in the combat
+    /// phase in progress. Unlike the other facts, it ends with that phase.
+    Enlisted(ObjectRef<L>),
 }
 
 impl<L: Layout> TurnFact<L> {
@@ -232,9 +249,9 @@ impl<L: Layout> TurnFact<L> {
     #[inline]
     pub(super) fn named(self) -> ObjectRef<L> {
         match self {
-            TurnFact::DamageTakenFrom(victim, _) | TurnFact::EnteredWithAbility(victim, ..) => {
-                victim
-            }
+            TurnFact::DamageTakenFrom(object, _)
+            | TurnFact::EnteredWithAbility(object, ..)
+            | TurnFact::Enlisted(object) => object,
         }
     }
 
@@ -256,6 +273,10 @@ impl<L: Layout> TurnFact<L> {
                 crate::relayout::card(c),
                 ability,
             ),
+            TurnFact::Enlisted(attacker) => TurnFact::Enlisted(ObjectRef {
+                slot: crate::relayout::slot(attacker.slot),
+                incarnation: attacker.incarnation,
+            }),
         }
     }
 }
@@ -359,5 +380,36 @@ impl<L: Layout> State<L> {
                 && e.payload
                     == Payload::TurnFact(TurnFact::EnteredWithAbility(source, card, ability))
         })
+    }
+
+    /// Notes that `attacker` enlisted a creature in the combat phase in progress
+    /// ([`vellum_card::Filter::EnlistedThisCombat`]). An attacker with two enlist abilities may
+    /// enlist twice, and is noted once.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_enlisted(&mut self, attacker: ObjectRef<L>) -> Result<(), Full> {
+        if self.enlisted_this_combat(attacker) {
+            return Ok(());
+        }
+        self.start_effect(
+            self.card(attacker.slot),
+            Continuous::TurnFact(
+                Affects::Player(self.controller(attacker.slot)),
+                TurnFact::Enlisted(attacker),
+            ),
+            Duration::Indefinite,
+        )
+    }
+
+    /// Whether `attacker` enlisted a creature in the combat phase in progress
+    /// ([`vellum_card::Filter::EnlistedThisCombat`]), also once either has left the battlefield.
+    #[inline]
+    pub fn enlisted_this_combat(&self, attacker: ObjectRef<L>) -> bool {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .any(|e| e.payload == Payload::TurnFact(TurnFact::Enlisted(attacker)))
     }
 }

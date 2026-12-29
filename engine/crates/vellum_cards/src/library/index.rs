@@ -162,6 +162,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     checks_and_targeting::BY_CARD,
     either_payment::BY_CARD,
     energy::BY_CARD,
+    enlisted_attackers::BY_CARD,
     enlists_and_turn_counts::BY_CARD,
     eldrazi_aggro::BY_CARD,
     eligibility::BY_CARD,

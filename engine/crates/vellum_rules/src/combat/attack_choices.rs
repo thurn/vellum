@@ -361,6 +361,10 @@ fn enlist<L: Layout>(
         return Ok(());
     };
     crate::coverage::hit(ability);
+    let source = s.object_ref(attacker);
+    if t.can(Capability::EnlistedThisCombat) {
+        s.note_enlisted(source)?;
+    }
     let (card, face, triggered) = match at {
         ObjectAbility::Own(ix) => {
             let (card, face) = s.definition(attacker).record(t);
@@ -381,7 +385,6 @@ fn enlist<L: Layout>(
             return Ok(());
         }
     };
-    let source = s.object_ref(attacker);
     let enlisted_ref = s.object_ref(enlisted);
     let player = s.controller(attacker);
     let pending = PendingTrigger {

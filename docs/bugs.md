@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An attacker that enlisted a creature got +0/+0 if that creature left the
+  battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
+  tapped creature as the object it is about (`TriggerInfo::object`), but
+  `keep_paid_objects` in `stack/trigger/kept.rs` kept last-known information
+  only for what an activated ability or a spell records as paid. It now also
+  keeps the object of a trigger that names what a cost took (`Objects::Paid`),
+  whichever ability that is. The scenario "Aradesh gains double strike after the
+  enlisted creature has died" checks the bonus.
+
 - A new effect that unblocks what one removed blocker alone had blocked
   (`KeywordEffect::RemoveFromCombatUnblocking`) asked for the memory of earlier
   blocks without the step that records declared blocks

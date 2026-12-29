@@ -111,7 +111,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Forgets the kinds of attacker declared this combat, their total power, which creatures
-    /// they were, and which cards were put into a graveyard, as the combat phase ends. In a game
+    /// they were, which of them enlisted a creature, and which cards were put into a graveyard, as the combat phase ends. In a game
     /// whose cards do not ask it costs a few loads of the table.
     #[inline]
     pub fn forget_combat_attackers(&mut self, t: &GameTable) {
@@ -121,6 +121,9 @@ impl<L: Layout> State<L> {
         if t.can(Capability::AttackedThisCombat) {
             self.forget_attacked_this_combat();
             self.clear_this_turn(t, Count::AttackersDeclaredThisCombat);
+        }
+        if t.can(Capability::EnlistedThisCombat) {
+            self.effects.forget_enlisted();
         }
         if t.can(Capability::ReadsEarlierBlocks) {
             self.forget_block_pairs();

@@ -533,6 +533,25 @@ def test_squad_and_printed_enters_triggers_are_selected_by_ability_number() -> N
     )
 
 
+def test_enlist_and_a_printed_attack_trigger_are_selected_by_ability_number() -> None:
+    enlist = ability(0, "Triggered", does("Modify"), trigger="Reflexive")
+    written = ability(1, "Triggered", does("Draw"), trigger="Attacks")
+    oracle = "Enlist (Reminder.)\nWhenever a creature you control attacks, draw a card."
+    cards = Cards({"Gadget": card(enlist, written)}, {"Gadget": oracle})
+    assert trigger_selector(cards, "Gadget", 0) == ("Enlist", True)
+    assert trigger_selector(cards, "Gadget", 1) == (
+        "Whenever a creature you control attacks, draw",
+        False,
+    )
+    picked = forge_trigger_pick(cards, {"card": "Gadget", "ability": 0})
+    assert "keyword" not in picked
+    assert str(picked["text"]).startswith("When you do, add its power")
+    assert (
+        trigger_order_choice("Gadget", "Enlist", keyword=True, batched=False)
+        == "vellum-trigger\tGadget\ttext\t{this} gets +"
+    )
+
+
 def test_alternative_trigger_events_share_one_oracle_paragraph() -> None:
     name = "Gadget, the Mighty"
     sacrifice = ability(0, "Triggered", does("Sacrifice"), trigger="Enters")

@@ -367,4 +367,8 @@ with_first_capabilities! {
     /// ([`Condition::StartingDeckAtLeast`]), so a restarted game and a subgame record how many each
     /// player begins with ([`crate::State::record_starting_decks`]).
     ReadsStartingDeck = 360,
+    /// A card asks whether an attacker enlisted a creature this combat
+    /// ([`vellum_card::Filter::EnlistedThisCombat`]), so paying an enlist cost records
+    /// [`crate::effects::damage_sources::TurnFact::Enlisted`].
+    EnlistedThisCombat = 361,
 }

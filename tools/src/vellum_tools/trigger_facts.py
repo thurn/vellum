@@ -19,6 +19,11 @@ KEYWORD_TRIGGERS: frozenset[str] = frozenset({"Evoke", "Offspring", "Squad"})
 # its trigger phrase (`xmage_java.trigger_order_choice`).
 GIFT = "Gift"
 
+# Enlist's reflexive trigger (CR 702.154a). Neither oracle names its keyword: Forge describes it
+# as `FORGE_ENLIST`, and XMage by what it does (`xmage_java.trigger_order_choice`).
+ENLIST = "Enlist"
+FORGE_ENLIST = "When you do, add its power to this creature's until end of turn"
+
 # How a triggered ability's Oracle text starts: its trigger word and the card's reference to
 # itself, which XMage's rule text writes as `{this}`.
 TRIGGER_START: re.Pattern[str] = re.compile(r"^(When|Whenever|At) (this \w+|.+?) ")
@@ -114,6 +119,18 @@ def _firebending(cards: Cards, card: str) -> Json | None:
     return None
 
 
+def _enlist(cards: Cards, card: str) -> Json | None:
+    """The reflexive trigger of `card` that only changes a permanent, where its text says "Enlist"
+    (CR 702.154a): a keyword that the facts do not name."""
+    if not any(p.startswith("Enlist") for p in cards.oracle.get(card, "").split("\n")):
+        return None
+    for ability in cards.abilities(card):
+        does = [i["kind"] for i in cast(list[Json], ability.get("instructions", []))]
+        if ability.get("trigger") == "Reflexive" and does == ["Modify"]:
+            return ability
+    return None
+
+
 def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     """The start of a written trigger, or the casting keyword that supplies it."""
     triggers = [a for a in cards.abilities(card) if a["kind"] == "Triggered"]
@@ -129,10 +146,16 @@ def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     firebending = _firebending(cards, card)
     if ability is firebending:
         return "Firebending", True
+    enlist = _enlist(cards, card)
+    if ability is enlist:
+        return ENLIST, True
     written = [
         a
         for a in triggers
-        if trigger_keyword(a) is None and a is not prowess and a is not firebending
+        if trigger_keyword(a) is None
+        and a is not prowess
+        and a is not firebending
+        and a is not enlist
     ]
     heads = [i for i, a in enumerate(written) if not a.get("shares_paragraph")]
     paragraphs = [
@@ -163,7 +186,9 @@ def forge_trigger_pick(cards: Cards, pick: dict[str, object]) -> dict[str, objec
     index = cast(int, pick["ability"])
     selector, keyword = trigger_selector(cards, card, index)
     pick = dict(pick)
-    if keyword:
+    if selector == ENLIST and keyword:
+        pick["text"] = pick["named_text"] = FORGE_ENLIST
+    elif keyword:
         pick["keyword"] = selector
     else:
         pick["text"] = selector

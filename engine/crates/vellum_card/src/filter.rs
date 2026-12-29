@@ -77,6 +77,8 @@ pub enum Filter {
     /// of one removed from combat, and is false again once the combat phase ends. Tolsimir,
     /// Midnight's Light's "if Tolsimir attacked this combat".
     AttackedThisCombat,
+    /// Is an attacker that enlisted a creature this combat ([`crate::Act::Enlists`], CR 702.154c).
+    EnlistedThisCombat,
     /// Was dealt damage this turn, including damage that left no mark.
     DealtDamageThisTurn,
     /// Was dealt noncombat damage this turn (see CR 120.2b, CR 615.6, CR 400.7). Grisly Sigil.

@@ -20585,5 +20585,13 @@
       "twice",
       "{x}"
     ]
+  },
+  "Aradesh, the Founder": {
+    "reason": "wording",
+    "note": "\"The creature that attacked\" is the creature whose attack triggered the ability, which the renderer calls \"it\" in both sentences.",
+    "missing": [
+      "attacked"
+    ],
+    "extra": []
   }
 }

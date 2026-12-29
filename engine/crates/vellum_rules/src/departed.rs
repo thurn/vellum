@@ -60,6 +60,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::AttackedThisTurn => row.attacked_this_turn(),
         // The record names the source as it was when it dealt the damage.
         Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(row.object()),
+        Filter::EnlistedThisCombat => s.enlisted_this_combat(row.object()),
         // "It", which the caller passes as X, remembers what it was in a block with.
         Filter::InCombatWith(side, vellum_card::Objects::This) => {
             s.in_combat_with_x(row.object(), side, x)

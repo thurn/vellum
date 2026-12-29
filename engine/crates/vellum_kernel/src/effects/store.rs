@@ -169,7 +169,10 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::CardAbility(_)
                 | Payload::CardJumpStart
                 | Payload::CastOncePerType(..)
-                | Payload::TurnFact(super::damage_sources::TurnFact::EnteredWithAbility(..))
+                | Payload::TurnFact(
+                    super::damage_sources::TurnFact::EnteredWithAbility(..)
+                    | super::damage_sources::TurnFact::Enlisted(_),
+                )
                 | Payload::Mana(_) => {}
             }
         }
@@ -581,7 +584,10 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
             | Payload::OneTime(_)
             | Payload::DamageSource(_)
             | Payload::DamageToPlayer(..)
-            | Payload::TurnFact(super::damage_sources::TurnFact::DamageTakenFrom(..))
+            | Payload::TurnFact(
+                super::damage_sources::TurnFact::DamageTakenFrom(..)
+                    | super::damage_sources::TurnFact::Enlisted(_)
+            )
             | Payload::SpellCast(_)
             | Payload::SpellResolved(_)
             | Payload::CastOncePerType(..)

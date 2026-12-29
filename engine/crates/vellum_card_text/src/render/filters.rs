@@ -333,6 +333,7 @@ impl Ctx {
             | Filter::BlockedThisTurn
             | Filter::AttackedOrBlockedSinceYourLastUpkeep
             | Filter::AttackedThisCombat
+            | Filter::EnlistedThisCombat
             | Filter::EnteredThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
