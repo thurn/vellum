@@ -12,6 +12,11 @@ if TYPE_CHECKING:
 PHRASES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
     (re.compile(pattern, re.IGNORECASE), plain)
     for pattern, plain in (
+        # Drawing one card for each attacker draws as many cards as there are attackers.
+        (
+            r"\b(draws?) cards equal to the number of attacking creatures\b",
+            r"\1 a card for each attacking creature",
+        ),
         # "Attack while creatures you control have total power 8 or greater" counts all of them.
         (r"\ball (creatures you control have total power)\b", r"\1"),
         # A permanent returned to a hand from the battlefield was put there.

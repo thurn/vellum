@@ -16010,7 +16010,7 @@
     "reason": "wording",
     "note": "Every player reveals and then draws, and one +1/+1 counter is put for each nonland card revealed. The count is taken before the draw moves the revealed cards, which changes nothing a player can act on; \"Parley\" is an ability word.",
     "diff": [
-      "Ambassador K'Ehleyr: [-parley —-] at the beginning of combat on your turn , [-each player reveals-] {+reveal+} the top card of [-their-] {+each player's+} library [-, then draws-] {+. put+} a [-card .-] {++1/+1 counter+} for each nonland card revealed this way [-, put a +1/+1 counter-] on ~ . {+each player draws a card .+}"
+      "Ambassador K'Ehleyr: [-parley —-] at the beginning of combat on your turn , [-each player reveals-] {+reveal+} the top card of [-their-] {+each player's+} library [-, then draws-] {+. put+} a [-card .-] {++1/+1 counter on ~+} for each nonland card revealed this way [-, put-] {+. each player draws+} a [-+1/+1 counter on ~-] {+card+} ."
     ]
   },
   "Borg Incursion": {
@@ -16244,9 +16244,9 @@
   },
   "Planet Killer": {
     "reason": "wording",
-    "note": "The counters are printed as one for each land they control, put on the creature itself, where they are the damaged player.",
+    "note": "\"They\" is the player dealt damage, the same player as \"that player\".",
     "diff": [
-      "Planet Killer: whenever ~ deals combat damage to a player , put a +1/+1 counter [-on it-] for each land [-that player controls-] {+they control on ~+} ."
+      "Planet Killer: whenever ~ deals combat damage to a player , put a +1/+1 counter on it for each land [-that player controls-] {+they control+} ."
     ]
   },
   "Reg Barclay, Fidgety Fantasist": {
