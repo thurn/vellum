@@ -464,6 +464,9 @@ struct Ctx {
     /// Whether the triggered ability being written has asked what the defending player
     /// controls, so that it calls them "that player" afterwards.
     defender_named: bool,
+    /// Whether the reflexive ability being written belongs to an attack or block trigger that
+    /// carries the defending player (see CR 508.5).
+    reflexive_defending_player: bool,
     /// What the ability being written last sacrificed as an instruction, for
     /// [`crate::Objects::Sacrificed`]: "creature" in "the sacrificed creature".
     sacrificed: Option<String>,
@@ -697,6 +700,7 @@ impl Ctx {
             lasts_turn: None,
             recipient_first: false,
             defender_named: false,
+            reflexive_defending_player: false,
             sacrificed: None,
             discard_not_yours: false,
             hand_discarder: None,

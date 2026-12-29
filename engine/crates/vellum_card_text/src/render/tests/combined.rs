@@ -395,3 +395,59 @@ fn noncreature_artifact_self_animation_says_pt_inline_and_creature_keeps_base_pt
          end of turn."
     );
 }
+
+#[test]
+fn plural_noncreature_artifact_animation_drops_each_and_joins_granted_keyword_with_keywords() {
+    use crate::prelude::{
+        Filter, Keywords, LayerSpec, Players, TargetKind, TargetSpec, permanents,
+    };
+    static MANY_TARGETS: TargetSpec = TargetSpec::up_to(
+        u8::MAX,
+        TargetKind::Permanent,
+        Filter::All(&[
+            Filter::Types(Types::ARTIFACT),
+            Filter::Not(&Filter::Types(Types::CREATURE)),
+            Filter::Whose(&Players::You),
+        ]),
+    );
+    static ANIMATE_ABILITIES: [Ability; 2] = [
+        Ability::triggered(&Trigger::ENTERS)
+            .target(&MANY_TARGETS)
+            .effect(&modify(
+                target(),
+                &[
+                    Modification::SetBasePt(&Amount::Fixed(3), &Amount::Fixed(3)),
+                    Modification::AddTypes(Types::ARTIFACT.union(Types::CREATURE)),
+                ],
+                Duration::Indefinite,
+            )),
+        Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[
+                Filter::Types(Types::ARTIFACT),
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ])),
+            condition: None,
+            modifications: &[
+                Modification::grant(0),
+                Modification::AddKeywords(Keywords::TRAMPLE.union(Keywords::HASTE)),
+            ],
+        }),
+    ];
+    static GRANTS: [Ability; 1] = [Ability::MELEE];
+    static FACES: [Face; 1] = [Face::EMPTY
+        .types(Types::ARTIFACT.union(Types::CREATURE))
+        .abilities(&ANIMATE_ABILITIES)
+        .grants(&GRANTS)];
+    let rendered = render(&super::one_face("Test Titan", &FACES));
+    assert!(
+        rendered.contains(
+            "any number of target noncreature artifacts you control become 3/3 artifact creatures."
+        ),
+        "{rendered}"
+    );
+    assert!(
+        rendered.contains("Artifact creatures you control have melee, trample, and haste."),
+        "{rendered}"
+    );
+}

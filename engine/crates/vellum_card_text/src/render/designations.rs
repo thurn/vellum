@@ -346,8 +346,19 @@ impl Ctx {
         let layer = ability.layer()?;
         let n = layer.station_threshold()?;
         let mut lines = Vec::new();
+        let mut extra = Vec::new();
         for &modification in layer.modifications {
             if let Modification::AddTypes(_) | Modification::SetBasePt(..) = modification {
+                continue;
+            }
+            if let Modification::ModifyPtBy {
+                power,
+                toughness,
+                signs,
+            } = modification
+            {
+                let change = self.pt_by(*power, *toughness, signs);
+                extra.push(format!("{} gets {change}.", capitalized(&self.this)));
                 continue;
             }
             let line = if let Modification::AddKeywords(set) = modification {
@@ -362,7 +373,12 @@ impl Ctx {
             };
             lines.push(line);
         }
-        Some(format!("{n}+ | {}", lines.join("\n")))
+        let mut paragraph = format!("{n}+ | {}", lines.join("\n"));
+        for line in extra {
+            paragraph.push('\n');
+            paragraph.push_str(&line);
+        }
+        Some(paragraph)
     }
 }
 

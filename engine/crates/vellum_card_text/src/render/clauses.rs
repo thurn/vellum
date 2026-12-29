@@ -14,7 +14,10 @@ use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{Condition, Effect, Objects, Players, PutTo, Regeneration, Taken};
 use crate::filter::Filter;
 use crate::{Duration, Modification};
-use conditionals::{exact_power_of_changed, power_within_colors, trails, trails_payment};
+use conditionals::{
+    exact_power_of_changed, power_of_triggered_on_counter, power_within_colors, trails,
+    trails_payment,
+};
 use vellum_card::ManaGain;
 
 mod any_number;
@@ -171,9 +174,11 @@ impl Ctx {
             .then(|| power_within_colors(condition, then))
             .flatten()
             .map(|colors| format!("its power is less than or equal to {}", self.amount(colors)));
+        let triggered_power = power_of_triggered_on_counter(condition, then);
         let trailing = greatest
             || of_changed.is_some()
             || within_colors.is_some()
+            || triggered_power
             || trails(condition, otherwise);
         let after_payment = otherwise.is_none() && trails_payment(condition, then);
         // "Create a 1/1 white Cat creature token. Then if you have the city's blessing, ...":
@@ -234,7 +239,7 @@ impl Ctx {
             *clause = format!("if the player does, they {cast}");
         } else if trailing && let [clause] = &mut clauses[..] {
             clause.push_str(" if ");
-            clause.push_str(&condition);
+            clause.push_str(&conditionals::as_trailing(triggered_power, &condition));
         } else if after_payment && let Some(payment) = clauses.first_mut() {
             payment.push_str(" if ");
             payment.push_str(&condition);

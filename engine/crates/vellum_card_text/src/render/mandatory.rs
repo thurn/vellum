@@ -155,32 +155,32 @@ impl Ctx {
         })
     }
 
-    /// The card a "reveal the top card of your library. If it's ..., you may put it onto the
-    /// battlefield" ability puts there: what its first two instructions say and nothing else,
+    /// The card a "reveal the top card of your library. If it's ..., [you may] put it onto the
+    /// battlefield" ability puts there: what the reveal and the immediately following `if` say,
     /// so that "it" is the one card revealed.
     fn put_of_revealed_top(&self) -> Option<&'static PutOnto> {
         let crate::Behavior::Data(&crate::Effect::Sequence(effects)) = self.ability?.body() else {
             return None;
         };
-        let [
-            crate::Effect::Reveal(Objects::LibraryTop {
-                players: &Players::You,
-                count: &crate::Amount::Fixed(1),
-            }),
-            crate::Effect::If {
-                condition: crate::Condition::Is(Objects::Those, _),
-                then:
-                    &crate::Effect::May {
-                        effect: &crate::Effect::PutOntoBattlefield(put),
-                        ..
-                    },
-                otherwise: None,
-            },
-            ..,
-        ] = *effects
-        else {
-            return None;
-        };
+        let put = effects.windows(2).find_map(|pair| match pair {
+            [
+                crate::Effect::Reveal(Objects::LibraryTop {
+                    players: Players::You,
+                    count: crate::Amount::Fixed(1),
+                }),
+                crate::Effect::If {
+                    condition: crate::Condition::Is(Objects::Those, _),
+                    then:
+                        crate::Effect::May {
+                            effect: crate::Effect::PutOntoBattlefield(put),
+                            ..
+                        }
+                        | crate::Effect::PutOntoBattlefield(put),
+                    ..
+                },
+            ] => Some(*put),
+            _ => None,
+        })?;
         (put.objects == Objects::Those
             && put.under.is_none()
             && !put.linked

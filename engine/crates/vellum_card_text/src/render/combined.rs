@@ -105,18 +105,23 @@ impl Ctx {
         (power, toughness): (Amount, Amount),
         several: bool,
     ) -> String {
-        if let (Amount::Fixed(p), Amount::Fixed(t), false) = (power, toughness, several) {
+        if let (Amount::Fixed(p), Amount::Fixed(t)) = (power, toughness) {
             let noncreature = match objects {
-                Objects::Target(spec) => self.targets.get(spec.index()).is_some_and(|&spec| {
-                    self.target_phrase(spec).starts_with("target noncreature ")
-                }),
-                Objects::This => self.face.is_some_and(|face| {
+                Objects::Target(spec) => self
+                    .targets
+                    .get(spec.index())
+                    .is_some_and(|&spec| self.target_phrase(spec).contains("target noncreature ")),
+                Objects::This if !several => self.face.is_some_and(|face| {
                     face.types.contains(Types::ARTIFACT) && !face.types.contains(Types::CREATURE)
                 }),
                 _ => false,
             };
             if noncreature {
-                return format!("becomes a {p}/{t} artifact creature");
+                return if several {
+                    format!("become {p}/{t} artifact creatures")
+                } else {
+                    format!("becomes a {p}/{t} artifact creature")
+                };
             }
         }
         self.becomes_artifact_creature_with((power, toughness), several)

@@ -553,6 +553,24 @@ impl Ctx {
                 ));
                 Some(clauses)
             }
+            // "Return target creature card from your graveyard to your hand. If you gained 7 or
+            // more life this turn, return that card to the battlefield instead."
+            (
+                Effect::ReturnToBattlefield(Objects::Target(spec)),
+                Effect::ReturnToHand(Objects::Target(same)),
+            ) if spec == same
+                && self
+                    .targets
+                    .get(same.index())
+                    .is_some_and(|spec| spec.kind == crate::TargetKind::GraveyardCard) =>
+            {
+                let mut clauses = self.effect(instruction);
+                let condition = self.condition(condition);
+                clauses.push(format!(
+                    "if {condition}, return that card to the battlefield instead"
+                ));
+                Some(clauses)
+            }
             // "Counter target spell unless its controller pays {2}. If a Dragon was beheld,
             // counter that spell unless its controller pays {4} instead."
             (

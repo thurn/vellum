@@ -335,7 +335,8 @@ impl Ctx {
             // "Up to two target creatures each get +1/+0": what several targets get, each
             // gets. "Any number of target creatures each gain double strike", though a
             // counted few just "gain" it.
-            let each = if let Objects::Target(n) = objects
+            let each = if animated.is_none()
+                && let Objects::Target(n) = objects
                 && self.target_is_plural(n)
                 && !gained::by_the_targets_x(self.targets.get(n.index()), modifications)
                 && (!grants_only(modifications)

@@ -77,7 +77,11 @@ impl Ctx {
         let died = matches!(object, Some(Objects::TriggeredOnIn(_)))
             || object == Some(Objects::TriggeredOn)
                 && self.trigger.is_some_and(|t| t.event == TriggerEvent::Dies);
-        let tokens = tokens.or(died.then_some(false));
+        let target_plural = match object {
+            Some(Objects::Target(spec)) => Some(self.target_is_plural(spec)),
+            _ => None,
+        };
+        let tokens = tokens.or(died.then_some(false)).or(target_plural);
         let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
         let mut clauses = self.delayed(delayed);
         self.carried_tokens_plural = saved;
@@ -351,9 +355,15 @@ impl Ctx {
                 reflexive.condition(),
                 Some(Condition::Compare(Amount::Count(Objects::Other(_)), _, _))
             );
+        let next_defender = self.reflexive_defending_player
+            || saved.2.is_some_and(|trigger| {
+                trigger.records_defending_player() && trigger.whose == Players::EachPlayer
+            });
+        let saved_defender = std::mem::replace(&mut self.reflexive_defending_player, next_defender);
         let saved_this = std::mem::replace(&mut self.this_is_it, source_was_named);
         let mut clauses = self.body(reflexive.body());
         self.this_is_it = saved_this;
+        self.reflexive_defending_player = saved_defender;
         (
             self.targets,
             self.mentioned,

@@ -58,6 +58,35 @@ impl Ctx {
     }
 }
 
+/// "Put a +1/+1 counter on that creature if its power is less than this creature's power":
+/// the comparison of the triggered creature's power against this permanent's power trails the
+/// counter placement, naming the creature as "its".
+pub(super) fn power_of_triggered_on_counter(condition: Condition, then: &Effect) -> bool {
+    matches!(
+        condition,
+        Condition::Compare(
+            Amount::Power(Objects::TriggeredOn),
+            Comparison::LessThan,
+            Amount::Power(Objects::This),
+        )
+    ) && matches!(
+        then,
+        Effect::AddCounters {
+            objects: Objects::TriggeredOn,
+            ..
+        }
+    )
+}
+
+/// Writes `condition` as a trailing condition, turning an initial `"that creature's "` into
+/// `"its "` when `triggered_power` is true.
+pub(super) fn as_trailing(triggered_power: bool, condition: &str) -> String {
+    if triggered_power && let Some(rest) = condition.strip_prefix("that creature's ") {
+        return format!("its {rest}");
+    }
+    condition.to_owned()
+}
+
 /// Whether Oracle text says `condition` after the instruction it holds for: "You may play the
 /// exiled card ... if a library has twenty or fewer cards in it.", and "Draw a card if it was
 /// attacking. Otherwise, [this] deals 1 damage to each opponent."

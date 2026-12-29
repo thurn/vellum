@@ -342,11 +342,10 @@ impl Ctx {
             // "has deathtouch and haste": keywords added by two parts, in the order Oracle
             // prints them rather than the order of the keyword bits, share one verb.
             if after_keywords
-                && matches!(modification, Modification::AddKeywords(_))
-                && let Part::Predicate(predicate) = &part
+                && let Modification::AddKeywords(set) = modification
                 && let Some(last) = predicates.last_mut()
             {
-                listed.push(predicate.strip_prefix(has).unwrap_or(predicate).to_owned());
+                listed.extend(keywords(set));
                 *last = format!("{has}{}", list(&listed, "and"));
                 continue;
             }
@@ -373,7 +372,12 @@ impl Ctx {
             {
                 continue;
             }
-            after_keywords = matches!(modification, Modification::AddKeywords(_));
+            after_keywords = matches!(modification, Modification::AddKeywords(_))
+                || matches!(
+                    (modification, &part),
+                    (Modification::Grant(_), Part::Predicate(predicate))
+                        if predicate.strip_prefix(has).is_some_and(|word| !word.starts_with('"'))
+                );
             if let (true, Part::Predicate(predicate)) = (after_keywords, &part) {
                 listed = vec![predicate.strip_prefix(has).unwrap_or(predicate).to_owned()];
             }

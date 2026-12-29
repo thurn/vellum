@@ -134,11 +134,12 @@ impl Ctx {
                 // The player a trigger on one creature's attack or block carries is the defending
                 // player (see CR 508.5). A trigger that says which player it attacks, "attacks
                 // the monarch", has named them already.
-                let attacks = (self.trigger).is_some_and(|trigger| {
-                    trigger.records_defending_player() && trigger.whose == Players::EachPlayer
-                });
+                let attacks = self.reflexive_defending_player
+                    || (self.trigger).is_some_and(|trigger| {
+                        trigger.records_defending_player() && trigger.whose == Players::EachPlayer
+                    });
                 let who = ["that player", "defending player"][usize::from(attacks)];
-                noun.suffix(format!("{who} controls"));
+                noun.before_with(format!("{who} controls"));
             }
             if spec.chosen_by_opponent == Some(crate::OpponentsChoice::TheyControl) {
                 noun.suffix("of an opponent's choice they control".to_owned());

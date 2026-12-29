@@ -753,8 +753,8 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
             },
             Effect::AddCounters {
                 objects: Objects::This,
+                kind: crate::CounterKind::PlusOne,
                 count: Amount::Fixed(1),
-                ..
             }
         ) | (
             // "Put a +1/+1 counter on Syr Vondam and you gain 1 life."
