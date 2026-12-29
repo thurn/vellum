@@ -14,7 +14,7 @@
 use crate::prelude::*;
 use crate::tokens::GIFT_AN_EXTRA_TURN;
 
-static BIRD: CardDef = Token::BirdToken.keywords(Keywords::FLYING).card();
+static BIRD: CardDef = Token::BirdTokenU.keywords(Keywords::FLYING).card();
 
 pub static CARD: CardDef = Printed::PerchProtection
     .abilities(&[Ability::spell().effect(&sequence(&[

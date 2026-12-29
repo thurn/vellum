@@ -53,8 +53,9 @@ fn reads_card(filter: Filter) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Inputs, inputs_read, reads_only_controller, reads_results, supported};
+    use super::super::{inputs_read, reads_only_controller, reads_results, supported};
     use super::*;
+    use crate::static_ability::Inputs;
     use vellum_card::{Colors, Types};
 
     const fn top(players: &'static Players, count: &'static Amount) -> Objects {
