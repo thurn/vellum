@@ -311,7 +311,9 @@ def _is_ignored_package_path(rel_path: str, pkg_dirs: tuple[str, ...]) -> bool:
     return False
 
 
-def _target_package_dirs(root: Path, target: str) -> tuple[tuple[str, ...], bool] | None:
+def _target_package_dirs(
+    root: Path, target: str
+) -> tuple[tuple[str, ...], bool] | None:
     """Workspace package directories compiled by `vellum_app --lib` for `target`, and whether
     to filter non-library/test-module files inside them.
 
@@ -468,12 +470,9 @@ def _cache_key(phone: Phone, env: Mapping[str, str]) -> str | None:
             index += 1
         rel_path = os.fsdecode(path_bytes)
         path_ignored = filter_non_lib and _is_ignored_package_path(rel_path, pkg_dirs)
-        orig_ignored = (
-            orig_bytes is None
-            or (
-                filter_non_lib
-                and _is_ignored_package_path(os.fsdecode(orig_bytes), pkg_dirs)
-            )
+        orig_ignored = orig_bytes is None or (
+            filter_non_lib
+            and _is_ignored_package_path(os.fsdecode(orig_bytes), pkg_dirs)
         )
         if path_ignored and orig_ignored:
             continue

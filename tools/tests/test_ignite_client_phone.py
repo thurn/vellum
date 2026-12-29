@@ -128,7 +128,11 @@ def test_phone_clippy_inputs_leave_out_files_the_library_never_reads() -> None:
         ):
             assert unread not in inputs
         # The card crates' build scripts and `vellum_app` embed these, so clippy reads them.
-        assert {"data/card-store.tsv", "data/catalogs.json", "data/modules.json"} <= inputs
+        assert {
+            "data/card-store.tsv",
+            "data/catalogs.json",
+            "data/modules.json",
+        } <= inputs
 
 
 def test_build_compiles_each_phone_it_can_and_never_fails(
@@ -453,7 +457,9 @@ def test_workspace_cache_ignores_unrelated_crates_tests_and_tools(
         "def cli(): return 1\n", encoding="utf-8"
     )
     assert client_phone.main([client_phone.FAMILY, "build"]) == 0
-    assert client_phone.main([client_phone.FAMILY, "run", IOS.check, ANDROID.check]) == 0
+    assert (
+        client_phone.main([client_phone.FAMILY, "run", IOS.check, ANDROID.check]) == 0
+    )
     assert len(calls) == 2
 
     # Editing an iOS-only dependency invalidates only iOS, keeping Android cached.
@@ -474,7 +480,9 @@ def test_workspace_cache_ignores_unrelated_crates_tests_and_tools(
     outputs[IOS.target] = warn
     outputs[ANDROID.target] = warn
     results_file.unlink()
-    assert client_phone.main([client_phone.FAMILY, "run", IOS.check, ANDROID.check]) == 1
+    assert (
+        client_phone.main([client_phone.FAMILY, "run", IOS.check, ANDROID.check]) == 1
+    )
     assert len(calls) == 5
     lines = [json.loads(line) for line in results_file.read_text().splitlines()]
     assert [(line["check"], line["outcome"]) for line in lines] == [
