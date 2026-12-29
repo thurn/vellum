@@ -228,6 +228,16 @@ impl<'a> Profile<'a> {
             if let Some(grid) = anchored.grid.filter(|_| seats > 2) {
                 let camera = layout.fit(self.window);
                 layout.regions = grid::regions(&layout, grid, &camera, seats);
+                // The grid squeezes the distance between anchors, but the two rows of
+                // step controls keep their width in screen points. Keep floating mana
+                // clear of the controls where they still flank the life total.
+                for side in [Side::YOU, Side::OPPONENT] {
+                    let region = &mut layout.regions[side];
+                    if !region.stops_above {
+                        let player = &mut region.anchor;
+                        player.pool.x = player.pool.x.min(player.life.x - clearance);
+                    }
+                }
                 grid::keep_stack_in_column(&mut layout, grid, &camera);
             }
             layout

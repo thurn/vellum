@@ -2976,6 +2976,18 @@
       "clicks": ["Knight of Grace", "Snapcaster Mage", "press confirm"]
     },
     {
+      "name": "commander-pod-myriad",
+      "board": "commander-pod-myriad",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain"]
+    },
+    {
+      "name": "commander-pod-myriad-defender",
+      "board": "commander-pod-myriad",
+      "until": "first priority decision for seat 1",
+      "where": ["step postcombatMain"]
+    },
+    {
       "name": "commander-pod-6",
       "board": "commander-pod-6",
       "until": "first priority decision for seat 0 from turn 13",

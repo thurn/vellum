@@ -428,6 +428,11 @@ pub(super) fn jostle(
     if jostle.strength <= 0.0 || look.state & (StateBits::MOVING | StateBits::HELD) != 0 {
         return;
     }
+    // The phone pager hides the hand. Its command cards sit beside the badges
+    // or library, where a hand jolt would push them out of the safe area.
+    if !layout.shows_group(Group::Hand(side)) {
+        return;
+    }
     let data = layout.region(side).hand;
     let middle = camera
         .screen_pose(

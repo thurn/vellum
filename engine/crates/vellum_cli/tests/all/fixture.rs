@@ -174,6 +174,65 @@ fn the_commander_pods_record_every_seat() {
     }
 }
 
+/// The copy attacking a player has its line as soon as it arrives. The other copy
+/// still awaits a choice between a player and a planeswalker, so it has no line yet.
+#[test]
+fn both_seats_see_the_known_myriad_attack_while_the_other_is_aimed() {
+    use vellum_session::protocol::Combat;
+    use vellum_session::script::{Act, Arrow, Span, Subject};
+
+    for seat in [0, 1] {
+        let def: Definition = serde_json::from_value(serde_json::json!({
+            "name": "myriad",
+            "board": "commander-pod-myriad",
+            "until": format!("first priority decision for seat {seat}"),
+            "where": ["step postcombatMain"],
+        }))
+        .unwrap();
+        let frames = views(&record_game(&TEST, &def, false).unwrap());
+        let aiming = frames
+            .iter()
+            .find(|view| view.pending_attackers.is_some() && view.objects.iter().any(|o| o.token))
+            .unwrap();
+        let pending = aiming.pending_attackers.as_ref().unwrap();
+        let copy = aiming
+            .objects
+            .iter()
+            .find(|o| o.token && !pending.contains(&o.slot))
+            .unwrap();
+        let Some(Combat::Attacking {
+            player: Some(player),
+            ..
+        }) = copy.combat
+        else {
+            panic!("the second copy attacks a player");
+        };
+        let script = aiming.script.as_ref().unwrap();
+        let lines: Vec<_> = script
+            .beats
+            .iter()
+            .flatten()
+            .filter_map(|step| match step.act {
+                Act::Point {
+                    span: Span::Begin,
+                    arrow: Arrow::Attack,
+                    from,
+                    to,
+                    ..
+                } => Some((from, to)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            lines,
+            [(
+                Subject::Object { slot: copy.slot },
+                Subject::Player { player }
+            )]
+        );
+    }
+}
+
 /// A seeded fixture whose game ends before its stop is recorded from a later seed. With seed
 /// 1, the greedy Jeskai game no longer lasted to turn 16 after a change to how random picks
 /// replay, which failed every `late-game` interface check at the tip until its seed was
