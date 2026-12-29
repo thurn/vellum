@@ -528,6 +528,11 @@ impl Holes<'_> {
                 decline: Msg::prompt_done(),
                 ..Said::arranges(Msg::prompt_amplify_title(i64::from(count)))
             },
+            // A resolving effect names the matching cards. An entry replacement uses the
+            // same purpose without a filter and keeps its own Done button.
+            Purpose::RevealAsEnters if let Some(cards) = what => {
+                Said::picks(Msg::prompt_reveal_any(cards))
+            }
             // Composed: a mana ability's pick of hand cards to reveal ends with Done, as amplify's
             // does.
             Purpose::RevealForMana | Purpose::RevealAsEnters => Said {

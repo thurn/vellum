@@ -372,11 +372,8 @@ impl Builder<'_> {
             matches!(*event, GameEvent::Reveal { player: other, .. } if other != player)
                 && *by == self.causes[i]
         });
-        if player == Side::YOU
-            && !hidden_opposing_hand
-            && !both_reveal
-            && !self.heard.public_looks.contains(&i)
-        {
+        let public_look = self.heard.public_looks.contains(&i);
+        if player == Side::YOU && !hidden_opposing_hand && !both_reveal && !public_look {
             return;
         }
         // Both players already saw the companion. Its flight shows it as it enters the game.
@@ -392,7 +389,7 @@ impl Builder<'_> {
             }
             return;
         };
-        if was.zone == ZoneName::Hand && was.owner == Side::YOU {
+        if was.zone == ZoneName::Hand && was.owner == Side::YOU && !public_look {
             return;
         }
         let mut zone = was.zone;
@@ -435,6 +432,7 @@ impl Builder<'_> {
         // Grief), so a card of it that stays in the hand is not also held up. A hand a free
         // mulligan reveals is no effect's, and is held up until it goes back to the library.
         if next.is_none()
+            && !public_look
             && matches!(self.causes[i], Cause::Effect { .. })
             && opposing_hand.is_some_and(|owner| self.whole_hand(owner))
         {

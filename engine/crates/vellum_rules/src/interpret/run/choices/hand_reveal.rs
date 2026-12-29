@@ -40,7 +40,10 @@ pub(super) fn may_reveal_from_hand<L: Layout>(
         let most = u16::try_from(left.count()).unwrap_or(u16::MAX);
         let prompt = Prompt::new(Purpose::RevealAsEnters).most(most);
         let (game, resolution) = run.resolving();
-        let Some(card) = choices::pick_or_end(game, resolution, you, left, prompt)? else {
+        let picked = resolution.described_by(filter, |resolution| {
+            choices::pick_or_end(game, resolution, you, left, prompt)
+        })?;
+        let Some(card) = picked else {
             break;
         };
         left.remove(card);
@@ -50,7 +53,9 @@ pub(super) fn may_reveal_from_hand<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     for slot in revealed.sorted(|slot| slot) {
-        reveal(run.game(), you, slot);
+        // Hold the chosen cards up together for the revealing player too (see CR 701.20a).
+        let game = run.game();
+        game.state.reveal_from_look(game.sink, you, slot);
     }
     Ok(Outcome::acted_on(run.state(), revealed))
 }

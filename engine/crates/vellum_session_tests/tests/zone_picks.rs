@@ -1195,3 +1195,57 @@ fn madness_offers_the_exiled_card_again_after_cancel() {
     assert_eq!(play.view.battlefield, battlefield);
     assert_eq!(mine(&play, FIERY_TEMPER, ZoneName::Graveyard), [temper]);
 }
+
+/// The same two copies may be picked separately. Neither the selection nor the other
+/// cards in hand are public until the player submits.
+#[test]
+fn reveal_from_hand_counts_only_the_cards_submitted() {
+    use vellum_cards::names::NIGHTSHADE_ASSASSIN as ASSASSIN;
+
+    const DEAL: Scenario = Scenario::new("reveal from hand")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[ASSASSIN, ASSASSIN, ASSASSIN, ISLAND])
+        .battlefield(P0, &[SWAMP; 4])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    for count in 0..=2 {
+        let mut play = Play::scenario(&DEAL);
+        play.choose(|c| matches!(c, Candidate::Cast { .. }));
+        pass(&mut play);
+        if play.decision().prompt.is(Purpose::Target) {
+            let target = mine(&play, ASSASSIN, ZoneName::Battlefield)[0];
+            pick(&mut play, target);
+            pass(&mut play);
+        }
+        let copies = mine(&play, ASSASSIN, ZoneName::Hand);
+        let island = mine(&play, ISLAND, ZoneName::Hand)[0];
+        let open = play.prompt();
+        assert!(
+            open.contains("Reveal any number of black cards in your hand."),
+            "{open}"
+        );
+        assert!(open.ends_with("confirm[Submit 0]*\n"), "{open}");
+        assert_eq!(play.on(island).unwrap(), open);
+        assert!(play.on(copies[1]).unwrap().contains("confirm[Submit 1]*"));
+        assert_eq!(play.on(copies[1]).unwrap(), open);
+        for &slot in copies.iter().rev().take(count) {
+            play.on(slot).unwrap();
+        }
+        let visible = |play: &mut Play| {
+            play.game
+                .opponent_view()
+                .objects
+                .iter()
+                .filter(|o| o.owner == Side::OPPONENT && o.zone == ZoneName::Hand)
+                .filter_map(|o| o.name.clone())
+                .collect::<Vec<_>>()
+        };
+        assert!(visible(&mut play).is_empty());
+        assert!(
+            play.prompt()
+                .ends_with(&format!("confirm[Submit {count}]*\n"))
+        );
+        assert_eq!(play.press(ButtonId::Confirm), None);
+        assert_eq!(visible(&mut play), vec![ASSASSIN; count]);
+    }
+}
