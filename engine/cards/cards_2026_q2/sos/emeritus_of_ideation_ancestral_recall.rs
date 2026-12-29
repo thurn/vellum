@@ -36,7 +36,8 @@ pub static CARD: CardDef = card_with_shape(
                     ),
                     if_then(if_you_do(), &PREPARE),
                 ])),
-            ]),
+            ])
+            .wordings(&[Wording::of(2).refers(&[(0, Reference::Name)])]),
         Printed::AncestralRecall.abilities(&[Ability::spell()
             .target(&TargetSpec::player())
             .effect(&draw(target_player(), 3))]),

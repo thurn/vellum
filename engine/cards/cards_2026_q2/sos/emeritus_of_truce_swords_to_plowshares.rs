@@ -27,18 +27,20 @@ pub static CARD: CardDef = card_with_shape(
     Card::EmeritusOfTruceSwordsToPlowshares,
     PrintedShape::EmeritusOfTruce,
     &[
-        Printed::EmeritusOfTruce.abilities(&[when_enters(&sequence(&[
-            create_tokens(target_player(), &INKLING, 1),
-            if_then(
-                Condition::Compare(
-                    Amount::Most(Players::EachOpponent, &CREATURES),
-                    Comparison::MoreThan,
-                    CREATURES,
+        Printed::EmeritusOfTruce
+            .abilities(&[when_enters(&sequence(&[
+                create_tokens(target_player(), &INKLING, 1),
+                if_then(
+                    Condition::Compare(
+                        Amount::Most(Players::EachOpponent, &CREATURES),
+                        Comparison::MoreThan,
+                        CREATURES,
+                    ),
+                    &PREPARE,
                 ),
-                &PREPARE,
-            ),
-        ]))
-        .target(&TargetSpec::player())]),
+            ]))
+            .target(&TargetSpec::player())])
+            .wordings(&[Wording::of(0).joined(&[Join::StopThen])]),
         Printed::SwordsToPlowshares.abilities(&[Ability::spell()
             .target(&TargetSpec::creature())
             .effect(&sequence(&[

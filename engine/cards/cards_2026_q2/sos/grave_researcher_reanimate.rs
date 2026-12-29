@@ -31,9 +31,10 @@ pub static CARD: CardDef = card_with_shape(
                         surveil(you(), 1),
                         if_then(
                             Condition::Compare(
-                                Amount::Count(&Objects::Matching(
-                                    &graveyard_of(&Players::You),
-                                    Filter::Types(Types::CREATURE),
+                                Amount::Count(&cards_in(
+                                    Zone::Graveyard,
+                                    &Players::You,
+                                    creature(),
                                 )),
                                 Comparison::AtLeast,
                                 Amount::Fixed(3),

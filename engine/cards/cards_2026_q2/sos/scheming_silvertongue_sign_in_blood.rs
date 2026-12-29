@@ -35,9 +35,14 @@ pub static CARD: CardDef = card_with_shape(
                 Amount::Fixed(2),
             ))
             .effect(&PREPARE)]),
-        Printed::SignInBlood.abilities(&[Ability::spell().target(&TargetSpec::player()).effect(
-            &sequence(&[draw(target_player(), 2), lose_life(target_player(), 2)]),
-        )]),
+        Printed::SignInBlood
+            .abilities(&[Ability::spell()
+                .target(&TargetSpec::player())
+                .effect(&sequence(&[
+                    draw(target_player(), 2),
+                    lose_life(target_player(), 2),
+                ]))])
+            .wordings(&[Wording::of(0).joined(&[Join::And])]),
     ],
 );
 
