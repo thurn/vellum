@@ -1657,6 +1657,22 @@
       }
     },
     "ratio": {
+      "SIDEBOARD_VIEW_WIDTH": {
+        "value": 0.33333333,
+        "note": "Share of the safe width available to View Battlefield beside the score and clock."
+      },
+      "SIDEBOARD_DONE_WIDTH": {
+        "value": 0.25,
+        "note": "Share of the safe width for Done beside a validation message."
+      },
+      "SIDEBOARD_CARD_WIDTH": {
+        "value": 0.16666667,
+        "note": "Width of a card relative to the safe width, leaving room for mana columns."
+      },
+      "SIDEBOARD_CARD_HEIGHT_LIMIT": {
+        "value": 0.14285714,
+        "note": "Limit on card width relative to the safe height when both piles are visible."
+      },
       "DIE_LANDS_AT": {
         "value": 0.175,
         "note": "How far through its run a thrown d20 comes to rest and shows its number: 0.33 s of Arena's 1.9 s (QijTBGmUyTY 31:25.1 to 31:25.43)."

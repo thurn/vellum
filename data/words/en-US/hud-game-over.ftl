@@ -56,3 +56,7 @@ hud-game-over-side = Sideboard { $count }/{ $limit }
 hud-game-over-main = Main deck { $count }/{ $limit }
 # Composed: basic lands added only for the rest of this match.
 hud-game-over-basics = Match lands { $chosen }/{ $required }
+# Composed: subtract one of the chosen match lands, showing the current count.
+hud-game-over-fewer = − { $count }
+# Composed: accessible name of the matching subtraction button.
+hud-game-over-remove = Remove { $land }

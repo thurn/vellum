@@ -433,7 +433,7 @@ fn best_of_three_editor_revises_exactly_two_basics_until_acknowledged() {
     assert_eq!(draft.locked(), Some(&locked));
 }
 
-fn break_page(view: MatchView, phone: bool, expected: Option<DeckSplit>) -> Page {
+fn break_page(view: MatchView, compact: bool, expected: Option<DeckSplit>) -> Page {
     use vellum_protocol::match_play::{SideboardAccepted, SideboardReply};
     let response = expected.map(|locked| {
         let main = locked.main.clone();
@@ -469,7 +469,7 @@ fn break_page(view: MatchView, phone: bool, expected: Option<DeckSplit>) -> Page
         Tier::Enhanced,
         response,
         kit_ui::input::Window {
-            size: if phone {
+            size: if compact {
                 Size {
                     width: 393.0,
                     height: 759.0,
@@ -477,7 +477,7 @@ fn break_page(view: MatchView, phone: bool, expected: Option<DeckSplit>) -> Page
             } else {
                 WINDOW
             },
-            size_class: Some(if phone {
+            size_class: Some(if compact {
                 crate::COMPACT
             } else {
                 crate::REGULAR
@@ -489,7 +489,7 @@ fn break_page(view: MatchView, phone: bool, expected: Option<DeckSplit>) -> Page
 
 #[test]
 fn best_of_three_layout_overflow_and_battlefield_return() {
-    for phone in [false, true] {
+    for compact in [false, true] {
         let mut view = editor_break(
             DeckSplit {
                 main: vec![(60, "Island".into())],
@@ -507,7 +507,7 @@ fn best_of_three_layout_overflow_and_battlefield_return() {
         );
         let mut page = break_page(
             *view,
-            phone,
+            compact,
             Some(DeckSplit {
                 main: vec![(60, "Island".into()), (1, "Serra Angel".into())],
                 sideboard: vec![(15, "Forest".into())],
@@ -520,7 +520,7 @@ fn best_of_three_layout_overflow_and_battlefield_return() {
             "You  1",
             "Opponent  0",
             "Sideboard 16/15",
-            "×15",
+            "x15",
             "Main deck 60/60",
             "at most 15",
         ] {
@@ -541,7 +541,7 @@ fn best_of_three_layout_overflow_and_battlefield_return() {
 }
 
 #[test]
-fn best_of_three_layout_phone_basics_and_waiting() {
+fn best_of_three_layout_compact_basics_and_waiting() {
     let mut view = editor_break(
         DeckSplit {
             main: vec![(58, "Island".into())],
@@ -561,7 +561,7 @@ fn best_of_three_layout_phone_basics_and_waiting() {
             sideboard: vec![],
         }),
     );
-    for button in ["Plains", "Forest", "− Plains", "Swamp"] {
+    for button in ["Plains", "Forest", "Remove Plains", "Swamp"] {
         page.press(&format!("button \"{button}\""));
     }
     let tree = page.tree();
