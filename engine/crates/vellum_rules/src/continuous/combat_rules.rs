@@ -756,9 +756,11 @@ pub(crate) struct Barring {
 }
 
 /// The players the creature in `slot` can't attack ([`Barring`]): those whose permanents' static
-/// abilities make one of `of_kind`, not empty, whose condition holds and whose filter, read for
-/// that controller, accepts the creature, and its owner if an ability of its own says so.
+/// abilities make one of `of_kind`, not empty, whose condition holds, and which is about the
+/// creature: its filter, read for that controller, accepts the creature, or it is about the creature
+/// the permanent is attached to. Also the creature's owner, if an ability of its own says so.
 ///
+/// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 #[cold]
 #[inline(never)]
@@ -780,6 +782,12 @@ pub(crate) fn players_barring<L: Layout>(
             let what = t.rule(id).what;
             if let Governed::AttackYouOrYourPlaneswalkers(Objects::All { filter, .. }) = what {
                 if holds() && filter.matches(s, t, slot, d.controller, &s.words_of(maker)) {
+                    with_planeswalkers.insert(d.controller);
+                }
+            } else if let Governed::AttackYouOrYourPlaneswalkers(Objects::AttachedTo) = what {
+                // "Enchanted creature can't attack you or planeswalkers you control": "you" is
+                // whoever controls the Aura now (see [CR 109.5]).
+                if s.object(maker).attached_to() == Some(slot) && holds() {
                     with_planeswalkers.insert(d.controller);
                 }
             } else if let Governed::AttackYou(Objects::All { filter, .. }) = what {

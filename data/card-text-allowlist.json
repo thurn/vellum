@@ -20617,5 +20617,16 @@
       "greater",
       "your"
     ]
+  },
+  "Final-Word Phantom": {
+    "reason": "wording",
+    "note": "The permission holds only while the condition does, so \"as long as it's during an opponent's end step\" says when, as \"during each opponent's end step\" does.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": [
+      "long",
+      "opponent"
+    ]
   }
 }

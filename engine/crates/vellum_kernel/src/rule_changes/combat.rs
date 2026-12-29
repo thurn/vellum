@@ -67,6 +67,11 @@ pub(super) fn of_creatures_cant_attack_you(rule: &RuleChange) -> Result<RuleKind
         (
             Governed::AttackYou(_) | Governed::AttackYouOrYourPlaneswalkers(_),
             Players::ThatPlayer
+        ) | (
+            // "If a player does, creatures that player controls can't attack you", of each player
+            // who controls one of the permanents the instruction before acted on.
+            Governed::AttackYouOrYourPlaneswalkers(_),
+            Players::ControllerOf(Objects::Those)
         )
     );
     if named {

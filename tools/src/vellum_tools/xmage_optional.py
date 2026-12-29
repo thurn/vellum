@@ -232,6 +232,17 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             if (
                 choose["kind"] == "Choose"
                 and choose.get("optional")
+                and move["kind"] == "AddCounters"
+                and move.get("objects") == "Those"
+                and xmage_classes.uses(card, "chooseUse(")
+                and xmage_classes.uses(card, "player.choose(outcome, target,")
+            ):
+                # "Each player may put two +1/+1 counters on a creature they control" (Orzhov
+                # Advokist): XMage asks each player whether to, then for the creature.
+                return (True, "setChoice")
+            if (
+                choose["kind"] == "Choose"
+                and choose.get("optional")
                 and move["kind"] == "BecomeCopy"
             ):
                 # "You may have Lazav become a copy of a creature card exiled with it" asks a
