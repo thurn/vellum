@@ -129,7 +129,9 @@ pub struct GrantRequest {
     /// higher class waits: a Cargo build that only compiles, whose jobs end within seconds.
     pub shrinks: bool,
     /// The command rereads its cores file while it runs and starts more threads as its grant
-    /// grows, so it starts at once on what is free instead of waiting for shrinking grants.
+    /// grows, so it starts at once on what is free instead of waiting for shrinking grants. Also
+    /// set for a tip round's test runner, which starts with the threads of its largest grant
+    /// ([`Limits::test_threads`]).
     pub grows: bool,
     /// The file the scheduler keeps the grant's current size in, as a plain integer, from the
     /// moment it is granted. Named to the command by `IGNITE_CORES_FILE`. A grant with one grows

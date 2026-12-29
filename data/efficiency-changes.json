@@ -5660,5 +5660,10 @@
     "label": "While an exclusion conflict holds a release train, its canonical verifiers run the head's checks that read no file of the deferred landings into the results cache, and the round after the hold reuses the verdicts. Train 63 was held from 9:02 AM to 12:39 PM Pacific on December 29, 2026, and its whole verification began after that.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A tip round's cargo-nextest run starts with the threads its grant may grow to, up to the tip reserve, and after 2 seconds instead of 10 when the reserve and the shared cores are full. Up to twice as many of a round's checks start on idle CPU cores. Most of the rounds' `rust` runs over 90 seconds in the day to 2:45 PM Pacific on December 29, 2026 ran on one thread, for up to 631 seconds, and cygnus's rounds waited 356 minutes for cores.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

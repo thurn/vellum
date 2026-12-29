@@ -148,7 +148,8 @@ pub struct Ledger {
     /// Ignite's CPU use outside its grants, including the express lane's own cores.
     untracked: f64,
     cpu_percent: Option<u32>,
-    /// Whole idle cores at the last reading, less the cores granted since then.
+    /// Whole idle cores at the last reading, less the cores granted since then. Landings and tip
+    /// rounds start past the shared cores against this one count.
     idle_for_land: u32,
     /// Free memory at the last reading; `None` until one succeeds.
     free_memory_mb: Option<u64>,
@@ -397,9 +398,9 @@ impl Ledger {
 
     /// Whether waiter `id`, which would be granted `cores`, waits instead for lower classes to
     /// give back cores that shrink: it would start short of what it wants, it has waited under
-    /// [`RECLAIM_SECONDS`], and it neither shrinks nor rereads its cores file. A command that
-    /// shrinks is a build that may find nothing to compile, and one that rereads its cores file
-    /// starts more threads once the cores are free, so both start at once. A command that only
+    /// [`RECLAIM_SECONDS`], and it neither shrinks nor grows. A command that shrinks is a build
+    /// that may find nothing to compile, and one that grows ([`GrantRequest::grows`]) uses the
+    /// cores once they are free, so both start at once. A command that only
     /// follows its grant through the jobserver still waits: what it runs besides Cargo, such as
     /// tests, keeps the thread count it started with.
     fn waits_to_reclaim(&self, id: u64, cores: u32, now: Timestamp) -> bool {

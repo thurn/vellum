@@ -482,11 +482,17 @@ fn a_rounds_check_starts_beside_full_grants_that_leave_the_cpu_idle() {
     // It keeps its thread count, so it waits longer for a start on several cores.
     assert_eq!(starts(&mut ledger, 0.9 + RECLAIM_SECONDS), []);
     assert_eq!(starts(&mut ledger, 1.0 + RECLAIM_SECONDS), [(fixed, 1)]);
-    // Two at a time for 8 shared cores.
-    let third = ledger.enqueue(round_check(1), seconds(12.0));
-    assert_eq!(starts(&mut ledger, 60.0), []);
+    // Four at a time for 8 shared cores.
+    let more = [1; 3].map(|cores| ledger.enqueue(round_check(cores), seconds(12.0)));
+    assert_eq!(
+        starts(&mut ledger, 60.0),
+        [(more[0], 1), (more[1], 1)],
+        "each is charged against the same CPU reading"
+    );
+    ledger.observe(Some(0.0), None);
+    assert_eq!(starts(&mut ledger, 60.5), []);
     ledger.release(fixed);
-    assert_eq!(starts(&mut ledger, 61.0), [(third, 1)]);
+    assert_eq!(starts(&mut ledger, 61.0), [(more[2], 1)]);
     // The round's five-core command ends.
     ledger.release(1);
     assert_eq!(ledger.step(seconds(62.0)).resized, [(growing, 5)]);
@@ -505,6 +511,31 @@ fn a_rounds_check_waits_while_the_cpu_is_busy() {
     assert_eq!(starts(&mut ledger, 12.0), [(first, 1)]);
     ledger.observe(Some(0.9), None);
     assert_eq!(starts(&mut ledger, 13.0), [(second, 1)]);
+}
+
+/// Past the first two such starts, a round leaves the last idle core to a landing's build, which
+/// starts on it.
+#[test]
+fn a_rounds_later_extra_starts_leave_an_idle_core_to_landings() {
+    let mut ledger = small_machine();
+    ledger.observe(Some(0.6), None);
+    // Another landing borrows both express cores.
+    let borrower = ledger.enqueue(cores_for(Class::Land, 2), seconds(0.5));
+    assert_eq!(starts(&mut ledger, 0.5), [(borrower, 2)]);
+    let first = [1; 2].map(|cores| ledger.enqueue(round_check(cores), seconds(1.0)));
+    assert_eq!(starts(&mut ledger, 3.0), first.map(|id| (id, 1)));
+    let check = ledger.enqueue(round_check(1), seconds(4.0));
+    let build = GrantRequest {
+        shrinks: true,
+        cores_file: Some("cores".into()),
+        ..cores_for(Class::Land, 4)
+    };
+    let build = ledger.enqueue(build, seconds(4.0));
+    // One of the 16 cores is idle.
+    ledger.observe(Some(0.93), None);
+    assert_eq!(starts(&mut ledger, 6.0), [(build, 1)]);
+    ledger.observe(Some(0.87), None);
+    assert_eq!(starts(&mut ledger, 7.0), [(check, 1)]);
 }
 
 /// A landing's one-core step starts past the pool while the round holds all of its own such

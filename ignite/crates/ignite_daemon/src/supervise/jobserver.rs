@@ -105,15 +105,11 @@ pub(super) fn read_cores(path: &Path) -> Option<u32> {
     fs::read_to_string(path).ok()?.trim().parse().ok()
 }
 
-/// Whether `args` run a Cargo command that only compiles, whose jobs end within seconds, so its
-/// grant can shrink while it runs. Every command runs under the jobserver, but only these give
-/// cores back: `cargo test`, `nextest`, `run` and any other command may run tests or a program
-/// that take as many threads as they started with (`NEXTEST_TEST_THREADS` and the like), which
-/// the jobserver does not control.
-pub(super) fn compiles_only(args: &[String]) -> bool {
-    const COMPILES: [&str; 5] = ["build", "check", "clippy", "rustc", "doc"];
-    // `env NAME=value ... cargo ...` runs the same Cargo command: the release test build of the
-    // fuzzers starts that way, and as a non-compiling command it never gave its cores back.
+/// The arguments after `cargo` that are not a flag or a `+toolchain`, the subcommand first, or
+/// `None` for another program. `env NAME=value ... cargo ...` runs the same Cargo command: the
+/// release test build of the fuzzers starts that way, and as a non-compiling command it never
+/// gave its cores back.
+fn cargo_words(args: &[String]) -> Option<impl Iterator<Item = &str>> {
     let args = match args.split_first() {
         Some((program, rest)) if program == "env" => {
             let skip = rest.iter().take_while(|arg| arg.contains('=')).count();
@@ -121,23 +117,41 @@ pub(super) fn compiles_only(args: &[String]) -> bool {
         }
         _ => args,
     };
-    let Some((program, rest)) = args.split_first() else {
+    let (program, rest) = args.split_first()?;
+    let name = Path::new(program).file_stem().and_then(|s| s.to_str());
+    (name == Some("cargo")).then(|| {
+        rest.iter()
+            .map(String::as_str)
+            .filter(|arg| !arg.starts_with(['-', '+']))
+    })
+}
+
+/// Whether `args` run a Cargo command that only compiles, whose jobs end within seconds, so its
+/// grant can shrink while it runs. Every command runs under the jobserver, but only these give
+/// cores back: `cargo test`, `nextest`, `run` and any other command may run tests or a program
+/// that take as many threads as they started with (`NEXTEST_TEST_THREADS` and the like), which
+/// the jobserver does not control.
+pub(super) fn compiles_only(args: &[String]) -> bool {
+    const COMPILES: [&str; 5] = ["build", "check", "clippy", "rustc", "doc"];
+    let Some(mut words) = cargo_words(args) else {
         return false;
     };
-    let name = Path::new(program).file_stem().and_then(|s| s.to_str());
-    if name != Some("cargo") {
-        return false;
-    }
-    // The subcommand is the first argument that is not a flag or a `+toolchain`. A test run
-    // with `--no-run` only builds the test binaries.
-    let no_run = rest.iter().any(|arg| arg == "--no-run");
-    let mut words = rest.iter().filter(|arg| !arg.starts_with(['-', '+']));
+    // A test run with `--no-run` only builds the test binaries.
+    let no_run = args.iter().any(|arg| arg == "--no-run");
     words.next().is_some_and(|sub| {
-        COMPILES.contains(&sub.as_str())
-            || (no_run && ["test", "nextest"].contains(&sub.as_str()))
+        COMPILES.contains(&sub)
+            || (no_run && ["test", "nextest"].contains(&sub))
             // A listing compiles the test binaries, then only asks each for its tests' names.
-            || (sub == "nextest" && words.next().is_some_and(|word| word == "list"))
+            || (sub == "nextest" && words.next() == Some("list"))
     })
+}
+
+/// Whether `args` run tests with cargo-nextest, which takes its number of threads from
+/// `NEXTEST_TEST_THREADS` when it starts.
+pub(super) fn runs_nextest(args: &[String]) -> bool {
+    !compiles_only(args)
+        && cargo_words(args)
+            .is_some_and(|mut words| words.next() == Some("nextest") && words.next() == Some("run"))
 }
 
 #[cfg(test)]
@@ -146,6 +160,24 @@ mod tests {
 
     fn strings(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn only_a_nextest_run_takes_its_threads_from_nextest() {
+        for args in [
+            &["cargo", "nextest", "run", "--tests"][..],
+            &["env", "A=1", "cargo", "+nightly", "nextest", "run"],
+        ] {
+            assert!(runs_nextest(&strings(args)), "{args:?}");
+        }
+        for args in [
+            &["cargo", "nextest", "list"][..],
+            &["cargo", "nextest", "run", "--no-run"],
+            &["cargo", "test"],
+            &["uv", "run", "nextest", "run"],
+        ] {
+            assert!(!runs_nextest(&strings(args)), "{args:?}");
+        }
     }
 
     #[test]

@@ -1990,7 +1990,11 @@ Rules for cores:
   instead the cores it asked for, up to the limit of one command, because a test
   runner keeps the number of threads it starts with. A landing's run of 16 tests
   that was granted 1 of 3 cores on December 29, 2026 ran them one after another
-  for 199 seconds, although its grant grew to 3.
+  for 199 seconds, although its grant grew to 3. A tip round's command before
+  `master` moves does the same, up to the size of the tip reserve, because it
+  grows into that reserve's idle cores. In the day to 2:45 PM Pacific on
+  December 29, 2026, most of the rounds' `rust` runs over 90 seconds ran on one
+  thread, one of them for 511 seconds.
 
 - One command takes at most two thirds of the machine's cores. A nightly
   exploration in a cloud container is an exception, because the container runs
@@ -2364,12 +2368,15 @@ Rules for cores:
     waiting landing.
   - One that finds no shared core free either starts on one core without it, if
     the machine's CPU has an idle core at the last reading. A check that wants
-    one core or can use more as it grows first waits 2 seconds, and any other 10
-    seconds, because it keeps the thread count it starts with. At most one such
-    grant for every four shared cores, and at least one, is held at a time,
-    apart from those of landings. In the 24 hours to 10:30 AM Pacific on
-    December 27, 2026, cygnus's rounds waited 652 minutes while grants held its
-    shared cores, and its commands used 9.2 of its 16 cores during those waits.
+    one core, can use more as it grows or is a cargo-nextest run, which starts
+    with the threads of its largest grant, first waits 2 seconds. Any other
+    waits 10 seconds, because it keeps the thread count it starts with. One such
+    grant for every four shared cores, and at least one, may be held at a time,
+    and as many again while two cores are idle, so that one stays free for a
+    landing. Those of landings are counted apart. In the 24 hours to 10:30 AM
+    Pacific on December 27, 2026, cygnus's rounds waited 652 minutes while
+    grants held its shared cores, and its commands used 9.2 of its 16 cores
+    during those waits.
   - A scheduled sweep on the reserve (`Reserve::Sweep`) starts on one core of
     what the round leaves and grows into idle ones, which the round's next
     request takes back. Sweeps used to ask as the round's own commands did, for

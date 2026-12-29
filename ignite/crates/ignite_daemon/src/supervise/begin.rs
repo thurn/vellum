@@ -16,7 +16,7 @@ use ignite_core::traits::{CommandSpec, Launcher, RunResult, Yields};
 use ignite_os::jobserver;
 
 use super::grants::{GrantFile, GrantGuard, watch_for_stop};
-use super::jobserver::compiles_only;
+use super::jobserver::{compiles_only, runs_nextest};
 use super::{CORES, Run, Started, SupervisedLauncher, peaks};
 use ignite_core::traits::Reserve;
 
@@ -218,7 +218,7 @@ impl SupervisedLauncher {
         }) {
             for (name, value) in &mut env {
                 if TEST_THREADS.contains(&name.as_str()) {
-                    *value = threads.to_string();
+                    *value = threads.max(grant.cores).to_string();
                 }
             }
         }
@@ -350,7 +350,13 @@ impl SupervisedLauncher {
             // command back while less than that is free.
             memory_mb: self.usual_memory(&spec.args),
             shrinks,
-            grows: spec.grows,
+            grows: spec.grows
+                || (cores_file.is_some()
+                    && spec.class == Class::Tip
+                    && runs_nextest(&spec.args)
+                    && scheduler
+                        .test_threads(spec.class, reserve, Some(spec.cores))
+                        .is_some()),
             cores_file,
             reserve,
             priority_ticket: placing.priority_ticket,

@@ -76,14 +76,28 @@ impl Limits {
     /// asked for. A landing's run of 16 tests was granted 1 of the 3 cores it asked for, ran them
     /// one after another for 199 seconds, and held 3 cores at its end.
     ///
+    /// A tip round's command before `master` moves does the same, up to the size of the tip
+    /// reserve, whose idle cores it grows into at once. On December 29, 2026 a round's run of the
+    /// tests took 511 seconds and 509 CPU-seconds, on the one core of the reserve that was free
+    /// when it started. The limit is the reserve because agents' and landings' commands usually
+    /// hold the shared cores, which a round's command grows into last.
+    ///
     /// `None` leaves the grant's size, as for a fleet command whose grant cannot grow and for work
-    /// that is held to a number of cores: a reserve's, and the `tip`, `batch` and `idle` classes.
+    /// that is held to a number of cores: a platform sweep's or an audit's, other `tip` work, and
+    /// the `batch` and `idle` classes.
     pub fn test_threads(
         &self,
         class: Class,
         reserve: Option<Reserve>,
         grows_to: Option<u32>,
     ) -> Option<u32> {
+        if class == Class::Tip
+            && matches!(reserve, Some(Reserve::TipBuild | Reserve::TipRound))
+            && self.tip_build > 0
+        {
+            let most = self.max_per_command().min(self.tip_build);
+            return grows_to.map(|asked| asked.clamp(1, most));
+        }
         if !matches!(class, Class::Land | Class::Agent) || reserve.is_some() {
             return None;
         }

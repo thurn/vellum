@@ -258,10 +258,15 @@ mod grants {
     /// A scheduler for six cores, so one command takes at most four, whose clock never moves: a
     /// request that waits for shrinking grants waits until they have shrunk.
     fn six_cores() -> Arc<Scheduler> {
+        six_cores_and(0)
+    }
+
+    /// [`six_cores`] and a tip reserve of `tip_build` more.
+    fn six_cores_and(tip_build: u32) -> Arc<Scheduler> {
         let limits = Limits {
             cores: 6,
-            reserved: 0,
-            tip_build: 0,
+            reserved: tip_build,
+            tip_build,
             floor: Floor::default(),
             one_session: false,
             resources: BTreeMap::new(),
@@ -448,6 +453,48 @@ mod grants {
         assert_eq!(result.exit, Some(0), "{output}");
         assert!(output.contains("jobs 4, tests 4\n"), "{output}");
         assert!(output.contains("took 3 slots\nscript ends\n"), "{output}");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// On 2026-12-29 a tip round's run of the tests started on the last free core of the tip
+    /// reserve and ran on one thread for 511 seconds. It now starts the threads its grant may
+    /// grow to.
+    #[cfg(unix)]
+    #[test]
+    fn a_tip_rounds_tests_start_on_every_core_they_may_grow_to() {
+        use std::os::unix::fs::PermissionsExt;
+
+        use ignite_core::traits::Reserve;
+
+        let root = scratch("round-threads");
+        let scheduler = six_cores_and(4);
+        let holder = scheduler.acquire(&GrantRequest {
+            reserve: Some(Reserve::TipRound),
+            ..ask(Class::Tip, 3)
+        });
+        let cargo = root.join("cargo");
+        fs::write(
+            &cargo,
+            "#!/bin/sh\necho \"cores $IGNITE_CORES, tests $NEXTEST_TEST_THREADS\"\n",
+        )
+        .unwrap();
+        fs::set_permissions(&cargo, fs::Permissions::from_mode(0o755)).unwrap();
+        let mut spec = shell(&root, "");
+        spec.args = [cargo.display().to_string(), "nextest".into(), "run".into()].into();
+        spec.class = Class::Tip;
+        spec.reserve = Some(Reserve::TipRound);
+        spec.cores = 4;
+        // The shared cores are held too, so the grant is the reserve's last core.
+        let shared = [4, 2].map(|cores| scheduler.acquire(&ask(Class::Agent, cores)));
+        let result = launcher(&root)
+            .with_scheduler(Arc::clone(&scheduler))
+            .run(&spec);
+        let output = fs::read_to_string(&result.output).unwrap();
+        assert_eq!(result.exit, Some(0), "{output}");
+        assert!(output.contains("cores 1, tests 4\n"), "{output}");
+        for grant in shared.iter().chain([&holder]) {
+            scheduler.release(grant);
+        }
         fs::remove_dir_all(&root).unwrap();
     }
 }

@@ -236,6 +236,29 @@ fn a_fleet_test_runner_has_threads_for_what_its_grant_may_grow_to() {
     assert_eq!(limits.test_threads(Class::Batch, None, Some(2)), None);
 }
 
+/// On 2026-12-29 a tip round's run of the tests started on the one core of cygnus's reserve that
+/// was free and ran for 511 seconds on one thread.
+#[test]
+fn a_rounds_test_runner_has_threads_for_the_reserve_it_grows_into() {
+    // The largest command here may hold ten cores, and the reserve has six.
+    let limits = Limits {
+        cores: 15,
+        reserved: 8,
+        tip_build: 6,
+        one_session: false,
+        ..cloud_limits()
+    };
+    let threads = |reserve, asked| limits.test_threads(Class::Tip, reserve, asked);
+    for reserve in [Reserve::TipRound, Reserve::TipBuild] {
+        assert_eq!(threads(Some(reserve), Some(10)), Some(6), "{reserve:?}");
+        assert_eq!(threads(Some(reserve), Some(2)), Some(2), "{reserve:?}");
+        assert_eq!(threads(Some(reserve), None), None, "{reserve:?}");
+    }
+    // The round takes back what a sweep grew into, and other tip work has no reserve.
+    assert_eq!(threads(Some(Reserve::Sweep), Some(10)), None);
+    assert_eq!(threads(None, Some(10)), None);
+}
+
 /// A run on every core still counts as its share, so a build that starts beside it does not wait.
 #[test]
 fn a_build_beside_a_test_run_in_a_container_starts_at_once() {

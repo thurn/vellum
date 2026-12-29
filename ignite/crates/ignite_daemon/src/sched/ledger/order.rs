@@ -99,7 +99,6 @@ impl Ledger {
                 self.hold(waiter, 1, 0, 0, now)
             })
             .collect();
-        let mut idle = self.idle_cpu_cores();
         let mut waits = false;
         for id in left {
             let index = super::index_of(&self.waiting, id);
@@ -108,11 +107,10 @@ impl Ledger {
             if self.non_core_blocker(waiter, &BTreeSet::new(), 0).is_some() {
                 continue;
             }
-            if idle == 0 || !self.round_starts_past_pool(waiter, now) {
+            if !self.round_starts_past_pool(waiter, now) {
                 waits = true;
                 continue;
             }
-            idle -= 1;
             let waiter = self.waiting.remove(index);
             grants.push(self.hold_past_pool(waiter, now));
         }
@@ -120,25 +118,34 @@ impl Ledger {
     }
 
     /// Whether `waiter`, a check of a tip round, has waited long enough to start on one core
-    /// that the shared cores do not count. At most a quarter as many such grants as shared
-    /// cores, and at least one, are held at once. They are counted apart from the landings'
-    /// ([`Ledger::starts_past_pool`]), so a round never takes a landing's place.
+    /// that the shared cores do not count, and the CPU has an idle core for it. The first grants
+    /// of this kind, one for every four shared cores and at least one, need one idle core. As many
+    /// again start only while two are idle, which leaves one for a landing's own such start
+    /// ([`Ledger::starts_past_pool`]). The two kinds are counted apart, so a round never takes a
+    /// landing's place.
     ///
     /// On December 27, 2026 cygnus's rounds had waited 652 minutes for cores in 24 hours, while
     /// grants held all 8 of its shared cores. Its commands used 9.2 of its 16 cores on average
-    /// during those waits.
+    /// during those waits. With only the first grants allowed, 31 of its rounds' short commands
+    /// still waited 105 seconds each on average in the day to 2:45 PM Pacific on December 29.
     ///
-    /// A command that wants one core, or rereads its cores file and so uses what it grows to,
-    /// waits [`PAST_POOL_SECONDS`]. Any other keeps the thread count it starts with, so it waits
-    /// [`RECLAIM_SECONDS`] for the reserve, which could start it on more than one core.
+    /// A command that wants one core, or uses what it grows to
+    /// ([`GrantRequest::grows`]), waits [`PAST_POOL_SECONDS`]. Any other keeps the thread count
+    /// it starts with, so it waits [`RECLAIM_SECONDS`] for the reserve, which could start it on
+    /// more than one core.
     fn round_starts_past_pool(&self, waiter: &Waiter, now: Timestamp) -> bool {
         let wait = if waiter.request.grows || self.want_of(waiter) == 1 {
             PAST_POOL_SECONDS
         } else {
             RECLAIM_SECONDS
         };
+        let held = self.past_pool(Class::Tip);
+        let first = self.most_past_pool();
+        // Every start in this step has taken its cores off this count already.
+        let idle_needed = if held < first { 1 } else { 2 };
         now.seconds_since(waiter.since) >= wait
-            && self.past_pool(Class::Tip) < self.most_past_pool()
+            && held < 2 * first
+            && self.idle_for_land >= idle_needed
     }
 
     fn serve_before(&self, a: &Waiter, b: &Waiter, now: Timestamp) -> Ordering {

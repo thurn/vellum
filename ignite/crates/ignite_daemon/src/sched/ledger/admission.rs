@@ -325,7 +325,8 @@ impl Ledger {
             .sum()
     }
 
-    /// The most cores past the shared ones that grants of one class may hold at once.
+    /// The most cores past the shared ones that landings' grants may hold at once, and that a
+    /// tip round's may hold while a single core is idle.
     pub(super) fn most_past_pool(&self) -> u32 {
         (self.limits.cores / 4).max(1)
     }
