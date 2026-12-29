@@ -1,0 +1,185 @@
+//! Delayed trigger constructors and trigger modifiers.
+
+use super::{Subject, Trigger, TriggerEvent};
+use crate::characteristics::Types;
+use crate::continuous::Duration;
+use crate::effect::{Condition, Players};
+use crate::filter::Filter;
+use crate::ids::TurnStep;
+use crate::mana::ManaCost;
+
+impl Trigger {
+    /// "Whenever ... and whenever ...", two events that trigger the same ability.
+    #[must_use]
+    pub const fn also(self, other: &'static Trigger) -> Trigger {
+        Trigger {
+            alternative: Some(other),
+            ..self
+        }
+    }
+
+    /// This trigger, for these players.
+    #[must_use]
+    pub const fn whose(self, whose: Players) -> Trigger {
+        Trigger { whose, ..self }
+    }
+
+    /// This trigger as a delayed one (CR 603.7), "the next time": "at the beginning of the
+    /// next end step" is `Trigger::step(TurnStep::End, Players::EachPlayer).next()`.
+    #[must_use]
+    pub const fn next(self) -> Trigger {
+        Trigger {
+            delayed: true,
+            ..self
+        }
+    }
+
+    /// "When that creature dies this turn", of the creature an [`crate::Effect::Delay`] carries
+    /// ([`crate::effect::build::delay_with`]), however it dies. The creature is one object, so one
+    /// that left and returned is not watched (see CR 400.7), and [`crate::Objects::TriggeredOn`]
+    /// is that creature as it last was, or, to an effect that moves "that card", the card it
+    /// became in the graveyard. Burn Away, Graceful Reprieve.
+    pub const fn carried_dies_this_turn() -> Trigger {
+        Trigger::of(
+            TriggerEvent::Dies,
+            Subject::Carried(Filter::Types(Types::CREATURE)),
+        )
+        .until(Duration::EndOfTurn)
+    }
+
+    /// "When you next ... this turn". The turn limits which event can trigger the
+    /// ability. The word "next" still limits it to one occurrence (CR 603.7b).
+    #[must_use]
+    pub const fn next_this_turn(self) -> Trigger {
+        Trigger {
+            this_turn: true,
+            ..self.next()
+        }
+    }
+
+    /// "Whenever ... while ...". This is part of the event, so unlike an intervening
+    /// "if" it need not hold again when the ability resolves (CR 603.4).
+    #[must_use]
+    pub const fn while_(&'static self, condition: &'static Condition) -> crate::Ability {
+        crate::Ability::triggered(self).triggers_while(condition)
+    }
+
+    /// This trigger as a delayed one with a stated duration
+    /// ([CR 603.7b](https://yawgatog.com/resources/magic-rules/#R6037b)): "A delayed
+    /// triggered ability will trigger only once—the next time its trigger event occurs—unless
+    /// it has a stated duration, such as “this turn.”" It triggers every time its event
+    /// happens until `duration` ends: "until your next turn, whenever a creature attacks you
+    /// or a planeswalker you control" is
+    /// `Trigger::of(TriggerEvent::Attacks, Subject::AttackingYouOrYourPlaneswalkers)
+    /// .until(Duration::UntilYourNextTurn)`, made by [`crate::Effect::GrantTrigger`].
+    #[must_use]
+    pub const fn until(self, duration: Duration) -> Trigger {
+        Trigger {
+            delayed: true,
+            until: Some(duration),
+            ..self
+        }
+    }
+
+    /// "Whenever a creature with the chosen name ... this turn", a trigger with a stated
+    /// duration ([`Trigger::until`]) whose subject must also have the card name an
+    /// [`crate::Effect::ChooseValue`] earlier in the same resolution chose. The ability keeps
+    /// that name as [`crate::Effect::GrantTrigger`] makes it, so a later choice changes
+    /// nothing ([CR 201.2a](https://yawgatog.com/resources/magic-rules/#R2012a)): "Two or more
+    /// objects have the same name if they have at least one name in common". The Clone Saga's
+    /// third chapter uses it. The definition check takes it only of damage dealt to a player or
+    /// to anything, whose object is the source of the damage.
+    #[must_use]
+    pub const fn with_the_chosen_name(self) -> Trigger {
+        Trigger {
+            chosen_name: true,
+            ..self
+        }
+    }
+
+    /// "When you next cast a creature spell of that type this turn": a delayed trigger on casting
+    /// ([`Trigger::next_this_turn`]) whose spell must also have the creature type that an
+    /// instruction earlier in the same resolution chose or noted
+    /// ([`crate::ChoiceEffect::NoteUnnotedCreatureType`]). The ability keeps that type as
+    /// [`crate::Effect::Delay`] makes it, so a later choice changes nothing.
+    #[must_use]
+    pub const fn of_the_chosen_type(self) -> Trigger {
+        Trigger {
+            chosen_type: true,
+            ..self
+        }
+    }
+
+    /// "Whenever you and/or at least one [subject] becomes the target of a spell or ability"
+    /// ([`Trigger::or_you`]).
+    #[must_use]
+    pub const fn or_you(self) -> Trigger {
+        Trigger {
+            or_you: true,
+            ..self
+        }
+    }
+
+    /// This delayed trigger "unless that player or that planeswalker's controller pays [cost] before
+    /// that step": while the ability waits, the player it is about, or the controller of the
+    /// permanent it is about, may pay `cost` whenever they have priority to stop it from triggering.
+    /// That is a special action, which doesn't use the stack ([CR 116.2c]). Once the ability has
+    /// triggered it can't be stopped. Its [`crate::Effect::Delay`] carries that player or
+    /// permanent. Quenchable Fire.
+    ///
+    /// [CR 116.2c]: https://yawgatog.com/resources/magic-rules/#R1162c
+    #[must_use]
+    pub const fn cancelable_by(self, cost: ManaCost) -> Trigger {
+        Trigger {
+            cancel_cost: Some(cost),
+            ..self
+        }
+    }
+
+    /// "At the beginning of the next turn's [step]", even if this turn has another such step.
+    pub const fn next_turn_step(step: TurnStep) -> Trigger {
+        Trigger {
+            next_turn: true,
+            ..Trigger::step(step, Players::EachPlayer).next()
+        }
+    }
+
+    /// "At the beginning of the [step] on your next turn": a delayed ability that waits through
+    /// the rest of this turn, though it is its controller's, and every other player's turn. It
+    /// ends unused if that turn never reaches the step ([CR 603.7b]): "A delayed triggered
+    /// ability will trigger only once—the next time its trigger event occurs". Kav Landseeker's.
+    ///
+    /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+    pub const fn your_next_turn_step(step: TurnStep) -> Trigger {
+        Trigger {
+            next_turn: true,
+            ..Trigger::step(step, Players::You).next()
+        }
+    }
+
+    /// "At the beginning of that combat": a delayed ability of the combat phase that the
+    /// instruction just before its [`crate::Effect::Delay`] added
+    /// ([`crate::Effect::AdditionalPhases`], [`crate::Effect::PhasesAfterSecondMain`]), the first of
+    /// the phases it added. Another combat of
+    /// the turn never triggers it, and it ends unused if that one is skipped ([CR 603.7b]): "A
+    /// delayed triggered ability will trigger only once—the next time its trigger event occurs".
+    /// Nothing is created where no combat was added. Moraug, Fury of Akoum.
+    ///
+    /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+    pub const fn beginning_of_that_combat() -> Trigger {
+        Trigger {
+            that_phase: true,
+            ..Trigger::step(TurnStep::BeginningOfCombat, Players::EachPlayer).next_this_turn()
+        }
+    }
+
+    /// "At the beginning of that turn's [step]": a delayed ability scheduled with an
+    /// extra turn, expiring with it if that step never begins (CR 603.7b and CR 614.10a).
+    pub const fn during_extra_turn(step: TurnStep) -> Trigger {
+        Trigger {
+            delayed: true,
+            exact_turn: true,
+            ..Trigger::step(step, Players::EachPlayer)
+        }
+    }
+}

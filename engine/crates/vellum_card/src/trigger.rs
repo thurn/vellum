@@ -14,6 +14,7 @@ mod constructors;
 mod counters;
 mod damage;
 mod definition;
+mod delayed;
 mod doors;
 mod double_faced;
 mod event;
