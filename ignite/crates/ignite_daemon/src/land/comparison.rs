@@ -70,6 +70,14 @@ pub(super) struct Compared {
     pub passed: Vec<PassedBefore>,
 }
 
+/// Checks the hub already knows fail at a `staging` commit: either held by an open regression,
+/// or settled by another landing's comparison verdict that still applies there.
+#[derive(Default)]
+pub(super) struct KnownFailures {
+    pub held: Excused,
+    pub settled: Vec<CheckVerdict>,
+}
+
 /// What a landing asks about its failing checks.
 pub(super) struct Question<'a> {
     /// The `staging` commit to compare them at.
@@ -242,6 +250,61 @@ impl Landing {
         let changed = ChangedPaths::new(&changed);
         known.retain(|check, _| !self.gate.edits(check, &changed));
         known
+    }
+
+    /// What the hub already knows to fail at `onto`, for those of `checks` not excluded by
+    /// `refuses` and whose own file the change between `change.0` and `change.1` does not edit.
+    ///
+    /// A check held by an open regression goes in [`KnownFailures::held`]. One with no open
+    /// regression that another landing's comparison already saw fail at `onto` or an ancestor
+    /// goes in [`KnownFailures::settled`].
+    pub(super) fn known_failures_at(
+        &self,
+        ctx: &Context,
+        onto: &Commit,
+        change: (&Commit, &Commit),
+        ticket: Option<&TicketId>,
+        checks: &[CheckName],
+        refuses: &dyn Fn(&CheckName) -> bool,
+    ) -> KnownFailures {
+        let Some(ticket) = ticket else {
+            return KnownFailures::default();
+        };
+        let Ok(changed) = ctx.git.changed(change.0, change.1) else {
+            return KnownFailures::default();
+        };
+        let changed = ChangedPaths::new(&changed);
+        let asked: Vec<CheckName> = checks
+            .iter()
+            .filter(|check| !refuses(check) && !self.gate.edits(check, &changed))
+            .cloned()
+            .collect();
+        if asked.is_empty() {
+            return KnownFailures::default();
+        }
+        let Some(rows) = look(ctx, ticket, &asked) else {
+            return KnownFailures::default();
+        };
+        let question = Question {
+            onto,
+            ticket: Some(ticket),
+            checks: &asked,
+            refuses_regression: refuses,
+            waits: false,
+            passes: Passes::Ignored,
+            retry: None,
+        };
+        let mut out = KnownFailures::default();
+        for row in rows {
+            if let Some(open) = self.held_by(ctx, &row, onto, ticket) {
+                out.held.insert(row.check, open);
+            } else if let Some((_, verdict)) = self.find_known_verdict(ctx, &question, &row, ticket)
+                && verdict.outcome == Outcome::Fail
+            {
+                out.settled.push(verdict);
+            }
+        }
+        out
     }
 
     /// What `failed`, the confirmed failures of a gate, do at the commit it was rebased onto.

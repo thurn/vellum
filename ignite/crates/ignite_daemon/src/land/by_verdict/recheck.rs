@@ -21,7 +21,7 @@ use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
 use super::held;
 use super::in_tree::{Ran, TREE_WAIT_S};
-use super::on_staging::OnStaging;
+use super::on_staging::{MovedTipCheck, OnStaging};
 pub(super) use super::planned::Recheck;
 use super::turn::Turns;
 use super::{Landing, Rebased, Stop, line, short, stopped};
@@ -387,9 +387,23 @@ impl Landing {
             .filter(|check| !first.iter().any(|verdict| verdict.check == **check))
             .cloned()
             .collect();
+        let moved_check = MovedTipCheck {
+            failed: &failed,
+            uncompared: &uncompared,
+            first: &first,
+            replay: &replay,
+            must_pass: &must_pass,
+        };
         let mut compared_in = None;
         let compared = if uncompared.is_empty() {
             Ok(Compared::default())
+        } else if let Some(moved) =
+            self.settled_at_moved_tip(ctx, candidate, ticket, moved_check)?
+        {
+            match moved {
+                Ok(compared) => Ok(compared),
+                Err(ended) => return Ok(ended),
+            }
         } else {
             steps::step(format!("comparing with staging {}", short(&candidate.onto)));
             // A check that does not compile with the change is not excused by a regression.

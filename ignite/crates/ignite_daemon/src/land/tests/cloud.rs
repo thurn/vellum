@@ -731,3 +731,48 @@ fn a_network_failure_is_not_reported_as_refused_access() {
     assert!(reply.text.starts_with("offline"), "{}", reply.text);
     assert!(!reply.text.contains("refused"), "{}", reply.text);
 }
+
+#[test]
+fn cloud_older_base_gate_skips_comparison_when_open_regression_holds_check_at_tip() {
+    let mut f = Fixture::checkout_only(1);
+    f.land_other(&[("b.txt", "broken\n")], "break b");
+    let mut container = Container::new(f, vec![("unit:both", vec!["a.txt", "b.txt"])]);
+    *container.hub.comparison_db.lock().unwrap() =
+        Some(ignite_store::hub::open_in_memory().unwrap());
+    container
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("unit:both", "b.txt", "broken\n"));
+    Fixture::edit(&container.lease.path, &[("a.txt", "mine\n")], "ticket edit");
+    container
+        .f
+        .land_other(&[("c.txt", "later\n")], "advance staging");
+    let tip = container.ctx.git.tip("main").unwrap();
+    {
+        let db = container.hub.comparison_db.lock().unwrap();
+        let conn = db.as_ref().unwrap();
+        conn.execute(
+            "INSERT INTO tickets (id, title, status, created_at, created_by, updated_at, version)
+             VALUES ('Trepair', 'Regression', 'open', 'x', 't', 'x', 0)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+             VALUES ('unit:both', 'Trepair', ?1, ?1, 'open')",
+            [tip.as_str()],
+        )
+        .unwrap();
+    }
+
+    let reply = container.land();
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("Trepair"), "{}", reply.text);
+    assert!(
+        container.gate.checks_runs.lock().unwrap().is_empty(),
+        "zero base-comparison or replay runs"
+    );
+}

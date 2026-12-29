@@ -5465,5 +5465,10 @@
     "label": "Native `just count-gate` now exports the cloud build pack's recorded `CARGO_HOME` alias when the pack was unpacked with a symlinked `CARGO_HOME`, matching `ignite test`, `build`, and exploration runs. On Claude Cloud containers, `batch run just count-gate` previously ran with the local `$HOME/.cargo` instead of `/workspace/scratch/ignite-cloud-cargo-home`, missing every registry dependency fingerprint and spending 46.7 CPU-minutes average across 159 runs while `agent test counts` on the same machines averaged 3.4 CPU-minutes.",
     "metric": "ci.cpu-per-run",
     "expect": "down"
+  },
+  {
+    "label": "Landings check open staging regressions and settled base failures at the current staging tip before running a base-comparison replay on an older base or stale replay commit, and fleet replays settle known failing checks before building. Focused cloud and fleet daemon tests verify zero base-comparison or replay runs for known failing checks.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

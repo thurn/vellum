@@ -166,6 +166,30 @@ impl Landing {
             {
                 continue;
             }
+            if pass.replays
+                && let Ok(tip) = ctx.git.tip(&ctx.config.repository.staging)
+                && tip != pass.rebased.onto
+            {
+                let at_tip = self.known_failures_at(
+                    ctx,
+                    &tip,
+                    (&pass.rebased.onto, &pass.rebased.head),
+                    pass.options.ticket.as_ref(),
+                    &failed,
+                    &|check| pass.own.contains(check),
+                );
+                let known: Vec<CheckName> = failed
+                    .iter()
+                    .filter(|check| {
+                        at_tip.held.contains_key(*check)
+                            || at_tip.settled.iter().any(|v| v.check == **check)
+                    })
+                    .cloned()
+                    .collect();
+                if !known.is_empty() && Self::leave_to_replay(pass, &known, excused) {
+                    continue;
+                }
+            }
             let compared_at = ctx.clock.now();
             let mut compared =
                 match self.compared_at_base(ctx, pass, &failed, &gated.run.failed_keys) {
