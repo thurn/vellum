@@ -307,7 +307,15 @@ pub(crate) fn any_rule_in_force<L: Layout>(
             return true;
         }
     }
-    // A permanent's own "this creature ..." is about it alone, and was read above.
+    // A permanent's own "this creature ..." is about it alone, and was read above, as was an Aura's
+    // or Equipment's rule. With no rule about the creatures a filter accepts, no permanent or
+    // emblem is asked.
+    let of_kind = (of_kind.iter())
+        .filter(|&id| matches!(t.rule(id).what.about(), Some(Objects::All { .. })))
+        .fold(Rules::NONE, Rules::with);
+    if of_kind.is_empty() {
+        return false;
+    }
     let mut said = |id, maker, you: Seat, words: &Words| {
         let what = t.rule(id).what;
         let Some(Objects::All { filter, .. }) = what.about() else {

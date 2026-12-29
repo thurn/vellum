@@ -5665,5 +5665,10 @@
     "label": "A tip round's cargo-nextest run starts with the threads its grant may grow to, up to the tip reserve, and after 2 seconds instead of 10 when the reserve and the shared cores are full. Up to twice as many of a round's checks start on idle CPU cores. Most of the rounds' `rust` runs over 90 seconds in the day to 2:45 PM Pacific on December 29, 2026 ran on one thread, for up to 631 seconds, and cygnus's rounds waited 356 minutes for cores.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Asking other permanents about a combat rule only where one is about the creatures a filter accepts, and testing a cost's kind bits before searching its parts for counters or an unattached permanent, reduced the champion benchmark on Multivac from 773,443,611 to 767,860,355 instructions.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

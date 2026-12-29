@@ -204,12 +204,20 @@ impl CostPart {
 }
 
 impl Cost {
+    /// Whether a part does something to the object the cost is on other than tap, sacrifice or
+    /// discard it, as untapping it or putting counters on it does. One bit test, which most costs
+    /// fail, before a search of the parts for such an action.
+    #[inline]
+    pub const fn acts_on_itself_otherwise(&self) -> bool {
+        self.kinds & kinds::THIS != 0
+    }
+
     /// The kind and number of the counters it removes from the object it is on, if it
     /// removes a number the card prints. No kind is counters of any kinds. A cost of X, any number
     /// or all of them is [`Cost::removes_counted`].
     #[inline]
     pub fn removes(&self) -> Option<(Option<CounterKind>, u8)> {
-        if self.kinds & kinds::THIS == 0 {
+        if !self.acts_on_itself_otherwise() {
             return None;
         }
         self.parts.iter().find_map(|part| match part {

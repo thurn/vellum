@@ -307,9 +307,8 @@ fn other_parts_payable<L: Layout>(
     costs: Castings,
 ) -> Result<bool, Full> {
     // A cast for life uses the same free option or a granted life-for-mana-value option (see CR 119.4).
-    if super::life_for_mana::in_game(t)
-        && (costs.is_free() || super::life_for_mana::is_granted(t, costs))
-        && !super::life_for_mana::payable(s, t, player, slot, face, costs)
+    if (costs.is_free() || super::life_for_mana::is_granted(t, costs))
+        && life_unpayable(s, t, player, slot, face, costs)
     {
         return Ok(false);
     }
@@ -317,6 +316,23 @@ fn other_parts_payable<L: Layout>(
         return Ok(true);
     }
     spell_parts_payable(s, t, player, slot, face, costs)
+}
+
+/// Whether a spell cast for life in place of its mana cost costs more life than `player` can pay
+/// (see CR 119.4). Out of line, so that [`other_parts_payable`] is small enough to compile into
+/// the check of every spell's cost.
+#[cold]
+#[inline(never)]
+fn life_unpayable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    super::life_for_mana::in_game(t)
+        && !super::life_for_mana::payable(s, t, player, slot, face, costs)
 }
 
 #[cold]

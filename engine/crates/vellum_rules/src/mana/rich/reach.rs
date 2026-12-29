@@ -149,11 +149,13 @@ fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u6
             }
             // One activated up to three times each turn, or that puts counters with a limit,
             // leaves the others too.
-            _ if (a.limit() == Limit::ThriceEachTurn
-                || put_counter(a).is_some_and(|(kind, _)| {
-                    !crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind)
-                }))
-                && !a.cost().does(CostAction::Tap) =>
+            _ if !a.cost().does(CostAction::Tap)
+                && (a.limit() == Limit::ThriceEachTurn
+                    || put_counter(a).is_some_and(|(kind, _)| {
+                        !crate::continuous::rule_change::permanent_cant_get_counters(
+                            s, t, slot, kind,
+                        )
+                    })) =>
             {
                 let limit = s.activation_limit(t, ability, a);
                 let left = super::super::limits::uses_left(s, t, slot, ability, limit);

@@ -271,6 +271,10 @@ pub fn removed_counter(a: &Ability) -> Option<(CounterKind, u8)> {
 /// [CR 302.6]: https://yawgatog.com/resources/magic-rules/#R3026
 #[inline]
 pub fn put_counter(a: &Ability) -> Option<(CounterKind, u8)> {
+    // The cost says at once whether it could have such a part, which few have.
+    if !a.cost().acts_on_itself_otherwise() {
+        return None;
+    }
     if a.kind() != AbilityKind::Mana || !a.cost().mana.is_zero() {
         return None;
     }

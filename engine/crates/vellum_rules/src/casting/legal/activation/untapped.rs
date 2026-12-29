@@ -32,14 +32,17 @@ pub(super) fn granter_payable<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    if !crate::casting::parts::unattach_from_source::payable(
-        s,
-        t,
-        player,
-        slot,
-        a,
-        s.ability_words(t, slot, ability),
-    ) {
+    // The words are read only for a cost with such a part, which few have.
+    if a.cost().unattach_from_source().is_some()
+        && !crate::casting::parts::unattach_from_source::payable(
+            s,
+            t,
+            player,
+            slot,
+            a,
+            s.ability_words(t, slot, ability),
+        )
+    {
         return false;
     }
     !t.can(Capability::ReadsGranter)

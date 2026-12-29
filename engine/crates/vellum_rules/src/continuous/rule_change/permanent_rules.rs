@@ -372,7 +372,7 @@ fn permanent_blocked_from_removing<L: Layout>(
 
 /// Whether the cost of `ability`, of the permanent in `slot`, puts on or removes from that
 /// permanent a counter that it can't have or lose, so that the cost can't be paid
-/// (see CR 118.3). Two tests in a game with no such card.
+/// (see CR 118.3). One test of a cost that moves no counter of its own permanent.
 #[inline]
 pub(crate) fn costs_a_barred_counter<L: Layout>(
     s: &State<L>,
@@ -380,6 +380,10 @@ pub(crate) fn costs_a_barred_counter<L: Layout>(
     slot: L::Slot,
     ability: &Ability,
 ) -> bool {
+    let cost = ability.cost();
+    if !cost.acts_on_itself_otherwise() && !cost.is_loyalty() {
+        return false;
+    }
     let rules = t
         .rules_of(RuleKind::PermanentCantGetCounters)
         .union(t.rules_of(RuleKind::PermanentCantGetAnyCounters))
