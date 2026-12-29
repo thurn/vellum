@@ -78,7 +78,6 @@ pub mod scenarios {
             .battlefield(P1, &[SORCERER])
             .actions(&[
                 ME.casts(IMPRISON),
-                ME.targets(SORCERER),
                 Resolve,
                 ME.passes(),
                 THEM.activates(SORCERER, 0),
@@ -96,7 +95,6 @@ pub mod scenarios {
             .battlefield(P1, &[SORCERER])
             .actions(&[
                 ME.casts(IMPRISON),
-                ME.targets(SORCERER),
                 Resolve,
                 ME.passes(),
                 THEM.activates(SORCERER, 0),
@@ -113,7 +111,6 @@ pub mod scenarios {
             .battlefield(P0, &[Card::Swamp, Card::Swamp, SORCERER])
             .actions(&[
                 ME.casts(IMPRISON),
-                ME.targets(SORCERER),
                 Resolve,
                 ME.activates(SORCERER, 0),
                 ME.targets_player(THEM),
@@ -129,7 +126,6 @@ pub mod scenarios {
             .battlefield(P1, &[SORCERER])
             .actions(&[
                 ME.casts(IMPRISON),
-                ME.targets(SORCERER),
                 Resolve,
                 ME.passes(),
                 THEM.activates(SORCERER, 0),
@@ -146,7 +142,6 @@ pub mod scenarios {
             .battlefield(P1, &[ELVES])
             .actions(&[
                 ME.casts(IMPRISON),
-                ME.targets(ELVES),
                 Resolve,
                 ME.passes(),
                 THEM.activates(ELVES, 0),
@@ -160,7 +155,6 @@ pub mod scenarios {
             .battlefield(P1, &[DRAGON, Card::Mountain])
             .actions(&[
                 ME.casts(IMPRISON),
-                ME.targets(DRAGON),
                 Resolve,
                 ME.passes(),
                 THEM.activates(DRAGON, 0),
@@ -175,8 +169,8 @@ pub mod scenarios {
             .battlefield(P0, &[Card::Swamp, Card::Swamp, WURM])
             .actions(&[
                 ME.casts(IMPRISON),
-                ME.targets(WURM),
                 Resolve,
+                ME.passes(),
                 ME.attacks_with(WURM),
                 Resolve,
                 ME.yes(),
@@ -193,6 +187,7 @@ pub mod scenarios {
                 ME.casts(IMPRISON),
                 ME.targets(Prop::Vanilla),
                 Resolve,
+                ME.passes(),
                 ME.attacks_with(WURM),
                 THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
                 THEM.chooses(DecisionKind::BlockTarget, WURM),
@@ -211,6 +206,7 @@ pub mod scenarios {
                 ME.casts(IMPRISON),
                 ME.targets(Prop::Vanilla),
                 Resolve,
+                ME.passes(),
                 ME.attacks_with(WURM),
                 THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
                 THEM.chooses(DecisionKind::BlockTarget, WURM),
@@ -230,6 +226,7 @@ pub mod scenarios {
                 ME.casts(IMPRISON),
                 ME.targets(Prop::Vanilla),
                 Resolve,
+                ME.passes(),
                 ME.attacks_with(WURM),
                 THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
                 THEM.chooses(DecisionKind::BlockTarget, WURM),
