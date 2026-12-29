@@ -31,6 +31,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("life gained after the trigger, before it resolves, saves the permanent")
+                .at(1, P0, TurnStep::PostcombatMain)
                 .interaction(&[Card::Revitalize])
                 .battlefield(P0, &[FEASTER, Card::Plains, Card::Plains])
                 .hand(P0, &[Card::Revitalize])

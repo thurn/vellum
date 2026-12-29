@@ -41,8 +41,17 @@ pub mod scenarios {
     const fn blazing(name: &'static str) -> Scenario {
         Scenario::new(name)
             .interaction(&[Card::Blaze])
-            .battlefield(P0, &[SEEKER])
-            .battlefield(P0, &[Card::Mountain; 5])
+            .battlefield(
+                P0,
+                &[
+                    SEEKER,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .hand(P0, &[Card::Blaze])
             .library(P0, &[Card::Island; 2])
     }

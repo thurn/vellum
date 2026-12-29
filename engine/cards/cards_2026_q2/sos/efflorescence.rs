@@ -64,7 +64,6 @@ pub mod scenarios {
                     ME.passes(),
                     THEM.casts(Card::Murder),
                     THEM.targets(Prop::Vanilla),
-                    Resolve,
                     ME.controls(Prop::Vanilla, 1),
                     advance_to(1, TurnStep::BeginningOfCombat),
                     ME.passes(),
