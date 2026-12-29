@@ -5,9 +5,9 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::list;
-use crate::Objects;
 use crate::filter::Filter;
 use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
+use crate::{Objects, Players};
 
 impl Ctx {
     /// "Whenever [who] [acts]" for a player's acts, given the player as the trigger names
@@ -25,6 +25,9 @@ impl Ctx {
             // ability you control counters a spell".
             let control = if third { "controls" } else { "control" };
             return format!("whenever a spell or ability {who} {control} counters a spell");
+        }
+        if acts.is_only(Act::Milled) {
+            return self.mills_trigger_text(trigger, who, third);
         }
         if acts.is_only(Act::ActivatesOutlast) && matches!(trigger.subject, Subject::This) {
             // "Whenever you activate this creature's outlast ability".
@@ -90,6 +93,24 @@ impl Ctx {
             );
         }
         self.object_trigger_text(trigger)
+    }
+
+    /// "Whenever an opponent mills a nonland card", "whenever one or more nonland cards are
+    /// milled", and of one player's "whenever you mill one or more nonland cards".
+    fn mills_trigger_text(&mut self, trigger: &Trigger, who: &str, third: bool) -> String {
+        let kind = Kind::Card(None);
+        let mill = if third { "mills" } else { "mill" };
+        match (self.batched_subject(trigger, kind), trigger.subject) {
+            (Some(cards), _) if trigger.whose == Players::EachPlayer => {
+                format!("whenever {cards} are milled")
+            }
+            (Some(cards), _) => format!("whenever {who} {mill} {cards}"),
+            (None, Subject::A(filter)) => {
+                let card = self.noun(filter, kind).indefinite(kind);
+                format!("whenever {who} {mill} {card}")
+            }
+            (None, _) => format!("whenever {who} {mill} a card"),
+        }
     }
 
     /// "You win" after "clash with an opponent", or "you won" of the clash the ability triggered
@@ -210,6 +231,7 @@ pub(super) fn act_object(acts: Acts, subject: Subject) -> &'static str {
         (false, true) => "that Mount",
         (true, true) => "that permanent",
         (false, false) if aimed && acts.has(Act::ActivatesAbility) => "that ability",
+        (false, false) if acts.has(Act::Milled) => "that card",
         (false, false) if acts.has(Act::Enlists) || acts.has(Act::Connives) => "that creature",
         (false, false) => "it",
     }

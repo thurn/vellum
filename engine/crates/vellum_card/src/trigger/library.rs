@@ -1,6 +1,6 @@
 //! Triggers on cards put into a library and on milling batches.
 
-use super::{Subject, Trigger, TriggerEvent};
+use super::{Act, Acts, Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
 use crate::filter::Filter;
 
@@ -36,5 +36,28 @@ impl Trigger {
         Trigger::of(TriggerEvent::MillsBatch, Subject::A(Filter::Any))
             .whose(whose)
             .batched()
+    }
+
+    /// Watches each card that `filter` accepts of those that `whose` mill, or with `batch` all of
+    /// them together ([`Act::Milled`]).
+    ///
+    /// Without `batch` it is "whenever [whose] mills a nonland card" (Glowing One), once for each
+    /// card, which is the ability's object if the ability names it. With `batch` it is "whenever
+    /// one or more nonland cards are milled" (Mirelurk Queen), once for all that the players of
+    /// one instruction mill, and the ability carries how many there were
+    /// ([`crate::Amount::Carried`]). A batch has no object, and its player is the first in turn
+    /// order who milled a matching card.
+    pub const fn mills(whose: Players, filter: Filter, batch: bool) -> Trigger {
+        let trigger = Trigger::of(
+            TriggerEvent::Acts(Acts::of(Act::Milled)),
+            Subject::A(filter),
+        )
+        .whose(whose);
+        if batch { trigger.batched() } else { trigger }
+    }
+
+    /// Whether this is a [`Trigger::mills`] trigger.
+    pub const fn is_of_milled_cards(&self) -> bool {
+        matches!(self.event, TriggerEvent::Acts(acts) if acts.is_only(Act::Milled))
     }
 }

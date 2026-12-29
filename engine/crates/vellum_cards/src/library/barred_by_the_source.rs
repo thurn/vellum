@@ -265,7 +265,7 @@ const SUNSET: Scenario = Scenario::setup()
     .library(P0, &[PLAINS; 5]);
 
 /// The added untap, upkeep and draw steps come after each postcombat main phase, before the end
-/// step. Each scenario starts in the turn before, because the XMage harness skips the untap and draw
+/// step. Each scenario starts in the turn before, because the `XMage` harness skips the untap and draw
 /// of its opening turn.
 const ADDED_BEGINNINGS: &[Scenario] = &[
     SUNSET

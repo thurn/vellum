@@ -186,6 +186,7 @@ pub(super) fn of_damage(ability: &Ability) -> Capabilities {
 /// counters put on one: not of the other events that several objects may share.
 pub(super) fn counts_a_zone_change_once(trigger: &vellum_card::Trigger) -> bool {
     trigger.batched
+        && !trigger.is_of_milled_cards()
         && !matches!(
             trigger.event,
             TriggerEvent::Discards

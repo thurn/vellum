@@ -365,6 +365,12 @@ impl Ability {
         self.names(|objects| matches!(objects, Objects::TriggeringSpellTarget))
     }
 
+    /// Whether it names the object it triggered on ([`Objects::TriggeredOn`],
+    /// [`Objects::TriggeredOnIn`]).
+    pub fn names_triggered_object(&self) -> bool {
+        self.names(|objects| matches!(objects, Objects::TriggeredOn | Objects::TriggeredOnIn(_)))
+    }
+
     /// Whether its effect names the source of the damage it triggered on
     /// ([`Objects::TriggeredDealer`]).
     pub fn names_triggered_dealer(&self) -> bool {

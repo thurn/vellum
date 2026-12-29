@@ -442,6 +442,8 @@ impl Scope<'_> {
                     Ok(())
                 }
                 Some(trigger) if trigger.delayed => Ok(()),
+                // The number of cards milled together that the trigger is about.
+                Some(trigger) if trigger.batched && trigger.is_of_milled_cards() => Ok(()),
                 // The value discovered (see CR 701.57a), and the life paid (see CR 119.4).
                 Some(Trigger {
                     event: TriggerEvent::Acts(acts),

@@ -121,6 +121,8 @@ pub(super) fn watched(
         ClassifiedTrigger::Acted(acts) if acts == Acts::of(Act::ActivatesLoyalty) => {
             (About::Filtered, true)
         }
+        // The cards milled, and the player who milled them.
+        ClassifiedTrigger::Acted(acts) if acts.is_only(Act::Milled) => (About::Filtered, true),
         // The player who acts.
         ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),
         // Nobody acts as day and night change.

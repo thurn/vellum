@@ -149,11 +149,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::WinsCoinFlip | TriggerEvent::LosesCoinFlip => on(event, Recipe::FlipCoins),
         TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => on(event, Recipe::RingTempts),
         // Each act of the set: a player's, a permanent's, or day and night changing.
-        TriggerEvent::Acts(acts) => acts::ALL
-            .into_iter()
-            .filter(|&act| acts.has(act))
-            .flat_map(|act| on(event, move |player| Recipe::Act(player, act)))
-            .collect(),
+        TriggerEvent::Acts(acts) => acts::recipes(event, acts, filter),
         TriggerEvent::Expends(n) => on(event, move |player| Recipe::Expend(player, n)),
         TriggerEvent::Discards => on(event, |player| Recipe::Discard(player, filter)),
         TriggerEvent::DiscardedByOpponent => vec![Recipe::DiscardedByOpponent],

@@ -2617,12 +2617,9 @@
     "reason": "wording",
     "note": "Each player exiles from their own library until a nonland card is exiled, the spells are cast from among those cards, and the player dealt damage gets that many poison counters.",
     "missing": [
-      "exiled",
-      "many"
+      "exiled"
     ],
-    "extra": [
-      "much"
-    ]
+    "extra": []
   },
   "Woodcaller Automaton": {
     "reason": "wording",
@@ -9425,11 +9422,9 @@
   },
   "Illusionist's Bracers": {
     "reason": "wording",
-    "note": "The renderer leaves out \"of equipped creature\", which the trigger's subject still reads; a scenario proves that another creature's ability isn't copied.",
+    "note": "The renderer names the player who activates the ability, who may be anyone; a scenario proves that another creature's ability isn't copied.",
     "missing": [
-      "activated",
-      "creature",
-      "equipped"
+      "activated"
     ],
     "extra": [
       "activate",
