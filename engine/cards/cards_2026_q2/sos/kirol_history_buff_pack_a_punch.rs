@@ -10,6 +10,7 @@
 //!
 //! Mill a card. Put two +1/+1 counters on target creature. It gains trample until end of turn.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

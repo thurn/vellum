@@ -26,7 +26,7 @@ pub static CARD: CardDef = card_with_shape(
         Printed::EncouragingAviator
             .keywords(Keywords::FLYING)
             .abilities(&[Ability::triggered(&Trigger::ATTACKS).effect(&PREPARE)])
-            .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])]),
+            .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])]),
         Printed::Jump.abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(
             &modify(
                 target(),

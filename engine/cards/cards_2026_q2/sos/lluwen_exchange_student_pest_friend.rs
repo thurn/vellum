@@ -12,6 +12,7 @@
 //! Create a 1/1 black and green Pest creature token with "Whenever this token attacks, you gain 1
 //! life."
 // End of the generated card header.
+// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

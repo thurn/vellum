@@ -11,6 +11,7 @@
 //!
 //! Lightning Bolt deals 3 damage to any target.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

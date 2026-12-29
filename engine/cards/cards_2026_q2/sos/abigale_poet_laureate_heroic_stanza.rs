@@ -11,6 +11,7 @@
 //!
 //! Put a +1/+1 counter on target creature.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

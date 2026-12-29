@@ -25,14 +25,16 @@ pub static CARD: CardDef = card_with_shape(
             Ability::replacing(&Replacement::ENTERS_PREPARED),
             when_enters(&sequence(&[draw(you(), 2), discard(you(), 2)])),
         ]),
-        Printed::OraclesGift.abilities(&[Ability::spell().effect(&sequence(&[
-            create_tokens_arriving(you(), &FRACTAL, Amount::X, Arrival::NONE),
-            Effect::AddCounters {
-                objects: permanents(Filter::All(&[Filter::Subtype(Subtype::Fractal), yours()])),
-                kind: CounterKind::PlusOne,
-                count: Amount::X,
-            },
-        ]))]),
+        Printed::OraclesGift
+            .abilities(&[Ability::spell().effect(&sequence(&[
+                create_tokens_arriving(you(), &FRACTAL, Amount::X, Arrival::NONE),
+                Effect::AddCounters {
+                    objects: permanents(Filter::All(&[Filter::Subtype(Subtype::Fractal), yours()])),
+                    kind: CounterKind::PlusOne,
+                    count: Amount::X,
+                },
+            ]))])
+            .wordings(&[Wording::of(0).joined(&[Join::Then])]),
     ],
 )
 .creating(&[&FRACTAL]);
