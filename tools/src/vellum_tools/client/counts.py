@@ -262,7 +262,7 @@ def script(
     build = release_build(channel) + [
         "-q",
         "-p",
-        "vellum_inspect",
+        "vellum_frames",
         "--bin",
         PROGRAM,
     ]

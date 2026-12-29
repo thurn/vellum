@@ -5610,5 +5610,10 @@
     "label": "Flat-layer hit testing skips input checks on leaves outside the pointer and computes child clipping only for nodes with children. Input geometry reads the held flag directly.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "After touching vellum_inspect/src/lib.rs in a warm Linux tree, skipping examples and moving the two frame tools out of the inspector package cut the targeted inspector test build from 5 units and 26.45 CPU seconds to 3 and 13.21, and the full client test build from 18 units and 178.25 CPU seconds to 13 and 108.65 with all 2,984 tests still listed.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

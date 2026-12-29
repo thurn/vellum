@@ -97,10 +97,22 @@ def test_the_client_tests_build_compiles_the_shared_builds_libraries_alike() -> 
     # or profile settings gets a second hash there, and each gate builds it twice.
     tests = all_units(
         unit_graph(
-            ["cargo", "test", "--no-run", "--locked", *workspace.client_scope()],
+            [
+                "cargo",
+                "test",
+                "--no-run",
+                "--locked",
+                "--tests",
+                *workspace.client_scope(),
+            ],
             CLIENT_DIR,
         )
     )
+    binaries = {target for _, target, _, _, _ in tests}
+    assert "bin:client" in binaries
+    assert {"test:frame_allocation", "test:play_allocation"} <= binaries
+    assert not {"bin:gate", "bin:client-frame-counts"} & binaries
+    assert not any(target.startswith("example:") for target in binaries)
     shared = all_units(unit_graph(client_build.shared_build(), CLIENT_DIR))
     found = differences(shared, tests, ("client", "client-tests"))
     assert not found, (
@@ -207,13 +219,14 @@ def test_headless_inspection_reuses_shared_units_without_a_native_renderer(
         (unit["pkg_id"], unit["target"]["name"], settings(unit)) for unit in full
     }
     # The client product links only the binaries its consumers run, so the headless build
-    # links the inspector's `client` and `gate` itself, from libraries the client product
+    # links `client` and `gate` itself, from libraries the client product
     # already compiled. Every other headless unit is one the client product built.
     extra = {
         (unit["pkg_id"], unit["target"]["name"], settings(unit)) for unit in headless
     } - full_units
     assert {name for _, name, _ in extra} == extra_bins
-    assert all(package(pkg_id)[0] == "vellum_inspect" for pkg_id, _, _ in extra)
+    owners = {"client": "vellum_inspect", "gate": "vellum_frames"}
+    assert all(package(pkg_id)[0] == owners[name] for pkg_id, name, _ in extra)
 
 
 def test_selecting_one_logic_test_package_keeps_the_renderer_out() -> None:

@@ -8379,6 +8379,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_frames"
+version = "0.1.0"
+dependencies = [
+ "kit_ui",
+ "serde_json",
+ "vellum_inspect",
+]
+
+[[package]]
 name = "vellum_gamepad"
 version = "0.1.0"
 dependencies = [
