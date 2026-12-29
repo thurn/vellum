@@ -38,6 +38,7 @@ pub enum Page {
     Home,
     /// Single Player lists Draft followed by the available modes.
     SinglePlayer,
+    MoreSinglePlayer,
     /// The deck screen of one format, where the player chooses decks and the AI's effort and
     /// starts a game.
     Format(FormatPick),
@@ -48,6 +49,7 @@ pub enum Page {
     Multiplayer,
     /// The host's setup card under Multiplayer: the format, the seats and the host's deck.
     HostGame,
+    MoreHostGame,
     /// The room of a game with several human players, which the host and each guest see.
     Room,
     About,
@@ -80,6 +82,7 @@ impl Page {
             Self::Home => Msg::screen_vellum(),
             Self::SinglePlayer => Msg::screen_single_player(),
             Self::Format(format) => format.title(),
+            Self::MoreSinglePlayer | Self::MoreHostGame => Msg::hud_control_more(),
             Self::Draft => Msg::screen_draft(),
             Self::Multiplayer => Msg::screen_multiplayer(),
             Self::HostGame => Msg::screen_host_game(),

@@ -610,7 +610,11 @@ menus. `core` names the modes covered by the core module gate. `main_menu`
 orders the promoted module modes. During migration, the app takes the Dandân and
 Commander menu descriptors from the built-in catalog. Constructed is a built-in
 choice. A mode without a supported descriptor on the current target is omitted.
-Only the core file can promote a mode.
+Only the core file can promote a mode. The other eligible modes appear under
+More in catalog order. Single Player opens the selected setup page. Host Game
+opens a room. The [menu stories](../client/crates/app_screens/src/screens/start/stories/module-menus.json)
+exercise both lists with and without a deck for an outside mode. A mode adds
+no Settings row. Background registrations remain provisional.
 
 ```json
 {

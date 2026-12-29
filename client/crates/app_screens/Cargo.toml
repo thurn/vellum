@@ -33,6 +33,8 @@ serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+# Read the menu stories and the installed policy in the same test.
+serde_json.workspace = true
 # Matches the workspace's embedded card store in standalone tests.
 vellum_card_store = { path = "../../../engine/crates/vellum_card_store" }
 # Matches the workspace's pseudo-locales in standalone tests.

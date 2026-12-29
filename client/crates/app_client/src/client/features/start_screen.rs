@@ -171,7 +171,7 @@ impl Client {
             && self.features.sheet.is_none()
             && matches!(
                 page,
-                None | Some(Page::Home | Page::Multiplayer | Page::HostGame)
+                None | Some(Page::Home | Page::Multiplayer | Page::HostGame | Page::MoreHostGame)
             )
         {
             self.enter_room(requested);

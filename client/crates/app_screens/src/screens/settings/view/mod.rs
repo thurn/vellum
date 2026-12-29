@@ -18,7 +18,7 @@ use kit_base::tokens::size;
 use kit_frame::frame::Role;
 use kit_scene::SizeClass;
 use kit_ui::element::{Action, Element, TipPlacement, TipSide, column};
-use kit_ui::widgets::{hover_tip, icon_button, icons};
+use kit_ui::widgets::{IconId, amethyst::preferences, hover_tip, icon_button, icons};
 use vellum_messages::Msg;
 
 include!(concat!(env!("OUT_DIR"), "/credits.rs"));
@@ -69,6 +69,14 @@ pub fn corner(
         }))
 }
 
+/// A section exists only if the current target offers at least one setting.
+/// A mode chosen for one game contributes no settings rows.
+fn section(icon: IconId, title: &str, rows: impl IntoIterator<Item = Element>) -> Option<Element> {
+    let mut rows = rows.into_iter().peekable();
+    rows.peek()?;
+    Some(preferences::heading(icon, title, rows))
+}
+
 /// Whether the window is compact, which changes the card's layout.
 fn compact(input: &Inputs) -> bool {
     input.layout.size_class == SizeClass::Compact
@@ -79,4 +87,11 @@ fn compact(input: &Inputs) -> bool {
 /// out those rows and the keyboard and controller bindings. An iPad can be `Regular` in size.
 fn operating_system_decides(input: &Inputs) -> bool {
     input.handheld || compact(input)
+}
+
+#[test]
+fn module_menu_settings_require_a_row() {
+    assert!(section(icons::CARDS, "Modules", []).is_none());
+    let row = kit_ui::element::text("Outside");
+    assert!(section(icons::CARDS, "Modules", [row]).is_some());
 }

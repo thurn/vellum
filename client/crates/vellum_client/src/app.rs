@@ -39,7 +39,7 @@ pub use saved::window_of;
 pub mod telemetry;
 mod timing;
 
-pub use app_screens::screens::start::FormatPick;
+pub use app_screens::screens::start::{FormatPick, ModeMenu};
 pub(crate) use feeds::{Computer, Place, surface_fixture_feed, surface_live_feed};
 pub(crate) use game::StandIn;
 pub use installed::record_commit;
@@ -52,14 +52,14 @@ pub(crate) use run::run_with_modes;
 /// The menu descriptors to show and the game lookup supplied by the final assembly.
 #[derive(Clone, Copy)]
 pub struct AppModes {
-    pub menu: fn() -> Result<&'static [FormatPick], &'static str>,
+    pub menu: fn() -> Result<&'static ModeMenu, &'static str>,
     pub games: crate::session::ModeFactory,
 }
 
 impl Default for AppModes {
     fn default() -> Self {
         Self {
-            menu: || Ok(FormatPick::built_in_menu()),
+            menu: || Ok(ModeMenu::built_in()),
             games: crate::session::ModeFactory::default(),
         }
     }

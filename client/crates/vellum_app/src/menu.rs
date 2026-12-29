@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 use serde::Deserialize;
-use vellum_client::app::FormatPick;
+use vellum_client::app::{FormatPick, ModeMenu};
 use vellum_module::ModuleId;
 
 const POLICY: &str = include_str!("../../../../data/modules.json");
@@ -53,35 +53,18 @@ impl Policy {
         Ok(policy)
     }
 
-    fn eligible(&self, available: &[FormatPick]) -> impl Iterator<Item = FormatPick> {
-        available
-            .iter()
-            .copied()
-            .filter(move |mode| !self.switched_off.iter().any(|id| id == mode.id()))
-    }
-
-    fn main_menu(&self, available: &[FormatPick]) -> Vec<FormatPick> {
-        let find = |id: &str| self.eligible(available).find(|mode| mode.id() == id);
-        let mut menu: Vec<_> = self.main_menu.iter().filter_map(|id| find(id)).collect();
-        // Keep Constructed in its shipped position after Dandân.
-        if let Some(constructed) = find(FormatPick::CONSTRUCTED.id()) {
-            let after_dandan = menu
-                .iter()
-                .position(|mode| *mode == FormatPick::DANDAN)
-                .map_or(0, |index| index + 1);
-            menu.insert(after_dandan, constructed);
-        }
-        menu
+    fn menu(&self, available: &[FormatPick]) -> ModeMenu {
+        ModeMenu::new(available, &self.main_menu, &self.switched_off)
     }
 }
 
-pub(super) fn installed() -> Result<&'static [FormatPick], &'static str> {
-    static MENU: LazyLock<Result<Vec<FormatPick>, String>> = LazyLock::new(|| {
+pub(super) fn installed() -> Result<&'static ModeMenu, &'static str> {
+    static MENU: LazyLock<Result<ModeMenu, String>> = LazyLock::new(|| {
         let policy = Policy::read(POLICY).map_err(|error| format!("data/modules.json: {error}"))?;
         // Each core mode supplies a built-in descriptor until its migration replaces it.
-        Ok(policy.main_menu(FormatPick::built_in_menu()))
+        Ok(policy.menu(&ModeMenu::built_in().primary))
     });
-    MENU.as_deref().map_err(String::as_str)
+    MENU.as_ref().map_err(String::as_str)
 }
 
 #[cfg(test)]
@@ -90,8 +73,9 @@ mod tests {
 
     #[test]
     fn module_menu_keeps_shipped_modes_with_an_empty_registry() {
+        assert!(installed().unwrap().more.is_empty());
         assert_eq!(
-            installed().unwrap(),
+            installed().unwrap().primary,
             [
                 FormatPick::DANDAN,
                 FormatPick::CONSTRUCTED,
@@ -108,8 +92,11 @@ mod tests {
         .unwrap();
         let dandan = FormatPick::DANDAN;
         let commander = FormatPick::COMMANDER;
-        assert_eq!(policy.main_menu(&[dandan, commander]), [commander, dandan]);
-        assert_eq!(policy.main_menu(&[dandan]), [dandan]);
+        assert_eq!(
+            policy.menu(&[dandan, commander]).primary,
+            [commander, dandan]
+        );
+        assert_eq!(policy.menu(&[dandan]).primary, [dandan]);
     }
 
     #[test]
@@ -119,10 +106,8 @@ mod tests {
         )
         .unwrap();
         let available = [FormatPick::COMMANDER, FormatPick::DANDAN];
-        assert_eq!(
-            policy.eligible(&available).collect::<Vec<_>>(),
-            [FormatPick::DANDAN]
-        );
+        assert!(policy.menu(&available).more.is_empty());
+        assert_eq!(policy.menu(&available).primary, [FormatPick::DANDAN]);
         assert_eq!(FormatPick::find("commander"), Some(FormatPick::COMMANDER));
     }
 

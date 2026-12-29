@@ -27,6 +27,59 @@ pub struct FormatPick {
     pub(super) max_seats: u8,
 }
 
+/// The eligible modes in the two lists shared by Single Player and Host Game.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct ModeMenu {
+    pub primary: Vec<FormatPick>,
+    pub more: Vec<FormatPick>,
+}
+
+impl ModeMenu {
+    /// Only the app's policy can promote a module. Constructed keeps its shipped position.
+    #[must_use]
+    pub fn new(available: &[FormatPick], promoted: &[String], switched_off: &[String]) -> Self {
+        let mut eligible: Vec<_> = available
+            .iter()
+            .copied()
+            .filter(|mode| !switched_off.iter().any(|id| id == mode.id()))
+            .collect();
+        let mut take = |id: &str| {
+            let index = eligible.iter().position(|mode| mode.id() == id)?;
+            Some(eligible.remove(index))
+        };
+        let mut primary: Vec<_> = promoted.iter().filter_map(|id| take(id)).collect();
+        if let Some(constructed) = take(FormatPick::CONSTRUCTED.id()) {
+            let after_dandan = primary
+                .iter()
+                .position(|mode| *mode == FormatPick::DANDAN)
+                .map_or(0, |index| index + 1);
+            primary.insert(after_dandan, constructed);
+        }
+        Self {
+            primary,
+            more: eligible,
+        }
+    }
+
+    #[must_use]
+    pub fn find(&self, id: &str) -> Option<FormatPick> {
+        self.primary
+            .iter()
+            .chain(&self.more)
+            .copied()
+            .find(|mode| mode.id() == id)
+    }
+
+    #[must_use]
+    pub fn built_in() -> &'static Self {
+        static MENU: std::sync::LazyLock<ModeMenu> = std::sync::LazyLock::new(|| ModeMenu {
+            primary: FormatPick::offered().collect(),
+            more: Vec::new(),
+        });
+        &MENU
+    }
+}
+
 impl FormatPick {
     pub const DANDAN: Self = Self {
         id: DANDAN_MODE,
@@ -63,14 +116,6 @@ impl FormatPick {
     /// Only modes with a deck in this build can open a game.
     pub fn offered() -> impl Iterator<Item = Self> {
         CATALOG.formats()
-    }
-
-    /// The built-in descriptors, in their original menu order.
-    #[must_use]
-    pub fn built_in_menu() -> &'static [Self] {
-        static MENU: std::sync::LazyLock<Vec<FormatPick>> =
-            std::sync::LazyLock::new(|| FormatPick::offered().collect());
-        &MENU
     }
 
     #[must_use]
@@ -209,6 +254,58 @@ impl State {
         if let Some(pick) = constructed.pick(&form.opponent_deck) {
             self.opponent_deck = pick;
         }
+    }
+}
+
+#[cfg(test)]
+pub(super) mod stories {
+    use super::*;
+
+    pub const OUTSIDE: FormatPick = FormatPick {
+        id: "outside",
+        label: MessageId::ScreenMultiplayer,
+        ..FormatPick::DANDAN
+    };
+
+    #[derive(serde::Deserialize)]
+    struct Policy {
+        main_menu: Vec<String>,
+        switched_off: Vec<String>,
+    }
+
+    pub fn menu(ids: &[String], decks_for: &[String]) -> Result<ModeMenu, String> {
+        let policy: Policy = serde_json::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../data/modules.json"
+        )))
+        .unwrap();
+        let mut modes = CATALOG.modes.to_vec();
+        let mut decks = DECKS.to_vec();
+        for id in ids {
+            if id != OUTSIDE.id() {
+                return Err(format!("unknown story descriptor {id}"));
+            }
+            modes.push(OUTSIDE);
+        }
+        for id in decks_for {
+            if !ids.contains(id) {
+                return Err(format!("deck without installed descriptor {id}"));
+            }
+            decks.push(DeckChoice {
+                mode_id: OUTSIDE.id(),
+                key: "outside-deck",
+                ..DECKS[0]
+            });
+        }
+        let catalog = Catalog {
+            modes: &modes,
+            decks: &decks,
+        };
+        Ok(ModeMenu::new(
+            &catalog.formats().collect::<Vec<_>>(),
+            &policy.main_menu,
+            &policy.switched_off,
+        ))
     }
 }
 

@@ -158,7 +158,7 @@ impl Client {
         Self::with_menu(
             data,
             config,
-            app_screens::screens::start::FormatPick::built_in_menu(),
+            app_screens::screens::start::ModeMenu::built_in(),
         )
     }
 
@@ -167,7 +167,7 @@ impl Client {
     pub fn with_menu(
         data: Arc<Data>,
         config: Config,
-        menu: &'static [app_screens::screens::start::FormatPick],
+        menu: &'static app_screens::screens::start::ModeMenu,
     ) -> Self {
         let window = data.profiles.resolve_window(Window::default());
         let mut layer = Layer::with_icons(data.flat, Some(game_hud::mana_icons::icon));

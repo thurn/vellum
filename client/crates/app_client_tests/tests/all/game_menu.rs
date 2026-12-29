@@ -342,6 +342,22 @@ fn settings_view(screen: app_screens::screens::Screen) -> kit_ui::element::Eleme
 }
 
 #[test]
+fn module_menu_settings_omit_the_empty_modules_section() {
+    // Mode descriptors are choices for one game. Only background modules have settings.
+    fn contains(element: &kit_ui::element::Element, name: &str) -> bool {
+        element.name.eq_ignore_ascii_case(name)
+            || element
+                .text
+                .as_ref()
+                .is_some_and(|text| text.eq_ignore_ascii_case(name))
+            || element.children.iter().any(|child| contains(child, name))
+    }
+    let card = settings_view(app_screens::screens::Screen::Start);
+    assert!(contains(&card, "Gameplay"));
+    assert!(!contains(&card, "Modules"));
+}
+
+#[test]
 fn settings_in_a_game_is_the_main_menu_s_card() {
     use app_screens::screens::Screen;
     assert_eq!(settings_view(Screen::Game), settings_view(Screen::Start));
