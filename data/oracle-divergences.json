@@ -17480,5 +17480,29 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Ral Zarek, Guest Lecturer",
+    "scenario": "An extra turn is one of the turns skipped",
+    "reason": [
+      "Forge keeps the ordinary turn after an extra turn in the list of extra ",
+      "turns. When a skip uses that entry up, getNextActivePlayer does not ",
+      "move the turn order past its player, so the player whose two turns ",
+      "were skipped takes the turn after them."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/phase/PhaseHandler.java",
+      "#getNextActivePlayer"
+    ],
+    "cr": [
+      "CR 614.10a (https://yawgatog.com/resources/magic-rules/#R61410a): ",
+      "\"Anything scheduled for a skipped step, phase, or turn won't happen. ",
+      "Anything scheduled for the 'next' occurrence of something waits for ",
+      "the first occurrence that isn't skipped. If two effects each cause a ",
+      "player to skip their next occurrence, that player must skip the next ",
+      "two; one effect will be satisfied in skipping the first occurrence, ",
+      "while the other will remain until another occurrence can be skipped.\""
+    ]
   }
 ]

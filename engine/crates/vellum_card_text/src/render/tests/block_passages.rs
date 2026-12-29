@@ -105,6 +105,23 @@ fn one_coin_says_what_each_face_does() {
     );
 }
 
+/// Skipping a turn for each heads is said as skipping that many turns.
+#[test]
+fn turns_skipped_for_heads_are_counted_once() {
+    static SKIP: Effect = Effect::Keyword(&KeywordEffect::NextTime(NextTime::SkipTurn(
+        Players::Target(SpecIx::new(0)),
+    )));
+    static FLIP: CoinFlips = CoinFlips::count_heads(5, &do_times(&Amount::ThatMany, &SKIP));
+    static SKIPS: Ability = Ability::spell()
+        .target(&TargetSpec::opponent())
+        .effect(&Effect::flip_coins(&FLIP));
+    assert_eq!(
+        render_ability(&SKIPS),
+        "Flip five coins. Target opponent skips their next X turns, where X is the number of \
+         coins that came up heads."
+    );
+}
+
 /// Damage divided by the source's own power says so, and each creature hit answers.
 #[test]
 fn damage_divided_by_power_is_answered_by_each_target() {

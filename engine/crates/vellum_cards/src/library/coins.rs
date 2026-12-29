@@ -5,9 +5,10 @@ use vellum_card::CounterKind;
 use vellum_engine::TurnStep;
 use vellum_engine::Zone;
 use vellum_scenario::prelude::{DecisionKind, Pick};
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+use vellum_scenario::{Action, Assertion, P0, P1, P2, Permanent, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
+use super::multiplayer::POD;
 use crate::{names, props, tokens};
 
 /// A flip won ([CR 705.2](https://yawgatog.com/resources/magic-rules/#R7052)): "If the call
@@ -223,6 +224,127 @@ const TAILS_TAILS: u64 = 2;
 const HEADS_TAILS: u64 = 0;
 const TAILS_HEADS: u64 = 4;
 
+const RAL: &str = names::RAL_ZAREK_GUEST_LECTURER;
+const WARP: &str = names::TIME_WARP;
+/// Those of [`POD`].
+const COMMANDERS: &[&str] = &[
+    names::ADELINE_RESPLENDENT_CATHAR,
+    names::URZA_LORD_HIGH_ARTIFICER,
+    names::REKI_THE_HISTORY_OF_KAMIGAWA,
+];
+const NO_HEADS: u64 = 17;
+const TWO_HEADS: u64 = 7;
+const FIVE_HEADS: u64 = 19;
+const MAIN: TurnStep = TurnStep::PrecombatMain;
+const RAL_AT_SEVEN: &[Permanent] = &[Permanent::new(RAL).counters(CounterKind::Loyalty, 7)];
+
+/// Ral spends his last loyalty to have P2, the last player of three to have a turn, skip turns.
+const fn turns_skipped(name: &'static str, seed: u64, then: &'static [Action]) -> Scenario {
+    POD.titled(name)
+        .interaction(COMMANDERS)
+        .seed(seed)
+        .permanents(P0, RAL_AT_SEVEN)
+        .library(P0, &[names::SWAMP; 8])
+        .library(P1, &[names::ISLAND; 8])
+        .library(P2, &[names::FOREST; 8])
+        .actions(then)
+}
+
+/// "Flip five coins. Target opponent skips their next X turns, where X is the number of coins that
+/// came up heads" ([CR 614.10a]): "If two effects each cause a player to skip their next occurrence,
+/// that player must skip the next two". Who has drawn a card tells whose turns were taken.
+///
+/// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+pub const TURNS_FOR_HEADS: &[Scenario] = &[
+    turns_skipped(
+        "Five tails skip no turn",
+        NO_HEADS,
+        &[
+            ME.activates(RAL, 3),
+            ME.targets_player(Player(P2)),
+            Resolve,
+            ME.controls(RAL, 0),
+            advance_to(3, MAIN),
+            ME.has_cards(Zone::Hand, 0),
+            Player(P1).has_cards(Zone::Hand, 1),
+            Player(P2).has_cards(Zone::Hand, 1),
+        ],
+    ),
+    turns_skipped(
+        "Two heads skip two turns of the target alone",
+        TWO_HEADS,
+        &[
+            ME.activates(RAL, 3),
+            ME.targets_player(Player(P2)),
+            Resolve,
+            advance_to(6, MAIN),
+            ME.has_cards(Zone::Hand, 2),
+            Player(P1).has_cards(Zone::Hand, 3),
+            Player(P2).has_cards(Zone::Hand, 0),
+            advance_to(7, MAIN),
+            Player(P1).has_cards(Zone::Hand, 3),
+            Player(P2).has_cards(Zone::Hand, 1),
+        ],
+    ),
+    turns_skipped(
+        "Five heads skip five turns, and the sixth is taken",
+        FIVE_HEADS,
+        &[
+            ME.activates(RAL, 3),
+            ME.targets_player(Player(P2)),
+            Resolve,
+            advance_to(12, MAIN),
+            ME.has_cards(Zone::Hand, 5),
+            Player(P1).has_cards(Zone::Hand, 6),
+            Player(P2).has_cards(Zone::Hand, 0),
+            advance_to(13, MAIN),
+            Player(P1).has_cards(Zone::Hand, 6),
+            Player(P2).has_cards(Zone::Hand, 1),
+        ],
+    ),
+    Scenario::new("An extra turn is one of the turns skipped")
+        .seed(TWO_HEADS)
+        .interaction(&[WARP])
+        .battlefield(P0, &[names::ISLAND; 5])
+        .permanents(P0, RAL_AT_SEVEN)
+        .hand(P0, &[WARP])
+        .library(P0, &[names::SWAMP; 3])
+        .library(P1, &[names::ISLAND; 3])
+        .actions(&[
+            ME.casts(WARP),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.activates(RAL, 3),
+            Resolve,
+            advance_to(2, MAIN),
+            ME.has_cards(Zone::Hand, 1),
+            THEM.has_cards(Zone::Hand, 0),
+            advance_to(3, MAIN),
+            ME.has_cards(Zone::Hand, 1),
+            THEM.has_cards(Zone::Hand, 1),
+        ]),
+];
+
+/// "Any number of target players each discard a card", of three players, one of them left out.
+const DISCARDS_OF_SOME: &[Scenario] = &[POD
+    .titled("Only the players targeted discard")
+    .interaction(COMMANDERS)
+    .permanents(P0, &[Permanent::new(RAL).counters(CounterKind::Loyalty, 3)])
+    .hand(P0, &[names::SWAMP])
+    .hand(P1, &[names::ISLAND])
+    .hand(P2, &[names::FOREST])
+    .actions(&[
+        ME.activates(RAL, 1),
+        ME.target_count(2),
+        ME.targets_player(ME),
+        ME.targets_player(Player(P2)),
+        Resolve,
+        ME.has(Zone::Graveyard, names::SWAMP, 1),
+        Player(P1).has_cards(Zone::Hand, 1),
+        Player(P2).has(Zone::Graveyard, names::FOREST, 1),
+        ME.has_loyalty(RAL, 2),
+    ])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -231,4 +353,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TRAP, TARGET_BEFORE_ROLL),
     (names::PIXIE_GUIDE, ADVANTAGE),
     (TWINS, TWO_COINS),
+    (RAL, TURNS_FOR_HEADS),
+    (RAL, DISCARDS_OF_SOME),
 ];
