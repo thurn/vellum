@@ -100,6 +100,11 @@ impl Opening {
         let Some(view) = update.map(|update| &update.view) else {
             return;
         };
+        if opening::later_match_game(view) {
+            self.reveal = Reveal::Landed;
+            self.motion = None;
+            return;
+        }
         if self.reveal == Reveal::Before {
             let you = view.players.you();
             self.reveal = if view.turn.flip_winner == Some(Side::OPPONENT)
@@ -392,7 +397,8 @@ impl Client {
             input,
             game: in_game,
         });
-        if self.features.opening.land(table_now) {
+        let intro_changed = super::result::advance(&self.show, &mut self.features, table_now);
+        if self.features.opening.land(table_now) || intro_changed {
             self.show_screen();
         }
         // A designation's badge moves as the script step that moves the designation begins.

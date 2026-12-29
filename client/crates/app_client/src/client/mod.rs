@@ -445,6 +445,13 @@ impl Client {
         // Session numbers only grow, so a newer one is a game the client has not shown yet.
         let new_session = self.session.is_none_or(|shown| update.session > shown);
         if new_session {
+            self.features.result_intro = result::Intro::default();
+            self.features.result_fx = game_hud::screens::game_over::fx::ResultFx::default();
+            if game_hud::screens::opening::later_match_game(&update.view) {
+                self.clear_screen_input();
+                self.cancel_interaction();
+                self.features.reset_result();
+            }
             // The first live view can precede the list of opponents. In that
             // order Start has not yet been told to expect a resumed game.
             let resuming = self.views == 0

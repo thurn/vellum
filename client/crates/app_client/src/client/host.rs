@@ -179,6 +179,7 @@ impl Client {
             return self.wake();
         }
         if self.features.opening.coin_moving
+            || (!self.bug_open() && self.features.result_intro.due().is_some())
             || self.features.banner_state().thinking()
             || self.features.banner_state().day_night_moving()
             || self.features.update_notice.turning()

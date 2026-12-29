@@ -10,7 +10,11 @@ use super::opening;
 use crate::hud::{HudIn, phase};
 use crate::prompts;
 use kit_base::data::profiles::Piece;
-use kit_ui::element::{Action, Anchor, Element, holder, row};
+use kit_base::tokens::{color, space, type_style};
+use kit_ui::element::{Action, Anchor, Element, holder, row, text};
+use vellum_messages::Msg;
+use vellum_protocol::match_play::MatchPhase;
+use vellum_protocol::protocol::Status;
 
 /// The source of the game screen composition, for the client map.
 pub const SOURCE: &str = file!();
@@ -67,6 +71,9 @@ pub fn game(
         .flatten();
     let mut furniture = Vec::with_capacity(layout.table.len());
     let mut phase_drawer = None;
+    if !is_opening && !viewing && input.sheet.is_none() {
+        furniture.extend(match_indicator(input));
+    }
 
     if !viewing && (!is_opening || layout.table_under_opening) {
         for &piece in &layout.table {
@@ -142,6 +149,36 @@ pub fn game(
         game.anchor = Some(Anchor::Point(Vec2::ZERO, Vec2::ZERO));
     }
     game
+}
+
+fn match_indicator(input: &HudIn) -> Option<Element> {
+    let view = input.view?;
+    let game = view.match_view.as_ref()?;
+    if game.phase != MatchPhase::Playing
+        || matches!(
+            view.status,
+            Status::Idle | Status::Stopped | Status::Over { .. }
+        )
+    {
+        return None;
+    }
+    let area = input.profile.window().safe_rect();
+    let label = input.words.format(&Msg::hud_opening_match_score(
+        game.game_number.to_string(),
+        game.wins.you.to_string(),
+        game.wins.opponent.to_string(),
+    ));
+    let mut score = text(&label)
+        .style(type_style::PILL)
+        .color(color::TEXT)
+        .background(color::PANEL)
+        .padding(space::S)
+        .passes(true);
+    score.anchor = Some(Anchor::Point(
+        Vec2::new(area.x + space::S, area.y + space::S),
+        Vec2::ZERO,
+    ));
+    Some(score)
 }
 
 fn middle(input: &HudIn, full_control: Option<Element>, with_phase: bool) -> Option<Element> {

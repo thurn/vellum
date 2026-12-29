@@ -25,3 +25,16 @@ hud-opening-mulligan-to = Mulligan to { $size }
 
 # Composed: the note under the title when the opponent has taken a free mulligan.
 hud-opening-opponent-free-mulligan = Your opponent has taken a free mulligan
+
+# Arena: pA-b71DMGcs 10:30, under Waiting on Your Opponent.
+hud-opening-waiting-for-play-or-draw = Your opponent is choosing which player will play first.
+
+# Composed: active game number followed by the viewer's wins and the opponent's wins.
+hud-opening-match-score = Game { $game } · { $you }–{ $opponent }
+
+# Composed: the viewer's and opponent's wins at the result.
+hud-opening-result-score = { $you }–{ $opponent }
+
+# Composed: the result when either player reaches two wins.
+hud-opening-match-victory = Match Victory
+hud-opening-match-defeat = Match Defeat

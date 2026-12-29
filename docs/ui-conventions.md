@@ -3111,6 +3111,10 @@ recordings do not show them.
   in the usual badge. Otherwise it enters as a 3/3. Neither case adds an ability
   to the stack or asks a question. When a Disappear ability triggers, its stack
   entry shows the source. If the condition is false, no ability appears.
+- **Displaying the score in a best-of-three match.** The HUD shows the game
+  number and the score, with the viewer's wins first. The result shows the score
+  and names the match victory or defeat when a player reaches two wins. A
+  stopped match reports that play stopped.
 - **Distributing counters.** Distributing counters uses the distribute-damage
   prompt. A number badge appears on each target, and the title reads “Distribute
   counters among …” over a Submit button.

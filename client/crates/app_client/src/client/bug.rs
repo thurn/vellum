@@ -189,18 +189,24 @@ impl Client {
     /// waiting to pick a card up, and the word a refused click put under a permanent going.
     pub(super) fn timed_wake(&self, table: u64) -> Wake {
         let wake = self.bug_wake(table).or_at(self.layer.tip_due());
-        let flip = if self.bug_open() || self.console_open() {
+        let table_due = if self.bug_open() || self.console_open() {
             None
         } else {
-            self.features.opening.spin_due().map(|at| {
-                self.features
-                    .console()
-                    .frame_time(self.features.bug().frame_time(at))
-            })
+            self.features
+                .opening
+                .spin_due()
+                .into_iter()
+                .chain(self.features.result_intro.due())
+                .min()
+                .map(|at| {
+                    self.features
+                        .console()
+                        .frame_time(self.features.bug().frame_time(at))
+                })
         };
         wake.or_at(self.gesture_due())
             .or_at(self.features.inspector().notice_until())
-            .or_at(flip)
+            .or_at(table_due)
             .or_at(self.update_notice_due())
     }
 

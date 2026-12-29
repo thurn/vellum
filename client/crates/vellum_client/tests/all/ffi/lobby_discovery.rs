@@ -152,7 +152,7 @@ fn best_of_three_room_reopens_in_the_installed_app_and_advertises_its_options() 
 }
 
 #[test]
-fn best_of_three_layout_drag_in_the_installed_guest() {
+fn best_of_three_result_and_sideboard_in_the_installed_guest() {
     use crate::multiplayer_guest::room;
     use game_probe::story::{Body, Story};
     use vellum_client::ffi::{VELLUM_POINTER_MOUSE, VELLUM_POINTER_TOUCH};
@@ -201,9 +201,12 @@ fn best_of_three_layout_drag_in_the_installed_guest() {
         session,
         view: table.views.pop().unwrap(),
     };
+    let result = update.clone();
     host.outbox()
         .send(&Message::Update(Box::new(update)))
         .unwrap();
+    app.wait_for("the first game result", |app| app.shows("game over"));
+    assert!(!app.shows("New Game") && !app.shows("sideboard editor"));
     app.wait_for("the sideboard break", |app| app.shows("sideboard editor"));
     assert!(app.shows("main deck") && app.shows("sideboard"));
     assert!(
@@ -225,7 +228,92 @@ fn best_of_three_layout_drag_in_the_installed_guest() {
     });
     app.click("Return to Sideboard");
     app.wait_for("the edited deck", |app| app.shows("Main deck 61/60"));
+    check_next_opening(&mut app, &host, &result);
+    check_installed_match_results(&mut app, &host, result);
     app.close(dir.path());
+}
+
+fn check_next_opening(
+    app: &mut TestApp,
+    host: &vellum_link::Connection<vellum_protocol::multiplayer::Message>,
+    result: &vellum_protocol::GameUpdate,
+) {
+    use vellum_protocol::SessionId;
+    use vellum_protocol::match_play::MatchPhase;
+    use vellum_protocol::multiplayer::Message;
+    use vellum_protocol::protocol::{Side, Status};
+
+    let mut next = result.view.match_view.clone().unwrap();
+    next.game_number += 1;
+    next.phase = MatchPhase::Playing;
+    next.sideboard = None;
+    let mut builder = vellum_protocol::testing::ViewBuilder::new();
+    builder.script(vellum_protocol::testing::ScriptBuilder::reset().build());
+    let mut opening = builder.update();
+    opening.session = SessionId(result.session.0 + 1);
+    opening.view.turn.number = 0;
+    opening.view.turn.starting = None;
+    opening.view.turn.flip_winner = Some(Side::OPPONENT);
+    opening.view.status = Status::Thinking;
+    opening.view.match_view = Some(next);
+    host.outbox()
+        .send(&Message::Update(Box::new(opening)))
+        .unwrap();
+    app.wait_for("the next opening", |app| {
+        app.shows("Your opponent is choosing which player will play first.")
+    });
+    assert!(!app.shows("Jace, the Mind Sculptor"));
+    assert!(!app.shows("Opponent won the flip") && !app.shows("sideboard editor"));
+}
+
+fn check_installed_match_results(
+    app: &mut TestApp,
+    host: &vellum_link::Connection<vellum_protocol::multiplayer::Message>,
+    mut result: vellum_protocol::GameUpdate,
+) {
+    use vellum_protocol::match_play::{MatchPhase, MatchWins};
+    use vellum_protocol::multiplayer::Message;
+    use vellum_protocol::protocol::{LossReason, OutcomeView, Side, Status};
+
+    result.view.settlement.clear();
+    let loss = OutcomeView::Win {
+        winner: Side::OPPONENT,
+        reason: LossReason::Concede,
+        by: None,
+    };
+    let victory = OutcomeView::Win {
+        winner: Side::YOU,
+        reason: LossReason::Life,
+        by: None,
+    };
+    use MatchPhase::{Finished, Playing, Sideboarding};
+    for (game_number, you, opponent, phase, outcome, label) in [
+        (1, 0, 1, Sideboarding, Some(loss.clone()), "Defeat"),
+        (1, 0, 0, Sideboarding, Some(OutcomeView::Draw), "Draw"),
+        (2, 0, 1, Playing, None, "Game stopped"),
+        (2, 2, 0, Finished, Some(victory), "Match Victory"),
+        (3, 1, 2, Finished, Some(loss), "Match Defeat"),
+    ] {
+        let game = result.view.match_view.as_mut().unwrap();
+        game.match_id.0 += 1;
+        game.game_number = game_number;
+        game.wins = MatchWins { you, opponent };
+        game.phase = phase;
+        game.last_result.clone_from(&outcome);
+        result.session.0 += 2;
+        result.view.status = outcome.map_or(Status::Stopped, |outcome| Status::Over { outcome });
+        host.outbox()
+            .send(&Message::Update(Box::new(result.clone())))
+            .unwrap();
+        app.wait_for(label, |app| {
+            if phase == MatchPhase::Sideboarding {
+                app.shows(label) && app.shows("sideboard editor")
+            } else {
+                app.shows(label) && app.can_press("New Game")
+            }
+        });
+        assert_eq!(app.shows("New Game"), phase != MatchPhase::Sideboarding);
+    }
 }
 
 #[test]

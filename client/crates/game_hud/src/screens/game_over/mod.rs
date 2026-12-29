@@ -19,7 +19,7 @@ use kit_ui::element::Element;
 use kit_ui::input::{FaceId, Rect};
 use kit_ui::widgets::screen::ScreenColumn;
 use vellum_protocol::ipc::SubmitSideboardRequest;
-use vellum_protocol::match_play::{MatchView, SideboardReply};
+use vellum_protocol::match_play::{MatchPhase, MatchView, MatchWins, SideboardReply};
 use vellum_protocol::protocol::{AbilityClass, OutcomeView, PlayerView, Status, TransferView};
 
 pub struct GameOver;
@@ -99,6 +99,9 @@ pub struct Inputs {
     /// The cards whose owner the game changed, empty while it goes on.
     settlement: Vec<TransferView>,
     editor: Option<editor::Editor>,
+    match_score: Option<MatchWins>,
+    match_finished: bool,
+    result_intro: bool,
     /// The viewer has left a game of more than two that goes on, and has not yet chosen to keep
     /// watching it (no result is shown yet).
     left: bool,
@@ -128,11 +131,18 @@ impl Inputs {
         faces: &FaceList,
         words: &Words,
         room: &crate::hud::waiting::Room,
+        result_intro: bool,
     ) -> Option<Self> {
         let view = view?;
         let left = view.players.you().left.is_some();
         let outcome = match &view.status {
-            Status::Over { outcome } => Some(outcome),
+            Status::Over { outcome } => Some(
+                view.match_view
+                    .as_ref()
+                    .filter(|game| game.phase != MatchPhase::Playing)
+                    .and_then(|game| game.last_result.as_ref())
+                    .unwrap_or(outcome),
+            ),
             Status::Stopped => None,
             // A game of more than two goes on after the viewer has left it.
             _ if left => None,
@@ -167,7 +177,13 @@ impl Inputs {
             editor: view
                 .match_view
                 .as_ref()
+                .filter(|_| outcome.is_some())
                 .and_then(|m| editor::Editor::new(m, faces, words, room)),
+            match_score: view.match_view.as_ref().map(|game| game.wins),
+            match_finished: view.match_view.as_ref().is_some_and(|game| {
+                game.phase == MatchPhase::Finished && matches!(view.status, Status::Over { .. })
+            }),
+            result_intro,
             left,
             culprit,
             words: Speech(words.clone()),
