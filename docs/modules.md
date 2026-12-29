@@ -773,19 +773,19 @@ migrations = [[1, 2]]
 sources = ["rules/src/save.rs"]
 ```
 
-`first_version` defaults to 1. List each consecutive migration from that
-version to the current version. List the module's Rust files that define the
-saved types in `sources`. A module whose saved types are defined by the core
-can omit `sources`.
+`first_version` defaults to 1. List each consecutive migration from that version
+to the current version. List the module's Rust files that define the saved types
+in `sources`. A module whose saved types are defined by the core can omit
+`sources`.
 
 Run `just module freeze <id> <sample>` to copy a JSON sample of at most 256 KiB
-into `saves/` under a new filename. A sample declares its version with
-`version` or, for a core replay, `formatVersion`. Keep a sample for every
-declared version. The boundary check compares against the landing base and
-rejects edits, moves and deletions of earlier samples. A change to a declared
-saved-type source or version needs a new example for the current version. An
-incompatible change also needs a version bump and a migration. The local
-`just module check <id>` compares uncommitted edits with `HEAD`. Use
+into `saves/` under a new filename. A sample declares its version with `version`
+or, for a core replay, `formatVersion`. Keep a sample for every declared
+version. The boundary check compares against the landing base and rejects edits,
+moves and deletions of earlier samples. A change to a declared saved-type source
+or version needs a new example for the current version. An incompatible change
+also needs a version bump and a migration. The local `just module check <id>`
+compares uncommitted edits with `HEAD`. Use
 `just module check <id> --base <commit>` to include committed edits.
 
 A focused test decodes the affected sample, applies the migration in memory and

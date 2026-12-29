@@ -78,11 +78,12 @@ Never copy core code into a module to get around the boundary.
 - Put every string the player sees in Fluent files in `words/en-US/`, and build
   messages with the functions generated from them. Other languages go in folders
   beside it and may be incomplete.
-- Save the player's progress only through the module's context. Declare versions,
-  migration steps and saved-type sources in `saves/schema.toml`. A saved-type
-  change brings a frozen sample (`just module freeze <id> <sample>`) and a
-  focused decoder test. Add a new version and migration for an incompatible
-  change. Keep every frozen sample at its original path with its original bytes.
+- Save the player's progress only through the module's context. Declare
+  versions, migration steps and saved-type sources in `saves/schema.toml`. A
+  saved-type change brings a frozen sample (`just module freeze <id> <sample>`)
+  and a focused decoder test. Add a new version and migration for an
+  incompatible change. Keep every frozen sample at its original path with its
+  original bytes.
 - Save cards by name, and everything else by an id, never by its position in a
   list.
 - Keep files in the repository under 256 KiB in total. List larger ones in
