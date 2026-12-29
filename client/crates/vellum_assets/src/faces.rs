@@ -80,10 +80,22 @@ impl MatchFace {
         image: &str,
         name: String,
         colors: Vec<String>,
-        text: FaceText,
-        plate: Option<Plate>,
+        mut text: FaceText,
+        mut plate: Option<Plate>,
         printed_cost: Option<String>,
     ) -> Self {
+        // A trigger above a kicked spell showed the spell's price again. Arena shows only
+        // the name on the trigger (FHDdnadkX70 at 37:02.5). Omit the cost on the drawn
+        // frame and give the scan a full title overlay before making either cache key.
+        if let Some(trigger) = &mut plate
+            && trigger.kind == PlateKind::Triggered
+            && !trigger.choice
+            && !trigger.scroll
+            && text.mana_cost.as_ref().is_some_and(|cost| !cost.is_empty())
+        {
+            text.mana_cost = None;
+            trigger.title.get_or_insert_with(|| name.clone());
+        }
         let (scan, mut key) = scan_and_key(image);
         key.push_str(&key_suffix(
             &colors,
