@@ -9,7 +9,9 @@ from typing import TYPE_CHECKING, cast
 from . import xmage_classes
 from .card_facts import Json
 from .keyword_bits import CHOSEN_KEYWORDS
+from .oracle_choices import chooses_color_set
 from .oracle_errors import Unsupported
+from .trace_answers import COLOR_COUNT, color_set
 from .xmage_java import COLORS, java_string
 
 if TYPE_CHECKING:
@@ -75,6 +77,40 @@ def combination(
         amounts = ", ".join(str(exporter.mana_distribution.count(n)) for n in offered)
         exporter.emit(f"setChoiceAmount({who}, {amounts});")
         exporter.mana_distribution.clear()
+
+
+def xmage_color_set(
+    exporter: Exporter, who: str, action: Json, p: Position, source: str
+) -> bool:
+    """Queue a named color, then the yes-or-no prompts XMage asks between picks."""
+    if (
+        action.get("purpose", p.purpose) != "color"
+        or action["kind"] != "ChooseObject"
+        or not chooses_color_set(exporter.faces.oracle, source)
+    ):
+        return False
+    following: list[Json] = []
+    for later, position in zip(
+        exporter.actions[exporter.index + 1 :], exporter.trace[exporter.index + 1 :]
+    ):
+        if position.purpose != "color" or position.kind != "ChooseUpTo":
+            break
+        if later["action"] == "Assert":
+            continue
+        if later["action"] != "Answer" or later["player"] != action["player"]:
+            break
+        following.append(later)
+    colors, used = color_set(
+        cast(Json, answer["pick"]) for answer in (action, *following)
+    )
+    exporter.taken.update(id(answer) for answer in following[: used - 1])
+    for index, color in enumerate(colors):
+        if index:
+            exporter.emit(f"setChoice({who}, true);")
+        exporter.emit(f"setChoice({who}, {java_string(COLORS[color])});")
+    if len(colors) < COLOR_COUNT:
+        exporter.emit(f"setChoice({who}, false);")
+    return True
 
 
 def color_choice(

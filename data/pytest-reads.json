@@ -675,6 +675,9 @@
       "data/oracle-xmage-card-bugs.json",
       "tools/src/vellum_tools/xmage_ring.py"
     ],
+    "tools/tests/test_oracle_choices.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_oracle_costs.py": [
       "data/card-store.tsv",
       "data/oracle-token-names.json",

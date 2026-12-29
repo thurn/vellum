@@ -2,9 +2,28 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import cast
 
+from .oracle_errors import Unsupported
+
 Json = dict[str, object]
+COLOR_COUNT = 5
+
+
+def color_set(picks: Iterable[Json]) -> tuple[list[int], int]:
+    """Collect a color set in pick order and count the answers it used.
+
+    Done ends the set unless picking all five colors already ended it.
+    """
+    colors: list[int] = []
+    for used, pick in enumerate(picks, 1):
+        if pick["pick"] == "Done":
+            return colors, used
+        colors.append(cast(int, pick["n"]))
+        if len(colors) == COLOR_COUNT:
+            return colors, used
+    raise Unsupported("an unfinished choice of colors")
 
 
 def printed_mode(answer: Json) -> int | None:

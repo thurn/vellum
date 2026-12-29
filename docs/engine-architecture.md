@@ -2401,6 +2401,11 @@ trace. Python exporters in `tools/` generate:
   Oracle text. A scenario outside that vocabulary is reported as unsupported
   with the reason.
 
+For effects that let a player choose one or more colors, the exporters collect
+the trace's picks through Done or the fifth color. Forge takes one set. XMage
+takes the first color, then a yes and a color for each additional pick, and a no
+if the player stopped before choosing all five.
+
 `just oracle-setup` installs Maven with Homebrew if it is missing,
 shallow-clones XMage and Forge at pinned commits into `$VELLUM_CACHE/oracles`
 and builds them once with JDK 21; agents run it unattended.

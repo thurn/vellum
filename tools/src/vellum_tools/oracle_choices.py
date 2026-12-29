@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from itertools import islice, takewhile
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, Unsupported
 from .oracle_counters import forge_counters, require_counter
+from .trace_answers import color_set
 
 if TYPE_CHECKING:
     from .xmage_trace import Position
@@ -27,6 +29,7 @@ FORM: re.Pattern[str] = re.compile(
 REMOVE_ONE = "remove-one-counter"
 # The purpose of the choice of the spell to copy next, of several that one effect copies.
 COPY_ORDER = "copy-order"
+COLOR_SET = "color-set"
 
 
 # Pure power/toughness forms ("your choice of 5/1 or 1/5") that XMage offers as "a 5/1 creature".
@@ -53,14 +56,45 @@ def may_remove_one(oracle: Mapping[str, str], name: str) -> bool:
     return "you may remove a counter from" in oracle.get(name, "").lower()
 
 
+def chooses_color_set(oracle: Mapping[str, str], source: str) -> bool:
+    """Whether an effect lets the player choose one or more colors."""
+    return "the color or colors of your choice" in oracle.get(source, "").lower()
+
+
 def forge_purpose(oracle: Mapping[str, str], purpose: object, position: Json) -> object:
-    """The purpose a step has for Forge: a kind of counter that an effect may remove one of is
-    asked of the player, and any other removal of any kind is chosen by Forge's AI."""
+    """Distinguish choices that Forge asks in another form from choices of the same kind."""
     stack = cast(list[Json], position.get("stack", []))
-    if purpose != "remove-counter-kind" or not stack:
+    if purpose not in ("color", "remove-counter-kind") or not stack:
         return purpose
     source = cast(str, stack[-1]["name"])
-    return REMOVE_ONE if may_remove_one(oracle, source) else purpose
+    if purpose == "color" and chooses_color_set(oracle, source):
+        return COLOR_SET
+    if purpose == "remove-counter-kind" and may_remove_one(oracle, source):
+        return REMOVE_ONE
+    return purpose
+
+
+def forge_color_sets(steps: list[Json]) -> list[Json]:
+    """Replace each run of color picks with the one answer Forge's chooseColors takes."""
+    combined: list[Json] = []
+    index = 0
+    while index < len(steps):
+        step = steps[index]
+        index += 1
+        if step.get("purpose") == COLOR_SET:
+            following = takewhile(
+                lambda later, player=step["player"]: later.get("purpose") == COLOR_SET
+                and later.get("kind") == "ChooseUpTo"
+                and later.get("player") == player,
+                islice(steps, index, None),
+            )
+            colors, used = color_set(
+                cast(Json, answer["pick"]) for answer in (step, *following)
+            )
+            step = {**step, "pick": {"pick": "Colors", "colors": colors}}
+            index += used - 1
+        combined.append(step)
+    return combined
 
 
 def refuse_like_spells(pick: Json, stack: list[Json]) -> None:

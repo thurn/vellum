@@ -1,9 +1,13 @@
-"""The answers of a chosen form and of a counter an effect may remove, as the oracles take them."""
+"""How the exporters script forms, counters and color sets."""
+
+from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
-from vellum_tools import oracle_choices
+from vellum_tools import oracle_choices, xmage_choices
 from vellum_tools.card_facts import Json, Unsupported
+from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_trace import Position
 
 SHIFTER = (
@@ -107,3 +111,103 @@ def test_xmage_is_told_a_form_without_the_subtype_it_adds() -> None:
         "a 2/2 artifact creature with flying",
         "a 1/6 artifact creature with defender",
     ]
+
+
+@pytest.mark.parametrize("colors", [[], [3], [3, 0, 2], [4, 2, 0, 3, 1]])
+def test_forge_gets_one_color_set(colors: list[int]) -> None:
+    picks: list[Json] = []
+    for color in colors:
+        picks.append({"pick": "Number", "n": color})
+    if len(colors) < 5:
+        picks.append({"pick": "Done"})
+    steps: list[Json] = []
+    for i, pick in enumerate(picks):
+        steps.append(
+            {
+                "op": "answer",
+                "player": 0,
+                "purpose": "color-set",
+                "kind": "ChooseObject" if i == 0 and colors else "ChooseUpTo",
+                "pick": pick,
+            }
+        )
+    next_choice: Json = {
+        "op": "answer",
+        "player": 0,
+        "purpose": "color",
+        "kind": "ChooseObject",
+        "pick": {"pick": "Number", "n": 1},
+    }
+    assert oracle_choices.forge_color_sets([*steps, next_choice]) == [
+        {**steps[0], "pick": {"pick": "Colors", "colors": colors}},
+        next_choice,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("picks", "choices"),
+    [
+        ([3], ['"Red"', "false"]),
+        ([3, 0, 2], ['"Red"', "true", '"White"', "true", '"Black"', "false"]),
+        (
+            [0, 1, 2, 3, 4],
+            [
+                '"White"',
+                "true",
+                '"Blue"',
+                "true",
+                '"Black"',
+                "true",
+                '"Red"',
+                "true",
+                '"Green"',
+            ],
+        ),
+    ],
+)
+def test_xmage_queues_each_color_and_whether_to_choose_another(
+    picks: list[int], choices: list[str]
+) -> None:
+    source = "Color Changer"
+    oracle = {source: "Target creature becomes the color or colors of your choice."}
+    answers: list[Json] = []
+    for i, color in enumerate(picks):
+        answers.append(
+            {
+                "action": "Answer",
+                "kind": "ChooseObject" if i == 0 else "ChooseUpTo",
+                "player": 0,
+                "pick": {"pick": "Number", "n": color},
+            }
+        )
+    if len(picks) < 5:
+        answers.append(
+            {
+                "action": "Answer",
+                "kind": "ChooseUpTo",
+                "player": 0,
+                "pick": {"pick": "Done"},
+            }
+        )
+    trace = [xmage_position(source, []) for _ in answers]
+    for i, p in enumerate(trace):
+        p.kind = "ChooseObject" if i == 0 else "ChooseUpTo"
+        p.purpose = "color"
+    lines: list[str] = []
+    taken: set[int] = set()
+    exporter = cast(
+        Exporter,
+        SimpleNamespace(
+            actions=answers,
+            trace=trace,
+            index=0,
+            faces=SimpleNamespace(oracle=oracle),
+            emit=lines.append,
+            taken=taken,
+        ),
+    )
+    assert xmage_choices.xmage_color_set(
+        exporter, "playerA", answers[0], trace[0], source
+    )
+    assert lines == [f"setChoice(playerA, {choice});" for choice in choices]
+    assert taken == {id(answer) for answer in answers[1:]}

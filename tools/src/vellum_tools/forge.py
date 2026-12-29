@@ -49,7 +49,7 @@ from .forge_positions import (
     split_optional_choice,
 )
 from .moved_counters import add_moved, replays_move
-from .oracle_choices import forge_purpose
+from .oracle_choices import forge_color_sets, forge_purpose
 from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices, refuse_random_piles
@@ -784,6 +784,7 @@ def export(
                         if declined:
                             continue
                     steps.append(converted)
+            steps = forge_color_sets(steps)
             scenario: JsonObject = {
                 "card": entry["card"],
                 "name": entry["name"],

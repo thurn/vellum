@@ -5151,9 +5151,8 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * Vellum's answer to a choice of a color (its purpose "color") where Forge asks for a set,
-         * as "As this creature enters, choose a color" does: the one color it names, or for
-         * "choose two colors", which Vellum asks a color at a time, the colors of that many answers.
+         * Forge asks once for a set. For "the color or colors of your choice", the exporter
+         * already combined the answers. For a fixed number, read that many color picks.
          */
         @Override
         public forge.card.ColorSet chooseColors(String message, SpellAbility sa, int min, int max, forge.card.ColorSet options) {
@@ -5161,24 +5160,34 @@ public final class VellumForgeHarness {
                 // Written "W", as a payment's trace gives a color, which `fromNames` reads too.
                 return forge.card.ColorSet.fromNames(List.of(run.tappedColor));
             }
-            JsonObject pick = run.takeFollowingFor(player, "color");
-            if (pick == null) {
-                // A mana ability that Forge writes as a choice of a color and then mana of it, as
-                // "Add one mana of any color. This creature becomes that color" is.
-                pick = run.takeFollowingFor(player, "mana-color");
-            }
-            if (pick == null) {
-                return super.chooseColors(message, sa, min, max, options);
-            }
-            List<String> names = new ArrayList<>(List.of(COLORS[pick.get("n").getAsInt()]));
-            while (names.size() < min) {
-                JsonObject next = run.takeFollowingFor(player, "color");
-                if (next == null) {
-                    throw new StepFailed("one color of " + min + " answered");
+            List<String> names = new ArrayList<>();
+            JsonObject set = max > min ? run.takeFollowingFor(player, "color-set") : null;
+            if (set != null) {
+                for (JsonElement color : set.getAsJsonArray("colors")) {
+                    names.add(COLORS[color.getAsInt()]);
                 }
-                names.add(COLORS[next.get("n").getAsInt()]);
+            } else {
+                JsonObject pick = run.takeFollowingFor(player, "color");
+                if (pick == null) {
+                    // Forge sometimes asks for the color before making mana of that color.
+                    pick = run.takeFollowingFor(player, "mana-color");
+                }
+                if (pick == null) {
+                    return super.chooseColors(message, sa, min, max, options);
+                }
+                names.add(COLORS[pick.get("n").getAsInt()]);
+                while (names.size() < min) {
+                    JsonObject next = run.takeFollowingFor(player, "color");
+                    if (next == null) {
+                        throw new StepFailed("one color of " + min + " answered");
+                    }
+                    names.add(COLORS[next.get("n").getAsInt()]);
+                }
             }
             forge.card.ColorSet chosen = forge.card.ColorSet.fromNames(names);
+            if (set != null && (chosen.countColors() < min || chosen.countColors() > max)) {
+                throw new StepFailed("number of colors " + chosen.countColors() + " outside " + min + " to " + max);
+            }
             if (!options.hasAllColors(chosen.getColor())) {
                 throw new StepFailed("color " + chosen + " among " + options);
             }

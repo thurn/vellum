@@ -7676,66 +7676,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Prismwake Merrow",
-    "scenario": "generated 2: cast from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Prismwake Merrow",
-    "scenario": "generated 13: cast from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Prismwake Merrow",
-    "scenario": "generated 29: cast and on to the next upkeep from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Prismwake Merrow",
-    "scenario": "generated 2: cast from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "forge",
-    "card": "Prismwake Merrow",
-    "scenario": "generated 13: cast from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "forge",
-    "card": "Prismwake Merrow",
-    "scenario": "generated 29: cast and on to the next upkeep from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Scuttlemutt",
-    "scenario": "Scuttlemutt makes a creature two colors",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Scuttlemutt",
-    "scenario": "generated 20: activate ability 1 and on to the next upkeep on the battlefield",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Scuttlemutt",
-    "scenario": "Scuttlemutt makes a creature two colors",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "forge",
-    "card": "Scuttlemutt",
-    "scenario": "generated 20: activate ability 1 and on to the next upkeep on the battlefield",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "xmage",
     "card": "Rowan, Fearless Sparkmage",
     "scenario": "generated 169: activate ability 1 on the battlefield and attack past the target",
     "gap": "XMage asks for the targets of an \"up to\" loyalty ability in a way the script gives no answer to, so the run stops with a missing target."
@@ -11050,30 +10990,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Swirling Spriggan",
-    "scenario": "generated 27: activate ability 0 and on to the next upkeep on the battlefield",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Swirling Spriggan",
-    "scenario": "generated 27: activate ability 0 and on to the next upkeep on the battlefield",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Swirling Spriggan",
-    "scenario": "generated 48: activate ability 0 on the battlefield with filter partners",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Swirling Spriggan",
-    "scenario": "generated 48: activate ability 0 on the battlefield with filter partners",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "xmage",
     "card": "Hallowed Burial",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage moves each creature to its owner's library without asking the owner to order them (CR 401.4), so the script's ordering answer is left unused."
@@ -11083,30 +10999,6 @@
     "card": "Hallowed Burial",
     "scenario": "generated 1: cast from hand",
     "gap": "Forge asks only the spell's controller to order the cards (CR 401.4 gives it to each owner), so the script's ordering answer for the other player finds no prompt and the game ends."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Swirling Spriggan",
-    "scenario": "Swirling Spriggan makes a creature two colors",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Swirling Spriggan",
-    "scenario": "Swirling Spriggan makes a creature two colors",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Swirling Spriggan",
-    "scenario": "generated 115: pay exactly for ability 0 on the battlefield",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Swirling Spriggan",
-    "scenario": "generated 115: pay exactly for ability 0 on the battlefield",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
   },
   {
     "oracle": "xmage",
@@ -12287,42 +12179,6 @@
     "card": "Quash",
     "scenario": "generated 5: respond to Death Ward spell from hand",
     "gap": "XMage asks the countered spell's controller for a choice that the exported script does not define, so XMage stops with a missing CHOICE definition."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Quickchange",
-    "scenario": "generated 10: cast from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through its own color dialogs, which the script cannot answer."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Quickchange",
-    "scenario": "generated 26: cast and on to the next upkeep from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through its own color dialogs, which the script cannot answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Quickchange",
-    "scenario": "generated 10: cast from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "forge",
-    "card": "Quickchange",
-    "scenario": "generated 26: cast and on to the next upkeep from hand",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Quickchange",
-    "scenario": "Quickchange gives the chosen color only and draws a card",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through its own color dialogs, which the script cannot answer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Quickchange",
-    "scenario": "Quickchange gives the chosen color only and draws a card",
-    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
   },
   {
     "oracle": "xmage",

@@ -39,6 +39,7 @@ from .xmage_choices import (
     color_choice,
     named_choice,
     top_or_bottom_answered,
+    xmage_color_set,
 )
 from .xmage_optional import (
     answer_optional_pick,
@@ -219,6 +220,8 @@ def queue_answer(
         # giving a player priority.
         exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
+    if xmage_color_set(exporter, who, action, p, source or ""):
+        return
     if xmage_rooms.answered(exporter, who, pick, p, purpose, source):
         return
     if xmage_behold.answered(
@@ -616,8 +619,7 @@ def queue_answer(
     elif (
         action.get("purpose", p.purpose) in ("color", "mana-color") and what == "Number"
     ):
-        color = cast(int, pick["n"])
-        color_choice(exporter, who, p, resolving, color)
+        color_choice(exporter, who, p, resolving, cast(int, pick["n"]))
     elif action.get("purpose", p.purpose) == "choose-player" and what == "Player":
         if xmage_commander.opponent_chooses_target(source):
             exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
