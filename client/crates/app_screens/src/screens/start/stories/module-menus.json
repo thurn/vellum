@@ -1,0 +1,5 @@
+{
+  "empty": { "installed": [], "decks_for": [] },
+  "populated": { "installed": ["outside"], "decks_for": ["outside"] },
+  "unavailable": { "installed": ["outside"], "decks_for": [] }
+}

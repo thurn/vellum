@@ -4,7 +4,7 @@
 mod preferences;
 
 use super::super::{Dropdown, Info, Inputs, Message, State};
-use super::{compact, graphics, input, operating_system_decides};
+use super::{compact, graphics, input, operating_system_decides, section};
 use crate::settings::{
     FontScale, FpsLimit, Graphics, ReduceMotion, RenderScale, Setting, WindowMode,
 };
@@ -12,10 +12,7 @@ use kit_base::tokens::{color, type_style};
 use kit_ui::element::{Action, Element, LayerDepth, text};
 use kit_ui::widgets::{
     MenuRow,
-    amethyst::{
-        Card,
-        preferences::{Help, heading},
-    },
+    amethyst::{Card, preferences::Help},
     icons,
 };
 use vellum_messages::Msg;
@@ -25,30 +22,30 @@ pub(in crate::screens::settings) fn view(state: &State, input: &Inputs) -> Eleme
     let page = Page { card, input, state };
     let title = |msg| input.words.format(&msg);
     let sections = [
-        heading(
+        section(
             icons::CARDS,
             &title(Msg::screen_tab_gameplay()),
             page.gameplay(),
         ),
-        heading(
+        section(
             icons::MONITOR,
             &title(Msg::screen_tab_graphics()),
             page.graphics(),
         ),
-        heading(
+        section(
             icons::ACCESSIBILITY,
             &title(Msg::screen_section_accessibility()),
             page.accessibility(),
         ),
-        heading(icons::VOLUME, &title(Msg::screen_tab_audio()), page.audio()),
-        heading(
+        section(icons::VOLUME, &title(Msg::screen_tab_audio()), page.audio()),
+        section(
             icons::GLOBE,
             &title(Msg::screen_section_language_privacy()),
             page.privacy(),
         ),
     ];
     let bindings = (!operating_system_decides(input)).then(|| {
-        heading(
+        section(
             icons::KEYBOARD,
             &title(Msg::screen_tab_input()),
             input::rows(input, card),
@@ -61,7 +58,7 @@ pub(in crate::screens::settings) fn view(state: &State, input: &Inputs) -> Eleme
             &title(Msg::screen_settings()),
             &title(Msg::screen_close()),
             Action::new(Message::Close),
-            sections.into_iter().chain(bindings),
+            sections.into_iter().chain(bindings).flatten(),
         )
         .modal()
         .holds_focus();

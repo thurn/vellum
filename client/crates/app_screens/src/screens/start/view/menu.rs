@@ -5,6 +5,9 @@ mod about;
 mod developer;
 mod room;
 
+#[cfg(test)]
+mod stories;
+
 use game_table::words::Words;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
@@ -16,9 +19,10 @@ use kit_ui::widgets::{FieldState, hover_tip, icons};
 use vellum_messages::Msg;
 use vellum_protocol::{MatchLength, MatchOptions};
 
+use super::super::ModeMenu;
 use super::super::menu::{MenuAction, Page};
 use super::super::multiplayer::Connecting;
-use super::{Chosen, FormatPick, Inputs, Message, Screen, SettingsMessage, Setup, State};
+use super::{Chosen, Inputs, Message, Screen, SettingsMessage, Setup, State};
 use crate::screens::start::INVITE;
 
 pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
@@ -47,11 +51,12 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     let mut footer = None;
     let body = match page {
         Page::Home => return home(card, &title, input, link),
-        Page::SinglePlayer => formats(card, input.menu, link),
+        Page::SinglePlayer | Page::MoreSinglePlayer | Page::HostGame | Page::MoreHostGame => {
+            formats(card, words, input.menu, page, state.multiplayer.options)
+        }
         Page::Format(_) => setup(card, state, input),
         Page::Draft => draft(card, input),
         Page::Multiplayer => multiplayer(card, state, input),
-        Page::HostGame => host_formats(card, state, input),
         Page::Room => {
             let (body, actions) = room::view(card, state, input);
             footer = actions;
@@ -170,10 +175,48 @@ fn with_exit(home: Element, input: &Inputs) -> Element {
     home.child(exit).child(tip)
 }
 
-/// The format selector: one button for each format, Draft first, each opening its own page.
-fn formats(card: Card, modes: &[FormatPick], link: impl Fn(Page) -> Element) -> Element {
-    let links = std::iter::once(Page::Draft).chain(modes.iter().copied().map(Page::Format));
-    card.body().gap(space::M).children(links.map(link))
+/// Both selectors use the same ordering. Only Single Player offers Draft.
+fn formats(
+    card: Card,
+    words: &Words,
+    menu: &ModeMenu,
+    page: Page,
+    options: MatchOptions,
+) -> Element {
+    let link = |page: Page| {
+        card.navigation(&words.format(&page.title()))
+            .on_press(Message::Menu(MenuAction::Visit(page)))
+    };
+    let (modes, more) = match page {
+        Page::SinglePlayer => (&menu.primary, Some(Page::MoreSinglePlayer)),
+        Page::HostGame => (&menu.primary, Some(Page::MoreHostGame)),
+        _ => (&menu.more, None),
+    };
+    let buttons = modes.iter().copied().map(|pick| {
+        if matches!(page, Page::SinglePlayer | Page::MoreSinglePlayer) {
+            return link(Page::Format(pick));
+        }
+        let button = card
+            .navigation(&words.format(&pick.title()))
+            .on_press(Message::Host(pick, pick.options(options)));
+        if pick.setup == Setup::Match {
+            match_setup(
+                card,
+                words,
+                options,
+                Message::HostMatchLength,
+                Message::HostAnte,
+            )
+            .child(button)
+        } else {
+            button
+        }
+    });
+    card.body()
+        .gap(space::M)
+        .children((page == Page::SinglePlayer).then(|| link(Page::Draft)))
+        .children(buttons)
+        .children(more.filter(|_| !menu.more.is_empty()).map(link))
 }
 
 /// The page Draft opens while Draft has no game: a sentence saying it is coming.
@@ -511,7 +554,7 @@ fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
         .multiplayer
         .lobbies
         .iter()
-        .filter_map(|lobby| Some((lobby, FormatPick::find(&lobby.format)?)))
+        .filter_map(|lobby| Some((lobby, input.menu.find(&lobby.format)?)))
         .peekable();
     lobbies.peek()?;
     let words = input.words;
@@ -563,27 +606,4 @@ fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
             .child(room::label(&words.format(&Msg::screen_open_games())))
             .children(rows),
     )
-}
-
-/// Host game's format picker, laid out as Single player's: one button for each format, each
-/// opening a room of that format at once.
-fn host_formats(card: Card, state: &State, input: &Inputs) -> Element {
-    let words = input.words;
-    let picks = input.menu.iter().copied().map(|pick| {
-        let button = card.navigation(&words.format(&pick.title()));
-        if pick.setup == Setup::Match {
-            let options = state.multiplayer.options;
-            match_setup(
-                card,
-                words,
-                options,
-                Message::HostMatchLength,
-                Message::HostAnte,
-            )
-            .child(button.on_press(Message::Host(pick, options)))
-        } else {
-            button.on_press(Message::Host(pick, MatchOptions::default()))
-        }
-    });
-    card.body().gap(space::M).children(picks)
 }

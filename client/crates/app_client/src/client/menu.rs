@@ -180,7 +180,7 @@ impl Client {
             pointer: None,
             returning: false,
         };
-        menu.path_to(page);
+        menu.path_to(page, self.features.mode_menu);
         self.features.menu = Some(menu);
     }
 
@@ -388,13 +388,22 @@ impl Client {
                     return false;
                 }
                 let tool = matches!(page, Page::Tool(tool) if tool.opens_from(parent));
+                let modes = self.features.mode_menu;
+                let selector = match (parent, page) {
+                    (Page::SinglePlayer, Page::MoreSinglePlayer)
+                    | (Page::HostGame, Page::MoreHostGame) => !modes.more.is_empty(),
+                    (Page::SinglePlayer, Page::Format(mode)) => modes.primary.contains(&mode),
+                    (Page::MoreSinglePlayer, Page::Format(mode)) => modes.more.contains(&mode),
+                    _ => false,
+                };
                 if !tool
+                    && !selector
                     && !matches!(
                         (parent, page),
                         (
                             Page::Home,
                             Page::SinglePlayer | Page::Multiplayer | Page::About,
-                        ) | (Page::SinglePlayer, Page::Format(_) | Page::Draft)
+                        ) | (Page::SinglePlayer, Page::Draft)
                             | (Page::Multiplayer, Page::HostGame)
                             | (
                                 Page::About,

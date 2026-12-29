@@ -11,9 +11,8 @@ use vellum_protocol::multiplayer::{RoomState, RoomView, SeatPlayer, SeatView};
 
 use super::super::{FormatPick, Inputs, Message, Setup, Side, State};
 use crate::screens::Screen;
-use crate::screens::start::{NAME, RoomMessage, SEATS};
-
 use crate::screens::start::room::mode;
+use crate::screens::start::{NAME, RoomMessage, SEATS};
 
 /// The names of the seats' rows, which tests and the interface checks find them by: one for
 /// each of the table's six seats, since siblings may not share a name.
@@ -32,9 +31,11 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
     let Some(room) = &state.multiplayer.room else {
         return (card.body(), None);
     };
+    // An existing room may outlive a change to the new-game policy.
     let Some(mode) = mode(room) else {
         return (card.body(), None);
     };
+    let mode = input.menu.find(mode.id()).unwrap_or(mode);
     let host = room.you == 0;
     let dealing = state.dealing();
     let gathering = room.state == RoomState::Gathering || dealing;

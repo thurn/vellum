@@ -15,7 +15,7 @@ mod room;
 mod setup;
 mod view;
 
-pub use deck::{DeckPick, FormatPick};
+pub use deck::{DeckPick, FormatPick, ModeMenu};
 pub use effort::{NotASeed, effort_label, effort_level, seed, work};
 pub use keys::{SHORTCUTS, tool_press};
 pub use room::{RoomCommand, RoomMessage};
@@ -310,7 +310,7 @@ pub enum Request {
 #[allow(clippy::struct_excessive_bools)] // Each is one independent fact the page shows.
 pub struct Inputs<'a> {
     pub page: menu::Page,
-    pub menu: &'static [FormatPick],
+    pub menu: &'static ModeMenu,
     pub build: menu::Build,
     pub tooltip: kit_base::data::flat::Tooltip,
     pub window: Window,
@@ -335,7 +335,7 @@ pub struct Inputs<'a> {
 #[allow(clippy::struct_excessive_bools)] // As in `Inputs`.
 pub struct ViewKey {
     page: menu::Page,
-    menu: &'static [FormatPick],
+    menu: &'static ModeMenu,
     build: menu::Build,
     tooltip: kit_base::data::flat::Tooltip,
     window: Window,

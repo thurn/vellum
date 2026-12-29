@@ -11,9 +11,11 @@ use app_screens::screens::{
 use serde_json::{Map, Value, json};
 use vellum_protocol::MatchLength;
 
-const PAGES: [(Page, &str); 15] = [
+const PAGES: [(Page, &str); 17] = [
     (Page::Home, "home"),
     (Page::SinglePlayer, "single-player"),
+    (Page::MoreSinglePlayer, "single-player/more"),
+    (Page::MoreHostGame, "host-game/more"),
     (Page::Draft, "draft"),
     (Page::Multiplayer, "multiplayer"),
     (Page::HostGame, "host-game"),
@@ -103,7 +105,7 @@ impl Menu {
         route(self.page).is_some() && self.press.is_none() && self.popup.is_none()
     }
 
-    pub(super) fn path_to(&mut self, page: Page) {
+    pub(super) fn path_to(&mut self, page: Page, modes: &start::ModeMenu) {
         self.parents.clear();
         if matches!(
             page,
@@ -129,9 +131,18 @@ impl Menu {
             self.parent(Page::Home, Page::About);
             self.parent(Page::About, Page::Amethyst);
             self.parent(Page::Amethyst, page);
-        } else if matches!(page, Page::Format(_) | Page::Draft) {
+        } else if matches!(page, Page::Format(_) | Page::Draft | Page::MoreSinglePlayer) {
             self.parent(Page::Home, Page::SinglePlayer);
-            self.parent(Page::SinglePlayer, page);
+            if matches!(page, Page::Format(mode) if modes.more.contains(&mode)) {
+                self.parent(Page::SinglePlayer, Page::MoreSinglePlayer);
+                self.parent(Page::MoreSinglePlayer, page);
+            } else {
+                self.parent(Page::SinglePlayer, page);
+            }
+        } else if page == Page::MoreHostGame {
+            self.parent(Page::Home, Page::Multiplayer);
+            self.parent(Page::Multiplayer, Page::HostGame);
+            self.parent(Page::HostGame, page);
         } else if matches!(page, Page::HostGame | Page::Room) {
             self.parent(Page::Home, Page::Multiplayer);
             self.parent(Page::Multiplayer, page);
@@ -179,11 +190,16 @@ impl Client {
         }
         let saved = handoff.get("menu");
         let key = saved.and_then(|v| v.get("route")).and_then(Value::as_str);
+        let modes = self.features.mode_menu;
         let page = PAGES
             .into_iter()
             .find(|(_, name)| Some(*name) == key)
+            .filter(|(page, _)| {
+                !matches!(page, Page::MoreSinglePlayer | Page::MoreHostGame)
+                    || !modes.more.is_empty()
+            })
             .or_else(|| {
-                key.and_then(FormatPick::find)
+                key.and_then(|id| modes.find(id).or_else(|| FormatPick::find(id)))
                     .map(|mode| (Page::Format(mode), mode.id()))
             })
             .map_or_else(
@@ -200,7 +216,7 @@ impl Client {
         let Some(menu) = self.features.menu.as_mut() else {
             return;
         };
-        menu.path_to(page);
+        menu.path_to(page, modes);
         let semantic = saved
             .and_then(|v| v.get("control"))
             .and_then(Value::as_str)

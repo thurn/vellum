@@ -206,7 +206,7 @@ fn finish_when(options: &Options) -> Finish {
 fn build_client(
     data: Arc<kit_base::data::Data>,
     installed: &mut Installed,
-    menu: &'static [super::FormatPick],
+    menu: &'static super::ModeMenu,
 ) -> Result<Client, String> {
     let mut client = Client::with_menu(data, Config::LARGEST, menu);
     if let Some(words) = locale_from_env()? {

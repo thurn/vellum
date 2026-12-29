@@ -291,7 +291,7 @@ mod milestone_three {
                 Screen::Start => start::StartScreen::view(
                     &start::State::default(),
                     start::Inputs {
-                        menu: start::FormatPick::built_in_menu(),
+                        menu: start::ModeMenu::built_in(),
                         page: start::menu::Page::Home,
                         build: start::menu::Build::default(),
                         tooltip: input.data.flat.tooltip,
