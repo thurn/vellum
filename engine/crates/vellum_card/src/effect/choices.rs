@@ -761,6 +761,18 @@ pub enum ChoiceEffect {
         card: Objects,
         ceiling: &'static Amount,
     },
+    /// "Starting with the next opponent in turn order, each opponent chooses a [matching] card in
+    /// your graveyard that hasn't been chosen." The outcome is every card chosen (CR 101.4,
+    /// 608.2d). Rejoin the Fight.
+    DistinctByOpponents(&'static Filter),
+    /// "Each [player] chooses a [among] they control." Each player chooses in turn order against
+    /// the same game, and the outcome is every permanent chosen (CR 101.4, 608.2d). Summon:
+    /// Valefor.
+    EachChoosesOwn { players: Players, among: Filter },
+    /// "[Players] each discard a card or sacrifice a permanent." Each chooses in turn order
+    /// against the same game, then all chosen discards and sacrifices happen together (CR 101.4).
+    /// The outcome is every card put into a graveyard this way. Eumidian Wastewaker.
+    DiscardOrSacrifice { players: Players, with_you: bool },
 }
 
 impl ChoiceEffect {

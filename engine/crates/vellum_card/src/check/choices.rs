@@ -132,7 +132,10 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::MayCopyCardThatLeft { .. }
         | ChoiceEffect::ExileThroughValue { .. }
         | ChoiceEffect::CastWithinOrHand { .. }
-        | ChoiceEffect::RevealUntilMatches { .. } => Ok(()),
+        | ChoiceEffect::RevealUntilMatches { .. }
+        | ChoiceEffect::DistinctByOpponents(_)
+        | ChoiceEffect::EachChoosesOwn { .. }
+        | ChoiceEffect::DiscardOrSacrifice { .. } => Ok(()),
         ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),
         // One option has nothing to vote between, and a tally is kept for each.
         ChoiceEffect::Vote { options, .. } => {

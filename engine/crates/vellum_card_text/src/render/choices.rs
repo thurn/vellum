@@ -201,7 +201,10 @@ impl Ctx {
             | ChoiceEffect::ExilePiles { .. }
             | ChoiceEffect::MayCopyCardThatLeft { .. }
             | ChoiceEffect::ExileThroughValue { .. }
-            | ChoiceEffect::CastWithinOrHand { .. }) => self.kept_or_copied(c),
+            | ChoiceEffect::CastWithinOrHand { .. }
+            | ChoiceEffect::DistinctByOpponents(_)
+            | ChoiceEffect::EachChoosesOwn { .. }
+            | ChoiceEffect::DiscardOrSacrifice { .. }) => self.kept_or_copied(c),
             ChoiceEffect::ChooseColors => "choose one or more colors".to_owned(),
             ChoiceEffect::ChooseSecretly { among, .. } => {
                 let names: Vec<String> = (among.iter()).map(|s| s.name().to_owned()).collect();
@@ -215,6 +218,7 @@ impl Ctx {
                 self.this
             ),
             &ChoiceEffect::ChooseOneForEachPlayer { players, among, .. } => {
+                self.plural = true;
                 (self.up_to_one_of_each(players, among, "choose")).replace("up to one", "a")
             }
             &ChoiceEffect::SeparatePermanents { whose, among, .. } => {

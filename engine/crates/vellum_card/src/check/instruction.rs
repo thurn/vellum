@@ -294,7 +294,13 @@ impl Scope<'_> {
                 Err(Malformed::NewGame)
             }
             Effect::LoseLifeUnlessEach { cost, life, .. } => self.cost_each_time(cost, *life),
-            // As that instruction does, it asks each player for one discard or sacrifice.
+            // As that instruction does, it asks each player for one discard or sacrifice,
+            // or to discard their hand.
+            Effect::EachMayPay { cost, .. }
+                if matches!(cost.parts(), [crate::CostPart::DiscardHand]) =>
+            {
+                Ok(())
+            }
             Effect::EachMayPay { cost, .. } => self.cost_each_time(cost, 1),
             Effect::MayCast {
                 copy: true,

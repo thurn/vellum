@@ -19158,5 +19158,54 @@
       "total"
     ],
     "extra": []
+  },
+  "Fandaniel, Telophoroi Ascian": {
+    "reason": "wording",
+    "note": "The renderer follows \"each opponent may sacrifice a nontoken creature\" with \"then each opponent who didn't sacrifice a permanent this way\", which names the same opponents who declined or could not sacrifice a nontoken creature.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ],
+    "order": "sacrifice, lose 2 -> sacrifice, sacrifice, lose 2"
+  },
+  "Mog, Moogle Warrior": {
+    "reason": "wording",
+    "note": "\"Each player other than each player who didn't discard a card this way\" names the same players who discarded a card, and \"there are one or more ... among those cards\" checks the same discarded cards as Oracle's passive clauses.",
+    "diff": [
+      "Mog, Moogle Warrior: dance — at the beginning of your end step , each player may discard a card . {+then each player other than+} each player who [-discarded-] {+didn't discard+} a card this way draws a card . if [-a-] {+there are one or more the+} creature [-card was discarded this way-] {+cards among those cards+} , [-you-] create a 1/2 white Moogle creature token with lifelink . [-then-] if [-a-] {+there are one or more the+} noncreature [-card was discarded this way-] {+cards among those cards+} , put a +1/+1 counter on each Moogle you control ."
+    ]
+  },
+  "Snort": {
+    "reason": "wording",
+    "note": "The renderer writes the complement of `Players::Unpaid` for players who accepted discarding their hand and opponents who did so, which is the same set of players who chose to discard their hand.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": [
+      "not",
+      "other",
+      "you"
+    ],
+    "order": "discard, draw 5, deal -> discard, discard, draw 5, deal, discard"
+  },
+  "Summon: Valefor": {
+    "reason": "wording",
+    "note": "\"Creatures that player controls\" and \"creatures they control\" both refer to each opponent's own creatures, and \"return them\" refers to the chosen creatures.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Ultimate Magic: Meteor": {
+    "reason": "wording",
+    "note": "\"If you cast it from exile\" means the same as \"if this spell was cast from exile\", and \"destroy them\" destroys all the chosen permanents.",
+    "missing": [
+      "chosen",
+      "permanent",
+      "was"
+    ],
+    "extra": [
+      "you"
+    ]
   }
 }

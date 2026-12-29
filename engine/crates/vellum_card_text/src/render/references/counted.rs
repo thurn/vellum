@@ -207,6 +207,13 @@ impl Ctx {
             {
                 "creature dealt damage this way".to_owned()
             }
+            Objects::Matching(&Objects::Those, filter)
+                if self.done_this_way == Some("put into a graveyard") =>
+            {
+                let card = Kind::Card(None);
+                let noun = self.noun(filter, card).singular(card);
+                format!("{noun} put into a graveyard this way")
+            }
             Objects::Matching(&Objects::Those, filter) => {
                 let card = Kind::Card(None);
                 let how = self

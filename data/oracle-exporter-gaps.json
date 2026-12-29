@@ -13834,5 +13834,53 @@
     "scenario": "generated 10: wait for a step twice on the battlefield",
     "failure": "Missing CHOICE def for turn 3, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The XMage exporter does not emit the turn-3 PRECOMBAT_MAIN choice definition for Sanar, Innovative First-Year's OnePerColor reveal-until trigger. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fandaniel, Telophoroi Ascian",
+    "scenario": "only opponents who decline sacrifice lose life",
+    "gap": "In this three-seat end-step trigger, Forge does not replay player 1's optional sacrifice of Wetland Sambar, so player 1 loses 4 life instead of sacrificing it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mog, Moogle Warrior",
+    "scenario": "creature and noncreature discards create Moogle and add counters",
+    "gap": "XMage asks a yes/no choice before choosing the card to discard, whereas Vellum combines them into one ChooseUpTo pick, so the exporter's choice command does not match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mog, Moogle Warrior",
+    "scenario": "creature and noncreature discards create Moogle and add counters",
+    "gap": "Forge asks \"Discard a card.\" / \"Do not discard a card.\" before asking which card to discard, whereas Vellum combines them into one ChooseUpTo pick."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mog, Moogle Warrior",
+    "scenario": "generated 100: wait for a step twice on the battlefield",
+    "gap": "XMage asks a yes/no choice before choosing the card to discard, whereas Vellum combines them into one ChooseUpTo pick, so the exporter's choice command does not match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mog, Moogle Warrior",
+    "scenario": "generated 100: wait for a step twice on the battlefield",
+    "gap": "Forge asks \"Discard a card.\" / \"Do not discard a card.\" before asking which card to discard, whereas Vellum combines them into one ChooseUpTo pick."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eumidian Wastewaker",
+    "scenario": "draws for land cards discarded or sacrificed by either player",
+    "gap": "XMage reports PlayerB life as 20 instead of 16 after Eumidian Wastewaker attacks unblocked in this scenario; the exporter does not replay the combat damage step cleanly."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eumidian Wastewaker",
+    "scenario": "generated 16: activate ability 1 from the graveyard",
+    "gap": "The XMage exporter emits a choice command that does not match XMage's prompt for Eumidian Wastewaker's encore/attack choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eumidian Wastewaker",
+    "scenario": "generated 80: attack a player with less life",
+    "gap": "The XMage exporter emits a choice command that does not match XMage's prompt for Eumidian Wastewaker's attack choice."
   }
 ]

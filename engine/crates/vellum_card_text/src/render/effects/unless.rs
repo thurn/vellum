@@ -58,6 +58,14 @@ impl Ctx {
         let each: Vec<String> = alternatives
             .iter()
             .map(|cost| {
+                if matches!(cost.parts(), [CostPart::DiscardHand]) && !yours {
+                    return (if bare_verb {
+                        "discard their hand"
+                    } else {
+                        "discards their hand"
+                    })
+                    .to_owned();
+                }
                 let mut actions = self.cost_actions(*cost);
                 if !bare_verb {
                     actions = actions.iter().map(|action| third_person(action)).collect();
@@ -128,6 +136,9 @@ impl Ctx {
             .map(|cost| {
                 if matches!(cost.parts(), [CostPart::Chosen(CostAction::Sacrifice, _)]) {
                     "sacrifice a permanent".to_owned()
+                } else if matches!(cost.parts(), [CostPart::DiscardHand]) && players != Players::You
+                {
+                    "discard their hand".to_owned()
                 } else {
                     words::list(&self.cost_actions(*cost), "and")
                 }

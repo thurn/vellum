@@ -290,8 +290,24 @@ pub(crate) fn each_may_pay<L: Layout>(
     };
     let mut chosen = Bitboard::EMPTY;
     let mut unpaid = crate::PlayerSet::NOBODY;
+    let discard_hand = matches!(cost.parts(), [CostPart::DiscardHand]);
+    let you = run.you();
     for player in run.in_turn_order(players) {
         if has_left(run.state(), player) {
+            continue;
+        }
+        if discard_hand {
+            let state = run.state();
+            let hand = state.only_cards(state.zone(ZoneKey::Of(player, Zone::Hand)));
+            if !hand.is_empty()
+                && rule_change::cant_cause_discard(state, run.scene().t, player, you)
+            {
+                unpaid.insert(player);
+            } else if crate::interpret::agrees(run, player)? {
+                chosen |= hand;
+            } else {
+                unpaid.insert(player);
+            }
             continue;
         }
         let prompt = Prompt::new(Purpose::SacrificeOrDiscard)
@@ -311,10 +327,13 @@ pub(crate) fn each_may_pay<L: Layout>(
         }
     }
     run.keep_unpaid(unpaid);
-    run.game().sink.together();
-    let given = give_up(run, chosen);
-    run.game().sink.apart();
-    given?;
+    run.noting_discards(|run| {
+        run.game().sink.together();
+        let given = give_up(run, chosen);
+        run.game().sink.apart();
+        given?;
+        Ok(crate::interpret::Outcome::acted_on(run.state(), chosen))
+    })?;
     run.carry_out(then_unpaid)
 }
 

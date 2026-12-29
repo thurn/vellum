@@ -30,6 +30,7 @@ mod graveyard;
 mod hand_reveal;
 mod keeps;
 mod kinds;
+mod multi_player;
 mod named_hand;
 mod own;
 mod piles;
@@ -231,6 +232,15 @@ pub(super) fn instruction<L: Layout>(
             matching,
             duration,
         } => copy_left::instruction(run, objects, matching, duration),
+        ChoiceEffect::DistinctByOpponents(filter) => {
+            multi_player::distinct_by_opponents(run, filter)
+        }
+        ChoiceEffect::EachChoosesOwn { players, among } => {
+            multi_player::each_chooses_own(run, players, among)
+        }
+        ChoiceEffect::DiscardOrSacrifice { players, with_you } => {
+            multi_player::discard_or_sacrifice(run, players, with_you)
+        }
         ChoiceEffect::RevealHandAndTopChooseBottom { player } => {
             hand_reveal::hand_and_top_choose_bottom(run, player)
         }

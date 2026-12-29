@@ -110,6 +110,34 @@ impl Ctx {
                      value is less than or equal to {limit}. Otherwise, put it into your hand"
                 )
             }
+            ChoiceEffect::DistinctByOpponents(filter) => {
+                let kind = Kind::Card(None);
+                let card = self.noun(*filter, kind).indefinite(kind);
+                format!(
+                    "starting with the next opponent in turn order, each opponent chooses {card} \
+                     in your graveyard that hasn't been chosen"
+                )
+            }
+            ChoiceEffect::EachChoosesOwn { players, among } => {
+                let who = self.player(players);
+                let kind = Kind::Permanent;
+                let what = self.noun(among, kind).indefinite(kind);
+                self.plural = true;
+                if what.contains("that player controls") || what.contains("they control") {
+                    format!("{who} chooses {what}")
+                } else {
+                    format!("{who} chooses {what} they control")
+                }
+            }
+            ChoiceEffect::DiscardOrSacrifice { players, with_you } => {
+                let who = self.player(players);
+                self.done_this_way = Some("put into a graveyard");
+                if with_you {
+                    format!("you and {who} each discard a card or sacrifice a permanent")
+                } else {
+                    format!("{who} each discard a card or sacrifice a permanent")
+                }
+            }
             _ => unreachable!("only the keeps, the exchange and the copies come here"),
         }
     }

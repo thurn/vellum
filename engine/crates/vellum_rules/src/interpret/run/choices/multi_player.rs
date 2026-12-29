@@ -1,0 +1,143 @@
+//! Choices made across several players as an instruction resolves:
+//! [`ChoiceEffect::DistinctByOpponents`], [`ChoiceEffect::EachChoosesOwn`], and
+//! [`ChoiceEffect::DiscardOrSacrifice`].
+//!
+//! Implements: none. APNAP choice order, discard, and sacrifice rules belong to their owning modules.
+
+use vellum_card::{Filter, Players, Prompt, Purpose};
+
+use crate::bitboard::Bitboard;
+use crate::card::Stop;
+use crate::casting::payment::give_up;
+use crate::continuous::rule_change;
+use crate::interpret::{Outcome, Run, choices};
+use crate::layout::Layout;
+use crate::state::{Zone, ZoneKey};
+
+/// "Starting with the next opponent in turn order, each opponent chooses a [matching] card in
+/// your graveyard that hasn't been chosen." Opponents with no remaining matching card are skipped.
+/// The outcome is every card chosen, for the next instruction to move together.
+#[cold]
+#[inline(never)]
+pub(super) fn distinct_by_opponents<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    filter: &'static Filter,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let opponents = run.state().opponents_of(you);
+    if opponents.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let first = run.state().next_player(you);
+    let graveyard = run.state().zone(ZoneKey::Of(you, Zone::Graveyard));
+    let candidates = run
+        .scene()
+        .passing(run.state().only_cards(graveyard), *filter);
+    if candidates.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let mut chosen = Bitboard::EMPTY;
+    for opponent in run.state().players_in_turn_order_from(first, opponents) {
+        let left = candidates & !chosen;
+        if left.is_empty() {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let picked = resolution.described_by(*filter, |resolution| {
+            choices::pick(game, resolution, opponent, left, prompt)
+        })?;
+        chosen.insert(picked);
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// "Each [player] chooses a [among] they control." Each player chooses in turn order against
+/// the same game (see CR 101.4, see CR 608.2d). Players with no matching permanent are skipped. The
+/// outcome is every permanent chosen, for the next instruction to act on together.
+#[cold]
+#[inline(never)]
+pub(super) fn each_chooses_own<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    among: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let permanents = run.state().permanents().slots();
+    let candidates = run.scene().passing(permanents, among);
+    if candidates.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let theirs = candidates.filter(|slot| run.state().controller(slot) == player);
+        if theirs.is_empty() {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let picked = resolution.described_by(among, |resolution| {
+            choices::pick(game, resolution, player, theirs, prompt)
+        })?;
+        chosen.insert(picked);
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// "[Players] each discard a card or sacrifice a permanent." Each participant chooses in turn
+/// order against the same game (see CR 101.4), with no decline option while they have a legal
+/// choice. Then all chosen cards are discarded and all chosen permanents are sacrificed together.
+/// The outcome is every card that reached a graveyard this way.
+#[cold]
+#[inline(never)]
+pub(super) fn discard_or_sacrifice<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    with_you: bool,
+) -> Result<Outcome<L>, Stop> {
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let you = run.you();
+    let mut who = run.scene().players(players);
+    if with_you && run.state().players().contains(you) {
+        who.insert(you);
+    }
+    let active = run.state().turn().active();
+    let prompt = Prompt::new(Purpose::SacrificeOrDiscard).most(1);
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.state().players_in_turn_order_from(active, who) {
+        if !run.state().players().contains(player) {
+            continue;
+        }
+        let state = run.state();
+        let table = run.scene().t;
+        let mut candidates = Bitboard::EMPTY;
+        if !rule_change::cant_cause_discard(state, table, player, you) {
+            candidates |= state.only_cards(state.zone(ZoneKey::Of(player, Zone::Hand)));
+        }
+        if !rule_change::cant_cause_sacrifice(state, table, player, you) {
+            let controlled = state
+                .in_zone(Zone::Battlefield)
+                .filter(|slot| state.controller(slot) == player);
+            candidates |= rule_change::sacrificable(state, table, controlled);
+        }
+        if candidates.is_empty() {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let slot = choices::pick_shown(game, resolution, player, candidates, prompt)?;
+        chosen.insert(slot);
+    }
+    run.noting_discards(|run| {
+        run.game().sink.together();
+        let given = give_up(run, chosen);
+        run.game().sink.apart();
+        given?;
+        let in_graveyard = run
+            .state()
+            .only_cards(chosen)
+            .filter(|slot| run.state().object(slot).zone() == Zone::Graveyard);
+        Ok(Outcome::acted_on(run.state(), in_graveyard))
+    })
+}
