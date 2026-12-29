@@ -2446,11 +2446,12 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
 - The `oracle-generated` exploration checks classify the first failure in
   playback order. A failed assertion about the game state is a disagreement, a
   command the oracle could not carry out is a script fault, and a panic in
-  Vellum or the harness is a crash. A disagreement says whether the other
-  oracle agreed with Vellum, also disagreed, or had no verdict for that seed.
-  Each disagreement and crash is reported separately. Within a batch, the first
+  Vellum or the harness is a crash. A disagreement says whether the other oracle
+  agreed with Vellum, also disagreed, or had no verdict for that seed. Each
+  disagreement and crash is reported separately. Within a batch, the first
   script fault with a given message after removing names, quoted text and
-  numbers fails, and the rest pass as unsupported with the name of the check that failed.
+  numbers fails, and the rest pass as unsupported with the name of the check
+  that failed.
 - A disagreement is a bug to investigate, and the Comprehensive Rules decide it.
   When the oracle's own rules or card code makes a game go wrong, the scenario
   joins the list of its rules bugs, each with its CR citation and the code at
