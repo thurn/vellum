@@ -8,8 +8,8 @@ was not found and fixed in the same session. Newest first.
 
 - A spell targeted by `Chaoslace` still counted as its original color on the
   stack. The engine stored the change but skipped it when reading the spell's
-  characteristics. The color layer now applies those changes in timestamp
-  order. A scenario in `chaoslace.rs` checks the spell before it resolves.
+  characteristics. The color layer now applies those changes in timestamp order.
+  A scenario in `chaoslace.rs` checks the spell before it resolves.
 
 - Players could not add creatures once they met a Vehicle's crew cost unless a
   card in the game tracked the crew. The engine now lets a player keep picking
@@ -68,6 +68,7 @@ was not found and fixed in the same session. Newest first.
   `two_tokens_from_one_stack_convoke_beside_a_mana_creature` pays a white symbol
   and a generic mana with tokens from a stack of two or six, leaving the mana
   creature to pay the green symbol.
+
 - When `Slip Out the Back` phased out `Ledger Shredder` before its connive
   ability resolved, its controller skipped the draw and discard. The lookup for
   the last controller required a zone change, but phasing preserves the object's
