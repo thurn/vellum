@@ -230,3 +230,26 @@ def one_per_opponent(
     if n == 0 and "purpose" not in action:
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
     return True
+
+
+def skip_empty_own_graveyard_target(
+    exporter: Exporter, who: str, source: str | None, action: Json, card: str
+) -> None:
+    """For a "for each player" graveyard target (`ForEachPlayerTargetsAdjuster`), XMage asks
+    the caster's own 0..1 graveyard target first even when it has no legal creature card. Under
+    strict choose mode, an opponent's card queued without a leading `TARGET_SKIP` fails as
+    unused, so emit `TARGET_SKIP` when the chosen card is not in the caster's graveyard.
+    """
+    text = exporter.faces.oracle.get(source or "", "").lower()
+    if "for each player," not in text or "graveyard" not in text:
+        return
+    players = cast("list[Json]", exporter.setup.get("players", []))
+    caster = cast(int, action["player"])
+    if caster >= len(players):
+        return
+    own_graveyard = cast("list[object]", players[caster].get("graveyard", []))
+    already_targeted = bool(
+        exporter.lines and exporter.lines[-1].startswith(f"addTarget({who},")
+    )
+    if not already_targeted and card not in own_graveyard:
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")

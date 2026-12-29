@@ -85,6 +85,41 @@ pub(super) fn each_chooses_own<L: Layout>(
     Ok(Outcome::acted_on(run.state(), chosen))
 }
 
+/// "Starting with you, each player may choose a [filter] permanent." Players choose in turn
+/// order against the same game (see CR 101.4, see CR 608.2d), may decline, and may choose a
+/// permanent already chosen by another player. Skips prompting everyone if no permanent matches.
+/// The outcome is the union of all chosen permanents.
+#[cold]
+#[inline(never)]
+pub(super) fn each_may_choose_permanent<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    filter: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let permanents = run.state().permanents().slots();
+    let mut candidates = run.scene().passing(permanents, filter);
+    if candidates.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let you = run.you();
+    let players = run.state().players();
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.state().players_in_turn_order_from(you, players) {
+        let (game, resolution) = run.resolving();
+        if let Some(picked) = resolution.described_by(filter, |resolution| {
+            choices::pick_or_end(game, resolution, player, candidates, prompt)
+        })? {
+            // If `pick_or_end` split a stacked token into a new slot, keep that slot in
+            // `candidates` so later players can choose the same permanent again.
+            candidates.insert(picked);
+            chosen.insert(picked);
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
 /// "[Players] each discard a card or sacrifice a permanent." Each participant chooses in turn
 /// order against the same game (see CR 101.4), with no decline option while they have a legal
 /// choice. Then all chosen cards are discarded and all chosen permanents are sacrificed together.

@@ -557,8 +557,10 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
     entry_candidates(s, t, entry, spec, itself)
         .objects
         .contains(r.slot)
-        // "That opponent controls" (see CR 608.2b): the one it was chosen for.
-        && target.chosen_for().is_none_or(|of| s.controller(r.slot) == of)
+        // "That opponent controls" / "that player's graveyard" (see CR 608.2b): the one it was chosen for.
+        && target
+            .chosen_for()
+            .is_none_or(|of| s.controller_or_owner(r.slot) == Some(of))
         // "From their graveyard": the target player's card (see CR 608.2b).
         && spec
             .owned_by_target

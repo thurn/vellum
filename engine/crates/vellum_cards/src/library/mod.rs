@@ -132,6 +132,7 @@ pub mod doors;
 pub mod doubled_x_and_exploits;
 pub mod dungeons;
 pub mod duskmourn_clauses;
+mod each_may_choose_permanent;
 pub mod effects_and_piles;
 pub mod either_payment;
 pub mod eld_casting_mana;

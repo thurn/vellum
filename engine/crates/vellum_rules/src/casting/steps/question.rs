@@ -46,8 +46,10 @@ fn chosen_for_player<L: Layout>(
             || spec.chosen_by_opponent == Some(vellum_card::OpponentsChoice::TheyControl)
                 && s.opponents_of(entry.controller()).count() > 1
     };
-    if target_spec(s, t, entry, c.spec).is_some_and(apart) {
-        target.for_opponent(s.controller(slot))
+    if target_spec(s, t, entry, c.spec).is_some_and(apart)
+        && let Some(owner) = s.controller_or_owner(slot)
+    {
+        target.for_opponent(owner)
     } else {
         target
     }

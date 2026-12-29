@@ -545,14 +545,18 @@ pub(super) fn narrow<L: Layout>(
                     || filter::is_for(&Players::EachOpponent, of, entry.controller())
             });
         if let Some(own) = own {
-            set.objects = set.objects.filter(|slot| s.controller(slot) == own);
+            set.objects = set
+                .objects
+                .filter(|slot| s.controller_or_owner(slot) == Some(own));
         }
         for (_, target) in others() {
             let theirs: Option<Seat> = target
                 .chosen_for()
-                .or_else(|| current(target).map(|object| s.controller(object.slot)));
+                .or_else(|| current(target).and_then(|object| s.controller_or_owner(object.slot)));
             if let Some(theirs) = theirs {
-                set.objects = set.objects.filter(|slot| s.controller(slot) != theirs);
+                set.objects = set
+                    .objects
+                    .filter(|slot| s.controller_or_owner(slot) != Some(theirs));
             }
         }
     }
@@ -715,13 +719,28 @@ pub(in crate::casting) fn most<L: Layout>(
             .max();
         return most.unwrap_or(0).into();
     }
-    // A shared-deck game has one opponent, and the candidates already belong to that opponent.
-    if spec.per == PerPlayer::Opponent && s.shares_zones() {
-        return u64::from(!set.objects.is_empty());
+    // A shared-deck game has one shared graveyard with no per-card owner: "for each opponent"
+    // takes at most one card from it, and "for each player" takes at most one per player.
+    if spec.per != PerPlayer::No && s.shares_zones() {
+        if spec.per == PerPlayer::Opponent {
+            return u64::from(!set.objects.is_empty());
+        }
+        if set
+            .objects
+            .sorted(|slot| slot)
+            .into_iter()
+            .any(|slot| s.controller_or_owner(slot).is_none())
+        {
+            return s
+                .count_objects(set.objects)
+                .min(u64::from(s.players().count()));
+        }
     }
     let mut controllers = PlayerSet::NOBODY;
     for slot in set.objects.sorted(|slot| slot) {
-        controllers.insert(s.controller(slot));
+        if let Some(player) = s.controller_or_owner(slot) {
+            controllers.insert(player);
+        }
     }
     u64::from(controllers.count())
 }

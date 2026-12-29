@@ -100,6 +100,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::AlternateExileFromHand { .. }
         | ChoiceEffect::DistinctByOpponents(_)
         | ChoiceEffect::EachChoosesOwn { .. }
+        | ChoiceEffect::EachMayChoosePermanent(_)
         | ChoiceEffect::DiscardOrSacrifice { .. }
         | ChoiceEffect::SacrificeFromHitThenReveal
         | ChoiceEffect::KeepSharingWithChosen => {}

@@ -19628,5 +19628,63 @@
       "creature"
     ],
     "extra": []
+  },
+  "Afterlife from the Loam": {
+    "reason": "wording",
+    "note": "Put up to one target creature card from each player's graveyard onto the battlefield under your control and make them Zombies in addition to their other types.",
+    "missing": [
+      "zomby"
+    ],
+    "extra": [
+      "become",
+      "zombie"
+    ]
+  },
+  "Colossal Grave-Reaver": {
+    "reason": "wording",
+    "note": "Choosing one of the batched milled creature cards and returning it to the battlefield under your control puts one of them onto the battlefield.",
+    "missing": [
+      "1",
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Druid of Purification": {
+    "reason": "wording",
+    "note": "Destroying them refers to the union of all permanents chosen by players in the preceding clause.",
+    "missing": [
+      "chosen",
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Living Death": {
+    "reason": "wording",
+    "note": "Returning cards exiled from each player's graveyard under their owner's control puts all cards each player exiled onto the battlefield.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Necromantic Selection": {
+    "reason": "wording",
+    "note": "Making the returned creature become a black Zombie in addition to its other colors and types matches Oracle wording.",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
+  },
+  "Tip the Scales": {
+    "reason": "wording",
+    "note": "That amount is the sacrificed creature's last-known toughness carried by the reflexive trigger.",
+    "missing": [
+      "sacrificed",
+      "toughness"
+    ],
+    "extra": [
+      "amount"
+    ]
   }
 }

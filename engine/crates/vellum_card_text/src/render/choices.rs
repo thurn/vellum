@@ -208,6 +208,7 @@ impl Ctx {
             | ChoiceEffect::CastWithinOrHand { .. }
             | ChoiceEffect::DistinctByOpponents(_)
             | ChoiceEffect::EachChoosesOwn { .. }
+            | ChoiceEffect::EachMayChoosePermanent(_)
             | ChoiceEffect::DiscardOrSacrifice { .. }
             | ChoiceEffect::SacrificeFromHitThenReveal
             | ChoiceEffect::KeepSharingWithChosen) => self.kept_or_copied(c),

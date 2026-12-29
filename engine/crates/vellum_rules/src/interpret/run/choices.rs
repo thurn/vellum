@@ -246,6 +246,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::EachChoosesOwn { players, among } => {
             multi_player::each_chooses_own(run, players, among)
         }
+        ChoiceEffect::EachMayChoosePermanent(filter) => {
+            multi_player::each_may_choose_permanent(run, filter)
+        }
         ChoiceEffect::DiscardOrSacrifice { players, with_you } => {
             multi_player::discard_or_sacrifice(run, players, with_you)
         }

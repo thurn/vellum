@@ -92,7 +92,12 @@ pub(super) fn stands<L: Layout>(
     };
     let controller_of = |target| controller(s, target);
     (!spec.same_owner || own().all(|&other| owner(s, other) == owner(s, target)))
-        && (!one_each(spec) || own().all(|&other| controller_of(other) != controller_of(target)))
+        && (!one_each(spec)
+            || own().all(|&other| {
+                controller_of(other)
+                    .zip(controller_of(target))
+                    .is_none_or(|(a, b)| a != b)
+            }))
         && (!by_controller(spec.sharing)
             || own().all(|&other| controller_of(other) == controller_of(target)))
         && spec

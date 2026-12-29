@@ -797,6 +797,14 @@ pub enum ChoiceEffect {
     /// the same game, and the outcome is every permanent chosen (CR 101.4, 608.2d). Summon:
     /// Valefor.
     EachChoosesOwn { players: Players, among: Filter },
+    /// "Starting with you, each player may choose a [matching] permanent" for the following
+    /// effect ([CR 101.4], [CR 608.2d]). Players choose in turn order against the same game, may
+    /// decline, and may choose a permanent already chosen by another player. The outcome is the
+    /// union of all chosen permanents. Druid of Purification.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    EachMayChoosePermanent(Filter),
     /// "Choose a color of a permanent [player] controls. Add one mana of that color." (CR 608.2d).
     /// Offers the union of colors among that player's permanents, with no colorless option; adds
     /// nothing if they control none. Meteor Crater.

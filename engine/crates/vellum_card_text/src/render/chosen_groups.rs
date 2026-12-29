@@ -129,6 +129,12 @@ impl Ctx {
                     format!("{who} chooses {what} they control")
                 }
             }
+            ChoiceEffect::EachMayChoosePermanent(filter) => {
+                let kind = Kind::Permanent;
+                let what = self.noun(filter, kind).indefinite(kind);
+                self.plural = true;
+                format!("starting with you, each player may choose {what}")
+            }
             ChoiceEffect::DiscardOrSacrifice { players, with_you } => {
                 let who = self.player(players);
                 self.done_this_way = Some("put into a graveyard");

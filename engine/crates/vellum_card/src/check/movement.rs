@@ -749,7 +749,7 @@ pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
         // "Target creature card from that player's graveyard" is per owner.
         || !(matches!(spec.per, PerPlayer::No)
             || matches!(spec.kind, TargetKind::Permanent)
-            || cards && matches!(spec.per, PerPlayer::Opponent))
+            || cards)
         || (spec.owned_by_target.is_some()
             && !(cards
                 && owner < i
