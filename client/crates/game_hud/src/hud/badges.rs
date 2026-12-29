@@ -436,9 +436,9 @@ fn with_mark(
             .child(picture(input, face, area.height, &Msg::hud_badge_emblem()))
             .child(plaque(&level.to_string(), mark)),
         Shows::Contribution(value) => plate
-            .children(face.map(|_| picture(input, face, area.height, &value.badge.tip)))
+            .children(face.map(|_| picture(input, face, area.height, &value.fallback())))
             .child(
-                text(&input.words.format(&value.badge.text))
+                text(&value.text(input.words))
                     .style(type_style::TIP)
                     .color(value.color())
                     .passes(true),
@@ -462,7 +462,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     let (area, snaps) = badge_area(input, side, along)?;
     let tuning = input.data.flat.badge;
     let fallback = match shows {
-        Shows::Contribution(value) if value.face.is_none() => value.title(input.words),
+        Shows::Contribution(value) if value.face.is_none() => input.words.format(&value.fallback()),
         _ => String::new(),
     };
     let time = &match shows {
@@ -512,7 +512,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         .passes(false);
     let mark = area.height * tuning.crown;
     let mut plate = with_mark(input, plate, (shows, side), face, area, mark);
-    if matches!(shows, Shows::Contribution(value) if value.badge.warning) {
+    if matches!(shows, Shows::Contribution(value) if value.warning()) {
         plate.style.border = Some((color::STAT_DOWN, size::MENU_BORDER).into());
     }
     if let Shows::Emblem(title, _) = shows
@@ -542,9 +542,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     }
     let room = match shows {
         Shows::Dungeon(dungeon) => dungeon.rooms.get(usize::from(dungeon.room)).cloned(),
-        Shows::Contribution(value) if value.face.is_some() || value.commander.is_some() => {
-            Some(input.words.format(&value.badge.tip))
-        }
+        Shows::Contribution(value) => value.subtitle(input.words),
         _ => None,
     };
     let preview = inspection(input, title, room.as_deref(), face);
