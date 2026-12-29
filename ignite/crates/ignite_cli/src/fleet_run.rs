@@ -121,7 +121,9 @@ impl RunHub for Listener<'_> {
             &self.base,
             &self.scratch,
         )? {
-            HeadSaved::Already(commit) | HeadSaved::Sent { commit, .. } => Ok(commit),
+            HeadSaved::Already { head: commit, .. }
+            | HeadSaved::OnBase(commit)
+            | HeadSaved::Sent { commit, .. } => Ok(commit),
         }
     }
 

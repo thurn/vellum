@@ -21,14 +21,14 @@ impl Landing {
                     Stage::BeforeChecks => "before this pass ran any check",
                     Stage::BeforePush => "after the checks, before the push",
                 };
-                let next = if super::publish::is_cloud(ctx) {
-                    crate::cloud_save::REFUSED_FETCH_NEXT
-                } else {
-                    "do not retry until an operator restores this account's access; keep \
-                     the patch (git format-patch) if this checkout will not outlive you"
-                };
+                let stage = format!("reading {staging} {when}");
+                if super::publish::is_cloud(ctx) {
+                    return Box::new(crate::cloud_save::refused_fetch_reply(&error, &stage));
+                }
+                let next = "do not retry until an operator restores this account's access; keep \
+                            the patch (git format-patch) if this checkout will not outlive you";
                 let lines = [
-                    line("at", format!("reading {staging} {when}")),
+                    line("at", stage),
                     line(
                         "kept",
                         "this attempt pushed nothing, the landing holds no lease, and your \

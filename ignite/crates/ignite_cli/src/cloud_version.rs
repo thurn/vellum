@@ -8,8 +8,11 @@ use std::path::Path;
 use std::sync::Arc;
 
 use ignite_core::protocol::client::{Exit, Reply};
+use ignite_core::protocol::cloud::CloudSessionFile;
+use ignite_core::refname::tracking_ref;
+use ignite_daemon::cloud_hub::CloudHub;
 use ignite_daemon::cloud_progress::{CheckoutStep, ProgressSink};
-use ignite_daemon::cloud_save::refused_fetch_reply;
+use ignite_daemon::cloud_save::{refused_fetch_reply, report_saved_head, save_head};
 use ignite_daemon::cloud_version::{self, Need, Version};
 use ignite_daemon::update::{ExecutableStore, Home};
 
@@ -29,6 +32,7 @@ pub fn run_newest(
     cwd: &Path,
     verb: &str,
     progress: Option<&Arc<dyn ProgressSink>>,
+    landing_session: Option<&CloudSessionFile>,
 ) -> Option<Reply> {
     let own = std::env::current_exe().ok()?;
     let version = ExecutableStore::version_of(&own);
@@ -40,15 +44,28 @@ pub fn run_newest(
     let (repo, config) = crate::config_above(cwd).ok()?;
     let release = config.repository.release_branch();
     let remote = &config.repository.remote;
+    let refused = |error: &ignite_core::traits::Error, stage: &str| {
+        let mut reply = refused_fetch_reply(error, stage);
+        // A start has only traded its code. A landing already has a checkout whose work
+        // must be recoverable even though the daemon never saw this command.
+        if let Some(session) = landing_session {
+            let hub = CloudHub::new(session.clone());
+            let branch = format!("{}{}", config.repository.saved_prefix(), hub.ticket_id());
+            let base = tracking_ref(remote, &config.repository.staging);
+            let scratch = Home::from_env().root.join("bundles");
+            report_saved_head(&mut reply, save_head(&hub, &repo, &branch, &base, &scratch));
+        }
+        Some(reply)
+    };
     let fetch = progress.map(|sink| CheckoutStep::begin(sink, "checkout-fetch"));
     match cloud_version::unshallow(&repo, remote) {
         Ok(true) => eprintln!("step     fetched the whole history: the clone was shallow"),
         Ok(false) => {}
         Err(error) if error.access_refused() => {
-            return Some(refused_fetch_reply(
+            return refused(
                 &error,
                 &format!("fetching checkout history before ignite {verb}"),
-            ));
+            );
         }
         Err(error) => eprintln!(
             "note     the shallow clone was not deepened, so leasing a tree with saved work \
@@ -57,10 +74,7 @@ pub fn run_newest(
     }
     if let Err(error) = cloud_version::fetch_release(&repo, remote, release) {
         if error.access_refused() {
-            return Some(refused_fetch_reply(
-                &error,
-                &format!("fetching {release} before ignite {verb}"),
-            ));
+            return refused(&error, &format!("fetching {release} before ignite {verb}"));
         }
         eprintln!(
             "note     {release} was not fetched, so this compares with an older copy: {error}"

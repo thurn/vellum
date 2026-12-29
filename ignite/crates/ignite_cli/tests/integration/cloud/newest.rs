@@ -158,3 +158,52 @@ fn a_landing_on_the_current_ignite_builds_nothing() {
     assert!(!started.session.home.join("update/cloud-tree").exists());
     started.assert_landed();
 }
+
+#[test]
+fn a_refused_release_fetch_saves_the_head_before_landing() {
+    let started = Started::new("newest-refused");
+    let checkout = &started.session.checkout;
+    let head = stdout(&git(checkout, &["rev-parse", "HEAD"]));
+    git(
+        checkout,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            "ssh://private-remote.invalid/project",
+        ],
+    );
+    git(checkout, &["config", "ssh.variant", "simple"]);
+    git(
+        checkout,
+        &[
+            "config",
+            "core.sshCommand",
+            r#"sh -c 'echo attempt >>.git/transport; echo "Permission denied (publickey). private-remote.invalid" >&2; exit 128' --"#,
+        ],
+    );
+
+    let (status, text, errors) = started.ignite(&["land", "-m", "Alpha doubles."]);
+
+    assert_eq!(status, Some(4), "{text}{errors}");
+    assert!(
+        text.contains("fetching master before ignite land"),
+        "{text}"
+    );
+    assert!(text.contains(&format!("saved    {head}")), "{text}");
+    assert!(text.contains("ignite release -m"), "{text}");
+    assert!(!format!("{text}{errors}").contains("private-remote.invalid"));
+    let saved = format!("refs/ignite/tickets/{}", started.id);
+    assert_eq!(started.cloud.remote_rev(&saved), head);
+    assert_eq!(started.cloud.pushes(), [(saved, head, false)]);
+
+    // Release hands off the confirmed bundle even while the cloud account is still refused.
+    let (status, text, errors) = started.ignite(&["release", "-m", "Release fetch refused."]);
+    assert_eq!(status, Some(0), "{text}{errors}");
+    assert_eq!(started.cloud.ticket(&started.id)["status"], "open");
+    assert_eq!(started.cloud.pushes().len(), 1);
+    assert_eq!(
+        std::fs::read_to_string(checkout.join(".git/transport")).unwrap(),
+        "attempt\n"
+    );
+}

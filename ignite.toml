@@ -951,7 +951,8 @@ worker_env = "/workspace/.vellum-codex/env.sh"
 # to report its steps to the hub before the worker trades the code.
 worker_setup = '''
 Run this block before exchanging the code, even if the published checkout passed
-the initial checks. It verifies staging access from the checkout Ignite will use.
+the initial checks. It verifies access to staging and the release ref from the
+checkout Ignite will use.
 
 Keep all managed files under `/workspace` read-only. For setup and subsequent
 commands requiring writes, request scoped write access to `/workspace/scratch`
@@ -987,17 +988,25 @@ WORKSPACE_ROOT=${VELLUM_CODEX_WORKSPACE:-/workspace}
 SCRATCH_ROOT=${VELLUM_CODEX_SCRATCH:-$WORKSPACE_ROOT/scratch}
 PUBLISHED_ENV=${VELLUM_CODEX_PUBLISHED_ENV:-$WORKSPACE_ROOT/.vellum-codex/env.sh}
 # Match Ignite's noninteractive Git fetch and keep remote errors out of the transcript.
-fetch_staging() {
-  local status
+fetch_worker_ref() {
+  local reason=$1 refspec=$2 status
+  shift 2
   if GIT_TERMINAL_PROMPT=0 git -C "$checkout" -c maintenance.auto=false \
-    fetch --quiet --no-tags "$@" origin '+refs/heads/staging:refs/remotes/origin/staging' \
+    fetch --quiet --no-tags "$@" origin "$refspec" \
     < /dev/null > /dev/null 2>&1; then
     return 0
   else
     status=$?
-    echo "worker_setup: cannot fetch staging from origin; check Git access in the Codex Cloud runtime environment" >&2
+    echo "worker_setup: cannot fetch $reason from origin; check Git access in the Codex Cloud runtime environment" >&2
     return "$status"
   fi
+}
+
+fetch_staging() {
+  fetch_worker_ref staging '+refs/heads/staging:refs/remotes/origin/staging' "$@"
+}
+check_release() {
+  fetch_worker_ref 'refs/ignite/release' '+refs/ignite/release:refs/remotes/origin/ignite-release' --dry-run
 }
 
 worker_ready() {
@@ -1012,6 +1021,7 @@ worker_ready() {
     fi
     # Check using the environment that will run Ignite, including on a setup retry.
     fetch_staging --dry-run
+    check_release
   )
   operation=report-worker-ready
   echo "Worker checkout: $checkout"
@@ -1154,6 +1164,10 @@ test -w "$checkout"
 test -w "$checkout/.git"
 if [ ! -f "$work/checkout-ready" ]; then touch "$work/checkout-ready"; fi
 stage_done scratch-checkout
+
+# Refuse a checkout that cannot read the release before setup installs or builds tools.
+operation=check-release-access
+check_release
 
 operation=prepare-worker-environment
 toolchain_cache=""

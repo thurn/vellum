@@ -7,6 +7,7 @@ use std::sync::atomic::Ordering;
 use ignite_core::ids::{Commit, MachineId};
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::release_queue::ReleaseOutcome;
+use ignite_core::traits::Error;
 
 use super::release::{release_world, released};
 use super::{World, world_with};
@@ -98,6 +99,42 @@ fn a_cloud_landing_says_its_refused_release_was_queued() {
         "{}",
         reply.text
     );
+}
+
+#[test]
+fn a_refused_release_read_leaves_the_landed_commit_queued() {
+    let world = cloud_world();
+    world.git.other_branch_denied.store(false, Ordering::SeqCst);
+    world
+        .git
+        .other_branch_rejected
+        .store(true, Ordering::SeqCst);
+    let private = "The requested URL returned error: 403 (private-remote.invalid)";
+    *world.git.other_tip_failure.lock().unwrap() =
+        Some(Error::remote_fetch(private, private.to_owned()));
+    world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let landed = world.git.tip_now();
+    assert!(
+        reply.text.contains(&format!("access to the remote was refused while reading release to publish landed commit {landed}")),
+        "{}",
+        reply.text
+    );
+    assert!(
+        !reply.text.contains("private-remote.invalid"),
+        "{}",
+        reply.text
+    );
+    assert!(world.git.repo.lock().unwrap().replaces.is_empty());
+    assert_eq!(world.hub.hub.queued_releases()[0].commit, landed);
+    world
+        .git
+        .other_branch_rejected
+        .store(false, Ordering::SeqCst);
+    assert_eq!(publish_as_fleet(&world), 1);
 }
 
 #[test]

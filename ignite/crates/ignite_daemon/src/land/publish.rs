@@ -67,6 +67,11 @@ pub(crate) fn publish(git: &dyn Git, repo: &Path, commit: &Commit, branch: &str)
 fn replace(git: &dyn Git, repo: &Path, commit: &Commit, branch: &str, refused: &str) -> Published {
     let held = match git.tip(branch) {
         Ok(held) => held,
+        Err(error) if error.access_refused() => {
+            return Published::Failed(crate::cloud_save::refused_fetch_at(&format!(
+                "reading {branch} to publish landed commit {commit}"
+            )));
+        }
         Err(error) => return Published::Failed(format!("{refused}; {error}")),
     };
     match git.is_ancestor(commit, &held) {

@@ -64,7 +64,7 @@ pub fn start(ticket: &str, code: &str, listener: &str, cwd: PathBuf) -> Reply {
         Err(reply) => return reply,
     };
     let hub: Arc<dyn ProgressSink> = Arc::new(CloudHub::new(traded.0.clone()));
-    if let Some(reply) = crate::cloud_version::run_newest(&cwd, "start", Some(&hub)) {
+    if let Some(reply) = crate::cloud_version::run_newest(&cwd, "start", Some(&hub), None) {
         return reply;
     }
     claim_with(&dir, &traded, ticket, |id| {
@@ -227,7 +227,8 @@ pub fn send(
     let joined = cloud_landing::to_join(&home);
     // The session may have started hours ago, so each landing starts on the current `ignite`.
     if joined.is_none()
-        && let Some(reply) = crate::cloud_version::run_newest(&request.cwd, "land", None)
+        && let Some(reply) =
+            crate::cloud_version::run_newest(&request.cwd, "land", None, Some(session))
     {
         return reply;
     }

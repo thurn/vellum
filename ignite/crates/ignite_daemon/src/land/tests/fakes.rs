@@ -49,6 +49,7 @@ pub struct TestGit {
     pub push_refused: AtomicBool,
     /// Makes a push to any branch but the integration branch answer that the tip moved.
     pub other_branch_rejected: AtomicBool,
+    pub other_tip_failure: Mutex<Option<Error>>,
     /// Makes a push or replace of any branch but the integration branch fail as the remote
     /// refuses a Git identity that may not write it, as a cloud container's push to the release
     /// ref is refused with HTTP 403.
@@ -287,6 +288,11 @@ impl Git for TestGit {
 
     fn tip(&self, branch: &str) -> Result<Commit> {
         let held = self.repo.lock().unwrap().other_tips.get(branch).cloned();
+        if held.is_some()
+            && let Some(error) = self.other_tip_failure.lock().unwrap().take()
+        {
+            return Err(error);
+        }
         Ok(held.unwrap_or_else(|| self.tip_now()))
     }
 

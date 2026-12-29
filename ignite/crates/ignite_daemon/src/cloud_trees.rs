@@ -27,6 +27,7 @@ use ignite_git::unique::Unique;
 use crate::claim::{Lease, Saved, TreeDesk};
 use crate::cloud_hub::{BundleFailure, CloudHub};
 use crate::cloud_protected::{Publisher, unpublished};
+use crate::cloud_save::{lock_saves, receipt_path};
 use crate::land::env::{GateTree, LandTrees, MachineTrees, TicketTree};
 use crate::trees::{self, TreeLease, Trees};
 
@@ -65,7 +66,8 @@ impl TreeDesk for CloudTreeDesk {
             .ok_or_else(|| Error::NotFound(format!("tree {tree}")))?;
         let message = format!("wip: {ticket} saved at release\n\n{}", trees::SAVED_TRAILER);
         let base = ignite_core::refname::tracking_ref(&config.remote, &self.staging);
-        let _lock = crate::cloud_save::lock_saves(&self.scratch, ticket)?;
+        let _lock = lock_saves(&self.scratch, ticket)?;
+        let receipt = receipt_path(&self.scratch, ticket);
         let file = self
             .scratch
             .join(format!("ignite-{ticket}-{}.bundle", std::process::id()));
@@ -77,7 +79,22 @@ impl TreeDesk for CloudTreeDesk {
                 // failing a release whose work is about to be sent.
                 let files = ignite_git::changed::since_fork(&path, &base, &saved.commit)
                     .unwrap_or_default();
-                send(&self.hub, &file, saved, commits, files)
+                if saved.uncommitted.is_empty()
+                    && std::fs::read_to_string(&receipt)
+                        .is_ok_and(|head| head == saved.commit.as_str())
+                {
+                    // A refused command already sent this exact commit. Release still
+                    // reports its paths so the hub can choose an eligible next worker.
+                    Ok(Saved {
+                        branch: saved.branch,
+                        commits,
+                        uncommitted: saved.uncommitted,
+                        files,
+                    })
+                } else {
+                    let _ = std::fs::remove_file(&receipt);
+                    send(&self.hub, &file, saved, commits, files)
+                }
             }
             Ok(None) => Ok(Saved::default()),
             Err(error) => Err(error),

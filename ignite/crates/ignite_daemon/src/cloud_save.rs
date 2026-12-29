@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use ignite_core::ids::{Commit, TicketId, TreeId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
-use ignite_core::traits::Error;
+use ignite_core::traits::{ACCESS_REFUSED, Error};
 
 use crate::cloud_hub::{BundleFailure, CloudHub};
 use crate::server::{Context, Verb, error_reply};
@@ -24,12 +24,35 @@ pub(crate) const REFUSED_FETCH_NEXT: &str = "run ignite release -m \"<note descr
 /// Reports an account refusal before a cloud command can proceed. Release can save work
 /// through the hub without fetching from the refused remote.
 pub fn refused_fetch_reply(error: &Error, stage: &str) -> Reply {
-    let mut reply = error_reply(error);
-    reply.text = format!(
-        "{}\nat       {stage}\nnext     {REFUSED_FETCH_NEXT}",
-        reply.text
-    );
-    reply
+    if !error.access_refused() {
+        return error_reply(error);
+    }
+    Reply::text(
+        Exit::Unreachable,
+        format!(
+            "offline  {}\nnext     {REFUSED_FETCH_NEXT}",
+            refused_fetch_at(stage)
+        ),
+    )
+}
+
+/// The diagnostic excludes Git's error text, which can contain private remote URLs.
+pub(crate) fn refused_fetch_at(stage: &str) -> String {
+    format!("{ACCESS_REFUSED} while {stage}")
+}
+
+/// Records the head confirmed by the hub in the failed command's reply.
+pub fn report_saved_head(reply: &mut Reply, result: Result<HeadSaved, String>) {
+    use std::fmt::Write as _;
+    match result {
+        Ok(HeadSaved::Sent { commit, .. } | HeadSaved::Already { saved: commit, .. }) => {
+            let _ = write!(reply.text, "\nsaved    {commit} through the hub");
+        }
+        Ok(HeadSaved::OnBase(_)) => {}
+        Err(_) => reply
+            .text
+            .push_str("\nkept     the hub did not confirm a save, and work stays in this checkout"),
+    }
 }
 
 /// Sends a cloud session's work to the hub.
@@ -43,23 +66,20 @@ pub struct CloudSaver {
 }
 
 impl CloudSaver {
-    fn save(&self, tree: &TreeId, edits: bool) -> Option<String> {
+    fn save(&self, tree: &TreeId, edits: bool) -> Option<Result<HeadSaved, String>> {
         let path = self.trees.path(tree)?;
         let ticket = self.hub.ticket_id();
         let config = self.trees.config();
         let base = ignite_core::refname::tracking_ref(&config.remote, &self.staging);
         let branch = config.save_branch(ticket);
-        match save_work(&self.hub, &path, &branch, &base, &self.scratch, edits) {
-            Ok(HeadSaved::Already(_)) => None,
-            Ok(HeadSaved::Sent {
-                commit,
-                commits,
-                saved,
-            }) => Some(format!(
-                "sent its work ({commits} commits up to {commit}) to {saved}"
-            )),
-            Err(error) => Some(error),
-        }
+        Some(save_work(
+            &self.hub,
+            &path,
+            &branch,
+            &base,
+            &self.scratch,
+            edits,
+        ))
     }
 }
 
@@ -79,8 +99,10 @@ pub(crate) fn lock_saves(scratch: &Path, ticket: &TicketId) -> std::io::Result<F
 /// How [`save_head`] made sure the hub has a checkout's `HEAD`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HeadSaved {
-    /// The hub confirmed this `HEAD` before, or it has no commits the integration branch lacks.
-    Already(Commit),
+    /// The hub already confirmed this commit, which can be a snapshot on top of `HEAD`.
+    Already { head: Commit, saved: Commit },
+    /// The integration branch already holds this commit, so there was no bundle to send.
+    OnBase(Commit),
     /// It was sent now: `commits` commits up to `commit`, pushed to the ref `saved`.
     Sent {
         commit: Commit,
@@ -125,23 +147,32 @@ fn save_work(
     } else {
         head.clone()
     };
-    let sent = scratch.join(format!("ignite-{ticket}-sent"));
+    let sent = receipt_path(scratch, ticket);
     let receipt = if commit == head {
         head.to_string()
     } else {
         format!("{head}\n{commit}")
     };
-    if fs::read_to_string(&sent)
-        .is_ok_and(|last| last == receipt || (!edits && last.lines().next() == Some(head.as_str())))
-    {
-        return Ok(HeadSaved::Already(commit));
+    if let Ok(last) = fs::read_to_string(&sent) {
+        if last == receipt {
+            return Ok(HeadSaved::Already {
+                head,
+                saved: commit,
+            });
+        }
+        if !edits
+            && last.lines().next() == Some(head.as_str())
+            && let Some(saved) = last.lines().nth(1).and_then(|line| Commit::new(line).ok())
+        {
+            return Ok(HeadSaved::Already { head, saved });
+        }
     }
     let file = scratch.join(format!("ignite-{ticket}-{}.bundle", std::process::id()));
     let result = (|| {
         let commits = ignite_git::save::bundle_count(path, &commit, branch, base, &file)
             .map_err(|e| format!("its work was not bundled: {e}"))?;
         if commits == 0 {
-            return Ok(HeadSaved::Already(commit));
+            return Ok(HeadSaved::OnBase(commit));
         }
         if edits
             && !hub
@@ -154,6 +185,8 @@ fn save_work(
             return Err("HEAD changed while saving its work".to_owned());
         }
         let bytes = fs::read(&file).map_err(|error| format!("{}: {error}", file.display()))?;
+        // A new upload can replace the saved ref even when its reply is lost.
+        let _ = fs::remove_file(&sent);
         match hub.send_bundle(&bytes) {
             Ok(stored) => {
                 let _ = fs::write(&sent, receipt);
@@ -170,6 +203,11 @@ fn save_work(
     })();
     let _ = fs::remove_file(&file);
     result
+}
+
+/// The receipt shared by failed commands and release, under the ticket's save lock.
+pub(crate) fn receipt_path(scratch: &Path, ticket: &TicketId) -> PathBuf {
+    scratch.join(format!("ignite-{ticket}-sent"))
 }
 
 /// Saves before a test or run, or after a check or unsuccessful landing. A failed save
@@ -196,19 +234,43 @@ impl SavingVerb {
         let Some(tree) = ctx.tree.as_ref() else {
             return run();
         };
-        let save = |edits| {
-            if let Some(line) = self.saver.save(tree, edits) {
-                eprintln!("ignite: {} {line}", self.saver.hub.ticket_id());
-            }
+        let save = |edits| self.saver.save(tree, edits);
+        let log = |result| {
+            let line = match result {
+                Ok(HeadSaved::Already { .. } | HeadSaved::OnBase(_)) => return,
+                Ok(HeadSaved::Sent {
+                    commit,
+                    commits,
+                    saved,
+                }) => {
+                    format!("sent its work ({commits} commits up to {commit}) to {saved}")
+                }
+                Err(error) => error,
+            };
+            eprintln!("ignite: {} {line}", self.saver.hub.ticket_id());
         };
         if matches!(self.name(), "test" | "run") {
-            save(true);
+            if let Some(saved) = save(true) {
+                log(saved);
+            }
             return run();
         }
-        let reply = run();
+        let mut reply = run();
         let landed = self.name() == "land" && reply.exit == Exit::Success;
-        if !landed && reply.exit != Exit::Running {
-            save(false);
+        if !landed
+            && reply.exit != Exit::Running
+            && let Some(saved) = save(false)
+        {
+            if reply.exit == Exit::Unreachable
+                && reply
+                    .text
+                    .strip_prefix("offline  ")
+                    .is_some_and(|text| text.starts_with(ACCESS_REFUSED))
+            {
+                report_saved_head(&mut reply, saved);
+            } else {
+                log(saved);
+            }
         }
         reply
     }

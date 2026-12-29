@@ -8,9 +8,11 @@ use ignite_core::protocol::cloud::BundleStored;
 use ignite_core::protocol::tickets::Status;
 use ignite_git::refs;
 
-use super::{CloudSaver, Container, Context, FakeHttpHub, Fixture, SavingVerb, Verb, git};
+use super::{Container, Context, Fixture, Verb, git};
 use crate::claim::fakes::{FakeDesk, ticket};
 use crate::cloud::tests::cloud_hub_for;
+use crate::cloud_save::{CloudSaver, SavingVerb};
+use crate::hubclient::tests::FakeHttpHub;
 
 struct Command<F> {
     name: &'static str,
