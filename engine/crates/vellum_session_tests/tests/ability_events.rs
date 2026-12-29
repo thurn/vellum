@@ -550,3 +550,70 @@ fn a_trigger_after_a_flavor_word_is_said_by_its_printed_paragraph() {
         assert_eq!((*triggered, *nth, text.as_deref()), (true, 0, None));
     }
 }
+
+/// The reminder card puts combat damage first and combines the two ventures. Both seats
+/// should see the actual trigger, even when it resolves between decisions.
+#[test]
+fn both_seats_distinguish_the_three_initiative_triggers() {
+    use vellum_cards::props::Prop;
+    use vellum_scenario::prelude::{Pick, THEM, TurnStep, advance_to};
+    use vellum_session::protocol::PlayerDesignation;
+
+    const ADVENTURER: &str = names::CAVES_OF_CHAOS_ADVENTURER;
+    const START: Scenario = Scenario::new("the first player takes the initiative")
+        .hand(P0, &[ADVENTURER])
+        .battlefield(P0, &[names::MOUNTAIN; 4])
+        .library(P0, &[names::FOREST, names::ISLAND])
+        .library(P1, &[names::ISLAND, names::FOREST, names::ISLAND]);
+    const COMBAT: Scenario = START.battlefield(P1, &[Prop::Vanilla]).actions(&[
+        ME.casts(ADVENTURER),
+        Resolve,
+        Resolve,
+        Resolve,
+        Resolve,
+        ME.picks_up_to(names::FOREST),
+        advance_to(2, TurnStep::BeginningOfCombat),
+        THEM.passes(),
+        THEM.attacks_with(Prop::Vanilla),
+        ME.answers(DecisionKind::Blocker, Pick::Done),
+        advance_to(2, TurnStep::CombatDamage),
+        Resolve,
+    ]);
+    const UPKEEP: Scenario = START.actions(&[
+        ME.casts(ADVENTURER),
+        Resolve,
+        Resolve,
+        Resolve,
+        Resolve,
+        ME.picks_up_to(names::FOREST),
+        advance_to(3, TurnStep::Upkeep),
+        Resolve,
+    ]);
+    for (case, event, effect) in [
+        (&COMBAT, "combat damage", "takes the initiative"),
+        (&UPKEEP, "upkeep", "into Undercity"),
+    ] {
+        let views = crate::common::views(case, |_, _, _| {});
+        for seat in [0, 1] {
+            let texts: Vec<_> = views
+                .iter()
+                .flat_map(|pair| &pair[seat].events)
+                .filter_map(|event| match event {
+                    GameEvent::Ability {
+                        item: StackItem::Ability { name, text, .. },
+                        ..
+                    } if name == PlayerDesignation::Initiative.title() => text.as_deref(),
+                    _ => None,
+                })
+                .collect();
+            for (cause, result) in [("takes the initiative", "into Undercity"), (event, effect)] {
+                assert!(
+                    texts
+                        .iter()
+                        .any(|text| text.contains(cause) && text.contains(result)),
+                    "seat {seat} should see {cause} and {result} in one trigger: {texts:?}"
+                );
+            }
+        }
+    }
+}
