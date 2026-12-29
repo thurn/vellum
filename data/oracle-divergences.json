@@ -16865,5 +16865,28 @@
       "mana value N or less, it is the 'discovered card,' regardless of ",
       "whether it was cast or put into a player's hand.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Imprison",
+    "scenario": [
+      "Paying taps a blocker and unblocks the attacker it alone blocked"
+    ],
+    "reason": [
+      "The constructor never adds BlockedByOnlyOneCreatureThisCombatWatcher, ",
+      "which ImprisonUnblockEffect reads, so in a game where no other card ",
+      "registers it the watcher is null and the attacker stays blocked."
+    ],
+    "code": "Mage.Sets/src/mage/cards/i/Imprison.java#Imprison",
+    "cr": [
+      "CR 509.1h (https://yawgatog.com/resources/magic-rules/#R5091h): \"An ",
+      "attacking creature with one or more creatures declared as blockers for ",
+      "it becomes a blocked creature; one with no creatures declared as ",
+      "blockers for it becomes an unblocked creature. This remains unchanged ",
+      "until the creature is removed from combat, an effect says that it ",
+      "becomes blocked or unblocked, or the combat phase ends, whichever ",
+      "comes first. A creature remains blocked even if all the creatures ",
+      "blocking it are removed from combat.\""
+    ]
   }
 ]
