@@ -213,14 +213,19 @@ def test_pytest_leaves_card_readers_to_candidate_verification(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     audit = "tools/tests/test_card_files_audit.py"
-    sample = "tools/tests/test_sample.py"
+    sample = "tools/tests/test_phase_sample.py"
     fixture = "tools/tests/test_fixture.py"
+    translator = "tools/src/vellum_tools/phase_draft/bridge.py"
     card = "engine/cards/cards_1993/lea/counterspell.rs"
-    for file in (audit, sample, fixture, card, python_checks.RECORD):
+    vocabulary = "engine/crates/vellum_card/src/characteristics.rs"
+    allowlist = "data/card-text-allowlist.json"
+    gaps = "data/oracle-exporter-gaps.json"
+    for file in (audit, sample, fixture, translator, card, vocabulary, allowlist, gaps):
         target = tmp_path / file
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("")
-    python_checks.write_record(tmp_path, {sample: [card]})
+    sample_inputs = [card, vocabulary, allowlist, gaps, translator]
+    python_checks.write_record(tmp_path, {sample: sample_inputs})
     monkeypatch.setattr(
         python_checks,
         "collect",
@@ -234,13 +239,16 @@ def test_pytest_leaves_card_readers_to_candidate_verification(
         ),
     )
 
-    for stage in ("author", "candidate"):
+    for stage in ("author", "candidate", "legacy", "nightly"):
         listed = {
             row["check"]: row["inputs"]
             for row in python_checks.list_checks("pytest", tmp_path, stage)
         }
         assert listed[f"pytest:{audit}::test_it"] == ["engine/cards", audit]
-        assert listed[f"pytest:{sample}::pytest-reads"] == [card, sample]
+        assert listed[f"pytest:{sample}::pytest-reads"] == sorted(
+            [sample, *sample_inputs]
+        )
+
     monkeypatch.delenv("IGNITE_STAGE_HISTORY", raising=False)
     gate = python_checks.list_checks("pytest", tmp_path, "gate")
     assert {row["check"] for row in gate} == {
@@ -250,21 +258,42 @@ def test_pytest_leaves_card_readers_to_candidate_verification(
 
     history = tmp_path / "history.json"
     monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
-    history.write_text(json.dumps({"changed_paths": [card, sample]}))
-    assert {
+    required = f"pytest:{sample}::test_it"
+    for edit in (fixture, translator, "engine/crates/vellum_card_text/src/lib.rs"):
+        history.write_text(
+            json.dumps({"changed_paths": [card, vocabulary, allowlist, edit]})
+        )
+        assert {
+            row["check"]: row["inputs"]
+            for row in python_checks.list_checks("pytest", tmp_path, "gate")
+        } == {
+            f"pytest:{file}::{name}": inputs
+            for file, inputs in (
+                (sample, sorted([sample, *sample_inputs])),
+                (fixture, [fixture]),
+            )
+            for name in ("test_it", "pytest-reads")
+        }
+    history.write_text(
+        json.dumps({"changed_paths": [card, allowlist], "required": [required]})
+    )
+    assert required in {
         row["check"] for row in python_checks.list_checks("pytest", tmp_path, "gate")
-    } == {
-        f"pytest:{file}::{name}"
-        for file in (sample, fixture)
-        for name in ("test_it", "pytest-reads")
     }
 
     def unexpected_collect(*_args: object) -> list[str]:
-        pytest.fail("A card-only gate must skip pytest collection")
+        pytest.fail("A card and allowlist gate must skip pytest collection")
 
     monkeypatch.setattr(python_checks, "collect", unexpected_collect)
-    history.write_text(json.dumps({"changed_paths": [card]}))
-    assert python_checks.list_checks("pytest", tmp_path, "gate") == []
+    for edits in (
+        [card],
+        [vocabulary],
+        [allowlist],
+        [gaps],
+        [card, vocabulary, allowlist, gaps],
+    ):
+        history.write_text(json.dumps({"changed_paths": edits}))
+        assert python_checks.list_checks("pytest", tmp_path, "gate") == []
 
 
 def test_compiling_products_in_cloud_gates_declare_warm_gb() -> None:

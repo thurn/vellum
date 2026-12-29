@@ -387,7 +387,13 @@ def list_checks(family: str, root: Path, stage: str = "") -> list[dict[str, Any]
     if (
         history
         and history.paths
-        and all(path.startswith(f"{CARD_TREE}/") for path in history.paths)
+        and not history.required
+        and all(
+            path.startswith((f"{CARD_TREE}/", "engine/crates/vellum_card/"))
+            or path
+            in {"data/card-text-allowlist.json", "data/oracle-exporter-gaps.json"}
+            for path in history.paths
+        )
     ):
         return []
     out: list[dict[str, Any]] = []
