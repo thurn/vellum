@@ -50,3 +50,30 @@ pub static CARD: CardDef = Printed::DackFayden
     .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card()
     .creating(&[&EMBLEM]);
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DACK: &str = Card::DackFayden;
+    const GROWTH: &str = Card::GiantGrowth;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("with the emblem, a spell takes control of the creature it targets")
+                .interaction(&[GROWTH])
+                .permanents(
+                    P0,
+                    &[Permanent::new(DACK).counters(CounterKind::Loyalty, 6)],
+                )
+                .battlefield(P0, &[Card::Forest])
+                .hand(P0, &[GROWTH])
+                .battlefield(P1, &[Prop::Vanilla])
+                .actions(&[
+                    ME.activates(DACK, 2),
+                    Resolve,
+                    ME.casts(GROWTH),
+                    Resolve,
+                    ME.controls(Prop::Vanilla, 1),
+                ]),
+        ];
+}
