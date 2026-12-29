@@ -95,6 +95,19 @@ impl Ctx {
                     "you may have {who} become a copy of {card} from among those cards{lasting}"
                 )
             }
+            // "Exile cards from the top of your library until you exile cards with total mana value
+            // 4 or greater."
+            ChoiceEffect::ExileThroughValue {
+                players: Players::You,
+                threshold,
+            } => {
+                // "From among them": the group exiled is what the next clause names.
+                self.plural = true;
+                format!(
+                    "exile cards from the top of your library until you exile cards with total \
+                     mana value {threshold} or greater"
+                )
+            }
             ChoiceEffect::ExileThroughValue { players, threshold } => {
                 let who = self.player(players);
                 format!(

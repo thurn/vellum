@@ -181,6 +181,16 @@ impl Ctx {
             let whose = self.possessive(player);
             return format!("cards equal to {amount} from the {end} of {whose} library");
         }
+        // "Exile cards from the top of your library equal to the excess damage dealt to that
+        // creature this way".
+        if let Amount::ExcessDamage(dealt) = count {
+            let whose = self.possessive(player);
+            let dealt = self.objects(dealt);
+            return format!(
+                "cards from the {end} of {whose} library equal to the excess damage dealt to \
+                 {dealt} this way"
+            );
+        }
         // "Look at twice X cards from the top of your library".
         if let Amount::Times(2, &Amount::X) = count {
             let whose = self.possessive(player);

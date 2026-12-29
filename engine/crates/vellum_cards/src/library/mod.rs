@@ -169,6 +169,7 @@ mod events_damage_and_departures;
 mod events_damage_entry_and_moves;
 mod everything_counters;
 mod excepted_copies;
+mod excess_and_free_exiles;
 pub mod excess_and_next_copies;
 pub mod exempted;
 mod exerts_and_named_finds;

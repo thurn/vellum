@@ -276,6 +276,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     damaged_by_carried::BY_CARD,
     watched_events::BY_CARD,
     carried_deaths_and_attacks::BY_CARD,
+    excess_and_free_exiles::BY_CARD,
     excess_and_next_copies::BY_CARD,
     mana::BY_CARD,
     mana_priced_riders::BY_CARD,
