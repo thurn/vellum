@@ -34,7 +34,7 @@ use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_link::{Connection, Link, LinkError, Outbox};
 use vellum_protocol::multiplayer::{Message, Refusal, RoomState};
 use vellum_protocol::protocol::Status;
-use vellum_protocol::{GameUpdate, SessionError, SessionId};
+use vellum_protocol::{GameUpdate, MatchLength, SessionError, SessionId};
 use vellum_session::{Seat, Sessions, StartGame};
 
 use super::attempt::{self, GuestLink, Stage};
@@ -253,9 +253,8 @@ impl Hosting {
         self.change(|room| room.pick_deck(0, deck))
     }
 
-    /// The game to start, dealt from `seed`, once every guest is ready. Open seats become the
-    /// AI's.
-    pub(crate) fn start(&self, seed: u64) -> Result<StartGame, SessionError> {
+    /// The opening deal and match length once every guest is ready. The AI fills open seats.
+    pub(crate) fn start(&self, seed: u64) -> Result<(StartGame, MatchLength), SessionError> {
         let mut state = self.shared.lock();
         let start = state.room.start(seed).ok_or(SessionError::NotHost)?;
         state.broadcast(&self.shared, None);
