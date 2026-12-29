@@ -51,8 +51,7 @@ pub(super) fn instruction<L: Layout>(
     }
     // Second test: reveal and put into hand, otherwise offer the graveyard.
     if run.scene().passing(card, second).is_empty() {
-        let offer =
-            Prompt::new(Purpose::May).places(prompt::Place::Graveyard, prompt::Place::None);
+        let offer = Prompt::new(Purpose::May).places(prompt::Place::Graveyard, prompt::Place::None);
         let (game, resolution) = run.resolving();
         if choices::yes_no(game, resolution, you, offer, card)? {
             library::put_to(game, you, card, PutTo::Graveyard)?;
