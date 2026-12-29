@@ -765,7 +765,9 @@ impl Ctx {
         permanents: Objects,
     ) -> Vec<String> {
         vec![self.clause(player, ("untap", "untaps"), |c| {
-            let many = if let Amount::Fixed(n) = count {
+            let many = if c.says_x(count) {
+                "X".to_owned()
+            } else if let Amount::Fixed(n) = count {
                 number(n)
             } else {
                 c.amount(count)

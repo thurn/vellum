@@ -59,6 +59,15 @@ impl Ctx {
             let each = self.one_of_counted(*objects);
             return format!("{this} enters with {counters} on it for each {each}");
         }
+        // "A number of +1/+1 counters on it equal to one plus the number of other creatures you
+        // control".
+        if let Amount::Plus(added, &Amount::Count(objects)) = n {
+            let added = number(added);
+            let count = self.amount(Amount::Count(objects));
+            return format!(
+                "{this} enters with a number of {singular}s on it equal to {added} plus {count}"
+            );
+        }
         // Investigator's Journal's "the greatest number of creatures a player controls": each
         // player counts their own, so the count's "you" is that player.
         if let Amount::Most(

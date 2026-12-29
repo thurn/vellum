@@ -355,6 +355,8 @@ pub(super) fn fires<L: Layout>(
             }
             let theirs = if step::is_of_hosts_controller(trigger) {
                 step::controls_host(&subject, active)
+            } else if step::is_of_chosen(trigger) {
+                step::is_chosen_player(&subject, active)
             } else {
                 whose(active)
             };

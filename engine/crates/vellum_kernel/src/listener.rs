@@ -328,9 +328,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
-        // "When the chosen player loses the game": the player a permanent remembers choosing.
+        // "When the chosen player loses the game" or "At the beginning of the chosen player's
+        // [step or phase]": the player a permanent remembers choosing.
         Players::Chosen
-            if kind == EventKind::PlayerLost
+            if (kind == EventKind::PlayerLost
+                || matches!(classified, ClassifiedTrigger::Step(_)))
                 && !trigger.delayed
                 && zones == ZoneSet::BATTLEFIELD =>
         {

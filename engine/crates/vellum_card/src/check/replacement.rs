@@ -337,6 +337,7 @@ impl Scope<'_> {
                 Rewrite::EntersWithCounters(
                     _,
                     amount @ (Amount::Times(_, Amount::Count(objects))
+                    | Amount::Plus(_, Amount::Count(objects))
                     | Amount::Most(crate::Players::EachPlayer, Amount::Count(objects))),
                 ) if matches!(replacement.replaces, Replaced::ThisEnters)
                     && matches!(

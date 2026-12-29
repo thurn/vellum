@@ -484,6 +484,19 @@ fn an_attached_permanent_hears_the_steps_of_its_hosts_controller() {
     );
 }
 
+/// "At the beginning of the chosen player's upkeep" is heard only from the battlefield, where the
+/// permanent remembers the player chosen as it entered.
+#[test]
+fn a_permanent_hears_the_steps_of_its_chosen_player() {
+    let upkeep = Trigger::step(TurnStep::Upkeep, Players::Chosen);
+    assert_eq!(listens_to(&upkeep, B), Ok(Some(EventKind::Step)));
+    assert_eq!(
+        listens_to(&upkeep, ZoneSet::GRAVEYARD),
+        Err(Unmatched::Whose)
+    );
+    assert_eq!(listens_to(&upkeep.next(), B), Err(Unmatched::Whose));
+}
+
 /// "Whenever an Aura becomes attached to this creature" names the source alone. A host that is
 /// another object, or the source with a further condition, is one the matcher does not read.
 #[test]

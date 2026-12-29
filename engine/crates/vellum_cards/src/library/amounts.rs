@@ -10,8 +10,8 @@
 
 use vellum_card::{Colors, DecisionKind, Subtype};
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{Action, ME, Pick, Resolve, THEM, advance_to, wins};
+use vellum_scenario::{GameFormat, P0, P1, P2, Permanent, Scenario};
+use vellum_scenario_types::{Action, ME, Pick, Player, Resolve, THEM, advance_to, wins};
 
 use crate::{names, props};
 
@@ -253,6 +253,237 @@ const COPY_OF_A_TYPE: &[Scenario] =
             ]),
     ];
 
+const CELLARSPAWN: &str = names::ANCIENT_CELLARSPAWN;
+const DEVOURER: &str = names::SHRIEKWOOD_DEVOURER;
+const CHAUFFEUR: &str = names::BOSSS_CHAUFFEUR;
+const BLACK_VISE: &str = names::BLACK_VISE;
+const THE_RACK: &str = names::THE_RACK;
+const CITIZEN: &str = "Citizen Token";
+
+/// Discount applies once across Demon, Horror and Nightmare; mana spent is compared to mana value
+/// (including X) and carried even when the triggering spell leaves the stack before resolution.
+const MANA_SPENT_DIFFERENCE: &[Scenario] = &[
+    Scenario::new(
+        "Ancient Cellarspawn discounts a Nightmare Horror once and drains the difference",
+    )
+    .interaction(&[names::VOID_BECKONER])
+    .battlefield(
+        P0,
+        &[
+            CELLARSPAWN,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+        ],
+    )
+    .hand(P0, &[names::VOID_BECKONER])
+    .actions(&[
+        ME.casts(names::VOID_BECKONER),
+        Resolve,
+        THEM.life(19),
+        Resolve,
+        ME.controls(names::VOID_BECKONER, 1),
+    ]),
+    Scenario::new(
+        "Ancient Cellarspawn counts X and still drains when the triggering spell is countered",
+    )
+    .interaction(&[names::GOBLIN_ANARCHOMANCER, names::BLAZE])
+    .battlefield(
+        P0,
+        &[
+            CELLARSPAWN,
+            names::GOBLIN_ANARCHOMANCER,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+        ],
+    )
+    .battlefield(P1, &[names::ISLAND, names::ISLAND])
+    .hand(P0, &[names::BLAZE])
+    .hand(P1, &[names::COUNTERSPELL])
+    .actions(&[
+        ME.casts(names::BLAZE),
+        ME.x(3),
+        ME.targets_player(THEM),
+        THEM.casts(names::COUNTERSPELL),
+        Resolve,
+        ME.has(Zone::Graveyard, names::BLAZE, 1),
+        THEM.life(19),
+    ]),
+];
+
+/// Greatest power among the declared attackers bounds how many lands may be untapped.
+const ATTACKER_POWER_UNTAP: &[Scenario] = &[Scenario::new(
+    "Shriekwood Devourer untaps up to the greatest power among declared attackers",
+)
+.permanents(
+    P0,
+    &[
+        Permanent::new(DEVOURER),
+        Permanent::new(BEARS),
+        Permanent::new(THOPTER),
+        Permanent::new(names::FOREST).tapped(),
+        Permanent::new(names::FOREST).tapped(),
+        Permanent::new(names::FOREST).tapped(),
+    ],
+)
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(BEARS),
+    ME.attacks_with(THOPTER),
+    ME.done_attacking(),
+    ME.chooses(DecisionKind::ChooseUpTo, names::FOREST),
+    ME.chooses(DecisionKind::ChooseUpTo, names::FOREST),
+    ME.tapped(names::FOREST, 1),
+])];
+
+/// Enters with one plus the number of other creatures already on the battlefield (not counting
+/// simultaneous entrants), triggers Alliance on another entering creature, and uses its last
+/// counter count on death.
+const ENTERS_WITH_PLUS_ONE: &[Scenario] = &[Scenario::new(
+    "Boss's Chauffeur ignores simultaneous entrants and uses last counters on death",
+)
+.interaction(&[names::REVEILLARK, names::MURDER])
+.battlefield(
+    P0,
+    &[names::REVEILLARK, names::SWAMP, names::SWAMP, names::SWAMP],
+)
+.graveyard(P0, &[CHAUFFEUR, BEARS])
+.battlefield(P1, &[names::SWAMP, names::SWAMP, names::SWAMP])
+.hand(P0, &[names::MURDER])
+.hand(P1, &[names::MURDER])
+.actions(&[
+    ME.casts(names::MURDER),
+    THEM.passes(),
+    ME.target_count(2),
+    ME.targets(CHAUFFEUR),
+    THEM.passes(),
+    // Alliance trigger is on the stack.
+    THEM.passes(),
+    // Enters with 1 counter (not counting simultaneous Bears) + 1 from Alliance = 2/2.
+    ME.pt(CHAUFFEUR, 2, 2),
+    THEM.casts(names::MURDER),
+    THEM.targets(CHAUFFEUR),
+    Resolve,
+    ME.controls(CITIZEN, 2),
+])];
+
+/// Chosen opponent upkeep trigger: hand size minus four, floored at zero, and stops firing once
+/// the chosen opponent leaves the game.
+const CHOSEN_UPKEEP_VISE: &[Scenario] = &[
+    Scenario::new("Black Vise deals hand size minus four on the chosen opponent's upkeep")
+        .battlefield(P0, &[names::PLAINS])
+        .hand(P0, &[BLACK_VISE])
+        .hand(
+            P1,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.casts(BLACK_VISE),
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.life(18),
+        ]),
+    Scenario::new("Black Vise deals no damage to an empty hand")
+        .battlefield(P0, &[names::PLAINS])
+        .hand(P0, &[BLACK_VISE])
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.casts(BLACK_VISE),
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.life(20),
+        ]),
+    Scenario::new("Black Vise stops triggering after the chosen opponent leaves the game")
+        .interaction(&[
+            names::LIGHTNING_BOLT,
+            names::ADELINE_RESPLENDENT_CATHAR,
+            names::URZA_LORD_HIGH_ARTIFICER,
+            names::REKI_THE_HISTORY_OF_KAMIGAWA,
+        ])
+        .seats(3)
+        .format(GameFormat::Commander)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .command_zone(P0, &[names::ADELINE_RESPLENDENT_CATHAR])
+        .command_zone(P1, &[names::URZA_LORD_HIGH_ARTIFICER])
+        .command_zone(P2, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+        .life(P1, 3)
+        .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN])
+        .hand(P0, &[BLACK_VISE, names::LIGHTNING_BOLT])
+        .hand(
+            P2,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .library(P0, &[names::PLAINS, names::PLAINS])
+        .library(P1, &[names::PLAINS, names::PLAINS])
+        .library(P2, &[names::PLAINS, names::PLAINS])
+        .actions(&[
+            Player(P0).casts(BLACK_VISE),
+            Resolve,
+            Player(P0).chooses_player(Player(P1)),
+            Player(P0).casts(names::LIGHTNING_BOLT),
+            Player(P0).targets_player(Player(P1)),
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            Player(P2).life(40),
+            Player(P0).life(40),
+        ]),
+];
+
+/// Chosen opponent upkeep trigger: three minus hand size, floored at zero.
+const CHOSEN_UPKEEP_RACK: &[Scenario] = &[
+    Scenario::new("The Rack deals three minus hand size on an empty hand")
+        .battlefield(P0, &[names::PLAINS])
+        .hand(P0, &[THE_RACK])
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.casts(THE_RACK),
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.life(17),
+        ]),
+    Scenario::new("The Rack deals no damage to a full hand")
+        .battlefield(P0, &[names::PLAINS])
+        .hand(P0, &[THE_RACK])
+        .hand(
+            P1,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.casts(THE_RACK),
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.life(20),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -264,4 +495,9 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (YUNA, THIS_AND_THOSE),
     (DION, THIS_AND_OTHERS),
     (ARDYN, COPY_OF_A_TYPE),
+    (CELLARSPAWN, MANA_SPENT_DIFFERENCE),
+    (DEVOURER, ATTACKER_POWER_UNTAP),
+    (CHAUFFEUR, ENTERS_WITH_PLUS_ONE),
+    (BLACK_VISE, CHOSEN_UPKEEP_VISE),
+    (THE_RACK, CHOSEN_UPKEEP_RACK),
 ];

@@ -48,3 +48,24 @@ pub(super) fn is_of_hosts_controller(trigger: &Trigger) -> bool {
 pub(super) fn controls_host<L: Layout>(subject: &MatchSubject<'_, L>, active: Seat) -> bool {
     (subject.attached_host()).is_some_and(|host| subject.state.controller(host) == active)
 }
+
+/// Whether `trigger` waits for a step of the player its source permanent chose as it entered:
+/// "At the beginning of the chosen player's upkeep".
+#[inline]
+pub(super) fn is_of_chosen(trigger: &Trigger) -> bool {
+    matches!(trigger.whose, Players::Chosen)
+}
+
+/// Whether `active` is the player the ability's source permanent remembers choosing. The choice
+/// stays with the permanent even if it changes controllers, and a player who has left the game
+/// takes no further steps (see [CR 603.2]).
+///
+/// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
+#[cold]
+#[inline(never)]
+pub(super) fn is_chosen_player<L: Layout>(subject: &MatchSubject<'_, L>, active: Seat) -> bool {
+    subject
+        .source
+        .and_then(|slot| subject.state.chosen_player(slot))
+        == Some(active)
+}

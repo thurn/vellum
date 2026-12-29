@@ -16229,5 +16229,33 @@
       "or started to pay a mandatory cost, regardless of what events actually ",
       "occurred.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Ancient Cellarspawn",
+    "scenario": [
+      "Ancient Cellarspawn counts X and still drains when the triggering ",
+      "spell is countered"
+    ],
+    "reason": [
+      "Forge reads TriggeredCard$CardManaCost after the countered X spell ",
+      "leaves the stack (seeing MV 1 instead of 4), so Y minus Z is 0 instead ",
+      "of 1"
+    ],
+    "code": "forge-gui/res/cardsfolder/a/ancient_cellarspawn.txt#TrigLoseLife",
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

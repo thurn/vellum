@@ -284,6 +284,7 @@ pub(super) fn entering<L: Layout>(
                 // comparing players' counts. A product can also count pairs of mana spent.
                 | Amount::Most(..)
                 | Amount::Times(..)
+                | Amount::Plus(..)
                 | Amount::Sum(..)
                 // "Each other spell cast this turn": one less if this permanent's was cast.
                 | Amount::If { .. }
