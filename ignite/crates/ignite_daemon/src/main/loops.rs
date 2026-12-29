@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rusqlite::Connection;
 
@@ -429,7 +429,15 @@ impl Parts {
         };
         let client = self.client.clone();
         self.start_loop("ignite-fleet-runs", FLEET_RUNS_STALL_AFTER, move |ticker| {
+            let mut cleaned: Option<Instant> = None;
             loop {
+                if cleaned.is_none_or(|at| at.elapsed() >= crate::delegate::fleet_run::CLEAN_EVERY)
+                {
+                    cleaned = Some(Instant::now());
+                    if let Err(error) = runner.remove_leftovers() {
+                        eprintln!("ignite: leftover fleet runs not looked for: {error}");
+                    }
+                }
                 let ran = ticker.round(|| {
                     runner
                         .round(client.as_ref())

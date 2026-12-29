@@ -210,6 +210,43 @@ exec "$@"
     }
 
     #[test]
+    fn a_worktree_left_by_a_stopped_daemon_is_removed_once_no_process_works_in_it() {
+        let fixture = Fixture::new(0, 1);
+        // A root the machine used before its tree root setting changed.
+        let scratch = fixture.repo.parent().unwrap().join("old-root/.fleet-runs");
+        let elsewhere = scratch.parent().unwrap().join("tree-01");
+        fs::create_dir_all(&scratch).unwrap();
+        let (busy, idle) = (scratch.join("d1-1"), scratch.join("d1-2"));
+        for tree in [&busy, &idle, &elsewhere] {
+            ignite_git::worktree::add_detached(&fixture.repo, tree, &fixture.tip()).unwrap();
+        }
+        fs::create_dir(idle.join("target")).unwrap();
+        fs::write(idle.join("target/built"), "output").unwrap();
+        fs::write(scratch.join("d1-2.progress"), "building\n").unwrap();
+        let mut command = Command::new("cat")
+            .current_dir(&busy)
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let runner = FleetRunner {
+            trees: fixture.trees.clone(),
+            machine: "testbox".to_owned(),
+            ignite: PathBuf::from("ignite"),
+        };
+
+        runner.remove_leftovers().unwrap();
+        assert!(!idle.exists() && !scratch.join("d1-2.progress").exists());
+        assert!(busy.exists(), "a command still runs in it");
+        assert!(elsewhere.exists(), "it is no fleet run's");
+
+        drop(command.stdin.take());
+        command.wait().unwrap();
+        runner.remove_leftovers().unwrap();
+        assert!(!busy.exists());
+        assert!(elsewhere.exists());
+    }
+
+    #[test]
     fn a_completed_failed_count_returns_its_status_output_and_artifact() {
         let (result, contents, _) = run_in_configured_tree(
             "mkdir target; printf 'count data\n' > target/artifact.txt; \

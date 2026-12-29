@@ -10,14 +10,15 @@
 //! 2. **Following.** It long-polls `GET /feed` from its position, fetches each ticket a
 //!    `ticket` change names with `GET /export?id=...`, and stores it.
 //! 3. **Versions.** A ticket is stored only when it differs from its newest stored version,
-//!    leaving aside `version`, the hub's feed position of its last change. Nothing stored is
-//!    changed (the store's trigger refuses it). The store compresses each version.
+//!    leaving aside `version`, the hub's feed position of its last change. What a version says
+//!    is never changed (the store's trigger refuses it). The store compresses each version.
 //! 4. **A restored hub.** When the hub's feed position drops below the mirror's, or the hub
 //!    says the mirror's position is older than its journal, the mirror keeps every version it
 //!    has and copies the hub again from the start, adding versions only where they differ.
 //! 5. **Pruning.** Once an hour it deletes the versions that `ignite_store::mirror::prune` says
 //!    are no longer kept, a batch a round, while the hub has a completed snapshot less than a day
-//!    old ([`Mirror::prune`]).
+//!    old ([`Mirror::prune`]). First it compresses the versions stored before the mirror
+//!    compressed them, a batch a round, which loses nothing and so needs no snapshot.
 //!
 //! [`restore`] reads the mirror back for `ignite hub restore --from-mirror`.
 
@@ -44,6 +45,10 @@ const PAGE: usize = 200;
 /// The most versions one [`Mirror::prune`] deletes. A version takes about 150 KB, so a batch
 /// frees about as much as one `compaction::release_free_pages` gives back.
 const PRUNE_BATCH: u32 = 100;
+
+/// How much plain JSON one [`Mirror::prune`] compresses. It bounds the write-ahead log and how long
+/// the round takes.
+const COMPRESS_BATCH_BYTES: usize = 128 * 1024 * 1024;
 
 /// How long pruning waits after it deleted everything it could, or found that it may not.
 const PRUNE_EVERY_S: f64 = 3600.0;
@@ -227,9 +232,10 @@ impl Mirror {
         Ok(Progress { stored, copying })
     }
 
-    /// Deletes one batch of old versions and gives their space back to the filesystem, if pruning
-    /// is due and the time `newest_snapshot` answers, that of the hub's newest completed snapshot,
-    /// is less than a day ago. Returns whether more may be left, so that the next round should
+    /// If pruning is due, compresses one batch of plain versions. When none are left, it deletes
+    /// one batch of old versions and gives their space back to the filesystem, provided that the
+    /// time `newest_snapshot` answers, that of the hub's newest completed snapshot, is less than a
+    /// day ago. Returns whether more may be left, so that the next round should
     /// start at once.
     pub fn prune(
         &mut self,
@@ -241,6 +247,12 @@ impl Mirror {
         }
         // Set before anything can fail, so that a hub that cannot answer is asked once an hour.
         self.prune_at = Some(now.plus_seconds(PRUNE_EVERY_S));
+        if mirror::compress_plain(&self.conn, COMPRESS_BATCH_BYTES).map_err(|e| store(&e))? > 0 {
+            compaction::release_free_pages(&self.conn).map_err(|e| store(&e))?;
+            compaction::checkpoint_truncate(&self.conn).map_err(|e| store(&e))?;
+            self.prune_at = None;
+            return Ok(true);
+        }
         if newest_snapshot()?.is_none_or(|at| now.seconds_since(at) >= SNAPSHOT_WITHIN_S) {
             return Ok(false);
         }

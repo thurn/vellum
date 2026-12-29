@@ -4,9 +4,10 @@
 //! keeps this copy to restore from (`ignite hub restore --from-mirror`).
 //!
 //! Each version holds the whole ticket, comments and history included, so it is stored as a zstd
-//! frame. Versions stored before the mirror compressed them are plain text, and read the same.
+//! frame. Versions stored before the mirror compressed them are plain text, and read the same until
+//! [`compress_plain`] replaces them.
 //!
-//! A stored version is never changed. [`prune`] deletes versions older than [`KEEP_DAYS`] except
+//! What a stored version says is never changed. [`prune`] deletes versions older than [`KEEP_DAYS`] except
 //! the newest of each ticket on each day, and a trigger refuses to delete a ticket's newest
 //! version. Each version repeats the whole ticket, so on 2026-12-27 a mirror that deleted nothing
 //! held 32,864 versions in 4.9 GB.
@@ -59,11 +60,19 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("prunable.sql"),
         code: None,
     },
+    Migration {
+        version: 4,
+        sql: include_str!("compressible.sql"),
+        code: None,
+    },
 ];
 
 /// The zstd level of a stored version. The daemon compresses a ticket at each of its changes, so
 /// speed matters more than the last percent of size.
 const LEVEL: i32 = 3;
+
+/// The key in `state` of the last version [`compress_plain`] has compressed.
+const COMPRESSED_THROUGH: &str = "compressed_through";
 
 /// How many days every version is kept for. Of the versions received before that, only the newest
 /// of each ticket on each UTC day is kept.
@@ -99,8 +108,7 @@ pub fn append(
     seq: u64,
     whole_json: &str,
 ) -> Result<()> {
-    let compressed = zstd::encode_all(whole_json.as_bytes(), LEVEL)
-        .map_err(|e| StoreError::Invalid(format!("{ticket} was not compressed: {e}")))?;
+    let compressed = frame(ticket, whole_json)?;
     conn.execute(
         "INSERT INTO versions (ticket, received_at, seq, whole_json) VALUES (?1, ?2, ?3, ?4)",
         params![
@@ -111,6 +119,55 @@ pub fn append(
         ],
     )?;
     Ok(())
+}
+
+fn frame(ticket: &str, whole_json: &str) -> Result<Vec<u8>> {
+    zstd::encode_all(whole_json.as_bytes(), LEVEL)
+        .map_err(|e| StoreError::Invalid(format!("{ticket} was not compressed: {e}")))
+}
+
+/// Compresses versions stored as plain text, oldest first, in one transaction that ends once it
+/// has read `limit` bytes of them. Returns how many it compressed: zero means that none are left.
+///
+/// Every plain version is older than every compressed one, so the first compressed version after
+/// the last one done here is the end of them.
+pub fn compress_plain(conn: &Connection, limit: usize) -> Result<usize> {
+    let transaction = conn.unchecked_transaction()?;
+    let mut through: i64 = state(&transaction, COMPRESSED_THROUGH)?
+        .and_then(|id| id.parse().ok())
+        .unwrap_or(0);
+    let (mut done, mut read) = (0, 0);
+    while read < limit {
+        let next = transaction
+            .query_row(
+                "SELECT id, ticket, CASE typeof(whole_json) WHEN 'text' THEN whole_json END \
+                 FROM versions WHERE id > ?1 ORDER BY id LIMIT 1",
+                [through],
+                |row| {
+                    Ok((
+                        row.get::<_, i64>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, Option<String>>(2)?,
+                    ))
+                },
+            )
+            .optional()?;
+        let Some((id, ticket, Some(plain))) = next else {
+            break;
+        };
+        transaction.execute(
+            "UPDATE versions SET whole_json = ?2 WHERE id = ?1",
+            params![id, frame(&ticket, &plain)?],
+        )?;
+        through = id;
+        read += plain.len().max(1);
+        done += 1;
+    }
+    if done > 0 {
+        set_state(&transaction, COMPRESSED_THROUGH, Some(&through.to_string()))?;
+    }
+    transaction.commit()?;
+    Ok(done)
 }
 
 /// Deletes up to `limit` versions, oldest first, that were received more than [`KEEP_DAYS`] before
@@ -323,6 +380,61 @@ mod tests {
         assert!(stored < 1_000, "{stored} bytes for {}", long.len());
         // Nothing can add a plain version any more.
         assert!(conn.execute(plain, ["T.3", "new"]).is_err());
+    }
+
+    #[test]
+    fn plain_versions_are_compressed_in_batches_and_read_the_same() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrate::apply(&mut conn, &MIGRATIONS[..1]).unwrap();
+        let long = "the same comment again ".repeat(1_000);
+        for (seq, json) in [&long, "", "old 3", "old 4"].into_iter().enumerate() {
+            conn.execute(
+                "INSERT INTO versions (ticket, received_at, seq, whole_json)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    format!("T.{}", seq % 3),
+                    format!("2026-01-0{}T00:00:00.000Z", seq + 1),
+                    seq as i64,
+                    json
+                ],
+            )
+            .unwrap();
+        }
+        migrate::apply(&mut conn, MIGRATIONS).unwrap();
+        append(&conn, "T.0", "2026-01-05T00:00:00.000Z", 9, "new").unwrap();
+        let all = || -> Vec<(i64, String, String, i64, String)> {
+            let mut statement = conn
+                .prepare(
+                    "SELECT id, ticket, received_at, seq, whole_json FROM versions ORDER BY id",
+                )
+                .unwrap();
+            statement
+                .query_map([], version_row)
+                .unwrap()
+                .map(|v| v.unwrap())
+                .map(|v| (v.id, v.ticket, v.received_at, v.seq, v.whole_json))
+                .collect()
+        };
+        let before = all();
+
+        // The first version alone passes the limit, and the other three stay under it.
+        assert_eq!(compress_plain(&conn, 100).unwrap(), 1);
+        assert_eq!(all(), before);
+        assert_eq!(compress_plain(&conn, 100).unwrap(), 3);
+        assert_eq!(compress_plain(&conn, 100).unwrap(), 0);
+        assert_eq!(all(), before);
+        let (plain, size): (i64, i64) = conn
+            .query_row(
+                "SELECT sum(typeof(whole_json) = 'text'), sum(length(whole_json)) FROM versions",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(plain, 0);
+        assert!(size < 1_000, "{size} bytes for {}", long.len());
+        // A compressed version cannot be replaced by another frame.
+        let again = "UPDATE versions SET whole_json = CAST('x' AS BLOB)";
+        assert!(conn.execute(again, []).is_err());
     }
 
     #[test]

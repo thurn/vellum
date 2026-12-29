@@ -17,6 +17,9 @@
 //! 4. When the command ends, it sends back what `ignite run` printed, its exit code, and the
 //!    files under the run's `keep` paths that the command changed, added or deleted, then removes
 //!    the worktree.
+//!
+//! A daemon that restarts during a run loses step 4, so [`FleetRunner::remove_leftovers`] removes
+//! the worktrees of such runs once no process works in them.
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
@@ -31,6 +34,7 @@ use ignite_core::protocol::delegation::{
     MAX_RESULT_BYTES, MAX_RUN_FILES, RUN_DELEGATE, encode,
 };
 use ignite_core::traits::Result;
+use ignite_os::occupants::Occupants as _;
 use ignite_os::proc::{Group, Processes as _};
 
 use crate::trees::Trees;
@@ -42,6 +46,10 @@ pub(crate) const FLEET_RUNS_DIR: &str = ".fleet-runs";
 
 /// How often a running fleet run's progress goes to the hub.
 pub const BEAT: Duration = Duration::from_secs(60);
+
+/// How often the fleet runs' loop looks for worktrees that a stopped daemon left behind. A command
+/// can outlive the daemon that started it, so one look at the start is not enough.
+pub const CLEAN_EVERY: Duration = Duration::from_mins(30);
 
 /// How often `ignite internal relay-progress` copies the command's progress line.
 const RELAY_EVERY: Duration = Duration::from_secs(5);
@@ -98,6 +106,47 @@ impl FleetRunner {
         result.machine.clone_from(&self.machine);
         hub.finish(&job.id, &encode(&result, &contents))?;
         Ok(true)
+    }
+
+    /// Removes the worktrees of fleet runs whose daemon stopped before the run ended, under any
+    /// tree root this repository has used. Call it only between rounds, when no run of this
+    /// runner is under way. A worktree that a process still works in stays for a later call.
+    pub fn remove_leftovers(&self) -> Result<()> {
+        let repo = &self.trees.config().repo;
+        for tree in ignite_git::worktree::list(repo)? {
+            let path = tree.path;
+            let Some(scratch) = path.parent().filter(|dir| dir.ends_with(FLEET_RUNS_DIR)) else {
+                continue;
+            };
+            match ignite_os::Native.occupants(&path) {
+                Ok(inside) if inside.is_empty() => {}
+                Ok(_) => continue,
+                Err(error) => {
+                    eprintln!(
+                        "ignite: leftover fleet run worktree {} kept, its processes are unknown: \
+                         {error}",
+                        path.display()
+                    );
+                    continue;
+                }
+            }
+            if let Err(error) = ignite_git::worktree::remove(repo, &path) {
+                eprintln!(
+                    "ignite: leftover fleet run worktree {} not removed: {error}",
+                    path.display()
+                );
+                continue;
+            }
+            if let Some(id) = path.file_name() {
+                let relay = scratch.join(format!("{}.progress", id.to_string_lossy()));
+                let _ = std::fs::remove_file(relay);
+            }
+            eprintln!(
+                "ignite: removed the worktree {} of a fleet run that a restart interrupted",
+                path.display()
+            );
+        }
+        Ok(())
     }
 
     fn run(&self, job: &DelegationJob, hub: &dyn FleetRunHub) -> (DelegationResult, Vec<Vec<u8>>) {
