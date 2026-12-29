@@ -22,6 +22,7 @@ mod chosen;
 pub mod combat_rules;
 pub(crate) mod control;
 pub(crate) mod control_changes;
+pub(crate) mod copy_values;
 pub(crate) mod grants;
 pub(crate) mod land_plays;
 pub mod layers;

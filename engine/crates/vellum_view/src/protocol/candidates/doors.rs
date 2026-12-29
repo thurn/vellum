@@ -61,6 +61,31 @@ pub(crate) fn choice_label<L: Layout>(
                 card_label(Some(name))
             })
         }
+        Opt::Number(n)
+            if d.prompt.purpose == Purpose::Choose
+                && let Some(matching) = obs
+                    .resolving_ability(t)
+                    .and_then(vellum_card::Ability::copy_card_that_left_filter) =>
+        {
+            let entry = obs.resolving_entry()?;
+            let info = *entry.info()?;
+            let words = obs.shown().entry_words(entry);
+            let place = n.to_usize().checked_sub(1)?;
+            let card = obs
+                .shown()
+                .carried_printed_cards(info)
+                .filter(|&card| {
+                    vellum_engine::filter::matches_outside(
+                        &matching,
+                        t.def(card),
+                        entry.controller(),
+                        &words,
+                        0,
+                    )
+                })
+                .nth(place)?;
+            Some(card_label(Some(t.def(card).name)))
+        }
         Opt::Number(n) if d.prompt.purpose == Purpose::DamageSource => {
             // Only the old permanent's public name is safe. Its slot may now be a
             // different token or a card in a hidden zone.

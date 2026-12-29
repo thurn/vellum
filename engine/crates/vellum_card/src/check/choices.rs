@@ -127,7 +127,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::CreateCopyOfOne {
             among: crate::Objects::Carried,
         }
-        | ChoiceEffect::ExilePiles { .. } => Ok(()),
+        | ChoiceEffect::ExilePiles { .. }
+        | ChoiceEffect::MayCopyCardThatLeft { .. } => Ok(()),
         ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),
         // One option has nothing to vote between, and a tally is kept for each.
         ChoiceEffect::Vote { options, .. } => {

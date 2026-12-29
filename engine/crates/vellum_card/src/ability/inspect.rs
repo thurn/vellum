@@ -426,6 +426,31 @@ impl Ability {
         }))
     }
 
+    /// Whether it may have a permanent become a copy of one of the printed cards that left a
+    /// graveyard ([`crate::ChoiceEffect::MayCopyCardThatLeft`]).
+    pub fn copies_card_that_left(&self) -> bool {
+        self.copy_card_that_left_filter().is_some()
+    }
+
+    /// The filter of [`crate::ChoiceEffect::MayCopyCardThatLeft`], if this ability has one.
+    pub fn copy_card_that_left_filter(&self) -> Option<crate::Filter> {
+        let Behavior::Data(effect) = self.body() else {
+            return None;
+        };
+        let found = core::cell::Cell::new(None);
+        let _ = effect.any(&|instruction| {
+            if let Effect::Choice(crate::ChoiceEffect::MayCopyCardThatLeft { matching, .. }) =
+                instruction
+            {
+                found.set(Some(*matching));
+                true
+            } else {
+                false
+            }
+        });
+        found.get()
+    }
+
     /// Whether its effect names one of the objects it carries apart from the others
     /// ([`Objects::CarriedPart`]).
     pub fn names_carried_part(&self) -> bool {

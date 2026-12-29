@@ -19,6 +19,7 @@ mod alternate;
 mod balance;
 mod bid;
 mod colors;
+mod copy_left;
 mod counter_rest;
 mod destroyed;
 mod divided;
@@ -214,6 +215,11 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::MayRevealAnyNumberFromHand { filter } => {
             hand_reveal::may_reveal_from_hand(run, filter)
         }
+        ChoiceEffect::MayCopyCardThatLeft {
+            objects,
+            matching,
+            duration,
+        } => copy_left::instruction(run, objects, matching, duration),
         ChoiceEffect::RevealHandAndTopChooseBottom { player } => {
             hand_reveal::hand_and_top_choose_bottom(run, player)
         }

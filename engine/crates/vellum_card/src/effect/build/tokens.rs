@@ -289,3 +289,18 @@ pub const fn create_copies_for_controllers(of: Objects) -> Effect {
 pub const fn create_copy_of_one(among: Objects) -> Effect {
     Effect::Choice(crate::ChoiceEffect::CreateCopyOfOne { among })
 }
+
+/// [`ChoiceEffect::MayCopyCardThatLeft`](crate::ChoiceEffect::MayCopyCardThatLeft): "you may have
+/// [`objects`] become a copy of [`matching`] card from among those cards [`duration`]", where the
+/// cards are the printed cards carried by a "one or more cards leave a graveyard" trigger.
+pub const fn may_copy_card_that_left(
+    objects: Objects,
+    matching: crate::Filter,
+    duration: crate::Duration,
+) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::MayCopyCardThatLeft {
+        objects,
+        matching,
+        duration,
+    })
+}

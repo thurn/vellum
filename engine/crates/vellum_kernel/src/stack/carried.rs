@@ -5,6 +5,7 @@
 
 mod linked_player;
 mod ordered;
+mod printed_card;
 mod spell_targets;
 
 use std::hash::{Hash, Hasher};
@@ -14,7 +15,7 @@ use vellum_card::CounterKind;
 
 use crate::bitboard::Bitboard;
 use crate::event::Sink;
-use crate::fit::{Misfit, fits_number, room};
+use crate::fit::{Misfit, room};
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
 use crate::last_known::LastKnown;
@@ -252,6 +253,8 @@ pub(crate) enum Fact {
     NotedLife(u8),
     /// The player linked to a departed source by its ability (see CR 608.2h).
     LinkedPlayer(Seat),
+    /// The low byte of a carried printed card's game index; the high bits sit in `entrant`.
+    PrintedCard(u8),
 }
 
 impl<L: Layout> Default for Cargo<L> {
@@ -301,7 +304,7 @@ impl<L: Layout> Hash for CarriedObject<L> {
         match self.what {
             // Hashed as it was before a group could hold anything else.
             Cargo::Object(object) => object.hash(h),
-            Cargo::Fact(Fact::NotedLife(low)) => low.hash(h),
+            Cargo::Fact(Fact::NotedLife(low) | Fact::PrintedCard(low)) => low.hash(h),
             Cargo::Fact(Fact::CounterKind(kind)) => kind.hash(h),
             Cargo::Fact(Fact::CreatureType(number)) => number.hash(h),
             Cargo::Fact(Fact::LinkedPlayer(player)) => player.hash(h),
@@ -834,12 +837,7 @@ impl<L: Layout> State<L> {
             if M::Multiplicity::of(row.left.get()).is_none() {
                 return Err(Misfit::TokenStack);
             }
-            let quantity = if matches!(row.what, Cargo::Fact(Fact::NotedLife(_))) {
-                "the high bits of a carried life total"
-            } else {
-                "the X of a carried permanent"
-            };
-            fits_number::<M::Count>(quantity, row.entrant.to_i64())?;
+            Self::entrant_fits::<M>(row)?;
             let group = subject_in::<L, M>(row.group.into());
             if group >= stack_ref::<M>() {
                 return Err(Misfit::IndexTooWide { index: group });

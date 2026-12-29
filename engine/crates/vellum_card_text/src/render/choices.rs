@@ -198,7 +198,8 @@ impl Ctx {
             | ChoiceEffect::ExchangeChosenControl { .. }
             | ChoiceEffect::CreateCopiesForControllers { .. }
             | ChoiceEffect::CreateCopyOfOne { .. }
-            | ChoiceEffect::ExilePiles { .. }) => self.kept_or_copied(c),
+            | ChoiceEffect::ExilePiles { .. }
+            | ChoiceEffect::MayCopyCardThatLeft { .. }) => self.kept_or_copied(c),
             ChoiceEffect::ChooseColors => "choose one or more colors".to_owned(),
             ChoiceEffect::ChooseSecretly { among, .. } => {
                 let names: Vec<String> = (among.iter()).map(|s| s.name().to_owned()).collect();

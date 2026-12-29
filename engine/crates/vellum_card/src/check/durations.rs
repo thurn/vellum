@@ -27,6 +27,7 @@ const fn lasting(effect: &Effect) -> Option<Duration> {
         | Effect::ChangeRule { duration, .. }
         | Effect::ChangeMana { duration, .. }
         | Effect::BecomeCopy { duration, .. }
+        | Effect::Choice(crate::ChoiceEffect::MayCopyCardThatLeft { duration, .. })
         | Effect::PermitCast { duration, .. }
         | Effect::PermitCastFreeFor { duration, .. }
         | Effect::ReplaceDamage { duration, .. }
@@ -66,6 +67,10 @@ impl Scope<'_> {
                 duration: Duration::WhileSource(_),
                 ..
             }
+            | Effect::Choice(crate::ChoiceEffect::MayCopyCardThatLeft {
+                duration: Duration::WhileSource(_),
+                ..
+            })
             | Effect::PermitCast {
                 duration: Duration::WhileSource(_),
                 ..

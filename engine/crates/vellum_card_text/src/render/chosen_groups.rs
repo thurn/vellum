@@ -3,6 +3,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
+use super::words::duration_suffix;
 use crate::effect::{Amount, ChoiceEffect, Objects, Players};
 use crate::ids::Zone;
 
@@ -78,6 +79,19 @@ impl Ctx {
                      the top {up} cards of your library in a face-up pile. An opponent chooses one \
                      of those piles. Put that pile into your graveyard. Look at the cards in the \
                      other pile. {tail}"
+                )
+            }
+            ChoiceEffect::MayCopyCardThatLeft {
+                objects,
+                matching,
+                duration,
+            } => {
+                let who = self.objects(objects);
+                let kind = Kind::Card(None);
+                let card = self.noun(matching, kind).indefinite(kind);
+                let lasting = duration_suffix(duration, &self.this);
+                format!(
+                    "you may have {who} become a copy of {card} from among those cards{lasting}"
                 )
             }
             _ => unreachable!("only the keeps, the exchange and the copies come here"),

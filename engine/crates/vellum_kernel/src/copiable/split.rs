@@ -31,7 +31,8 @@ impl<L: Layout> Hash for Copiable<L> {
 impl<L: Layout> Copiable<L> {
     /// The values to read off the stack.
     #[inline]
-    pub(crate) const fn with_other_half(mut self) -> Self {
+    #[must_use]
+    pub const fn with_other_half(mut self) -> Self {
         self.off_stack = true;
         self
     }

@@ -34,6 +34,7 @@ use crate::trackers::TurnFlag;
 
 /// The facts an ability reads and the counter capabilities of any counters it places, whether
 /// they appear in its body, its modes, its replacement effect or its conditions.
+#[allow(clippy::too_many_lines, reason = "one check per ability capability")]
 pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     let mut found = ability
         .rule()
@@ -76,6 +77,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         );
         found |= Capabilities::when(ability.counts_entrants(), Capability::CountsEntrants);
         found |= Capabilities::when(ability.names_entrants(), Capability::CarriesEntrants);
+        found |= Capabilities::when(
+            ability.copies_card_that_left(),
+            Capability::CarriesCardsThatLeftGraveyard,
+        );
     }
     found |= of_damage(ability) | super::targets::excess(ability);
     if let Some(trigger) = ability.trigger() {

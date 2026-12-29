@@ -542,6 +542,58 @@ fn match_batched_leaving_graveyards<L: Layout>(
                 return Ok(());
             }
             let source = of.source.map(|source| source.slot);
+            if t.can(Capability::CarriesCardsThatLeftGraveyard)
+                && let Some(matching) = super::ability(t, &of).copy_card_that_left_filter()
+            {
+                let mut first_match = None;
+                let mut cards: Vec<L::Card> = Vec::new();
+                let controller = of.controller.seat();
+                let resolved_words =
+                    words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)));
+                for (slot, ..) in leaving.clone() {
+                    let subject = MatchSubject {
+                        state: s,
+                        table: t,
+                        subject: &trigger.subject,
+                        source,
+                        controller,
+                    };
+                    let object = s.object_ref(slot);
+                    if let Some(info) =
+                        super::graveyard::departure(s, object, &trigger.whose, &subject, || {
+                            resolved_words
+                        })
+                    {
+                        first_match.get_or_insert(info);
+                        let card = s.card_really_is(slot);
+                        if !cards.contains(&card)
+                            && vellum_kernel::filter::matches_outside(
+                                &matching,
+                                t.def(card),
+                                controller,
+                                &resolved_words,
+                                0,
+                            )
+                        {
+                            cards.push(card);
+                        }
+                    }
+                }
+                if let Some(mut info) = first_match {
+                    if !cards.is_empty() {
+                        info = s.carry_printed_cards(info, &cards)?;
+                    }
+                    super::zone_batch::queue_batched_zone_trigger(
+                        s,
+                        t,
+                        of,
+                        info,
+                        words,
+                        Caused::Otherwise,
+                    )?;
+                }
+                return Ok(());
+            }
             for (slot, ..) in leaving.clone() {
                 let subject = MatchSubject {
                     state: s,

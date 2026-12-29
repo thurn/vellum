@@ -483,6 +483,26 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::Amount, format!("top {} face up", up - 1), fewer);
             }
         }
+        ChoiceEffect::MayCopyCardThatLeft {
+            objects,
+            matching,
+            duration,
+        } => {
+            let other = if duration == vellum_card::Duration::EndOfTurn {
+                vellum_card::Duration::Indefinite
+            } else {
+                vellum_card::Duration::EndOfTurn
+            };
+            add(
+                Kind::ModifyDuration,
+                format!("{other:?}"),
+                Effect::Choice(ChoiceEffect::MayCopyCardThatLeft {
+                    objects,
+                    matching,
+                    duration: other,
+                }),
+            );
+        }
         // Each way up without the choice, and the choice for other cards.
         ChoiceEffect::ReturnEitherFace(cards) => {
             let down = Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards)));

@@ -325,4 +325,8 @@ with_first_capabilities! {
     /// A face has the supertype world, so the state-based actions carry out the world rule (see
     /// CR 704.5k) and permanents remember who got the supertype first ([`crate::Memo::WorldRank`]).
     WorldRule = 348,
+    /// A batched "one or more cards leave a graveyard" ability names what left
+    /// ([`vellum_card::ChoiceEffect::MayCopyCardThatLeft`]), so the trigger carries the printed
+    /// card of each matching card that left ([`crate::State::carry_printed_cards`]).
+    CarriesCardsThatLeftGraveyard = 349,
 }

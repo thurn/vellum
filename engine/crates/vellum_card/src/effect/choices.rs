@@ -729,6 +729,21 @@ pub enum ChoiceEffect {
         up: u8,
         then: &'static super::Effect,
     },
+    /// "You may have [`objects`] become a copy of [`matching`] card from among those cards
+    /// [`duration`]" ([`build::may_copy_card_that_left`]): the ability's controller may choose one
+    /// of the printed cards that left a graveyard and that the trigger carried, filtered by
+    /// `matching` on its characteristics in a graveyard (its front face, or both halves of a split
+    /// card), and `objects` become a copy of it with its printed copiable values ([CR 707.2]).
+    /// Skipped when no carried card matches or no permanent in `objects` is on the battlefield.
+    /// Spirit of Resilience.
+    ///
+    /// [`build::may_copy_card_that_left`]: crate::build::may_copy_card_that_left
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    MayCopyCardThatLeft {
+        objects: Objects,
+        matching: Filter,
+        duration: Duration,
+    },
 }
 
 impl ChoiceEffect {
