@@ -12,8 +12,8 @@ compiles_in_adapter = true
 always = true
 gate_inputs = { "module:" = ["**"] }
 gate_inputs_run_on_replay = true
-list = "uv run --quiet --project tools python -m vellum_tools.ignite.modules list {stage}"
-run = "uv run --quiet --project tools python -m vellum_tools.ignite.modules run {stage} {checks}"
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.modules list module {stage}"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.modules run module {checks}"
 inputs = [
   "tools/src/vellum_tools/**",
   "tools/pyproject.toml",
@@ -21,6 +21,29 @@ inputs = [
   "modules/clippy.toml",
   "data/module-rules-dependencies.toml",
   "Cargo.toml",
+  ".cargo/**",
+  "rust-toolchain.toml",
+]
+
+# Outside tests can fail after a core landing. One check owns all test roles of
+# each module, so the tip sweep files one regression with that module's ID.
+[family.module-outside]
+stage = "after-master"
+cpu_minutes = 1.0
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["python-env"]
+compiles_in_adapter = true
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.modules list module-outside {stage}"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.modules run module-outside {checks}"
+inputs = [
+  "tools/src/vellum_tools/**",
+  "tools/pyproject.toml",
+  "tools/uv.lock",
+  "Cargo.toml",
+  "Cargo.lock",
+  "data/modules.json",
   ".cargo/**",
   "rust-toolchain.toml",
 ]

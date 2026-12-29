@@ -5,10 +5,11 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .. import draft_scope
-from . import commands, manifest, sync
+from . import commands, manifest, policy, regressions, sync
 
 
 def new(args: argparse.Namespace) -> int:
@@ -67,6 +68,35 @@ def freeze(args: argparse.Namespace) -> int:
     return 0
 
 
+def set_availability(args: argparse.Namespace) -> int:
+    root = sync.ROOT.parent
+    try:
+        modules = manifest.discover(root / "modules")
+        changed = policy.set_switched_off(
+            root, modules, args.id, off=args.verb == "switch-off"
+        )
+    except (OSError, ValueError) as error:
+        print(f"module {args.verb}: {error}", file=sys.stderr)
+        return 1
+    print(f"{policy.PATH} {'updated' if changed else 'already current'} for {args.id}")
+    return 0
+
+
+def schedule_switch_offs(_args: argparse.Namespace) -> int:
+    try:
+        regressions.schedule(sync.ROOT.parent, datetime.now(UTC))
+    except (
+        KeyError,
+        OSError,
+        TypeError,
+        ValueError,
+        subprocess.CalledProcessError,
+    ) as error:
+        print(f"module schedule-switch-offs: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     parser = commands.add_parser("module", help="author independent Vellum modules")
     subcommands = parser.add_subparsers(dest="verb", required=True)
@@ -93,3 +123,15 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     save.add_argument("id", help="stable lowercase module id")
     save.add_argument("sample", type=Path, help="path to the save sample")
     save.set_defaults(func=freeze)
+    for verb, description in (
+        ("switch-off", "hide an outside module with a pending regression"),
+        ("restore", "offer a repaired outside module again"),
+    ):
+        switch = subcommands.add_parser(verb, help=description)
+        switch.add_argument("id", help="stable lowercase module id")
+        switch.set_defaults(func=set_availability)
+    schedule = subcommands.add_parser(
+        "schedule-switch-offs",
+        help="queue policy edits for overdue outside regressions",
+    )
+    schedule.set_defaults(func=schedule_switch_offs)

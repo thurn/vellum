@@ -410,6 +410,16 @@ every_minutes = 15
 limit_minutes = 10
 command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.cli", "intake", "crashes"]
 
+# An outside module with a still-active 14-day regression gets a normal checked
+# policy edit. The action reads staging and files work without holding a worker.
+[[actions.run]]
+id = "module-switch-offs"
+label = "Queue overdue outside module switch-offs"
+machine = "jarvis"
+every_minutes = 60
+limit_minutes = 5
+command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.cli", "module", "schedule-switch-offs"]
+
 # Stops the Lima machines that no command has used for 15 minutes (`tools/src/vellum_tools/vm_host.py`),
 # which returns their memory to macOS. Before this schedule, only a command joining a different
 # machine ran that check, so on 2026-12-05 `vellum3d-bench` sat idle on multivac for hours holding
@@ -1356,7 +1366,7 @@ os = "macos"
 lacks = ["person"]
 families = [
   "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "phase-drafts-borrowed", "phase-drafts-compile", "phase-drafts-daily", "markdown",
-  "repository", "commit", "module", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform", "ignite-integration",
+  "repository", "commit", "module", "module-outside", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform", "ignite-integration",
   "native-app", "native-swap", "native-package", "native-ios", "native-android",
   "allocations", "card-text", "card-scenarios", "script", "script-fixtures", "scale", "iroh", "fuzz", "exhaust",
   "oracle", "oracle-generated", "oracle-nightly", "recording-references",
@@ -1409,7 +1419,7 @@ tip_build_cores = 6
 landing_trees = 4
 families = [
   "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "phase-drafts-borrowed", "phase-drafts-compile", "phase-drafts-daily", "markdown",
-  "repository", "commit", "module", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform", "ignite-integration",
+  "repository", "commit", "module", "module-outside", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform", "ignite-integration",
   "native-android",
   "counts", "allocations", "card-text", "card-scenarios", "script", "script-fixtures", "scale", "iroh", "fuzz", "exhaust",
   "oracle", "oracle-generated", "oracle-nightly", "recording-references",

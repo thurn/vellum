@@ -12,7 +12,7 @@ import tomllib
 from pathlib import Path
 
 from .. import draft_scope, paths
-from ..modules import boundary, commands, graph, manifest, policy
+from ..modules import boundary, commands, graph, manifest, policy, regressions
 from . import Listed, Result, listed, report
 from .rule_files import Incomplete, git, landing_changes
 
@@ -48,6 +48,7 @@ def select(
     changed: set[str] | None,
     lock: graph.Lock,
     before: graph.Lock | None = None,
+    restored: frozenset[str] = frozenset(),
 ) -> list[Listed]:
     """An edited module runs all its roles. Core edits follow even test and build edges."""
     core = policy.core_ids(root, modules)
@@ -60,7 +61,11 @@ def select(
     selected = []
     for item in modules:
         directory = f"modules/{item.id}"
-        edited = changed is None or any(p.startswith(directory + "/") for p in changed)
+        if changed is None and item.id not in core:
+            continue
+        edited = item.id in restored or (
+            changed is not None and any(p.startswith(directory + "/") for p in changed)
+        )
         for role in item.roles:
             name = manifest.package_name(item.id, role)
             deps = closure(lock, name)
@@ -115,6 +120,8 @@ def listing(root: Path, stage: str) -> list[Listed]:
     changed = None
     before = None
     digest = ""
+    restored: frozenset[str] = frozenset()
+    items = manifest.discover(root / "modules")
     if stage == "gate":
         base = os.environ.get("IGNITE_BASE")
         if not base:
@@ -137,7 +144,13 @@ def listing(root: Path, stage: str) -> list[Listed]:
             before = graph.lock_packages(
                 tomllib.loads(git(root, "show", f"{base}:Cargo.lock"))
             )
-    items = manifest.discover(root / "modules")
+        if policy.PATH in changed:
+            # Use the old policy's IDs without validating them against the new manifests.
+            previous = json.loads(git(root, "show", f"{base}:{policy.PATH}"))
+            current = policy.read(root, items)
+            restored = frozenset(previous["switched_off"]) - set(
+                current["switched_off"]
+            )
     checks = [
         Listed(
             "module:boundary", ["modules/**", "Cargo.lock", policy.PATH], digest=digest
@@ -145,7 +158,7 @@ def listing(root: Path, stage: str) -> list[Listed]:
     ]
     if items:
         lock = graph.lock_packages(manifest.table(root / "Cargo.lock"))
-        checks.extend(select(root, items, changed, lock, before))
+        checks.extend(select(root, items, changed, lock, before, restored))
     for entry in checks[1:]:
         entry.inputs.append(policy.PATH)
     return checks
@@ -168,11 +181,61 @@ def run(root: Path, check: str) -> Result:
     return Result(check, "pass")
 
 
+def outside_listing(root: Path) -> list[Listed]:
+    modules = manifest.discover(root / "modules")
+    core = policy.core_ids(root, modules)
+    checks = []
+    if not modules:
+        return checks
+    lock = graph.lock_packages(manifest.table(root / "Cargo.lock"))
+    for item in modules:
+        if item.id in core:
+            continue
+        packages = [manifest.package_name(item.id, role) for role in item.roles]
+        local = {
+            key[0] for name in packages for key in closure(lock, name) if not key[2]
+        }
+        checks.append(
+            Listed(
+                regressions.check_name(item.id),
+                [
+                    f"modules/{item.id}/**",
+                    *(f"crate:{name}" for name in packages),
+                    *(path for path, readers in READERS.items() if readers & local),
+                ],
+            )
+        )
+    return checks
+
+
+def run_outside(root: Path, check: str) -> Result:
+    try:
+        module_id = regressions.module_id(check)
+        commands.test_module(root, module_id)
+    except commands.TestFailure as error:
+        message = (
+            f"{error}\nOutside module: {module_id}\n"
+            f"Repair and run ignite test {check}. When verification passes, "
+            f"run just module restore {module_id} if the module was switched off.\n"
+            f"After 14 days of a pending regression, the scheduled policy ticket runs "
+            f"just module switch-off {module_id}."
+        )
+        return Result(check, "fail", message)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        return Result(check, "incomplete", str(error))
+    return Result(check, "pass")
+
+
 def main(args: list[str]) -> int:
     match args:
-        case ["list", stage]:
+        case ["list", ("module" | "module-outside") as family, stage]:
             try:
-                listed(listing(paths.REPO, stage))
+                checks = (
+                    outside_listing(paths.REPO)
+                    if family == regressions.FAMILY
+                    else listing(paths.REPO, stage)
+                )
+                listed(checks)
             except (
                 Incomplete,
                 draft_scope.GitFailed,
@@ -184,9 +247,10 @@ def main(args: list[str]) -> int:
                 print(f"module boundary: {error}", file=sys.stderr)
                 return 2
             return 0
-        case ["run", _, *names] if names:
+        case ["run", ("module" | "module-outside") as family, *names] if names:
+            runner = run_outside if family == regressions.FAMILY else run
             results = [
-                run(paths.REPO, n if n.startswith("module:") else f"module:{n}")
+                runner(paths.REPO, n if n.startswith(f"{family}:") else f"{family}:{n}")
                 for n in names
             ]
             report(results)
