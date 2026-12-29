@@ -15,6 +15,7 @@ pub mod prompt;
 pub mod protocol;
 pub mod script;
 mod session_ids;
+pub mod sideboard;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 mod wire_fingerprint;

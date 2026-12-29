@@ -103,3 +103,34 @@ error-replay-does-not-replay = version { $from } does not replay on this build: 
 
 # Composed.
 error-replay-not-an-object = the file is not an object
+
+# Composed.
+error-sideboard-unavailable = Sideboarding is unavailable for this match.
+
+# Composed.
+error-sideboard-stale = This sideboard draft belongs to an earlier game or match.
+
+# Composed.
+error-sideboard-closed = This game is no longer accepting sideboard changes.
+
+# Composed.
+error-sideboard-locked = You already submitted your sideboard changes.
+
+# Composed.
+error-sideboard-count = The number of copies of { $name } is invalid.
+
+# Composed.
+error-sideboard-pool = Your match pool does not contain enough copies of { $name }.
+
+# Composed.
+error-sideboard-main = Your main deck must contain at least { $minimum } cards.
+
+# Composed.
+error-sideboard-size = Your sideboard can contain at most { $maximum } cards.
+
+# Composed.
+error-sideboard-basics = { $required ->
+    [0] Your match pool does not need any additional basic lands.
+    [one] Add exactly one basic land from the options shown.
+   *[other] Add exactly { $required } basic lands from the options shown.
+    }
