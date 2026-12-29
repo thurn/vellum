@@ -42,6 +42,14 @@ impl Ctx {
                 modes.replacen(" —", &format!(".{when}"), 1)
             };
             format!("{cost}: {modes}")
+        } else if let Some((first, last)) = ability.chapter_numbers() {
+            self.begin(&[], ability.trigger());
+            let chapters = (first..=last)
+                .map(crate::render::designations::roman)
+                .collect::<Vec<_>>()
+                .join(", ");
+            let modes = self.modal(modal, modal.modes.iter());
+            format!("{chapters} — {modes}")
         } else if let Some(trigger) = ability.trigger() {
             self.begin(&[], ability.trigger());
             let lead = self.trigger_lead(trigger, ability);

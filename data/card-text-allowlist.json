@@ -19405,5 +19405,77 @@
     "extra": [
       "owner"
     ]
+  },
+  "Cait Sith, Fortune Teller": {
+    "reason": "wording",
+    "note": "The renderer splits \"scry 1, then exile\" into two sentences, prints the reflexive trigger as \"when you do\", and names the carried mana value as \"that amount\".",
+    "missing": [
+      "mana",
+      "value"
+    ],
+    "extra": [
+      "amount",
+      "when-done"
+    ],
+    "order": "scry 1, exile, play, exile -> scry 1, exile, play"
+  },
+  "Lifestream's Blessing": {
+    "reason": "wording",
+    "note": "The renderer expands X inline as the greatest power among creatures you control as you cast this spell and writes \"if you cast it from exile\" instead of \"if this spell was cast from exile\".",
+    "missing": [
+      "controlled",
+      "was"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Summon: Kujata": {
+    "reason": "wording",
+    "note": "The renderer expresses the reflexive discard condition as \"when there are one or more the card you discarded\" and refers to the carried mana value as \"that much\".",
+    "missing": [
+      "mana",
+      "value"
+    ],
+    "extra": [
+      "1",
+      "discarded",
+      "least",
+      "much"
+    ],
+    "order": "discard, draw 2, discard, deal -> discard, draw 2, deal"
+  },
+  "Summon: Yojimbo": {
+    "reason": "wording",
+    "note": "The renderer expands \"those creatures\" to \"creature they control that's attacking you\" and phrases the opponent predicate as \"for whom there is a creature you control with power 4 or greater\".",
+    "missing": [],
+    "extra": [
+      "attacking",
+      "whom"
+    ]
+  },
+  "Yuna's Decision": {
+    "reason": "wording",
+    "note": "The renderer phrases the optional put of a creature card and/or a land card from your hand onto the battlefield as choosing them from among your hand and returning them to the battlefield under your control.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [
+      "among",
+      "control"
+    ]
+  },
+  "Yuna's Whistle": {
+    "reason": "wording",
+    "note": "The renderer prints the reflexive check on the found creature card as \"when that card is a card\" and refers to the carried mana value as \"that many\".",
+    "missing": [
+      "mana",
+      "value"
+    ],
+    "extra": [
+      "many"
+    ],
+    "order": "reveal, reveal, reveal -> reveal, reveal"
   }
 }

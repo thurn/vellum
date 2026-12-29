@@ -13999,5 +13999,47 @@
     "card": "Pol Jamaar, Illusionist",
     "scenario": "generated 7: play a land on the battlefield",
     "gap": "The exporter queues a [choice_skip] choice for Pol Jamaar's creature-type selection, leaving one unused choice in XMage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summon: Kujata",
+    "scenario": "generated 55: reach chapter 2 on the battlefield and attack past the target",
+    "gap": "The exporter does not emit a TARGET def for chapter 2's up-to-three creature target choice on turn 1 PRECOMBAT_MAIN in XMage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summon: Magus Sisters",
+    "scenario": "generated 11: reach chapter 1 on the battlefield",
+    "gap": "Summon: Magus Sisters chooses one mode at random as the chapter ability is put on the stack; XMage uses its own RNG and chose Defense! (gaining 3 life) instead of the mode Vellum rolled."
+  },
+  {
+    "oracle": "forge",
+    "card": "Summon: Magus Sisters",
+    "scenario": "generated 11: reach chapter 1 on the battlefield",
+    "gap": "Summon: Magus Sisters chooses one mode at random as the chapter ability is put on the stack; Forge uses its own RNG and did not roll the targeted mode that expects Geist of the Moors."
+  },
+  {
+    "oracle": "forge",
+    "card": "Umaro, Raging Yeti",
+    "scenario": "generated 74: wait for a step twice on the battlefield",
+    "gap": "Umaro chooses one mode at random at the beginning of combat; Forge uses its own RNG and did not roll the mode that prompts for a target of Umaro."
+  },
+  {
+    "oracle": "forge",
+    "card": "Umaro, Raging Yeti",
+    "scenario": "generated 78: wait for a step twice on the battlefield",
+    "gap": "Umaro chooses one mode at random at the beginning of combat; Forge uses its own RNG and did not roll the mode that prompts for a player target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Yuna's Decision",
+    "scenario": "generated 12: cast from hand with two extra creatures",
+    "gap": "Forge resolves mode 1's optional hand puts with separate prompts and leaves 3 cards in hand instead of 4 at turn 3 MAIN1."
+  },
+  {
+    "oracle": "forge",
+    "card": "Yuna's Decision",
+    "scenario": "mode 1 sacrifices, draws, and puts a creature and land onto the battlefield",
+    "gap": "Forge asks to pick a land card first ([Forest, Plains]) separately from the creature card, whereas Vellum offers the combined creature-and/or-land picker in one prompt."
   }
 ]
