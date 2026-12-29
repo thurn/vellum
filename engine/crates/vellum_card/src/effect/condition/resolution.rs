@@ -113,6 +113,7 @@ impl Condition {
             | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
+            | Condition::StrictlyGreatestPower(objects)
             | Condition::Cast(objects)
             | Condition::CastFrom(objects, _)
             | Condition::YouDiscarded(objects)

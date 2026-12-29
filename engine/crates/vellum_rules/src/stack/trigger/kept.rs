@@ -581,6 +581,7 @@ fn reads_triggering_object(ability: &Ability) -> bool {
             node,
             Node::Condition(
                 Condition::Cast(Objects::TriggeredOn)
+                    | Condition::StrictlyGreatestPower(Objects::TriggeredOn)
                     | Condition::Is(Objects::TriggeredOn, Filter::SharesCardTypeWith(_))
             ) | Node::Players(
                 Players::ControllerOf(Objects::TriggeredOn)

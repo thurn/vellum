@@ -222,3 +222,215 @@ fn the_number_outlives_a_countered_spell() {
     assert_eq!(g.s.object(giant).zone(), Zone::Graveyard);
     assert_eq!(g.s.player(g.me).life(), before + 1);
 }
+
+#[cfg(test)]
+mod greatest_power_evaluation {
+    use crate::facade::card::ObjectAbility;
+    use vellum_card::prelude::{
+        Ability, Amount, CardDef, Comparison, Condition, Cost, CostPart, Face, Filter, Objects,
+        Players, Stat, StatValue, Term, Trigger, TriggerEvent, Types, Zone as CardZone, card,
+        cards_in, creature, creature_you_control, draw, exile, if_then, mana, may,
+        may_choose_hidden, onto_battlefield, permanents, put_onto_battlefield, sequence, target,
+        those, you,
+    };
+    use vellum_card::{Prompt, Purpose, Subject, TargetSpec};
+
+    use crate::facade::state::Zone;
+    use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+
+    use super::super::cast::{Game, cast};
+    use super::super::events::resolve_all;
+
+    const THEIR_CONTROLLER: Players = Players::ControllerOf(Objects::TriggeredOn);
+
+    static WATCHER: CardDef = card(
+        "Test Power Watcher",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::triggered(
+                &const { Trigger::of(TriggerEvent::Enters, Subject::Another(creature())) },
+            )
+            .effect(&if_then(
+                Condition::StrictlyGreatestPower(Objects::TriggeredOn),
+                &may(THEIR_CONTROLLER, &draw(THEIR_CONTROLLER, 1)),
+            ))])],
+    );
+
+    static MANA_SOURCE: CardDef = card(
+        "Test Greatest Mana",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[Ability::mana_of(
+                Cost::of(mana("{0}"), &[CostPart::TAP]),
+                &[Term::any_combination(Amount::Greatest(
+                    Stat::Power,
+                    &permanents(creature_you_control()),
+                ))],
+            )])],
+    );
+
+    static MEEK_PUT: CardDef = card(
+        "Test Meek Put",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[
+                Ability::activated(Cost::mana(mana("{0}"))).effect(&sequence(&[
+                    may_choose_hidden(
+                        you(),
+                        cards_in(
+                            CardZone::Hand,
+                            &you(),
+                            Filter::All(&[
+                                creature(),
+                                Filter::stat(
+                                    Stat::PowerPlusToughness,
+                                    Comparison::AtMost,
+                                    StatValue::Number(5),
+                                ),
+                            ]),
+                        ),
+                        Prompt::new(Purpose::Look).most(1),
+                    ),
+                    put_onto_battlefield(&onto_battlefield(those())),
+                ])),
+            ])],
+    );
+
+    static NEG_TWO: CardDef = card(
+        "Test Neg Two",
+        &[Face::EMPTY
+            .cost(mana("{0}"))
+            .types(Types::CREATURE)
+            .power_toughness(-2, 4)],
+    );
+    static NEG_ONE: CardDef = card(
+        "Test Neg One",
+        &[Face::EMPTY
+            .cost(mana("{0}"))
+            .types(Types::CREATURE)
+            .power_toughness(-1, 6)],
+    );
+    static THREE_THREE: CardDef = card(
+        "Test Three Three",
+        &[Face::EMPTY
+            .cost(mana("{0}"))
+            .types(Types::CREATURE)
+            .power_toughness(3, 3)],
+    );
+    static BLINK: CardDef = card(
+        "Test Blink",
+        &[Face::EMPTY
+            .cost(mana("{0}"))
+            .types(Types::INSTANT)
+            .abilities(&[Ability::spell()
+                .target(&TargetSpec::creature())
+                .effect(&sequence(&[
+                    exile(target()),
+                    put_onto_battlefield(&onto_battlefield(those())),
+                ]))])],
+    );
+
+    static CARDS: CardTable = CardTable::new(&[
+        &WATCHER,
+        &MANA_SOURCE,
+        &MEEK_PUT,
+        &NEG_TWO,
+        &NEG_ONE,
+        &THREE_THREE,
+        &BLINK,
+    ]);
+
+    const DECK: &Decklist = &[
+        (4, WATCHER.name),
+        (4, MANA_SOURCE.name),
+        (4, MEEK_PUT.name),
+        (4, NEG_TWO.name),
+        (4, NEG_ONE.name),
+        (4, THREE_THREE.name),
+        (4, BLINK.name),
+    ];
+
+    fn hand_count(g: &Game, seat: crate::facade::ids::Seat) -> usize {
+        g.s.zone(crate::facade::state::ZoneKey::Of(seat, Zone::Hand))
+            .count() as usize
+    }
+
+    #[test]
+    fn strictly_greatest_power_alone_draws_and_tie_does_not() {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        g.give(g.me, WATCHER.name, Zone::Battlefield);
+        g.on_top(g.me, NEG_ONE.name);
+        let first = g.give(g.me, THREE_THREE.name, Zone::Hand);
+        g.pick(cast(first));
+        g.pass_both(); // spell resolves, trigger fires
+        g.pass_both(); // trigger resolves -> offers draw (no other creature)
+        assert_eq!(g.current().kind, DecisionKind::YesNo);
+        g.pick(Opt::Yes);
+        assert_eq!(hand_count(&g, g.me), 1);
+
+        // Tie: casting a second 3/3 does not offer a draw.
+        let second = g.give(g.me, THREE_THREE.name, Zone::Hand);
+        g.pick(cast(second));
+        resolve_all(&g.t, &mut g.s, &mut g.x);
+        assert_eq!(hand_count(&g, g.me), 1);
+    }
+
+    #[test]
+    fn strictly_greatest_power_compares_negative_powers_signed() {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        g.give(g.me, WATCHER.name, Zone::Battlefield);
+        g.give(g.me, NEG_TWO.name, Zone::Battlefield);
+        g.on_top(g.me, THREE_THREE.name);
+        let entrant = g.give(g.me, NEG_ONE.name, Zone::Hand);
+        g.pick(cast(entrant));
+        g.pass_both();
+        g.pass_both();
+        assert_eq!(g.current().kind, DecisionKind::YesNo);
+        g.pick(Opt::Yes);
+        assert_eq!(hand_count(&g, g.me), 1);
+    }
+
+    #[test]
+    fn strictly_greatest_power_uses_last_known_power_after_blink() {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        g.give(g.me, WATCHER.name, Zone::Battlefield);
+        g.give(g.me, NEG_TWO.name, Zone::Battlefield);
+        g.on_top(g.me, NEG_TWO.name);
+        let blink = g.give(g.me, BLINK.name, Zone::Hand);
+        let entrant = g.give(g.me, THREE_THREE.name, Zone::Hand);
+        g.pick(cast(entrant));
+        g.pass_both(); // entrant enters, trigger queued
+        g.pick(cast(blink));
+        if g.current().kind == DecisionKind::Target {
+            g.pick_object(entrant);
+        }
+        g.pass_both(); // blink resolves, new 3/3 enters and queues second trigger
+        // Resolve second trigger (new 3/3 IS strictly greatest vs -2) -> accept draw
+        g.pass_both();
+        assert_eq!(g.current().kind, DecisionKind::YesNo);
+        g.pick(Opt::Yes);
+        assert_eq!(hand_count(&g, g.me), 1);
+        // Resolve first trigger (old 3/3 LKI power 3 ties new 3/3 power 3) -> no draw
+        g.pass_both();
+        assert_eq!(hand_count(&g, g.me), 1);
+    }
+
+    #[test]
+    fn power_plus_toughness_in_hand_counts_negative_stats() {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let meek = g.give(g.me, MEEK_PUT.name, Zone::Battlefield);
+        let neg_one = g.give(g.me, NEG_ONE.name, Zone::Hand); // -1 + 6 = 5 (eligible)
+        let three_three = g.give(g.me, THREE_THREE.name, Zone::Hand); // 3 + 3 = 6 (ineligible)
+        g.pick(Opt::Activate {
+            slot: meek,
+            ability: ObjectAbility::own(0),
+        });
+        g.pass_both();
+        let d = g.current();
+        assert_eq!(d.kind, DecisionKind::ChooseUpTo);
+        assert!(d.candidates.option(Choice(0)).is_some());
+        g.pick(Opt::Object(neg_one));
+        assert_eq!(g.s.object(neg_one).zone(), Zone::Battlefield);
+        assert_eq!(g.s.object(three_three).zone(), Zone::Hand);
+    }
+}

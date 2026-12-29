@@ -69,6 +69,12 @@ impl Ctx {
             Condition::EnteredThisTurn(objects) => {
                 format!("{} didn't enter this turn", self.objects(objects))
             }
+            Condition::StrictlyGreatestPower(objects) => {
+                format!(
+                    "{} power isn't greater than each other creature's power",
+                    self.objects_possessive(objects)
+                )
+            }
             Condition::OnBattlefield(objects) => {
                 let what = self.condition_subject(objects);
                 format!(

@@ -18,6 +18,14 @@ pub(super) fn departed_characteristics(node: Node<'_>, works_on_stack: bool) -> 
             Capability::ReadsSourceStats.bit()
         };
     }
+    if let Node::Condition(Condition::StrictlyGreatestPower(objects)) = node {
+        if *objects == Objects::This {
+            return Capability::ReadsSourceStats.bit();
+        }
+        if *objects == Objects::TriggeredOn {
+            return Capability::ReadsTriggeringController.bit();
+        }
+    }
     if let Node::Condition(Condition::Is(objects, filter)) = node
         && crate::last_known::reads_characteristics(filter)
     {

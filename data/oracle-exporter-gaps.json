@@ -13888,5 +13888,19 @@
     "card": "Sensational Spider-Man",
     "scenario": "generated 33: attack with a legal trigger target on the battlefield",
     "gap": "The Forge harness does not script effect-time RemoveCountersAmong choices outside an activation cost, so it leaves the stun counter on the defending creature and draws no card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani, Outland Chaperone",
+    "scenario": "Ajani -8 puts eligible nonland permanents MV 3 or less onto the battlefield",
+    "failure": "(Battlefield) PlayerA controls Grizzly Bears expected:<1> but was:<0>",
+    "gap": "The XMage exporter does not emit the expected multi-card pick sequence for Ajani, Outland Chaperone's -8 look-and-put-any-number effect, so Grizzly Bears is not placed onto the battlefield; Vellum and Forge both pass."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani, Outland Chaperone",
+    "scenario": "generated 16: activate ability 2 on the battlefield with a shield counter",
+    "failure": "(Choices of PlayerA) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "The XMage exporter supplies an unexpected choice_skip when activating Ajani, Outland Chaperone's -8 ability with no eligible cards picked, causing a choice count mismatch (expected 0, got 1); Vellum and Forge both pass."
   }
 ]

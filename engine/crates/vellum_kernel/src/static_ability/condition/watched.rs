@@ -53,6 +53,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ReceivedCounterThisTurn(_)
         | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
+        | Condition::StrictlyGreatestPower(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)

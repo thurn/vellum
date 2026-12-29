@@ -170,6 +170,12 @@ impl Ctx {
             Condition::EnteredThisTurn(objects) => {
                 format!("{} entered this turn", self.objects(objects))
             }
+            Condition::StrictlyGreatestPower(objects) => {
+                format!(
+                    "{} power is greater than each other creature's power",
+                    self.objects_possessive(objects)
+                )
+            }
             // An activated ability can open with this condition before it has named its source.
             Condition::OnBattlefield(Objects::This)
                 if self.trigger.is_none() && !self.this_named.get() =>

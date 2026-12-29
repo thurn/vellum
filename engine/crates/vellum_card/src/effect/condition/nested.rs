@@ -45,6 +45,7 @@ impl Condition {
                 | Condition::ReceivedCounterThisTurn(_)
                 | Condition::PutCounterThisTurn(..)
                 | Condition::OnBattlefield(_)
+                | Condition::StrictlyGreatestPower(_)
                 | Condition::Token(_)
                 | Condition::Cast(_)
                 | Condition::CastFrom(..)

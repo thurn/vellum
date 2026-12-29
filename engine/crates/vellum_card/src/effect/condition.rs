@@ -139,6 +139,8 @@ pub enum Condition {
     /// source, it is still the object that it was when the ability triggered: one that left and
     /// came back is a new object ([CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)).
     OnBattlefield(Objects),
+    /// Whether this permanent's current power exceeds every other creature's power.
+    StrictlyGreatestPower(Objects),
     /// "If it's a token", and with [`Condition::Not`], "if it isn't a token": there is such an
     /// object, and every one is a token ([CR 111.1]): "Some effects put tokens onto the
     /// battlefield." Of the permanent whose leaving the battlefield triggered the ability, as it

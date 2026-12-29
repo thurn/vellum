@@ -19257,5 +19257,14 @@
       "among"
     ],
     "extra": []
+  },
+  "Ajani, Outland Chaperone": {
+    "reason": "wording",
+    "note": "The renderer inlines your life total in place of X, and \"put any number of\" allows choosing zero, which is equivalent to \"you may put any number of\".",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": []
   }
 }

@@ -754,6 +754,7 @@ impl Scope<'_> {
                 self.objects(o),
             ),
             Condition::ReceivedCounterThisTurn(o) => self.received_counter(o),
+            Condition::StrictlyGreatestPower(o) => self.objects(o),
             Condition::PutCounterThisTurn(who, what, kind) => self.put_counter(who, what, *kind),
             Condition::PlayerCastSameNameThisTurn(players, objects) => {
                 super::both(self.players(players), self.objects(objects))

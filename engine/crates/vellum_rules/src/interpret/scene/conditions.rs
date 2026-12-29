@@ -92,6 +92,41 @@ impl<L: Layout> Scene<'_, L> {
         (self.t.mana_mark(mark)).map_or(0, |mark| self.s.mana_spent_from(of.slot, mark).to_i64())
     }
 
+    /// Whether this permanent's current power exceeds every other creature's power (see
+    /// [CR 608.2h]). A departed permanent uses its last known power, and a negative power compares
+    /// as a negative number (see [CR 107.1b]).
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    #[cold]
+    #[inline(never)]
+    fn strictly_greatest_power(&self, names: Objects) -> bool {
+        let (slot, power) = if let Some(slot) = self.objects(names).sole() {
+            (Some(slot), self.s.power(self.t, slot).to_i64())
+        } else if names == Objects::TriggeredOn
+            && let Some(row) = self.departed_triggered_on_row()
+        {
+            (None, row.derived.power.to_i64())
+        } else if names == Objects::This
+            && let Some(row) = self
+                .subject
+                .of
+                .source
+                .and_then(|obj| self.s.last_known(obj))
+        {
+            (None, row.derived.power.to_i64())
+        } else if let Some(known) = self.moved(names).next() {
+            (None, known.power.to_i64())
+        } else {
+            return false;
+        };
+        let creatures = self.objects(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Types(vellum_card::Types::CREATURE),
+        });
+        creatures.all(|other| Some(other) == slot || self.s.power(self.t, other).to_i64() < power)
+    }
+
     /// Whether the last instruction to modify the source changed its power to `n`.
     #[cold]
     #[inline(never)]
@@ -495,6 +530,7 @@ impl<L: Layout> Scene<'_, L> {
                 casting::have_a_single_target(self.s, self.objects(names), self.abilities(names))
             }
             Condition::EnteredThisTurn(names) => self.entered_this_turn(names),
+            Condition::StrictlyGreatestPower(names) => self.strictly_greatest_power(names),
             Condition::CameUnderControlThisTurn => self
                 .objects(Objects::This)
                 .sole()

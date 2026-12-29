@@ -87,6 +87,9 @@ fn parts_with(
         Condition::EnteredThisTurn(which) => {
             object_condition(which, Condition::EnteredThisTurn, rebuild, valid)
         }
+        Condition::StrictlyGreatestPower(which) => {
+            object_condition(which, Condition::StrictlyGreatestPower, rebuild, valid)
+        }
         Condition::FirstCountersThisTurn(which) => {
             object_condition(which, Condition::FirstCountersThisTurn, rebuild, valid)
         }
