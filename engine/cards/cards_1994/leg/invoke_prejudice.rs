@@ -5,7 +5,7 @@
 //! Whenever an opponent casts a creature spell that doesn't share a color with a creature you
 //! control, counter that spell unless that player pays {X}, where X is its mana value.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
