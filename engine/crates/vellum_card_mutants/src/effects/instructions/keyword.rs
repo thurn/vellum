@@ -360,6 +360,27 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add(Kind::EffectObjects, name, down(objects, under));
             }
         }
+        KeywordEffect::ReturnFaceDownLand { cards, subtype } => {
+            add(
+                Kind::Keyword,
+                "return face down as 2/2".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards))),
+            );
+            add(
+                Kind::Keyword,
+                "return face up".to_owned(),
+                Effect::ReturnToBattlefield(cards),
+            );
+            let down = |o| {
+                Effect::Keyword(leak(KeywordEffect::ReturnFaceDownLand {
+                    cards: o,
+                    subtype,
+                }))
+            };
+            for (name, objects) in objects_in(cards, &down) {
+                add(Kind::EffectObjects, name, down(objects));
+            }
+        }
         KeywordEffect::BecomeRenowned(objects) => {
             status(objects, KeywordEffect::BecomeRenowned, add);
         }

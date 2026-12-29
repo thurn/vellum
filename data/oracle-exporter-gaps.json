@@ -13942,5 +13942,44 @@
     "scenario": "generated 42: cast from hand with filter partners",
     "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
     "gap": "The XMage exporter does not emit a TARGET def for the up-to-one-target becomes-tapped trigger in this generated scenario. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scroll of Fate",
+    "scenario": "Scroll of Fate manifests a creature from hand and it turns face up for its mana cost",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "Scroll of Fate uses controller.chooseTarget in XMage rather than choose, so XMage expects an addTarget command where the exporter emits setChoice for Vellum's non-targeting hand choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Experimental Lab // Staff Room",
+    "scenario": "Experimental Lab counters the manifested creature and Staff Room counters a face-up attacker without prompting",
+    "gap": "When Staff Room triggers for a face-up creature, Vellum filters out option 0 (turn face up) and exports the surviving option's original index 1, whereas Forge's harness lists only [Put a +1/+1 counter on it] at index 0."
+  },
+  {
+    "oracle": "forge",
+    "card": "Experimental Lab // Staff Room",
+    "scenario": "generated 12: attack with your creatures on the battlefield transformed",
+    "gap": "When Staff Room triggers for a face-up creature, Vellum filters out option 0 (turn face up) and exports the surviving option's original index 1, whereas Forge's harness lists only [Put a +1/+1 counter on it] at index 0."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zimone, Mystery Unraveler",
+    "scenario": "Zimone manifests dread on the first resolution and turns face up on the second for two simultaneous lands",
+    "failure": "Found wrong choice command (invalid target or miss skip command):",
+    "gap": "Vellum's optional choice over a single face-down permanent asks YesNo, whereas XMage's Zimone uses TargetControlledPermanent(0, 1) and expects a permanent name rather than Yes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zimone, Mystery Unraveler",
+    "scenario": "Zimone reveals a manifested instant without turning it face up",
+    "failure": "Found wrong choice command (invalid target or miss skip command):",
+    "gap": "Vellum's optional choice over a single face-down permanent asks YesNo, whereas XMage's Zimone uses TargetControlledPermanent(0, 1) and expects a permanent name rather than Yes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zimone, Mystery Unraveler",
+    "scenario": "Zimone manifests dread on the first resolution and turns face up on the second for two simultaneous lands",
+    "gap": "Vellum's optional choice over a single face-down permanent asks YesNo, whereas Forge's Zimone prompts to pick a face-down permanent and does not consume YesNo as turning Wetland Sambar face up."
   }
 ]

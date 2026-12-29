@@ -28,6 +28,7 @@ impl KeywordEffect {
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)

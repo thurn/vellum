@@ -463,6 +463,7 @@ fn puts_face_down(instruction: &Effect) -> bool {
             | Effect::Keyword(
                 vellum_card::KeywordEffect::ReturnFaceDown(_)
                     | vellum_card::KeywordEffect::ReturnFaceDownUnder(..)
+                    | vellum_card::KeywordEffect::ReturnFaceDownLand { .. }
             )
             | Effect::Choice(vellum_card::ChoiceEffect::ReturnEitherFace(_))
     ) || instruction.turns_face_down(|_| true)

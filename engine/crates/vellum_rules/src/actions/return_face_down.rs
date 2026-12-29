@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Puts cards onto the battlefield face down as the manifest module does.
 
-use vellum_card::{Objects, Players};
+use vellum_card::{Objects, Players, Subtype};
 
 use super::manifest;
 use crate::bitboard::Bitboard;
@@ -28,6 +28,32 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Stop> {
+    under_owners(run, objects, FaceIx::DOWN)
+}
+
+/// [`vellum_card::KeywordEffect::ReturnFaceDownLand`]: "return [cards] to the battlefield face
+/// down under their owners' control. They're [subtype] lands" (see [CR 708.2a], see [CR 708.3]):
+/// each enters with the face-down basic land face for `subtype` instead of the default 2/2, and
+/// remembers [`Memo::TurnedFaceDown`].
+///
+/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+/// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
+pub(crate) fn as_land<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    subtype: Subtype,
+) -> Result<Outcome<L>, Stop> {
+    let face = FaceIx::down_land(subtype).expect("basic land subtype for ReturnFaceDownLand");
+    under_owners(run, objects, face)
+}
+
+/// Returns each of `objects` that is not already on the battlefield to it under its owner's
+/// control with face `face`.
+fn under_owners<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    face: FaceIx,
+) -> Result<Outcome<L>, Stop> {
     let cards = run.elsewhere_than(objects, Zone::Battlefield);
     let taker = run.taker();
     let game = run.game();
@@ -36,7 +62,7 @@ pub(crate) fn instruction<L: Layout>(
         let s = &*game.state;
         // A card in a shared graveyard has no owner until someone takes it.
         let theirs = cards.filter(|slot| s.object(slot).owner().unwrap_or(taker) == owner);
-        returned |= enter(game, theirs, taker, owner)?;
+        returned |= enter(game, theirs, taker, owner, face)?;
     }
     settle(run, returned)
 }
@@ -56,26 +82,27 @@ pub(crate) fn under<L: Layout>(
     };
     let cards = run.elsewhere_than(objects, Zone::Battlefield);
     let taker = run.taker();
-    let returned = enter(run.game(), cards, taker, controller)?;
+    let returned = enter(run.game(), cards, taker, controller, FaceIx::DOWN)?;
     settle(run, returned)
 }
 
-/// Puts those of `cards` that no rule keeps off the battlefield onto it face down, all at once,
-/// under `controller`'s control, as `taker` carries the instruction out. Returns the permanents
-/// that are there face down.
+/// Puts those of `cards` that no rule keeps off the battlefield onto it face down with `face`,
+/// all at once, under `controller`'s control, as `taker` carries the instruction out. Returns the
+/// permanents that are there face down.
 fn enter<L: Layout>(
     game: &mut Game<'_, L>,
     cards: Bitboard<L::Slot>,
     taker: Seat,
     controller: Seat,
+    face: FaceIx,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let cards = manifest::allowed(game, cards, controller, FaceIx::DOWN)?;
+    let cards = manifest::allowed(game, cards, controller, face)?;
     if cards.is_empty() {
         return Ok(Bitboard::EMPTY);
     }
     let entry = Entry {
         controller: Some(controller),
-        face: FaceIx::DOWN,
+        face,
         ..Entry::default()
     };
     event::move_batch_by(

@@ -20,7 +20,7 @@ pub use jace::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use upkeep::{UpkeepAction, UpkeepLimit};
 
 use crate::CardDef;
-use crate::characteristics::Keywords;
+use crate::characteristics::{Keywords, Subtype};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Operands, Players};
 use crate::filter::Filter;
@@ -150,6 +150,15 @@ pub enum KeywordEffect {
     /// [`KeywordEffect::ReturnFaceDown`], under the control of the one player named and not of
     /// their owners. Ashcloud Phoenix.
     ReturnFaceDownUnder(Objects, Players),
+    /// "Return [cards] to the battlefield face down under their owners' control. They're [subtype]
+    /// lands" ([CR 708.2a], [CR 708.3]): each enters face down with only the land card type and
+    /// `subtype` as its sole subtype, no name, no colors, no mana cost and no other abilities
+    /// beyond the basic land type's intrinsic mana ability (CR 305.6). Not manifested, so it can't
+    /// be turned face up for its mana cost. Yedora, Grave Gardener.
+    ///
+    /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+    /// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
+    ReturnFaceDownLand { cards: Objects, subtype: Subtype },
     /// Cumulative upkeep whose cost is an action ([CR 702.24a]).
     ///
     /// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a
@@ -688,6 +697,7 @@ impl KeywordEffect {
             | KeywordEffect::Detain(objects)
             | KeywordEffect::NextTime(NextTime::AdaptAsBare(objects))
             | KeywordEffect::ReturnFaceDown(objects)
+            | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)

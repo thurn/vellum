@@ -170,6 +170,7 @@ mod exploring;
 mod extended_instructions;
 mod extra_turn_attacks;
 pub mod face_down;
+mod face_down_lands_and_turns;
 pub mod face_down_looked;
 pub mod face_up_costs;
 mod first_draw;

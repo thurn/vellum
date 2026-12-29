@@ -231,6 +231,8 @@ pub struct GameTable {
     /// The same of [`vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD`], if a card of the game puts cards
     /// onto the battlefield as such ([`GameTable::face_down_artifact`]).
     face_down_artifact: Option<(CardIx, LargeCardIx)>,
+    /// Face-down basic land card indices in basic-land order ([`GameTable::face_down_land`]).
+    face_down_lands: [Option<(CardIx, LargeCardIx)>; 5],
     /// Whether a card of the game has an activated ability that may do nothing
     /// ([`vellum_card::Ability::needs`]), so that no other game pays to check.
     needy: bool,
@@ -378,6 +380,7 @@ impl GameTable {
         };
         let face_down_ward = held(&vellum_card::FACE_DOWN_WARD_CARD);
         let face_down_artifact = held(&vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD);
+        let face_down_lands = std::array::from_fn(|i| held(&vellum_card::FACE_DOWN_LAND_CARDS[i]));
         for def in &defs {
             listed(def, &defs)?;
             payable::check(def).map_err(|unpayable| TableError::Cost {
@@ -580,6 +583,7 @@ impl GameTable {
             face_down_copy,
             face_down_ward,
             face_down_artifact,
+            face_down_lands,
             needy,
             tallies,
             capabilities,
@@ -659,14 +663,20 @@ impl GameTable {
         L::of::<GameIndex>(small, large)
     }
 
-    /// The game index of [`vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD`], what a copy of a permanent
-    /// whose face is [`FaceIx::DOWN_ARTIFACT_5_5`] copies, as a state of layout `L` stores it.
+    /// The game index of [`vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD`].
     #[inline]
     pub fn face_down_artifact<L: Layout>(&self) -> L::Card {
-        let (small, large) = self
+        let (s, l) = self
             .face_down_artifact
             .expect("a face-down 5/5 in a game whose cards make one");
-        L::of::<GameIndex>(small, large)
+        L::of::<GameIndex>(s, l)
+    }
+
+    /// The game index of [`vellum_card::FACE_DOWN_LAND_CARDS`]`[index]`.
+    #[inline]
+    pub fn face_down_land<L: Layout>(&self, index: usize) -> L::Card {
+        let (s, l) = self.face_down_lands[index].expect("face-down basic land");
+        L::of::<GameIndex>(s, l)
     }
 
     /// The game index of the definition that holds the abilities of `designation`

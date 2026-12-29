@@ -2,9 +2,10 @@
 
 use super::Face;
 use crate::ability::Ability;
-use crate::characteristics::Types;
+use crate::characteristics::{Subtype, Subtypes, Types};
 use crate::cost::Cost;
 use crate::mana::ManaCost;
+use crate::words::SubtypeWords;
 
 /// What a face-down permanent is
 /// ([CR 708.2a](https://yawgatog.com/resources/magic-rules/#R7082a)): "A permanent that enters
@@ -46,14 +47,37 @@ pub static FACE_DOWN_ARTIFACT_5_5: Face = Face {
     ..Face::EMPTY
 };
 
+const fn face_down_land(subtype: Subtype) -> Face {
+    Face {
+        types: Types::LAND,
+        subtypes: SubtypeWords::new(Subtypes::of(&[subtype])),
+        ..Face::EMPTY
+    }
+}
+
+/// What a card is that an effect put onto the battlefield face down as a basic land
+/// ([`crate::KeywordEffect::ReturnFaceDownLand`]), in [`crate::BasicLandTypes::SUBTYPES`] order:
+/// Plains, Island, Swamp, Mountain, Forest ([CR 708.2a]). Each has only the land card type, the
+/// one basic land subtype, and the intrinsic mana ability that subtype grants (CR 305.6).
+///
+/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+pub static FACE_DOWN_LANDS: [Face; 5] = [
+    face_down_land(Subtype::Plains),
+    face_down_land(Subtype::Island),
+    face_down_land(Subtype::Swamp),
+    face_down_land(Subtype::Mountain),
+    face_down_land(Subtype::Forest),
+];
+
 /// Whether `face` is what a face-down spell or permanent is, [`FACE_DOWN`],
-/// [`FACE_DOWN_WARD`] or [`FACE_DOWN_ARTIFACT_5_5`]: the face a spell cast face down has, which "face-down spells" asks of it
-/// ([CR 708.4]): "effects that care about the characteristics of a spell will see only the
-/// face-down spell’s characteristics".
+/// [`FACE_DOWN_WARD`], [`FACE_DOWN_ARTIFACT_5_5`] or one of [`FACE_DOWN_LANDS`]: the face a spell
+/// cast face down has, which "face-down spells" asks of it ([CR 708.4]): "effects that care about
+/// the characteristics of a spell will see only the face-down spell’s characteristics".
 ///
 /// [CR 708.4]: https://yawgatog.com/resources/magic-rules/#R7084
 pub fn is_face_down_face(face: &Face) -> bool {
     std::ptr::eq(face, &raw const FACE_DOWN)
         || std::ptr::eq(face, &raw const FACE_DOWN_WARD)
         || std::ptr::eq(face, &raw const FACE_DOWN_ARTIFACT_5_5)
+        || FACE_DOWN_LANDS.iter().any(|land| std::ptr::eq(face, land))
 }

@@ -22,6 +22,16 @@ pub enum Face {
     DownWard,
     /// Face down as a 5/5 artifact creature ([`FaceIx::DOWN_ARTIFACT_5_5`]).
     DownArtifact,
+    /// Face down as a Plains land ([`FaceIx::DOWN_PLAINS`]).
+    DownPlains,
+    /// Face down as an Island land ([`FaceIx::DOWN_ISLAND`]).
+    DownIsland,
+    /// Face down as a Swamp land ([`FaceIx::DOWN_SWAMP`]).
+    DownSwamp,
+    /// Face down as a Mountain land ([`FaceIx::DOWN_MOUNTAIN`]).
+    DownMountain,
+    /// Face down as a Forest land ([`FaceIx::DOWN_FOREST`]).
+    DownForest,
     /// A Room with both doors unlocked. One with only its left or right door unlocked has
     /// `Front` or `Back` up ([CR 709.5](https://yawgatog.com/resources/magic-rules/#R7095)).
     BothDoors,
@@ -37,6 +47,11 @@ impl Face {
             FaceIx::DOWN => Face::Down,
             FaceIx::DOWN_WARD => Face::DownWard,
             FaceIx::DOWN_ARTIFACT_5_5 => Face::DownArtifact,
+            FaceIx::DOWN_PLAINS => Face::DownPlains,
+            FaceIx::DOWN_ISLAND => Face::DownIsland,
+            FaceIx::DOWN_SWAMP => Face::DownSwamp,
+            FaceIx::DOWN_MOUNTAIN => Face::DownMountain,
+            FaceIx::DOWN_FOREST => Face::DownForest,
             FaceIx::FUSED => Face::BothDoors,
             FaceIx::LOCKED => Face::Locked,
             face => unreachable!("no face {}", face.get()),
@@ -50,6 +65,11 @@ impl Face {
             Face::Down => FaceIx::DOWN,
             Face::DownWard => FaceIx::DOWN_WARD,
             Face::DownArtifact => FaceIx::DOWN_ARTIFACT_5_5,
+            Face::DownPlains => FaceIx::DOWN_PLAINS,
+            Face::DownIsland => FaceIx::DOWN_ISLAND,
+            Face::DownSwamp => FaceIx::DOWN_SWAMP,
+            Face::DownMountain => FaceIx::DOWN_MOUNTAIN,
+            Face::DownForest => FaceIx::DOWN_FOREST,
             Face::BothDoors => FaceIx::FUSED,
             Face::Locked => FaceIx::LOCKED,
         }

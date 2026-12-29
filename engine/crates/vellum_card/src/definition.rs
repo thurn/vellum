@@ -12,7 +12,9 @@ mod room;
 mod wording;
 pub use bestow::BESTOW_ENCHANT;
 pub use face::{Face, FaceAbility, FaceUse, ObjectAbility};
-pub use face_down::{FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_WARD, is_face_down_face};
+pub use face_down::{
+    FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_LANDS, FACE_DOWN_WARD, is_face_down_face,
+};
 pub use flavor_word::{FlavorWord, WordPlace};
 pub use room::{Door, Halves, doors, halves, room};
 pub use wording::{Join, Reference, ReferenceNoun, Wording};
@@ -274,6 +276,8 @@ fn face_down(face: FaceIx) -> &'static Face {
         &FACE_DOWN_WARD
     } else if face == FaceIx::DOWN_ARTIFACT_5_5 {
         &FACE_DOWN_ARTIFACT_5_5
+    } else if let Some(index) = face.down_land_index() {
+        &FACE_DOWN_LANDS[index]
     } else {
         &FACE_DOWN
     }
@@ -324,17 +328,56 @@ impl FaceIx {
     /// [`crate::FaceDownWay::ArtifactCreature5_5`]. Its characteristics are
     /// [`FACE_DOWN_ARTIFACT_5_5`]'s, and [`FaceIx::is_face_down`] holds of it too.
     pub const DOWN_ARTIFACT_5_5: FaceIx = FaceIx(u8::MAX - 2);
+    /// Face down as a Plains land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    pub const DOWN_PLAINS: FaceIx = FaceIx(u8::MAX - 3);
+    /// Face down as an Island land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    pub const DOWN_ISLAND: FaceIx = FaceIx(u8::MAX - 4);
+    /// Face down as a Swamp land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    pub const DOWN_SWAMP: FaceIx = FaceIx(u8::MAX - 5);
+    /// Face down as a Mountain land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    pub const DOWN_MOUNTAIN: FaceIx = FaceIx(u8::MAX - 6);
+    /// Face down as a Forest land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    pub const DOWN_FOREST: FaceIx = FaceIx(u8::MAX - 7);
+
+    /// The face-down land face for basic land `subtype`, if it is one.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only the five basic land subtypes have face-down land faces"
+    )]
+    pub const fn down_land(subtype: crate::Subtype) -> Option<FaceIx> {
+        match subtype {
+            crate::Subtype::Plains => Some(FaceIx::DOWN_PLAINS),
+            crate::Subtype::Island => Some(FaceIx::DOWN_ISLAND),
+            crate::Subtype::Swamp => Some(FaceIx::DOWN_SWAMP),
+            crate::Subtype::Mountain => Some(FaceIx::DOWN_MOUNTAIN),
+            crate::Subtype::Forest => Some(FaceIx::DOWN_FOREST),
+            _ => None,
+        }
+    }
+
+    /// The index into [`FACE_DOWN_LANDS`] and [`FACE_DOWN_LAND_CARDS`], if this is a face-down
+    /// basic land face.
+    pub const fn down_land_index(self) -> Option<usize> {
+        match self {
+            FaceIx::DOWN_PLAINS => Some(0),
+            FaceIx::DOWN_ISLAND => Some(1),
+            FaceIx::DOWN_SWAMP => Some(2),
+            FaceIx::DOWN_MOUNTAIN => Some(3),
+            FaceIx::DOWN_FOREST => Some(4),
+            _ => None,
+        }
+    }
 
     /// The face at `index` of [`CardDef::faces`].
     pub const fn of_index(index: u8) -> FaceIx {
         FaceIx(index)
     }
 
-    /// Whether this is a face-down face: [`FaceIx::DOWN`], [`FaceIx::DOWN_WARD`] or
-    /// [`FaceIx::DOWN_ARTIFACT_5_5`].
+    /// Whether this is a face-down face: [`FaceIx::DOWN`], [`FaceIx::DOWN_WARD`],
+    /// [`FaceIx::DOWN_ARTIFACT_5_5`] or a face-down basic land.
     #[inline]
     pub const fn is_face_down(self) -> bool {
-        self.0 >= FaceIx::DOWN_ARTIFACT_5_5.0
+        self.0 >= FaceIx::DOWN_FOREST.0
     }
 
     /// The index in [`CardDef::faces`], as wire formats write it.
@@ -381,6 +424,42 @@ pub static FACE_DOWN_ARTIFACT_5_5_CARD: CardDef = CardDef {
     faces: std::slice::from_ref(&FACE_DOWN_ARTIFACT_5_5),
     tokens: &[],
 };
+
+/// The cards that hold [`FACE_DOWN_LANDS`], in [`crate::BasicLandTypes::SUBTYPES`] order: what a
+/// copy or last-known-information record of a face-down basic land uses, as [`FACE_DOWN_COPY`] is
+/// for a 2/2. A game's table holds one only when a card of the game returns cards as that land.
+pub static FACE_DOWN_LAND_CARDS: [CardDef; 5] = [
+    CardDef {
+        name: "",
+        shape: Shape::Single,
+        faces: std::slice::from_ref(&FACE_DOWN_LANDS[0]),
+        tokens: &[],
+    },
+    CardDef {
+        name: "",
+        shape: Shape::Single,
+        faces: std::slice::from_ref(&FACE_DOWN_LANDS[1]),
+        tokens: &[],
+    },
+    CardDef {
+        name: "",
+        shape: Shape::Single,
+        faces: std::slice::from_ref(&FACE_DOWN_LANDS[2]),
+        tokens: &[],
+    },
+    CardDef {
+        name: "",
+        shape: Shape::Single,
+        faces: std::slice::from_ref(&FACE_DOWN_LANDS[3]),
+        tokens: &[],
+    },
+    CardDef {
+        name: "",
+        shape: Shape::Single,
+        faces: std::slice::from_ref(&FACE_DOWN_LANDS[4]),
+        tokens: &[],
+    },
+];
 
 /// A card with one face. For a face built by hand, start from [`Face::EMPTY`] and
 /// set its cost, types, colors and abilities. Card files such as Counterspell get

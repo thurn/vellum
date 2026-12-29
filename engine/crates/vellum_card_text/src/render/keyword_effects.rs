@@ -79,7 +79,8 @@ impl Ctx {
             KeywordEffect::CloakShuffled(_)
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::ReturnFaceDownUnder(..) => {
+            | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::ReturnFaceDownLand { .. } => {
                 vec![self.put_face_down(effect)]
             }
             KeywordEffect::CloakShuffledTapped(objects) => {
@@ -413,18 +414,28 @@ impl Ctx {
                 "exile {what} in a face-down pile, shuffle that pile, then manifest those cards"
             );
         }
-        let (objects, under) = match *effect {
-            KeywordEffect::ReturnFaceDown(objects) => (objects, None),
-            KeywordEffect::ReturnFaceDownUnder(objects, player) => (objects, Some(player)),
+        let (objects, under, land) = match *effect {
+            KeywordEffect::ReturnFaceDown(objects) => (objects, None, None),
+            KeywordEffect::ReturnFaceDownUnder(objects, player) => (objects, Some(player), None),
+            KeywordEffect::ReturnFaceDownLand { cards, subtype } => (cards, None, Some(subtype)),
             _ => unreachable!("an instruction that puts permanents onto the battlefield face down"),
         };
         let what = self.objects(objects);
+        let plural = self.is_plural(objects);
         let whose = match under {
             Some(player) => self.possessive(player),
-            None if self.is_plural(objects) => "their owners'".to_owned(),
+            None if plural => "their owners'".to_owned(),
             None => "its owner's".to_owned(),
         };
-        format!("return {what} to the battlefield face down under {whose} control")
+        let returned = format!("return {what} to the battlefield face down under {whose} control");
+        match land {
+            None => returned,
+            Some(subtype) if plural => format!("{returned}. They're {} lands", subtype.name()),
+            Some(subtype) => format!(
+                "{returned}. It's {} land",
+                super::words::with_article(subtype.name())
+            ),
+        }
     }
 
     /// "Exile the top card of your library face down", and of another player's library "target

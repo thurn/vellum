@@ -2,14 +2,21 @@
 //! ([`vellum_card::FACE_DOWN_COPY`] and its twins). A game may hold several of them, so each has a
 //! word of its own here, and the plain 2/2 keeps the empty name that older saves gave it.
 
-use vellum_card::{CardDef, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD};
+use vellum_card::{
+    CardDef, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_LAND_CARDS, FACE_DOWN_WARD_CARD,
+};
 use vellum_engine::{CardIx, GameTable};
 
 /// The definitions with no name, by what a save calls each.
-static NAMELESS: [(&str, &CardDef); 3] = [
+static NAMELESS: [(&str, &CardDef); 8] = [
     ("", &FACE_DOWN_COPY),
     ("(face down, ward)", &FACE_DOWN_WARD_CARD),
     ("(face down, 5/5 artifact)", &FACE_DOWN_ARTIFACT_5_5_CARD),
+    ("(face down, Plains)", &FACE_DOWN_LAND_CARDS[0]),
+    ("(face down, Island)", &FACE_DOWN_LAND_CARDS[1]),
+    ("(face down, Swamp)", &FACE_DOWN_LAND_CARDS[2]),
+    ("(face down, Mountain)", &FACE_DOWN_LAND_CARDS[3]),
+    ("(face down, Forest)", &FACE_DOWN_LAND_CARDS[4]),
 ];
 
 /// What a save calls `def`.

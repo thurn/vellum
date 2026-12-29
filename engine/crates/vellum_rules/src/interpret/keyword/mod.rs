@@ -137,6 +137,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ReturnFaceDownUnder(objects, under) => {
             crate::actions::return_face_down::under(run, objects, under)
         }
+        KeywordEffect::ReturnFaceDownLand { cards, subtype } => {
+            crate::actions::return_face_down::as_land(run, cards, subtype)
+        }
         KeywordEffect::Connive { objects, count } => connive::instruction(run, objects, count),
         KeywordEffect::Endure {
             objects,

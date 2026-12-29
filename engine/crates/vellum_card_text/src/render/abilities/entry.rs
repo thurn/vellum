@@ -82,6 +82,7 @@ impl Ctx {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Populate { .. }
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::ChooseSector

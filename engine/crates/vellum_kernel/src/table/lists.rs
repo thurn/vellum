@@ -7,8 +7,8 @@ use std::ops::RangeInclusive;
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    CardDef, Colors, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD,
-    FaceDownWay, FaceIx,
+    CardDef, Colors, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_LAND_CARDS,
+    FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx,
 };
 
 use crate::command_zone::COMMANDERS;
@@ -367,7 +367,29 @@ pub(super) fn gather_extra(
     if (defs.iter()).any(|def| turns_face_down(def, FaceDownWay::ArtifactCreature5_5)) {
         defs.push(&FACE_DOWN_ARTIFACT_5_5_CARD);
     }
+    for (i, card) in FACE_DOWN_LAND_CARDS.iter().enumerate() {
+        if defs.iter().any(|def| returns_face_down_land(def, i)) {
+            defs.push(card);
+        }
+    }
     defs.push(&FACE_DOWN_COPY);
+}
+
+/// Whether an ability of `def` returns cards face down as the basic land at `index` in
+/// [`FACE_DOWN_LAND_CARDS`].
+fn returns_face_down_land(def: &CardDef, index: usize) -> bool {
+    let matches = |e: &Effect| {
+        matches!(
+            e,
+            Effect::Keyword(vellum_card::KeywordEffect::ReturnFaceDownLand { subtype, .. })
+                if FaceIx::down_land(*subtype).and_then(FaceIx::down_land_index) == Some(index)
+        )
+    };
+    def.faces.iter().any(|face| {
+        (face.abilities.iter().chain(face.grants))
+            .flat_map(vellum_card::Ability::data_effects)
+            .any(|effect| effect.any(&matches))
+    })
 }
 
 /// Whether a face of `def` can put a permanent onto the battlefield with the face

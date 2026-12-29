@@ -125,5 +125,20 @@ fn possible<L: Layout>(
     if let Effect::Doors { rooms, how } = *effect {
         return Ok(!crate::objects::room::doors(run, rooms, how)?.is_empty());
     }
+    if let Effect::TurnFaceUp(objects) = *effect {
+        let named = run.scene().objects(objects);
+        let perms = run.permanents(objects).slots();
+        let game = run.game();
+        let (s, t) = (&*game.state, game.table);
+        let exiled = (named & s.in_zone(crate::state::Zone::Exile))
+            .any(|slot| s.object(slot).face().is_face_down());
+        let permanent = perms.any(|slot| {
+            crate::objects::face_down::can_turn_up(s, t, slot)
+                || (s.object(slot).face().is_face_down()
+                    && !crate::continuous::rule_change::cant_turn_face_up(s, t, slot)
+                    && crate::objects::face_down::hides_instant_or_sorcery(s, t, slot))
+        });
+        return Ok(exiled || permanent);
+    }
     Ok(true)
 }

@@ -36,7 +36,8 @@ impl KeywordEffect {
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::ChooseSector
-            | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
+            | KeywordEffect::ExileAndCollectEvidence { .. }
+            | KeywordEffect::ReturnFaceDownLand { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
