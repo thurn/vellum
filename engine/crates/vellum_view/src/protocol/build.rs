@@ -241,6 +241,7 @@ pub fn player_view_after<L: Layout>(
     PlayerView {
         damage_effects: damage::waiting(t, obs),
         match_view: None,
+        places: None,
         settlement: settlement(t, obs),
         status: status_view(t, obs, moment, stops),
         waiting_for: waiting.map(|d| side(obs, d.decider)),

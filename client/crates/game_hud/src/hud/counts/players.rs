@@ -123,7 +123,7 @@ fn badge(
     let damage: u64 = commander_damage(view, side);
     // Both counts are plain numbers, so a hand of three cards and three commander damage would
     // be two siblings of one role and name; each gets the name of what it counts.
-    let small = |words: String, color: [u8; 4], name: &'static str| {
+    let small = |words: String, color: [u8; 4], name: &str| {
         text(&words)
             .name(name)
             .style(type_style::TIP)
@@ -145,7 +145,15 @@ fn badge(
         )
         .children(
             (damage > 0).then(|| small(damage.to_string(), color::STAT_DOWN, "commander damage")),
-        );
+        )
+        .children(input.played.unwrap_or(view).seat_badges(side).map(|badge| {
+            let tint = if badge.warning {
+                color::STAT_DOWN
+            } else {
+                color::TEXT
+            };
+            small(input.words.format(&badge.text), tint, &badge.key)
+        }));
     // The room is along the sides only: with room above and below as well, the life total and
     // the counts were taller than the strip's 44 points, and the badge grew over the first row
     // of the focused opponent's permanents.
@@ -466,4 +474,34 @@ fn incoming_text(
         .color(ink);
     element.style.padding = [padding_y, padding_x, padding_y, padding_x];
     element
+}
+
+#[cfg(test)]
+mod place_tests {
+    use super::*;
+    use vellum_protocol::protocol::{CommanderDamage, ObjectId, ObjectView, ZoneName};
+
+    #[test]
+    fn active_places_keep_pager_damage_by_owner() {
+        let mut view = PlayerView::neutral(PlayerState::neutral(40), PlayerState::neutral(40));
+        for (index, owner, amount) in [
+            (1, Side::OPPONENT, 7),
+            (2, Side::OPPONENT, 4),
+            (3, Side::YOU, 9),
+        ] {
+            let slot = ObjectId(index);
+            view.objects.push(ObjectView::card(
+                slot,
+                "Leader",
+                ZoneName::Battlefield,
+                Side::YOU,
+                owner,
+            ));
+            view.players
+                .you_mut()
+                .commander_damage
+                .push(CommanderDamage { from: slot, amount });
+        }
+        assert_eq!(commander_damage(&view, Side::OPPONENT), 11);
+    }
 }

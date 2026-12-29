@@ -5,7 +5,70 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+use vellum_kernel::SlotId;
+use vellum_messages::Msg;
+
 use super::ObjectRecord;
+
+/// An object on the wire: its public slot, the number a [`Subject::Object`](crate::script::Subject) and an
+/// [`ObjectView`](crate::protocol::ObjectView) name it by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct ObjectId(pub u16);
+
+impl ObjectId {
+    /// The wire name of the object in an engine `slot`.
+    pub fn of(slot: impl SlotId) -> Self {
+        ObjectId(slot.num())
+    }
+}
+
+impl From<u16> for ObjectId {
+    fn from(slot: u16) -> Self {
+        ObjectId(slot)
+    }
+}
+
+impl std::fmt::Display for ObjectId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl From<ObjectId> for u16 {
+    fn from(id: ObjectId) -> Self {
+        id.0
+    }
+}
+
+/// A label belongs to the visible card in this zone. During playback the same slot
+/// may still show a hidden card or an earlier face.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ObjectLabel {
+    object: ObjectView,
+    pub text: Msg,
+}
+
+impl ObjectLabel {
+    #[must_use]
+    pub fn for_visible(
+        object: &ObjectView,
+        label: impl FnOnce(ObjectId) -> Option<Msg>,
+    ) -> Option<Self> {
+        object.printed_name()?;
+        Some(Self {
+            object: object.clone(),
+            text: label(object.slot)?,
+        })
+    }
+
+    #[must_use]
+    pub fn applies_to(&self, object: &ObjectView) -> bool {
+        self.object.slot == object.slot
+            && self.object.zone == object.zone
+            && self.object.printed_name() == object.printed_name()
+    }
+}
 
 /// One object of a view, with its identity only if the viewer knows it: a shared
 /// [`ObjectRecord`], which its fields are read from.

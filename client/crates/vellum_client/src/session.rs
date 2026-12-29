@@ -257,7 +257,7 @@ enum Work {
 /// The real session. Its views go to the host's inbox as they are emitted.
 pub struct Live {
     pub(crate) modes: ModeFactory,
-    table: Option<(SessionId, &'static vellum_module_client::ClientRegistration)>,
+    table: modes::Table,
     sessions: Arc<Sessions>,
     /// The host's inbox, which `begin` sends the agents to.
     inbox: Inbox,
@@ -313,11 +313,15 @@ impl Live {
         let hosting = crate::multiplayer::Hosts::default();
         let watch = hosting.watch();
         let room = hosting.watch();
+        let table = modes::Table::default();
+        let views = table.clone();
+        let starts = table.clone();
         let emit = move |update: GameUpdate| {
             watch.host_view(&update);
-            let Some(update) = shown(update) else {
+            let Some(mut update) = shown(update) else {
                 return;
             };
+            views.bind(&mut update);
             view_cards.give(update);
         };
         let (stops, moves, started) = (inbox.clone(), inbox.clone(), cards.clone());
@@ -355,6 +359,7 @@ impl Live {
         // Telemetry uses the replay's file stem as the game id and skips `match_started` for
         // resumed games.
         .with_match_started(move |session, replay, resumed, match_id| {
+            starts.started(session, match_id);
             room.game_started(session, replay, match_id);
             if let Some(dir) = &started_dir {
                 let _ = vellum_update::RecoveryMarker::delete(dir);
@@ -377,7 +382,7 @@ impl Live {
             data_dir,
             recovery_mode: false,
             modes: ModeFactory::default(),
-            table: None,
+            table,
             offered: Vec::new(),
             cards,
             playground: None,

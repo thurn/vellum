@@ -430,11 +430,13 @@ impl Badges {
             if object.zone == ZoneName::Stack && copies > 1 {
                 self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
             }
-            // A commander's tax near its top, where the hand row shows it.
-            if object.zone == ZoneName::Command
-                && let Some(line) = self.tags.status(object)
-            {
-                self.tax_label(line, (card, on), builder);
+            // The hand row clips the foot. Keep these labels under the mana cost.
+            let top = matches!(object.zone, ZoneName::Command | ZoneName::Hand);
+            if top {
+                let mut offset = 0.0;
+                for line in self.tags.labels(object) {
+                    self.top_label(line, &mut offset, (card, on), builder);
+                }
             }
             // A foretold card or a kicked spell has a label at the foot's left like a copy's.
             let label = match object.zone {
@@ -446,6 +448,11 @@ impl Badges {
             let mut foot = tags::Foot::new(x, corner.x);
             for line in self.tags.color(object).into_iter().chain(label) {
                 self.foot_label(line, &mut foot, (card, on), builder);
+            }
+            if !top {
+                for line in self.tags.labels(object) {
+                    self.foot_label(line, &mut foot, (card, on), builder);
+                }
             }
             // Exiled cards keep their counters when the pile or a chooser shows them, and a spell
             // shows those an ability of its own put on it.
@@ -506,7 +513,7 @@ impl Badges {
         }
         // Renowned, paired and harnessed permanents wear their status in the copy
         // label's style, beside it.
-        for line in self.tags.statuses(object) {
+        for line in self.tags.statuses(object).chain(self.tags.labels(object)) {
             self.foot_label(line, &mut foot, (card, on), builder);
         }
         self.write_discs(object, copies, corner, (card, on), &mut left, builder);
