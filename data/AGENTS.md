@@ -24,9 +24,9 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   as PostHog's `query` field; `sync` finds them by exact name.
 - `card-store.tsv` is the card store, built by `just cards` from Scryfall's bulk
   data. The pool includes cards that Scryfall marks `legal` in Commander or
-  gives a Vintage legality other than `not_legal`, plus dungeon and
-  designation cards. The store has records for the pool and the tokens those
-  cards make, sorted so it can be searched by seeking
+  gives a Vintage legality other than `not_legal`, plus dungeon and designation
+  cards. The store has records for the pool and the tokens those cards make,
+  sorted so it can be searched by seeking
   (`tools/src/vellum_tools/card_store.py` defines the format). The app embeds it
   (`vellum_card_store`).
 - `unprinted-tokens.json` gives `just cards` the token and emblem records
