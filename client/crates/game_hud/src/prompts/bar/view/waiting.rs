@@ -9,7 +9,7 @@ use vellum_protocol::protocol::Status;
 
 use super::super::question::{bar_column, scale_short_dock};
 use super::super::{Message, dock_sized, opponent_acts};
-use super::{PromptSlots, turn_action};
+use super::{PromptSlots, narrow, turn_action};
 use crate::hud::HudIn;
 use crate::hud::placement_scene::{Group, rect};
 
@@ -82,23 +82,32 @@ fn dock(input: &HudIn, words: &str, cancel: bool) -> Element {
     // In the middle band, the label stays within the room beside the phase icon.
     let right = slots.dock.right().min(slots.middle_end());
     let room = right - occupied_right - slots.metrics.gap;
-    let narrow = (slots.metrics.button_min_width..wide)
+    let middle_width = (slots.metrics.button_min_width..wide)
         .contains(&room)
         .then_some(room);
     // The waiting label can extend past the middle band if the table is empty on its left.
     let left = slots.middle_start();
     let spare = (left + wide <= right).then(|| rect(left, line - half, wide, 2.0 * half));
-    let (placed, slot) = slots.dock(OPPONENTS_TURN, wide, narrow, spare);
-    let mut label = slots.sized(label);
-    label.style.width = narrow.filter(|_| slot == 2);
+    let (placed, slot) = slots.dock(OPPONENTS_TURN, wide, middle_width, spare);
+    // A long waiting label can reach the graveyard when it falls back to the dock.
+    let dock_width =
+        narrow::dock_width_beside_obstacles(&slots, slot, placed, slots.metrics.button_min_width);
+    let sized = |element| {
+        let mut button = slots.sized(element);
+        if let Some(width) = dock_width {
+            return narrow::fit_label(&slots, button, width);
+        }
+        button.style.width = middle_width.filter(|_| slot == 2);
+        button
+    };
+    let mut label = sized(label);
     label.anchor = Some(Anchor::Point(
         Vec2::new(placed.right(), placed.y + placed.height / 2.0),
         Vec2::new(1.0, 0.5),
     ));
     // "Cancel" stands over the label, as far above it as the bar's stacked buttons are.
     let over = cancel.then(|| {
-        let mut over = slots.sized(cancel_button());
-        over.style.width = label.style.width;
+        let mut over = sized(cancel_button());
         over.anchor = Some(Anchor::Point(
             Vec2::new(placed.right(), placed.y - slots.metrics.gap),
             Vec2::new(1.0, 1.0),
