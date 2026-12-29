@@ -80,6 +80,7 @@ pub struct Sessions {
     /// Where the views of each human seat after the first go ([`Sessions::set_seat_views`]).
     seat_views: Mutex<Option<Arc<SeatEmit>>>,
     ids: SessionIds,
+    sideboard_clock: Option<Arc<matches::Clock>>,
     checkpoint: Option<Arc<matches::Checkpoint>>,
     /// Shared with each game thread, which holds it weakly, so that a game whose thread
     /// panicked can forget itself ([`Sessions::forget`]).
@@ -197,6 +198,7 @@ impl Sessions {
             across: None,
             seat_views: Mutex::default(),
             ids: SessionIds::default(),
+            sideboard_clock: None,
             checkpoint: None,
             current: Arc::default(),
             stopped: None,

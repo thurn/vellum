@@ -8,6 +8,7 @@ mod views;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use vellum_protocol::MatchLength;
 use vellum_protocol::match_play::{
@@ -20,6 +21,9 @@ use crate::ipc::SubmitSideboardRequest;
 use crate::protocol::OutcomeView;
 use crate::{Game, MatchState, Seat, SessionError, SessionId, StartGame, journal};
 use views::{Boards, Feeds};
+
+pub(super) type Clock = dyn Fn(SessionId) -> Option<Instant> + Send + Sync;
+const BREAK_MS: u64 = 140_000;
 
 pub(super) type Checkpoint =
     dyn Fn(&MatchState, Option<&Path>, bool) -> Result<(), SessionError> + Send + Sync;
@@ -74,10 +78,12 @@ struct Deal {
     replay: Option<PathBuf>,
     checkpoint: Option<Arc<Checkpoint>>,
     feeds: Arc<Feeds>,
+    clock: Option<Arc<Clock>>,
     coordinator: Mutex<Coordinator>,
 }
 
 struct Coordinator {
+    deadline: Option<Instant>,
     pending: Option<MatchState>,
     state: MatchState,
     last: [Option<OutcomeView>; 2],
@@ -151,6 +157,16 @@ impl Sessions {
         self
     }
 
+    /// The host supplies monotonic time only for the session its room is playing.
+    #[must_use]
+    pub fn with_sideboard_clock(
+        mut self,
+        clock: impl Fn(SessionId) -> Option<Instant> + Send + Sync + 'static,
+    ) -> Self {
+        self.sideboard_clock = Some(Arc::new(clock));
+        self
+    }
+
     /// Starts a match with an already resolved opening deal.
     pub fn start_match(&self, opening: &StartGame) -> Result<(MatchId, SessionId), SessionError> {
         let game = self.start_seeded(opening, MatchLength::BestOfThree, None, None, |_| Ok(()))?;
@@ -183,7 +199,9 @@ impl Sessions {
             replay,
             checkpoint: self.checkpoint.clone(),
             feeds,
+            clock: self.sideboard_clock.clone(),
             coordinator: Mutex::new(Coordinator {
+                deadline: None,
                 state,
                 last,
                 boards: None,
@@ -214,52 +232,70 @@ impl Sessions {
     }
 
     fn submit(&self, seat: Option<Seat>, request: &SubmitSideboardRequest) -> SideboardReply {
+        self.update_break(Some((seat, request)))?
+            .ok_or(SideboardError::StaleGame)
+    }
+
+    /// Refresh both seats once per displayed second, even if the guest is offline.
+    pub fn tick_sideboard(&self) -> Result<(), SideboardError> {
+        self.update_break(None).map(|_| ())
+    }
+
+    // Sample time under the same lock that accepts Done and replaces a deal.
+    fn update_break(
+        &self,
+        submission: Option<(Option<Seat>, &SubmitSideboardRequest)>,
+    ) -> Result<Option<SideboardAccepted>, SideboardError> {
         let mut current = self.lock();
-        let series = current.series.clone().ok_or(SideboardError::Unavailable)?;
+        let Some(series) = current.series.clone() else {
+            return if submission.is_some() {
+                Err(SideboardError::Unavailable)
+            } else {
+                Ok(None)
+            };
+        };
         let mut live = series.lock();
         let state = &live.state;
-        if request.match_id != state.id {
-            return Err(SideboardError::StaleMatch);
+        let remaining = live.deadline.and_then(|deadline| {
+            let now = series.0.clock.as_ref()?(state.game)?;
+            Some(
+                u64::try_from(deadline.saturating_duration_since(now).as_millis())
+                    .unwrap_or(BREAK_MS),
+            )
+        });
+        if submission.is_none()
+            && remaining.is_none_or(|ms| {
+                ms != 0
+                    && Some(ms.div_ceil(1000))
+                        == state.remaining_ms.map(|saved| saved.div_ceil(1000))
+            })
+        {
+            return Ok(None);
         }
-        if request.completed_game != state.game_number {
-            return Err(SideboardError::StaleGame);
-        }
-        if state.phase != MatchPhase::Sideboarding {
-            return Err(SideboardError::NotSideboarding);
-        }
-        // On resume the worker still has to publish the terminal board before
-        // a readiness update can be drawn or a second lock can replace it.
-        if live.boards.is_none() {
-            return Err(SideboardError::Unavailable);
-        }
-        let seat = seat.unwrap_or(state.opening.humans[0]);
-        if !state.opening.humans.contains(&seat) {
-            return Err(SideboardError::Unavailable);
-        }
-        let index = seat.index();
-        let commit = state.sideboards()?.validate(
-            seat,
-            &request.main,
-            &request.basic_additions,
-            state.submitted[1 - index].as_ref(),
-        )?;
-        let accepted = SideboardAccepted {
-            match_id: state.id,
-            completed_game: state.game_number,
-            locked: commit.split.clone(),
-        };
-        if let Some(locked) = &state.submitted[index] {
-            return if locked == &commit.split {
-                Ok(accepted)
-            } else {
-                Err(SideboardError::AlreadySubmitted)
-            };
-        }
-
-        // Only commit the second submission together with a successful launch. If the
-        // deal or checkpoint fails, the first lock and the other editor remain intact.
         let mut next = state.clone();
-        next.lock_split(seat, commit);
+        next.remaining_ms = remaining;
+        let accepted = if remaining == Some(0) {
+            for seat in [Seat::ALL[0], Seat::ALL[1]] {
+                if next.submitted[seat.index()].is_none() {
+                    let fallback = state
+                        .sideboards()?
+                        .fallback(seat)
+                        .ok_or(SideboardError::Unavailable)?;
+                    next.lock_split(seat, fallback.clone());
+                }
+            }
+            None
+        } else if let Some((seat, request)) = submission {
+            let (seat, commit, accepted) = live.validate(seat, request)?;
+            if state.submitted[seat.index()].is_some() {
+                return Ok(Some(accepted));
+            }
+            next.lock_split(seat, commit);
+            Some(accepted)
+        } else {
+            None
+        };
+
         if next.submitted.iter().all(Option::is_some) {
             let session = self.ids.allocate();
             if !next.advance(state.game, session) {
@@ -297,6 +333,61 @@ impl Sessions {
             }
         }
         Ok(accepted)
+    }
+}
+
+impl Coordinator {
+    fn start_clock(&mut self, now: Instant) {
+        let state = self.pending.as_mut().unwrap_or(&mut self.state);
+        if state.phase == MatchPhase::Sideboarding {
+            let ms = state.remaining_ms.unwrap_or(BREAK_MS).min(BREAK_MS);
+            state.remaining_ms = Some(ms);
+            self.deadline = Some(now + Duration::from_millis(ms));
+        }
+    }
+
+    fn validate(
+        &self,
+        seat: Option<Seat>,
+        request: &SubmitSideboardRequest,
+    ) -> Result<(Seat, SideboardCommit, SideboardAccepted), SideboardError> {
+        let state = &self.state;
+        if request.match_id != state.id {
+            return Err(SideboardError::StaleMatch);
+        }
+        if request.completed_game != state.game_number {
+            return Err(SideboardError::StaleGame);
+        }
+        if state.phase != MatchPhase::Sideboarding {
+            return Err(SideboardError::NotSideboarding);
+        }
+        // On resume the worker still has to publish the terminal board before
+        // a readiness update can be drawn or a second lock can replace it.
+        if self.boards.is_none() {
+            return Err(SideboardError::Unavailable);
+        }
+        let seat = seat.unwrap_or(state.opening.humans[0]);
+        if !state.opening.humans.contains(&seat) {
+            return Err(SideboardError::Unavailable);
+        }
+        let index = seat.index();
+        let commit = state.sideboards()?.validate(
+            seat,
+            &request.main,
+            &request.basic_additions,
+            state.submitted[1 - index].as_ref(),
+        )?;
+        let accepted = SideboardAccepted {
+            match_id: state.id,
+            completed_game: state.game_number,
+            locked: commit.split.clone(),
+        };
+        if let Some(locked) = &state.submitted[index]
+            && locked != &commit.split
+        {
+            return Err(SideboardError::AlreadySubmitted);
+        }
+        Ok((seat, commit, accepted))
     }
 }
 

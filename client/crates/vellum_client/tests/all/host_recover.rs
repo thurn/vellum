@@ -254,3 +254,90 @@ fn a_joined_guests_console_refuses_to_rewind_or_resume() {
     guest.end();
     host.live.end();
 }
+
+#[test]
+fn best_of_three_rejoin_keeps_a_guest_lock_and_expires_only_the_host() {
+    use super::multiplayer_host::{
+        guest_match, host_break, send_split, split_reply, start_pair, submission,
+    };
+    use std::sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    };
+    use std::time::Duration;
+    use vellum_protocol::{MatchLength, MatchOptions, match_play::MatchPhase};
+
+    let data = tempfile::tempdir().unwrap();
+    let clock = Arc::new(AtomicU64::new(0));
+    let start = Instant::now();
+    let make = || {
+        let mut app = host(data.path(), None);
+        let time = Arc::clone(&clock);
+        app.live = app
+            .live
+            .room_seed(29)
+            .room_clock(move || start + Duration::from_secs(time.load(Ordering::SeqCst)));
+        app
+    };
+    let options = MatchOptions {
+        match_length: MatchLength::BestOfThree,
+        ante: false,
+    };
+    let (mut original, guest) = start_pair(make(), options, "legacy-doomsday");
+    let (first, _) = guest_match(&guest, MatchPhase::Playing);
+    assert_eq!(
+        original.live.run(SessionCommand::Concede(first)),
+        Reply::Done(Ok(()))
+    );
+    assert_eq!(host_break(&original).remaining_ms, Some(140_000));
+    assert_eq!(
+        guest_match(&guest, MatchPhase::Sideboarding).1.remaining_ms,
+        Some(140_000)
+    );
+    clock.store(40, Ordering::SeqCst);
+    assert_eq!(host_break(&original).remaining_ms, Some(100_000));
+    drop(guest);
+    original.live.end();
+
+    let mut restored = make();
+    assert_eq!(
+        restored.live.run(SessionCommand::ResumeRoom),
+        Reply::Done(Ok(()))
+    );
+    let guest = restored.dial(1, "Bo");
+    assert_eq!(welcomed(&guest).0, 1);
+    let (_, editing) = guest_match(&guest, MatchPhase::Sideboarding);
+    assert_eq!(editing.remaining_ms, Some(100_000));
+    let mut request = submission(&editing);
+    request
+        .main
+        .push((1, editing.sideboard.unwrap().opening.sideboard[0].1.clone()));
+    send_split(&guest, 1, &request);
+    let accepted = split_reply(&guest, 1).unwrap();
+    drop(guest);
+    restored.live.end();
+
+    let mut resumed = make();
+    assert_eq!(
+        resumed.live.run(SessionCommand::ResumeRoom),
+        Reply::Done(Ok(()))
+    );
+    let back = resumed.dial(1, "Bo");
+    assert_eq!(welcomed(&back).0, 1);
+    let (_, locked) = guest_match(&back, MatchPhase::Sideboarding);
+    assert!(locked.readiness.you && !locked.readiness.opponent);
+    assert_eq!(locked.sideboard.unwrap().locked, Some(accepted.locked));
+    let local = submission(&host_break(&resumed));
+    clock.store(140, Ordering::SeqCst);
+    assert!(matches!(
+        resumed.live.run(SessionCommand::SubmitSideboard(local)),
+        Reply::Sideboard(Err(_))
+    ));
+    let (second, view) = guest_match(&back, MatchPhase::Playing);
+    assert_eq!(view.game_number, 2);
+    assert_eq!(view.remaining_ms, None);
+    let again = resumed.dial(1, "Bo");
+    assert_eq!(welcomed(&again).0, 1);
+    assert_eq!(guest_plays_on(&mut resumed, &again, first), second);
+    resumed.live.end();
+}

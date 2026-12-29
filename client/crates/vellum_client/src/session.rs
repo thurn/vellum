@@ -385,6 +385,20 @@ impl Live {
             hosting,
             discovery: crate::multiplayer::discover::Discovery::default(),
         }
+        .room_clock(std::time::Instant::now)
+    }
+
+    /// Use this monotonic clock for the hosted game's sideboard breaks.
+    #[must_use]
+    pub fn room_clock(self, now: impl Fn() -> std::time::Instant + Send + Sync + 'static) -> Self {
+        let watch = self.hosting.watch();
+        let sessions = Arc::into_inner(self.sessions)
+            .expect("Live builder owns the sole Arc<Sessions>")
+            .with_sideboard_clock(move |session| watch.plays(session).then(&now));
+        Self {
+            sessions: Arc::new(sessions),
+            ..self
+        }
     }
 
     /// Marks this session as starting in recovery mode, so `begin` does not auto-resume a game.

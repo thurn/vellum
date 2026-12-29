@@ -169,6 +169,10 @@ impl Drop for Hosts {
 pub(crate) struct Watch(Arc<Mutex<Option<Arc<host::Shared>>>>);
 
 impl Watch {
+    pub(crate) fn plays(&self, session: SessionId) -> bool {
+        self.room().is_some_and(|room| room.plays(session))
+    }
+
     fn room(&self) -> Option<Arc<host::Shared>> {
         self.0
             .lock()
@@ -261,8 +265,11 @@ fn resumable_room(data: &Path) -> Option<Room> {
         return Some(room);
     };
     let path = data.join("replays").join(format!("{save}.json"));
-    let replays =
-        path.exists() && vellum_session::check_resume(&vellum_cards::CARDS, &path).is_ok();
+    let replays = if room.timed() {
+        Sessions::new(&vellum_cards::CARDS, None, |_| {}).resumable_match(&path)
+    } else {
+        path.exists() && vellum_session::check_resume(&vellum_cards::CARDS, &path).is_ok()
+    };
     replays.then_some(room)
 }
 

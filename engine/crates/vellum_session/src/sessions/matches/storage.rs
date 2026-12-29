@@ -37,6 +37,8 @@ struct Snapshot {
     results: Vec<ResultEntry>,
     drafts: Option<[DeckSplit; 2]>,
     committed: [DeckSplit; 2],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    remaining_ms: Option<u64>,
     submitted: [Option<DeckSplit>; 2],
 }
 
@@ -76,6 +78,7 @@ impl From<&MatchState> for Snapshot {
                 .collect(),
             drafts: state.settled.as_ref().map(|s| s.drafts.clone()),
             committed: state.committed.clone(),
+            remaining_ms: state.remaining_ms,
             submitted: state.submitted.clone(),
         }
     }
@@ -147,6 +150,7 @@ impl Snapshot {
             results,
             settled,
             committed: self.committed,
+            remaining_ms: self.remaining_ms,
             submitted: self.submitted,
         })
     }

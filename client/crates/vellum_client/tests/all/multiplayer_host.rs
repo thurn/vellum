@@ -257,7 +257,11 @@ pub(super) fn started(data: &Path) -> (Host, Connection<Message>) {
     start_pair(host(data, None), MatchOptions::default(), DECK)
 }
 
-fn start_pair(mut host: Host, options: MatchOptions, deck: &str) -> (Host, Connection<Message>) {
+pub(super) fn start_pair(
+    mut host: Host,
+    options: MatchOptions,
+    deck: &str,
+) -> (Host, Connection<Message>) {
     host.open_with_options(2, options);
     let guest = host.dial(1, "Bo");
     assert_eq!(welcomed(&guest).0, 1);
@@ -798,7 +802,7 @@ fn only_a_disconnected_guests_seat_can_be_reopened() {
     host.live.end();
 }
 
-fn guest_match(
+pub(super) fn guest_match(
     guest: &Connection<Message>,
     phase: MatchPhase,
 ) -> (vellum_protocol::SessionId, MatchView) {
@@ -816,7 +820,7 @@ fn guest_match(
     }
 }
 
-fn host_break(host: &Host) -> MatchView {
+pub(super) fn host_break(host: &Host) -> MatchView {
     loop {
         match host.inputs.recv_timeout(WAIT).unwrap() {
             Input::Update(update) => {
@@ -831,7 +835,7 @@ fn host_break(host: &Host) -> MatchView {
     }
 }
 
-fn submission(view: &MatchView) -> SubmitSideboardRequest {
+pub(super) fn submission(view: &MatchView) -> SubmitSideboardRequest {
     SubmitSideboardRequest {
         match_id: view.match_id,
         completed_game: view.game_number,
@@ -840,7 +844,7 @@ fn submission(view: &MatchView) -> SubmitSideboardRequest {
     }
 }
 
-fn send_split(guest: &Connection<Message>, n: u64, request: &SubmitSideboardRequest) {
+pub(super) fn send_split(guest: &Connection<Message>, n: u64, request: &SubmitSideboardRequest) {
     guest
         .outbox()
         .send(&Message::Command {
@@ -850,7 +854,7 @@ fn send_split(guest: &Connection<Message>, n: u64, request: &SubmitSideboardRequ
         .unwrap();
 }
 
-fn split_reply(guest: &Connection<Message>, number: u64) -> SideboardReply {
+pub(super) fn split_reply(guest: &Connection<Message>, number: u64) -> SideboardReply {
     let Message::Reply {
         reply: SeatReply::Sideboard(reply),
         ..
@@ -946,7 +950,7 @@ fn best_of_three_network_keeps_private_splits_and_links_until_the_clincher() {
 }
 
 #[test]
-fn best_of_three_network_guest_finishes_the_break_after_host_resume() {
+fn best_of_three_network_rejoin_guest_finishes_the_break_after_host_resume() {
     let data = tempfile::tempdir().unwrap();
     let mut original = host(data.path(), None);
     original.live = original.live.room_seed(29);
