@@ -17,8 +17,7 @@ static LENT: Lent = Lent {
     which: Lends::Activated,
 };
 
-static EXILE_AND_FOOD: Effect =
-    sequence(&[exile_linked(target()), create_tokens(you(), &FOOD, 1)]);
+static EXILE_AND_FOOD: Effect = sequence(&[exile_linked(target()), create_tokens(you(), &FOOD, 1)]);
 
 pub static CARD: CardDef = Printed::HazelsBrewmaster
     .keywords(Keywords::MENACE)

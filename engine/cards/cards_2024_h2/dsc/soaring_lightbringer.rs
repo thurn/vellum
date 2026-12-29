@@ -26,9 +26,7 @@ pub static CARD: CardDef = Printed::SoaringLightbringer
             modifications: &[Modification::AddKeywords(Keywords::FLYING)],
         }),
         Ability::triggered(
-            &const {
-                Trigger::attack_with(Players::You, Filter::Any, Declared::ANY.at_player())
-            },
+            &const { Trigger::attack_with(Players::You, Filter::Any, Declared::ANY.at_player()) },
         )
         .effect(&create_tokens_arriving(
             you(),

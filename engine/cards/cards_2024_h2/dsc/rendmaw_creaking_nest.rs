@@ -86,10 +86,7 @@ const TWO_CARD_TYPES: Filter = Filter::AnyOf(&[
         Filter::Types(Types::PLANESWALKER),
         Filter::Types(Types::INSTANT.union(Types::SORCERY)),
     ]),
-    both(&[
-        Filter::Types(Types::INSTANT),
-        Filter::Types(Types::SORCERY),
-    ]),
+    both(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]),
 ]);
 
 /// "Each player creates a tapped Bird token. The tokens are goaded for the rest of the game."

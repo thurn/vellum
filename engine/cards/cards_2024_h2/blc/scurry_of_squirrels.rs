@@ -19,10 +19,7 @@ pub static CARD: CardDef = Printed::ScurryOfSquirrels
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
-                Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Whose(&Players::You),
-                ]),
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             ))
             .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
     ])

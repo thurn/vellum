@@ -31,33 +31,33 @@ const SAME_TYPES: Condition = Condition::All(&[
         Comparison::Equal,
         Amount::Fixed(2),
     ),
-    Condition::Not(&const {
-        only_one(&const { matching(&Objects::Milled, Filter::Types(Types::ARTIFACT)) })
-    }),
-    Condition::Not(&const {
-        only_one(&const { matching(&Objects::Milled, Filter::Types(Types::BATTLE)) })
-    }),
-    Condition::Not(&const {
-        only_one(&const { matching(&Objects::Milled, Filter::Types(Types::CREATURE)) })
-    }),
-    Condition::Not(&const {
-        only_one(&const { matching(&Objects::Milled, Filter::Types(Types::ENCHANTMENT)) })
-    }),
-    Condition::Not(&const {
-        only_one(&const { matching(&Objects::Milled, Filter::Types(Types::KINDRED)) })
-    }),
-    Condition::Not(&const {
-        only_one(&const { matching(&Objects::Milled, Filter::Types(Types::LAND)) })
-    }),
-    Condition::Not(&const {
-        only_one(&const { matching(&Objects::Milled, Filter::Types(Types::PLANESWALKER)) })
-    }),
-    Condition::Not(&const {
-        only_one(&const { matching(&Objects::Milled, Filter::Types(Types::INSTANT)) })
-    }),
-    Condition::Not(&const {
-        only_one(&const { matching(&Objects::Milled, Filter::Types(Types::SORCERY)) })
-    }),
+    Condition::Not(
+        &const { only_one(&const { matching(&Objects::Milled, Filter::Types(Types::ARTIFACT)) }) },
+    ),
+    Condition::Not(
+        &const { only_one(&const { matching(&Objects::Milled, Filter::Types(Types::BATTLE)) }) },
+    ),
+    Condition::Not(
+        &const { only_one(&const { matching(&Objects::Milled, Filter::Types(Types::CREATURE)) }) },
+    ),
+    Condition::Not(
+        &const { only_one(&const { matching(&Objects::Milled, Filter::Types(Types::ENCHANTMENT)) }) },
+    ),
+    Condition::Not(
+        &const { only_one(&const { matching(&Objects::Milled, Filter::Types(Types::KINDRED)) }) },
+    ),
+    Condition::Not(
+        &const { only_one(&const { matching(&Objects::Milled, Filter::Types(Types::LAND)) }) },
+    ),
+    Condition::Not(
+        &const { only_one(&const { matching(&Objects::Milled, Filter::Types(Types::PLANESWALKER)) }) },
+    ),
+    Condition::Not(
+        &const { only_one(&const { matching(&Objects::Milled, Filter::Types(Types::INSTANT)) }) },
+    ),
+    Condition::Not(
+        &const { only_one(&const { matching(&Objects::Milled, Filter::Types(Types::SORCERY)) }) },
+    ),
 ]);
 
 pub static CARD: CardDef = Printed::DemonicCovenant
