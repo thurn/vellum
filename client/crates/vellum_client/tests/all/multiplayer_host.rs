@@ -21,7 +21,8 @@ use vellum_client::multiplayer::{Endpoint, Last};
 use vellum_client::session::{Live, Session};
 use vellum_host::Inbox;
 use vellum_link::{Connection, Invite, Link, LinkError, memory, wire};
-use vellum_protocol::ipc::ChooseRequest;
+use vellum_protocol::ipc::{ChooseRequest, SubmitSideboardRequest};
+use vellum_protocol::match_play::{MatchPhase, MatchView, SideboardError, SideboardReply};
 use vellum_protocol::multiplayer::{
     Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply,
 };
@@ -253,12 +254,15 @@ fn closed(connection: &Connection<Message>) -> bool {
 
 /// A room of two whose guest (key 1) is ready, and the game started.
 pub(super) fn started(data: &Path) -> (Host, Connection<Message>) {
-    let mut host = host(data, None);
-    host.open(2);
+    start_pair(host(data, None), MatchOptions::default(), DECK)
+}
+
+fn start_pair(mut host: Host, options: MatchOptions, deck: &str) -> (Host, Connection<Message>) {
+    host.open_with_options(2, options);
     let guest = host.dial(1, "Bo");
     assert_eq!(welcomed(&guest).0, 1);
     for message in [
-        Message::PickDeck { deck: DECK.into() },
+        Message::PickDeck { deck: deck.into() },
         Message::Ready(true),
     ] {
         guest.outbox().send(&message).unwrap();
@@ -792,4 +796,216 @@ fn only_a_disconnected_guests_seat_can_be_reopened() {
     assert_eq!(host.live.run(SessionCommand::ReopenSeat(5)), refused);
     drop(guest);
     host.live.end();
+}
+
+fn guest_match(
+    guest: &Connection<Message>,
+    phase: MatchPhase,
+) -> (vellum_protocol::SessionId, MatchView) {
+    loop {
+        match next(guest) {
+            Message::Update(update) => {
+                let view = update.view.match_view.unwrap();
+                if view.phase == phase {
+                    return (update.session, view);
+                }
+            }
+            Message::Room(room) => assert_ne!(room.state, RoomState::Over),
+            _ => {}
+        }
+    }
+}
+
+fn host_break(host: &Host) -> MatchView {
+    loop {
+        match host.inputs.recv_timeout(WAIT).unwrap() {
+            Input::Update(update) => {
+                let view = update.view.match_view.unwrap();
+                if view.phase == MatchPhase::Sideboarding {
+                    return view;
+                }
+            }
+            Input::Room(room) => assert_ne!(room.state, RoomState::Over),
+            _ => {}
+        }
+    }
+}
+
+fn submission(view: &MatchView) -> SubmitSideboardRequest {
+    SubmitSideboardRequest {
+        match_id: view.match_id,
+        completed_game: view.game_number,
+        main: view.sideboard.as_ref().unwrap().opening.main.clone(),
+        basic_additions: vec![],
+    }
+}
+
+fn send_split(guest: &Connection<Message>, n: u64, request: &SubmitSideboardRequest) {
+    guest
+        .outbox()
+        .send(&Message::Command {
+            n,
+            command: SeatCommand::SubmitSideboard(request.clone()),
+        })
+        .unwrap();
+}
+
+fn split_reply(guest: &Connection<Message>, number: u64) -> SideboardReply {
+    let Message::Reply {
+        reply: SeatReply::Sideboard(reply),
+        ..
+    } = until(
+        guest,
+        |m| matches!(m, Message::Reply { n, .. } if *n == number),
+    )
+    else {
+        panic!("expected a sideboard reply")
+    };
+    reply
+}
+
+#[test]
+fn best_of_three_network_keeps_private_splits_and_links_until_the_clincher() {
+    let data = tempfile::tempdir().unwrap();
+    let mut host = host(data.path(), None);
+    host.live = host.live.room_seed(17);
+    let options = MatchOptions {
+        match_length: MatchLength::BestOfThree,
+        ante: false,
+    };
+    let (mut host, guest) = start_pair(host, options, "legacy-doomsday");
+    let (first, playing) = guest_match(&guest, MatchPhase::Playing);
+    assert_eq!(
+        host.live.run(SessionCommand::Concede(first)),
+        Reply::Done(Ok(()))
+    );
+    let (_, away) = guest_match(&guest, MatchPhase::Sideboarding);
+    let home = host_break(&host);
+    let local = submission(&home);
+    let remote = submission(&away);
+    assert_ne!(local.main, remote.main);
+    assert_eq!(away.wins.you, 1);
+    assert_eq!(home.wins.opponent, 1);
+    assert_eq!(
+        host.live.run(SessionCommand::PlayAgain),
+        Reply::Done(Err(SessionError::NotHost))
+    );
+
+    send_split(&guest, 1, &local);
+    assert!(split_reply(&guest, 1).is_err());
+    send_split(&guest, 2, &remote);
+    let (_, locked) = guest_match(&guest, MatchPhase::Sideboarding);
+    let accepted = split_reply(&guest, 2).unwrap();
+    assert_eq!(
+        locked.sideboard.unwrap().locked,
+        Some(accepted.locked.clone())
+    );
+    let waiting = host_break(&host);
+    assert!(waiting.readiness.opponent && !waiting.readiness.you);
+    assert_eq!(waiting.sideboard, home.sideboard);
+    send_split(&guest, 3, &remote);
+    assert_eq!(split_reply(&guest, 3), Ok(accepted));
+    let mut conflict = remote.clone();
+    // Moving one more card into the main deck is legal until the split locks.
+    conflict
+        .main
+        .push((1, away.sideboard.unwrap().opening.sideboard[0].1.clone()));
+    send_split(&guest, 4, &conflict);
+    assert_eq!(
+        split_reply(&guest, 4),
+        Err(SideboardError::AlreadySubmitted)
+    );
+    assert!(matches!(
+        host.live.run(SessionCommand::SubmitSideboard(local)),
+        Reply::Sideboard(Ok(_))
+    ));
+    let (second, next_game) = guest_match(&guest, MatchPhase::Playing);
+    assert_ne!(first, second);
+    assert_eq!(next_game.game_number, 2);
+    assert_eq!(next_game.match_id, playing.match_id);
+    host.room(|room| room.state == RoomState::Playing { session: second });
+    send_split(&guest, 5, &remote);
+    assert_eq!(split_reply(&guest, 5), Err(SideboardError::StaleGame));
+    assert_eq!(
+        host.live.run(SessionCommand::Concede(second)),
+        Reply::Done(Ok(()))
+    );
+    host.room(|room| room.state == RoomState::Over);
+    until(
+        &guest,
+        |m| matches!(m, Message::Room(room) if room.state == RoomState::Over),
+    );
+    let (_, finished) = guest_match(&guest, MatchPhase::Finished);
+    assert_eq!(finished.wins.you, 2);
+    assert!(finished.sideboard.is_none());
+    assert_eq!(
+        host.live.run(SessionCommand::PlayAgain),
+        Reply::Done(Ok(()))
+    );
+    host.live.end();
+}
+
+#[test]
+fn best_of_three_network_guest_finishes_the_break_after_host_resume() {
+    let data = tempfile::tempdir().unwrap();
+    let mut original = host(data.path(), None);
+    original.live = original.live.room_seed(29);
+    let options = MatchOptions {
+        match_length: MatchLength::BestOfThree,
+        ante: false,
+    };
+    let (mut original, guest) = start_pair(original, options, "legacy-doomsday");
+    let (first, _) = guest_match(&guest, MatchPhase::Playing);
+    assert_eq!(
+        original.live.run(SessionCommand::Concede(first)),
+        Reply::Done(Ok(()))
+    );
+    let (_, opening) = guest_match(&guest, MatchPhase::Sideboarding);
+    let local = submission(&host_break(&original));
+    let mut invalid = local.clone();
+    invalid.main.clear();
+    assert!(matches!(
+        original.live.run(SessionCommand::SubmitSideboard(invalid)),
+        Reply::Sideboard(Err(_))
+    ));
+    assert!(matches!(
+        original.live.run(SessionCommand::SubmitSideboard(local)),
+        Reply::Sideboard(Ok(_))
+    ));
+    let (_, waiting) = guest_match(&guest, MatchPhase::Sideboarding);
+    assert_eq!(waiting.sideboard, opening.sideboard);
+    assert!(waiting.readiness.opponent && !waiting.readiness.you);
+    drop(guest);
+    original.live.end();
+
+    let mut restored = host(data.path(), None);
+    assert_eq!(
+        restored.live.run(SessionCommand::ResumeRoom),
+        Reply::Done(Ok(()))
+    );
+    let back = restored.dial(1, "Bo");
+    assert_eq!(welcomed(&back).0, 1);
+    let (_, resumed) = guest_match(&back, MatchPhase::Sideboarding);
+    assert_eq!(resumed.readiness, waiting.readiness);
+    assert_eq!(resumed.sideboard, opening.sideboard);
+    let locked = host_break(&restored);
+    assert!(locked.sideboard.unwrap().locked.is_some());
+    let request = submission(&resumed);
+    send_split(&back, 1, &request);
+    // The new worker can publish its first view before the command reply.
+    assert!(split_reply(&back, 1).is_ok());
+    let room = restored
+        .room(|room| matches!(room.state, RoomState::Playing { session } if session != first));
+    let RoomState::Playing { session } = room.state else {
+        unreachable!()
+    };
+    send_split(&back, 2, &request);
+    assert_eq!(split_reply(&back, 2), Err(SideboardError::StaleGame));
+    let rejoined = restored.dial(1, "Bo");
+    assert_eq!(welcomed(&rejoined).1.state, room.state);
+    let (current, playing) = guest_match(&rejoined, MatchPhase::Playing);
+    assert_eq!(current, session);
+    assert_eq!(playing.game_number, 2);
+    assert_eq!(playing.match_id, opening.match_id);
+    restored.live.end();
 }

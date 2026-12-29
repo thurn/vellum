@@ -354,8 +354,8 @@ impl Live {
         })
         // Telemetry uses the replay's file stem as the game id and skips `match_started` for
         // resumed games.
-        .with_started(move |session, replay, resumed| {
-            room.game_started(session, replay);
+        .with_match_started(move |session, replay, resumed, match_id| {
+            room.game_started(session, replay, match_id);
             if let Some(dir) = &started_dir {
                 let _ = vellum_update::RecoveryMarker::delete(dir);
                 vellum_update::set_game_in_progress(dir, true);

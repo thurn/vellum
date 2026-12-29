@@ -21,6 +21,7 @@ use crate::protocol::{CandidateIndex, DecisionId, SessionId, Status, StopsSettin
 use crate::replay::ReplayFile;
 use crate::session::{GameSession, Retired};
 use vellum_protocol::MatchLength;
+use vellum_protocol::match_play::MatchId;
 mod control;
 mod launch;
 mod matches;
@@ -64,7 +65,7 @@ type OnMoves = dyn Fn(SessionId, &AgentMove) + Send + Sync;
 type OnFinished = dyn Fn(&Path) + Send + Sync;
 
 /// What [`Sessions::with_started`] registers.
-type OnStarted = dyn Fn(SessionId, Option<&Path>, bool) + Send + Sync;
+type OnStarted = dyn Fn(SessionId, Option<&Path>, bool, Option<MatchId>) + Send + Sync;
 
 /// The game in progress, if any, and every view it emits, sent to one callback.
 pub struct Sessions {
@@ -321,8 +322,19 @@ impl Sessions {
     /// emitting views.
     #[must_use]
     pub fn with_started(
-        mut self,
+        self,
         started: impl Fn(SessionId, Option<&Path>, bool) + Send + Sync + 'static,
+    ) -> Self {
+        self.with_match_started(move |session, replay, resumed, _| {
+            started(session, replay, resumed)
+        })
+    }
+
+    /// Like [`Self::with_started`], also identifies the match across successive deals.
+    #[must_use]
+    pub fn with_match_started(
+        mut self,
+        started: impl Fn(SessionId, Option<&Path>, bool, Option<MatchId>) + Send + Sync + 'static,
     ) -> Self {
         self.on_started = Some(Arc::new(started));
         self

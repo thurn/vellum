@@ -141,6 +141,7 @@ impl Sessions {
                 return Err(e);
             }
         };
+        let match_id = series.as_ref().map(|launch| launch.state.id);
         let series = series
             .map(|launch| self.begin_match_game(launch, replay.clone()))
             .transpose()?;
@@ -179,7 +180,7 @@ impl Sessions {
             _ => None,
         };
         if let Some(on_started) = &self.on_started {
-            on_started(session, replay.as_deref(), first.is_some());
+            on_started(session, replay.as_deref(), first.is_some(), match_id);
         }
         CURRENT_REPLAY
             .lock()

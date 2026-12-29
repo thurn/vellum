@@ -611,3 +611,59 @@ fn a_room_whose_game_ended_is_kept_over_until_the_host_plays_again() {
     assert!(!Last::read(data.path()).unwrap().over);
     remote.end();
 }
+
+#[test]
+fn best_of_three_network_guest_can_correct_a_rejected_submission() {
+    use vellum_protocol::ipc::SubmitSideboardRequest;
+    use vellum_protocol::match_play::{DeckSplit, MatchId, SideboardAccepted, SideboardError};
+
+    let (mut remote, inputs, host, _data) = guest(WAIT);
+    let mut connection = joined(&mut remote, &inputs, &host);
+    let request = SubmitSideboardRequest {
+        match_id: MatchId(3),
+        completed_game: 1,
+        main: vec![],
+        basic_additions: vec![],
+    };
+    let mut corrected = request.clone();
+    corrected.main.push((60, "Island".into()));
+    let accepted = SideboardAccepted {
+        match_id: corrected.match_id,
+        completed_game: 1,
+        locked: DeckSplit {
+            main: corrected.main.clone(),
+            sideboard: vec![],
+        },
+    };
+    let rejected = SideboardError::MainTooSmall { minimum: 60 };
+    let replies = [
+        (request.clone(), Err(rejected.clone())),
+        (corrected.clone(), Ok(accepted.clone())),
+    ];
+    let answering = std::thread::spawn(move || {
+        for (expected, result) in replies {
+            let Message::Command { n, command } = connection.receive().unwrap() else {
+                panic!("the guest sends a command");
+            };
+            assert_eq!(command, SeatCommand::SubmitSideboard(expected));
+            connection
+                .outbox()
+                .send(&Message::Reply {
+                    n,
+                    reply: SeatReply::Sideboard(result),
+                })
+                .unwrap();
+        }
+        connection
+    });
+    assert_eq!(
+        remote.run(SessionCommand::SubmitSideboard(request)),
+        Reply::Sideboard(Err(rejected))
+    );
+    assert_eq!(
+        remote.run(SessionCommand::SubmitSideboard(corrected)),
+        Reply::Sideboard(Ok(accepted))
+    );
+    let _connection = answering.join().unwrap();
+    remote.end();
+}

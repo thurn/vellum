@@ -16,6 +16,7 @@ use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
 use app_client::{Input, JoinFailure};
 use app_screens::screens::start::Continuable;
 use vellum_host::Inbox;
+use vellum_protocol::match_play::MatchId;
 use vellum_protocol::{GameUpdate, MatchLength, SessionId};
 use vellum_session::{Seat, Sessions};
 
@@ -185,10 +186,15 @@ impl Watch {
     /// A game started or resumed as `session`, saving to `replay`: the room hosted now plays
     /// it when it is the room's game, whichever path replaced the room's earlier session
     /// (the console's `rewind`, or a resume after the engine panicked).
-    pub(crate) fn game_started(&self, session: SessionId, replay: Option<&Path>) {
+    pub(crate) fn game_started(
+        &self,
+        session: SessionId,
+        replay: Option<&Path>,
+        match_id: Option<MatchId>,
+    ) {
         let save = replay.and_then(Path::file_stem).and_then(|s| s.to_str());
         if let Some(room) = self.room() {
-            room.game_started(session, save);
+            room.game_started(session, save, match_id);
         }
     }
 }
@@ -517,16 +523,12 @@ impl Live {
         }
         self.forget_quit();
         let resumed = self.sessions().resume_save(&save);
-        let session = match resumed.and_then(|resumed| resumed.session.ok_or(SessionError::Ended)) {
-            Ok(session) => session,
-            Err(error) => {
-                if !open {
-                    self.hosting.hosting()?.start_failed();
-                }
-                return Err(error);
+        if let Err(error) = resumed.and_then(|resumed| resumed.session.ok_or(SessionError::Ended)) {
+            if !open {
+                self.hosting.hosting()?.start_failed();
             }
-        };
-        self.hosting.hosting()?.started(session, None);
+            return Err(error);
+        }
         self.give_cards();
         Ok(())
     }
@@ -576,19 +578,10 @@ impl Live {
             MatchLength::One => sessions.start_game(&opening, None),
             MatchLength::BestOfThree => sessions.start_match(&opening).map(|(_, game)| game),
         };
-        let session = match started {
-            Ok(session) => session,
-            Err(error) => {
-                self.hosting.hosting()?.start_failed();
-                return Err(error);
-            }
-        };
-        let save = (sessions.status().replay)
-            .as_deref()
-            .and_then(Path::file_stem)
-            .and_then(|stem| stem.to_str())
-            .map(str::to_owned);
-        self.hosting.hosting()?.started(session, save);
+        if let Err(error) = started {
+            self.hosting.hosting()?.start_failed();
+            return Err(error);
+        }
         self.give_cards();
         Ok(())
     }
