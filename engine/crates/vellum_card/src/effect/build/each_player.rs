@@ -1,7 +1,57 @@
 //! Builders for what each player does apart: what each loses to a destroy or sacrifices.
 
-use crate::effect::{ChoiceEffect, Effect, Players};
+use crate::effect::{ChoiceEffect, Effect, JointChoice, Objects, Players};
 use crate::filter::Filter;
+use crate::prompt::Prompt;
+
+/// [`JointChoice::OfferEach`]: "[players] may [action]. For each who does, [reward]".
+pub const fn offer_each(
+    players: Players,
+    action: &'static Effect,
+    per_acceptance: &'static Effect,
+) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::OfferEach {
+        players,
+        action,
+        per_acceptance,
+    }))
+}
+
+/// [`JointChoice::CollectEach`]: each player, starting with `first`, picks one of `among`, for
+/// the next instruction to act on as [`Objects::Those`].
+pub const fn collect_each(first: Players, among: &'static Objects, prompt: Prompt) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::CollectEach {
+        first,
+        among,
+        prompt,
+        controllers_may: false,
+    }))
+}
+
+/// [`collect_each`] where each player may pick any of theirs or none.
+pub const fn controllers_may_collect(
+    first: Players,
+    among: &'static Objects,
+    prompt: Prompt,
+) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::CollectEach {
+        first,
+        among,
+        prompt,
+        controllers_may: true,
+    }))
+}
+
+/// [`JointChoice::DrawThenGain`]: "[players] may draw up to `max` cards", then each gains
+/// `drawn` life per card drawn and `short` life per card not drawn.
+pub const fn draw_then_gain(players: Players, max: u8, drawn: u8, short: u8) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::DrawThenGain {
+        players,
+        max,
+        drawn,
+        short,
+    }))
+}
 
 /// [`ChoiceEffect::SacrificeByFilters`]: "[players] sacrifices a [filter] and a [filter] of
 /// their choice".
@@ -15,4 +65,9 @@ pub const fn sacrifice_by_filters(players: Players, filters: &'static [Filter]) 
 /// cards onto the battlefield, then shuffle."
 pub const fn reveal_for_destroyed(matching: Filter) -> Effect {
     Effect::Choice(ChoiceEffect::RevealForDestroyed { matching })
+}
+
+/// [`JointChoice::ShuffleSearchers`]: "Then each player who searched a library this way shuffles."
+pub const fn shuffle_searchers() -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::ShuffleSearchers))
 }

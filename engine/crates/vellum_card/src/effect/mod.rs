@@ -66,6 +66,7 @@ pub use found::Found;
 mod cast_budget;
 mod graveyard_keyword;
 mod instruction;
+mod joint;
 mod keep;
 mod keyword;
 mod mana_gain;
@@ -112,6 +113,7 @@ pub use found::ByType;
 pub use fraction::fraction;
 pub use graveyard_keyword::GraveyardKeyword;
 pub use instruction::Effect;
+pub use joint::JointChoice;
 pub use keep::KeepEffect;
 pub use keyword::{
     CHOOSE_SECTOR, EMPOWER_JACE_MOST, JACE_TOKEN, KeywordEffect, UpkeepAction, UpkeepLimit,

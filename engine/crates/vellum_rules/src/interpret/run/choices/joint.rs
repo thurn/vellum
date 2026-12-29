@@ -1,0 +1,241 @@
+//! [`JointChoice`]: every player concerned chooses, in turn order, and only then is anything
+//! done with the choices (see CR 101.4 and see CR 608.2d). A question that can't be answered more
+//! than one way is not asked.
+//!
+//! Implements: none. APNAP choice order, drawing and life belong to their owning modules.
+
+use vellum_card::{Amount, Effect, JointChoice, Objects, Players, Prompt, Purpose, Span, Tally};
+use vellum_kernel::format::SimultaneousDraws;
+
+use crate::PlayerSet;
+use crate::actions::choose_cards::from_shared_graveyard;
+use crate::bitboard::Bitboard;
+use crate::card::Stop;
+use crate::continuous::rule_change;
+use crate::ids::Seat;
+use crate::interpret::{Outcome, Run, choices};
+use crate::layout::{Layout, Queue};
+
+#[cold]
+#[inline(never)]
+pub(super) fn instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    choice: JointChoice,
+) -> Result<Outcome<L>, Stop> {
+    let outer = run.registers.that_player;
+    let outcome = match choice {
+        JointChoice::OfferEach {
+            players,
+            action,
+            per_acceptance,
+        } => offer_each(run, players, action, per_acceptance),
+        JointChoice::CollectEach {
+            first,
+            among,
+            prompt,
+            controllers_may,
+        } => collect_each(run, first, *among, prompt, controllers_may),
+        JointChoice::DrawThenGain {
+            players,
+            max,
+            drawn,
+            short,
+        } => draw_then_gain(run, players, max, (drawn, short)),
+        JointChoice::ShuffleSearchers => shuffle_searchers(run),
+    };
+    run.registers.that_player = outer;
+    outcome
+}
+
+/// "Each opponent may [action]. For each opponent who does, [reward]." Everyone answers,
+/// starting with the next player after the controller, before anyone acts. A player who can't
+/// search is not offered a search, since "each opponent who searches" counts searches (see CR
+/// 101.2: a "can't" effect takes precedence).
+fn offer_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    action: &'static Effect,
+    per_acceptance: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let offered = run.scene().players(players);
+    let first = run.state().next_player(run.you());
+    let mut accepted = PlayerSet::NOBODY;
+    for player in run.state().players_in_turn_order_from(first, offered) {
+        if matches!(action, Effect::Search { .. }) && !may_search(run, player)? {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::May);
+        if choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)? {
+            accepted.insert(player);
+        }
+    }
+    run.registers.unpaid = accepted;
+    let before = run.registers.outcome;
+    let outer = run.registers.that_player;
+    for player in run.state().players_in_turn_order_from(first, accepted) {
+        run.registers.that_player = Some(player);
+        run.registers.outcome = before;
+        run.carry_out(action)?;
+    }
+    run.registers.that_player = outer;
+    for _ in 0..accepted.count() {
+        run.registers.outcome = before;
+        run.carry_out(per_acceptance)?;
+    }
+    let mut outcome = Outcome::NOTHING;
+    outcome.number = L::Count::from(u8::try_from(accepted.count()).expect("few players"));
+    outcome.did = !accepted.is_empty();
+    Ok(outcome)
+}
+
+fn may_search<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<bool, Stop> {
+    let you = run.you();
+    Ok(!rule_change::cant_search(run.game(), player, player, you)?)
+}
+
+/// "Each player who searched a library this way shuffles": the controller, who searched first,
+/// and then those who accepted, who are the players the offer recorded.
+fn shuffle_searchers<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let mut searchers = run.registers.unpaid;
+    let you = run.you();
+    if may_search(run, you)? {
+        searchers.insert(you);
+    }
+    for player in run.state().players_in_turn_order_from(run.you(), searchers) {
+        crate::actions::shuffle::shuffle(run.game(), player)?;
+    }
+    Ok(Outcome::NOTHING)
+}
+
+/// "Each player chooses a [object]": the picks of every player, for one simultaneous action.
+fn collect_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    first: Players,
+    among: Objects,
+    prompt: Prompt,
+    controllers_may: bool,
+) -> Result<Outcome<L>, Stop> {
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let start = if first == Players::EachPlayer {
+        run.state().turn().active()
+    } else {
+        run.state().next_player(run.you())
+    };
+    let everyone = run.state().players();
+    let prompt = prompt.most(1);
+    // Players who share a graveyard pick from the same cards in turn, and a card picked to
+    // move can't be picked again (see CR 608.2e). Whoever picked it claims it.
+    let shared = !controllers_may && from_shared_graveyard(run, among);
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.state().players_in_turn_order_from(start, everyone) {
+        run.registers.that_player = Some(player);
+        if controllers_may {
+            // "Its controller may": a yes or no about each, a token of a stack as one.
+            let theirs = run.scene().objects(among);
+            for &slot in run.in_game_order(theirs)?.iter() {
+                if run.state().controller(slot) != player {
+                    continue;
+                }
+                let mut about = Bitboard::EMPTY;
+                about.insert(slot);
+                let (game, resolution) = run.resolving();
+                let may = Prompt::new(Purpose::May);
+                if choices::yes_no(game, resolution, player, may, about)? {
+                    chosen.insert(slot);
+                }
+            }
+            continue;
+        }
+        let mut candidates = run.scene().objects(among);
+        if shared {
+            candidates &= !chosen;
+        }
+        if candidates.is_empty() {
+            continue;
+        }
+        // One picked already and one like it that was not are different picks: the second
+        // player to choose may destroy either.
+        let state = &*run.game().state;
+        let candidates = crate::engine::collapse(state, candidates & chosen)
+            | crate::engine::collapse(state, candidates & !chosen);
+        let (game, resolution) = run.resolving();
+        let about = Bitboard::EMPTY;
+        let picked = choices::pick_prepared(game, resolution, player, candidates, prompt, about)?;
+        chosen.insert(picked);
+        if shared {
+            let mut theirs = Bitboard::EMPTY;
+            theirs.insert(picked);
+            run.shared_picks().push((player, theirs));
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// "Each player may draw up to `max` cards", then the life each gains for what they drew. A
+/// draw a replacement turned into other draws drew those cards, so what each player drew is
+/// read from their count of cards drawn this turn.
+fn draw_then_gain<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    max: u8,
+    (per_drawn, per_short): (u8, u8),
+) -> Result<Outcome<L>, Stop> {
+    let mut said = Vec::new();
+    for player in run.in_turn_order(players) {
+        let (game, resolution) = run.resolving();
+        let number = if max == 1 {
+            let prompt = Prompt::new(Purpose::May);
+            u8::from(choices::yes_no(
+                game,
+                resolution,
+                player,
+                prompt,
+                Bitboard::EMPTY,
+            )?)
+        } else {
+            let numbers = (0..=max).rev().map(L::Count::from);
+            let prompt = Prompt::new(Purpose::ChooseNumber);
+            let number = choices::number(game, resolution, player, numbers, prompt)?;
+            vellum_kernel::UnsignedNumber::to_u8_saturating(number)
+        };
+        said.push((player, number, drawn_this_turn(run, player)?));
+    }
+    // Players who share a library are dealt one card at a time in turn (see CR 121.2c).
+    let dealt = run.game().table.format().simultaneous_draws() != SimultaneousDraws::Together;
+    let rounds = if dealt { max } else { 1 };
+    for round in 0..rounds {
+        for &(player, number, _) in &said {
+            let cards = if dealt {
+                u8::from(round < number)
+            } else {
+                number
+            };
+            crate::zones::drawing::draw(run.game(), player, L::Count::from(cards))?;
+            // See CR 104.1: "A game ends immediately when a player wins".
+            if run.state().outcome().is_some() {
+                return Ok(Outcome::NOTHING);
+            }
+        }
+    }
+    for (player, _, before) in said {
+        let drawn = drawn_this_turn(run, player)?.saturating_sub(before);
+        let drawn = u8::try_from(drawn).unwrap_or(u8::MAX).min(max);
+        let life = drawn
+            .saturating_mul(per_drawn)
+            .saturating_add((max - drawn).saturating_mul(per_short));
+        if life > 0 {
+            run.registers.that_player = Some(player);
+            let gained =
+                crate::game::life::gain_instruction(run, Players::ThatPlayer, Amount::Fixed(life))?;
+            run.set_outcome(gained);
+        }
+    }
+    Ok(Outcome::NOTHING)
+}
+
+fn drawn_this_turn<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<u32, Stop> {
+    let drawn = Amount::Tally(Players::ThatPlayer, Tally::CardsDrawn, Span::ThisTurn);
+    Ok(run.count_for(player, drawn)?)
+}

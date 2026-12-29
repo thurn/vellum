@@ -357,7 +357,18 @@ impl Scope<'_> {
         reason = "one arm per way of holding instructions"
     )]
     pub(super) const fn effect(self, effect: &Effect) -> Result<Moved, Malformed> {
-        if let Err(malformed) = self.instruction(effect) {
+        // What each player picks among may name them as "that player".
+        let own = Scope {
+            for_a_player: self.for_a_player
+                || matches!(
+                    effect,
+                    Effect::Choice(crate::ChoiceEffect::Joint(
+                        crate::JointChoice::CollectEach { .. }
+                    ))
+                ),
+            ..self
+        };
+        if let Err(malformed) = own.instruction(effect) {
             return Err(malformed);
         }
         if let Err(malformed) = super::one_at_a_time::players(effect) {

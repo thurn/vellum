@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::{Kind, at as at_node, leak, leak_slice, noted, operands};
-use vellum_card::{ChoiceEffect, CoinFlips, Effect, Objects, Stop};
+use vellum_card::{ChoiceEffect, CoinFlips, Effect, JointChoice, Objects, Stop};
 
 /// Whether an instruction put in place of the one being examined leaves a definition that
 /// the definition check accepts.
@@ -337,6 +337,19 @@ pub(super) fn effect_neighbours(
             let tails: Rebuild = Rc::new(move |tails| Effect::flip_pair(both_heads, tails));
             visit_child(both_tails, &format!("{at}, both tails"), &tails, out);
         }
+        Effect::Choice(ChoiceEffect::Joint(JointChoice::OfferEach {
+            players,
+            action,
+            per_acceptance,
+        })) => {
+            let took: Rebuild = Rc::new(move |took| {
+                vellum_card::prelude::offer_each(players, took, per_acceptance)
+            });
+            visit_child(action, &format!("{at}, the offer"), &took, out);
+            let paid: Rebuild =
+                Rc::new(move |paid| vellum_card::prelude::offer_each(players, action, paid));
+            visit_child(per_acceptance, &format!("{at}, the reward"), &paid, out);
+        }
         Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
             for (place, reward) in rewards.iter().enumerate() {
                 let rebuild: Rebuild = Rc::new(move |changed| {
@@ -602,6 +615,11 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         }) => vec![both_heads, both_tails],
         Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards }) => rewards.to_vec(),
         Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => outcomes.to_vec(),
+        Effect::Choice(ChoiceEffect::Joint(JointChoice::OfferEach {
+            action,
+            per_acceptance,
+            ..
+        })) => vec![action, per_acceptance],
         _ => Vec::new(),
     }
 }

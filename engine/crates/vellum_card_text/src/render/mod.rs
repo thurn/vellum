@@ -54,6 +54,7 @@ mod choices;
 mod choosable;
 mod chosen_groups;
 mod chosen_later;
+mod joint;
 mod permanent_state;
 mod reveal_capped;
 pub use choosable::render_choosable;

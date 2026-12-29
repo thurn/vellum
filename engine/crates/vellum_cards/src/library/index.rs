@@ -58,6 +58,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     reveal_all_matching::BY_CARD,
     battlefield_or_hand::BY_CARD,
     cast_countered_in_exile::BY_CARD,
+    joint_choices::BY_CARD,
     sequential_choices::BY_CARD,
     battlefront::BY_CARD,
     zones_colors_and_counters::BY_CARD,

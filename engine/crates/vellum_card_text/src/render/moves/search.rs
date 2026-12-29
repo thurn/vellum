@@ -204,6 +204,7 @@ impl Ctx {
             | Found::RandomDistinctToHand { .. }
             | Found::DifferentQualityOpponentShuffles { .. }
             | Found::OntoBattlefieldTappedWithoutShuffle
+            | Found::OntoBattlefieldWithoutShuffle
             | Found::KeepWithoutShuffle
             | Found::ToHand
             | Found::ItToHand
@@ -340,6 +341,7 @@ impl Ctx {
             let it = if several { "them" } else { "it" };
             let found = match found {
                 Found::OntoBattlefieldTappedWithoutShuffle
+                | Found::OntoBattlefieldWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOpponentSplitRestToHand { .. }
                 | Found::DifferentNamesTargetSplitRestToHand { .. }

@@ -526,7 +526,9 @@ pub(crate) fn instruction<L: Layout>(
         if exiled {
             if !matches!(
                 found,
-                Found::OntoBattlefieldTappedWithoutShuffle | Found::KeepWithoutShuffle
+                Found::OntoBattlefieldTappedWithoutShuffle
+                    | Found::OntoBattlefieldWithoutShuffle
+                    | Found::KeepWithoutShuffle
             ) {
                 shuffle::shuffle(run.game(), player)?;
             }
@@ -602,6 +604,11 @@ pub(crate) fn instruction<L: Layout>(
             }
             Found::OntoBattlefieldTappedWithoutShuffle => {
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
+                all |= cards;
+                continue;
+            }
+            Found::OntoBattlefieldWithoutShuffle => {
+                zones::put_onto_battlefield_by(game, player, cards)?;
                 all |= cards;
                 continue;
             }
@@ -699,6 +706,7 @@ pub(super) fn found_by<L: Layout>(
     let enters = matches!(
         found,
         Found::OntoBattlefield
+            | Found::OntoBattlefieldWithoutShuffle
             | Found::ThatCardOntoBattlefield
             | Found::DifferentNamesOntoBattlefield
             | Found::OntoBattlefieldUpToTotal { .. }

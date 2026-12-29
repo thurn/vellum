@@ -111,7 +111,9 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::SacrificeFromHitThenReveal
         | ChoiceEffect::KeepSharingWithChosen
         | ChoiceEffect::CastCounteredInExile
-        | ChoiceEffect::CopyLandsOfChosenType { .. } => {}
+        | ChoiceEffect::CopyLandsOfChosenType { .. }
+        // What it offers is mutated as the effects they are.
+        | ChoiceEffect::Joint(_) => {}
         ChoiceEffect::GuessChosenManaValue { player, over } => {
             for near in [over.saturating_sub(1), over.saturating_add(1)] {
                 if near != over {

@@ -618,6 +618,9 @@ impl Ctx {
                 Found::OntoBattlefieldTappedWithoutShuffle => {
                     return format!("{library} library for {cards} and {put} {it} onto the battlefield tapped");
                 }
+                Found::OntoBattlefieldWithoutShuffle => {
+                    return format!("{library} library for {cards} and {put} {it} onto the battlefield");
+                }
                 Found::KeepWithoutShuffle => {
                     return format!("{library} library for {cards}");
                 }

@@ -82,6 +82,8 @@ pub enum Found {
     OntoBattlefieldUpToTotal { stat: Stat, total: u8 },
     /// The following instruction handles the shuffle, even if the search found nothing.
     OntoBattlefieldTappedWithoutShuffle,
+    /// [`Found::OntoBattlefieldTappedWithoutShuffle`] for cards that enter untapped.
+    OntoBattlefieldWithoutShuffle,
     /// Leave the found card(s) in the library without moving them or shuffling, so a following
     /// instruction can move them (as [`Objects::Those`](crate::Objects::Those)) and then
     /// shuffle. The player may find nothing (see CR 701.23b). A card that is one of
@@ -329,6 +331,7 @@ impl Found {
                 | Found::OntoBattlefieldWithCounted { .. }
                 | Found::OntoBattlefieldWithCounters { .. }
                 | Found::OntoBattlefieldTappedWithoutShuffle
+                | Found::OntoBattlefieldWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOpponentShuffle { .. }
                 | Found::TappedSharingLandType

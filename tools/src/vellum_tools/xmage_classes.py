@@ -185,6 +185,15 @@ def blight_as_target(card: str) -> bool:
     return uses(card, ".chooseTarget(Outcome.UnboostCreature,")
 
 
+def returns_as_target(card: str) -> bool:
+    """Whether XMage's class for `card` has each player choose a card of their own graveyard
+    with `chooseTarget`, which the test player answers from its target queue, as Exhume's.
+    """
+    return uses(card, "new TargetCardInYourGraveyard(") and uses(
+        card, "player.chooseTarget("
+    )
+
+
 def sacrifices_up_to_one(card: str) -> bool:
     """Whether XMage's class for `card` says "you may sacrifice a permanent" with a choice of up
     to one permanent and no yes or no before it, as Tiger-Tribe Hunter's does."""

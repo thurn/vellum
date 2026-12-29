@@ -27,6 +27,7 @@ mod each_of;
 mod exile_offers;
 mod graveyard;
 mod hand_reveal;
+mod joint;
 mod keeps;
 mod kinds;
 mod look_offer;
@@ -350,6 +351,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::TemptWithTokens { token, count } => {
             multi_player::tempt_with_tokens(run, token, count)
         }
+        ChoiceEffect::Joint(choice) => joint::instruction(run, choice),
     }
 }
 

@@ -126,7 +126,7 @@ pub(crate) fn cards_instruction<L: Layout>(
 }
 
 /// Whether `among` is a graveyard that every player shares, as in the shared-deck format.
-fn from_shared_graveyard<L: Layout>(run: &Run<'_, '_, L>, among: Objects) -> bool {
+pub(crate) fn from_shared_graveyard<L: Layout>(run: &Run<'_, '_, L>, among: Objects) -> bool {
     run.state().shares_zones()
         && matches!(
             among,

@@ -20394,5 +20394,53 @@
       "sorcery",
       "true"
     ]
+  },
+  "Exhume": {
+    "reason": "wording",
+    "note": "Each player picks a creature card in their own graveyard and then all of them return together under their owners' control, which is what \"each player puts\" does.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Intellectual Offering": {
+    "reason": "wording",
+    "note": "The renderer says each draw as its own instruction; \"the chosen player\" is the opponent chosen for that sentence.",
+    "missing": [],
+    "extra": [
+      "3",
+      "chosen"
+    ],
+    "order": "draw 3, untap -> draw 3, draw 3, untap"
+  },
+  "Tempt with Bunnies": {
+    "reason": "wording",
+    "note": "\"You draw a card and you create\" is said without repeating \"you\".",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Sadistic Shell Game": {
+    "reason": "wording",
+    "note": "\"Them\" after choosing is the chosen creatures.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Disorienting Choice": {
+    "reason": "wording",
+    "note": "The targets are named where they are first used: each target's controller may exile it, and the search is for as many lands as targets remain on the battlefield.",
+    "missing": [
+      "many",
+      "still",
+      "you"
+    ],
+    "extra": [
+      "among"
+    ],
+    "order": "exile, shuffle -> exile, exile, shuffle"
   }
 }

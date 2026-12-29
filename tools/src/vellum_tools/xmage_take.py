@@ -567,7 +567,9 @@ def zone_pick(
     `chooseTarget` and its controller choose a card in exile with `choose`.
     The latter uses XMage's choice queue even when both abilities are on the card."""
     cards = exporter.cards
-    if p.purpose == "choose" and names_revealed_card(exporter, source):
+    if p.purpose == "choose" and (
+        names_revealed_card(exporter, source) or xmage_classes.returns_as_target(source)
+    ):
         return "addTarget"
     if (
         p.purpose == "choose"

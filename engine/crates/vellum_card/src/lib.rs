@@ -108,7 +108,7 @@ pub use effect::{
     Amount, Arrival, Attacking, Bring, CarriedPart, CastFace, CastTerms, ChoiceEffect, CoinFlips,
     ColorChooser, Comparison, Condition, ControlSpan, CopyChange, CopyException, CounteredTokens,
     Defenders, Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch,
-    FaceDownWay, Found, GraveyardKeyword, KeepEffect, KeptManaInColors, KeywordEffect,
+    FaceDownWay, Found, GraveyardKeyword, JointChoice, KeepEffect, KeptManaInColors, KeywordEffect,
     LibraryOrder, LibraryPosition, LibraryRest, ManaGain, ManaInColorsOf, Manifest, NextSpellFlash,
     NextTime, Objects, OneColorTerms, OwnRecipient, Parity, PermitStatus, PickLimit, Players,
     PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,

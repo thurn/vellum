@@ -144,7 +144,8 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::EntersInsteadOfHandIf { .. }
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. }
-        | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
+        | Found::OntoBattlefieldTappedWithoutShuffle
+        | Found::OntoBattlefieldWithoutShuffle => unreachable!("library search only"),
         Found::KeepWithoutShuffle
         | Found::DifferentNamesOpponentShuffle { .. }
         | Found::OntoBattlefieldAttachedToThis
@@ -246,7 +247,8 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::EntersInsteadOfHandIf { .. }
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. }
-        | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
+        | Found::OntoBattlefieldTappedWithoutShuffle
+        | Found::OntoBattlefieldWithoutShuffle => unreachable!("library search only"),
         Found::OneOfEach(to) => library::put_to(game, searcher, cards, to)?,
         Found::Exile | Found::ExileAll => {
             zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?;

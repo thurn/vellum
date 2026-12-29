@@ -47,6 +47,12 @@ impl Effect {
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => Branches::ForEachPlayer(effect),
+            // The action is a player's own; the reward is carried out for the controller.
+            Effect::Choice(super::ChoiceEffect::Joint(super::JointChoice::OfferEach {
+                action,
+                per_acceptance,
+                ..
+            })) => Branches::FirstWilling(action, per_acceptance),
             Effect::Choice(super::ChoiceEffect::ExilePiles { then: effect, .. }) => {
                 Branches::Within(effect)
             }

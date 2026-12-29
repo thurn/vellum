@@ -23,6 +23,17 @@ was not found and fixed in the same session. Newest first.
   `departed_creatures_of_different_base_powers_are_not_alike` checks the
   comparison.
 
+- A choice every player makes before anything moves (Sadistic Shell Game,
+  Exhume, Temporary Truce, Tempt with Discovery) went wrong in four cases found
+  by review before it landed. A second player could not pick the other of two
+  identical creatures, because the two were offered as one. A card picked from a
+  shared graveyard entered under the caster's control. A draw that a replacement
+  doubled counted as no cards drawn. A player who could not search could accept
+  an offer to search, and the caster got a card for it. Guard: the rules library
+  scenarios for offers and picks cover a replaced draw and a creature picked
+  twice; the other three have no guard beyond the review, because no generic
+  check knows which choices must stay distinct.
+
 - A mana ability implemented with a custom Rust body (`Behavior::Custom`) was
   excluded from tap-for-mana payment planning and skipped during resolution,
   causing `Test Choice Mana` to fail to pay for a cast offer in

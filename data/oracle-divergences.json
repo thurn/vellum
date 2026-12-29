@@ -17074,5 +17074,67 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Temporary Truce",
+    "scenario": "Temporary Truce counts the cards a replaced draw drew",
+    "reason": [
+      "XMage gains life from the number of cards the player chose to draw, ",
+      "not the number drawn, so a replacement that draws two for one still ",
+      "gains life for a card short."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/TemporaryTruce.java#apply",
+    "cr": [
+      "CR 121.2 (https://yawgatog.com/resources/magic-rules/#R1212): \"Cards ",
+      "may only be drawn one at a time. If a player is instructed to draw ",
+      "multiple cards, that player performs that many individual card draws.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Disorienting Choice",
+    "scenario": [
+      "Disorienting Choice finds a land for a permanent its controller keeps"
+    ],
+    "reason": [
+      "XMage puts the found lands onto the battlefield untapped, though the ",
+      "card says they enter tapped."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/DisorientingChoice.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Disorienting Choice",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "reason": [
+      "XMage puts the found lands onto the battlefield untapped, though the ",
+      "card says they enter tapped."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/DisorientingChoice.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

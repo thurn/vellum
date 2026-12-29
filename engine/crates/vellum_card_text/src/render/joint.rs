@@ -1,0 +1,118 @@
+//! The words of a choice several players make before anything happens
+//! ([`JointChoice`]).
+
+use super::Ctx;
+use super::filters::Kind;
+use super::words;
+use crate::effect::{Effect, JointChoice, Objects, Players};
+use crate::ids::Zone;
+use crate::prompt::Place;
+
+impl Ctx {
+    pub(super) fn joint(&mut self, choice: &JointChoice) -> String {
+        match *choice {
+            JointChoice::OfferEach {
+                players,
+                action,
+                per_acceptance,
+            } => {
+                let who = self.player(players);
+                let action_words = as_each(&self.effect(action));
+                let reward = self.effect(per_acceptance).join(" and ");
+                let did = if matches!(action, Effect::Search { .. }) {
+                    "searches a library this way"
+                } else {
+                    "does"
+                };
+                format!("{who} may {action_words}. For each opponent who {did}, {reward}")
+            }
+            JointChoice::CollectEach {
+                first,
+                among,
+                controllers_may: false,
+                ..
+            } => {
+                let what = match *among {
+                    Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        filter,
+                        ..
+                    } => {
+                        let kind = Kind::Card(None);
+                        let card = self.noun(filter, kind).indefinite(kind);
+                        format!("{card} in their graveyard")
+                    }
+                    Objects::All { filter, .. } => {
+                        let kind = Kind::Permanent;
+                        self.noun(filter, kind).indefinite(kind)
+                    }
+                    other => self.objects(other),
+                };
+                self.plural = true;
+                if first == Players::EachOpponent {
+                    format!(
+                        "starting with the next opponent in turn order, each player chooses {what}"
+                    )
+                } else {
+                    format!("each player chooses {what}")
+                }
+            }
+            JointChoice::CollectEach { among, prompt, .. } => {
+                let verb = if prompt.places[0] == Place::Exile {
+                    "exile"
+                } else {
+                    "choose"
+                };
+                let chosen = self.objects(*among);
+                format!(
+                    "for each opponent, choose {chosen}. For each permanent chosen this way, its \
+                     controller may {verb} it"
+                )
+            }
+            JointChoice::DrawThenGain {
+                max,
+                drawn: 0,
+                short,
+                ..
+            } => {
+                let most = words::number(max);
+                format!(
+                    "each player may draw up to {most} cards. For each card less than {most} a \
+                     player draws this way, that player gains {short} life"
+                )
+            }
+            JointChoice::DrawThenGain { max, drawn, .. } => {
+                let cards = if max == 1 {
+                    "a card".to_owned()
+                } else {
+                    format!("up to {} cards", words::number(max))
+                };
+                format!(
+                    "each player may draw {cards}, then each player who drew a card this way \
+                     gains {drawn} life"
+                )
+            }
+            JointChoice::ShuffleSearchers => {
+                "then each player who searched a library this way shuffles".to_owned()
+            }
+        }
+    }
+}
+
+/// What "that player" does, said as what each of them may do: "draw a card and create a token".
+fn as_each(clauses: &[String]) -> String {
+    let said: Vec<String> = (clauses.iter())
+        .map(|clause| {
+            let clause = clause.strip_prefix("that player ").unwrap_or(clause);
+            let (verb, rest) = clause.split_once(' ').unwrap_or((clause, ""));
+            let base = match verb {
+                "draws" => "draw",
+                "creates" => "create",
+                "searches" => "search",
+                other => other,
+            };
+            format!("{base} {rest}")
+        })
+        .collect();
+    said.join(" and ").replace(" and puts ", " and put ")
+}

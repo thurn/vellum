@@ -2,7 +2,7 @@
 
 use super::separated::separated;
 use super::{Operands, chosen};
-use crate::effect::{ChoiceEffect, Objects, Players};
+use crate::effect::{Amount, ChoiceEffect, JointChoice, Objects, Players, Span, Tally};
 
 /// The expressions `choice` holds.
 #[allow(clippy::too_many_lines)] // A line or five per entry.
@@ -128,6 +128,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             ..Operands::NONE
         },
         ChoiceEffect::TemptWithTokens { count, .. } => Operands::NONE.amount(count),
+        ChoiceEffect::Joint(joint) => joint_held(joint),
         ChoiceEffect::PutEachKindAmong { among, onto } => Operands::of_objects(among).objects(onto),
         ChoiceEffect::MoveAnyNumber { from, to, .. }
         | ChoiceEffect::DistributeMovedCounters { from, to, .. }
@@ -149,3 +150,17 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         choice @ ChoiceEffect::SeparateObjects { .. } => separated(choice),
     }
 }
+
+/// [`held`] of a joint choice. The instructions it holds are read as its branches.
+const fn joint_held(joint: &JointChoice) -> Operands<'_> {
+    match joint {
+        JointChoice::OfferEach { players, .. } => Operands::of_players(players),
+        // It reads each player's cards drawn this turn, which a table keeps a count of only
+        // for a game with a card that names it here.
+        JointChoice::DrawThenGain { players, .. } => Operands::of_players(players).amount(&DRAWN),
+        JointChoice::CollectEach { first, among, .. } => Operands::of_players(first).objects(among),
+        JointChoice::ShuffleSearchers => Operands::NONE,
+    }
+}
+
+static DRAWN: Amount = Amount::Tally(Players::You, Tally::CardsDrawn, Span::ThisTurn);

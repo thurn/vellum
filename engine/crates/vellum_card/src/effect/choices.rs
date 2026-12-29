@@ -1,14 +1,6 @@
 //! What [`Effect::Choice`](super::Effect::Choice) holds: the choices a player makes as an
 //! instruction is reached that are neither one pick among objects
 //! ([`Effect::Choose`](super::Effect::Choose)) nor a value every player learns.
-//!
-//! The value every player learns is [`Effect::ChooseValue`](super::Effect::ChooseValue)'s:
-//! "[Player] chooses a [kind]" as the instruction is reached
-//! ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)), kept for "the chosen
-//! name": the name of a card of the game or "another card"
-//! ([CR 201.4](https://yawgatog.com/resources/magic-rules/#R2014)). Its `among` restricts names
-//! to those of cards it accepts as printed and "another card" ("a nonland card name"), or
-//! restricts card types ("artifact or land").
 
 use super::{Amount, Objects, Players, Recipients};
 use crate::Types;
@@ -853,6 +845,8 @@ pub enum ChoiceEffect {
     },
     /// Opponents secretly bid >= 0; chosen highest takes damage, may free-cast from `among`, you put uncast one in hand.
     OpponentsBidForExiled { among: Objects },
+    /// [`super::JointChoice`].
+    Joint(super::JointChoice),
 }
 
 mod types;

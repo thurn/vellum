@@ -100,6 +100,7 @@ pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::DifferentNamesRevealToHand
                 | Found::DifferentNamesExileWithThis
                 | Found::OntoBattlefieldTappedWithoutShuffle
+                | Found::OntoBattlefieldWithoutShuffle
                 // Only a library search attaches what it finds to a player.
                 | Found::OntoBattlefieldAttachedToPlayer(_),
             ..
