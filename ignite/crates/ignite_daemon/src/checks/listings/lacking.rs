@@ -10,6 +10,13 @@ use super::selected::Groups;
 use crate::checks::{CheckName, Checks, Context, OpenTree, Prepared, RunOptions};
 use crate::checks::{adapters, base_env, execute};
 
+/// Whether `names`, a listing of `family`, holds every name the listing printed. One that had a
+/// name refused gets a `<family>:listing` check in its place.
+fn complete(family: &str, names: &BTreeSet<&CheckName>) -> bool {
+    let refused = format!("{family}:listing");
+    !names.iter().any(|check| check.as_str() == refused)
+}
+
 /// Whether a family's listing says which checks a tree has. An exploration family lists none
 /// of the checks it runs, and a commit-scheduled one names each check after its own commit.
 fn inventories(family: &Family) -> bool {
@@ -62,8 +69,8 @@ impl Checks {
             if family.list_names.is_some() {
                 let listed = adapters::jsonl_list(&output, name);
                 // An empty inventory is more likely a broken listing than a family with none.
-                if !listed.is_empty() {
-                    let names: BTreeSet<&CheckName> = listed.iter().map(|l| &l.check).collect();
+                let names: BTreeSet<&CheckName> = listed.iter().map(|l| &l.check).collect();
+                if !names.is_empty() && complete(name, &names) {
                     let absent = asked.into_iter().filter(|c| !names.contains(c));
                     lacking.extend(absent.cloned());
                 }
@@ -93,10 +100,12 @@ impl Checks {
             let named: BTreeSet<&CheckName> = (listed.keyed.iter().map(|k| &k.listed.check))
                 .chain(listed.broken.iter().map(|f| &f.check))
                 .collect();
-            let absent = checks
-                .iter()
-                .filter(|c| c.family() == listed.family && !named.contains(c));
-            unlisted.extend(absent.cloned());
+            if complete(&listed.family, &named) {
+                let absent = checks
+                    .iter()
+                    .filter(|c| c.family() == listed.family && !named.contains(c));
+                unlisted.extend(absent.cloned());
+            }
         }
         unlisted
     }

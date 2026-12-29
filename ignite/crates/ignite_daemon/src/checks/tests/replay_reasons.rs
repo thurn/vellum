@@ -148,6 +148,12 @@ run = "runner {checks}"
     let verdicts = recheck(&world, "unit:set/new");
     assert!(verdicts[0].absent, "{verdicts:?}");
     assert_eq!(world.launcher.commands("lister"), [vec!["lister", "names"]]);
+
+    // A listing with a refused line may have lost the name, so nothing is taken as absent.
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"unit:set/old\"}\n{\"check\":\"unit:set/new\",\"inputs\":1}".into();
+    let verdicts = recheck(&world, "unit:set/new");
+    assert!(!verdicts.iter().any(|v| v.absent), "{verdicts:?}");
 }
 
 /// Runs the named checks of the `rs` family on a replay that also changed the `cards` package.
