@@ -22,6 +22,7 @@ import zlib
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from mmap import ACCESS_READ, mmap
 from pathlib import Path
 
 from . import paths
@@ -188,7 +189,7 @@ class Entry:
 
 
 class Reader:
-    def __init__(self, data: bytes) -> None:
+    def __init__(self, data: bytes | mmap) -> None:
         self.data = data
         self.at = 0
 
@@ -207,15 +208,17 @@ class Reader:
         self.at += 1
         return self.data[self.at - 1]
 
-    def bytes(self) -> bytes:
+    def bytes(self, *, copy: bool = True) -> bytes:
         length = self.varint()
         if self.at + length > len(self.data):
             raise IndexError("a byte string runs past the end")
         self.at += length
-        return self.data[self.at - length : self.at]
+        return self.data[self.at - length : self.at] if copy else b""
 
 
-def read(data: bytes) -> list[Entry]:
+def read(
+    data: bytes | mmap, select: Callable[[str, int], bool] | None = None
+) -> list[Entry]:
     """The entries of a pack's bytes. Raises `ValueError` when they are not a pack of
     [`VERSION`]."""
     reader = Reader(data)
@@ -229,13 +232,27 @@ def read(data: bytes) -> list[Entry]:
             seat = reader.byte()
             reader.varint()  # views
             made = reader.varint() == 0
-            body = reader.bytes()
-            entries.append(Entry(name, seat, body if made else None))
+            wanted = select is None or select(name, seat)
+            body = reader.bytes(copy=wanted and made)
+            if wanted:
+                entries.append(Entry(name, seat, body if made else None))
     except IndexError as error:
         raise ValueError("not a pack: it ends inside an entry") from error
     if reader.at != len(data):
         raise ValueError("not a pack: bytes follow its last entry")
     return entries
+
+
+def read_file(
+    path: Path, select: Callable[[str, int], bool] | None = None
+) -> list[Entry]:
+    """Read selected entries, checking the whole pack's framing and copying only selected
+    compressed messages. The recorder publishes packs by replacing the file."""
+    with path.open("rb") as file:
+        if not os.fstat(file.fileno()).st_size:
+            return read(b"", select)
+        with mmap(file.fileno(), 0, access=ACCESS_READ) as contents:
+            return read(contents, select)
 
 
 def names_in(text: str, names: Iterable[str]) -> set[str]:
@@ -246,7 +263,8 @@ def names_in(text: str, names: Iterable[str]) -> set[str]:
     name that follows an escaped quote, which only adds an input. Over the 260 MB of JSON the
     recordings hold, the split takes 3 s where matching every JSON string with a regular
     expression took 12 s."""
-    return set(names) & set(text.split('"'))
+    spellings = names if isinstance(names, set) else set(names)
+    return spellings.intersection(text.split('"'))
 
 
 def deck_cards(text: str, by_module: dict[str, str]) -> set[str]:
@@ -306,8 +324,9 @@ def names_seen(
     [`SEEN_KEPT`] holds for a recording whose messages and card names it has seen before.
     Without `keep`, which suits a pack of a few recordings, it leaves that file as it is.
     """
-    names = sorted(names)
-    known = hashlib.blake2b("\n".join(names).encode()).digest()
+    ordered = sorted(names)
+    known = hashlib.blake2b("\n".join(ordered).encode()).digest()
+    spellings = set(ordered)
     kept_file = paths.cache() / SEEN_KEPT
     try:
         kept: dict[str, list[str]] = json.loads(kept_file.read_text())
@@ -321,7 +340,7 @@ def names_seen(
             continue
         key = hashlib.blake2b(entry.deflated, key=known[:64]).hexdigest()
         if key not in kept:
-            kept[key] = sorted(names_in(entry.messages(), names))
+            kept[key] = sorted(names_in(entry.messages(), spellings))
         present[key] = kept[key]
         spelled |= set(kept[key])
     if not keep:

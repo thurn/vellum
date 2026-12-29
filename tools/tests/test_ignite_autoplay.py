@@ -1,10 +1,12 @@
 """The autoplay family keeps pinned runs stable, never reuses reserved seeds, and runs only the
 binaries the client product links."""
 
+import hashlib
+import json
 import subprocess
 import sys
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -13,7 +15,9 @@ import pytest
 from vellum_tools import cache_prune, system
 from vellum_tools.client import pack
 from vellum_tools.client import paths as client_paths
-from vellum_tools.ignite import Listed, Result, autoplay, client_build
+from vellum_tools.ignite import Listed, Result, autoplay, client, client_build
+
+from .test_client_pack import deflate, encode
 
 
 def test_pinned_checks_are_stable() -> None:
@@ -243,9 +247,9 @@ def test_completion_cache_reuses_rows_across_list_and_batches(
 
     monkeypatch.setattr(subprocess, "run", run)
     monkeypatch.setattr(
-        autoplay,
-        "cards_for_recordings",
-        lambda moments, path=None: {
+        client,
+        "cards_for_pack",
+        lambda path, moments: {
             m: c
             for m, c in {"a/m": ["Card A"], "b/m": ["Card B"]}.items()
             if m in moments
@@ -482,7 +486,7 @@ def test_a_retry_replays_only_what_failed_or_changed(
 
     monkeypatch.setattr(subprocess, "run", run)
     monkeypatch.setattr(
-        pack, "read", lambda _data: [pack.Entry("a/b", 0, recording[0])]
+        pack, "read_file", lambda _path, _select: [pack.Entry("a/b", 0, recording[0])]
     )
     check: str = f"{autoplay.COMPLETION}:completion/pick/target/0/3"
 
@@ -618,72 +622,101 @@ def test_batch_follows_the_cores_file(
     assert workers.call_count == 3
 
 
-def test_completion_list_only_scans_cards_for_representative_moments(
+def test_completion_lists_repeated_moments_and_reads_only_selected_bodies(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from vellum_tools.client import pack as pack_mod
-    from vellum_tools.ignite import client as ignite_client
-
-    cache_dir: Path
     pack_file: Path
     binary: Path
     rec: str
     cache_dir, pack_file, binary, rec = _completion_env(tmp_path, monkeypatch)
-    # Four moments across two seats, where only `a/pick` and `a/split` win their buckets.
-    rows_out: str = "\n".join(
-        [
-            '{"name": "a/pick", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}',
-            '{"name": "a/pick", "seat": 1, "shape": "pick", "purpose": "target", "candidates": 2}',
-            '{"name": "z/pick", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 3}',
-            '{"name": "z/pick", "seat": 1, "shape": "pick", "purpose": "target", "candidates": 3}',
-            '{"name": "a/split", "seat": 0, "shape": "split", "purpose": "arrange", "candidates": 5}',
-            '{"name": "z/split", "seat": 0, "shape": "split", "purpose": "arrange", "candidates": 6}',
-        ]
-    )
-
-    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
-        if command == [rec]:
-            return subprocess.CompletedProcess[str](command, 0, f"{pack_file}\n", "")
-        if command == [str(binary), "--completion-list"]:
-            return subprocess.CompletedProcess[str](command, 0, rows_out + "\n", "")
-        return subprocess.CompletedProcess[str](command, 0, "", "")
-
-    def make_entry(name: str, seat: int) -> pack_mod.Entry:
-        return pack_mod.Entry(name=name, seat=seat, deflated=b"")
-
-    fake_entries = [
-        make_entry("a/pick", 0),
-        make_entry("a/pick", 1),
-        make_entry("z/pick", 0),
-        make_entry("z/pick", 1),
-        make_entry("a/split", 0),
-        make_entry("z/split", 0),
+    moments: list[tuple[str, int, str | None]] = [
+        ("a/pick", 0, '["Island"]'),
+        ("a/pick", 1, '["Island"]'),
+        ("a/split", 0, '["Fork"]'),
+        ("z/pick", 0, '["Other"]'),
+        ("z/pick", 1, '["Other"]'),
+        ("z/split", 0, '["Other"]'),
     ]
-    scanned: list[tuple[list[tuple[str, int]], bool]] = []
+    native_calls: list[Path] = []
+    copied: list[bytes] = []
+    decoded: list[tuple[str, int]] = []
+    read_bytes: Callable[..., bytes] = pack.Reader.bytes
+    messages: Callable[[pack.Entry], str] = pack.Entry.messages
 
-    def fake_names_seen(
-        entries: list[pack_mod.Entry], _names: object, keep: bool = True
-    ) -> dict[str, set[str]]:
-        scanned.append(([(e.name, e.seat) for e in entries], keep))
-        return {e.name: set() for e in entries}
+    def run(command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+        if command == [rec]:
+            return subprocess.CompletedProcess(command, 0, f"{pack_file}\n", "")
+        assert command == [str(binary), "--completion-list"]
+        env = options["env"]
+        assert isinstance(env, dict)
+        native_calls.append(Path(env[pack.PACK_ENV]))
+        rows = [
+            {
+                "name": name,
+                "seat": seat,
+                "shape": "split" if name.endswith("split") else "pick",
+                "purpose": "arrange" if name.endswith("split") else "target",
+                "candidates": 5 if name.endswith("split") else 2,
+            }
+            for name, seat, _ in moments
+        ]
+        return subprocess.CompletedProcess(
+            command, 0, "\n".join(map(json.dumps, rows)), ""
+        )
+
+    def read(reader: pack.Reader, *, copy: bool = True) -> bytes:
+        data = read_bytes(reader, copy=copy)
+        if copy:
+            copied.append(data)
+        return data
+
+    def decode(entry: pack.Entry) -> str:
+        decoded.append((entry.name, entry.seat))
+        return messages(entry)
 
     monkeypatch.setattr(subprocess, "run", run)
-    monkeypatch.setattr(ignite_client, "card_names", lambda: {})
-    monkeypatch.setattr(ignite_client, "fixture_deck_cards", lambda _n: {})
-    monkeypatch.setattr(pack_mod, "read", lambda _b: fake_entries)
-    monkeypatch.setattr(pack_mod, "names_seen", fake_names_seen)
-
+    monkeypatch.setenv(pack.PACK_ENV, str(tmp_path / "unrelated-pack"))
+    monkeypatch.setattr(
+        client, "card_names", lambda: {"Island": "island.rs", "Fork": "fork.rs"}
+    )
+    monkeypatch.setattr(client, "fixture_deck_cards", lambda _names: {})
+    monkeypatch.setattr(pack.Reader, "bytes", read)
+    monkeypatch.setattr(pack.Entry, "messages", decode)
+    pack_file.write_bytes(encode(moments))
+    prefix = f"{autoplay.COMPLETION}:completion"
+    expected = [
+        Listed(f"{prefix}/pick/target/0/3", ["island.rs"]),
+        Listed(f"{prefix}/pick/target/1/3", ["island.rs"]),
+        Listed(f"{prefix}/split/arrange/0/7", ["fork.rs"]),
+        Listed(f"{prefix}/split/arrange/0/7/reorder", ["fork.rs"]),
+    ]
+    selected = {("a/pick", 0), ("a/pick", 1), ("a/split", 0)}
+    expected_digests = {
+        ("a/pick", 0): hashlib.sha256(deflate('["Island"]')).hexdigest(),
+        ("a/pick", 1): hashlib.sha256(deflate('["Island"]')).hexdigest(),
+        ("a/split", 0): hashlib.sha256(deflate('["Fork"]')).hexdigest(),
+    }
     try:
-        listed = autoplay.completion_list()
+        for _ in range(2):
+            copied.clear()
+            decoded.clear()
+            _forget_recordings()
+            assert autoplay.completion_list() == expected
+            assert len(copied) == len(moments) + len(selected)
+            assert decoded == [("a/pick", 0), ("a/split", 0)]
+            copied.clear()
+            assert autoplay.recording_digests(selected) == expected_digests
+            assert len(copied) == len(moments) + len(selected)
+        assert native_calls == [pack_file]
+        assert not (cache_dir / f"ignite-cards-{pack_file.name}.json").exists()
+
+        moments[2] = ("a/split", 0, '["Island"]')
+        pack_file.write_bytes(encode(moments))
+        expected[2] = Listed(f"{prefix}/split/arrange/0/7", ["island.rs"])
+        expected[3] = Listed(f"{prefix}/split/arrange/0/7/reorder", ["island.rs"])
+        expected_digests[("a/split", 0)] = expected_digests[("a/pick", 0)]
+        assert autoplay.completion_list() == expected
+        assert autoplay.recording_digests(selected) == expected_digests
+        assert native_calls == [pack_file, pack_file]
     finally:
         _forget_recordings()
-
-    assert [item.check for item in listed] == [
-        f"{autoplay.COMPLETION}:completion/pick/target/0/3",
-        f"{autoplay.COMPLETION}:completion/pick/target/1/3",
-        f"{autoplay.COMPLETION}:completion/split/arrange/0/7",
-        f"{autoplay.COMPLETION}:completion/split/arrange/0/7/reorder",
-    ]
-    # Only the two winning moments (3 entries across both seats) are scanned, without rewriting the full seen cache.
-    assert scanned == [([("a/pick", 0), ("a/pick", 1), ("a/split", 0)], False)]
-    assert not (cache_dir / f"ignite-cards-{pack_file.name}.json").exists()

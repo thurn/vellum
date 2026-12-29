@@ -12,12 +12,13 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
 import pytest
 
-from vellum_tools import cache_prune, calibration, paths
+from vellum_tools import cache_prune, calibration, card_files, card_store, paths
 from vellum_tools.system import WINDOWS
 from vellum_tools.client import frame_profiles, gate, pack
 from vellum_tools.ignite import Listed, RESULTS_ENV, Result
@@ -25,7 +26,9 @@ from vellum_tools.ignite import client as adapter
 from vellum_tools.ignite import interface_matrix, rust
 from vellum_tools.ignite import client_build, client_validation, client_windows
 from vellum_tools.ignite import recording_references
+from vellum_tools.ignite.client_profile_digests import PROFILE_FILES, ProfileDigests
 
+from .test_client_pack import encode
 from .test_ignite_inputs import client_packages, read_by
 
 MANIFEST: Path = paths.REPO / "ignite" / "checks" / "client.toml"
@@ -1159,6 +1162,114 @@ def test_interface_listing_and_corpus_validation_request_different_manifest_work
         ["--manifest", "--interface"],
         ["--manifest", "--verify", "--stop-on-missing"],
     ]
+
+
+def test_interface_listing_reuses_pack_cards_and_the_card_inventory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    profiles: Path = tmp_path / "data" / "client" / "profiles"
+    profiles.mkdir(parents=True)
+    for profile in PROFILE_FILES:
+        name = f"{profile}.json"
+        (profiles / name).write_bytes(
+            (paths.REPO / "data/client/profiles" / name).read_bytes()
+        )
+    cards = tmp_path / "engine" / "cards"
+    island = cards / "cards_a" / "lea" / "island.rs"
+    split = cards / "cards_a" / "apc" / "fire_ice.rs"
+    for path in (island, split):
+        path.parent.mkdir(parents=True)
+        path.touch()
+    island_input = island.relative_to(tmp_path).as_posix()
+    split_input = split.relative_to(tmp_path).as_posix()
+    store_file: Path = tmp_path / "store.tsv"
+
+    def write_store(island_set: str) -> None:
+        card_store.write(
+            store_file,
+            [
+                card_store.line("card", "Fire // Ice", {"first_set": "apc"}),
+                card_store.line("card", "Island", {"first_set": island_set}),
+            ],
+        )
+
+    write_store("lea")
+    selected = tmp_path / "recordings-first.bin"
+    selected.write_bytes(
+        encode([("card/moment", seat, '["Island", "Ice"]') for seat in (0, 1)])
+    )
+    cache = tmp_path / "cache"
+    names: list[str] = [
+        "card/moment/you/393x759",
+        "card/moment/opponent/393x759/doubled",
+    ]
+    lookups: list[Path] = []
+    decoded: list[tuple[str, int]] = []
+    record_of: Callable[
+        [Path, card_store.Store, dict[str, tuple[str, ...]]],
+        tuple[str, card_store.Json] | None,
+    ] = card_files.record_of
+    messages: Callable[[pack.Entry], str] = pack.Entry.messages
+
+    def lookup(
+        path: Path, store: card_store.Store, modules: dict[str, tuple[str, ...]]
+    ) -> tuple[str, card_store.Json] | None:
+        lookups.append(path)
+        return record_of(path, store, modules)
+
+    def decode(entry: pack.Entry) -> str:
+        decoded.append((entry.name, entry.seat))
+        return messages(entry)
+
+    monkeypatch.setattr(paths, "REPO", tmp_path)
+    monkeypatch.setattr(paths, "cache_root", lambda: cache)
+    monkeypatch.setattr(card_store, "STORE", store_file)
+    monkeypatch.setattr(card_files, "record_of", lookup)
+    monkeypatch.setattr(pack.Entry, "messages", decode)
+    monkeypatch.setattr(adapter, "CARDS", cards)
+    monkeypatch.setattr(adapter, "pack_path", lambda *_groups: selected)
+    monkeypatch.setattr(adapter, "test_names", lambda *_groups: names)
+    monkeypatch.setattr(adapter, "fixture_deck_cards", lambda _names: {})
+    faults: dict[str, object] = {}
+    monkeypatch.setattr(adapter, "load_test_faults", lambda: faults)
+
+    def expected(inputs: list[str]) -> list[Listed]:
+        profiles_for_checks = ProfileDigests(profiles)
+        return [
+            interface_matrix.Replay(
+                f"client-interface:{name}",
+                inputs,
+                digest=profiles_for_checks.digest(
+                    "393x759", faults.get(f"client:{name}")
+                ),
+            )
+            for name in names
+        ]
+
+    assert adapter.interface_list(groups=("card",)) == expected(
+        [split_input, island_input]
+    )
+    assert len(lookups) == 2
+    assert decoded == [("card/moment", 0)]
+    assert adapter.interface_list(groups=("card",)) == expected(
+        [split_input, island_input]
+    )
+    assert adapter.card_names() == {
+        "Fire // Ice": split_input,
+        "Fire": split_input,
+        "Ice": split_input,
+        "Island": island_input,
+    }
+    assert len(lookups) == 2
+    assert decoded == [("card/moment", 0)]
+
+    write_store("bro")
+    selected = tmp_path / "recordings-changed.bin"
+    selected.write_bytes(encode([("card/moment", 1, '["Island", "Fire"]')]))
+    faults[f"client:{names[1]}"] = {"overlap": ["different allowance"]}
+    assert adapter.interface_list(groups=("card",)) == expected([split_input])
+    assert len(lookups) == 4
+    assert decoded == [("card/moment", 0), ("card/moment", 1)]
 
 
 def test_full_interface_batch_keeps_every_window_and_variant(

@@ -240,13 +240,15 @@ def _write_cached_completion_rows(
     _prune_completion_cache(path.parent, keep=path)
 
 
-def completion_rows() -> list[dict[str, object]]:
+def completion_rows(pack: Path | None = None) -> list[dict[str, object]]:
     # Listing the first decision of a recorded game opens the pack before it prints a row.
     # Always validate/ensure the pack first, then reuse validated ordered rows when both the
     # complete pack contents and the reader binary match the cache entry.
+    from ..client.pack import PACK_ENV
     from .client_build import recordings, timed
 
-    pack = recordings(BINARY.parent)
+    if pack is None:
+        pack = recordings(BINARY.parent)
     cache_key: tuple[str, str, Path] | None = None
     try:
         pack_sha = _file_sha256(pack)
@@ -268,6 +270,7 @@ def completion_rows() -> list[dict[str, object]]:
         done = subprocess.run(
             [str(BINARY), "--completion-list"],
             cwd=paths.REPO / "client",
+            env={**os.environ, PACK_ENV: str(pack)},
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -335,60 +338,36 @@ def _keep_pass(marker: Path) -> None:
             shutil.rmtree(old, ignore_errors=True)
 
 
-def recording_digests(moments: set[tuple[str, int]]) -> dict[tuple[str, int], str]:
+def recording_digests(
+    moments: set[tuple[str, int]], path: Path | None = None
+) -> dict[tuple[str, int], str]:
     """A digest of each `(moment, seat)` recording in the pack. A moment the pack does not
     hold, or an unreadable pack, has none."""
     from ..client import pack
     from .client_build import recordings
 
+    if not moments:
+        return {}
     try:
-        entries = pack.read(recordings(BINARY.parent).read_bytes())
+        if path is None:
+            path = recordings(BINARY.parent)
+        entries = pack.read_file(path, lambda name, seat: (name, seat) in moments)
     except (OSError, ValueError):
         return {}
     return {
         (entry.name, entry.seat): hashlib.sha256(entry.deflated).hexdigest()
         for entry in entries
-        if (entry.name, entry.seat) in moments and entry.deflated is not None
+        if entry.deflated is not None
     }
 
 
-def cards_for_recordings(
-    moments: list[str] | set[str], path: Path | None = None
-) -> dict[str, list[str]]:
-    """Like `client.cards_by_recording`, but when the full `ignite-cards-<pack>.json` cache is
-    absent, scans only entries whose name is in `moments` without rewriting the full seen cache.
-    """
-    from ..client import pack
-    from ..client import paths as client_paths
-    from . import client
-
-    if not moments:
-        return {}
-    wanted = set(moments)
-    if path is None:
-        path = client.pack_path()
-    kept = client_paths.cache() / f"ignite-cards-{path.name}.json"
-    if kept.exists():
-        cached: dict[str, list[str]] = json.loads(kept.read_text())
-        return {name: cached[name] for name in wanted if name in cached}
-    names = client.card_names()
-    by_deck = client.fixture_deck_cards(names)
-    try:
-        entries = pack.read(path.read_bytes())
-    except ValueError as error:
-        raise SystemExit(f"{path}: {error}") from error
-    selected = [entry for entry in entries if entry.name in wanted]
-    return client.recording_cards(
-        pack.names_seen(selected, names, keep=False), names, by_deck
-    )
-
-
 def completion_list() -> list[Listed]:
+    from .client import cards_for_pack
     from .client_build import recordings
 
-    checks = completion_checks(completion_rows())
-    wanted = sorted({moment for moment, _, _ in checks.values()})
-    cards = cards_for_recordings(wanted, path=recordings(BINARY.parent))
+    pack = recordings(BINARY.parent)
+    checks = completion_checks(completion_rows(pack))
+    cards = cards_for_pack(pack, {moment for moment, _, _ in checks.values()})
     return [
         Listed(check, cards.get(moment, [])) for check, (moment, _, _) in checks.items()
     ]
@@ -433,13 +412,18 @@ def run_completion(check: str, wanted: tuple[str, int, bool]) -> Result:
 
 def run_completions(names: list[str]) -> bool:
     """Plays the named completion checks at the granted core count; returns whether any failed."""
-    listed_checks = completion_checks(completion_rows())
+    from .client_build import recordings
+
+    pack = recordings(BINARY.parent)
+    listed_checks = completion_checks(completion_rows(pack))
     plays: dict[str, tuple[str, int, bool]] = {}
     for name in names:
         if name not in listed_checks:
             raise ValueError(f"unknown completion check: {name}")
         plays[name] = listed_checks[name]
-    digests = recording_digests({(moment, seat) for moment, seat, _ in plays.values()})
+    digests = recording_digests(
+        {(moment, seat) for moment, seat, _ in plays.values()}, pack
+    )
     markers = pass_markers(
         {
             name: (completion_args(wanted), digests[wanted[:2]])

@@ -15,6 +15,11 @@
     "expect": "down"
   },
   {
+    "label": "Completion listings give the native reader the prepared recordings pack, reuse card-name lookups across listings, and copy compressed messages only for selected moments.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Interface listings verify only card groups with generated recordings and reuse the exact inventory when a landing returns to its base.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

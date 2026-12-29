@@ -88,15 +88,14 @@ def recording_inputs(repo: Path) -> list[str]:
 
 def card_names() -> dict[str, str]:
     """Each card file by its card's name and by each face's name, from the card store."""
-    found: dict[str, str] = {}
+    files = [path.relative_to(paths.REPO) for path in card_files.files(CARDS)]
     with card_store.Store(card_store.STORE) as store:
-        for path in card_files.files(CARDS):
-            name = card_files.name_of(path, store)
-            if name is None:
-                continue
-            file = path.relative_to(paths.REPO).as_posix()
+        names = card_files.Inventory(store).names(files, whole=True)
+    found: dict[str, str] = {}
+    for path, name in zip(files, names, strict=True):
+        if name is not None:
             for spelled in [name, *name.split(" // ")]:
-                found[spelled] = file
+                found[spelled] = path.as_posix()
     return found
 
 
@@ -143,19 +142,35 @@ def cards_by_recording(*groups: str) -> dict[str, list[str]]:
     wrote 450 MB of files and took 8 CPU-seconds, run on few threads while the machine is busy.
     The screens and stress boards that `client` makes itself are not in the pack, so they read no
     card file: `vellum_inspect` links no card crate."""
-    path = pack_path(*groups)
+    return cards_for_pack(pack_path(*groups), keep_seen=not groups)
+
+
+def cards_for_pack(
+    path: Path, moments: set[str] | None = None, *, keep_seen: bool = True
+) -> dict[str, list[str]]:
+    """Resolve card inputs for the whole pack or for named moments across all their seats."""
+    if moments is not None and not moments:
+        return {}
     kept = client_paths.cache() / f"ignite-cards-{path.name}.json"
     if kept.exists():
-        return json.loads(kept.read_text())
+        cached: dict[str, list[str]] = json.loads(kept.read_text())
+        if moments is not None:
+            return {name: cached[name] for name in moments if name in cached}
+        return cached
     names = card_names()
     by_deck = fixture_deck_cards(names)
+    select = None if moments is None else lambda name, _seat: name in moments
     try:
-        entries = pack.read(path.read_bytes())
+        entries = pack.read_file(path, select)
     except ValueError as error:
         raise SystemExit(f"{path}: {error}") from error
     found = recording_cards(
-        pack.names_seen(entries, names, keep=not groups), names, by_deck
+        pack.names_seen(entries, names, keep=keep_seen and moments is None),
+        names,
+        by_deck,
     )
+    if moments is not None:
+        return found
     try:
         write_atomic_text(kept, json.dumps(found))
     except PermissionError:
