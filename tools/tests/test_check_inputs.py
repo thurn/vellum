@@ -181,7 +181,7 @@ def test_interface_rows_preserve_card_inputs_and_variant_allowances(
     monkeypatch.setattr(client, "DEBUG", tmp_path)
     monkeypatch.setattr(client, "build", lambda **kwargs: 0)
     monkeypatch.setattr(
-        client.pack, "manifest", lambda binary, *, verify=False: f"{recording}\t1"
+        client.pack, "interface_manifest", lambda _: f"{recording}\t0\t2\n"
     )
     monkeypatch.setattr(client, "test_names", lambda: names)
     monkeypatch.setattr(client, "card_names", lambda: {"Counterspell": card})
