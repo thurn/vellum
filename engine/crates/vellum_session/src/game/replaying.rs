@@ -167,6 +167,11 @@ impl Game {
         // The stalls the record reported are not reported again as the replay passes them.
         game.replay.stalls.clone_from(&file.stalls);
         let Some(from) = &file.from else {
+            for step in &file.setup {
+                game.setup_step(step)
+                    .map_err(|reason| SessionError::BadReplay { reason })?;
+            }
+            game.replay.setup.clone_from(&file.setup);
             return Ok(game);
         };
         let mut state = perturb::new_game(&game.table, file.seed, game.board.profile())?;

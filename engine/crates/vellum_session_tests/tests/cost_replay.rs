@@ -98,6 +98,7 @@ pub(crate) fn setup(scenario: &Scenario) -> (Game, PlayerView) {
         log: vec![],
         commit: None,
         stalls: Vec::new(),
+        setup: Vec::new(),
         edited: false,
         ended: false,
         ante: false,

@@ -212,10 +212,22 @@ fn try_apply_on_board<L: Layout>(
     edit: Edit<L>,
     with_rules: bool,
 ) -> Result<(), EditError> {
+    checked_change(b, table, with_rules, |b| {
+        vellum_engine::edit::apply(&mut b.state, table, edit)
+    })
+}
+
+/// Setup and console edits both need to roll back a failed change before retrying in Large.
+pub(super) fn checked_change<L: Layout>(
+    b: &mut Board<L>,
+    table: &GameTable,
+    with_rules: bool,
+    change: impl FnOnce(&mut Board<L>) -> Result<(), EditError>,
+) -> Result<(), EditError> {
     let before = State::clone(&b.state);
     let events_len = b.scratch.events.len();
     let result = (|| -> Result<(), EditError> {
-        vellum_engine::edit::apply(&mut b.state, table, edit)?;
+        change(b)?;
         rederive(&mut b.state, table)?;
         if with_rules {
             for _ in 0..MAX_EDIT_SBA_ITERATIONS {

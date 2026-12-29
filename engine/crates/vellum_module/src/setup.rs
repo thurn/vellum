@@ -54,10 +54,10 @@ pub type Assign = fn(SetupInput<'_>, &dyn CardFacts) -> Result<Vec<Assignment>, 
 /// Position operations supplied by the session for either storage layout.
 /// The session records answers and random results for replay.
 pub trait Setup {
-    /// Put a card in a zone directly, without producing a game event.
+    /// Move the first matching card from the top of the owner's library without an event.
     fn place(&mut self, owner: Seat, card: &str, zone: Zone) -> Result<(), Msg>;
 
-    /// Have a card enter the battlefield through the rules, including entry events.
+    /// Have the first matching library card enter the battlefield through the rules.
     fn enter(&mut self, owner: Seat, card: &str) -> Result<(), Msg>;
 
     fn shuffle_library(&mut self, owner: Seat) -> Result<(), Msg>;

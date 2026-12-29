@@ -28,6 +28,7 @@ mod resume;
 mod rewind;
 mod saves;
 mod seats;
+mod setup;
 mod shortcuts;
 mod status;
 
@@ -311,31 +312,10 @@ impl Sessions {
     /// A fair deal is searched for before the game in progress is replaced, which takes up to
     /// about 6 s on the Mac.
     pub fn start(&self, request: &StartRequest) -> Result<SessionId, SessionError> {
-        self.start_request(request, None)
-    }
-
-    /// Start a solo game with the selected mode. Rooms resolve their seat choices with
-    /// [`StartGame::resolve_mode`] and pass the result to [`Self::start_game`].
-    pub fn start_mode(
-        &self,
-        request: &StartRequest,
-        mode: &vellum_module::Mode,
-    ) -> Result<SessionId, SessionError> {
-        self.start_request(request, Some(mode))
-    }
-
-    fn start_request(
-        &self,
-        request: &StartRequest,
-        mode: Option<&vellum_module::Mode>,
-    ) -> Result<SessionId, SessionError> {
         if request.match_length == MatchLength::BestOfThree {
             return Err(Self::match_unavailable());
         }
-        let mut start = match mode {
-            Some(mode) => StartGame::assigned_request(self.cards, mode, request)?,
-            None => deck_choice::requested_game(request)?,
-        };
+        let mut start = deck_choice::requested_game(request)?;
         if request.fair {
             start.seed = fair::fair_seed(self.cards, &start, Fairness::THIS_DEVICE)?;
         }
@@ -349,7 +329,7 @@ impl Sessions {
         start: &StartGame,
         stand_in: Option<&str>,
     ) -> Result<SessionId, SessionError> {
-        self.start_seeded(start, stand_in, None)
+        self.start_seeded(start, stand_in, None, |_| Ok(()))
     }
 
     /// Starts `start` as [`Sessions::start_game`] does, with a `stand_in` agent answering the
@@ -361,7 +341,7 @@ impl Sessions {
         stand_in: &str,
         hand_over: HandOver,
     ) -> Result<SessionId, SessionError> {
-        self.start_seeded(start, Some(stand_in), Some(hand_over))
+        self.start_seeded(start, Some(stand_in), Some(hand_over), |_| Ok(()))
     }
 
     fn start_seeded(
@@ -369,6 +349,7 @@ impl Sessions {
         start: &StartGame,
         stand_in: Option<&str>,
         hand_over: Option<HandOver>,
+        prepare: impl FnOnce(&mut Game) -> Result<(), SessionError>,
     ) -> Result<SessionId, SessionError> {
         let replay = self.replay_path(start.seed);
         let about = json!({
@@ -381,6 +362,7 @@ impl Sessions {
         self.launch(
             |session| {
                 let mut game = Game::with_budget(self.cards, start, session, self.budget)?;
+                prepare(&mut game)?;
                 if let Some(hand_over) = hand_over {
                     game.hand_over_when(hand_over);
                 }
