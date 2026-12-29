@@ -14795,5 +14795,11 @@
     "card": "Abstract Performance",
     "scenario": "generated 1: cast from hand",
     "gap": "The XMage exporter supplies an invalid choice command when answering Abstract Performance's exiled-piles prompt."
+  },
+  {
+    "oracle": "forge",
+    "card": "Emptiness",
+    "scenario": "generated 115: cast spending ManaCost { generic: 0, symbols: [0, 0, 2, 0, 0, 0], x: 0 } from hand",
+    "gap": "Forge's harness fails to target the up-to-one -1/-1 counter trigger with empty target list (\"Couldn't add to stack, failed to target\") and puts the counters on Geist of the Moors instead of leaving it alive; XMage agrees with Vellum."
   }
 ]
