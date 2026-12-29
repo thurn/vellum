@@ -576,7 +576,11 @@ fn chosen_names<L: Layout>(
 }
 
 /// What a permanent chose as it entered, by name; a player by their side of the table.
-fn chosen_name<L: Layout>(t: &GameTable, obs: Observation<'_, L>, value: ChosenValue<L>) -> String {
+pub(super) fn chosen_name<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    value: ChosenValue<L>,
+) -> String {
     match value {
         ChosenValue::Player(seat) => side(obs, seat).label().to_owned(),
         _ => value.name(t),

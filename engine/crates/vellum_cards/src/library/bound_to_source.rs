@@ -168,7 +168,9 @@ const FOREIGN: &[Scenario] = &[
         .hand(P1, &[props::COLORLESS_CREATURE.card])
         .actions(&[
             castable(ME, ELK, true),
-            // The Forest can't be played, and only Swamps pay for the green spell.
+            // Passing or either creature spell: the Forest can't be played.
+            ME.deciding(DecisionKind::Priority, 3),
+            // Only Swamps pay for the green spell.
             ME.casts(BEAR),
             Resolve,
             ME.controls(BEAR, 1),
@@ -177,6 +179,19 @@ const FOREIGN: &[Scenario] = &[
             castable(THEM, ELK, false),
             advance_to(3, MAIN),
             castable(ME, ELK, true),
+        ]),
+    CHAOS
+        .titled("A spell cast with Ian Malcolm and taken on the stack has used the one cast")
+        .interaction(&[names::INVERT_POLARITY])
+        // A seed whose first coin flip is won.
+        .seed(0)
+        .battlefield(P1, &[names::ISLAND, names::ISLAND, names::MOUNTAIN])
+        .hand(P1, &[names::INVERT_POLARITY])
+        .actions(&[
+            ME.casts(BEAR),
+            THEM.casts(names::INVERT_POLARITY),
+            THEM.controls(BEAR, 1),
+            castable(ME, ELK, false),
         ]),
     CHAOS
         .titled("Two Ian Malcolms each let a player cast one of the cards that they exiled")

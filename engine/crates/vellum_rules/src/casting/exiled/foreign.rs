@@ -65,10 +65,14 @@ fn use_permit<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> Result<bool, Full> {
+    let one =
+        |id: RuleId| (t.rule(id).what.exiled_casts()).is_some_and(|terms| terms.one_foreign_spell);
+    if !(t.rules_of(RuleKind::CastExiledWithThis).iter()).any(one) {
+        return Ok(false);
+    }
     let permit =
         rule_change::makers(s, t, RuleKind::CastExiledWithThis).find_map(|(maker, id, _)| {
-            let one = (t.rule(id).what.exiled_casts()).is_some_and(|terms| terms.one_foreign_spell);
-            (one && cards(s, t, (maker, id), player)?.contains(slot))
+            (one(id) && cards(s, t, (maker, id), player)?.contains(slot))
                 .then(|| rule_change::unused_by(s, t, maker, id, player))
                 .flatten()
                 .map(|ability| (maker, ability))
