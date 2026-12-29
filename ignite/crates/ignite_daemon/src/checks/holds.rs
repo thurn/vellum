@@ -292,7 +292,17 @@ fn hold_access(
                 None => acquire(Some(directories), Use::Replace)?,
             }
         }
-        Access::Write(directories) => acquire(directories.as_deref(), Use::Replace)?,
+        Access::Write {
+            directories,
+            programs: copied,
+        } => {
+            for product in copied {
+                if let Some(snapshot) = programs::hold(tree, product)? {
+                    snapshots.push(snapshot);
+                }
+            }
+            acquire(directories.as_deref(), Use::Replace)?
+        }
     };
     Ok(Taken {
         outputs,
@@ -368,7 +378,10 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
     let reader_too = hold(&read());
     assert!(blocked(probe.try_lock()));
     drop((reader, reader_too));
-    let compiler = hold(&Access::Write(None));
+    let compiler = hold(&Access::Write {
+        directories: None,
+        programs: Vec::new(),
+    });
     assert!(blocked(probe.try_lock_shared()));
     let _environment = hold(&Access::Other);
     drop(compiler);
@@ -413,18 +426,26 @@ fn cargo_access_holds_published_program_snapshots() {
     std::fs::remove_file(&live).unwrap();
     std::fs::write(&live, "new").unwrap();
 
-    let access = Access::Cargo {
+    // A shared snapshot leaves no copy of the program in the tree.
+    std::fs::remove_file(&live).unwrap();
+
+    let cargo = Access::Cargo {
         directories: vec!["target".to_owned()],
         crates: Vec::new(),
         programs: vec!["tool".to_owned()],
     };
-    let held = held_for_test(&root, "tool", &access, true);
-    let (var, paths) = programs::variable().expect("IGNITE_PROGRAMS should be set");
-    assert_eq!(var, "IGNITE_PROGRAMS");
-    let snapshot = std::env::split_paths(&paths).next().unwrap();
-    assert_eq!(std::fs::read_to_string(snapshot.join(exe)).unwrap(), "old");
-
-    drop(held);
+    let adapter = Access::Write {
+        directories: None,
+        programs: vec!["tool".to_owned()],
+    };
+    for access in [cargo, adapter] {
+        let held = held_for_test(&root, "tool", &access, true);
+        let (var, paths) = programs::variable().expect("IGNITE_PROGRAMS should be set");
+        assert_eq!(var, "IGNITE_PROGRAMS");
+        let snapshot = std::env::split_paths(&paths).next().unwrap();
+        assert_eq!(std::fs::read_to_string(snapshot.join(&exe)).unwrap(), "old");
+        drop(held);
+    }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(programs::directory(&root));
 }

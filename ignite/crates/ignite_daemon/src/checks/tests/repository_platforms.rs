@@ -70,5 +70,9 @@ fn the_ignite_clippy_adapter_only_locks_its_own_cargo_target() {
     }
     checks.settings.manifest = manifest;
     let access = checks.product_access(&world.ctx.config.checks, &family, &family.needs);
-    assert!(access == Access::Write(Some(adapter_outputs)));
+    let own = Access::Write {
+        directories: Some(adapter_outputs),
+        programs: Vec::new(),
+    };
+    assert!(access == own);
 }

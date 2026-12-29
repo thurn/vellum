@@ -440,8 +440,13 @@ pub(super) enum Access {
         crates: Vec<String>,
         programs: Vec<String>,
     },
-    /// Compiles in the adapter. An unknown scope needs exclusive access to all outputs.
-    Write(Option<Vec<String>>),
+    /// Compiles in the adapter. An unknown scope needs exclusive access to all outputs. The
+    /// needed products' `programs` are held by their snapshots, as for `Cargo`: a snapshot
+    /// shared from another tree leaves no copy in this tree's output directory.
+    Write {
+        directories: Option<Vec<String>>,
+        programs: Vec<String>,
+    },
 }
 
 impl Access {
@@ -473,19 +478,30 @@ impl Checks {
             .collect();
         // Nextest runs Cargo again even when the requested packages are warm.
         let nextest = matches!(family.adapter, ignite_core::manifest::Adapter::Nextest);
+        let published: Vec<String> = needs
+            .iter()
+            .filter(|name| {
+                products
+                    .get(name.as_str())
+                    .is_some_and(|p| p.uses_build_slot() && !p.programs.is_empty())
+            })
+            .cloned()
+            .collect();
         if compiles_here && !family.adapter_outputs.is_empty() {
             let outputs = family
                 .adapter_outputs
                 .iter()
                 .chain(needed.iter().flat_map(|p| &p.outputs));
-            Access::Write(Some(self.declared(outputs)))
+            Access::Write {
+                directories: Some(self.declared(outputs)),
+                programs: published,
+            }
         } else if compiles_here || (nextest && needed.is_empty()) {
-            Access::Write(None)
+            Access::Write {
+                directories: None,
+                programs: published,
+            }
         } else if nextest {
-            let copied = needs.iter().filter_map(|name| {
-                let product = products.get(name)?;
-                (product.uses_build_slot() && !product.programs.is_empty()).then(|| name.clone())
-            });
             Access::Cargo {
                 directories: self.declared(needed.iter().flat_map(|p| &p.outputs)),
                 crates: shared_crates(
@@ -494,7 +510,7 @@ impl Checks {
                         .map(|p| p.outputs.as_slice())
                         .collect::<Vec<_>>(),
                 ),
-                programs: copied.collect(),
+                programs: published,
             }
         } else if needed.is_empty() {
             Access::Other
