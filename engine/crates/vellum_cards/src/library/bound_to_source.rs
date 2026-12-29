@@ -58,7 +58,6 @@ const REVEALED: &[Scenario] = &[
             THEM.attacks_with(ELK),
             ME.activates(LEONIN, 1),
             ME.targets(BEAR),
-            Resolve,
             THEM.has(Zone::Exile, BEAR, 1),
             THEM.controls(ELK, 1),
             ME.controls(LEONIN, 1),
@@ -73,7 +72,7 @@ const REVEALED: &[Scenario] = &[
             Resolve,
             Resolve,
             advance_to(2, TurnStep::BeginningOfCombat),
-            THEM.passes(),
+            ME.passes(),
             THEM.attacks_with(BEAR),
             THEM.attacks_with(ELK),
             ME.activates(LEONIN, 1),
@@ -95,7 +94,6 @@ const REVEALED: &[Scenario] = &[
         .hand(P0, &[BOLT])
         .battlefield(P1, &[BEAR])
         .actions(&[
-            THEM.passes(),
             ME.passes(),
             THEM.attacks_with(BEAR),
             ME.can_activate(LEONIN, false),
@@ -126,6 +124,7 @@ const REVEALED_OF_THREE: &[Scenario] = &[
             Player(P0).chooses_player(Player(P1)),
             advance_to(2, TurnStep::BeginningOfCombat),
             Player(P1).passes(),
+            Player(P0).passes(),
             Player(P1).attacks_with(BEAR),
             attacks(Player(P1), Player(P0)),
             Player(P0).activates(LEONIN, 1),
@@ -141,6 +140,7 @@ const REVEALED_OF_THREE: &[Scenario] = &[
             Player(P0).chooses_player(Player(P2)),
             advance_to(2, TurnStep::BeginningOfCombat),
             Player(P1).passes(),
+            Player(P0).passes(),
             Player(P1).attacks_with(BEAR),
             attacks(Player(P1), Player(P0)),
             Player(P0).activates(LEONIN, 1),
@@ -177,6 +177,9 @@ const FOREIGN: &[Scenario] = &[
             castable(ME, ELK, false),
             advance_to(2, MAIN),
             castable(THEM, ELK, false),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.done_attacking(),
             advance_to(3, MAIN),
             castable(ME, ELK, true),
         ]),
@@ -216,12 +219,11 @@ const FOREIGN: &[Scenario] = &[
                 Permanent::new(names::PLAINS),
             ],
         )
-        .hand(P0, &[props::COLORLESS_CREATURE.card, BOLT])
+        .hand(P0, &[props::COLORLESS_CREATURE.card])
         .actions(&[
             castable(ME, BEAR, true),
             ME.casts(props::COLORLESS_CREATURE.card),
             THEM.casts(CLOUDSHIFT),
-            Resolve,
             Resolve,
             castable(ME, BEAR, false),
         ]),
@@ -270,6 +272,9 @@ const FOREIGN: &[Scenario] = &[
             Resolve,
             ME.has(Zone::Exile, props::COLORLESS_CREATURE.card, 1),
             castable(ME, props::COLORLESS_CREATURE.card, false),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
             advance_to(2, MAIN),
             castable(THEM, props::COLORLESS_CREATURE.card, true),
         ]),

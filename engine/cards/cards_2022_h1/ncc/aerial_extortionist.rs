@@ -32,8 +32,9 @@ pub static CARD: CardDef = Printed::AerialExtortionist
             .target(&UP_TO_ONE_NONLAND)
             .effect(&EXILE_FOR_ITS_OWNER)
             .in_paragraph_before(),
+        // Without teams, every other player is an opponent (see CR 102.2).
         Ability::triggered(
-            &const { Trigger::casts_outside_hand(Players::EachOther(&Players::You), Filter::Any) },
+            &const { Trigger::casts_outside_hand(Players::EachOpponent, Filter::Any) },
         )
         .effect(&draw(you(), 1)),
     ])
