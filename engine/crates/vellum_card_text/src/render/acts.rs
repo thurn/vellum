@@ -5,6 +5,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::list;
+use crate::Objects;
 use crate::filter::Filter;
 use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 
@@ -54,6 +55,8 @@ impl Ctx {
                         let of = self.noun(filter, Kind::Permanent);
                         format!(" of {}", of.indefinite(Kind::Permanent))
                     }
+                    // "Whenever a player activates an ability of enchanted creature".
+                    Subject::AttachedTo => format!(" of {}", self.objects(&Objects::AttachedTo)),
                     _ => String::new(),
                 };
                 if acts.has(Act::ActivatesMana) {
