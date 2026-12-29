@@ -3,9 +3,12 @@
 
 use app_client::driver::{Duration, Page, Recording};
 use game_hud::screens::game_over::{Command, GameOver, Message, Pile};
+use glam::Vec2;
 use kit_base::data::effect::Vfx;
 use kit_scene::{Effect, FeatureSlot};
-use kit_ui::input::{Size, Tier};
+use kit_ui::input::{
+    Button, Input as Device, KeyCode, Modifiers, Pointer, PointerKind, PointerPhase, Size, Tier,
+};
 use vellum_card_records::{TokenMakers, fixture_message};
 use vellum_protocol::GameUpdate;
 use vellum_protocol::ipc::{FixtureMessage, SubmitSideboardRequest};
@@ -317,11 +320,16 @@ fn done(editor: &mut FeatureSlot<GameOver>) -> SubmitSideboardRequest {
     let [Effect::Command(Command::SubmitSideboard(request))] = effects.as_slice() else {
         panic!("Done must emit one sideboard submission");
     };
-    request.clone()
+    let request = request.clone();
+    assert!(editor.update(&Message::Done).1.is_empty());
+    request
 }
 
 #[test]
 fn best_of_three_editor_moves_one_copy_and_preserves_edits_for_the_break() {
+    let refused = Message::Submission(Err(
+        vellum_protocol::match_play::SideboardError::Unavailable,
+    ));
     let view = editor_break(
         DeckSplit {
             main: vec![(60, "Island".into())],
@@ -333,6 +341,7 @@ fn best_of_three_editor_moves_one_copy_and_preserves_edits_for_the_break() {
     assert!(editor.update(&Message::Match(view.clone())).0);
     assert_eq!(done(&mut editor).main, [(60, "Island".into())]);
 
+    assert!(editor.update(&refused).0);
     let move_in = Message::MoveCopy {
         name: "Forest".into(),
         from: Pile::Sideboard,
@@ -350,6 +359,7 @@ fn best_of_three_editor_moves_one_copy_and_preserves_edits_for_the_break() {
         [(1, "Forest".into()), (60, "Island".into())]
     );
 
+    assert!(editor.update(&refused).0);
     let move_out = Message::MoveCopy {
         name: "Forest".into(),
         from: Pile::Main,
@@ -358,6 +368,7 @@ fn best_of_three_editor_moves_one_copy_and_preserves_edits_for_the_break() {
     assert!(!editor.update(&move_out).0);
     assert_eq!(done(&mut editor).main, [(60, "Island".into())]);
 
+    assert!(editor.update(&refused).0);
     assert!(editor.update(&move_in).0);
     let mut next = view;
     next.game_number = 2;
@@ -366,6 +377,7 @@ fn best_of_three_editor_moves_one_copy_and_preserves_edits_for_the_break() {
     assert_eq!(request.completed_game, 2);
     assert_eq!(request.main, [(60, "Island".into())]);
 
+    assert!(editor.update(&refused).0);
     assert!(editor.update(&move_in).0);
     next.match_id = MatchId(43);
     assert!(editor.update(&Message::Match(next)).0);
@@ -578,4 +590,151 @@ fn best_of_three_layout_compact_basics_and_waiting() {
             && !tree.contains("button \"Done\""),
         "{tree}"
     );
+}
+
+fn center(page: &mut Page, name: &str) -> Vec2 {
+    let frame = page.frame();
+    let node = frame
+        .resolved
+        .iter()
+        .find(|node| frame.name(node.name) == name)
+        .unwrap_or_else(|| panic!("missing {name}"));
+    (node.corners[0] + node.corners[2]) * 0.5
+}
+
+fn point(page: &mut Page, kind: PointerKind, id: u8, phase: PointerPhase, position: Vec2) {
+    page.give_input(app_client::Input::Device(Device::Pointer(Pointer {
+        kind,
+        id,
+        phase,
+        position,
+        button: Button::Primary,
+        wheel: Vec2::ZERO,
+        modifiers: Modifiers::default(),
+    })));
+}
+
+#[test]
+fn best_of_three_drag_one_copy_into_empty_space_and_back() {
+    use PointerPhase::{Cancel, Down, Move, Up};
+    for (compact, kind, tier) in [
+        (false, PointerKind::Mouse, Tier::Baseline),
+        (true, PointerKind::Touch, Tier::Enhanced),
+    ] {
+        let split = DeckSplit {
+            main: vec![(60, "Island".into())],
+            sideboard: vec![],
+        };
+        let mut page =
+            break_page(*editor_break(split.clone(), 0), compact, Some(split)).with_tier(tier);
+        page.still();
+        let main = center(&mut page, "Island");
+        let side = center(&mut page, "sideboard");
+        for (end, at) in [(Cancel, side), (Up, Vec2::ZERO), (Up, main)] {
+            point(&mut page, kind, 0, Down, main);
+            point(&mut page, kind, 0, Move, side);
+            assert!(page.tree().contains("carried copy"));
+            point(&mut page, kind, 0, end, at);
+            point(&mut page, kind, 0, Up, side);
+            assert!(page.tree().contains("Main deck 60/60"));
+        }
+        point(&mut page, kind, 0, Down, main);
+        point(&mut page, kind, 0, Move, side);
+        page.key(KeyCode::Escape);
+        point(&mut page, kind, 0, Up, side);
+        assert!(page.tree().contains("Main deck 60/60"));
+        if compact {
+            point(&mut page, kind, 0, Down, main);
+            page.step(Duration::from_millis(300));
+            assert!(page.tree().contains("inspected copy"), "{}", page.tree());
+            point(&mut page, kind, 0, Up, main);
+            assert!(!page.tree().contains("inspected copy"));
+            point(&mut page, kind, 0, Down, main);
+            point(&mut page, kind, 0, Move, side);
+            point(&mut page, kind, 1, Down, main);
+            point(&mut page, kind, 1, Up, main);
+            point(&mut page, kind, 0, Up, side);
+            assert!(page.tree().contains("Main deck 60/60"));
+        }
+        point(&mut page, kind, 0, Down, main);
+        point(&mut page, kind, 0, Move, side);
+        point(&mut page, kind, 0, Up, side);
+        assert!(page.tree().contains("Main deck 59/60"), "{}", page.tree());
+        let copy = center(&mut page, "Island");
+        assert!(copy.y < main.y);
+        point(&mut page, kind, 0, Down, copy);
+        point(&mut page, kind, 0, Move, main);
+        point(&mut page, kind, 0, Up, main);
+        assert!(page.tree().contains("Main deck 60/60"));
+        page.key(KeyCode::Tab);
+        page.key_to(KeyCode::Tab, "Island");
+        page.key(KeyCode::Enter);
+        assert!(page.tree().contains("Main deck 59/60"));
+        let copy = center(&mut page, "Island");
+        point(&mut page, kind, 0, Down, copy);
+        point(&mut page, kind, 0, Up, copy);
+        assert!(page.tree().contains("Main deck 60/60"));
+        page.key(KeyCode::Tab);
+        page.key_to(KeyCode::Tab, "Done");
+        page.key(KeyCode::Enter);
+        page.still();
+        assert!(page.tree().contains("Waiting on Your Opponent"));
+    }
+}
+
+#[test]
+fn best_of_three_drag_scroll_or_hold_in_a_tall_column() {
+    use PointerPhase::{Down, Move, Up};
+    let kind = PointerKind::Touch;
+    let split = DeckSplit {
+        main: ["Forest", "Island", "Mountain", "Plains", "Swamp", "Wastes"]
+            .into_iter()
+            .map(|name| (10, name.to_owned()))
+            .collect(),
+        sideboard: vec![],
+    };
+    let mut page = break_page(*editor_break(split, 0), true, None);
+    let start = center(&mut page, "Island");
+    let end = start - Vec2::Y * 48.0;
+    point(&mut page, kind, 0, Down, start);
+    point(&mut page, kind, 0, Move, end);
+    assert!(center(&mut page, "Island").y < start.y);
+    point(&mut page, kind, 0, Up, end);
+    page.still();
+    assert!(page.tree().contains("Main deck 60/60"));
+
+    let start = center(&mut page, "Swamp");
+    let side = center(&mut page, "sideboard");
+    point(&mut page, kind, 0, Down, start);
+    page.step(Duration::from_millis(300));
+    assert!(page.tree().contains("inspected copy"), "{}", page.tree());
+    point(&mut page, kind, 0, Move, side);
+    point(&mut page, kind, 0, Up, side);
+    assert!(page.tree().contains("Main deck 59/60"));
+}
+
+#[test]
+fn best_of_three_drag_release_cannot_edit_the_next_break() {
+    use PointerPhase::{Down, Move, Up};
+    let kind = PointerKind::Mouse;
+    let mut view = editor_break(
+        DeckSplit {
+            main: vec![(60, "Island".into())],
+            sideboard: vec![],
+        },
+        0,
+    );
+    let mut page = break_page(*view.clone(), false, None);
+    let main = center(&mut page, "Island");
+    let side = center(&mut page, "sideboard");
+    point(&mut page, kind, 0, Down, main);
+    point(&mut page, kind, 0, Move, side);
+    view.game_number += 1;
+    let mut update = over_update(win(Side::YOU, LossReason::Life, None));
+    update.view.match_view = Some(*view);
+    page.give_input(app_client::Input::Update(Box::new(update)));
+    page.still();
+    assert!(!page.tree().contains("carried copy"));
+    point(&mut page, kind, 0, Up, side);
+    assert!(page.tree().contains("Main deck 60/60"));
 }

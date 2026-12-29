@@ -23,6 +23,7 @@ use kit_ui::layout::{Edit, Layer, PointerTarget};
 mod control;
 mod keys;
 mod pointer_source;
+mod sideboard;
 mod table;
 pub(super) use table::TableScene;
 
@@ -277,7 +278,8 @@ impl Client {
                     .then_some((pointer.wheel, tuning.wheel_notch_points));
                 let (target, index, screen_target) = scene.pick(pointer.position, wheel, carried);
                 flat = screen_target;
-                let policy = scene.touch_policy(pointer.position, target, pinned);
+                let policy = sideboard::policy(flat.as_ref())
+                    .unwrap_or_else(|| scene.touch_policy(pointer.position, target, pinned));
                 (target, index, policy)
             });
         if routed.cancelled {
@@ -360,6 +362,10 @@ impl Client {
         else {
             return;
         };
+        if self.inspect_copy() {
+            self.suppress_press();
+            return;
+        }
         let handled = if self.features.screen == Screen::Game
             && self.features.sheet.is_none()
             && let Some(Target {
@@ -504,6 +510,9 @@ impl Client {
             && let Ok(slot) = u16::try_from(slot)
         {
             self.toggle_pin(ObjectId(slot));
+            return;
+        }
+        if self.sideboard_point(point) {
             return;
         }
         // An established card drag keeps its source as it crosses other features.

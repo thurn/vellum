@@ -79,7 +79,7 @@ impl Editor {
         })
     }
 
-    pub(super) fn screen(&self, input: &Inputs, draft: Option<&SideboardDraft>) -> Element {
+    pub(super) fn screen(&self, input: &Inputs, state: &super::State) -> Element {
         let words = &input.words.0;
         let area = input.window.safe_rect();
         let settlement = if self.changes.is_empty() {
@@ -130,8 +130,12 @@ impl Editor {
                     .height(size::BUTTON_HEIGHT / 2.0)
                     .shrink(0.0),
             );
-        if let Some(draft) = draft.filter(|d| !d.waiting()) {
-            body = self.edit(body, input, draft);
+        if let Some(draft) = state.sideboard().filter(|d| !d.waiting()) {
+            let target = state
+                .preview
+                .as_ref()
+                .and_then(|p| p.drag.map(|(_, to)| to));
+            body = self.edit(body, input, draft, target);
         } else {
             body = body.justify_content(Justify::Start).child(
                 column().grow(1.0).justify_content(Justify::Center).child(
@@ -148,11 +152,39 @@ impl Editor {
             .modal()
             .child(backdrop(input.window.size).passes(false))
             .child(body);
+        if let Some(preview) = &state.preview {
+            let aspect = input.card.width / input.card.height;
+            let (at, width, title) = match preview.drag {
+                Some((at, _)) => (at, card_width(input), "carried copy"),
+                None => (
+                    area.centre(),
+                    area.width.min(area.height * aspect) - space::L,
+                    "inspected copy",
+                ),
+            };
+            let mut card = match self.cards.get(&preview.name).and_then(|(_, face)| *face) {
+                Some(face) => view::culprit_card(title, face, (width, 0.0), input.card),
+                None => label(&preview.name)
+                    .name(title)
+                    .width(width)
+                    .height(width / aspect)
+                    .background(color::SURFACE)
+                    .passes(true),
+            };
+            card.anchor = Some(Anchor::Point(at, Vec2::splat(0.5)));
+            screen = screen.child(card);
+        }
         screen.anchor = Some(Anchor::Point(Vec2::ZERO, Vec2::ZERO));
         screen
     }
 
-    fn edit(&self, mut body: Element, input: &Inputs, draft: &SideboardDraft) -> Element {
+    fn edit(
+        &self,
+        mut body: Element,
+        input: &Inputs,
+        draft: &SideboardDraft,
+        target: Option<Pile>,
+    ) -> Element {
         let words = &input.words.0;
         let area = input.window.safe_rect();
         let preview = draft.preview();
@@ -204,26 +236,25 @@ impl Editor {
                     .height(size::BUTTON_HEIGHT / 2.0)
                     .shrink(0.0),
             )
-            .child(self.pile(input, Pile::Sideboard, &preview.split.sideboard))
+            .child(self.pile(input, Pile::Sideboard, &preview.split.sideboard, target))
             .child(divider);
         if short > 0 {
             body = body.child(lands(draft, area.width, words));
         }
         body = body
-            .child(self.pile(input, Pile::Main, &preview.split.main))
+            .child(self.pile(input, Pile::Main, &preview.split.main, target))
             .child(footer.child(done));
         body
     }
 
-    fn pile(&self, input: &Inputs, from: Pile, cards: &CardCounts) -> Element {
-        let name = match from {
-            Pile::Main => "main deck",
-            Pile::Sideboard => "sideboard",
-        };
-        let area = input.window.safe_rect();
-        let width = (area.width * ratio::SIDEBOARD_CARD_WIDTH)
-            .min(area.height * ratio::SIDEBOARD_CARD_HEIGHT_LIMIT)
-            .clamp(size::TARGET, input.layout.card);
+    fn pile(
+        &self,
+        input: &Inputs,
+        from: Pile,
+        cards: &CardCounts,
+        target: Option<Pile>,
+    ) -> Element {
+        let width = card_width(input);
         let mut groups = BTreeMap::<_, Vec<_>>::new();
         for (copies, name) in cards {
             let (mana, face) = self.cards.get(name).copied().unwrap_or_default();
@@ -254,8 +285,12 @@ impl Editor {
             groups.entry(mana).or_default().push(card.child(badge));
         }
         row()
-            .name(name)
-            .background(color::SURFACE_SUNK)
+            .name(from.region())
+            .background(if target == Some(from) {
+                color::SURFACE
+            } else {
+                color::SURFACE_SUNK
+            })
             .grow(1.0)
             .basis(0.0)
             .min_height(0.0)
@@ -268,6 +303,13 @@ impl Editor {
                     .map(|cards| column().gap(space::S).shrink(0.0).children(cards)),
             )
     }
+}
+
+fn card_width(input: &Inputs) -> f32 {
+    let area = input.window.safe_rect();
+    (area.width * ratio::SIDEBOARD_CARD_WIDTH)
+        .min(area.height * ratio::SIDEBOARD_CARD_HEIGHT_LIMIT)
+        .clamp(size::TARGET, input.layout.card)
 }
 
 fn label(s: &str) -> Element {

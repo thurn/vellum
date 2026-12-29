@@ -16,6 +16,8 @@ pub(in crate::client) enum Control {
     /// Wait for a horizontal drag or tap before changing the level.
     TouchSlider(ElementId),
     Throw,
+    Sideboard(super::sideboard::Pickup),
+    ReadingCopy,
     ScrollThumb(kit_ui::layout::ScrollThumb),
     Slider(ElementId),
     Field(ElementId),
@@ -48,6 +50,7 @@ impl Client {
                 }
                 self.release_card_motion(None);
             }
+            Control::Sideboard(_) | Control::ReadingCopy => self.clear_copy(),
             Control::Field(_) => {
                 self.edit(Edit::Up);
             }

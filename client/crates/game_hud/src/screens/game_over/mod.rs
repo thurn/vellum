@@ -27,6 +27,7 @@ pub struct GameOver;
 #[derive(Debug, Default)]
 pub struct State {
     aside: bool,
+    preview: Option<CardPreview>,
     /// Whether a human who has left a game of more than two chose to keep watching it.
     watching: bool,
     sideboard: Option<SideboardDraft>,
@@ -45,9 +46,17 @@ impl State {
     }
 }
 
+/// A card being read in place or carried to the other pile.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CardPreview {
+    pub name: String,
+    pub drag: Option<(glam::Vec2, Pile)>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Message {
     Shown(bool),
+    Preview(Option<CardPreview>),
     NewGame,
     /// "Keep watching": back to the table of a game that goes on without the viewer.
     Watch,
@@ -182,7 +191,15 @@ impl Feature for GameOver {
         context: &mut Context<'_, Self::Command, OpenStart>,
     ) -> bool {
         match message {
+            Message::Preview(preview) => {
+                if state.preview == *preview {
+                    return false;
+                }
+                state.preview.clone_from(preview);
+                true
+            }
             Message::Shown(shown) => {
+                state.preview = None;
                 state.aside = !shown;
                 true
             }
@@ -199,7 +216,13 @@ impl Feature for GameOver {
                 context.request(OpenStart);
                 false
             }
-            Message::Match(view) => SideboardDraft::refresh(&mut state.sideboard, view),
+            Message::Match(view) => {
+                let changed = SideboardDraft::refresh(&mut state.sideboard, view);
+                if changed {
+                    state.preview = None;
+                }
+                changed
+            }
             Message::MoveCopy { name, from } => state
                 .sideboard
                 .as_mut()
@@ -216,13 +239,15 @@ impl Feature for GameOver {
                     return false;
                 };
                 context.command(Command::SubmitSideboard(request));
-                draft.begin_submission()
+                draft.begin_submission();
+                true
             }
             Message::Submission(reply) => state
                 .sideboard
                 .as_mut()
                 .is_some_and(|draft| draft.receive_submission(reply)),
             Message::Reset => {
+                state.preview = None;
                 state.watching = false;
                 let had_draft = state.sideboard.take().is_some();
                 std::mem::take(&mut state.aside) || had_draft
