@@ -1101,7 +1101,7 @@ def test_module_gate_discovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         sync.scaffold(directory, name, ("rules",))
     (root / "data").mkdir()
     (root / "data/modules.json").write_text(
-        '{"core":[],"main_menu":[],"on_by_default":[],"switched_off":[]}'
+        '{"legacy_built_in":[],"core":[],"main_menu":[],"on_by_default":[],"switched_off":[]}'
     )
     modules.git(root, "init", "-q")
 
