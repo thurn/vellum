@@ -105,6 +105,23 @@ def test_registry_only_edit(trees: Trees) -> None:
         boundary.check(root, old)
 
 
+def test_registry_generator_update_requires_current_outputs(trees: Trees) -> None:
+    root, _ = trees
+    build = "modules/registry/rules/build.rs"
+    put(root, build, "// Previous generator output\n")
+    git(root, "add", build)
+    git(root, "commit", "-qm", "test: previous registry generator")
+    base = git(root, "rev-parse", "HEAD")
+
+    put(root, "tools/src/vellum_tools/modules/sync.py", "# Updated generator\n")
+    put(root, build, "// Hand-edited registry\n")
+    with pytest.raises(ValueError, match="stale generated registry"):
+        boundary.check(root, base=base)
+
+    sync.write(sync.changes(root / "modules"))
+    assert boundary.check(root, base=base) == boundary.Classification("core")
+
+
 @pytest.mark.parametrize(
     "trailer", ["Adapts-Modules: demo: use new setup", "Adapts-Modules:"]
 )
