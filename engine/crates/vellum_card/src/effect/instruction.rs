@@ -389,6 +389,9 @@ pub enum Effect {
     NoteLifeTotal(Players),
     /// Record the chosen player on the source for later linked-player abilities (CR 607.2).
     LinkPlayer(Players),
+    /// Record the value this resolution chose on the source, for the source's linked abilities
+    /// that read the chosen value (CR 607.2). A source that has left records nothing.
+    LinkChosen,
     /// Run the inner effect with `Players::ThatPlayer` bound to the source's linked player.
     ForLinkedPlayer(&'static Effect),
     /// Record the life lost in this event on the source for [`Effect::GainLinkedLife`].

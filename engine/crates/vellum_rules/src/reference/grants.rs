@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Checks the layers' table of grants against a reference calculation.
 
-use vellum_card::{FaceIx, GrantIx, LayerSpec, Words};
+use vellum_card::{ChosenKind, FaceIx, GrantIx, LayerSpec, Words};
 use vellum_kernel::static_ability::attached_to_a;
 
 use crate::card::{Ability, Modification, ObjectAbility, Objects};
@@ -363,6 +363,11 @@ fn passes<L: Layout>(
         filters.iter().all(|&filter| inner(filter))
     } else if let Filter::AnyOf(filters) = filter {
         filters.iter().any(|&filter| inner(filter))
+    } else if filter == Filter::Chosen(ChosenKind::CardName) {
+        // The name `from` chose (see CR 607.2d), which the filter alone cannot read.
+        (s.chosen_of(from, ChosenKind::CardName))
+            .and_then(|value| value.card_name(t))
+            .is_some_and(|name| s.has_name(t, slot, name))
     } else {
         filter.matches(s, t, slot, s.controller(from), words)
     }

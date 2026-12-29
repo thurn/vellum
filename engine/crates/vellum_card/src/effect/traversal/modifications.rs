@@ -170,7 +170,7 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)
-            | Effect::NoteLifeLost
+            | Effect::LinkChosen | Effect::NoteLifeLost
             | Effect::GainLinkedLife
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }

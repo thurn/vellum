@@ -641,6 +641,7 @@ impl<L: Layout> Run<'_, '_, L> {
             | Effect::ForLinkedPlayer(_)
             | Effect::NoteLifeLost
             | Effect::GainLinkedLife => linked_life::instruction(self, effect)?,
+            Effect::LinkChosen => crate::interpret::named::link_chosen(self)?,
             Effect::ExchangeLife { .. } | Effect::ExchangeLifeBetween(_) => {
                 life::exchange_instruction(self, effect)?
             }
