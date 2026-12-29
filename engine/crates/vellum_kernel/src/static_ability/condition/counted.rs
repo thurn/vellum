@@ -11,6 +11,15 @@ use crate::layout::Layout;
 use crate::state::State;
 use crate::static_ability::{GraveyardScope, exiled_owned, read_by_the_layers, reads_printed};
 
+/// A player, not "you", whose permanents a static ability's condition counts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NamedPlayer {
+    /// The controller of what the permanent with the ability is attached to.
+    HostsController,
+    /// The player the permanent with the ability chose as it entered.
+    Chosen,
+}
+
 /// An amount a static ability's condition may compare.
 pub(super) enum Counted {
     /// A number printed on the card.
@@ -26,9 +35,10 @@ pub(super) enum Counted {
     /// The number of permanents the filter accepts but the one with the ability
     /// ([`Objects::Other`]): "as long as you control another Villain".
     Others(Filter),
-    /// The number of permanents the filter accepts that the controller of what this permanent is
-    /// attached to controls: "as long as its controller controls no other creatures".
-    OfHostsController(Filter),
+    /// The number of permanents the filter accepts that one player named by the permanent with
+    /// the ability controls: "as long as its controller controls no other creatures", "as long
+    /// as the chosen player controls a nontoken permanent of the chosen color".
+    ControlledBy(NamedPlayer, Filter),
     /// The life total of the controller of the permanent with the ability ("you").
     Life,
     /// The lowest life total among that player's opponents: "as long as an opponent has 10 or
@@ -134,7 +144,16 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             zone: Zone::Battlefield,
             players: Players::ControllerOf(Objects::AttachedTo),
             filter,
-        }) if read_by_the_layers(*filter) => Some(Counted::OfHostsController(*filter)),
+        }) if read_by_the_layers(*filter) => {
+            Some(Counted::ControlledBy(NamedPlayer::HostsController, *filter))
+        }
+        Amount::Count(Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: Players::Chosen,
+            filter,
+        }) if read_by_the_layers(*filter) => {
+            Some(Counted::ControlledBy(NamedPlayer::Chosen, *filter))
+        }
         Amount::Count(Objects::InZoneOf {
             zone: Zone::Hand,
             players: Players::You,

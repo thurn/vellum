@@ -6,7 +6,7 @@
 use crate::query::ExiledCards;
 use vellum_card::Filter;
 
-use super::GraveyardScope;
+use super::{GraveyardScope, NamedPlayer};
 use crate::ids::Seat;
 
 /// What the layers have made of the permanents so far, for a condition that reads it
@@ -40,10 +40,11 @@ pub trait LayerResults {
     }
 
     /// The number of permanents that pass `filter`, read as [`LayerResults::count`] reads it, that
-    /// the controller of what the permanent with the ability is attached to controls, or none while
-    /// it is attached to nothing. Only the layers' own results, which know the attachments, read it.
-    fn count_of_hosts_controller(&self, _filter: Filter) -> usize {
-        unreachable!("what a permanent is attached to is read as the layer applies")
+    /// the player `whose` names controls, or none while it names nobody: the permanent with the
+    /// ability is attached to nothing, or chose no player or one who has left the game. Only the
+    /// layers' own results, which know the attachments, read it.
+    fn count_controlled_by(&self, _whose: NamedPlayer, _filter: Filter) -> usize {
+        unreachable!("a named player's permanents are counted as the layer applies")
     }
 
     /// The number of cards in the hand of the controller of the permanent with the ability.

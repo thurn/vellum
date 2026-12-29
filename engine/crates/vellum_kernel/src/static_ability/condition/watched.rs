@@ -144,7 +144,7 @@ pub fn shared(condition: &Condition) -> bool {
                     | Counted::AllCounters
                     | Counted::Devoured
                     | Counted::Others(_)
-                    | Counted::OfHostsController(_)
+                    | Counted::ControlledBy(..)
                     | Counted::GraveyardCards(GraveyardScope::AttachedController, _)
                     | Counted::ExiledWithThisTypes
                     | Counted::ExiledWithThis(_)

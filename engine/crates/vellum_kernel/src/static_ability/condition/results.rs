@@ -194,7 +194,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
         Some(
             Counted::Permanents(_)
                 | Counted::Others(_)
-                | Counted::OfHostsController(_)
+                | Counted::ControlledBy(..)
                 | Counted::ExiledWithThisTypes
                 | Counted::ExiledWithThis(_)
                 | Counted::Hand

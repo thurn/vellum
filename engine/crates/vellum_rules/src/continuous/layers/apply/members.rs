@@ -6,7 +6,7 @@
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::LinkKind;
-use vellum_kernel::static_ability::{self, GraveyardScope, LayerResults, NoResults};
+use vellum_kernel::static_ability::{self, GraveyardScope, LayerResults, NamedPlayer, NoResults};
 
 use vellum_card::Words;
 
@@ -515,8 +515,12 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     }
 
     #[cold]
-    fn count_of_hosts_controller(&self, filter: Filter) -> usize {
-        let Some(player) = self.hosts_controller() else {
+    fn count_controlled_by(&self, whose: NamedPlayer, filter: Filter) -> usize {
+        let player = match whose {
+            NamedPlayer::HostsController => self.hosts_controller(),
+            NamedPlayer::Chosen => self.s.chosen_player(self.s.battlefield()[self.at]),
+        };
+        let Some(player) = player else {
             return 0;
         };
         (self.s.battlefield().iter().zip(self.s.rows()).enumerate())
