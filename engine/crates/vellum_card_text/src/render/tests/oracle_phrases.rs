@@ -397,11 +397,6 @@ fn graveyard_instant_or_sorcery_threshold_distinguishes_spell_mastery_from_eight
         Comparison::AtLeast,
         Amount::Fixed(8),
     ));
-    let eight = render_ability(&EIGHT);
-    assert!(
-        eight.contains("if you have eight or more instant and/or sorcery cards in your graveyard"),
-        "{eight}"
-    );
     static UPKEEP: Ability = Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
         .only_if(&Condition::Compare(
             Amount::Count(&cards_in(
@@ -412,6 +407,11 @@ fn graveyard_instant_or_sorcery_threshold_distinguishes_spell_mastery_from_eight
             Comparison::AtLeast,
             Amount::Fixed(3),
         ));
+    let eight = render_ability(&EIGHT);
+    assert!(
+        eight.contains("if you have eight or more instant and/or sorcery cards in your graveyard"),
+        "{eight}"
+    );
     let upkeep = render_ability(&UPKEEP);
     assert!(
         upkeep.contains("if there are three or more instant and/or sorcery cards"),
