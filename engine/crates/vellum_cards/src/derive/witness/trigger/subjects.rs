@@ -323,6 +323,7 @@ fn uses_trigger_player(ability: &Ability) -> bool {
             node,
             Node::Players(
                 Players::ControllerOf(Objects::TriggeredOn)
+                    | Players::OpponentsOfController(Objects::TriggeredOn)
                     | Players::OwnerOf(Objects::TriggeredOn)
             )
         ) {

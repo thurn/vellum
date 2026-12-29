@@ -1,0 +1,336 @@
+//! Trigger-matching arms split from [`super::fires`] for the non-zone, non-combat event kinds.
+//!
+//! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
+
+use vellum_kernel::Number as _;
+use vellum_kernel::listener::ClassifiedTrigger;
+
+use super::super::subject::MatchSubject;
+use super::super::{acts, cast_number, counters};
+use crate::card::{Trigger, Words};
+use crate::filter::{Evaluate as _, is_for};
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::replacement::event::MatchedEvent;
+use crate::state::{AbilityRef, ObjectRef, State, TriggerInfo, TriggeredAbility};
+use crate::table::GameTable;
+
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+pub(super) fn fires_other<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    of: &mut AbilityRef<L, TriggeredAbility>,
+    e: &MatchedEvent<L>,
+    classified: ClassifiedTrigger,
+    subject: &MatchSubject<'_, L>,
+    you: Seat,
+    whose: &dyn Fn(Seat) -> bool,
+    words: &dyn Fn() -> Words,
+) -> Result<Option<TriggerInfo<L>>, Full> {
+    let this = of.source.map(|r| r.slot);
+    let info = |object: Option<ObjectRef<L>>, player: Seat, amount: L::Count| {
+        TriggerInfo::new(object, player, amount)
+    };
+    Ok(match *e {
+        MatchedEvent::Crime { player } => {
+            let ClassifiedTrigger::Crime = classified else {
+                return Ok(None);
+            };
+            whose(player).then(|| info(None, player, L::Count::ZERO))
+        }
+        // The player the Ring tempted, and the creature they chose as their Ring-bearer. With no
+        // creature to choose, the Ring still tempted them (see CR 701.54d), but they chose none.
+        MatchedEvent::RingTempted { player, bearer } => {
+            let (ClassifiedTrigger::RingTempted | ClassifiedTrigger::RingBearerChosen) = classified
+            else {
+                return Ok(None);
+            };
+            let happened = bearer.is_some() || matches!(classified, ClassifiedTrigger::RingTempted);
+            (happened && whose(player)).then(|| info(bearer, player, L::Count::ZERO))
+        }
+        MatchedEvent::DieRolled {
+            player,
+            result,
+            natural,
+            source,
+            leads,
+            ..
+        } => {
+            let heard = leads && matches!(classified, ClassifiedTrigger::RolledDice)
+                || matches!(classified, ClassifiedTrigger::RolledNatural(n) if n == natural);
+            (heard && whose(player)).then(|| info(source, player, L::Count::from(result)))
+        }
+        // Once for each flip won or lost (see CR 705.2).
+        MatchedEvent::CoinFlip {
+            player: p,
+            won: w,
+            source: s,
+        } => (classified.hears_flip(w) && whose(p)).then(|| info(Some(s), p, L::Count::ONE)),
+        // A spell cast or a copy put on the stack (see CR 707.10), controlled by its copier.
+        // A copy isn't cast (see CR 707.10), so it has no number among the casts.
+        MatchedEvent::Copied {
+            spell,
+            controller,
+            cast,
+            ..
+        } => {
+            let ClassifiedTrigger::CastOrCopy = classified else {
+                return Ok(None);
+            };
+            (whose(controller)
+                && subject.matches(spell, words)
+                && (!cast || cast_number::matches(s, t, controller, trigger)))
+            .then(|| info(Some(spell), controller, L::Count::ZERO))
+        }
+        // A played land or cast spell (see CR 701.18b). A copy of a card is "then cast"
+        // (see CR 707.12) using a token object, and "a token isn't a card" (see CR 111.6).
+        MatchedEvent::Played {
+            object,
+            player,
+            from,
+        } => {
+            let ClassifiedTrigger::PlaysFrom { zones, cards_only } = classified else {
+                return Ok(None);
+            };
+            let player = player.unwrap_or_else(|| s.controller(object.slot));
+            (whose(player)
+                && (!cards_only || !s.object(object.slot).is_token())
+                && cast_number::played_from(s, zones, from, object, player)
+                && subject.matches(object, words))
+            .then(|| info(Some(object), player, L::Count::ZERO))
+        }
+        // A player who gains 0 life has no life gain event (see CR 119.9).
+        MatchedEvent::LifeGained {
+            player,
+            amount,
+            spell,
+            ..
+        } => {
+            if !whose(player) || amount <= L::Life::ZERO {
+                return Ok(None);
+            }
+            // The spell is read as it is now, even one that has left the stack as it resolves.
+            let caused = if let ClassifiedTrigger::LifeGainedFromSpell(filter) = classified {
+                spell.is_some_and(|spell| filter.matches(s, t, spell.slot, you, &words()))
+            } else {
+                matches!(classified, ClassifiedTrigger::LifeGained)
+            };
+            if !caused {
+                return Ok(None);
+            }
+            // More life than the trigger's amount holds continues the game in `Large`.
+            let amount = amount.to_layout::<L::Count>().ok_or_else(Full::here)?;
+            Some(info(None, player, amount))
+        }
+        // Once for all the counters a player got at one time (see CR 603.2c).
+        MatchedEvent::CountersGotten {
+            player,
+            kind,
+            amount,
+        } => {
+            let ClassifiedTrigger::CountersGotten(wanted) = classified else {
+                return Ok(None);
+            };
+            (wanted == kind && whose(player)).then(|| info(None, player, amount))
+        }
+        // A player who loses 0 life has no life loss event, as one who gains 0 has no life gain
+        // event (see CR 119.9).
+        MatchedEvent::LifeLost { player, amount } => {
+            let ClassifiedTrigger::LifeLost = classified else {
+                return Ok(None);
+            };
+            if !whose(player) || amount <= L::Life::ZERO {
+                return Ok(None);
+            }
+            // More life than the trigger's amount holds continues the game in `Large`.
+            let amount = amount.to_layout::<L::Count>().ok_or_else(Full::here)?;
+            Some(info(None, player, amount))
+        }
+        // One of the players that the trigger is about together, so it names none of them.
+        MatchedEvent::LifeLostExactly { player, amount } => {
+            if let ClassifiedTrigger::LifeLostExactly(n) = classified {
+                (whose(player) && amount.to_i64() == i64::from(n))
+                    .then(|| info(None, you, L::Count::from(n)))
+            } else if let ClassifiedTrigger::OpponentsLostLifeTogether = classified {
+                (whose(player) && amount > L::Life::ZERO).then(|| info(None, you, L::Count::ZERO))
+            } else {
+                return Ok(None);
+            }
+        }
+        // "The chosen player" is the one this permanent remembers choosing.
+        MatchedEvent::PlayerLost { player } => {
+            let ClassifiedTrigger::PlayerLost = classified else {
+                return Ok(None);
+            };
+            let lost = if trigger.whose == vellum_card::Players::Chosen {
+                this.and_then(|slot| s.chosen_player(slot)) == Some(player)
+            } else {
+                whose(player)
+            };
+            lost.then(|| info(None, player, L::Count::ZERO))
+        }
+        MatchedEvent::CountersPut {
+            object,
+            kind,
+            count,
+            by,
+        } => {
+            let placed = (object, kind, count, by);
+            if let ClassifiedTrigger::CounterThreshold { kind, threshold } = classified {
+                let info = counters::reached(subject, (kind, threshold), placed, whose, words);
+                return Ok(info);
+            }
+            let wanted = if let ClassifiedTrigger::CountersPut(wanted) = classified {
+                wanted
+            } else if let ClassifiedTrigger::CountersPutAnywhere = classified {
+                None
+            } else {
+                return Ok(None);
+            };
+            let info = counters::put(subject, wanted, placed, whose, words);
+            // One of the permanents that the trigger is about together, so it names none of them.
+            if counters::on_any(trigger) {
+                return Ok(info.map(|info| TriggerInfo {
+                    object: None,
+                    ..info
+                }));
+            }
+            info
+        }
+        // "On a permanent or player": here a player.
+        MatchedEvent::CountersPutOnPlayer { player, count, by } => {
+            let ClassifiedTrigger::CountersPutAnywhere = classified else {
+                return Ok(None);
+            };
+            whose(by).then(|| info(None, player, count))
+        }
+        MatchedEvent::Acted {
+            act,
+            player,
+            by,
+            object,
+            before,
+            after,
+            amount,
+        } => acts::acted(
+            subject,
+            &classified,
+            (act, player, by, object),
+            (before, after, amount),
+            whose(player),
+            words,
+        )
+        .map(|fired| acts::counting_removed(t, of, (act, amount), fired)),
+        MatchedEvent::PhasesIn { object } => {
+            let ClassifiedTrigger::PhasesIn = classified else {
+                return Ok(None);
+            };
+            subject
+                .matches(object, words)
+                .then(|| info(Some(object), you, L::Count::ZERO))
+        }
+        MatchedEvent::BecomesRenowned { object } => {
+            let ClassifiedTrigger::BecomesRenowned = classified else {
+                return Ok(None);
+            };
+            subject
+                .matches(object, words)
+                .then(|| info(Some(object), you, L::Count::ZERO))
+        }
+        MatchedEvent::Fights { object } => {
+            let ClassifiedTrigger::Fights = classified else {
+                return Ok(None);
+            };
+            subject
+                .matches(object, words)
+                .then(|| info(Some(object), you, L::Count::ZERO))
+        }
+        MatchedEvent::MillsBatch { player } => {
+            let ClassifiedTrigger::MillsBatch = classified else {
+                return Ok(None);
+            };
+            whose(player).then(|| info(None, player, L::Count::ZERO))
+        }
+        MatchedEvent::FinalSagaChapter { saga, controller } => {
+            let ClassifiedTrigger::FinalSagaChapter = classified else {
+                return Ok(None);
+            };
+            whose(controller).then(|| info(Some(saga), controller, L::Count::ZERO))
+        }
+        // The cycled card where it now is, the cycler, and the X paid in the cycling cost (see
+        // CR 702.29c). "This card" is the card's own ability, found where the card went.
+        MatchedEvent::Cycled { player, card, x } => {
+            let ClassifiedTrigger::Cycled = classified else {
+                return Ok(None);
+            };
+            (whose(player) && subject.matches(card, words)).then(|| info(Some(card), player, x))
+        }
+        // The permanent tapped for mana and the player who activated the {T} mana ability
+        // (see CR 106.12a).
+        MatchedEvent::TappedForMana { object, player } => {
+            let ClassifiedTrigger::TappedForMana = classified else {
+                return Ok(None);
+            };
+            (whose(player) && subject.matches(object, words))
+                .then(|| info(Some(object), player, L::Count::ZERO))
+        }
+        // The permanent, and how much mana its ability produced.
+        MatchedEvent::ManaAbilityResolved { object, amount } => {
+            let ClassifiedTrigger::ManaAbilityResolved = classified else {
+                return Ok(None);
+            };
+            (subject.matches(object, words)).then(|| info(Some(object), you, amount))
+        }
+        // The permanent and the player who gained control of it, from a player the trigger
+        // names. "That Equipment" of a delayed trigger is the one it carries, which the store
+        // of delayed triggers compared.
+        MatchedEvent::ControlChanged { object, from, to } => {
+            let ClassifiedTrigger::ControlChanged { from: losing } = classified else {
+                return Ok(None);
+            };
+            let about = matches!(trigger.subject, vellum_card::Subject::Carried(_))
+                || subject.matches(object, words);
+            (whose(to) && is_for(&losing, from, you) && about)
+                .then(|| info(Some(object), to, L::Count::ZERO))
+        }
+        MatchedEvent::Enters { .. }
+        | MatchedEvent::Attack { .. }
+        | MatchedEvent::Block { .. }
+        | MatchedEvent::Damage { .. }
+        | MatchedEvent::Step { .. }
+        | MatchedEvent::Tokens { .. }
+        | MatchedEvent::Cast { .. }
+        | MatchedEvent::Discard { .. }
+        | MatchedEvent::DiscardedByOpponent { .. }
+        | MatchedEvent::DiscardBatch { .. }
+        | MatchedEvent::PutIntoGraveyard { .. }
+        | MatchedEvent::LeavesGraveyard { .. }
+        | MatchedEvent::Draw { .. }
+        | MatchedEvent::Targeted { .. }
+        | MatchedEvent::PlayerTargeted { .. }
+        | MatchedEvent::PutOntoStack { .. }
+        | MatchedEvent::Mutated { .. }
+        | MatchedEvent::TurnedFaceUp { .. }
+        | MatchedEvent::Transformed { .. }
+        | MatchedEvent::DoorUnlocked { .. }
+        | MatchedEvent::ClassLevel { .. }
+        | MatchedEvent::BecomesMonstrous { .. }
+        | MatchedEvent::DesignationTaken { .. }
+        | MatchedEvent::CombatDamageBatch { .. }
+        | MatchedEvent::CombatDamageToPlayersTogether { .. }
+        | MatchedEvent::Blocked { .. }
+        | MatchedEvent::Unblocked { .. }
+        | MatchedEvent::CountersRemoved { .. }
+        | MatchedEvent::DealtDamage { .. }
+        | MatchedEvent::Tapped { .. }
+        | MatchedEvent::Untapped { .. }
+        | MatchedEvent::DealtTotal { .. }
+        | MatchedEvent::Attachment { .. }
+        | MatchedEvent::TappedTogether { .. }
+        | MatchedEvent::ExcessDamage { .. }
+        | MatchedEvent::UntappedInStep { .. }
+        | MatchedEvent::BecomesPlotted { .. } => unreachable!("handled by fires"),
+    })
+}

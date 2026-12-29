@@ -80,6 +80,16 @@ pub enum TriggerCause {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     CastOrCopySpell(&'static Filter),
+    /// Your creature dealing combat damage to a player caused this trigger: "If a creature you
+    /// control dealing combat damage to a player causes a triggered ability of a permanent you
+    /// control to trigger, that ability triggers an additional time." ([CR 603.2d]): "An ability
+    /// may state that a triggered ability triggers additional times." "You" is the controller of
+    /// the permanent that says this. Combat damage dealt to a planeswalker or battle, noncombat
+    /// damage, and triggered abilities caused by a result of that damage (such as gaining life
+    /// from lifelink) do not count. Felix Five-Boots.
+    ///
+    /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+    YourCreatureHitsPlayer,
 }
 
 /// Whose triggered abilities trigger an additional time ([`super::Governed::TriggersAgain`]),
@@ -185,7 +195,8 @@ impl TriggerCause {
             | TriggerCause::CreatureDying
             | TriggerCause::CreatureAttacking
             | TriggerCause::YouGainLife
-            | TriggerCause::CardDrawn => None,
+            | TriggerCause::CardDrawn
+            | TriggerCause::YourCreatureHitsPlayer => None,
         }
     }
 }

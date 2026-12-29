@@ -302,6 +302,9 @@ impl Ctx {
             let who = self.has_completed(players);
             return format!("+{n}/+{n} for each differently named dungeon {who}");
         }
+        if one == Amount::PlayersLost {
+            return format!("+{n}/+{n} for each player who has lost the game");
+        }
         // "+1/+1 for each time you've cast your commander from the command zone this game".
         if let Amount::CommanderCasts(players) = one {
             let who = self.has_cast_commander(players);

@@ -483,6 +483,13 @@ pub enum Players {
     /// attached to or what it triggered on, once moved, it is refused
     /// ([`crate::Malformed::LastKnown`]).
     ControllerOf(Objects),
+    /// Opponents of the last controller of these objects: "each of its controller's opponents".
+    /// Of an object that has left the battlefield, its last controller there is read
+    /// ([CR 608.2h]): "the effect uses the object's last known information." So a dies trigger
+    /// awards the dead creature's last controller's opponents. Bounty Board.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    OpponentsOfController(Objects),
     /// "Its owner"
     /// ([CR 108.3](https://yawgatog.com/resources/magic-rules/#R1083)): "The owner of a card
     /// in the game is the player who started the game with it in their deck."

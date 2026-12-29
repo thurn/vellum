@@ -115,9 +115,9 @@ impl Players {
             | Players::AttackedByThisTurn(_)
             | Players::DefendingPlayer
             | Players::GiftRecipient => true,
-            Players::ControllerOf(objects) | Players::OwnerOf(objects) => {
-                objects.needs_a_resolution()
-            }
+            Players::ControllerOf(objects)
+            | Players::OpponentsOfController(objects)
+            | Players::OwnerOf(objects) => objects.needs_a_resolution(),
             Players::EachOther(players) => players.needs_a_resolution(),
             Players::Who(players, condition) => {
                 players.needs_a_resolution() || condition.needs_a_resolution()

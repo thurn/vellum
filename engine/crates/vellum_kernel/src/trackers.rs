@@ -29,6 +29,7 @@ use crate::observation::Observation;
 use crate::reference::Permanent;
 use crate::relayout::{Relayout, bits, number, per_player};
 use crate::rule_changes::RuleId;
+use crate::seating::Seating as _;
 use crate::state::{State, Zone};
 use crate::store::{Duration, Ended, Store};
 use crate::table::{Capability, GameTable};
@@ -742,6 +743,21 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn noncreature_types_cast(&self, player: Seat) -> Types {
         self.trackers.noncreature_types_cast[player.index()]
+    }
+
+    /// Records that `player` lost this game.
+    #[inline]
+    pub fn record_player_lost(&mut self, t: &GameTable, player: Seat) {
+        self.seating.record_loss(player);
+        if t.can(Capability::PlayersLost) {
+            self.flags.derived_dirty = true;
+        }
+    }
+
+    /// The number of players who have lost this game, excluding any other departure.
+    #[inline]
+    pub fn players_lost_count(&self) -> usize {
+        self.seating.lost().count() as usize
     }
 }
 

@@ -272,6 +272,7 @@ impl<L: Layout> State<L> {
             | Players::Target(_)
             | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
+            | Players::OpponentsOfController(_)
             | Players::OwnerOf(_)
             | Players::Enchanted
             | Players::ThatPlayer

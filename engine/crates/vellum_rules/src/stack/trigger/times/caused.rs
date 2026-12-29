@@ -9,7 +9,7 @@ use crate::continuous::rule_change::makers;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::MatchedEvent;
+use crate::replacement::event::{MatchedEvent, Recipient};
 use crate::state::{LastKnown, ObjectRef, RuleKind, State, Zone};
 use crate::table::GameTable;
 use vellum_card::{Filter, Governed, TriggerCause, Types};
@@ -41,6 +41,8 @@ pub(in super::super) enum Caused<L: Layout> {
     Spell { spell: L::Slot, by: Seat },
     /// A player moved their venture marker into a room of their dungeon (see CR 309.4c).
     Room,
+    /// These sources dealt combat damage to a player (see CR 510.2).
+    CombatDamageToPlayer(Bitboard<L::Slot>),
 }
 
 impl<L: Layout> Caused<L> {
@@ -85,6 +87,34 @@ impl<L: Layout> Caused<L> {
                 object,
                 player.unwrap_or_else(|| s.controller(object.slot)),
             )
+        } else if let MatchedEvent::Damage {
+            source,
+            to: Recipient::Player(_),
+            combat: true,
+            ..
+        }
+        | MatchedEvent::DealtDamage {
+            source,
+            to: Recipient::Player(_),
+            combat: true,
+            ..
+        }
+        | MatchedEvent::DealtTotal {
+            source,
+            combat: true,
+            hit_player: true,
+            ..
+        } = *e
+        {
+            Caused::CombatDamageToPlayer(Bitboard::single(source.slot))
+        } else if let MatchedEvent::CombatDamageBatch {
+            battle: false,
+            sources,
+            ..
+        }
+        | MatchedEvent::CombatDamageToPlayersTogether { sources } = *e
+        {
+            Caused::CombatDamageToPlayer(sources)
         } else {
             Caused::Otherwise
         }
@@ -176,6 +206,7 @@ impl<L: Layout> Caused<L> {
             | Caused::Drew
             | Caused::Spell { .. }
             | Caused::Room
+            | Caused::CombatDamageToPlayer(_)
             | Caused::Otherwise => false,
         }
     }
@@ -207,6 +238,7 @@ impl<L: Layout> Caused<L> {
             | Caused::Drew
             | Caused::Spell { .. }
             | Caused::Room
+            | Caused::CombatDamageToPlayer(_)
             | Caused::Otherwise => false,
         }
     }
@@ -246,12 +278,18 @@ impl<L: Layout> Caused<L> {
             (TriggerCause::CastOrCopySpell(filter), Caused::Spell { spell, by }) => {
                 by == you && filter.matches(s, t, spell, you, &s.words_of(maker))
             }
+            (TriggerCause::YourCreatureHitsPlayer, Caused::CombatDamageToPlayer(sources)) => {
+                sources.any(|slot| {
+                    s.controller(slot) == you && s.types(t, slot).contains(Types::CREATURE)
+                })
+            }
             (
                 TriggerCause::PermanentEntering(_)
                 | TriggerCause::CreatureAttacking
                 | TriggerCause::YouGainLife
                 | TriggerCause::CardDrawn
-                | TriggerCause::CastOrCopySpell(_),
+                | TriggerCause::CastOrCopySpell(_)
+                | TriggerCause::YourCreatureHitsPlayer,
                 _,
             ) => false,
         }

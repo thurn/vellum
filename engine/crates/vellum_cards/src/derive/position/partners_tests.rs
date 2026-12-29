@@ -117,6 +117,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::Chosen
             | Players::EachOther(_)
             | Players::ControllerOf(_)
+            | Players::OpponentsOfController(_)
             | Players::OwnerOf(_)
             | Players::MostLife
             | Players::LeastLife

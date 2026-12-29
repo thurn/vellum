@@ -285,6 +285,9 @@ fn apply<L: Layout, const GAIN: bool>(
     // Read before the damage too: whose damage of which colors this is, in a game that counts it.
     let by_color = by_color::before(game, source, combat);
     let excess = excess::before(game, source, to, combat);
+    let hit_excess = (combat && game.table.can(Capability::ExcessDamage))
+        .then(|| excess::lethal(game.state, game.table, source, to))
+        .flatten();
     let watched = excess_this_turn::Watched::before(game, source, to, combat);
     // Whose source of damage this is, read before the damage as well.
     let source_of = (game.table.can(Capability::RecordsDamageSources))
@@ -297,7 +300,7 @@ fn apply<L: Layout, const GAIN: bool>(
     let mut battle = false; // whether a permanent dealt damage may be a battle
     // What was dealt the damage: some tokens of a stack are split from it to be dealt it all.
     let mut taker = to;
-    let e = match to {
+    let mut e = match to {
         Recipient::Player(p) => {
             let hurts = if keywords.contains(Keywords::INFECT) {
                 L::Count::ZERO
@@ -351,6 +354,19 @@ fn apply<L: Layout, const GAIN: bool>(
             e
         }
     };
+    if let (Some(lethal), vellum_kernel::event::Event::Damage { excess, .. }) = (hit_excess, &mut e)
+    {
+        let tokens = match to {
+            Recipient::Permanent(r) if combat && L::Multiplicity::SUPPORTED => {
+                game.state.multiplicity(r.slot)
+            }
+            Recipient::Permanent(_) | Recipient::Player(_) => 1,
+        };
+        let past = amount
+            .to_u64()
+            .saturating_sub(lethal.amount.saturating_mul(tokens));
+        *excess = L::Count::try_from_u64(past).ok_or_else(Full::here)?;
+    }
     excess_this_turn::Watched::dealt(watched, game, amount)?;
     if let Some(dealer) = by_color {
         by_color::note(game, dealer, amount)?;

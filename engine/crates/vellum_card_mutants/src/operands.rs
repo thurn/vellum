@@ -97,6 +97,10 @@ fn other_players(player: Players) -> Neighbours<Players> {
             vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)]
         }
         Players::ControllerOf(o) => vec![("Players::OwnerOf".to_owned(), Players::OwnerOf(o))],
+        Players::OpponentsOfController(o) => vec![
+            ("Players::ControllerOf".to_owned(), Players::ControllerOf(o)),
+            ("Players::EachOpponent".to_owned(), Players::EachOpponent),
+        ],
         Players::OwnerOf(o) => vec![("Players::ControllerOf".to_owned(), Players::ControllerOf(o))],
         // "Each player" for "target player": in a two-player game the other player acts too. "Each
         // opponent" is all "target opponent" can choose, and "you" may be whom a scenario targets.
@@ -310,6 +314,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::OpponentsWho(_)
         | Players::OpponentsControllingMore(_)
         | Players::ControllerOf(_)
+        | Players::OpponentsOfController(_)
         | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],
         _ => other_players(player),
     }

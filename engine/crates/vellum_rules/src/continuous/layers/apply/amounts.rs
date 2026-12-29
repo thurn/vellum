@@ -358,6 +358,8 @@ pub(super) fn defined<L: Layout>(
         Amount::CompletedDungeonsDistinct(crate::card::Players::You) => {
             usize::from(s.dungeon_place(by.you).completed_distinct())
         }
+        // "For each player who has lost the game" (see CR 104.3, see CR 800.4a).
+        Amount::PlayersLost => s.players_lost_count(),
         // "For each time you've cast your commander from the command zone this game" (see CR 903.8),
         // of the controller as layer 2 left the permanent. Casting one marks the results stale
         // (`State::count_commander_cast`).

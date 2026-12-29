@@ -120,6 +120,7 @@ pub(crate) fn leave<L: Layout>(
     s.forget_pass_of(player);
     sink.push(Event::LeftGame { player, cause });
     crate::game::designations::pass_on(s, t, sink, player)?;
+    s.record_player_lost(t, player);
     s.mark_left(player);
     // CR 800.4d: "If a triggered ability that would be controlled by a player who has left the
     // game would be put onto the stack, it isn't put on the stack." That holds for those already

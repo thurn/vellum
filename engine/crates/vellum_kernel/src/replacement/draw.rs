@@ -35,6 +35,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         Players::Target(_)
         | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
+        | Players::OpponentsOfController(_)
         | Players::OwnerOf(_)
         | Players::Enchanted
         | Players::ThatPlayer

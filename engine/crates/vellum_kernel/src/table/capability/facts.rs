@@ -277,6 +277,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsUnspentMana.bit()
         }
         Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
+        Node::Amount(Amount::PlayersLost) => Capability::PlayersLost.bit(),
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {
             Capability::ColorsSpent.bit()
         }
@@ -550,6 +551,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         // "Its owner" of a token that has ceased to exist is kept with its last-known row.
         Node::Players(
             Players::ControllerOf(Objects::TriggeredOn)
+            | Players::OpponentsOfController(Objects::TriggeredOn)
             | Players::OwnerOf(Objects::This | Objects::TriggeredOn | Objects::TriggeredOnIn(_)),
         )
         | Node::Amount(

@@ -530,6 +530,9 @@ macro_rules! with_first_capabilities {
             /// An ability triggers on loyalty counters being removed, which damage does without an event
             /// of its own, so the loyalty of each planeswalker is compared before and after damage.
             WatchesLoyaltyLost = 252,
+            /// A card counts how many players have lost the game ([`vellum_card::Amount::PlayersLost`]),
+            /// so each loss is recorded in [`crate::trackers::Trackers`].
+            PlayersLost = 351,
             $($later)*
         }
     };

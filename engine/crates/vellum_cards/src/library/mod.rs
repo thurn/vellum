@@ -154,6 +154,7 @@ mod epic;
 pub mod equip_costs;
 pub mod equipment_combat;
 pub mod escalate;
+mod events_damage_and_departures;
 mod excepted_copies;
 pub mod excess_and_next_copies;
 pub mod exempted;

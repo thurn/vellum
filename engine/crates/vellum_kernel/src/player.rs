@@ -346,6 +346,7 @@ impl<L: Layout> State<L> {
             source,
             to: Recipient::Player(player),
             amount,
+            excess: L::Count::ZERO,
             combat,
         })
     }

@@ -211,6 +211,7 @@ impl<L: Layout> State<L> {
             source,
             to: Recipient::Permanent(to.into()),
             amount,
+            excess: L::Count::ZERO,
             combat,
         })
     }

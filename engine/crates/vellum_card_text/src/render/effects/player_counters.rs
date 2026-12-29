@@ -20,6 +20,9 @@ impl Ctx {
             }
             // "You get X {E}", and "an amount of {E} equal to" any other number.
             (CounterKind::Energy, crate::Amount::X) => "X {E}".to_owned(),
+            (CounterKind::Energy, crate::Amount::ExcessDamage(_)) if c.excess_named => {
+                "X {E}, where X is that excess damage".to_owned()
+            }
             (CounterKind::Energy, count) => c.energy_counted(count),
             // "You get half X rad counters, rounded up."
             (

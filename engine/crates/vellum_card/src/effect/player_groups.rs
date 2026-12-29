@@ -27,7 +27,10 @@ impl Players {
     pub const fn is_each(self) -> bool {
         matches!(
             self,
-            Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)
+            Players::EachPlayer
+                | Players::EachOpponent
+                | Players::EachOther(_)
+                | Players::OpponentsOfController(_)
         )
     }
 
@@ -35,6 +38,7 @@ impl Players {
     pub const fn names_paid(&self) -> bool {
         match self {
             Players::ControllerOf(objects)
+            | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects)
             | Players::AttackedByThisTurn(objects) => objects.names_paid(),
             Players::EachOther(players) => players.names_paid(),

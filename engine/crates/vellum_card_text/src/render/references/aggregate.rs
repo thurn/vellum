@@ -77,6 +77,12 @@ impl Ctx {
     /// "[It] is dealt excess damage this way", after which "that much" is that damage.
     pub(in crate::render) fn dealt_excess_damage(&mut self, objects: Objects) -> String {
         self.excess_named = true;
+        if objects == Objects::TriggeredOn && self.trigger.is_some() {
+            return format!(
+                "{} was dealt excess damage this turn",
+                self.objects(objects)
+            );
+        }
         format!(
             "{} is dealt excess damage this way",
             self.dealt_excess(objects)

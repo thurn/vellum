@@ -138,6 +138,9 @@ impl Ctx {
                 let spell = self.noun(*filter, Kind::Spell).indefinite(Kind::Spell);
                 format!("you casting or copying {spell}")
             }
+            TriggerCause::YourCreatureHitsPlayer => {
+                "a creature you control dealing combat damage to a player".to_owned()
+            }
         };
         format!(
             "if {cause} causes a triggered ability of {source} to trigger, that ability triggers \

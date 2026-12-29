@@ -112,6 +112,7 @@ fn commander_hit<L: Layout>(obs: Observation<'_, L>, e: &Event<L>) -> Option<Gam
         to: Recipient::Player(player),
         amount,
         combat: true,
+        ..
     } = e
     else {
         return None;
@@ -514,6 +515,7 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             to,
             amount,
             combat,
+            ..
         } => GameEvent::Damage {
             source: ObjectId(source.slot.num()),
             to: recipient(obs, to),

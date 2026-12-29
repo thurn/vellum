@@ -814,6 +814,7 @@ impl Ctx {
             Amount::Life(players) => format!("{} life total", self.possessive(players)),
             Amount::Speed(_) | Amount::CompletedDungeonsDistinct(_) => self.marked(amount),
             Amount::PlayerCount(players) => self.player_count(players),
+            Amount::PlayersLost => "the number of players who have lost the game".to_owned(),
             Amount::NotedLifeTotal(objects) => {
                 format!("the last noted life total for {}", self.objects(objects))
             }

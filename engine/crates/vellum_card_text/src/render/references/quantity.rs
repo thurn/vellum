@@ -164,6 +164,7 @@ impl Ctx {
             | Amount::Speed(_)
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::CommanderCasts(_)

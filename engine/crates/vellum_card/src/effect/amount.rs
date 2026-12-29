@@ -484,6 +484,14 @@ pub enum Amount {
     ///
     /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
     PlayerCount(Players),
+    /// Number of players who lost this game: "for each player who has lost the game."
+    /// ([CR 104.3]): "There are several ways to lose the game." Counts every player who lost the
+    /// game since it began, whether by a state-based action, an effect, or concession, including
+    /// players who lost before this permanent entered the battlefield, and excluding any other
+    /// departure. Rampant Frogantua.
+    ///
+    /// [CR 104.3]: https://yawgatog.com/resources/magic-rules/#R1043
+    PlayersLost,
     /// "Your starting life total" ([CR 103.4]): "Each player begins the game with a starting life
     /// total of 20." In a Commander game it is 40. Of several players, their total. The Endstone's
     /// "half your starting life total, rounded up" reads it.

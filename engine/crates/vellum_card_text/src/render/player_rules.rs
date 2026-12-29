@@ -141,6 +141,7 @@ impl Ctx {
                 other @ (Players::Target(_)
                 | Players::YouAndTarget(_)
                 | Players::ControllerOf(_)
+                | Players::OpponentsOfController(_)
                 | Players::OwnerOf(_)
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
@@ -323,6 +324,7 @@ impl Ctx {
             | Players::Target(_)
             | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
+            | Players::OpponentsOfController(_)
             | Players::OwnerOf(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners

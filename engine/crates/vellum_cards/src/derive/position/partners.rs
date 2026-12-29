@@ -462,6 +462,7 @@ pub(crate) fn matches(
             | Players::Who(..)
             | Players::EachOther(_)
             | Players::ControllerOf(_)
+            | Players::OpponentsOfController(_)
             | Players::OwnerOf(_)
             | Players::Target(_)
             | Players::YouAndTarget(_) => None,

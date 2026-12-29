@@ -37,7 +37,8 @@ impl Amount {
             | Amount::WerePermanents(_)
             | Amount::SnowManaSpent
             | Amount::UpkeepManaSpent(_)
-            | Amount::PlayersAttacked => false,
+            | Amount::PlayersAttacked
+            | Amount::PlayersLost => false,
             Amount::Divided { total, .. } | Amount::DividedEvenly { total, .. } => match total {
                 DividedTotal::Fixed(_) | DividedTotal::X => false,
                 DividedTotal::Of(amount) => amount.names_paid(),

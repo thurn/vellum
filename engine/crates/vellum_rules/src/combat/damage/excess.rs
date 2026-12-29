@@ -365,6 +365,9 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn excess_damage(&self, objects: Objects) -> i64 {
+        if self.registers.excess.is_empty() && objects == Objects::TriggeredOn {
+            return self.subject.info.amount.to_i64();
+        }
         let slots = self.objects(objects);
         (self.registers.excess.iter())
             .filter(|(slot, _)| slots.contains(*slot))

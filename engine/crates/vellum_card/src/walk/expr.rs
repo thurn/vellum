@@ -329,6 +329,7 @@ impl Players {
             | Players::MostLife
             | Players::LeastLife => {}
             Players::ControllerOf(objects)
+            | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects)
             | Players::AttackedByThisTurn(objects) => objects.walk(visit),
             Players::EachOther(players) => players.walk(visit),
@@ -383,7 +384,8 @@ impl Amount {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
                 ..
             }
-            | Amount::PlayersAttacked => {}
+            | Amount::PlayersAttacked
+            | Amount::PlayersLost => {}
             Amount::WereAttached(filter)
             | Amount::WerePermanents(filter)
             | Amount::DestroyedMatching(filter)

@@ -166,6 +166,7 @@ impl Ctx {
                     | Players::Target(_)
                     | Players::YouAndTarget(_)
                     | Players::ControllerOf(_)
+                    | Players::OpponentsOfController(_)
                     | Players::OwnerOf(_)
                     | Players::Enchanted
                     | Players::DefendingPlayer
@@ -519,6 +520,7 @@ impl Ctx {
             | Amount::Speed(_)
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::CommanderCasts(_)

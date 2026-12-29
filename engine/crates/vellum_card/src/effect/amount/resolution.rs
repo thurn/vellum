@@ -13,7 +13,8 @@ impl Amount {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::PermanentAndSpellColorsThisTurn
-            | Amount::SnowManaSpent => false,
+            | Amount::SnowManaSpent
+            | Amount::PlayersLost => false,
             Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid

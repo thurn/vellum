@@ -312,6 +312,13 @@ impl<L: Layout> Scene<'_, L> {
             // effect moved is known as it last was, and so is one of `Those` the instruction
             // moved ([`Scene::controller`]). What any other name names is read where it is.
             Players::ControllerOf(objects) => self.controllers(objects),
+            Players::OpponentsOfController(objects) => {
+                let mut who = PlayerSet::NOBODY;
+                for controller in self.controllers(objects).in_seat_order() {
+                    who = who.union(self.s.opponents_of(controller));
+                }
+                who
+            }
             Players::OwnerOf(objects) => self.owners(objects),
             // See CR 102.1: everyone in the game, but them.
             Players::EachOther(players) => {

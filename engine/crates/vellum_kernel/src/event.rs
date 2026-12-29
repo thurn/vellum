@@ -72,6 +72,7 @@ pub enum Event<L: Layout = Small> {
         source: ObjectRef<L>,
         to: Recipient<L>,
         amount: L::Count,
+        excess: L::Count,
         combat: bool,
     },
     Draw {

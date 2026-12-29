@@ -277,6 +277,11 @@ pub const fn controller_of(objects: Objects) -> Players {
     Players::ControllerOf(objects)
 }
 
+/// Opponents of the last controller of these objects: [`Players::OpponentsOfController`].
+pub const fn opponents_of_controller(objects: Objects) -> Players {
+    Players::OpponentsOfController(objects)
+}
+
 /// "Its owner", of any objects.
 pub const fn owner_of(objects: Objects) -> Players {
     Players::OwnerOf(objects)

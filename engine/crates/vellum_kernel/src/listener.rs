@@ -376,6 +376,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::Target(_)
         | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
+        | Players::OpponentsOfController(_)
         | Players::OwnerOf(_)
         | Players::Enchanted
         | Players::ThatPlayer

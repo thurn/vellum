@@ -168,6 +168,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
         amount,
         Amount::Count(_)
             | Amount::CompletedDungeonsDistinct(_)
+            | Amount::PlayersLost
             | Amount::Counters(vellum_card::Objects::All { .. }, _)
             | Amount::AllCounters(vellum_card::Objects::All { .. })
             | Amount::Distinct(

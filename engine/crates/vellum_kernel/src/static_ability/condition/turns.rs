@@ -20,6 +20,7 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
         | Players::Target(_)
         | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
+        | Players::OpponentsOfController(_)
         | Players::OwnerOf(_)
         | Players::Enchanted
         | Players::ThatPlayer

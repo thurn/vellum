@@ -316,6 +316,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Speed(_)
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
+        | Amount::PlayersLost
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::CommanderCasts(_)
@@ -419,6 +420,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         Players::Target(_)
         | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
+        | Players::OpponentsOfController(_)
         | Players::OwnerOf(_)
         | Players::Enchanted
         | Players::ThatPlayer

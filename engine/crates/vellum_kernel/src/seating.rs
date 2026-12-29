@@ -21,6 +21,12 @@ pub trait Seating: Item + Copy + Default {
     /// The players who have left the game.
     fn left(self) -> PlayerSet;
 
+    /// The players who have lost the current game, excluding any other departure.
+    fn lost(self) -> PlayerSet;
+
+    /// Records that `player` lost the current game.
+    fn record_loss(&mut self, player: Seat);
+
     /// How many players began the current game (main game, subgame, or restarted game; see
     /// [CR 100.1a](https://yawgatog.com/resources/magic-rules/#R1001a): "A two-player game is
     /// a game that begins with only two players.").
@@ -77,6 +83,15 @@ impl Seating for () {
     }
 
     #[inline]
+    fn lost(self) -> PlayerSet {
+        PlayerSet::NOBODY
+    }
+
+    fn record_loss(&mut self, _player: Seat) {
+        panic!("a game of two ends when a player loses, so Small records no loss");
+    }
+
+    #[inline]
     fn began_with(self) -> u8 {
         2
     }
@@ -114,6 +129,7 @@ impl Seating for () {
 pub struct LargeSeating {
     seated: PlayerSet,
     left: PlayerSet,
+    lost: PlayerSet,
     began_with: u8,
 }
 
@@ -131,6 +147,9 @@ impl Hash for LargeSeating {
         if *self != LargeSeating::default() {
             self.seated.hash(h);
             self.left.hash(h);
+            if !self.lost.is_empty() {
+                self.lost.hash(h);
+            }
             if u32::from(self.began_with) != self.seated.count() {
                 self.began_with.hash(h);
             }
@@ -148,6 +167,7 @@ impl Seating for LargeSeating {
         LargeSeating {
             seated: PlayerSet::seats(usize::from(seats)),
             left: PlayerSet::NOBODY,
+            lost: PlayerSet::NOBODY,
             began_with: seats,
         }
     }
@@ -160,6 +180,16 @@ impl Seating for LargeSeating {
     #[inline]
     fn left(self) -> PlayerSet {
         self.left
+    }
+
+    #[inline]
+    fn lost(self) -> PlayerSet {
+        self.lost
+    }
+
+    fn record_loss(&mut self, player: Seat) {
+        debug_assert!(self.seated.contains(player), "only a seated player loses");
+        self.lost.insert(player);
     }
 
     #[inline]
@@ -181,6 +211,7 @@ impl Seating for LargeSeating {
         LargeSeating {
             seated: self.seated,
             left: self.left,
+            lost: PlayerSet::NOBODY,
             began_with,
         }
     }

@@ -112,10 +112,13 @@ impl Scope<'_> {
                 )
                 | None => Err(Malformed::Target),
             },
-            Players::ControllerOf(Objects::TriggeredOn) => self.objects(&Objects::TriggeredOn),
-            Players::ControllerOf(objects) | Players::OwnerOf(objects) => {
-                both(self.kept(objects), self.objects(objects))
+            Players::ControllerOf(Objects::TriggeredOn)
+            | Players::OpponentsOfController(Objects::TriggeredOn) => {
+                self.objects(&Objects::TriggeredOn)
             }
+            Players::ControllerOf(objects)
+            | Players::OpponentsOfController(objects)
+            | Players::OwnerOf(objects) => both(self.kept(objects), self.objects(objects)),
             Players::EachOther(players) => self.players(players),
             Players::ThatPlayer if self.for_a_player => Ok(()),
             // The player who tapped the permanent for mana.
@@ -283,7 +286,8 @@ impl Scope<'_> {
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
             | Amount::DevouredMatching(Objects::This, _)
-            | Amount::CreatureTypesOf(Objects::Those) => Ok(()),
+            | Amount::CreatureTypesOf(Objects::Those)
+            | Amount::PlayersLost => Ok(()),
             Amount::ActivationColorsSpent
                 if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
             {
@@ -682,6 +686,17 @@ impl Scope<'_> {
             } => Err(Malformed::NotYet(
                 "Amount::ManaSymbols of Objects::Sacrificed",
             )),
+            Amount::ExcessDamage(Objects::TriggeredOn)
+                if matches!(
+                    self.ability.trigger(),
+                    Some(Trigger {
+                        event: TriggerEvent::DealsDamage { .. },
+                        ..
+                    })
+                ) =>
+            {
+                self.objects(&Objects::TriggeredOn)
+            }
             Amount::Power(objects)
             | Amount::Toughness(objects)
             | Amount::NotedLifeTotal(objects)

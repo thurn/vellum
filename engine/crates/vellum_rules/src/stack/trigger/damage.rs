@@ -551,6 +551,7 @@ pub(crate) fn add_combat_dealt<L: Layout>(
 pub(crate) struct SourceTotal<L: Layout = Small> {
     source: ObjectRef<L>,
     amount: L::Count,
+    hit_player: bool,
     permanents: Bitboard<L::Slot>,
 }
 
@@ -560,6 +561,7 @@ impl<L: Layout> SourceTotal<L> {
         SourceTotal {
             source,
             amount: L::Count::ZERO,
+            hit_player: false,
             permanents: Bitboard::EMPTY,
         }
     }
@@ -568,11 +570,13 @@ impl<L: Layout> SourceTotal<L> {
     pub(super) fn dealt(
         source: ObjectRef<L>,
         amount: L::Count,
+        hit_player: bool,
         permanents: Bitboard<L::Slot>,
     ) -> Self {
         SourceTotal {
             source,
             amount,
+            hit_player,
             permanents,
         }
     }
@@ -584,8 +588,9 @@ impl<L: Layout> SourceTotal<L> {
             return Ok(());
         }
         self.amount = self.amount.checked_add(amount).ok_or_else(Full::here)?;
-        if let Recipient::Permanent(object) = to {
-            self.permanents.insert(object.slot);
+        match to {
+            Recipient::Permanent(object) => self.permanents.insert(object.slot),
+            Recipient::Player(_) => self.hit_player = true,
         }
         Ok(())
     }
@@ -644,6 +649,7 @@ pub(crate) fn match_dealt_total<L: Layout>(
     let SourceTotal {
         source,
         amount,
+        hit_player,
         permanents,
     } = total;
     let amount = each_token(s, source, amount)?;
@@ -654,6 +660,7 @@ pub(crate) fn match_dealt_total<L: Layout>(
         source,
         amount,
         combat,
+        hit_player,
         permanents,
     };
     super::match_kind(s, t, &dealt)?;

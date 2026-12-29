@@ -296,6 +296,7 @@ fn counts_its_holder(amount: &Amount) -> bool {
             Amount::Fixed(_)
                 | Amount::Speed(Players::You)
                 | Amount::CompletedDungeonsDistinct(Players::You)
+                | Amount::PlayersLost
         )
     }
 }

@@ -130,6 +130,12 @@ impl Ctx {
             Players::ControllerOf(objects) => {
                 format!("{} controller", self.objects_possessive(objects))
             }
+            Players::OpponentsOfController(objects) => {
+                format!(
+                    "each of {} controller's opponents",
+                    self.objects_possessive(objects)
+                )
+            }
             Players::OwnerOf(Objects::Target(n)) if self.opponent_owns_target(n) => {
                 "that player".to_owned()
             }
@@ -154,6 +160,7 @@ impl Ctx {
                 | Players::Target(_)
                 | Players::YouAndTarget(_)
                 | Players::ControllerOf(_)
+                | Players::OpponentsOfController(_)
                 | Players::OwnerOf(_)
                 | Players::Enchanted
                 | Players::DefendingPlayer
@@ -258,6 +265,7 @@ impl Ctx {
             | Players::Target(_)
             | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
+            | Players::OpponentsOfController(_)
             | Players::OwnerOf(_)
             | Players::Enchanted
             | Players::DefendingPlayer

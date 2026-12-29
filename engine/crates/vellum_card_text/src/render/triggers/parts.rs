@@ -497,6 +497,7 @@ impl Ctx {
                     | Players::Target(_)
                     | Players::YouAndTarget(_)
                     | Players::ControllerOf(_)
+                    | Players::OpponentsOfController(_)
                     | Players::OwnerOf(_)
                     | Players::Enchanted
                     | Players::DefendingPlayer
@@ -614,6 +615,7 @@ impl Ctx {
             other @ (Players::Target(_)
             | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
+            | Players::OpponentsOfController(_)
             | Players::OwnerOf(_)
             | Players::Enchanted
             | Players::DefendingPlayer

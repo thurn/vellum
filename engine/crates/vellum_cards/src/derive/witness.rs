@@ -624,7 +624,12 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
     let names_an_object_s_player = [operands.players, operands.others]
         .into_iter()
         .flatten()
-        .any(|p| matches!(p, Players::ControllerOf(_) | Players::OwnerOf(_)));
+        .any(|p| {
+            matches!(
+                p,
+                Players::ControllerOf(_) | Players::OpponentsOfController(_) | Players::OwnerOf(_)
+            )
+        });
     if names_an_object_s_player {
         out.push(&STOLEN);
     }

@@ -147,6 +147,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         Players::Target(_)
         | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
+        | Players::OpponentsOfController(_)
         | Players::OwnerOf(_)
         | Players::Enchanted
         | Players::ThatPlayer
