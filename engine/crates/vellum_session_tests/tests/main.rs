@@ -27,6 +27,7 @@ mod auto_pay;
 mod auto_settings;
 mod backup;
 mod behold;
+mod blight;
 mod cancel;
 mod candidates;
 mod card_records;
