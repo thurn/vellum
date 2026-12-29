@@ -15,9 +15,9 @@ was not found and fixed in the same session. Newest first.
 - Rhino, Terrible Trampler asked how to divide its counters as the enters
   trigger resolved. Its card definition used the effect for dividing counters
   among untargeted permanents. It now uses `Amount::Divided`, which requires
-  shares when the trigger goes on the stack. The unequal-share scenario
-  checks that the player can announce two counters for one creature and one
-  counter for another before either receives counters.
+  shares when the trigger goes on the stack. The unequal-share scenario checks
+  that the player can announce two counters for one creature and one counter for
+  another before either receives counters.
 
 - Blade of the Sixth Pride returned when the owner of a phased-out Colossal
   Whale lost. The engine collected returns for every departing permanent,
