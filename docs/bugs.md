@@ -59,6 +59,7 @@ was not found and fixed in the same session. Newest first.
   scenarios for offers and picks cover a replaced draw and a creature picked
   twice; the other three have no guard beyond the review, because no generic
   check knows which choices must stay distinct.
+
 - A "one or more cards are put into your graveyard" ability that counts the card
   types among those cards read them when it resolved, so a card that had left
   the graveyard since was not counted. The count is now taken as the cards
