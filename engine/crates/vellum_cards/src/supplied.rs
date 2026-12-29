@@ -75,6 +75,24 @@ pub mod derive {
     }
 }
 
+/// Short scenarios projected from random pool games.
+pub mod windows {
+    use vellum_card_checks::windows;
+    pub use windows::{Check, PoolPosition, project};
+
+    /// Try a window at each of `count` consecutive seeds.
+    pub fn scenarios(count: usize, seed: u64) -> Vec<vellum_scenario::Scenario> {
+        super::supplied();
+        windows::scenarios(count, seed)
+    }
+
+    /// Play the same pool game as the generator, checking each step for exhaustive search.
+    pub fn pool_position(seed: u64, check: Check) -> Result<Option<PoolPosition>, String> {
+        super::supplied();
+        windows::pool_position(seed, Some(check))
+    }
+}
+
 /// The scenarios generated from a seed.
 pub mod generate {
     use vellum_card_checks::generate;

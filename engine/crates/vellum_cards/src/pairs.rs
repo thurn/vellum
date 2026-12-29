@@ -14,7 +14,7 @@ use vellum_engine::TurnStep;
 use vellum_engine::rng::SplitMix64;
 use vellum_scenario::{Action, P0, P1, Permanent, PlayerSetup, Scenario};
 
-use crate::generate::{Pool, TURN, leak, play, triggers_before_main};
+use crate::generate::{Pool, Script, TURN, leak, play, triggers_before_main};
 use crate::{CARDS, derive, names};
 
 static INDEX: LazyLock<Index> = LazyLock::new(Index::new);
@@ -123,7 +123,11 @@ impl Index {
     fn one(&self, seed: u64) -> Option<Scenario> {
         let mut rng = SplitMix64::new(seed);
         let pair = self.draw(&mut rng, seed.is_multiple_of(4))?;
-        play(rng, &pair.setup(seed), Some(&|actions| pair.first(actions)))
+        play(
+            rng,
+            &pair.setup(seed),
+            Script::Pair(&|actions| pair.first(actions)),
+        )
     }
 }
 

@@ -14,15 +14,10 @@
 use std::panic::catch_unwind;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use vellum_cards::decks::pool_deck;
-use vellum_cards::{CARDS, names, props};
-use vellum_engine::rng::SplitMix64;
-use vellum_engine::{
-    Choice, DecisionKind, Format, GameTable, Large, Layout, Outcome, Profile, Replay, Scratch,
-    Seat, StallReason, State, Step, Stops, TurnStep, apply, next,
-};
+use vellum_cards::{CARDS, names, props, windows};
+use vellum_engine::{GameTable, Large, Layout, Replay, Scratch, Seat, State, Step, next};
 use vellum_exhaust::{Bounds, exhaust, exhaust_position, invariants};
-use vellum_scenario::{Action, LayoutComparison, Live, P0, P1, Permanent, Scenario, outcome_with};
+use vellum_scenario::{Action, Live, P0, P1, Permanent, Scenario, outcome_with};
 
 mod batches;
 mod departing;
@@ -112,14 +107,6 @@ fn search(
     failures
 }
 
-/// The scenario runner's profile, which the search plays under: the exact profile, with
-/// questions of one answer stopping too, so that a pool game's choices replay as
-/// `vellum_search`'s shrinking fuzzer replays a pool game's.
-const TRACED: Profile = Profile {
-    stops: Stops::Forced,
-    ..Profile::EXACT
-};
-
 /// The pool games to search from: `VELLUM_EXHAUST_POOL`, `<first seed>+<games>`, or two games
 /// from seed 0.
 fn pool_seeds() -> std::ops::Range<u64> {
@@ -150,76 +137,30 @@ enum Pooled {
 /// every choice from the game's start, which `vellum_search`'s `shrink::pool_games_keep_the_invariants`
 /// replays as a scenario when given them in `VELLUM_POOL_GAME`.
 fn pool_game(seed: u64, bounds: Bounds) -> Result<Pooled, String> {
-    let decks = [pool_deck(seed), pool_deck(seed.wrapping_add(1 << 32))];
-    let t = GameTable::new(
-        Format::constructed(),
-        &CARDS,
-        decks.each_ref().map(Vec::as_slice),
-    )
-    .map_err(|e| format!("pool seed {seed}: {e:?}"))?;
-    let mut s: State =
-        State::new(&t, seed, TRACED).map_err(|e| format!("pool seed {seed}: {e:?}"))?;
-    let mut rng = SplitMix64::new(seed);
-    let turn = 3 + u16::try_from(rng.below(6)).expect("a turn");
-    let mut comparison = LayoutComparison::new(&s, &t);
-    let mut x = Scratch::new();
-    let mut choices: Vec<u16> = Vec::new();
-    let failed =
-        |choices: &[u16], why: String| format!("pool seed {seed}, choices {choices:?}: {why}");
-    let played = catch_unwind(std::panic::AssertUnwindSafe(|| {
-        loop {
-            let before = s;
-            let step = next(&mut s, &t, &mut x, &mut Replay);
-            // A game that outgrows `Small` goes on in `Large` in the app; the family fuzzers
-            // play that on, and this search starts only from games still in `Small`.
-            if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) {
-                return Ok(Pooled::NoPosition);
-            }
-            invariants(&t, &s).map_err(|why| failed(&choices, why))?;
-            comparison
-                .check_next(&s, &step)
-                .map_err(|why| failed(&choices, why))?;
-            let d = match step {
-                Step::Decide(d) => d,
-                Step::Over(_) => return Ok(Pooled::NoPosition),
-            };
-            if d.is_empty() {
-                return Err(failed(&choices, format!("no candidates for {d:?}")));
-            }
-            let at = s.turn();
-            let quiet = d.kind == DecisionKind::Priority
-                && d.player == at.active()
-                && s.stack().is_empty()
-                && matches!(
-                    at.step(),
-                    TurnStep::PrecombatMain | TurnStep::PostcombatMain
+    let played = catch_unwind(|| {
+        let Some(game) = windows::pool_position(seed, invariants)? else {
+            return Ok(Pooled::NoPosition);
+        };
+        let turn = game.state.turn().number();
+        let mut large: State<Large> = game.before.widen();
+        let mut scratch = Scratch::new();
+        let Step::Decide(first) = next(&mut large, &game.table, &mut scratch, &mut Replay) else {
+            return Err(format!(
+                "pool seed {seed}, choices {:?}: the widened game ended",
+                game.choices
+            ));
+        };
+        exhaust_position(&game.table, &large, &first, bounds, invariants)
+            .map(|searched| Pooled::Searched(turn, searched))
+            .map_err(|found| {
+                let mut all = game.choices;
+                all.extend(&found.choices);
+                format!(
+                    "pool seed {seed}, turn {turn}, choices {all:?}: {}\n{}",
+                    found.why, found.text
                 )
-                && at.number() >= turn;
-            if quiet {
-                let mut large: State<Large> = before.widen();
-                let mut xl = Scratch::new();
-                let Step::Decide(first) = next(&mut large, &t, &mut xl, &mut Replay) else {
-                    return Err(failed(&choices, "the widened game ended".to_owned()));
-                };
-                return exhaust_position(&t, &large, &first, bounds, invariants)
-                    .map(|searched| Pooled::Searched(at.number(), searched))
-                    .map_err(|found| {
-                        let mut all = choices.clone();
-                        all.extend(&found.choices);
-                        format!(
-                            "pool seed {seed}, turn {}, choices {all:?}: {}\n{}",
-                            at.number(),
-                            found.why,
-                            found.text
-                        )
-                    });
-            }
-            let c = Choice(u16::try_from(rng.below(d.len() as u64)).expect("a candidate"));
-            choices.push(c.index());
-            comparison.apply(c);
-            apply(&mut s, &t, &mut x, &mut Replay, c);
-        }
-    }));
+            })
+    });
     played.unwrap_or_else(|panic| {
         let why = panic
             .downcast_ref::<String>()

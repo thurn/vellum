@@ -31,6 +31,9 @@ impl Dump<'_> {
         if wanted && self.pairs > 0 {
             scenarios.extend(crate::pairs::scenarios(self.pairs, self.seed));
         }
+        if wanted && self.windows > 0 {
+            scenarios.extend(crate::windows::scenarios(self.windows, self.seed));
+        }
         scenarios
     }
 }

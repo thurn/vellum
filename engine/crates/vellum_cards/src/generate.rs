@@ -381,22 +381,45 @@ fn one(pools: &Pools, seed: u64) -> Option<Scenario> {
         .seed(seed)
         .at(TURN, P0, TurnStep::PrecombatMain);
     setup.setup.players[..2].fill_with(|| player(&mut rng, pools));
-    play(rng, &setup, None)
+    play(rng, &setup, Script::Generated)
 }
 
 type Opening<'a> = &'a dyn Fn(&[Action]) -> Option<Action>;
 
+#[derive(Clone, Copy)]
+pub(crate) enum Script<'a> {
+    Generated,
+    Pair(Opening<'a>),
+    Window,
+}
+
+impl Script<'_> {
+    // A window counts all scripted actions, including answers and resolutions.
+    // Try two main-phase plays before going to combat if actions remain.
+    fn limits(self, rng: &mut SplitMix64) -> (u64, bool, usize) {
+        match self {
+            Self::Window => (2, true, 3 + rng.below(4) as usize),
+            Self::Generated | Self::Pair(_) => (1 + rng.below(3), rng.below(3) == 0, 80),
+        }
+    }
+
+    // A window starts with a mixed library in a fixed order. A shuffle during
+    // the script could let the oracles draw different cards from it.
+    fn uncertain<L: Layout>(self, live: &Live<L>, shuffle: SplitMix64) -> bool {
+        match self {
+            Self::Window => live.state().rng().shuffle != shuffle,
+            Self::Generated | Self::Pair(_) => chance_in_library(live),
+        }
+    }
+}
+
 /// Play a random script, optionally requiring a particular opening play.
-pub(crate) fn play(
-    rng: SplitMix64,
-    setup: &Scenario,
-    first: Option<Opening<'_>>,
-) -> Option<Scenario> {
+pub(crate) fn play(rng: SplitMix64, setup: &Scenario, script: Script<'_>) -> Option<Scenario> {
     // A game with a card that only a game for ante may have is dealt in Large.
     if crate::derive::is_for_ante(&CARDS, setup) {
-        play_out::<Large>(rng, setup, first)
+        play_out::<Large>(rng, setup, script)
     } else {
-        play_out::<Small>(rng, setup, first)
+        play_out::<Small>(rng, setup, script)
     }
 }
 
@@ -410,15 +433,32 @@ fn open<L: Layout>(live: &mut Live<L>, select: Opening<'_>) -> Option<Action> {
     Some(action)
 }
 
+fn intent_for<L: Layout>(live: &Live<L>, more_plays: bool, combat: bool, advanced: bool) -> Intent {
+    let state = live.state();
+    let step = state.turn().step() as u8;
+    if !state.stack().is_empty() {
+        Intent::Resolve
+    } else if more_plays && !advanced {
+        Intent::Play
+    } else if combat && !advanced && step < TurnStep::BeginningOfCombat as u8 {
+        Intent::Advance
+    } else if advanced && step <= TurnStep::CombatDamage as u8 {
+        Intent::Fight
+    } else {
+        Intent::End
+    }
+}
+
 /// The scenario of `setup` in layout `L`, its script chosen at random by `rng` ([`one`]).
 fn play_out<L: Layout>(
     mut rng: SplitMix64,
     setup: &Scenario,
-    first: Option<Opening<'_>>,
+    script: Script<'_>,
 ) -> Option<Scenario> {
     let mut live = Live::<L>::deal(&CARDS, setup).ok()?;
-    let plays = 1 + rng.below(3);
-    let combat = rng.below(3) == 0;
+    let window = matches!(script, Script::Window);
+    let shuffle = live.state().rng().shuffle;
+    let (plays, combat, limit) = script.limits(&mut rng);
     let mut played = 0;
     let mut advanced = false;
     // The players that have cast a spell in the script. A second spell may need the mana source
@@ -426,12 +466,12 @@ fn play_out<L: Layout>(
     // tapped that source: the scenario would be played by the oracle with the spell
     // unaffordable.
     let mut cast = [false; 2];
-    if let Some(select) = first {
+    if let Script::Pair(select) = script {
         note_cast(&mut cast, &open(&mut live, select)?);
         played += 1;
     }
-    for _ in 0..80 {
-        if chance_in_library(&live) {
+    for _ in 0..limit {
+        if script.uncertain(&live, shuffle) {
             return None;
         }
         let s = live.state();
@@ -439,17 +479,7 @@ fn play_out<L: Layout>(
         if turn.number() != TURN || s.outcome().is_some() {
             break;
         }
-        let intent = if !s.stack().is_empty() {
-            Intent::Resolve
-        } else if played < plays {
-            Intent::Play
-        } else if combat && !advanced && (turn.step() as u8) < TurnStep::BeginningOfCombat as u8 {
-            Intent::Advance
-        } else if advanced && (turn.step() as u8) <= TurnStep::CombatDamage as u8 {
-            Intent::Fight
-        } else {
-            Intent::End
-        };
+        let intent = intent_for(&live, played < plays, combat, advanced);
         // Where the game stops before an action depends on its kind (`Live::position`): an
         // advance or a resolution stops where passing is all a player can do, and nothing
         // else does. So the kind of action is chosen first, and an answer to a question
@@ -460,6 +490,9 @@ fn play_out<L: Layout>(
         };
         let probe = match intent {
             Intent::Resolve => Action::Resolve,
+            // With only a land to play, a pass probe can skip combat and the rest
+            // of the turn. Keep the start of combat as a stop for a window.
+            Intent::Play if window => advance,
             Intent::Advance => advance,
             Intent::Play | Intent::Fight | Intent::End => Action::pass(P0),
         };
@@ -507,6 +540,10 @@ fn play_out<L: Layout>(
                 note_cast(&mut cast, &action);
                 action
             }
+            Intent::Play if window && now.step() <= TurnStep::BeginningOfCombat => {
+                advanced = true;
+                advance
+            }
             Intent::Advance => {
                 advanced = true;
                 advance
@@ -519,7 +556,7 @@ fn play_out<L: Layout>(
         live.act(action).ok()?;
     }
     let actions = live.actions().to_vec();
-    if actions.is_empty() || chance_in_library(&live) {
+    if actions.is_empty() || (window && actions.len() < 3) || script.uncertain(&live, shuffle) {
         return None;
     }
     let scenario = Scenario {
