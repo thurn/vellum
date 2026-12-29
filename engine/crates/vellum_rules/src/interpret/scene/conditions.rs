@@ -64,28 +64,27 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// Whether {T} is in the activation cost of the ability whose activation this one triggered
-    /// on ([CR 107.5]): "The tap symbol is {T}."
+    /// on (see [CR 107.5]): "The tap symbol is {T}."
     ///
     /// [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
     #[cold]
     #[inline(never)]
     fn triggering_cost_has_tap(&self) -> bool {
-        (self.triggering_activation().flatten())
+        (self.triggering_ability())
             .is_some_and(|ability| ability.cost().does(CostAction::Tap))
     }
 
     /// The ability whose activation this one triggered on, on the stack or gone from it. `None`
     /// when the trigger recorded no place on the stack.
-    fn triggering_activation(&self) -> Option<Option<&Ability>> {
+    fn triggering_ability(&self) -> Option<&Ability> {
         let info = self.subject.info;
-        Some(match info.stack_entry()? {
+        match info.stack_entry()? {
             AbilityTarget::At(place) => {
                 (self.s.stack().get(place)).and_then(|entry| entry.ability_in(self.t))
             }
-            AbilityTarget::Gone => {
-                (self.s.departed_ability(info)).and_then(|row| row.entry.ability_in(self.t))
-            }
-        })
+            AbilityTarget::Gone => (self.s.departed_ability(info))
+                .and_then(|row| row.entry.ability_in(self.t)),
+        }
     }
 
     /// Whether some of the mana spent to activate this ability was made by a permanent of the
