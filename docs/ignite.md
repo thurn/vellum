@@ -8230,22 +8230,22 @@ Labels say what a worker needs to run the ticket: a `tier:` label names the
 model, and `lane:<name>` a chain. A provider takes a ticket only when its
 `[pool.models.<provider>]` table in `ignite.toml` has the ticket's tier as a
 key. The semantic tiers `tier:high` and `tier:light` are in every provider's
-table. Follow [Choosing a ticket tier](ticket-tiers.md) when assigning one.
-A model tier such as `tier:opus`, `tier:sol` or `tier:hydrogen` pins the ticket
-to a model offered by that provider. An `effort:<level>` label sets the worker's reasoning effort, and
-without one the worker uses its provider's default. A ticket with no `tier:` or
-`effort:` label of its own takes that kind of label from its nearest ancestor
-that has one, the same way pins are inherited, so an untiered ticket under an
-epic labelled `tier:opus` runs on Opus. The hub resolves both before it offers
-the ticket and sends them with the ticket's details. The ticket page shows the
-effective values in its Tier and Effort rows and marks inherited ones, and the
-session page names the inherited tier. A `work:<kind>` label only changes how a
-ticket looks: it picks the emoji before the ticket's ID on the home page.
-Without one the hub works the kind out from the ticket's other labels, its type
-and the first word of its title. The kinds are `justiciar`, `incident`,
-`scheduled`, `epic`, `train`, `regression`, `flaky`, `quality`, `investigation`,
-`machine`, `workflow`, `report`, `review`, `verify`, `process`, `docs`,
-`upkeep`, `bug` and `feature`.
+table. Follow [Choosing a ticket tier](ticket-tiers.md) when assigning one. A
+model tier such as `tier:opus`, `tier:sol` or `tier:hydrogen` pins the ticket to
+a model offered by that provider. An `effort:<level>` label sets the worker's
+reasoning effort, and without one the worker uses its provider's default. A
+ticket with no `tier:` or `effort:` label of its own takes that kind of label
+from its nearest ancestor that has one, the same way pins are inherited, so an
+untiered ticket under an epic labelled `tier:opus` runs on Opus. The hub
+resolves both before it offers the ticket and sends them with the ticket's
+details. The ticket page shows the effective values in its Tier and Effort rows
+and marks inherited ones, and the session page names the inherited tier. A
+`work:<kind>` label only changes how a ticket looks: it picks the emoji before
+the ticket's ID on the home page. Without one the hub works the kind out from
+the ticket's other labels, its type and the first word of its title. The kinds
+are `justiciar`, `incident`, `scheduled`, `epic`, `train`, `regression`,
+`flaky`, `quality`, `investigation`, `machine`, `workflow`, `report`, `review`,
+`verify`, `process`, `docs`, `upkeep`, `bug` and `feature`.
 [Machine and provider pins](#machine-and-provider-pins) constrain where the
 ticket runs. `ignite ticket batch` creates or changes many tickets in one
 request that succeeds or fails as a whole.
