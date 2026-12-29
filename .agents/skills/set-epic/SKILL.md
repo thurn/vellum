@@ -204,13 +204,33 @@ leaves the study to it. The Playable epic's Design has:
   (`design:drafting`). Copy the text below. Wordings, card and UI tickets don't get it.
 - `wordings`: each phrase that the renderer must say in the words of Oracle text.
 
-The Proven epic has a `common` section of its own, because a label does not
-resolve in another epic: the table of debts above, that round one settles `unread`
-with the other debts, that the tickets and UI sweeps name the set's Phase cards like
-any others, that the UI sweeps settle `ui` and the debt tickets leave it to them, and that a ticket works one word at a time over all
-its cards, since one gap in a script often settles ten. Its `sweep` section, for the
-UI sweeps (`design:sweep`), holds the CPU and UI rules and the Arena recordings. Each
-headline mechanic has an `arena-<mechanic>` section for its Arena match (section 3).
+The Proven epic has its own `common` section. Include the table of debts above
+and the verification instructions below. Round one covers `unread` and the other
+debts except `ui`, which the UI sweeps cover. Both include the set's Phase cards.
+The `sweep` section for UI sweeps (`design:sweep`) holds the CPU and UI rules and
+the Arena recordings. Each headline mechanic has an `arena-<mechanic>` section
+for its Arena match (section 3).
+
+**Verification** (copy into the Proven epic's `common` section).
+
+> Work through one kind of debt at a time across the assigned cards. Settle
+> routine cases such as a missing scenario or a rulings entry. Keep the
+> evidence for each failure, including the card, how to reproduce it and the
+> expected and observed results. Continue checking the other cards.
+>
+> Give complex repairs their own tickets. For example, if a scenario shows that
+> a choice goes to the wrong player, record the seats and the failing decision.
+> If fixing it requires changing how the engine assigns decisions, file that
+> change separately. Search open and in-progress tickets across sets for the
+> same cause. Add evidence to an existing ticket or file one repair per cause
+> under Proven with all affected cards. Use `--independent` if the repair can
+> start without your changes. Use `docs/ticket-tiers.md` for its tier
+> and review label. Name the files, the regression test and which failed checks
+> the repair must rerun. Record the repair ID with each affected finding.
+>
+> Leave the debt on the card until the check passes. The repair worker reruns
+> the failing cases and updates the card's record. Later rounds check the
+> repair's status and report any remaining debt without filing it again.
 
 **The interface contract of a mechanic** is what lets the engine ticket and the
 UI ticket run at once. For each decision it gives the `Purpose`, the options and
@@ -545,23 +565,37 @@ Children of the Proven epic. The epic depends on the Playable epic, and a ticket
 may also depend on single tickets of it. The two are separate epics, so each of these
 dependencies needs `"external": true`, which the user has approved for every set.
 
-1. Round one: one ticket per 40 to 60 cards, by the same themes, that
-   settles everything but `ui` that `just set debt` lists for its cards. Beside them:
-   - UI sweeps, one ticket per 40 to 60 cards (below).
-   - Arena matches, one ticket per headline mechanic, labelled
-     `needs:arena`. It reads the landing note of the mechanic's UI ticket, films Arena
-     and Vellum side by side again, and fixes the largest difference first, for at most
-     three rounds. Its body names the UI ticket, and its design section in this epic
-     (`design:arena-<mechanic>`) repeats the clips and what Arena shows.
-   - One ticket that runs the full window matrix over the set's recordings and fixes
-     what it finds.
-   - Two tickets for the two runs of random games, which follow
-     `named_cards_keep_the_invariants` in `engine/AGENTS.md`. The second run depends on
-     the first, because it uses other seeds.
-2. Round two: one ticket for what is left, after all of round one and the sweeps.
-3. Round three: one ticket after that. It lists what still remains, with the reason, in
-   a comment on the Proven epic, and closes. A remainder is not a failure.
-4. Videos: one ticket, after the sweeps and the Arena matches.
+Give each verification ticket a list of checks and a measurable result.
+It reports what passed, what it settled and the repair ID for each complex
+fault. File a known complex repair separately from the outset. When a check
+finds one, follow the verification instructions in `common`.
+
+1. In round one, file one ticket per group of 40 to 60 cards by theme. Each
+   runs `just set debt <code>` and settles routine debts other than `ui`.
+   Run these checks alongside them.
+   - UI sweeps cover 40 to 60 cards each (below).
+   - File one Arena comparison per headline mechanic with `needs:arena`. Name
+     the Playable UI ticket and repeat the clips and what Arena shows in
+     `design:arena-<mechanic>`. Read the UI ticket's landing note and film both
+     games side by side from both seats and in both layouts. Rank the differences.
+     Address the largest first. If a separate repair is needed, give its worker
+     `needs:arena` and the clips to verify the fix. If another comparison
+     is needed, file it with a dependency on the repair. Record the round
+     number so the mechanic gets at most three Proven rounds across all tickets.
+   - One ticket runs the full window matrix over the set's recordings. Record
+     each failing prefix, window size, seat and moment. Group failures by cause.
+     Each failure must pass on rerun or have a repair ticket.
+   - Two tickets run random games as described under `named_cards_keep_the_invariants`
+     in `engine/AGENTS.md`. The second depends on the first and uses other seeds.
+2. File one round two ticket after all of round one and the sweeps. Run
+   `just set debt <code>` again, settle routine cases and reconcile outstanding
+   findings with repairs.
+3. File one round three ticket after round two. Repeat the check and comment
+   on the Proven epic with each remaining debt, its reason and any repair ID.
+   A remainder does not prevent this ticket from closing.
+4. File one video retirement ticket after the sweeps and Arena comparisons
+   when the set added recordings. Before closing a comparison, make that
+   ticket depend on any new repairs or comparisons that still need the clips.
 
 Never file any of these under the Playable epic, where it would delay the date that
 counts: a sweep, a run of random games, an Arena match, or a fault that one of them
@@ -587,11 +621,9 @@ were P1, and most were in shared code and not in the set's cards.
   word, so search for the path of the shared file that the new ticket would name, such as
   `row.rs`, and then for the name of the layout or control, such as `battlefield row`. A
   fault that a ticket already has gets a comment there with the card and the moment. A new
-  fault is a ticket under the Proven epic, filed with `--independent`, since without it the
-  ticket waits until the sweep has landed. Its title names the layout or control and the
+  fault follows the repair process in `common`. Its title names the layout or control and the
   window, and its body the card, the moment, the seat, what is wrong and an estimate.
-  The sweep uses `docs/ticket-tiers.md` for the new ticket's tier and review label.
-  Then it runs `just set seen <names>` for cards that pass `just set check`.
+  The sweep then runs `just set seen <names>` for cards that pass `just set check`.
   For each remaining card, the repair ticket names the card and runs the command
   once the fault is fixed. It passes `--corpus` for a card that shows a new kind of
   prompt, table state or effect, so that the landing gate guards it from then on, and
@@ -625,8 +657,8 @@ median of 48 minutes for a batch of 11 to 18 cards, with no relation to its size
 a Wordings ticket, 210 for a clause group and 200 for the interface of a mechanic, and
 the 15 sweeps of the first three sets took 190. Estimate those numbers. The ordinary
 batches of the last three sets dropped five of their 342 cards, so size the leftovers
-ticket by the cards it names and not by the drops. Put the likely follow-ups of the
-sweeps in `unfiled_minutes`.
+ticket by the cards it names and not by the drops. Put likely repairs from
+verification in `unfiled_minutes`.
 
 The Playable epic has no acceptance: leave its `acceptance` field empty, and that of
 any child epic you file under it. The hub files a "Verify <epic>'s acceptance" ticket
@@ -644,7 +676,9 @@ Acceptance of the Proven epic:
 - The two runs of random games left no failure without a fix or a ticket.
 - A game that plays a card of each headline mechanic runs to its end in a client built
   as the installed app builds it (see the `ignite` skill, "The graph").
-- Each headline mechanic's Arena match is done.
+- The full window matrix ran. Every failure passed on rerun or has a repair ticket.
+- Each headline mechanic's Arena match is done. Its last comparison lists the
+  remaining differences and the tickets for outstanding complex repairs.
 - The UI sweeps are done, and `just set debt <code>` lists no card that owes `ui`, except
   those that round three names with their reason.
 
@@ -659,7 +693,9 @@ Acceptance of the Proven epic:
    tickets. Neither epic carries that label. The Playable epic has no `acceptance`.
    Every path the tickets name is a full path that exists, and every
    `Type::Name` is in the code or is one that the design adds. Nothing waits for a
-   person.
+   person. Check that no verification ticket requires fixing every fault
+   it might uncover. Each known complex repair has a separate owner and a
+   specific check to rerun.
    Then give one card batch and one UI ticket, each with only its text and the design
    sections that its labels name, to two fresh Sonnet subagents that may only read. Ask
    what they would do first, where they would have to guess, what they could not find,
