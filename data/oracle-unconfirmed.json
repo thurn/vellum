@@ -3142,5 +3142,23 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Katara, Waterbending Master",
+    "scenario": "generated 12: attack a player with less life",
+    "kind": "unproven",
+    "reason": [
+      "With 0 experience counters, Vellum skips the optional draw of 0 cards ",
+      "and does not discard (Hand 3, Graveyard 7). Forge discards a card ",
+      "anyway (Hand 2, Graveyard 8)."
+    ],
+    "cr": [
+      "CR 118.12a (https://yawgatog.com/resources/magic-rules/#R11812a): ",
+      "\"Some spells, activated abilities, and triggered abilities read, '[Do ",
+      "something] unless [a player does something else].' This means the same ",
+      "thing as '[A player may do something else]. If [that player doesn't], ",
+      "[do something].'\""
+    ]
   }
 ]

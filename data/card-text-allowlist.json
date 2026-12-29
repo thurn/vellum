@@ -19003,5 +19003,21 @@
       "own",
       "your"
     ]
+  },
+  "Avatar Kyoshi, Earthbender": {
+    "reason": "wording",
+    "note": "\"Untap it\" immediately after \"earthbend 8\" refers to the same targeted land as \"then untap that land\".",
+    "missing": [
+      "land"
+    ],
+    "extra": []
+  },
+  "Toph, Earthbending Master": {
+    "reason": "wording",
+    "note": "\"The number of your experience counters\" means the same as \"the number of experience counters you have\".",
+    "missing": [],
+    "extra": [
+      "your"
+    ]
   }
 }
