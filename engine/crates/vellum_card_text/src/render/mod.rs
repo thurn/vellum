@@ -49,6 +49,7 @@ mod card;
 mod cast_extras;
 mod cast_face_down;
 mod cast_offer;
+mod choice_piles;
 mod choices;
 mod choosable;
 mod chosen_groups;

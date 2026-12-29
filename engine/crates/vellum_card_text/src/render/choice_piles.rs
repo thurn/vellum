@@ -1,0 +1,184 @@
+//! Templates for pile separations, reselected random targets, and choosing one modification.
+
+use super::Ctx;
+use super::filters::Kind;
+use super::words::{color_words, list, types, with_article};
+use crate::characteristics::Types;
+use crate::continuous::Modification;
+use crate::effect::{ChoiceEffect, Effect, Objects, Players, StackEffect, TargetChange};
+use crate::filter::Filter;
+use crate::ids::Zone;
+
+impl Ctx {
+    /// "Copy it, then reselect the targets at random for the spell and the copy. The new targets
+    /// can't be you or a permanent you control": the copy's targets and the spell's.
+    pub(super) fn reselected_together(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            before @ ..,
+            Effect::OnStack(StackEffect::ChangeTargets {
+                of: Objects::Those,
+                how: TargetChange::ReselectAtRandomExcluding(copys),
+            }),
+            Effect::OnStack(StackEffect::ChangeTargets {
+                of: Objects::Target(_),
+                how: TargetChange::ReselectAtRandomExcluding(excluding),
+            }),
+        ] = effects
+        else {
+            return None;
+        };
+        if copys != excluding {
+            return None;
+        }
+        let mut clauses = self.sequence(before);
+        let excluded = self.excluded_targets(**excluding);
+        let copy = clauses.pop()?;
+        clauses.push(format!(
+            "{copy}, then reselect the targets at random for the spell and the copy. The new \
+             targets can't be {excluded}"
+        ));
+        Some(clauses)
+    }
+
+    /// What "the new targets can't be".
+    pub(super) fn excluded_targets(&mut self, excluding: Filter) -> String {
+        if excluding == Filter::Whose(&Players::You) {
+            return "you or a permanent you control".to_owned();
+        }
+        let kind = Kind::Permanent;
+        with_article(&self.noun(excluding, kind).singular(kind))
+    }
+
+    /// "Separate all permanents target player controls into two piles. That player sacrifices all
+    /// permanents in the pile of their choice."
+    pub(super) fn pile_sacrificed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(
+                choice @ ChoiceEffect::SeparatePermanents {
+                    whose,
+                    among,
+                    chooser,
+                    ..
+                },
+            ),
+            Effect::Sacrifice(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        if chooser != whose {
+            return None;
+        }
+        let permanents = self.noun(*among, Kind::Permanent).plural(Kind::Permanent);
+        Some(vec![
+            self.choice(choice),
+            format!("that player sacrifices all {permanents} in the pile of their choice"),
+        ])
+    }
+
+    /// "An opponent separates those cards into two piles. Put all cards from the pile of your
+    /// choice onto the battlefield under your control and the rest into their owners' graveyards."
+    pub(super) fn separate_objects(
+        &mut self,
+        (separator, chooser): (Players, Players),
+        (chosen_zone, under, other_zone): (Zone, bool, Zone),
+    ) -> String {
+        let separator = if separator == Players::EachOpponent {
+            "an opponent".to_owned()
+        } else {
+            self.player(separator)
+        };
+        let choice = if chooser == Players::You {
+            "your choice".to_owned()
+        } else {
+            format!("{}'s choice", self.player(chooser))
+        };
+        let destination = |zone| match zone {
+            Zone::Battlefield => "onto the battlefield",
+            Zone::Graveyard => "into their owners' graveyards",
+            Zone::Hand => "into their owners' hands",
+            Zone::Exile => "into exile",
+            Zone::Library => "into their owners' libraries",
+            Zone::Stack
+            | Zone::Command
+            | Zone::Nowhere
+            | Zone::Merged
+            | Zone::Outside
+            | Zone::Ante => {
+                unreachable!("no card puts a pile there")
+            }
+        };
+        let control = if under { " under your control" } else { "" };
+        format!(
+            "{separator} separates those cards into two piles. Put all cards from the pile of \
+             {choice} {}{control} and the rest {}",
+            destination(chosen_zone),
+            destination(other_zone)
+        )
+    }
+
+    /// "Until end of turn, target nonland permanent loses all abilities and becomes your choice
+    /// of a blue Frog creature with base power and toughness 1/1 or a blue Octopus creature with
+    /// base power and toughness 4/4." What every option loses is said once, before the choice.
+    pub(super) fn modify_one_of(&mut self, objects: Objects, options: &[&[Modification]]) -> String {
+        let who = self.objects(objects);
+        let loses =
+            if (options.iter()).all(|option| option.contains(&Modification::LoseAllAbilities)) {
+                "loses all abilities and "
+            } else {
+                ""
+            };
+        let becomes: Vec<String> = (options.iter())
+            .map(|option| self.option_becomes(option))
+            .collect();
+        // The definition check allows only "until end of turn".
+        let choices = list(&becomes, "or");
+        format!("until end of turn, {who} {loses}becomes your choice of {choices}")
+    }
+
+    /// What one option of [`ChoiceEffect::ModifyOneOf`] turns its objects into: "a blue Frog
+    /// creature with base power and toughness 1/1".
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "the definition check refuses every other modification"
+    )]
+    pub(super) fn option_becomes(&mut self, option: &[Modification]) -> String {
+        let mut color = Vec::new();
+        let mut subtype = Vec::new();
+        let mut card_types = Vec::new();
+        let mut base = None;
+        for &modification in option {
+            match modification {
+                Modification::SetColorWords(set) => {
+                    color.push(color_words(set.read(&self.words)));
+                }
+                Modification::SetSubtypeWord(word) => {
+                    subtype.push(word.read(&self.words).name().to_owned());
+                }
+                Modification::SetTypes(set) => card_types.extend(types(set)),
+                Modification::SetBasePt(power, toughness) => base = Some((*power, *toughness)),
+                // Said once before the choice. The definition check refuses the others.
+                _ => {}
+            }
+        }
+        let words = [color, subtype, card_types].concat();
+        let mut text = with_article(&words.join(" "));
+        if let Some((power, toughness)) = base {
+            text = format!("{text} with {}", self.base_pt(power, toughness));
+        }
+        text
+    }
+}
+
+/// Whether `filter` accepts only lands, which a clause after it then calls "land".
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "no other filter says a card type"
+)]
+pub(super) fn is_land(filter: Filter) -> bool {
+    match filter {
+        Filter::Types(types) => types == Types::LAND,
+        Filter::All(parts) => parts.iter().any(|&part| is_land(part)),
+        _ => false,
+    }
+}
