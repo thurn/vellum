@@ -5540,5 +5540,10 @@
     "label": "Client build products (`client`, `client-boundary`, `client-tests`, `client-clippy`, and `client-phone-clippy`) declare measured `warm_gb` caps in `ignite/checks/client.toml` so warm cloud builds stop reserving up to 10 GB from the shared `target` directory, and a pytest guard checks that compiling products in cloud gate and candidate families declare `warm_gb`.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Landing retries after a failed check or staging conflict now carry over completed families such as pyre whose inputs did not change, both on the same base in verdict mode and across retries in exact-tip mode, while still re-running build and exact-tip families when a staging move touches their inputs.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

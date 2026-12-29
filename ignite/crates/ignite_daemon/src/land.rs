@@ -291,6 +291,7 @@ impl Landing {
         let mut home = GateHome::new(self.trees.clone(), held);
         let mut queue = self.queue_of(ctx, held, isolated);
         let mut last_passed: Option<Passed> = None;
+        let mut oldest_base: Option<Commit> = None;
         let mut last_expressed: Option<Expressed> = None;
         let mut passes = 0;
         let mut last_cause = String::new();
@@ -502,17 +503,18 @@ impl Landing {
                         }
                     }
                 }
-                // A pass after one whose gate passed judges again only what the commits landed
-                // since can change, and in verdict mode only the families the exact tip is for
-                // (see `passes`).
-                let carried = match &last_passed {
-                    Some(earlier) => {
-                        let rejudged = self.exact_tip_families(ctx);
-                        earlier
-                            .carried(ctx, &rebased.head, &changed, rejudged)
-                            .map_err(io)?
-                    }
-                    None => None,
+                // A pass after one whose gate passed (or a retry after a refused gate)
+                // judges again only what the commits landed since or the fix can change.
+                let reworked = (last_passed.is_none() && !off.any() && !off.has_regressions())
+                    .then(|| self.reworked_exact_tip(ctx, &ticket, &held.path, &rebased, &changed))
+                    .flatten();
+                oldest_base = reworked.as_ref().map(|r| r.since.clone()).or(oldest_base);
+                let carried = match (&reworked, &last_passed) {
+                    (Some(reworked), _) => Some(reworked.carried.clone()),
+                    (None, Some(earlier)) => earlier
+                        .carried(ctx, &rebased.head, &changed, self.exact_tip_families(ctx))
+                        .map_err(io)?,
+                    (None, None) => None,
                 };
                 // The rebase changed the change's own files, so the whole gate runs.
                 if carried.is_none() && last_passed.is_some() {
@@ -520,7 +522,10 @@ impl Landing {
                 }
                 steps::step(format!("running the gate in {}", gate_tree.tree));
                 pass.carried = carried.as_ref();
-                pass.earlier = last_passed.as_ref();
+                pass.earlier = reworked
+                    .as_ref()
+                    .map(|r| &r.passed)
+                    .or(last_passed.as_ref());
                 pass.turns = Some(&turns);
                 // Previously failed checks can refuse the landing before the full gate runs.
                 let gate = || {
@@ -543,7 +548,17 @@ impl Landing {
                         },
                         || self.gate_pass(ctx, &pass, &mut excused, None),
                     )
-                    .map_err(|(settled, _)| settled.reply(ctx))?;
+                    .map_err(|(settled, ended)| {
+                        self.note_checked_end(
+                            ctx,
+                            &ticket,
+                            &held.path,
+                            &rebased,
+                            &ended,
+                            oldest_base.clone(),
+                        );
+                        settled.reply(ctx)
+                    })?;
                     if steps::stop_requested() {
                         return Err(stopped());
                     }
@@ -592,9 +607,25 @@ impl Landing {
                 if let Some(failed) =
                     self.gate_refusal(ctx, &ticket, &rebased, &gated, &gate_tree.path)
                 {
+                    self.note_checked_gate(
+                        ctx,
+                        &ticket,
+                        &held.path,
+                        &rebased,
+                        (&gated, false),
+                        oldest_base.clone(),
+                    );
                     let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);
                     return Err(format_onto(failed));
                 }
+                self.note_checked_gate(
+                    ctx,
+                    &ticket,
+                    &held.path,
+                    &rebased,
+                    (&gated, true),
+                    oldest_base.clone(),
+                );
                 let saved = SavedGate::new(ctx, &rebased, off, &gated, &excused, None);
                 self.records.save_gate(&ticket, saved);
             }

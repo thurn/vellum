@@ -300,7 +300,11 @@ impl CacheGate {
             }
             Some(files) => {
                 let builds = self.builds.lock().unwrap().contains(&family);
-                c.keeps(family, files, builds, reads)
+                let on_replay = builds
+                    || c.rejudged
+                        .as_ref()
+                        .is_some_and(|only| only.iter().any(|f| f == family));
+                c.keeps(family, files, on_replay, reads)
             }
         })
     }

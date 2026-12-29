@@ -57,7 +57,7 @@ use ignite_core::protocol::hub::{Verdict, VerdictKey, verdict_settings};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 
-use super::super::base::without_failed_families;
+use super::super::base::{MovedTip, without_failed_families};
 use super::super::passes::Passed;
 use super::super::{Landing, Rebased};
 use crate::checks::{Carried, GateRun};
@@ -118,8 +118,16 @@ impl Noted {
     }
 }
 
-/// An earlier version of a landing's change, some of whose gate passed on another base.
-pub(super) struct Reworked {
+/// How a landing decides which carried families must be re-judged when `staging` moved.
+enum ReworkMode {
+    ByVerdict,
+    ExactTipStrict,
+    ExactTipVerdict(Vec<String>),
+}
+
+/// An earlier version of a landing's change, some of whose gate passed on another base
+/// or an earlier commit on the same base.
+pub(in crate::land) struct Reworked {
     pub passed: Passed,
     pub carried: Carried,
     /// The oldest base a family of that gate was judged on.
@@ -199,6 +207,53 @@ impl Landing {
         self.write_note(ctx, ticket, &noted);
     }
 
+    /// Notes what a gate in exact-tip mode finished so a retry pass can carry over
+    /// unaffected families whose inputs did not change.
+    pub(in crate::land) fn note_checked_gate(
+        &self,
+        ctx: &Context,
+        ticket: &TicketId,
+        tree: &Path,
+        at: &Rebased,
+        (gated, passed): (&GateRun, bool),
+        since: Option<Commit>,
+    ) {
+        let Ok(tree_id) = ctx.git.tree_id(tree) else {
+            return;
+        };
+        let key = VerdictKey {
+            tree: tree_id,
+            base: at.onto.clone(),
+            settings: verdict_settings(&ctx.config),
+        };
+        self.note_unstored(
+            ctx,
+            ticket,
+            &key,
+            &at.head,
+            (gated, passed),
+            Vec::new(),
+            since,
+        );
+    }
+
+    /// Notes what an ended exact-tip gate finished before `staging` moved or settled.
+    pub(in crate::land) fn note_checked_end(
+        &self,
+        ctx: &Context,
+        ticket: &TicketId,
+        tree: &Path,
+        at: &Rebased,
+        ended: &std::result::Result<GateRun, MovedTip>,
+        since: Option<Commit>,
+    ) {
+        let gated = match ended {
+            Ok(gated) => gated,
+            Err(moved) => &*moved.partial,
+        };
+        self.note_checked_gate(ctx, ticket, tree, at, (gated, false), since);
+    }
+
     fn write_note(&self, ctx: &Context, ticket: &TicketId, noted: &Noted) {
         let dir = self.records.verdicts_dir();
         let now = ctx.clock.now();
@@ -267,8 +322,8 @@ impl Landing {
         at: &Rebased,
         changed: &[String],
     ) -> Option<Found> {
-        let (noted, verdict) = self.noted(ctx, ticket, tree, at)?;
-        if noted.kept.as_ref().is_some_and(|kept| !kept.passed) {
+        let (noted, verdict) = self.noted(ctx, ticket, tree)?;
+        if noted.key.base == at.onto || noted.kept.as_ref().is_some_and(|kept| !kept.passed) {
             return None;
         }
         let base = verdict.key.base.clone();
@@ -293,9 +348,41 @@ impl Landing {
         at: &Rebased,
         changed: &[String],
     ) -> Option<Reworked> {
-        let (noted, verdict) = self.noted(ctx, ticket, tree, at)?;
+        self.reworked_with(ctx, ticket, tree, at, changed, ReworkMode::ByVerdict)
+    }
+
+    /// Like [`Landing::reworked`], for an exact-tip landing: in strict mode every family
+    /// whose inputs moved on `staging` or in the patch is judged again; in verdict mode
+    /// the exact-tip families and build families are judged again when `staging` touches
+    /// their inputs.
+    pub(in crate::land) fn reworked_exact_tip(
+        &self,
+        ctx: &Context,
+        ticket: &TicketId,
+        tree: &Path,
+        at: &Rebased,
+        changed: &[String],
+    ) -> Option<Reworked> {
+        let mode = match self.exact_tip_families(ctx) {
+            Some(families) => ReworkMode::ExactTipVerdict(families),
+            None => ReworkMode::ExactTipStrict,
+        };
+        self.reworked_with(ctx, ticket, tree, at, changed, mode)
+    }
+
+    fn reworked_with(
+        &self,
+        ctx: &Context,
+        ticket: &TicketId,
+        tree: &Path,
+        at: &Rebased,
+        changed: &[String],
+        mode: ReworkMode,
+    ) -> Option<Reworked> {
+        let (noted, verdict) = self.noted(ctx, ticket, tree)?;
         let before = (&verdict.key.base, &verdict.head);
         let build_or_listing_failed = noted.build_or_listing_failed();
+        let failed = noted.kept.as_ref().is_some_and(|kept| !kept.passed);
         let since = noted.oldest_base().clone();
         let left = noted.kept.map_or_default(|kept| kept.left);
         let mut families = verdict.families;
@@ -307,9 +394,17 @@ impl Landing {
             displaced_catches: verdict.displaced_catches,
             ..GateRun::default()
         };
-        let (passed, carried) = if build_or_listing_failed {
+        let strict_exact_tip = matches!(mode, ReworkMode::ExactTipStrict);
+        let rejudged = match mode {
+            ReworkMode::ExactTipVerdict(only) => Some(only),
+            ReworkMode::ByVerdict | ReworkMode::ExactTipStrict => None,
+        };
+        let same_base = before.0 == &at.onto;
+        let (passed, carried) = if build_or_listing_failed || strict_exact_tip || (same_base && failed)
+        {
             let mut inputs = ctx.git.changed(before.1, &at.head).ok()?;
-            if before.0 != &at.onto {
+            if !same_base {
+                inputs.extend(ctx.git.changed(before.0, &at.onto).ok()?);
                 inputs.extend(ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?);
                 inputs.sort();
                 inputs.dedup();
@@ -318,14 +413,22 @@ impl Landing {
             let carried = passed.unchanged(inputs);
             (passed, carried)
         } else {
-            let repatched = ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?;
-            let moved = ctx.git.changed(before.0, &at.onto).ok()?;
+            let repatched = if same_base {
+                ctx.git.changed(before.1, &at.head).ok()?
+            } else {
+                ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?
+            };
+            let moved = if same_base {
+                Vec::new()
+            } else {
+                ctx.git.changed(before.0, &at.onto).ok()?
+            };
             let passed = Passed::new(verdict.head, changed.to_vec(), gated);
             let carried = Carried {
                 families,
                 moved,
+                rejudged,
                 repatched: Some(repatched),
-                ..Carried::default()
             };
             (passed, carried)
         };
@@ -337,18 +440,9 @@ impl Landing {
     }
 
     /// The fresh gate noted for `ticket`, if its oldest base still meets the age limit.
-    /// A build or listing failure also allows reuse of completed families at the same base.
-    fn noted(
-        &self,
-        ctx: &Context,
-        ticket: &TicketId,
-        tree: &Path,
-        at: &Rebased,
-    ) -> Option<(Noted, Verdict)> {
+    fn noted(&self, ctx: &Context, ticket: &TicketId, tree: &Path) -> Option<(Noted, Verdict)> {
         let noted = read(&self.note_path(ticket))?;
-        if (noted.key.base == at.onto && !noted.build_or_listing_failed())
-            || noted.key.settings != verdict_settings(&ctx.config)
-        {
+        if noted.key.settings != verdict_settings(&ctx.config) {
             return None;
         }
         let verdict = match &noted.kept {

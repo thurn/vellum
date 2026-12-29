@@ -144,6 +144,10 @@ impl Checks {
                 let on_replay = family.builds
                     || !family.replayed_gate_inputs(changed).is_empty()
                     || whole_repository
+                    || carried
+                        .rejudged
+                        .as_ref()
+                        .is_some_and(|only| only.iter().any(|f| f == *name))
                     || ctx
                         .config
                         .land

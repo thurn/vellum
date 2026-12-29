@@ -643,3 +643,106 @@ fn assert_retry_union(
     let wait_sum: f64 = waits.iter().map(|w| w.1).sum();
     assert_eq!(repair_sum + wait_sum, total);
 }
+
+/// A multi-family world with `pyre` (a build family reading Python inputs), `docs` (unaffected)
+/// and `unit` (broken on `"broken"`), where pass 1 fails `unit` while `pyre` and `docs` pass.
+fn pyre_retry_world(mode: LandMode) -> World {
+    let mut world = super::world_with_checks(vec![
+        ("pyre:tools", vec!["tools/src/app.py", "tools/src/other.py"]),
+        ("docs:notes", vec!["notes.md"]),
+        ("unit:a", vec!["a.txt"]),
+    ]);
+    world.ctx.config.land.mode = mode;
+    world.ctx.config.land.recheck_builds = true;
+    world.gate.builds.lock().unwrap().push("pyre");
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("unit:a", "a.txt", "broken"));
+    world.hold(
+        "tree-01",
+        "t.1",
+        "local_a",
+        &[
+            ("tools/src/app.py", "mine"),
+            ("notes.md", "mine"),
+            ("a.txt", "broken"),
+        ],
+    );
+    let refused = world.land_as("tree-01", "local_a");
+    assert_eq!(refused.exit, Exit::CheckFailed, "{mode:?}: {}", refused.text);
+    assert_eq!(
+        world.gate.judged.lock().unwrap().len(),
+        1,
+        "{mode:?}: pass 1 ran the gate"
+    );
+    world
+}
+
+#[test]
+fn a_retry_over_an_unrelated_staging_move_reuses_pyre_and_unaffected_families() {
+    assert_eq!(ignite_core::protocol::leases::TURN_LIMIT_S, 4.0 * 60.0);
+
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        let world = pyre_retry_world(mode);
+        world.git.land_other(&[("unrelated.txt", "other")]);
+        let path = std::path::Path::new("/ignite-test-trees/tree-01");
+        world.git.commit_on(path, &[("a.txt", "fixed")]);
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::Success, "{mode:?}: {}", reply.text);
+        let judged = world.gate.judged.lock().unwrap().clone();
+        assert_eq!(judged.len(), 2, "{mode:?}: {judged:?}");
+        assert_eq!(
+            judged[1].1,
+            ["unit"],
+            "{mode:?}: pyre and docs are reused instead of re-run: {judged:?}"
+        );
+        let replay_ran_pyre = world
+            .gate
+            .checks_runs
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(_, checks)| checks.iter().any(|c| c == "pyre:tools"));
+        assert!(
+            !replay_ran_pyre,
+            "{mode:?}: unrelated staging move must not re-run pyre on replay"
+        );
+    }
+}
+
+#[test]
+fn a_retry_over_a_python_staging_move_still_reruns_pyre() {
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        let world = pyre_retry_world(mode);
+        world.git.land_other(&[("tools/src/other.py", "theirs")]);
+        let path = std::path::Path::new("/ignite-test-trees/tree-01");
+        world.git.commit_on(path, &[("a.txt", "fixed")]);
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::Success, "{mode:?}: {}", reply.text);
+        let judged = world.gate.judged.lock().unwrap().clone();
+        assert_eq!(judged.len(), 2, "{mode:?}: {judged:?}");
+        assert!(
+            !judged[1].1.iter().any(|f| f == "docs"),
+            "{mode:?}: unaffected docs family is still reused: {judged:?}"
+        );
+        let gate_ran_pyre = judged[1].1.iter().any(|f| f == "pyre");
+        let replay_ran_pyre = world
+            .gate
+            .checks_runs
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(_, checks)| checks.iter().any(|c| c == "pyre:tools"));
+        assert!(
+            gate_ran_pyre || replay_ran_pyre,
+            "{mode:?}: staging move touching a Python input must still re-run pyre"
+        );
+    }
+}
