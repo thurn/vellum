@@ -1,6 +1,6 @@
-//! "Change the targets of [spell]", where the spell has any number of targets.
+//! Finding legal completions when several targets of a spell can change.
 //!
-//! Implements: none. Carries out CR 115.7a, which the parent declares, for several targets.
+//! Implements: none. Carries out CR 115.7a and CR 115.7e.
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
@@ -34,9 +34,9 @@ pub(super) fn change_every_target<L: Layout>(
     let mut new_targets = NewTargets::NONE;
     for index in 0..count {
         let (game, resolution) = run.resolving();
-        let able = completing(game.state, game.table, place, index)?;
+        let (able, _) = completing(game.state, game.table, place, index, Changes::All)?;
         // Only the first target can find none: each later choice was made leaving it one.
-        if super::is_empty(&able) {
+        if able.is_empty() {
             debug_assert_eq!(index, 0, "a choice that leaves a later target none");
             return Ok(None);
         }
@@ -51,36 +51,62 @@ pub(super) fn change_every_target<L: Layout>(
     Ok((count > 0).then_some((place, new_targets)))
 }
 
-/// The targets that the one at `index` may be changed to so that each later target can still be
-/// changed too. The targets before it have been changed already. Those after it are left as they
-/// were when this returns.
-fn completing<L: Layout>(
+/// Whether all targets must change or each may be left as it is.
+#[derive(Clone, Copy)]
+pub(super) enum Changes {
+    All,
+    Any,
+}
+
+impl Changes {
+    /// The possible replacements and whether the current target may be kept.
+    fn choices<L: Layout>(
+        self,
+        s: &mut State<L>,
+        t: &GameTable,
+        place: usize,
+        index: usize,
+    ) -> (TargetSet<L>, bool) {
+        match self {
+            Self::All => (open_to(s, t, place, index).unwrap_or_else(empty), false),
+            Self::Any => casting::choose_new_at(s, t, place, TargetPlace::new(index)),
+        }
+    }
+}
+
+fn empty<L: Layout>() -> TargetSet<L> {
+    TargetSet {
+        objects: Bitboard::EMPTY,
+        players: crate::PlayerSet::NOBODY,
+        abilities: 0,
+    }
+}
+
+/// The options for the target at `index` that leave a legal choice for every later target.
+/// The stack's targets are restored before returning.
+pub(super) fn completing<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     place: usize,
     index: usize,
-) -> Result<TargetSet<L>, Full> {
-    let mut able = TargetSet {
-        objects: Bitboard::EMPTY,
-        players: crate::PlayerSet::NOBODY,
-        abilities: 0,
-    };
-    let Some(candidates) = open_to(s, t, place, index) else {
-        return Ok(able);
-    };
+    changes: Changes,
+) -> Result<(TargetSet<L>, bool), Full> {
+    let (candidates, keep) = changes.choices(s, t, place, index);
     if index + 1 == s.stack()[place].targets.len() {
-        return Ok(candidates);
+        return Ok((candidates, keep));
     }
+    let keep = keep && can_change_from(s, t, place, index + 1, changes)?;
+    let mut able = empty();
     let spec = s.stack()[place].targets.as_slice()[index].spec();
     let players = s.players_in_turn_order(candidates.players);
     for slot in candidates.objects.sorted(|slot| slot) {
         let new = Target::object(spec, s.object_ref(slot));
-        if leaves_a_change(s, t, place, index, new)? {
+        if leaves_a_change(s, t, place, index, new, changes)? {
             able.objects.insert(slot);
         }
     }
     for player in players {
-        if leaves_a_change(s, t, place, index, Target::player(spec, player))? {
+        if leaves_a_change(s, t, place, index, Target::player(spec, player), changes)? {
             able.players.insert(player);
         }
     }
@@ -88,11 +114,11 @@ fn completing<L: Layout>(
     while abilities != 0 {
         let entry = abilities.trailing_zeros() as usize;
         abilities &= abilities - 1;
-        if leaves_a_change(s, t, place, index, Target::ability(spec, entry))? {
+        if leaves_a_change(s, t, place, index, Target::ability(spec, entry), changes)? {
             able.abilities |= 1 << entry;
         }
     }
-    Ok(able)
+    Ok((able, keep))
 }
 
 /// The legal targets other than its own for the target at `index`, as though no later target
@@ -136,6 +162,7 @@ fn leaves_a_change<L: Layout>(
     place: usize,
     index: usize,
     new: Target<L>,
+    changes: Changes,
 ) -> Result<bool, Full> {
     let at = TargetPlace::new(index);
     if L::Multiplicity::SUPPORTED
@@ -146,38 +173,40 @@ fn leaves_a_change<L: Layout>(
         let one = split_one(&mut parted, &mut Sink::off(), object.slot)?;
         let new = Target::object(new.spec(), parted.object_ref(one));
         parted.set_stack_target(place, at, new);
-        return can_change_from(&mut parted, t, place, index + 1);
+        return can_change_from(&mut parted, t, place, index + 1, changes);
     }
     let old = s.stack()[place].targets.as_slice()[index];
     s.set_stack_target(place, at, new);
-    let left = can_change_from(s, t, place, index + 1);
+    let left = can_change_from(s, t, place, index + 1, changes);
     s.set_stack_target(place, at, old);
     left
 }
 
-/// Whether every target from `index` on can be changed, the targets before it having been.
-/// It stops at the first way found, so that a spell with many targets is answered quickly.
+/// Whether the targets from `index` on can all be decided, given the earlier choices.
+/// Stop at the first completion, trying to keep the existing target first when allowed.
 fn can_change_from<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     place: usize,
     index: usize,
+    changes: Changes,
 ) -> Result<bool, Full> {
-    let Some(candidates) = open_to(s, t, place, index) else {
-        return Ok(false);
-    };
+    let (candidates, keep) = changes.choices(s, t, place, index);
     if index + 1 == s.stack()[place].targets.len() {
-        return Ok(!super::is_empty(&candidates));
+        return Ok(keep || !candidates.is_empty());
+    }
+    if keep && can_change_from(s, t, place, index + 1, changes)? {
+        return Ok(true);
     }
     let spec = s.stack()[place].targets.as_slice()[index].spec();
     for slot in candidates.objects.sorted(|slot| slot) {
         let new = Target::object(spec, s.object_ref(slot));
-        if leaves_a_change(s, t, place, index, new)? {
+        if leaves_a_change(s, t, place, index, new, changes)? {
             return Ok(true);
         }
     }
     for player in s.players_in_turn_order(candidates.players) {
-        if leaves_a_change(s, t, place, index, Target::player(spec, player))? {
+        if leaves_a_change(s, t, place, index, Target::player(spec, player), changes)? {
             return Ok(true);
         }
     }
@@ -185,7 +214,7 @@ fn can_change_from<L: Layout>(
     while abilities != 0 {
         let entry = abilities.trailing_zeros() as usize;
         abilities &= abilities - 1;
-        if leaves_a_change(s, t, place, index, Target::ability(spec, entry))? {
+        if leaves_a_change(s, t, place, index, Target::ability(spec, entry), changes)? {
             return Ok(true);
         }
     }

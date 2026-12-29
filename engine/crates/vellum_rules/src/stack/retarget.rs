@@ -272,16 +272,22 @@ fn choose_new_targets<L: Layout>(
     let mut changed = false;
     for at in (0..count).map(TargetPlace::new) {
         let (game, resolution) = run.resolving();
-        let Some(others) = casting::changed_targets(game.state, game.table, place, at, at.index())
-        else {
-            continue;
-        };
-        if is_empty(&others) {
+        let (others, keep) = every::completing(
+            game.state,
+            game.table,
+            place,
+            at.index(),
+            every::Changes::Any,
+        )?;
+        if others.is_empty() {
+            debug_assert!(
+                keep || !changed,
+                "an earlier choice must leave a legal completion"
+            );
             continue;
         }
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
-        let kept =
-            casting::kept_target(game.state, game.table, place, at).then(|| option_of(target));
+        let kept = keep.then(|| option_of(target));
         let depth = game.state.stack().len();
         let new = choose_target(game, resolution, you, target, kept, others, prompt, &mut [])?;
         if new != target {

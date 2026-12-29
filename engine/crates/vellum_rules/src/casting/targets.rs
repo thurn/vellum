@@ -47,7 +47,7 @@ mod unshared;
 pub(super) mod x;
 
 pub(crate) use change::{
-    changed_targets, have_a_single_target, kept_target, new_targets, selectable_targets,
+    changed_targets, choose_new_at, have_a_single_target, new_targets, selectable_targets,
 };
 use face_down::{face_down_targets, ordered_face_down_targets};
 pub(crate) use on_stack::spells;

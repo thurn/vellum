@@ -142,7 +142,7 @@ pub(crate) use steps::{
 pub(crate) use targeted::{NewTargets, targeted, top_targeted};
 pub use targets::together::{Together, Total, targets_together};
 pub(crate) use targets::{
-    Itself, TargetSet, changed_targets, chosen_type, have_a_single_target, kept_target, may_keep,
+    Itself, TargetSet, changed_targets, choose_new_at, chosen_type, have_a_single_target, may_keep,
     new_targets, player_matches, selectable_targets, spells, still_legal, still_legal_for_spec,
     target_trigger,
 };

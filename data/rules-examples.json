@@ -243,7 +243,9 @@
         "Redirect",
         "Runeclaw Bear"
       ],
-      "failing": "Vellum excludes Llanowar Elves from Arc Trail’s first new target while it is still the second target, but Redirect must allow swapping the two targets."
+      "scenario": [
+        "Redirect swaps the two damage amounts on Arc Trail"
+      ]
     }
   ],
   "118.11": [

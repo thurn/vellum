@@ -7,7 +7,7 @@
 use crate::bitboard::Bitboard;
 use crate::card::{TargetSpec, Words};
 use crate::layout::{Layout, Queue as _};
-use crate::state::{StackEntry, State, TargetPlace, placed};
+use crate::state::{StackEntry, State, TargetPlace};
 use crate::table::GameTable;
 
 use super::{Itself, TargetSet, candidates_through};
@@ -28,7 +28,7 @@ use crate::casting::steps::target_spec;
 /// another ([`super::restricted::narrow`]). The target at `place` itself is among them only if it is still
 /// legal; the caller offers to keep it, or takes it out. An entry on the stack reads its
 /// candidates through its own source and wording, as it chose them. Specs linked by "another
-/// target" keep their targets different ([`super::distinct::change`]).
+/// target" keep their targets different ([`super::distinct::fixed`]).
 ///
 /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
 /// [CR 115.3]: https://yawgatog.com/resources/magic-rules/#R1153
@@ -40,6 +40,20 @@ pub(crate) fn new_targets<L: Layout>(
     place: TargetPlace,
     itself: Itself<L>,
     decided: usize,
+) -> TargetSet<L> {
+    let fixed = super::distinct::fixed(s, t, entry, place, usize::MAX);
+    candidates_with_fixed(s, t, entry, spec, (place, decided), itself, fixed)
+}
+
+/// The candidates after choices in `fixed` have been reserved for other targets.
+fn candidates_with_fixed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    spec: &TargetSpec,
+    (place, decided): (TargetPlace, usize),
+    itself: Itself<L>,
+    fixed: TargetSet<L>,
 ) -> TargetSet<L> {
     let spec_ix = entry.targets.as_slice()[place.index()].spec();
     let (source, words) = match itself.changing {
@@ -62,20 +76,7 @@ pub(crate) fn new_targets<L: Layout>(
     if let Some(own) = itself.changing.filter(|&own| own < 64) {
         set.abilities &= !(1 << own);
     }
-    for (other, target) in placed(entry.targets.as_slice()) {
-        if other != place && target.spec() == spec_ix {
-            set.remove(target);
-        }
-    }
-    if spec.distinct
-        || super::distinct::later(s, t, entry, spec_ix)
-        || entry
-            .ability_in(t)
-            .and_then(vellum_card::Ability::modes)
-            .is_some_and(|modal| modal.choose.distinct_targets)
-    {
-        super::distinct::change(s, t, entry, spec_ix, place, &mut set);
-    }
+    set = set.minus(fixed);
     if super::together::compared(spec) {
         super::together::change(s, t, entry, spec, (place, decided), &mut set);
     }
@@ -160,18 +161,37 @@ pub(crate) fn selectable_targets<L: Layout>(
     ))
 }
 
-/// Whether the target at `at` of the entry at `place` on the stack may be kept as that
-/// entry's targets are changed ([`super::restricted::may_keep`]).
-pub(crate) fn kept_target<L: Layout>(
+/// The replacements for the target at `at`, and whether it can be kept, as an effect chooses
+/// new targets. Only earlier choices bind distinctness: [CR 115.7e] says "only the final set of
+/// targets is evaluated to determine whether the change is legal." The caller checks that each
+/// option leaves a way to finish the remaining choices.
+///
+/// [CR 115.7e]: https://yawgatog.com/resources/magic-rules/#R1157e
+pub(crate) fn choose_new_at<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     place: usize,
     at: TargetPlace,
-) -> bool {
+) -> (TargetSet<L>, bool) {
     let entry = &s.stack()[place];
-    let spec = entry.targets.as_slice()[at.index()].spec();
-    target_spec(s, t, entry, spec)
-        .is_none_or(|spec| super::restricted::may_keep(s, t, entry, spec, at))
+    let target = entry.targets.as_slice()[at.index()];
+    let fixed = super::distinct::fixed(s, t, entry, at, at.index());
+    let can_keep = !fixed.contains(target);
+    let Some(spec) = target_spec(s, t, entry, target.spec()) else {
+        return (TargetSet::empty(), can_keep);
+    };
+    let mut set = candidates_with_fixed(
+        s,
+        t,
+        entry,
+        spec,
+        (at, at.index()),
+        Itself::changing(entry, place),
+        fixed,
+    );
+    set.remove(target);
+    let keep = can_keep && (set.is_empty() || super::restricted::may_keep(s, t, entry, spec, at));
+    (set, keep)
 }
 
 /// Whether `spells` and `abilities` (a bit for each place on the stack) name something and each is a

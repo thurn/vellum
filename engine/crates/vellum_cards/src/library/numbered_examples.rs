@@ -6,11 +6,11 @@ use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::names::{
-    ABSOLVER_THRULL, AWE_STRIKE, BOON_REFLECTION, CHAOSLACE, CLOAK_OF_MISTS, COLOSSAPEDE,
-    DERMOPLASM, DIRGE_OF_DREAD, EXALTED_ANGEL, GATHER_SPECIMENS, GOBLIN_RAIDER, HOLLOWHENGE_BEAST,
-    INESCAPABLE_BRUTE, ISLAND, LAUNCH, LIFELINK, LLANOWAR_ELVES, MIMIC_VAT, MOUNTAIN,
-    MURAGANDA_PETROGLYPHS, PLAINS, PURELACE, REASSEMBLING_SKELETON, RUNECLAW_BEAR, SILVERCHASE_FOX,
-    STANDSTILL, SWAMP, SWIFT_MANEUVER, WALKING_CORPSE, WORSHIP,
+    ABSOLVER_THRULL, ARC_TRAIL, AWE_STRIKE, BOON_REFLECTION, CHAOSLACE, CLOAK_OF_MISTS,
+    COLOSSAPEDE, DERMOPLASM, DIRGE_OF_DREAD, EXALTED_ANGEL, GATHER_SPECIMENS, GOBLIN_RAIDER,
+    HOLLOWHENGE_BEAST, INESCAPABLE_BRUTE, ISLAND, LAUNCH, LIFELINK, LLANOWAR_ELVES, MIMIC_VAT,
+    MOUNTAIN, MURAGANDA_PETROGLYPHS, PLAINS, PURELACE, REASSEMBLING_SKELETON, REDIRECT,
+    RUNECLAW_BEAR, SILVERCHASE_FOX, STANDSTILL, SWAMP, SWIFT_MANEUVER, WALKING_CORPSE, WORSHIP,
 };
 
 const EMPTY_VAT: &[Scenario] =
@@ -231,6 +231,26 @@ const SIMULTANEOUS: &[Scenario] = &[Scenario::new(
     THEM.life(2),
 ])];
 
+const SWAP: &[Scenario] = &[
+    Scenario::new("Redirect swaps the two damage amounts on Arc Trail")
+        .interaction(&[ARC_TRAIL, RUNECLAW_BEAR, LLANOWAR_ELVES])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, ISLAND, ISLAND])
+        .battlefield(P1, &[RUNECLAW_BEAR, LLANOWAR_ELVES])
+        .hand(P0, &[ARC_TRAIL, REDIRECT])
+        .actions(&[
+            ME.casts(ARC_TRAIL),
+            ME.targets(RUNECLAW_BEAR),
+            ME.targets(LLANOWAR_ELVES),
+            ME.casts(REDIRECT),
+            Resolve,
+            ME.targets(LLANOWAR_ELVES),
+            ME.targets(RUNECLAW_BEAR),
+            Resolve,
+            THEM.has(Zone::Graveyard, LLANOWAR_ELVES, 1),
+            THEM.controls(RUNECLAW_BEAR, 1),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (MIMIC_VAT, EMPTY_VAT),
     (PURELACE, SPELL_COLOR),
@@ -242,4 +262,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DERMOPLASM, REPLACED_COST),
     (BOON_REFLECTION, PREVENT_TWO),
     (AWE_STRIKE, SIMULTANEOUS),
+    (REDIRECT, SWAP),
 ];
