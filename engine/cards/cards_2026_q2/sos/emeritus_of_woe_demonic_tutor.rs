@@ -68,6 +68,7 @@ pub mod scenarios {
                     ME.casts(Card::Shock),
                     ME.targets(Card::GrizzlyBears),
                     Resolve,
+                    ME.passes(),
                     ME.done_attacking(),
                     advance_to(1, TurnStep::End),
                     Resolve,

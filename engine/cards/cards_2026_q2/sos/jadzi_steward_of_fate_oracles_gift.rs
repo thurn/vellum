@@ -73,8 +73,6 @@ pub mod scenarios {
             ME.casts("Jadzi, Steward of Fate"),
             Resolve,
             Resolve,
-            ME.picks(Card::Island),
-            ME.picks(Card::Island),
             ME.casts_face("Oracle's Gift", FaceIx::BACK),
             ME.x(1),
             Resolve,
