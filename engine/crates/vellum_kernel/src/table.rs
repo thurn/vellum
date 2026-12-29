@@ -59,7 +59,7 @@ pub use mana_abilities::{
     is_granted_consumed, is_granted_with_life_price, is_granted_with_mana_price, is_hand_mana,
     is_life_price, is_planned, is_priced, is_restricted_grant, is_simple, is_sorcery_mana,
     is_tap_for_mana, is_tap_with_mana_price, is_unlimited, is_untap_with_mana_price, mana_energy,
-    mana_life, removed_counter,
+    mana_life, put_counter, removed_counter,
 };
 pub use mana_face::{ManaFace, land_mana};
 pub use reveal_mana::{RevealMana, reveal_mana};

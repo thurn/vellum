@@ -19,9 +19,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{RuleKind, State, Zone};
-use crate::table::{
-    GameTable, MOST_X_IN_PAYMENT, announces_x, counted_removal, is_graveyard_mana, removed_counter,
-};
+use crate::table::{GameTable, MOST_X_IN_PAYMENT, announces_x, counted_removal, is_graveyard_mana};
 use vellum_card::Types;
 
 use super::{UNITS, controls, reference_pays, spendable};
@@ -329,15 +327,10 @@ fn activations<L: Layout>(
                 permanents.push(vec![activation_on(s, t, slot, a, &changes, words, 0)?]);
                 continue;
             }
-            // A cost that removes counters can be paid only while the source has that many (see
-            // CR 118.3), and without {T} as often as it has them, within a limit: each activation is a permanent of its
-            // own here, used at most once.
-            if let Some((kind, each)) = removed_counter(a) {
-                let has = vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind));
-                let mut n = has / u64::from(each);
-                if limited {
-                    n = n.min(super::limits::left(s, t, slot, ability, a).into());
-                }
+            // A cost that removes or puts counters can be paid only while the source can pay it
+            // (see CR 118.3), and without {T} as often as its counters and limit allow: each
+            // activation is a permanent of its own here, used at most once.
+            if let Some(n) = super::limits::counter_activations(s, t, slot, ability, a, limited) {
                 if n == 0 {
                     continue;
                 }

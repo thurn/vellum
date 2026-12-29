@@ -17,7 +17,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::{
     Capability, GameTable, announces_x, counted_removal, has_price, is_energy_price,
-    is_exert_price, is_life_price, is_outlet_mana, removed_counter,
+    is_exert_price, is_life_price, is_outlet_mana, put_counter, removed_counter,
 };
 
 use super::limits::used_up;
@@ -59,6 +59,9 @@ pub(super) fn can_activate<L: Layout>(
         || (a.cost().does(CostAction::Tap) && !can_tap(s, t, player, slot, d))
         || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
         || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) < n.into())
+        || put_counter(a).is_some_and(|(kind, _)| {
+            crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind)
+        })
         || !super::counted::source_pays(s, t, player, slot, a)
         || !super::toll::can_pay(s, t, player, slot, a)
         || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
@@ -184,7 +187,12 @@ pub(super) fn is_counter_mana_now<L: Layout>(
     a: &Ability,
 ) -> bool {
     let counted = counted_removal(a).is_some() && a.cost().mana.is_zero();
-    (counted || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) >= n.into()))
+    let puts = put_counter(a).is_some_and(|(kind, _)| {
+        !crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind)
+    });
+    (counted
+        || puts
+        || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) >= n.into()))
         && super::counted::source_pays(s, t, player, slot, a)
         && !a.timing().needs_priority()
         && (counted || a.spend().is_none())
@@ -192,4 +200,30 @@ pub(super) fn is_counter_mana_now<L: Layout>(
         && (!a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, s.derived(slot)))
         && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         && !used_up(s, t, slot, ability, a)
+}
+
+/// Puts the counters `puts` says, if any, on `source` as a mana ability's cost
+/// ([`crate::table::put_counter`]), paid before the ability adds its mana (see CR 605.3b).
+pub(super) fn put_cost_counter<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut crate::replacement::event::Sink<L>,
+    source: crate::state::ObjectRef<L>,
+    player: Seat,
+    puts: Option<(vellum_card::CounterKind, u8)>,
+) -> Result<(), Full> {
+    let Some((kind, n)) = puts else {
+        return Ok(());
+    };
+    let Some(permanent) = s.permanent(source) else {
+        return Ok(());
+    };
+    let by = crate::zones::counters::Putter::other(player);
+    crate::zones::counters::add(
+        &mut crate::game::Game::new(s, t, sink),
+        permanent,
+        kind,
+        n.into(),
+        by,
+    )
 }

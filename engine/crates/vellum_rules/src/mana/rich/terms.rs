@@ -14,7 +14,7 @@ use crate::state::{Derived, State};
 use crate::table::{
     Capability, GameTable, counted_removal, counted_term, is_bare_mana_price, is_consumed,
     is_consumed_with_mana_price, is_energy_price, is_exert_price, is_life_price, is_tap_for_mana,
-    is_tap_with_mana_price, is_untap_with_mana_price, removed_counter, reveal_mana,
+    is_tap_with_mana_price, is_untap_with_mana_price, put_counter, removed_counter, reveal_mana,
 };
 
 use super::super::announced;
@@ -87,6 +87,8 @@ pub(in crate::mana) struct RichActivation<M> {
     pub(super) first: FirstUse,
     /// The counters its cost removes from its source ([`removed_counter`]).
     pub(super) removes: Option<(CounterKind, u8)>,
+    /// The counters its cost puts on its source ([`put_counter`]).
+    pub(super) puts: Option<(CounterKind, u8)>,
     /// Whether an amount it makes is counted from the game, as "for each creature you control"
     /// is, so sacrificing a permanent before it can change it ([`super::recount`]).
     pub(super) counted: bool,
@@ -234,7 +236,8 @@ pub(super) struct Outcome<M> {
 /// Whether the whole cost of the mana ability `a` is mana, life or both, so that a permanent tapped
 /// for another ability can still pay it.
 fn pays_beside_tap(a: &Ability) -> bool {
-    is_bare_mana_price(a) || (is_life_price(a) && !a.cost().does(CostAction::Tap))
+    is_bare_mana_price(a)
+        || ((is_life_price(a) || put_counter(a).is_some()) && !a.cost().does(CostAction::Tap))
 }
 
 /// Collects the rich activations of a permanent the plain source scan could not represent.
@@ -313,6 +316,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             exhaust: ExhaustUse::None,
             first: FirstUse::None,
             removes: None,
+            puts: None,
             counted: false,
             counts_others: false,
             number: 0,
@@ -386,7 +390,11 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         // own that the payment may activate that many times.
         let counters = removed_counter(a)
             .map(|removed| counter_repeats(s, t, slot, (obj_ability, limit), removed));
-        if counters == Some(0) {
+        if counters == Some(0)
+            || put_counter(a).is_some_and(|(kind, _)| {
+                crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind)
+            })
+        {
             continue;
         }
         // One whose whole cost is mana is an extra of its own too, as often for each permanent of
@@ -549,6 +557,7 @@ fn has_planned_cost(a: &Ability) -> bool {
         || is_bare_mana_price(a)
         || is_consumed_with_mana_price(a)
         || removed_counter(a).is_some()
+        || put_counter(a).is_some()
         || counted_removal(a).is_some()
         || is_life_price(a)
         || is_energy_price(a)
@@ -683,6 +692,7 @@ fn eval_activation<L: Layout>(
         exhaust: ExhaustUse::of(s, t, slot, obj_ability, a),
         first: FirstUse::None,
         removes: removal.map_or_else(|| removed_counter(a), |kind| Some((kind, number))),
+        puts: put_counter(a),
         number,
         spare,
         fewer,

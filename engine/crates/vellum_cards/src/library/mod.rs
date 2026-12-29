@@ -98,6 +98,7 @@ pub mod counted_reductions;
 mod counted_this_turn;
 pub mod counter_clauses;
 pub mod counter_costs;
+pub mod counter_mana_and_blocks_only;
 mod countered_and_activated;
 pub mod counters;
 pub mod counters_and_shields;

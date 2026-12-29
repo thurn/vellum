@@ -162,7 +162,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             // another source is not.
             let own_power =
                 blockers == Objects::This && *attackers == vellum_card::Filter::NO_STRONGER_THAN_THIS;
-            if attackers.needs_a_resolution() || (attackers.reads_source_power() && !own_power) {
+            if attackers.needs_a_resolution()
+                || (attackers.reads_source_power() && !own_power)
+                || matches!(
+                    blockers,
+                    Objects::All { filter, .. }
+                        if filter.needs_a_resolution() || filter.reads_source_power()
+                )
+            {
                 return Err(Unchecked::Filter);
             }
             for_controller(rule, RuleKind::BlocksOnly)

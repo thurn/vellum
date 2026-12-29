@@ -286,6 +286,24 @@ impl Ctx {
                 noun.adjectives.push("non-outlaw".to_owned());
             }
             Filter::AnyOf(parts)
+                if !parts.is_empty()
+                    && parts.iter().all(
+                        |p| matches!(p, Filter::Keywords(set) if keywords(*set).len() == 1),
+                    ) =>
+            {
+                let names: Vec<String> = parts
+                    .iter()
+                    .filter_map(|p| {
+                        if let Filter::Keywords(set) = p {
+                            keywords(*set).into_iter().next()
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                noun.suffix(format!("without {}", list(&names, "or")));
+            }
+            Filter::AnyOf(parts)
                 if !parts.is_empty() && parts.iter().all(|p| matches!(p, Filter::OneOf(_))) =>
             {
                 let was = std::mem::replace(&mut self.excluding, true);

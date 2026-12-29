@@ -235,7 +235,16 @@ fn number_for(
         blockers,
         attackers,
     } = rule.what
-        && !(is_static && matches!(blockers, Objects::This | Objects::AttachedTo))
+        && !(is_static
+            && matches!(
+                blockers,
+                Objects::This
+                    | Objects::AttachedTo
+                    | Objects::All {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    }
+            ))
         && (reads_block_rule_source(*attackers) || attackers.reads_source_power())
     {
         return Err(Unchecked::Filter);
@@ -411,6 +420,12 @@ fn number_for(
                     rule.what,
                     Governed::BlockedBy {
                         attackers: Objects::All {
+                            zone: vellum_card::Zone::Battlefield,
+                            ..
+                        },
+                        ..
+                    } | Governed::BlocksOnly {
+                        blockers: Objects::All {
                             zone: vellum_card::Zone::Battlefield,
                             ..
                         },

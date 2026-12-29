@@ -80,6 +80,14 @@ pub(super) fn activate_product<L: Layout>(
         crate::combat::attack_choices::mark_exerted(s, t, slot, player)?;
     }
     remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
+    super::raised::put_cost_counter(
+        s,
+        t,
+        sink,
+        source,
+        player,
+        crate::table::put_counter(printed),
+    )?;
     if let Some((kind, n)) = counted {
         let game = &mut crate::game::Game::new(s, t, sink);
         crate::zones::counters::remove_from_object(game, source, kind, n)?;

@@ -10,7 +10,8 @@ use crate::card::{AbilityKind, Amount, CostAction, Limit, ManaCost};
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{
-    Capability, GameTable, counted_removal, counted_term, is_unlimited, removed_counter,
+    Capability, GameTable, counted_removal, counted_term, is_unlimited, put_counter,
+    removed_counter,
 };
 
 use super::super::pool::Funds;
@@ -146,9 +147,16 @@ fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u6
                 );
                 repeated = repeated.saturating_add(made.saturating_mul(n));
             }
-            // One activated up to three times each turn leaves the others too.
-            _ if a.limit() == Limit::ThriceEachTurn && !a.cost().does(CostAction::Tap) => {
-                let left = super::super::limits::uses_left(s, t, slot, ability, a.limit());
+            // One activated up to three times each turn, or that puts counters with a limit,
+            // leaves the others too.
+            _ if (a.limit() == Limit::ThriceEachTurn
+                || put_counter(a).is_some_and(|(kind, _)| {
+                    !crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind)
+                }))
+                && !a.cost().does(CostAction::Tap) =>
+            {
+                let limit = s.activation_limit(t, ability, a);
+                let left = super::super::limits::uses_left(s, t, slot, ability, limit);
                 repeated = repeated.saturating_add(made.saturating_mul(left));
             }
             _ => most = most.max(made),

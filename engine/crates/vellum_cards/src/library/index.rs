@@ -443,6 +443,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     copy_exceptions::BY_CARD,
     halved_and_legend_copies::BY_CARD,
     search_control::BY_CARD,
+    counter_mana_and_blocks_only::BY_CARD,
     each_may_choose_permanent::BY_CARD,
     tokens_and_departures::BY_CARD,
 ];

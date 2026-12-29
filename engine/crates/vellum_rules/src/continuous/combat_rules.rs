@@ -341,28 +341,24 @@ pub(crate) fn blocks_only_allows<L: Layout>(
     if of_kind.is_empty() {
         return true;
     }
-    combat_rules_on(s, t, blocker)
-        .common(of_kind)
-        .iter()
-        .all(|id| {
-            let Governed::BlocksOnly {
-                blockers,
-                attackers,
-            } = t.rule(id).what
-            else {
-                unreachable!("a rule restricting a blocker's attackers");
-            };
-            if *attackers == vellum_card::Filter::NO_STRONGER_THAN_THIS {
-                return s.power(t, attacker) <= s.power(t, blocker);
-            }
-            let allowed_by =
-                |maker| attackers.matches(s, t, attacker, s.controller(maker), &s.words_of(maker));
-            if blockers == Objects::AttachedTo {
-                attached_makers(s, t, blocker, id).all(allowed_by)
-            } else {
-                allowed_by(blocker)
-            }
-        })
+    !any_rule_in_force(s, t, blocker, of_kind, &mut |id, (_, you), words| {
+        let Governed::BlocksOnly {
+            blockers,
+            attackers,
+        } = t.rule(id).what
+        else {
+            unreachable!("a rule restricting a blocker's attackers");
+        };
+        if *attackers == vellum_card::Filter::NO_STRONGER_THAN_THIS {
+            return s.power(t, attacker) > s.power(t, blocker);
+        }
+        if blockers == Objects::AttachedTo {
+            return !attached_makers(s, t, blocker, id).all(|maker| {
+                attackers.matches(s, t, attacker, s.controller(maker), &s.words_of(maker))
+            });
+        }
+        !attackers.matches(s, t, attacker, you, words)
+    })
 }
 
 /// Each requirement on this attacker names a set of possible blockers. See CR 509.1c:

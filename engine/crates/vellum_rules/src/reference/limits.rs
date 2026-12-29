@@ -7,7 +7,7 @@ use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{GameTable, put_counter, removed_counter};
 
 /// Whether `a`, the ability `ability` of the permanent in `slot`, has an activation limit and was
 /// activated already, so no payment can activate it again (see CR 702.177a): "Activate only
@@ -52,6 +52,37 @@ pub(super) fn left<L: Layout>(
     } else {
         1
     }
+}
+
+/// How many activations a counter-removing ([`removed_counter`]) or counter-putting
+/// ([`put_counter`]) mana ability of `slot` allows now, or `None` for any other ability.
+pub(super) fn counter_activations<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+    limited: bool,
+) -> Option<u64> {
+    if let Some((kind, each)) = removed_counter(a) {
+        let has = vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind));
+        let mut n = has / u64::from(each);
+        if limited {
+            n = n.min(left(s, t, slot, ability, a).into());
+        }
+        return Some(n);
+    }
+    if let Some((kind, _)) = put_counter(a) {
+        if rule_change::permanent_cant_get_counters(s, t, slot, kind) {
+            return Some(0);
+        }
+        return Some(if limited {
+            left(s, t, slot, ability, a).into()
+        } else {
+            1
+        });
+    }
+    None
 }
 
 /// Whether `player` has an exhaust mana ability they may activate only again, under an effect

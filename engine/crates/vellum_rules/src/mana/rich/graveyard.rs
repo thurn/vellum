@@ -79,6 +79,7 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
             // A card in a graveyard is not "an artifact", which is a permanent (see CR 109.2).
             first: FirstUse::None,
             removes: None,
+            puts: None,
             counted: false,
             counts_others: false,
             number: 0,

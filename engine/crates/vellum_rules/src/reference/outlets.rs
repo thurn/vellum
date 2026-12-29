@@ -24,7 +24,8 @@ use crate::layout::{Layout, Queue};
 use crate::mana::Paying;
 use crate::state::{State, Zone};
 use crate::table::{
-    Capability, GameTable, counted_removal, is_graveyard_mana, is_hand_mana, removed_counter,
+    Capability, GameTable, counted_removal, is_graveyard_mana, is_hand_mana, put_counter,
+    removed_counter,
 };
 
 use super::sequences::{
@@ -488,6 +489,11 @@ fn permanent<L: Layout>(
         // It counts no cost that removes as many counters as its controller says.
         if counted_removal(a).is_some() {
             return None;
+        }
+        if put_counter(a).is_some_and(|(kind, _)| {
+            crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind)
+        }) {
+            continue;
         }
         let mut removes = Vec::new();
         if let Some((kind, each)) = removed_counter(a) {

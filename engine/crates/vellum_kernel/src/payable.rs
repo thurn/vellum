@@ -28,7 +28,7 @@ mod restricted_x;
 use crate::table::{
     is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_exert_price,
     is_hand_mana, is_life_price, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
-    removed_counter,
+    put_counter, removed_counter,
 };
 use alternatives::beside_counters_among;
 use cast_parts::{evidence_of_targets, optional_waterbend, turns_up_by_reveal, x_objects};
@@ -442,6 +442,7 @@ fn is_paid_by_the_solver(a: &Ability) -> bool {
         || is_energy_price(a)
         || is_exert_price(a)
         || removed_counter(a).is_some()
+        || put_counter(a).is_some()
 }
 
 /// Whether the engine pays the cost of this ability. A mana ability is paid by the mana

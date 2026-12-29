@@ -124,6 +124,7 @@ pub fn is_priced(a: &Ability) -> bool {
                 })
             || a.is_for_chosen_player()
             || removed_counter(a).is_some()
+            || put_counter(a).is_some()
             || super::counted_removal(a).is_some()
             || mana_life(a) != 0
             || mana_energy(a) != 0
@@ -255,6 +256,39 @@ pub fn removed_counter(a: &Ability) -> Option<(CounterKind, u8)> {
     };
     (alone && n > 0 && a.kind() == AbilityKind::Mana && a.cost().mana.is_zero())
         .then_some((kind?, n))
+}
+
+/// The kind and number of the counters a mana ability puts on its source, for one with no mana in
+/// its cost whose whole cost is putting counters of one kind on its source, with {T} or an
+/// activation limit: Wall of Roots's "Put a -0/-1 counter on this creature: Add {G}. Activate
+/// only once each turn." Such an ability is an ordinary mana ability (see [CR 605.1a]). Its cost
+/// can be paid only while the source can have counters of that kind put on it (see [CR 118.3]).
+/// Without {T}, it can be activated as often as its limit allows, including on a turn the creature
+/// entered the battlefield (see [CR 302.6]).
+///
+/// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+/// [CR 302.6]: https://yawgatog.com/resources/magic-rules/#R3026
+#[inline]
+pub fn put_counter(a: &Ability) -> Option<(CounterKind, u8)> {
+    if a.kind() != AbilityKind::Mana || !a.cost().mana.is_zero() {
+        return None;
+    }
+    let (kind, n) = match a.cost().parts() {
+        [CostPart::This(CostAction::PutCounters(kind, n))] if a.limit() != Limit::None => {
+            (*kind, *n)
+        }
+        [
+            CostPart::TAP,
+            CostPart::This(CostAction::PutCounters(kind, n)),
+        ]
+        | [
+            CostPart::This(CostAction::PutCounters(kind, n)),
+            CostPart::TAP,
+        ] => (*kind, *n),
+        _ => return None,
+    };
+    (n > 0).then_some((kind, n))
 }
 
 /// The plain solver can choose a color for each unit independently. When several
