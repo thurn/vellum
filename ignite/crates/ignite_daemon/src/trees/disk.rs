@@ -457,8 +457,12 @@ impl Unit {
         let mut deps = Vec::new();
         let mut cargo = None;
         let mut kinds = Vec::new();
+        let mut written = None;
+        #[cfg(test)]
+        tests::record_fingerprint_scan();
         if let Ok(files) = fs::read_dir(folder) {
             for file in files.filter_map(io::Result::ok) {
+                written = written.max(file.metadata().and_then(|meta| meta.modified()).ok());
                 let file_name = file.file_name().to_string_lossy().into_owned();
                 if Path::new(&file_name)
                     .extension()
@@ -501,12 +505,11 @@ impl Unit {
                 kind.push_str(&value.to_string());
             }
         }
-        let written = newest_write(folder);
         Unit {
             paths,
             kind,
             target_kind,
-            written,
+            written: written.unwrap_or(SystemTime::UNIX_EPOCH),
             fingerprints,
             deps,
         }
@@ -629,18 +632,6 @@ fn skipped(file_name: &str) -> bool {
     ["dep-", "output-", "invoked."]
         .iter()
         .any(|prefix| file_name.starts_with(prefix))
-}
-
-/// The latest modification time among a folder's entries.
-fn newest_write(folder: &Path) -> SystemTime {
-    let Ok(entries) = fs::read_dir(folder) else {
-        return SystemTime::UNIX_EPOCH;
-    };
-    entries
-        .filter_map(io::Result::ok)
-        .filter_map(|entry| entry.metadata().and_then(|m| m.modified()).ok())
-        .max()
-        .unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
 mod ceiling;

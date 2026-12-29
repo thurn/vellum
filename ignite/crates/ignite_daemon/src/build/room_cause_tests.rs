@@ -88,6 +88,71 @@ fn a_waiting_build_records_its_limiting_cause_and_rechecks_when_room_returns() {
 }
 
 #[test]
+fn reclaim_scan_during_build_admission_reuses_the_locked_size() {
+    use crate::trees::tests::{Fixture as TreeFixture, count_size_scans};
+
+    let trees = TreeFixture::checkout_only_with_headroom(1, 1_000);
+    let lease = trees.lease("T.1", false);
+    let output = lease.path.join("target");
+    let profile = output.join("debug");
+    for name in ["app-aaaa", "app-bbbb"] {
+        let fingerprint = profile.join(".fingerprint").join(name);
+        fs::create_dir_all(&fingerprint).unwrap();
+        fs::write(fingerprint.join("bin-app"), "0000000000000001").unwrap();
+    }
+    let deps = profile.join("deps");
+    fs::create_dir_all(&deps).unwrap();
+    let replaced = deps.join("app-aaaa");
+    let retained = deps.join("app-bbbb");
+    fs::write(&replaced, "replaced binary").unwrap();
+    fs::write(&retained, "live binary").unwrap();
+    // Equal fingerprint mtimes make the later unit name the tie-breaker.
+    for name in ["app-aaaa", "app-bbbb"] {
+        fs::File::options()
+            .write(true)
+            .open(profile.join(".fingerprint").join(name).join("bin-app"))
+            .unwrap()
+            .set_modified(std::time::SystemTime::UNIX_EPOCH)
+            .unwrap();
+    }
+    trees
+        .trees
+        .config()
+        .compiled_outputs
+        .set(names(&["target"]).into_iter().collect());
+    let room = FakeRoom::new(&[Some(800)]);
+    let git = fixture("room-reclaim-scan-inputs", false).git;
+    let f = manager_in_tree(lease.tree.clone(), lease.path.clone(), git, false);
+    let manager = Arc::into_inner(f.manager).unwrap().with_room(room.clone());
+    manager.attach_trees(&trees.trees);
+
+    let (result, scans) = count_size_scans(|| manager.ensure(&lease.tree, "tests", &[]));
+    assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+    assert!(!replaced.exists());
+    assert!(retained.is_file());
+    // One size under the cleanup lock, one after deleting the replaced build and one for
+    // the warm build estimate. Admission finds the safe passes exhausted.
+    assert_eq!(scans.iter().filter(|path| **path == output).count(), 3);
+
+    room.set(&[Some(3 * GB)]);
+    manager.seed_growth("lint", &[4 * GB, 4 * GB]);
+    let (result, scans) = count_size_scans(|| manager.ensure(&lease.tree, "lint", &[]));
+    let BuildResult::Failed { output, .. } = result else {
+        panic!("{result:?}");
+    };
+    let refusal = fs::read_to_string(output).unwrap();
+    assert!(refusal.starts_with(NOT_STARTED), "{refusal}");
+    assert!(refusal.contains("needs 4.0 GB free"), "{refusal}");
+    assert!(
+        refusal.contains("safe cleanup left insufficient space"),
+        "{refusal}"
+    );
+    assert!(scans.is_empty(), "{scans:?}");
+    assert!(retained.is_file());
+    assert_eq!(room.pauses(), 0);
+}
+
+#[test]
 fn a_shared_build_waits_for_its_reader_before_asking_for_disk_space() {
     let room = FakeRoom::new(&[Some(7 * GB), Some(9 * GB)]);
     let f = with_room("room-shared-reader", false, &room);

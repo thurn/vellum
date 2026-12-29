@@ -52,7 +52,7 @@ pub(super) fn size_scans() -> Vec<PathBuf> {
     SIZE_SCANS.with_borrow(|scans| scans.clone().unwrap())
 }
 
-pub(super) fn count_size_scans<T>(run: impl FnOnce() -> T) -> (T, Vec<PathBuf>) {
+pub(crate) fn count_size_scans<T>(run: impl FnOnce() -> T) -> (T, Vec<PathBuf>) {
     SIZE_SCANS.with_borrow_mut(|scans| *scans = Some(Vec::new()));
     let result = run();
     let scans = SIZE_SCANS.with_borrow_mut(|scans| scans.take().unwrap());

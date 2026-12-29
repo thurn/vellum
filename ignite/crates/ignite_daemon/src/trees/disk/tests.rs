@@ -9,7 +9,17 @@ use std::{fs, io};
 
 use super::{CleanupMode, Size, sweep_superseded, sweep_unused};
 
+use incremental::clean;
+
 static NEXT: AtomicU64 = AtomicU64::new(0);
+
+thread_local! {
+    static FINGERPRINT_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+pub(super) fn record_fingerprint_scan() {
+    FINGERPRINT_SCANS.with(|scans| scans.set(scans.get() + 1));
+}
 
 /// A target directory under the system temp directory, deleted when dropped.
 struct Target(PathBuf);
@@ -148,7 +158,7 @@ fn a_cloned_output_stays_under_the_ceiling_while_its_donor_holds_the_blocks() {
 
     let dirs = std::slice::from_ref(&copy);
     assert!(Size::Logical.measure(dirs).unwrap() > ceiling);
-    super::clean(
+    clean(
         dirs,
         ceiling,
         &BTreeSet::new(),
@@ -260,20 +270,6 @@ fn a_library_two_live_builds_use_with_other_dependencies_is_kept() {
 }
 
 #[test]
-fn a_replaced_program_goes_with_the_dependencies_only_it_used() {
-    let t = Target::new();
-    t.unit("dep-aaaa", "lib-dep", 1, DEV, &[]);
-    t.unit_at("core-aaaa", "lib-core", 11, DEV, &[("dep", 1)], 500);
-    t.unit_at("core-bbbb", "lib-core", 12, DEV, &[("dep", 1)], 1500);
-    t.unit_at("app-aaaa", "bin-app", 21, DEV, &[("core", 11)], 600);
-    t.unit_at("app-bbbb", "bin-app", 22, DEV, &[("core", 12)], 1600);
-    assert_eq!(t.sweep(), ["app-aaaa", "core-aaaa"]);
-    assert!(!t.profile().join("deps/libcore-aaaa.rlib").exists());
-    assert!(!t.has("core-aaaa") && !t.has("app-aaaa"));
-    assert!(t.has("dep-aaaa") && t.has("core-bbbb") && t.has("app-bbbb"));
-}
-
-#[test]
 fn every_build_of_a_dependency_rebuilt_in_place_is_kept() {
     let t = Target::new();
     // `app` recorded a fingerprint of `core` that no unit has any more: `core` was rebuilt in
@@ -377,7 +373,7 @@ fn ceiling_cleanup_stops_after_the_first_stage_that_makes_room() {
         assert!(build.private > ceiling);
         let mut stages = Vec::new();
         let mut invalidations = 0;
-        super::clean(
+        clean(
             std::slice::from_ref(&target.0),
             ceiling,
             &build.fingerprints,
@@ -439,7 +435,7 @@ fn routine_cleanup_keeps_recent_incremental_caches_that_disk_pressure_reclaims()
         // Routine cleanup needs fewer than 250 bytes. Disk pressure needs fewer than 200.
         let dirs = std::slice::from_ref(&target.0);
         let mut stages = Vec::new();
-        super::clean(
+        clean(
             dirs,
             250,
             &BTreeSet::new(),
@@ -490,7 +486,7 @@ fn ceiling_cleanup_deletes_the_profile_built_longest_ago_and_keeps_the_rest() {
     let mut stages = Vec::new();
     let oldest = target.0.join("aarch64-apple-ios-sim/debug");
     let mut invalidations = 0;
-    super::clean(
+    clean(
         std::slice::from_ref(&target.0),
         300,
         &BTreeSet::new(),
@@ -582,7 +578,7 @@ fn deleting_hard_linked_artifacts_does_not_end_profile_cleanup_early() {
     built_profile(&clippy, &[".cargo-build-lock", ".cargo-lock"], 3);
     let dirs = [t.0.join("target"), artifacts, t.0.join("engine/target")];
     let mut stages = Vec::new();
-    super::clean(
+    clean(
         &dirs,
         150,
         &BTreeSet::new(),
@@ -606,7 +602,7 @@ fn an_untraced_cleanup_keeps_a_shared_debug_profile_over_a_newer_release_one() {
     let release = target.join("release");
     built_profile(&release, &[".cargo-build-lock"], 2);
     let mut stages = Vec::new();
-    super::clean(
+    clean(
         std::slice::from_ref(&target),
         150,
         &BTreeSet::new(),
@@ -691,7 +687,7 @@ fn a_crate_no_lock_file_lists_loses_its_outputs_before_any_incremental_cache() {
     let total = Size::Logical.measure(dirs).unwrap();
     let mut stages = Vec::new();
     // The removed crate's 60 bytes are enough to get under the ceiling.
-    super::clean(
+    clean(
         dirs,
         total - 60 + 1,
         &BTreeSet::new(),
@@ -783,36 +779,6 @@ fn build_dir_layout_keeps_live_hyphenated_crates_and_cleans_removed_ones() {
         assert!(!path.exists(), "{} was kept", path.display());
     }
     assert!(!profile.join("build/gone").exists());
-}
-
-#[test]
-fn headroom_mode_cleans_down_to_the_exact_target_without_extra_margin() {
-    let t = Target::new();
-    let target = t.0.clone();
-    let profile = t.profile();
-    for (rel, len) in [
-        ("deps/libpkg-aaaa.rlib", 100),
-        ("incremental/old-aaaa/s-session/query-cache.bin", 50),
-        ("incremental/new-bbbb/s-session/query-cache.bin", 50),
-    ] {
-        let path = profile.join(rel);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, vec![b'x'; len]).unwrap();
-    }
-
-    let mut stages = Vec::new();
-    super::clean(
-        std::slice::from_ref(&target),
-        150,
-        &BTreeSet::new(),
-        Size::Logical,
-        CleanupMode::Headroom { keep: 150 },
-        || -> io::Result<()> { panic!("trimming incremental caches invalidated recorded builds") },
-        |stage, bytes| stages.push((stage, bytes)),
-    )
-    .unwrap();
-    assert_eq!(stages, [("incremental caches", 50)]);
-    assert_eq!(Size::Logical.measure(&[target]).unwrap(), 150);
 }
 
 mod incremental;

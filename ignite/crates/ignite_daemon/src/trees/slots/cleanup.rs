@@ -250,7 +250,7 @@ impl Trees {
             tree,
             &dirs,
             &measured.fingerprints,
-            (limit, size, mode),
+            (bytes, limit, size, mode),
             &mut guard,
         )?;
         if let Some(room) = room {
@@ -273,7 +273,7 @@ impl Trees {
         tree: &TreeId,
         dirs: &[PathBuf],
         used: &BTreeSet<PathBuf>,
-        (limit, size, mode): (u64, disk::Size, disk::CleanupMode),
+        (before, limit, size, mode): (u64, u64, disk::Size, disk::CleanupMode),
         guard: &mut File,
     ) -> Result<u64> {
         let step_label = match mode {
@@ -297,7 +297,7 @@ impl Trees {
         self.releasing_outputs(&mut || {
             result = Some(disk::clean(
                 dirs,
-                limit,
+                (before, limit),
                 used,
                 size,
                 mode,

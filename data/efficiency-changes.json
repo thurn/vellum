@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "Cargo output cleanup reuses the size measured under the exclusive command lock and reads each unit's fingerprint directory once to identify replaced builds.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "The scheduled client corpus sweep reports each batch of cards so an interrupted turn preserves the results of the batches it finished.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

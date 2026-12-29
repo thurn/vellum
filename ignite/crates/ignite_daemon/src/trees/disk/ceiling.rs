@@ -325,16 +325,16 @@ pub(in crate::trees) enum CleanupMode {
     },
 }
 
+/// Cleans toward the ceiling using the initial size measured under the exclusive command lock.
 pub(in crate::trees) fn clean<E: From<io::Error>>(
     dirs: &[PathBuf],
-    ceiling: u64,
+    (mut before, ceiling): (u64, u64),
     used: &BTreeSet<PathBuf>,
     size: Size,
     mode: CleanupMode,
     mut before_invalidate: impl FnMut() -> Result<(), E>,
     mut log: impl FnMut(&'static str, u64),
 ) -> Result<(), E> {
-    let mut before = size.measure(dirs)?;
     if before <= ceiling {
         return Ok(());
     }
