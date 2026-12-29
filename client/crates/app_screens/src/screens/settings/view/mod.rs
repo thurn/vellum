@@ -92,6 +92,6 @@ fn operating_system_decides(input: &Inputs) -> bool {
 #[test]
 fn module_menu_settings_require_a_row() {
     assert!(section(icons::CARDS, "Modules", []).is_none());
-    let row = kit_ui::element::text("Outside");
+    let row = column();
     assert!(section(icons::CARDS, "Modules", [row]).is_some());
 }
