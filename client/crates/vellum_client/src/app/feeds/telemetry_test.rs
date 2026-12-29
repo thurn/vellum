@@ -242,7 +242,7 @@ impl PlayedMatch {
                 .any(|deck| deck.key == "forgetful-fish" && deck.shared)
         );
         self.dispatch(&Action::new(start::Message::Menu(MenuAction::Visit(
-            Page::Format(FormatPick::Dandan),
+            Page::Format(FormatPick::DANDAN),
         ))));
         self.dispatch(&Action::new(start::Message::Seed("1".to_owned())));
         self.dispatch(&Action::new(start::Message::FairDeal));

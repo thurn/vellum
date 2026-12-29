@@ -14,14 +14,24 @@ pub(super) fn story(name: &str) -> Page {
 
 /// [`story`] with the interface text size the player chose.
 pub(super) fn story_at(name: &str, font_scale: app_client::settings::FontScale) -> Page {
+    story_with_replies(name, font_scale, [])
+}
+
+/// Continue past a story's last frame with replies to additional button presses.
+pub(super) fn story_with_replies(
+    name: &str,
+    font_scale: app_client::settings::FontScale,
+    replies: impl IntoIterator<Item = vellum_protocol::ipc::FixtureMessage>,
+) -> Page {
     let source = (stories::embedded().iter())
         .find(|source| source.name == name)
         .unwrap_or_else(|| panic!("story {name} not found"))
         .clone();
     let parsed = Story::parse(&source.text).expect("embedded story parses");
-    let Body::Capture { capture, .. } = parsed.body else {
+    let Body::Capture { mut capture, .. } = parsed.body else {
         panic!("embedded table story {name} is a capture");
     };
+    capture.messages.extend(replies);
     let mut page = Page::in_window(
         crate::test_data::data(),
         Recording(capture.messages).into(),

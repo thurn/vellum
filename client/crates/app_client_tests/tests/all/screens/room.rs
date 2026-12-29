@@ -172,7 +172,17 @@ fn discovery_follows_the_multiplayer_page_and_stops_for_host_setup() {
 fn discovery_updates_the_open_page_and_join_uses_the_selected_lobby() {
     let mut page = multiplayer();
     let invite = "commander-invite";
+    let unavailable = LobbyOffer {
+        invite: "unsupported-invite".into(),
+        host: "Lee".into(),
+        format: "unsupported".into(),
+        open_seats: 1,
+        seats: 2,
+    };
+    page.give_input(Input::Lobbies(vec![unavailable.clone()]));
+    assert!(page.try_find("text \"Open games\"").is_err());
     let offers = vec![
+        unavailable,
         LobbyOffer {
             invite: "dandan-invite".into(),
             host: "Sam".into(),
@@ -245,7 +255,10 @@ fn the_host_seats_the_ai_copies_the_invite_and_starts_once_every_guest_is_ready(
 
 #[test]
 fn a_guest_picks_a_deck_says_it_is_ready_and_leaves_with_the_close_button() {
-    let mut page = in_room(room(1, false));
+    let mut view = room(1, false);
+    view.mode = Some(super::selected("constructed"));
+    view.format.clear();
+    let mut page = in_room(view);
     page.find("field \"your name\"");
     page.find("text \"Sam\"");
     assert!(page.try_find("button \"Start\"").is_err());

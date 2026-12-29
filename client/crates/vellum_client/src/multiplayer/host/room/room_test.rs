@@ -5,6 +5,34 @@ use vellum_protocol::{COMMANDER_FORMAT, RANDOM_DECK};
 
 const DECK: &str = "dimir-hogaak";
 
+#[test]
+fn explicit_room_modes_require_their_own_decks() {
+    for (id, deck) in [
+        (CONSTRUCTED, DECK),
+        (DANDAN, "forgetful-fish"),
+        (COMMANDER_FORMAT, "commander-urza"),
+    ] {
+        let open = |key| {
+            Room::open(
+                ModeFactory::default(),
+                Some(id),
+                2,
+                MatchOptions::default(),
+                key,
+                "Ada",
+                "k".into(),
+            )
+        };
+        assert_eq!(open(deck).unwrap().format, id);
+        let other = if id == CONSTRUCTED {
+            "forgetful-fish"
+        } else {
+            DECK
+        };
+        assert!(open(other).is_err());
+    }
+}
+
 /// A room of three with a ready guest (key 1) in seat 1, and seat 2 open.
 fn room() -> Room {
     let mut room = Room::open(

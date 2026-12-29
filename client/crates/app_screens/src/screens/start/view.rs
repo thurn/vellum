@@ -2,12 +2,12 @@
 
 mod menu;
 
+use super::deck::Setup;
 use vellum_messages::Msg;
 use vellum_protocol::SessionId;
-use vellum_protocol::{COMMANDER_FORMAT, DECKS};
 
 use super::super::settings::Message as SettingsMessage;
-use super::{DeckPick, FormatPick, Inputs, Message, OPPONENTS, Screen, Side, State, effort_label};
+use super::{DeckPick, FormatPick, Inputs, Message, Screen, Side, State, effort_label};
 use game_table::words::Words;
 use kit_ui::element::{Action, Align, Element, column};
 use kit_ui::widgets::amethyst::{Card, preferences};
@@ -74,75 +74,42 @@ fn start_buttons(
     )
 }
 
-/// What the dropdowns call `pick`.
-fn deck_title(words: &Words, pick: DeckPick) -> String {
-    pick.deck().map_or_else(
-        || words.format(&Msg::screen_random_deck()),
-        |deck| deck.title.to_owned(),
-    )
-}
-
-/// The deck dropdowns: the player's and the opponent's for a constructed game, the player's alone
-/// for Commander, and none for Dandân, whose players share one deck.
+/// Both sides choose a deck for a match. A pod offers just the player's deck.
 fn deck_pickers(words: &Words, state: &State, card: Card) -> Element {
     let decks = column()
         .name("decks")
         .align_self(Align::Stretch)
         .shrink(0.0)
         .min_width(0.0);
-    // A Commander deck plays only its own format, against the other decks of it, which the
-    // session picks, and the shared deck is the Dandân format, so the constructed lists leave
-    // both out.
-    let constructed: Vec<DeckPick> = std::iter::once(DeckPick::Random)
-        .chain(
-            (DECKS.iter().enumerate())
-                .filter(|(_, deck)| deck.format.is_none() && !deck.shared)
-                .map(|(at, _)| DeckPick::At(at)),
-        )
-        .collect();
-    if state.format == FormatPick::Dandan {
+    let Some(chosen) = state.chosen(state.format) else {
         return decks;
-    }
-    if state.commander_game() {
-        let commanders: Vec<DeckPick> = (DECKS.iter().enumerate())
-            .filter(|(_, deck)| deck.format == Some(COMMANDER_FORMAT))
-            .map(|(at, _)| DeckPick::At(at))
-            .collect();
-        return decks.child(deck_picker(
+    };
+    let offered: Vec<_> = state.format.picks().collect();
+    let picker = |side, legend: Msg, chosen, press: fn(DeckPick) -> Message| {
+        deck_picker(
             words,
-            (Side::Own, &words.format(&Msg::screen_deck_legend())),
-            (state.commander, &commanders, Message::Deck),
-            state.open == Some(Side::Own),
+            (side, &words.format(&legend)),
+            (chosen, &offered, press),
+            state.open == Some(side),
             card,
-        ));
-    }
-    let picker =
-        |side, legend: Msg, chosen, offered: &[DeckPick], press: fn(DeckPick) -> Message| {
-            deck_picker(
-                words,
-                (side, &words.format(&legend)),
-                (chosen, offered, press),
-                state.open == Some(side),
-                card,
-            )
-        };
-    let theirs = picker(
-        Side::Opponent,
-        Msg::screen_opponent_deck_legend(),
-        state.opponent_deck,
-        &constructed,
-        Message::OpponentDeck,
-    );
-    decks
-        .child(picker(
-            Side::Own,
-            Msg::screen_deck_legend(),
-            state.deck,
-            &constructed,
-            Message::Deck,
+        )
+    };
+    let decks = decks.child(picker(
+        Side::Own,
+        Msg::screen_deck_legend(),
+        chosen,
+        Message::Deck,
+    ));
+    if state.format.setup == Setup::Match {
+        decks.child(preferences::rule()).child(picker(
+            Side::Opponent,
+            Msg::screen_opponent_deck_legend(),
+            state.opponent_deck,
+            Message::OpponentDeck,
         ))
-        .child(preferences::rule())
-        .child(theirs)
+    } else {
+        decks
+    }
 }
 
 /// One deck dropdown under its `legend`: `chosen` among `offered`, whose rows send `press`.
@@ -156,7 +123,7 @@ fn deck_picker(
 ) -> Element {
     let rows: Vec<MenuRow> = (offered.iter())
         .map(|&pick| {
-            let mut row = MenuRow::new(&deck_title(words, pick));
+            let mut row = MenuRow::new(&pick.title(words));
             row.checked = pick == chosen;
             row.action = Some(Action::new(press(pick)));
             row
@@ -166,7 +133,7 @@ fn deck_picker(
         legend,
         card.dropdown(
             legend,
-            &deck_title(words, chosen),
+            &chosen.title(words),
             open.then_some(rows.as_slice()),
             Action::new(Message::Dropdown(side)),
         ),

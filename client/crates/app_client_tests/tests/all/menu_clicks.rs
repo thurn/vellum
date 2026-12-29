@@ -292,7 +292,7 @@ fn best_of_three_solo_setup_restores_saved_defaults() {
 
 #[test]
 fn best_of_three_solo_setup_stays_in_constructed() {
-    for (label, format) in [("Dandân", None), ("Commander", Some(COMMANDER_FORMAT))] {
+    for (label, format) in [("Dandân", "dandan"), ("Commander", COMMANDER_FORMAT)] {
         let mut page = single_player();
         page.press(CONSTRUCTED);
         page.still();
@@ -305,7 +305,7 @@ fn best_of_three_solo_setup_stays_in_constructed() {
         assert!(page.try_find(BEST_OF_THREE).is_err());
         assert!(page.try_find(ANTE).is_err());
         let start = start_game(&mut page);
-        assert_eq!(start.format.as_deref(), format);
+        assert_eq!(start.mode, Some(crate::screens::selected(format)));
         assert_eq!(start.match_length, MatchLength::One);
         assert!(!start.ante);
         assert!(start.fair);
@@ -314,16 +314,31 @@ fn best_of_three_solo_setup_stays_in_constructed() {
 
 #[test]
 fn best_of_three_host_setup_sends_options_only_for_constructed() {
-    for (label, options) in [
+    for (label, mode, deck, seats, options) in [
         (
             "Constructed",
+            "constructed",
+            RANDOM_DECK,
+            2,
             MatchOptions {
                 match_length: MatchLength::BestOfThree,
                 ante: true,
             },
         ),
-        ("Dandân", MatchOptions::default()),
-        ("Commander", MatchOptions::default()),
+        (
+            "Dandân",
+            "dandan",
+            "forgetful-fish",
+            2,
+            MatchOptions::default(),
+        ),
+        (
+            "Commander",
+            "commander",
+            "commander-adeline",
+            4,
+            MatchOptions::default(),
+        ),
     ] {
         let mut page = home();
         page.press("button \"Multiplayer\"");
@@ -346,9 +361,39 @@ fn best_of_three_host_setup_sends_options_only_for_constructed() {
             })
             .expect("the chosen format opens a room");
         assert_eq!(open.options, options);
-        if label == "Constructed" {
-            assert_eq!(open.deck, RANDOM_DECK);
-            assert_eq!(open.seats, 2);
-        }
+        assert_eq!(open.format.as_deref(), Some(mode));
+        assert_eq!(open.deck, deck);
+        assert_eq!(open.seats, seats);
     }
+}
+
+#[test]
+fn commander_story_menus_send_the_selected_deck_key() {
+    let story = |name, command| {
+        crate::focus_look::story_with_replies(
+            name,
+            app_client::settings::FontScale::default(),
+            [FixtureMessage::response(command, &())],
+        )
+    };
+    let mut solo = story("story/app_screens/amethyst-solo-commander", START_GAME);
+    let mut room = story("story/app_screens/multiplayer-room-host", "pick_deck");
+    for page in [&mut solo, &mut room] {
+        page.press("button \"YOUR DECK\"");
+        page.still();
+        for name in ["Random", "Dimir Hogaak", "Dandân"] {
+            assert!(page.try_find(&format!("menuitem \"{name}\"")).is_err());
+        }
+        page.press("menuitem \"Urza\"");
+        page.still();
+    }
+    let start = start_game(&mut solo);
+    assert_eq!(start.mode, Some(crate::screens::selected("commander")));
+    assert_eq!(start.deck, "commander-urza");
+    assert_eq!(start.opponents, Some(3));
+    assert_eq!(start.opponent_deck, None);
+    assert!(
+        room.take_commands()
+            .contains(&SessionCommand::PickDeck("commander-urza".into()))
+    );
 }

@@ -93,10 +93,8 @@ pub struct State {
     format: FormatPick,
     /// How many AI opponents a Commander game seats.
     opponents: u8,
-    /// The player's Commander deck, which the Commander format plays instead of `deck`.
-    commander: DeckPick,
-    /// The player's constructed deck. The shared deck is a format of its own (`FormatPick::Dandan`).
-    deck: DeckPick,
+    /// The player's selected deck in each mode, by stable mode ID.
+    decks: std::collections::BTreeMap<&'static str, DeckPick>,
     /// The opponent's deck, which a shared deck ignores.
     opponent_deck: DeckPick,
     /// The deck dropdown whose list is open, if any.
@@ -438,8 +436,8 @@ impl Feature for StartScreen {
                     state.opponents = *count;
                 }
             }
-            Message::Deck(pick) => choose_deck(state, *pick, Side::Own),
-            Message::OpponentDeck(pick) => choose_deck(state, *pick, Side::Opponent),
+            Message::Deck(pick) => state.choose_deck(*pick, Side::Own),
+            Message::OpponentDeck(pick) => state.choose_deck(*pick, Side::Opponent),
             Message::Dropdown(side) => {
                 state.fair_info = false;
                 state.open = (state.open != Some(*side)).then_some(*side);
@@ -495,11 +493,10 @@ impl Default for State {
             agent: None,
             own_effort: None,
             calibrated_effort: None,
-            format: FormatPick::Constructed,
+            format: FormatPick::CONSTRUCTED,
             opponents: DEFAULT_OPPONENTS,
-            commander: DeckPick::first_commander(),
-            deck: DeckPick::Random,
-            opponent_deck: DeckPick::Random,
+            decks: std::collections::BTreeMap::new(),
+            opponent_deck: DeckPick::RANDOM,
             open: None,
             fair: true,
             match_options: MatchOptions::default(),
@@ -518,10 +515,16 @@ impl State {
     #[must_use]
     pub fn form(&self) -> Form {
         Form {
-            deck: self.deck.key().to_owned(),
+            deck: self
+                .chosen(FormatPick::CONSTRUCTED)
+                .map_or("", DeckPick::key)
+                .to_owned(),
             opponent_deck: self.opponent_deck.key().to_owned(),
             format: self.format,
-            commander: self.commander.key().to_owned(),
+            commander: self
+                .chosen(FormatPick::COMMANDER)
+                .map_or("", DeckPick::key)
+                .to_owned(),
             opponents: self.opponents,
             effort: self.effort(),
             fair: self.fair,
@@ -545,12 +548,6 @@ impl State {
     #[must_use]
     pub fn connecting(&self) -> bool {
         self.multiplayer.connecting.is_some()
-    }
-
-    /// Whether the screen starts a Commander game.
-    #[must_use]
-    pub fn commander_game(&self) -> bool {
-        self.format == FormatPick::Commander
     }
 
     /// The deck dropdown whose list is open, if any.
@@ -655,52 +652,11 @@ fn continue_saved(
     reset
 }
 
-/// Updates the player's or opponent's chosen deck and closes the open dropdown.
-fn choose_deck(state: &mut State, pick: DeckPick, side: Side) {
-    state.open = None;
-    match side {
-        Side::Own if pick.is_commander() => state.commander = pick,
-        Side::Own if !pick.shared() && (pick.deck().is_some() || pick == DeckPick::Random) => {
-            state.deck = pick;
-        }
-        Side::Opponent
-            if !pick.shared()
-                && !pick.is_commander()
-                && (pick.deck().is_some() || pick == DeckPick::Random) =>
-        {
-            state.opponent_deck = pick;
-        }
-        _ => {}
-    }
-}
-
-/// Sets every control of the form to `form`'s values, as a new version of the library does.
 fn restore(state: &mut State, form: &Form) {
-    state.format = form.format;
-    // A deck this version does not offer keeps the deck chosen now. A version that offered the
-    // shared deck as a constructed deck meant the Dandân format.
-    match DeckPick::of_key(&form.deck).filter(|pick| !pick.is_commander()) {
-        Some(pick) if pick.shared() => {
-            if form.format == FormatPick::Constructed {
-                state.format = FormatPick::Dandan;
-            }
-        }
-        Some(pick) => state.deck = pick,
-        None => {}
-    }
-    if let Some(pick) = DeckPick::of_key(&form.commander).filter(|p| p.is_commander()) {
-        state.commander = pick;
-    }
+    state.restore_decks(form);
     if OPPONENTS.contains(&form.opponents) {
         state.opponents = form.opponents;
     }
-    if let Some(pick) =
-        DeckPick::of_key(&form.opponent_deck).filter(|pick| !pick.shared() && !pick.is_commander())
-    {
-        state.opponent_deck = pick;
-    }
-    // The form the previous version showed is the level shown now. It is not saved:
-    // the previous version saved the player's own level when they set it.
     let effort = form.effort.clamp(LEAST_EFFORT, 100);
     if effort != state.effort() {
         state.own_effort = Some(effort);
