@@ -404,6 +404,14 @@ crate::bit_kinds! {
         /// discards, chooses, flips or rolls. Choosing an object that is no target at random is no
         /// such act. Chira, All In's.
         Randomizes,
+        /// Cards are milled in one instruction ([CR 701.17a]): "For a player to mill a number of
+        /// cards, that player puts that many cards from the top of their library into their
+        /// graveyard." Raised once all the players of the instruction have milled. The cards are
+        /// the subject, also those that a replacement effect exiled instead, and the player is
+        /// the one who milled them. It is a set of its own ([`Trigger::mills`]). Glowing One's.
+        ///
+        /// [CR 701.17a]: https://yawgatog.com/resources/magic-rules/#R70117a
+        Milled,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -464,7 +472,8 @@ impl Act {
             | Act::TapsForTeamwork
             | Act::ActivatesPowerUp
             | Act::Connives
-            | Act::Randomizes => None,
+            | Act::Randomizes
+            | Act::Milled => None,
         }
     }
 
@@ -578,12 +587,13 @@ impl Acts {
         self.0 & !other.0 == 0
     }
 
-    /// Whether the set holds acts of one kind only: of players, of permanents, or day and
-    /// night changing alone, and never [`Act::Expend`].
+    /// Whether the set holds acts of one kind only: of players, of permanents, day and
+    /// night changing alone or milling alone, and never [`Act::Expend`].
     pub const fn is_one_kind(self) -> bool {
         self.0 != 0
             && (self.within(Acts::PLAYERS)
                 || self.within(Acts::OBJECTS)
+                || self.is_only(Act::Milled)
                 || self.0 == Acts::of(Act::DayNightChanges).0)
     }
 

@@ -580,7 +580,11 @@ impl Ctx {
     }
 
     /// The plural subject of a trigger that counts a simultaneous zone change once.
-    pub(super) fn batched_subject(&mut self, trigger: &Trigger, kind: Kind) -> Option<String> {
+    pub(in crate::render) fn batched_subject(
+        &mut self,
+        trigger: &Trigger,
+        kind: Kind,
+    ) -> Option<String> {
         if !trigger.batched {
             return None;
         }

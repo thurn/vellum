@@ -188,7 +188,9 @@ impl Ctx {
         // a definition that never re-checks it (CR 603.4) doesn't render them.
         self.said_buried = ability.condition() == Some(&BURIED)
             && self.in_graveyard
-            && !returns_itself(ability.body());
+            // "If this creature is in your graveyard, you may return it to your hand", where the
+            // cards that trigger on a step repeat "from your graveyard".
+            && (!returns_itself(ability.body()) || trigger.is_of_milled_cards());
         self.trigger_condition(lead, ability)
     }
 

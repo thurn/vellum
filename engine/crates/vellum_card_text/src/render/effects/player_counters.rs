@@ -24,6 +24,10 @@ impl Ctx {
                 "X {E}, where X is that excess damage".to_owned()
             }
             (CounterKind::Energy, count) => c.energy_counted(count),
+            // "They get that many rad counters", of the damage that set off the ability.
+            (_, crate::Amount::Carried) if c.carried_as.is_none() => {
+                format!("that many {} counters", kind.name())
+            }
             // "You get half X rad counters, rounded up."
             (
                 _,

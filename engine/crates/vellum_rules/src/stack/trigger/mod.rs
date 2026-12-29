@@ -50,6 +50,7 @@ pub(crate) use kept::{keep_resolving_host, keep_resolving_object};
 mod limits;
 mod look_back;
 mod mana;
+mod milled;
 pub(crate) use mana::queue_again;
 mod other_zones;
 mod paid_kinds;
@@ -67,6 +68,7 @@ mod total_power;
 mod unchosen;
 mod waiting;
 mod yours;
+pub(crate) use milled::milled;
 pub(crate) use yours::you_or_yours;
 pub(crate) mod zone_batch;
 
@@ -77,7 +79,7 @@ pub(crate) use acts::{
     mana_ability_activated, permanent_acted, player_acted, player_acted_amount, player_acted_on,
     randomized, tapped_for_mount, tapped_for_teamwork,
 };
-pub(crate) use batches::{dealt_excess, discard_batch, discard_batch_of_one, mills_batch};
+pub(crate) use batches::{dealt_excess, discard_batch, discard_batch_of_one};
 pub(crate) use combat_batch::*;
 pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};

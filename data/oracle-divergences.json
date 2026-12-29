@@ -17599,5 +17599,31 @@
       "reveals that choice as they put their commander into the command zone ",
       "before the game begins. See rules 103.2c and 607.2p.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Infesting Radroach",
+    "scenario": [
+      "Infesting Radroach returns when the opponent is the first of the two ",
+      "to mill"
+    ],
+    "reason": [
+      "Whetstone has each player mill. XMage mills for one player at a time ",
+      "and matches triggers on that player's cards before the next player has ",
+      "milled, so Infesting Radroach is still in its owner's library when the ",
+      "opponent's nonland card is matched. The rule has the players' actions ",
+      "happen at the same time, and the card's ruling says that it triggers."
+    ],
+    "code": "Mage/src/main/java/mage/players/PlayerImpl.java#millCards",
+    "cr": [
+      "CR 101.4 (https://yawgatog.com/resources/magic-rules/#R1014): \"If ",
+      "multiple players would make choices and/or take actions at the same ",
+      "time, the active player (the player whose turn it is) makes any ",
+      "choices required, then the next player in turn order (usually the ",
+      "player seated to the active player's left) makes any choices required, ",
+      "followed by the remaining nonactive players in turn order. Then the ",
+      "actions happen simultaneously. This rule is often referred to as the ",
+      "'Active Player, Nonactive Player (APNAP) order' rule.\""
+    ]
   }
 ]

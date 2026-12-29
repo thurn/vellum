@@ -4,17 +4,18 @@
 //! the ways a player bends without a spell: Giant Koi's waterbend and Fire Sages's firebending.
 //! A player solves a Case at the end of their turn.
 
-use vellum_card::{Act, Acts, CardDef, ManaCost, Seat, TimeOfDay};
+use vellum_card::{Act, Acts, CardDef, Filter, ManaCost, Seat, TimeOfDay, Trigger};
 use vellum_engine::TurnStep;
 use vellum_scenario::{Action, P0, P1};
 
-use super::Opening;
+use super::{Opening, Recipe};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
-/// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 37] = [
+/// Each act that some opening performs, here or in [`super::spells::act`]. Milling has a recipe of
+/// its own ([`recipes`]).
+const ALL: [Act; 37] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -53,6 +54,18 @@ pub(super) const ALL: [Act; 37] = [
     Act::Connives,
     Act::Randomizes,
 ];
+
+/// How each of `acts` that some opening performs happens, for the players of `event`. Cards that
+/// `filter` accepts are milled two at a time.
+pub(super) fn recipes(event: Trigger, acts: Acts, filter: Filter) -> Vec<Recipe> {
+    if acts.is_only(Act::Milled) {
+        return super::triggers::on(event, |player| Recipe::MillBatch(player, filter));
+    }
+    ALL.into_iter()
+        .filter(|&act| acts.has(act))
+        .flat_map(|act| super::triggers::on(event, move |player| Recipe::Act(player, act)))
+        .collect()
+}
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
 /// which a spell performs ([`super::spells::act`]).
@@ -223,6 +236,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::FacesDilemma
         | Act::TapsForTeamwork
         | Act::Connives
+        | Act::Milled
         | Act::Randomizes => None,
     }
 }

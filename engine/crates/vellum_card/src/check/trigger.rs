@@ -55,6 +55,19 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     {
         return Err(Malformed::Acts);
     }
+    // Milled cards are matched against the abilities of objects, for you, an opponent or anyone.
+    if trigger.is_of_milled_cards()
+        && (trigger.delayed
+            || !matches!(trigger.subject, Subject::A(_))
+            || !matches!(
+                trigger.whose,
+                crate::Players::You | crate::Players::EachOpponent | crate::Players::EachPlayer
+            ))
+    {
+        return Err(Malformed::NotYet(
+            "a delayed trigger on milled cards, or one of another subject or player",
+        ));
+    }
     if let Err(malformed) = measured_damage(trigger.event) {
         return Err(malformed);
     }
@@ -223,7 +236,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
         && (matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
             // "Whenever this creature and/or one or more other ... enter".
             || (trigger.is_batched_entry() && matches!(trigger.subject, Subject::ThisOr(_))))
-        && matches!(
+        && (trigger.is_of_milled_cards() || matches!(
             trigger.event,
             TriggerEvent::Enters
                 | TriggerEvent::EntersFromOrCastFrom(_)
@@ -251,7 +264,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::DiesTotalingPower
                 | TriggerEvent::Blocks { what: None } | TriggerEvent::BecomeTargetOfActivatedAbility
                 | TriggerEvent::AttacksAndIsntBlocked
-        )
+        ))
         && (!trigger.is_batched_entry() || matches!(trigger.whose, crate::Players::EachPlayer))
         // Only the active player's own permanents are "yours" to untap (see CR 502.3).
         && (!matches!(trigger.event, TriggerEvent::UntapsInUntapStep)

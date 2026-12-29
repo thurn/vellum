@@ -329,6 +329,8 @@ pub(super) fn acted<L: Layout>(
         | Act::WinsClash
         | Act::FacesDilemma
         | Act::Randomizes => true,
+        // Matched card by card, or all together (`super::milled`).
+        Act::Milled => false,
         Act::ExploresLand | Act::ExploresNonland | Act::ExploresNoCard | Act::Connives => {
             object.is_some_and(|object| subject.matches_explorer(object, player, words))
         }

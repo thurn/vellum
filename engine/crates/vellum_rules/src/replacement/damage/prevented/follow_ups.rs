@@ -80,6 +80,16 @@ fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> Result<(), 
         gain_life(game, cards)?;
         return Ok(());
     }
+    if let Then::Mill(players) = cards.then {
+        if let Some(by) = cards.by {
+            game.sink.enter_source(|| by);
+        }
+        let done = crate::actions::mill::mill_each(game, players, cards.amount);
+        if cards.by.is_some() {
+            game.sink.leave();
+        }
+        return done.map(|_| ());
+    }
     if let Then::Create(token) = cards.then {
         create_tokens(game, cards, token)?;
         return Ok(());
@@ -90,12 +100,12 @@ fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> Result<(), 
     }
     for player in game.state.players_in_turn_order(game.state.players()) {
         let times = match cards.then {
-            Then::Mill(players)
-            | Then::ExileTop(players)
+            Then::ExileTop(players)
             | Then::ExileFromGraveyard(players)
             | Then::ExileFromGraveyardOrLose(players, _) => u8::from(players.contains(player)),
             Then::BothDraw(that) => u8::from(player == cards.you) + u8::from(player == that),
-            Then::Trigger(..)
+            Then::Mill(_)
+            | Then::Trigger(..)
             | Then::CarryOut(..)
             | Then::Sacrifice
             | Then::GainLife
@@ -109,7 +119,6 @@ fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> Result<(), 
                 game.sink.enter_source(|| by);
             }
             let done = match cards.then {
-                Then::Mill(_) => crate::actions::mill::mill(game, player, cards.amount).map(|_| ()),
                 Then::ExileTop(_) => exile_top(game, player, cards.amount),
                 Then::ExileFromGraveyard(_) => {
                     exile_from_graveyard(game, cards.by, player, cards.amount)
@@ -118,6 +127,7 @@ fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> Result<(), 
                     exile_from_graveyard_or_lose(game, (cards.by, on), player, cards.amount)
                 }
                 Then::BothDraw(_)
+                | Then::Mill(_)
                 | Then::Draw(_)
                 | Then::Trigger(..)
                 | Then::CarryOut(..)

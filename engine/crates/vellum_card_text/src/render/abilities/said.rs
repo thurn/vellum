@@ -3,20 +3,31 @@
 use crate::ability::{Ability, Behavior};
 use crate::effect::{Amount, Effect, Objects};
 use crate::render::Ctx;
-use crate::trigger::TriggerEvent;
+use crate::render::filters::Kind;
+use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
     /// `text` with "up to X target creatures" for the "up to that many" of a "whenever this creature
     /// mutates" ability that says what X is ([`crate::Ability::where_x`]): the number that the
-    /// trigger carries is how often the creature has mutated.
-    pub(super) fn targets_each_mutation(&mut self, ability: &Ability, text: String) -> String {
-        let counts = ability.says_where_x()
-            && ability.targets().iter().any(|target| target.up_to_carried)
-            && (ability.trigger()).is_some_and(|trigger| trigger.event == TriggerEvent::Mutates);
-        if !counts {
+    /// trigger carries is how often the creature has mutated. So too of "whenever one or more
+    /// nonland cards are milled", whose number is how many were.
+    pub(super) fn targets_up_to_x(&mut self, ability: &Ability, text: String) -> String {
+        let counts =
+            ability.says_where_x() && ability.targets().iter().any(|target| target.up_to_carried);
+        let Some(trigger) = ability.trigger().filter(|_| counts) else {
             return text;
-        }
-        self.x_is = Some(self.amount(Amount::TimesMutated(Objects::This)));
+        };
+        self.x_is = Some(if trigger.event == TriggerEvent::Mutates {
+            self.amount(Amount::TimesMutated(Objects::This))
+        } else if trigger.is_of_milled_cards()
+            && let Subject::A(filter) = trigger.subject
+        {
+            let kind = Kind::Card(None);
+            let cards = self.noun(filter, kind).phrase_joined(kind, true, "and/or");
+            format!("the number of {cards} milled this way")
+        } else {
+            return text;
+        });
         text.replacen("up to that many ", "up to X ", 1)
     }
 }
