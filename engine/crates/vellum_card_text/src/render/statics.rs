@@ -676,6 +676,9 @@ impl Ctx {
     /// "This creature is also a Cleric, Rogue, Warrior, and Wizard", a characteristic-defining
     /// ability of its own subtypes.
     fn also_subtypes(&mut self, layer: &LayerSpec) -> String {
+        if layer.modifications == [Modification::AddEveryNonbasicLandType] {
+            return format!("{} is every nonbasic land type", self.this);
+        }
         let names: Vec<_> = (layer.modifications.iter())
             .filter_map(|modification| match modification {
                 Modification::AddSubtypeWord(word) => Some(word.read(&self.words).name()),

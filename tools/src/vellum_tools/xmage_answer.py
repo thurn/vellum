@@ -639,7 +639,10 @@ def queue_answer(
         if xmage_classes.uses(resolving, "ModeChoice.ODD"):
             said = java_string(cast(str, pick["name"]).lower())
         exporter.emit(f"setChoice({who}, {said});")
-    elif purpose_of(action, p) in ("basic-land-type", "card-type") and what == "Named":
+    elif (
+        purpose_of(action, p) in ("basic-land-type", "nonbasic-land-type", "card-type")
+        and what == "Named"
+    ):
         xmage_commander.queue_looked_at_opponent(exporter, who, source)
         exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
     elif action.get("purpose", p.purpose) == "creature-type" and what == "Named":

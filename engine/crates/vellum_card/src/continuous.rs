@@ -394,6 +394,18 @@ pub enum Modification {
     /// [CR 305.7]: https://yawgatog.com/resources/magic-rules/#R3057
     /// [CR 205.3d]: https://yawgatog.com/resources/magic-rules/#R2053d
     AddEveryBasicLandType,
+    /// Layer 4: "Add every land subtype except the five basic land types" ([CR 205.3i],
+    /// [CR 613.1d]), as Planar Nexus's characteristic-defining ability says ([CR 113.6a],
+    /// [CR 604.3]). Adds no mana abilities (see [CR 305.6]). A permanent that is not a land
+    /// gains no land subtypes ([CR 205.3d]).
+    ///
+    /// [CR 113.6a]: https://yawgatog.com/resources/magic-rules/#R1136a
+    /// [CR 205.3d]: https://yawgatog.com/resources/magic-rules/#R2053d
+    /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+    /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+    /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
+    /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
+    AddEveryNonbasicLandType,
     /// Layer 6: "has retrace", of a card in a graveyard, as Six's "nonland permanent cards in
     /// your graveyard have retrace" and Wrenn and Six's emblem say ([CR 702.81a]): "Retrace is
     /// a static ability that functions while the card with retrace is in a player's graveyard."
@@ -679,6 +691,7 @@ impl Modification {
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
             | Modification::AddEveryCreatureType
+            | Modification::AddEveryNonbasicLandType
             | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
@@ -741,6 +754,7 @@ impl Modification {
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
+            | Modification::AddEveryNonbasicLandType
             | Modification::GrantFlashback { .. }
             | Modification::GrantToCards(_)
             | Modification::GrantEncoreForManaValue

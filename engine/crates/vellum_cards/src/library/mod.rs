@@ -272,6 +272,7 @@ pub mod names_and_origins;
 mod next_affinity_and_exiled_mana;
 mod next_resolves;
 mod no_abilities;
+mod nonbasic_land_types;
 mod nonmana_abilities;
 pub mod nth_cast;
 mod numbered_examples;

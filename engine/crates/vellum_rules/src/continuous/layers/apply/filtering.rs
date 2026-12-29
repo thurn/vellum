@@ -551,11 +551,9 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::SubtypeWord(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)
-        | Filter::Chosen(
-            ChosenKind::CreatureType | ChosenKind::PlaneswalkerType | ChosenKind::BasicLandType,
-        )
         | Filter::Equipped
         | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,
+        Filter::Chosen(kind) if kind.is_subtype() => Characteristics::SUBTYPES,
         Filter::EquippedWith(accepted) => Characteristics::SUBTYPES.union(filter_reads(*accepted)),
         // What it is attached to is no result of a layer, but what that permanent is may be.
         Filter::AttachedTo(_) => {

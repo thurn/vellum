@@ -3618,10 +3618,19 @@ public final class VellumForgeHarness {
                             .collect(Collectors.toSet()));
             boolean allCreatureTypes = state.get("all_creature_types").getAsBoolean();
             snapshotEquals("has every creature type", allCreatureTypes, type.hasAllCreatureTypes());
+            boolean allNonbasicLandTypes = state.has("all_nonbasic_land_types")
+                    && state.get("all_nonbasic_land_types").getAsBoolean();
+            if (allNonbasicLandTypes) {
+                snapshotEquals("has every nonbasic land type", true,
+                        type.hasSubtype("Gate") && type.hasSubtype("Urza's") && type.hasSubtype("Power-Plant"));
+            }
             Set<String> expectedSubtypes = Set.copyOf(strings(state.getAsJsonArray("subtypes")));
             snapshotEquals("subtypes", expectedSubtypes,
                     type.getSubtypes().stream()
                             .filter(subtype -> !allCreatureTypes || !forge.card.CardType.isACreatureType(subtype))
+                            .filter(subtype -> !allNonbasicLandTypes
+                                    || !forge.card.CardType.isALandType(subtype)
+                                    || forge.card.CardType.isABasicLandType(subtype))
                             // "Kithkin" is this harness's stand-in for Vellum's "Another creature type",
                             // which has no bit in Vellum's game subtype set.
                             .filter(subtype -> expectedSubtypes.contains("Kithkin") || !subtype.equals("Kithkin"))
@@ -5628,9 +5637,12 @@ public final class VellumForgeHarness {
                 }
                 return word;
             }
-            // Vellum's basic land type (purpose "basic-land-type") and card type (purpose
-            // "card-type"), each picked by its name.
+            // Vellum's basic land type (purpose "basic-land-type"), nonbasic land type (purpose
+            // "nonbasic-land-type"), and card type (purpose "card-type"), each picked by its name.
             JsonObject typePick = run.takeFollowingFor(player, "basic-land-type");
+            if (typePick == null) {
+                typePick = run.takeFollowingFor(player, "nonbasic-land-type");
+            }
             if (typePick == null) {
                 typePick = run.takeFollowingFor(player, "card-type");
             }

@@ -432,6 +432,11 @@ prompt-basic-land-type =
     .title = Choose Basic Land Type
     .unnamed = Choose a basic land type.
 
+# Composed: on "Choose Basic Land Type"; no recording shows a nonbasic land type chosen.
+prompt-nonbasic-land-type =
+    .title = Choose Nonbasic Land Type
+    .unnamed = Choose a nonbasic land type.
+
 # Composed: on "Choose Color"; no recording shows a card type chosen.
 prompt-card-type =
     .title = Choose Card Type

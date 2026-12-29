@@ -402,6 +402,7 @@ impl Ctx {
             Modification::AddEveryBasicLandType => {
                 format!("{is} every basic land type in addition to {its} other types")
             }
+            Modification::AddEveryNonbasicLandType => format!("{is} every nonbasic land type"),
             Modification::CopyCreatureTypesFrom(&of) => self.taken_creature_types(has, of),
             Modification::ModifyPt(power, toughness) => {
                 format!("{} {}", verb("gets", "get"), pt_change(power, toughness))

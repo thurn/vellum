@@ -104,7 +104,10 @@ impl Ability {
         }
         let mut i = 0;
         while i < layer.modifications.len() {
-            if !matches!(layer.modifications[i], Modification::AddSubtypeWord(_)) {
+            if !matches!(
+                layer.modifications[i],
+                Modification::AddSubtypeWord(_) | Modification::AddEveryNonbasicLandType
+            ) {
                 return false;
             }
             i += 1;

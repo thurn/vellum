@@ -436,9 +436,18 @@ struct SpellStateDef {
     pt: Option<(i16, i16)>,
 }
 
+fn every_nonbasic_land_subtypes() -> Subtypes {
+    let mut all = Subtypes::NONE;
+    for i in 0..vellum_engine::chosen::NONBASIC_LAND_TYPE_COUNT {
+        if let Some(subtype) = vellum_engine::chosen::nonbasic_land_type(i) {
+            all = all.with(subtype);
+        }
+    }
+    all
+}
+
 #[derive(Serialize)]
-#[serde(remote = "PermanentState")]
-struct PermanentStateDef {
+struct PermanentStateJson {
     #[serde(serialize_with = "color_names")]
     colors: Colors,
     #[serde(serialize_with = "type_names")]
@@ -446,6 +455,8 @@ struct PermanentStateDef {
     #[serde(serialize_with = "subtype_names")]
     subtypes: Subtypes,
     all_creature_types: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    all_nonbasic_land_types: bool,
     #[serde(serialize_with = "keyword_names")]
     keywords: Keywords,
     damage: u8,
@@ -457,6 +468,29 @@ struct PermanentStateDef {
     )]
     enchanted_player: Option<Seat>,
     pt: Option<(i16, i16)>,
+}
+
+fn permanent_state_json<S: Serializer>(state: &PermanentState, s: S) -> Result<S::Ok, S::Error> {
+    let every = every_nonbasic_land_subtypes();
+    let all_nonbasic_land_types = state.subtypes.contains_all(every);
+    let subtypes = if all_nonbasic_land_types {
+        state.subtypes.minus(every)
+    } else {
+        state.subtypes
+    };
+    PermanentStateJson {
+        colors: state.colors,
+        types: state.types,
+        subtypes,
+        all_creature_types: state.all_creature_types,
+        all_nonbasic_land_types,
+        keywords: state.keywords,
+        damage: state.damage,
+        attached_to: state.attached_to,
+        enchanted_player: state.enchanted_player,
+        pt: state.pt,
+    }
+    .serialize(s)
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // the signature `serialize_with` calls
@@ -657,7 +691,7 @@ enum AssertionDef {
     PermanentState {
         #[serde(with = "SnapshotRefDef")]
         object: SnapshotRef,
-        #[serde(with = "PermanentStateDef")]
+        #[serde(serialize_with = "permanent_state_json")]
         state: PermanentState,
     },
     ManaValue {

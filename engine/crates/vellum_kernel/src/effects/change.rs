@@ -149,6 +149,10 @@ pub enum LayerChange<L: Layout = Small> {
     /// five together, in addition to a land's own types. Last, for the same reason as
     /// [`LayerChange::SetSubtype`].
     AddEveryBasicLandType,
+    /// Layer 4: "is every nonbasic land type" ([`Modification::AddEveryNonbasicLandType`]),
+    /// adding every land subtype except the five basic land types. Last, for the same reason as
+    /// [`LayerChange::SetSubtype`].
+    AddEveryNonbasicLandType,
     /// Layer 6: "has flashback", of a card in a graveyard ([`Modification::GrantFlashback`]). It
     /// changes nothing of a permanent, as [`LayerChange::GrantEscape`] doesn't.
     GrantFlashback,
@@ -461,6 +465,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantEncoreForManaValue => LayerChange::GrantEncoreForManaValue,
             Modification::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
             Modification::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
+            Modification::AddEveryNonbasicLandType => LayerChange::AddEveryNonbasicLandType,
         }))
     }
 
@@ -483,6 +488,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SetLandTypes(_)
             | LayerChange::LoseLandTypes
             | LayerChange::AddEveryBasicLandType
+            | LayerChange::AddEveryNonbasicLandType
             | LayerChange::AddEveryCreatureType
             // The layers have no text layer, as they apply nothing in it.
             | LayerChange::SetName(_) => Layer::Type,
@@ -570,6 +576,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::AddEveryBasicLandType
+                    | LayerChange::AddEveryNonbasicLandType
                     | LayerChange::GrantFlashback
                     | LayerChange::GrantToCards
                     | LayerChange::GrantEncoreForManaValue
@@ -621,6 +628,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::RemoveSubtype(_)
             | LayerChange::LoseCreatureTypes
             | LayerChange::AddEveryCreatureType
+            | LayerChange::AddEveryNonbasicLandType
             // "Has the creature types of [a card]".
             | LayerChange::Read {
                 layer: Layer::Type, ..
@@ -730,6 +738,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
+        | Modification::AddEveryNonbasicLandType
         | Modification::GrantFlashback { .. }
         | Modification::GrantToCards(_)
         | Modification::GrantEncoreForManaValue

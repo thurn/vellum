@@ -27,12 +27,34 @@
 
 use vellum_card::{CardDef, Subtype, Subtypes, Types, Words};
 
-/// The subtypes a game numbers at most: a bit of [`GameSubtypes`] each, and one more for
-/// every creature type.
-pub const GAME_SUBTYPES: usize = 127;
+/// The subtypes a game numbers at most: a bit of [`GameSubtypes`] each, plus one bit for
+/// every nonbasic land type and one bit for every creature type.
+pub const GAME_SUBTYPES: usize = 126;
+
+/// The bit of every nonbasic land type (see [CR 205.3i]).
+///
+/// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+const EVERY_NONBASIC_LAND_TYPE: usize = 126;
 
 /// The bit of every creature type.
 const EVERY_CREATURE_TYPE: usize = 127;
+
+/// Whether `subtype` is a nonbasic land type (see [CR 205.3i]): a land subtype other than the five
+/// basic land types (Forest, Island, Mountain, Plains, Swamp).
+///
+/// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+#[inline]
+pub const fn is_nonbasic_land_type(subtype: Subtype) -> bool {
+    (subtype.card_type().0 & Types::LAND.0) != 0
+        && !matches!(
+            subtype,
+            Subtype::Plains
+                | Subtype::Island
+                | Subtype::Swamp
+                | Subtype::Mountain
+                | Subtype::Forest
+        )
+}
 
 /// No number: a subtype the game's cards never name.
 const UNNUMBERED: u8 = u8::MAX;
@@ -93,9 +115,12 @@ impl SubtypeNumbers {
             if ty.intersects(CREATURE_TYPES) {
                 by_type[index] = by_type[index].with_bit(EVERY_CREATURE_TYPE);
             }
+            if ty.intersects(Types::LAND) {
+                by_type[index] = by_type[index].with_bit(EVERY_NONBASIC_LAND_TYPE);
+            }
         }
         for (n, &subtype) in subtypes.iter().enumerate() {
-            numbers[subtype.index()] = u8::try_from(n).expect("at most 127 numbers");
+            numbers[subtype.index()] = u8::try_from(n).expect("at most 126 numbers");
             for &(ty, _) in Types::NAMED {
                 if ty.intersects(subtype.card_type()) {
                     let index = ty.0.trailing_zeros() as usize;
@@ -111,8 +136,13 @@ impl SubtypeNumbers {
                     UNNUMBERED => mask,
                     n => mask.with_bit(usize::from(n)),
                 };
-                HasSubtype(if subtype.card_type().intersects(CREATURE_TYPES) {
+                let mask = if subtype.card_type().intersects(CREATURE_TYPES) {
                     mask.with_bit(EVERY_CREATURE_TYPE)
+                } else {
+                    mask
+                };
+                HasSubtype(if is_nonbasic_land_type(subtype) {
+                    mask.with_bit(EVERY_NONBASIC_LAND_TYPE)
                 } else {
                     mask
                 })
@@ -264,20 +294,26 @@ impl GameSubtypes {
     #[inline]
     pub fn has_creature_type(self, n: u8) -> bool {
         self.has_bit(EVERY_CREATURE_TYPE)
-            || (usize::from(n) < EVERY_CREATURE_TYPE && self.has_bit(usize::from(n)))
+            || (usize::from(n) < GAME_SUBTYPES && self.has_bit(usize::from(n)))
     }
 
     /// Whether the set has the subtype the game numbered `n`, which is no creature type: every
     /// creature type is not looked for ([`GameSubtypes::has_creature_type`] does).
     #[inline]
     pub fn has_numbered(self, n: u8) -> bool {
-        usize::from(n) < EVERY_CREATURE_TYPE && self.has_bit(usize::from(n))
+        usize::from(n) < GAME_SUBTYPES && self.has_bit(usize::from(n))
     }
 
     /// Whether the set has every creature type, as a changeling's does (see CR 702.73a).
     #[inline]
     pub fn every_creature_type(self) -> bool {
         self.has_bit(EVERY_CREATURE_TYPE)
+    }
+
+    /// Whether the set has every nonbasic land type (see CR 205.3i).
+    #[inline]
+    pub fn every_nonbasic_land_type(self) -> bool {
+        self.has_bit(EVERY_NONBASIC_LAND_TYPE)
     }
 
     /// The number of creature types in the set (see CR 205.3m): every one there is for an
@@ -327,7 +363,7 @@ impl GameSubtypes {
     #[inline]
     #[must_use]
     pub(crate) fn with_numbered(self, n: u8) -> GameSubtypes {
-        debug_assert!(usize::from(n) < EVERY_CREATURE_TYPE, "a subtype's number");
+        debug_assert!(usize::from(n) < GAME_SUBTYPES, "a subtype's number");
         self.with_bit(usize::from(n))
     }
 
@@ -348,6 +384,13 @@ impl GameSubtypes {
     #[must_use]
     pub fn with_every_creature_type(self) -> GameSubtypes {
         self.with_bit(EVERY_CREATURE_TYPE)
+    }
+
+    /// The set with every nonbasic land type added (see CR 205.3i).
+    #[inline]
+    #[must_use]
+    pub fn with_every_nonbasic_land_type(self) -> GameSubtypes {
+        self.with_bit(EVERY_NONBASIC_LAND_TYPE)
     }
 
     /// The members correlated with one of `types`, the card types they belong to
@@ -489,6 +532,26 @@ mod tests {
         assert!(!every.contains(&numbers, Subtype::Island));
         assert_eq!(every.of_types(&numbers, Types::LAND), GameSubtypes::NONE);
         assert_eq!(every.of_types(&numbers, Types::KINDRED), every);
+    }
+
+    /// CR 205.3i: every nonbasic land type matches every land subtype except the five basic
+    /// land types, and is cleared when land subtypes are removed.
+    #[test]
+    fn every_nonbasic_land_type_excludes_basics() {
+        let numbers = SubtypeNumbers::new(&[&LAND, &KNIGHT]).unwrap();
+        let every = GameSubtypes::NONE.with_every_nonbasic_land_type();
+        assert!(every.every_nonbasic_land_type());
+        assert!(every.contains(&numbers, Subtype::Gate));
+        assert!(every.contains(&numbers, Subtype::PowerPlant));
+        assert!(every.contains(&numbers, Subtype::Urzas));
+        assert!(!every.contains(&numbers, Subtype::Island));
+        assert!(!every.contains(&numbers, Subtype::Forest));
+        assert!(!every.contains(&numbers, Subtype::Knight));
+        assert_eq!(every.of_types(&numbers, Types::LAND), every);
+        assert_eq!(
+            every.without_types(&numbers, Types::LAND),
+            GameSubtypes::NONE
+        );
     }
 
     /// A game whose cards name more subtypes than a set holds makes no numbers.

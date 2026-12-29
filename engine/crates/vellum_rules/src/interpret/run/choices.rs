@@ -17,6 +17,7 @@ mod balance;
 mod bid;
 mod colors;
 mod combat_and_winnow;
+mod copy_lands;
 mod copy_left;
 mod counter_rest;
 mod destroyed;
@@ -168,6 +169,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::ChooseUnchosenCardCopy(names) => misc::copy_unchosen_card(run, names),
         ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),
         ChoiceEffect::ChooseColors => colors::instruction(run),
+        ChoiceEffect::CopyLandsOfChosenType { model } => copy_lands::instruction(run, model),
         ChoiceEffect::ChoosePermanentColorForMana(p) => colors::permanent_color_for_mana(run, p),
         ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
             counters::any::remove_among_instruction(run, among, kind)

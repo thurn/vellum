@@ -135,9 +135,10 @@ def spell_assertion(a: Json) -> str:
 def _permanent_arguments(state: Json, host: str) -> str:
     characteristics, all_creature_types, power_toughness = _state_arguments(state)
     keywords = java_string("|".join(cast(list[str], state["keywords"])))
+    extra = ", true" if state.get("all_nonbasic_land_types") else ""
     return (
         f"{characteristics}, {keywords}, {all_creature_types}, "
-        f"{state['damage']}, {host}, {power_toughness}"
+        f"{state['damage']}, {host}, {power_toughness}{extra}"
     )
 
 

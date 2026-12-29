@@ -115,7 +115,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::DistributeControlToOpponents(on)
         | ChoiceEffect::AddManaCostOf(on)
         | ChoiceEffect::AddCountersOfChoice { objects: on, .. }
-        | ChoiceEffect::ModifyOneOf { objects: on, .. } => Operands::of_objects(on),
+        | ChoiceEffect::ModifyOneOf { objects: on, .. }
+        | ChoiceEffect::CopyLandsOfChosenType { model: on } => Operands::of_objects(on),
         ChoiceEffect::LookThenOffer { first, second } => Operands {
             filter: Some(first),
             also: Some(second),

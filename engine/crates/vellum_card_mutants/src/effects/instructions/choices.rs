@@ -704,5 +704,6 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::FlipCoinsRange(_)
         | ChoiceEffect::ModifyOneOf { .. }
         | ChoiceEffect::CreateOneOf { .. }) => more::later_neighbours(other, add),
+        ChoiceEffect::CopyLandsOfChosenType { .. } => {}
     }
 }

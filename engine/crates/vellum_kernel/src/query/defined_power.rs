@@ -182,6 +182,7 @@ impl<L: Layout> State<L> {
                     | Modification::GrantDredge(_)
                     | Modification::GrantMayhem
                     | Modification::AddEveryBasicLandType
+                    | Modification::AddEveryNonbasicLandType
                     | Modification::GrantFlashback { .. }
                     | Modification::GrantToCards(_)
                     | Modification::GrantEncoreForManaValue

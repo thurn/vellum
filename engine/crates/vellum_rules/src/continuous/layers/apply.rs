@@ -268,6 +268,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
+        | LayerChange::AddEveryNonbasicLandType
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
         | LayerChange::GrantEncoreForManaValue
@@ -411,6 +412,7 @@ fn read<L: Layout>(
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
+        | Modification::AddEveryNonbasicLandType
         | Modification::GrantFlashback { .. }
         | Modification::GrantToCards(_)
         | Modification::GrantEncoreForManaValue
@@ -493,6 +495,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
+        | LayerChange::AddEveryNonbasicLandType
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
         | LayerChange::GrantEncoreForManaValue
@@ -681,6 +684,13 @@ fn modify<L: Layout>(
         // The same for all five together. see CR 205.3d: "An object can’t gain a subtype that
         // doesn’t correspond to one of that object’s types."
         LayerChange::AddEveryBasicLandType => land_types::add_every_basic(t, d),
+        // see CR 205.3d, see CR 205.3i: every nonbasic land type on a land, with no mana
+        // abilities (see CR 305.6).
+        LayerChange::AddEveryNonbasicLandType => {
+            if d.types.intersects(Types::LAND) {
+                d.subtypes = d.subtypes.with_every_nonbasic_land_type();
+            }
+        }
         // see CR 205.3d: "An object can’t gain a subtype that doesn’t correspond to one of that
         // object’s types." A creature or kindred gains every creature type, as changeling
         // gives a card (see CR 702.73a): "“Changeling” means “This object is every creature

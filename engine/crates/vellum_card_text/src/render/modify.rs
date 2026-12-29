@@ -421,6 +421,7 @@ impl Ctx {
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
+                | Modification::AddEveryNonbasicLandType
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
                 | Modification::GrantEncoreForManaValue
@@ -551,6 +552,7 @@ impl Ctx {
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
+            | Modification::AddEveryNonbasicLandType
             | Modification::AddEveryCreatureType
             | Modification::CopyCreatureTypesFrom(_) => {
                 format!("{} {}", verb("gains", "gain"), gained(modification))

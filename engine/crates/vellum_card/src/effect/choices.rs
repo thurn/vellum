@@ -450,6 +450,13 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
     ExileOneOfOwn { player: Players, zones: ZoneSet },
+    /// "For this turn copy the model onto your lands of the chosen subtype and give them haste"
+    /// ([CR 608.2d], [CR 613.1a], [CR 707.2]). March from Velis Vel.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 613.1a]: https://yawgatog.com/resources/magic-rules/#R6131a
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    CopyLandsOfChosenType { model: Objects },
     /// Pick at most one matching card from the union of these zones and put it onto the battlefield tapped.
     PutTappedFromEither {
         player: Players,

@@ -178,6 +178,7 @@ impl Scope<'_> {
                     Modification::AddTypes(_)
                         | Modification::AddSubtypeWord(_)
                         | Modification::AddEveryCreatureType
+                        | Modification::AddEveryNonbasicLandType
                         | Modification::CopyCreatureTypesFrom(_)
                         | Modification::GrantOthers
                         | Modification::AddColorWords(_)

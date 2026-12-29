@@ -64,6 +64,11 @@ pub enum ChosenKind {
     /// type." ([CR 205.3i](https://yawgatog.com/resources/magic-rules/#R2053i)): "Of that
     /// list, Forest, Island, Mountain, Plains, and Swamp are the basic land types."
     BasicLandType,
+    /// A nonbasic land type ([CR 205.3e], [CR 205.3i]): "Choose a nonbasic land type."
+    ///
+    /// [CR 205.3e]: https://yawgatog.com/resources/magic-rules/#R2053e
+    /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+    NonbasicLandType,
     /// A card type, as Fertile Imagination's "Choose a card type."
     /// ([CR 205.2a](https://yawgatog.com/resources/magic-rules/#R2052a)): "The card types are
     /// artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land,
@@ -104,6 +109,17 @@ impl ChosenKind {
     /// harder to answer.
     pub const A_NUMBER: ChosenKind = ChosenKind::Number { min: 0, max: 20 };
 
+    /// Whether a value of this kind is a subtype (creature, planeswalker, or land type).
+    pub const fn is_subtype(self) -> bool {
+        matches!(
+            self,
+            ChosenKind::CreatureType
+                | ChosenKind::PlaneswalkerType
+                | ChosenKind::BasicLandType
+                | ChosenKind::NonbasicLandType
+        )
+    }
+
     /// The purpose the choice is asked with.
     pub const fn purpose(self) -> Purpose {
         match self {
@@ -118,6 +134,7 @@ impl ChosenKind {
             ChosenKind::Word => Purpose::ReplaceWord,
             ChosenKind::Player | ChosenKind::Opponent => Purpose::ChoosePlayer,
             ChosenKind::BasicLandType => Purpose::BasicLandType,
+            ChosenKind::NonbasicLandType => Purpose::NonbasicLandType,
             ChosenKind::CardType => Purpose::CardType,
             ChosenKind::Parity => Purpose::Parity,
             ChosenKind::Anchor => Purpose::Anchor,
@@ -141,6 +158,7 @@ impl ChosenKind {
             // An opponent is a player chosen among fewer options.
             Purpose::ChoosePlayer => Some(ChosenKind::Player),
             Purpose::BasicLandType => Some(ChosenKind::BasicLandType),
+            Purpose::NonbasicLandType => Some(ChosenKind::NonbasicLandType),
             Purpose::CardType => Some(ChosenKind::CardType),
             Purpose::Parity => Some(ChosenKind::Parity),
             Purpose::Anchor => Some(ChosenKind::Anchor),

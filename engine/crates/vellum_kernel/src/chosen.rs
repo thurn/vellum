@@ -53,6 +53,45 @@ pub const BASIC_LAND_TYPES: [&str; BASIC_LAND_TYPE_COUNT as usize] =
 /// How many basic land types a choice of one offers.
 const BASIC_LAND_TYPE_COUNT: u8 = 5;
 
+/// How many nonbasic land types the pinned land-type catalog has (see [CR 205.3i]).
+///
+/// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "fewer than 255 land subtypes"
+)]
+pub const NONBASIC_LAND_TYPE_COUNT: u8 = {
+    let mut count = 0u8;
+    let mut i = 0;
+    while i < vellum_card::Subtype::ALL.len() {
+        if crate::subtypes::is_nonbasic_land_type(vellum_card::Subtype::ALL[i]) {
+            count += 1;
+        }
+        i += 1;
+    }
+    count
+};
+
+/// The `n`th nonbasic land type in the pinned land-type catalog (see [CR 205.3i]), including
+/// compound subtype names such as `Power-Plant` and `Urza's`.
+///
+/// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+pub const fn nonbasic_land_type(n: u8) -> Option<vellum_card::Subtype> {
+    let mut seen = 0u8;
+    let mut i = 0;
+    while i < vellum_card::Subtype::ALL.len() {
+        let subtype = vellum_card::Subtype::ALL[i];
+        if crate::subtypes::is_nonbasic_land_type(subtype) {
+            if seen == n {
+                return Some(subtype);
+            }
+            seen += 1;
+        }
+        i += 1;
+    }
+    None
+}
+
 /// How many card types a choice of one offers.
 const CARD_TYPE_COUNT: u8 = 9;
 
@@ -140,6 +179,8 @@ pub enum ChosenValue<L: Layout = Small> {
     /// [`ANOTHER`] ([`ChosenKind::ColorAndCreatureType`]). Its number ([`ChosenValue::number`]) is
     /// the creature type's alone.
     ColorAndCreatureType { color: Colors, creature_type: u8 },
+    /// A nonbasic land type, by its place in [`nonbasic_land_type`].
+    NonbasicLandType(u8),
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -171,6 +212,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         | ChosenKind::Player
         | ChosenKind::Opponent
         | ChosenKind::BasicLandType
+        | ChosenKind::NonbasicLandType
         | ChosenKind::CardType
         | ChosenKind::Parity
         | ChosenKind::Anchor
@@ -179,6 +221,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
     let words = match kind {
         ChosenKind::Word => Some(0..TextWord::COUNT),
         ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPE_COUNT),
+        ChosenKind::NonbasicLandType => Some(0..NONBASIC_LAND_TYPE_COUNT),
         ChosenKind::CardType => Some(0..CARD_TYPE_COUNT),
         ChosenKind::Parity => Some(0..PARITY_COUNT),
         ChosenKind::Anchor => Some(0..t.anchor_count()),
@@ -261,6 +304,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Word(_) => ChosenKind::Word,
             ChosenValue::Player(_) => ChosenKind::Player,
             ChosenValue::BasicLandType(_) => ChosenKind::BasicLandType,
+            ChosenValue::NonbasicLandType(_) => ChosenKind::NonbasicLandType,
             ChosenValue::CardType(_) => ChosenKind::CardType,
             ChosenValue::Parity(_) => ChosenKind::Parity,
             ChosenValue::Anchor(_) => ChosenKind::Anchor,
@@ -297,6 +341,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::CardName
             | ChosenKind::Word
             | ChosenKind::BasicLandType
+            | ChosenKind::NonbasicLandType
             | ChosenKind::CardType
             | ChosenKind::Parity
             | ChosenKind::Anchor
@@ -338,6 +383,10 @@ impl<L: Layout> ChosenValue<L> {
                 BASIC_LAND_TYPES.get(usize::from(n))?;
                 ChosenValue::BasicLandType(n)
             }
+            ChosenKind::NonbasicLandType => {
+                nonbasic_land_type(n)?;
+                ChosenValue::NonbasicLandType(n)
+            }
             ChosenKind::CardType => {
                 CARD_TYPES.get(usize::from(n))?;
                 ChosenValue::CardType(n)
@@ -371,6 +420,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Name(card) => card.map_or(ANOTHER, |c| byte(c.index())),
             ChosenValue::Word(n)
             | ChosenValue::BasicLandType(n)
+            | ChosenValue::NonbasicLandType(n)
             | ChosenValue::CardType(n)
             | ChosenValue::Parity(n)
             | ChosenValue::Anchor(n)
@@ -425,6 +475,9 @@ impl<L: Layout> ChosenValue<L> {
                 .to_owned(),
             ChosenValue::Player(seat) => format!("Player {}", seat.index() + 1),
             ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)].to_owned(),
+            ChosenValue::NonbasicLandType(n) => nonbasic_land_type(n)
+                .map_or("Nonbasic land type", vellum_card::Subtype::name)
+                .to_owned(),
             ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1.to_owned(),
             ChosenValue::Parity(n) => PARITIES[usize::from(n)].to_owned(),
             ChosenValue::Anchor(n) => t.anchor(n).map_or("No word", |a| a.word()).to_owned(),
@@ -469,6 +522,8 @@ impl<L: Layout> ChosenValue<L> {
                 let (_, subtype) = vellum_card::BasicLandTypes::SUBTYPES[usize::from(n)];
                 subtypes.contains(t.subtypes(), subtype)
             }
+            ChosenValue::NonbasicLandType(n) => nonbasic_land_type(n)
+                .is_some_and(|subtype| subtypes.contains(t.subtypes(), subtype)),
             ChosenValue::CardType(n) => types.intersects(CARD_TYPES[usize::from(n)].0),
             ChosenValue::ColorAndCreatureType {
                 color,
@@ -521,6 +576,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Name(_)
             | ChosenValue::Player(_)
             | ChosenValue::BasicLandType(_)
+            | ChosenValue::NonbasicLandType(_)
             | ChosenValue::CardType(_)
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
@@ -541,6 +597,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Name(_)
             | ChosenValue::Word(_)
             | ChosenValue::BasicLandType(_)
+            | ChosenValue::NonbasicLandType(_)
             | ChosenValue::CardType(_)
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
@@ -561,6 +618,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Word(_)
             | ChosenValue::Player(_)
             | ChosenValue::BasicLandType(_)
+            | ChosenValue::NonbasicLandType(_)
             | ChosenValue::CardType(_)
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
@@ -587,6 +645,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Word(word) => ChosenValue::Word(word),
             ChosenValue::Player(seat) => ChosenValue::Player(seat),
             ChosenValue::BasicLandType(n) => ChosenValue::BasicLandType(n),
+            ChosenValue::NonbasicLandType(n) => ChosenValue::NonbasicLandType(n),
             ChosenValue::CardType(n) => ChosenValue::CardType(n),
             ChosenValue::Parity(n) => ChosenValue::Parity(n),
             ChosenValue::Anchor(n) => ChosenValue::Anchor(n),

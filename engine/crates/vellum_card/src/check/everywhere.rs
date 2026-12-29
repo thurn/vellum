@@ -50,6 +50,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantToCards(_)
                 | Modification::GrantEncoreForManaValue
                 | Modification::AddEveryCreatureType
+                | Modification::AddEveryNonbasicLandType
                 | Modification::CopyCreatureTypesFrom(_)
                 | Modification::GrantOthers
                 | Modification::LoseAllAbilities

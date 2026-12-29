@@ -137,7 +137,7 @@ impl<L: Layout> Runner<L> {
     pub(super) fn snapshot_subtypes(&self, slot: L::Slot) -> (Subtypes, bool) {
         let current = self.s.subtypes_now(&self.t, slot);
         let all = current.has_creature_type(ANOTHER);
-        let subtypes = current
+        let mut subtypes = current
             .iter(self.t.subtypes())
             .filter(|subtype| {
                 !all || !subtype
@@ -145,6 +145,13 @@ impl<L: Layout> Runner<L> {
                     .intersects(Types::CREATURE.union(Types::KINDRED))
             })
             .fold(Subtypes::NONE, Subtypes::with);
+        if current.every_nonbasic_land_type() {
+            for i in 0..vellum_engine::chosen::NONBASIC_LAND_TYPE_COUNT {
+                if let Some(subtype) = vellum_engine::chosen::nonbasic_land_type(i) {
+                    subtypes = subtypes.with(subtype);
+                }
+            }
+        }
         (subtypes, all)
     }
 

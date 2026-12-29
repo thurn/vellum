@@ -40,3 +40,42 @@ pub(super) fn mark_every_creature_type<L: Layout>(
         .get_or_insert_with(|| printed_type_line(type_line_face(def, object.face())))
         .push_str(" (All)");
 }
+
+/// Shows "All nonbasic land types" on the type line of an object that is every nonbasic land type
+/// (see CR 205.3i), beside any existing subtypes instead of listing every nonbasic land type.
+pub(super) fn mark_every_nonbasic_land_type<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    type_line: &mut Option<String>,
+) {
+    let object = obs.object(slot);
+    if object.face().is_face_down() {
+        return;
+    }
+    let Some(card) = obs.card(slot) else { return };
+    let def = t.def(card);
+    let on_battlefield = object.zone() == Zone::Battlefield && !object.is_phased_out();
+    let has_all = if on_battlefield {
+        obs.derived(slot).subtypes.every_nonbasic_land_type()
+    } else {
+        def.face(object.face()).abilities.iter().any(|ability| {
+            ability.defines_own_subtypes()
+                && ability.layer().is_some_and(|layer| {
+                    layer
+                        .modifications
+                        .contains(&vellum_engine::card::Modification::AddEveryNonbasicLandType)
+                })
+        })
+    };
+    if !has_all {
+        return;
+    }
+    let line =
+        type_line.get_or_insert_with(|| printed_type_line(type_line_face(def, object.face())));
+    if line.contains(" — ") {
+        line.push_str(", All nonbasic land types");
+    } else {
+        line.push_str(" — All nonbasic land types");
+    }
+}

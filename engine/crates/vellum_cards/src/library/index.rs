@@ -448,6 +448,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     counter_mana_and_blocks_only::BY_CARD,
     each_may_choose_permanent::BY_CARD,
     tokens_and_departures::BY_CARD,
+    nonbasic_land_types::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

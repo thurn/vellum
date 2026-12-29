@@ -375,6 +375,7 @@ impl<L: Layout> State<L> {
                 Modification::AddTypes(types) => LayerChange::AddTypes(types),
                 Modification::AddSubtypeWord(word) => LayerChange::AddSubtype(word.read(words)),
                 Modification::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
+                Modification::AddEveryNonbasicLandType => LayerChange::AddEveryNonbasicLandType,
                 _ => continue,
             };
             apply(t, so_far, change);
@@ -762,6 +763,12 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
                 so_far.subtypes = so_far.subtypes.with_every_creature_type();
             }
         }
+        // see CR 205.3d, see CR 205.3i: every nonbasic land type on a land.
+        LayerChange::AddEveryNonbasicLandType => {
+            if so_far.types.intersects(Types::LAND) {
+                so_far.subtypes = so_far.subtypes.with_every_nonbasic_land_type();
+            }
+        }
         // see CR 613.1e: "Layer 5: Color-changing effects are applied."
         LayerChange::SetColors(colors) => so_far.colors = colors,
         LayerChange::AddColors(colors) => so_far.colors = so_far.colors.union(colors),
@@ -838,6 +845,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::GrantToCards
             | LayerChange::GrantEncoreForManaValue
             | LayerChange::AddEveryCreatureType
+            | LayerChange::AddEveryNonbasicLandType
             | LayerChange::LoseAllAbilities
     )
 }

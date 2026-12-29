@@ -519,6 +519,11 @@ impl Ctx {
             ChoiceEffect::BidLife => bidding(),
             &ChoiceEffect::Vote { options, then } => self.votes(options, then),
             ChoiceEffect::RedistributeLifeTotals => redistributing(),
+            &ChoiceEffect::CopyLandsOfChosenType { model } => format!(
+                "choose a nonbasic land type. Each land you control of that type becomes a copy \
+                 of {} until end of turn and gains haste until end of turn",
+                self.objects(model)
+            ),
             &ChoiceEffect::AlternateExileFromHand { player } => self.exiles_in_turns(player),
             ChoiceEffect::BalanceToFewest => "each player chooses a number of lands they control \
                 equal to the number of lands controlled by the player who controls the fewest, \

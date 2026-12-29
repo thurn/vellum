@@ -258,6 +258,7 @@ impl Ctx {
                 | Modification::SetBaseToughness(_)
                 | Modification::Lend(_)
                 | Modification::AddEveryBasicLandType
+                | Modification::AddEveryNonbasicLandType
                 | Modification::GrantOthers
                 | Modification::AddEveryCreatureType
                 | Modification::CopyCreatureTypesFrom(_) => return None,

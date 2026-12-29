@@ -3106,6 +3106,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         final String subtypes;
         final String keywords;
         final boolean allCreatureTypes;
+        final boolean allNonbasicLandTypes;
         final int damage;
         final UUID host;
         final Integer power;
@@ -3114,6 +3115,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         ExpectedPermanent(Player player, String name, int index, int hostPlace, String colors,
                 String types, String subtypes, String keywords, boolean allCreatureTypes, int damage,
                 UUID host, Integer power, Integer toughness) {
+            this(player, name, index, hostPlace, colors, types, subtypes, keywords,
+                    allCreatureTypes, damage, host, power, toughness, false);
+        }
+
+        ExpectedPermanent(Player player, String name, int index, int hostPlace, String colors,
+                String types, String subtypes, String keywords, boolean allCreatureTypes, int damage,
+                UUID host, Integer power, Integer toughness, boolean allNonbasicLandTypes) {
             this.player = player;
             this.name = name;
             this.index = index;
@@ -3123,6 +3131,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             this.subtypes = subtypes;
             this.keywords = keywords;
             this.allCreatureTypes = allCreatureTypes;
+            this.allNonbasicLandTypes = allNonbasicLandTypes;
             this.damage = damage;
             this.host = host;
             this.power = power;
@@ -3178,14 +3187,22 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private void assertState(Permanent permanent, ExpectedPermanent e) {
         UUID host = e.hostPlace < 0 ? e.host : permanent.getAttachedTo();
         assertPermanentState(permanent, e.colors, e.types, e.subtypes, e.keywords,
-                e.allCreatureTypes, e.damage, host, e.power, e.toughness);
+                e.allCreatureTypes, e.damage, host, e.power, e.toughness, e.allNonbasicLandTypes);
     }
 
     protected void assertPermanentState(Permanent permanent, String colors, String types,
             String subtypes, String keywords, boolean allCreatureTypes, int damage,
             UUID host, Integer power, Integer toughness) {
+        assertPermanentState(permanent, colors, types, subtypes, keywords, allCreatureTypes,
+                damage, host, power, toughness, false);
+    }
+
+    protected void assertPermanentState(Permanent permanent, String colors, String types,
+            String subtypes, String keywords, boolean allCreatureTypes, int damage,
+            UUID host, Integer power, Integer toughness, boolean allNonbasicLandTypes) {
         String name = permanent.getName();
-        assertCharacteristics(permanent, currentGame, name, colors, types, subtypes, allCreatureTypes);
+        assertCharacteristics(permanent, currentGame, name, colors, types, subtypes,
+                allCreatureTypes, allNonbasicLandTypes);
         Set<String> actualKeywords = SNAPSHOT_KEYWORDS.entrySet().stream()
                 .filter(entry -> permanent.getAbilities(currentGame).stream().anyMatch(entry.getValue()::isInstance))
                 .map(Map.Entry::getKey).collect(Collectors.toSet());
@@ -3217,16 +3234,25 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
     private static void assertCharacteristics(MageObject object, Game game, String name,
             String colors, String types, String subtypes, boolean allCreatureTypes) {
+        assertCharacteristics(object, game, name, colors, types, subtypes, allCreatureTypes, false);
+    }
+
+    private static void assertCharacteristics(MageObject object, Game game, String name,
+            String colors, String types, String subtypes, boolean allCreatureTypes,
+            boolean allNonbasicLandTypes) {
         Assert.assertEquals("colors of " + name, snapshotNames(colors),
                 new HashSet<>(colorNames(object.getColor(game))));
         Assert.assertEquals("types of " + name, snapshotNames(types),
                 object.getCardType(game).stream().map(Enum::name).collect(Collectors.toSet()));
         Assert.assertEquals("has every creature type: " + name, allCreatureTypes,
                 object.isAllCreatureTypes(game));
+        Assert.assertEquals("has every nonbasic land type: " + name, allNonbasicLandTypes,
+                object.isAllNonbasicLandTypes(game));
         Set<String> expectedSubtypes = snapshotNames(subtypes);
         Assert.assertEquals("subtypes of " + name, expectedSubtypes,
                 object.getSubtype(game).stream()
                         .filter(subtype -> !allCreatureTypes || !SubType.getCreatureTypes().contains(subtype))
+                        .filter(subtype -> !allNonbasicLandTypes || !SubType.getNonbasicLandTypes().contains(subtype))
                         .map(SubType::toString)
                         // "Kithkin" is this harness's stand-in for Vellum's "Another creature type",
                         // which has no bit in Vellum's game subtype set.

@@ -381,8 +381,12 @@ pub(super) fn object_rules<L: Layout>(
             } else {
                 subtypes
             };
-            let effective =
-                effective_type_line(supertypes, types, shown_subtypes.iter(t.subtypes()));
+            let shown = shown_subtypes.iter(t.subtypes()).filter(|&s| {
+                !(subtypes.every_nonbasic_land_type()
+                    && s.card_type().intersects(Types::LAND)
+                    && vellum_engine::card::BasicLandTypes::of_subtype(s).is_none())
+            });
+            let effective = effective_type_line(supertypes, types, shown);
             type_line = (effective
                 != printed_type_line(type_line_face(t.def(card), object.face())))
             .then_some(effective);
@@ -397,6 +401,7 @@ pub(super) fn object_rules<L: Layout>(
             }
         }
     }
+    super::changeling::mark_every_nonbasic_land_type(t, obs, slot, &mut type_line);
     super::changeling::mark_every_creature_type(t, obs, slot, &mut type_line);
     if object.zone() == vellum_engine::Zone::Stack
         && t.can(vellum_engine::table::Capability::ModalSpells)

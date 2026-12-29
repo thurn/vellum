@@ -98,6 +98,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::AdjustEachCounterKind { .. }
         | ChoiceEffect::AddEachCounterKind { .. }
         | ChoiceEffect::MoveAnyNumber { .. }
+        | ChoiceEffect::CopyLandsOfChosenType { .. }
         | ChoiceEffect::SeparatePermanents { .. }
         | ChoiceEffect::SeparateObjects { .. }
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses

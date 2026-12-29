@@ -447,6 +447,7 @@ impl Scope<'_> {
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
+                | Modification::AddEveryNonbasicLandType
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
                 | Modification::SetBasePower(_)
@@ -646,6 +647,7 @@ impl Scope<'_> {
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
+            | Modification::AddEveryNonbasicLandType
             | Modification::GrantFlashback { .. }
             | Modification::HexproofFromOwnColors
             | Modification::AddEveryCreatureType => Ok(()),
