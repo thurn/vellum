@@ -155,14 +155,10 @@ pub(super) fn keeps_each_paid(a: &Ability) -> bool {
         return false;
     };
     let exiled = cost.exiles_by_symbols();
-    let exiled_for_cost = exiled_chosen && *action == CostAction::Exile;
-    if !exiled && !exiled_for_cost && *action != CostAction::Tap {
-        return false;
-    }
-    debug_assert!(!exiled || matches!(chosen.measure, Measure::ManaSymbols(..)));
-    let (mut references, mut answered) = (0usize, 0usize);
+    let (mut references, mut answered, mut reads_exiled_for_cost) = (0usize, 0usize, false);
     a.walk(&mut |node| {
         references += usize::from(matches!(node, Node::Objects(Objects::Paid(_))));
+        reads_exiled_for_cost |= matches!(node, Node::Objects(Objects::ExiledForThisCost));
         answered += usize::from(matches!(
             node,
             Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::Paid(
@@ -170,6 +166,12 @@ pub(super) fn keeps_each_paid(a: &Ability) -> bool {
             )))
         ));
     });
+    let exiled_for_cost =
+        exiled_chosen && *action == CostAction::Exile && reads_exiled_for_cost && references == 0;
+    if !exiled && !exiled_for_cost && *action != CostAction::Tap {
+        return false;
+    }
+    debug_assert!(!exiled || matches!(chosen.measure, Measure::ManaSymbols(..)));
     a.reads_each_paid()
         && (exiled || exiled_for_cost || references == answered)
         && !cost.announces_x()
