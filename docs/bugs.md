@@ -19,9 +19,9 @@ was not found and fixed in the same session. Newest first.
 
 - In a shared-deck game, Sepulchral Primordial could panic while choosing
   targets. The target search read a controller from a card in the shared
-  graveyard, where cards have no owner or controller. The search now counts
-  the shared graveyard as the opponent's graveyard and offers at most one
-  target for that opponent. Guard: the Sepulchral Primordial regression in
+  graveyard, where cards have no owner or controller. The search now counts the
+  shared graveyard as the opponent's graveyard and offers at most one target for
+  that opponent. Guard: the Sepulchral Primordial regression in
   `vellum_cards/tests/graveyard_targets.rs` chooses between two cards and puts
   the chosen one onto the battlefield. The controller query still checks for
   ownerless cards in debug builds.
