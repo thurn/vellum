@@ -18,7 +18,7 @@ use vellum_protocol::protocol::{
 
 use super::{Badges, On, Plate, panel};
 use kit_base::data::BadgeTuning;
-use kit_base::tokens::{badge, color, type_style};
+use kit_base::tokens::{badge, color, symbol, type_style};
 use kit_frame::frame::FrameBuilder;
 use kit_text::text::{Block, Glyphs, Text, TypeStyle};
 
@@ -46,6 +46,8 @@ fn copy_style(tuning: &BadgeTuning) -> TypeStyle {
 #[derive(Debug)]
 pub(super) struct Line {
     pub block: Block,
+    /// The status badge uses the same contrast as a mana symbol for a changed color.
+    palette: ([u8; 4], [u8; 4]),
     /// How many of `block`'s glyphs are drawn.
     pub kept: usize,
     /// Where the ellipsis starts, in points from the line's left, when the line was cut.
@@ -70,6 +72,27 @@ fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
         (in_sector(SectorView::Beta), Msg::hud_control_sector_beta),
         (in_sector(SectorView::Gamma), Msg::hud_control_sector_gamma),
     ]
+}
+
+/// A single color fits by name. For several, keep the badge as short as a copy label.
+fn color_label(mask: u8, words: &Words) -> (String, [u8; 4], [u8; 4]) {
+    let (word, fill, ink) = match mask {
+        0 => (Msg::hud_inspector_colorless(), symbol::C, symbol::INK),
+        1 => (Msg::prompt_candidate_white(), symbol::W, symbol::INK),
+        2 => (Msg::prompt_candidate_blue(), symbol::U, symbol::U_INK),
+        4 => (Msg::prompt_candidate_black(), symbol::B, symbol::INK),
+        8 => (Msg::prompt_candidate_red(), symbol::R, symbol::INK),
+        16 => (Msg::prompt_candidate_green(), symbol::G, symbol::INK),
+        _ => {
+            let letters = "WUBRG"
+                .chars()
+                .enumerate()
+                .filter_map(|(i, letter)| (mask & (1 << i) != 0).then_some(letter))
+                .collect();
+            return (letters, badge::COPY, badge::COPY_INK);
+        }
+    };
+    (words.format(&word), fill, ink)
 }
 
 /// A single kicker needs only the keyword. With two, the marker names the paid costs.
@@ -102,6 +125,8 @@ pub(super) struct Tags {
     foretold: Option<Line>,
     /// One line per distinct combination of paid kicker costs, also used during playback.
     kickers: BTreeMap<String, Line>,
+    /// Color changes share the status row, leaving any chosen value visible above it.
+    colors: BTreeMap<u8, Line>,
     /// The commander tax of each card in a command zone that has one, by slot, as the last view
     /// given to `prepare` says it.
     taxes: Vec<(ObjectId, u8)>,
@@ -112,6 +137,28 @@ pub(super) struct Tags {
 }
 
 impl Tags {
+    /// Shape each distinct changed color once, including on spells.
+    fn prepare_colors(
+        &mut self,
+        view: &PlayerView,
+        text: &mut Text,
+        wanted: &mut Glyphs,
+        (scale, tuning): (f32, &BadgeTuning),
+        words: &Words,
+    ) {
+        for mask in view.objects.iter().filter_map(ObjectView::changed_colors) {
+            if let std::collections::btree_map::Entry::Vacant(slot) = self.colors.entry(mask) {
+                let (label, fill, ink) = color_label(mask, words);
+                let block = text.unscaled_block(&label, copy_style(tuning)).clone();
+                wanted.want(&block, scale);
+                slot.insert(Line {
+                    palette: (fill, ink),
+                    ..whole(block)
+                });
+            }
+        }
+    }
+
     /// Shapes the line of each permanent of `view` that says something and was not shaped
     /// before, and the copy label if `view` holds the first copy, and asks `wanted` for their
     /// glyphs at `scale`, at the sizes `tuning` sets.
@@ -155,6 +202,7 @@ impl Tags {
                 self.kickers.insert(costs.to_owned(), whole(block));
             }
         }
+        self.prepare_colors(view, text, wanted, (scale, tuning), words);
         self.taxes.clear();
         for (_, player) in view.players.sides() {
             let taxed = (player.command.iter()).zip(&player.commander_tax);
@@ -227,6 +275,7 @@ impl Tags {
             .chain(self.statuses.iter().flatten())
             .chain(&self.foretold)
             .chain(self.kickers.values())
+            .chain(self.colors.values())
             .chain(self.tax_lines.values())
             .map(|line| &line.block);
         for block in lines.chain(&self.ellipsis) {
@@ -249,11 +298,15 @@ impl Tags {
         object.really.as_ref().and(self.copy.as_ref())
     }
 
-    /// The labels of `object`'s statuses on the battlefield, in the order of [`statuses`], for
-    /// those it has and whose lines are shaped.
+    pub fn color(&self, object: &ObjectView) -> Option<&Line> {
+        self.colors.get(&object.changed_colors()?)
+    }
+
+    /// The changed color comes first, followed by the other battlefield statuses.
     pub fn statuses(&self, object: &ObjectView) -> impl Iterator<Item = &Line> {
-        (statuses(object).into_iter().zip(&self.statuses))
-            .filter_map(|((shown, _), line)| line.as_ref().filter(|_| shown))
+        let labels = (statuses(object).into_iter().zip(&self.statuses))
+            .filter_map(|((shown, _), line)| line.as_ref().filter(|_| shown));
+        self.color(object).into_iter().chain(labels)
     }
 
     /// The label of an exiled card that is foretold, or of a card in a command zone
@@ -352,21 +405,6 @@ impl Badges {
         Vec2::new(x, middle - self.sizes().card.height / 2.0)
     }
 
-    /// Writes a copy's label, `line`, onto `card` with its left edge `x` millimetres from the
-    /// face's middle, on the card's foot, if the frame has room for its
-    /// records. Returns how wide it is, or zero when it was left out.
-    pub(super) fn copy_label(
-        &self,
-        line: &Line,
-        x: f32,
-        (card, on): (Affine3A, &On),
-        builder: &mut FrameBuilder,
-    ) -> f32 {
-        let middle = -self.sizes().card.height / 2.0
-            + (self.tuning().counter.bottom + self.tuning().counter.height / 2.0) * self.em();
-        self.copy_label_at(line, Vec2::new(x, middle), (card, on), builder)
-    }
-
     /// Writes a commander's tax label, `line`, in a copy label's style near the top right of
     /// `card`, under its mana cost, where a card in the hand row shows it: the foot of a hand
     /// card lies below the window's edge.
@@ -395,7 +433,7 @@ impl Badges {
         )
     }
 
-    /// [`Badges::copy_label`] with the plate's left edge at `at.x` and its middle at `at.y`.
+    /// A copy or status label with its left edge at `at.x` and its middle at `at.y`.
     fn copy_label_at(
         &self,
         line: &Line,
@@ -415,7 +453,7 @@ impl Badges {
             size,
             radius: self.tuning().copy.radius * self.em(),
             border,
-            fill: badge::COPY,
+            fill: line.palette.0,
             edge: badge::COPY_BORDER,
             numerals: text,
         };
@@ -428,7 +466,7 @@ impl Badges {
         self.glyphs(
             (&line.block, copy_style(self.tuning())),
             glyphs,
-            (pen, k, badge::COPY_INK),
+            (pen, k, line.palette.1),
             (card, on),
             builder,
         );
@@ -557,6 +595,7 @@ fn note_room(tuning: &BadgeTuning) -> f32 {
 /// `block` drawn whole.
 fn whole(block: Block) -> Line {
     Line {
+        palette: (badge::COPY, badge::COPY_INK),
         kept: block.glyphs.len(),
         block,
         ellipsis: None,
@@ -573,6 +612,7 @@ fn cut(block: Block, room: f32) -> Line {
     Line {
         block,
         kept,
+        palette: (badge::COPY, badge::COPY_INK),
         ellipsis: Some(ellipsis),
     }
 }

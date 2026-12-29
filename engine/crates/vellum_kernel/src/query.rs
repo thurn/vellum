@@ -615,6 +615,8 @@ impl<L: Layout> State<L> {
         let o = self.object(slot);
         if o.on_battlefield() {
             self.derived(slot).colors
+        } else if o.zone() == Zone::Stack && self.keyed.contains(slot) && self.has_layer_effects() {
+            self.elsewhere(t, slot).colors
         } else if !self.reaches_elsewhere()
             && t.can_either(
                 Capability::OtherZoneCharacteristics,

@@ -442,9 +442,10 @@ impl Badges {
                 ZoneName::Stack => cast_for.and_then(|cost| self.tags.kicker(cost)),
                 _ => None,
             };
-            if let Some(line) = label {
-                let x = -corner.x + self.tuning().counter.left * self.em();
-                let _ = self.copy_label(line, x, (card, on), builder);
+            let x = -corner.x + self.tuning().counter.left * self.em();
+            let mut foot = tags::Foot::new(x, corner.x);
+            for line in self.tags.color(object).into_iter().chain(label) {
+                self.foot_label(line, &mut foot, (card, on), builder);
             }
             // Exiled cards keep their counters when the pile or a chooser shows them, and a spell
             // shows those an ability of its own put on it.

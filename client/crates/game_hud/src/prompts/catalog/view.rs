@@ -249,10 +249,23 @@ fn entries_column(
     bar: &Element,
 ) -> Element {
     let portrait = portrait(input);
-    let space = catalog_space(input, if portrait { bar_top(bar) } else { None });
+    let mut space = catalog_space(input, if portrait { bar_top(bar) } else { None });
+    // The resolving ability stays readable beside the five colors (UrGalw_f35w
+    // 20:52.0). On a narrow phone the usual minimum width covers its left edge.
+    if purpose == Purpose::Color
+        && let Some(left) = input
+            .placement_scene
+            .and_then(|scene| scene.stack_left_in(space))
+    {
+        let beside = left - space::S - space.x;
+        if beside >= size::ENTRY_HEIGHT {
+            space.width = space.width.min(beside);
+        }
+    }
     let rows = (entries.iter().enumerate()).map(|(index, words)| {
         let index = u16::try_from(index).unwrap_or(u16::MAX);
         entry(purpose, words, chosen == Some(index))
+            .min_width(size::ENTRY_MIN_WIDTH.min(space.width))
             .on_press(Catalog::message(Click::Entry { index }))
             .shrink(0.0)
     });

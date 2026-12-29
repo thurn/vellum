@@ -149,7 +149,7 @@ pub(super) fn counter_views<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -
 /// The designations of the permanent in `slot` that the view shows ([`DesignationView`]): a
 /// Class's level, from its memo or 1 without one, when `class` says it is a Class, whether a Case
 /// is solved, monstrous, saddled, suspected, harnessed, prepared, earthbent, a battle's protector, its sector and the
-/// number of unused exhaust abilities; none off the battlefield, as `on_battlefield` says.
+/// number of unused exhaust abilities. Spells also show changes of color.
 /// Designations are public.
 pub(super) fn designations<L: Layout>(
     t: &GameTable,
@@ -159,6 +159,17 @@ pub(super) fn designations<L: Layout>(
     class: bool,
 ) -> Vec<DesignationView> {
     let mut out = Vec::new();
+    // CR 613.1e: “Layer 5: Color-changing effects are applied.” Compare with the
+    // copiable face, including for a face-down object, never the hidden card beneath.
+    // CR 702.26b: a phased-out permanent “does not exist” for this purpose.
+    let object = obs.object(slot);
+    if object.on_battlefield() || object.zone() == Zone::Stack {
+        let state = obs.shown();
+        let colors = state.colors(t, slot);
+        if colors != state.copiable(slot).colors(t) {
+            out.push(DesignationView::ChangedColors { colors: colors.0 });
+        }
+    }
     if !on_battlefield {
         return out;
     }

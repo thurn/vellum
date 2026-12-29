@@ -14,6 +14,15 @@ hud-inspector-transforms-into = Transforms Into
 hud-inspector-level = Level { $level }
 # Composed: `$sector` is the permanent's sector badge.
 hud-inspector-sector = Sector: { $sector }
+# Composed: a color-changing effect replaces the colors printed on a spell or permanent.
+hud-inspector-colorless = Colorless
+hud-inspector-color = Current color { $colors }
+# Composed: each tied color occurs on this many permanents.
+hud-inspector-most-common = Most common { $colors } ({ $count })
+hud-inspector-no-colors = No colored permanents
+# Composed: an activated ability that checks the colors spent to activate it.
+hud-inspector-spent = Spent { $colors }
+hud-inspector-no-colors-spent = No colored mana spent
 # Composed: as `hud-inspector-level`. `$value` is what a player chose.
 hud-inspector-chosen = Chosen: { $value }
 # Composed: a player chosen as the permanent entered.

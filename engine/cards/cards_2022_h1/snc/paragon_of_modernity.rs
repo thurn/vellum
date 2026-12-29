@@ -29,5 +29,22 @@ pub static CARD: CardDef = Printed::ParagonOfModernity
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Paragon of Modernity spends three different colors")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::ParagonOfModernity,
+                        Card::Forest,
+                        Card::Island,
+                        Card::Plains,
+                    ],
+                )
+                .actions(&[
+                    ME.activates(Card::ParagonOfModernity, 0),
+                    Resolve,
+                    ME.pt(Card::ParagonOfModernity, 3, 3),
+                ]),
+        ];
 }

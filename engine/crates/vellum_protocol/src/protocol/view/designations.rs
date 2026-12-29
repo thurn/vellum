@@ -16,6 +16,16 @@ pub struct LevelBar {
 }
 
 impl ObjectView {
+    /// Current colors in white, blue, black, red and green bit order when a color
+    /// effect changes a permanent or spell. Zero means it became colorless.
+    #[must_use]
+    pub fn changed_colors(&self) -> Option<u8> {
+        self.designations.iter().find_map(|entry| match entry {
+            DesignationView::ChangedColors { colors } => Some(*colors),
+            _ => None,
+        })
+    }
+
     /// How many levels a Class has: its highest bar's level, or none for an object that shows
     /// no level bars.
     #[must_use]
@@ -88,6 +98,8 @@ pub enum DesignationView {
     /// The sector a creature is assigned to
     /// ([CR 702.158b](https://yawgatog.com/resources/magic-rules/#R702158b)).
     Sector { sector: SectorView },
+    /// A public color change on a permanent or spell (see [`ObjectView::changed_colors`]).
+    ChangedColors { colors: u8 },
 }
 
 /// The three sectors that space sculptor divides the battlefield into.

@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A spell targeted by `Chaoslace` still counted as its original color on the
+  stack. The engine stored the change but skipped it when reading the spell's
+  characteristics. The color layer now applies those changes in timestamp
+  order. A scenario in `chaoslace.rs` checks the spell before it resolves.
+
 - Players could not add creatures once they met a Vehicle's crew cost unless a
   card in the game tracked the crew. The engine now lets a player keep picking
   until they submit. The session tests in

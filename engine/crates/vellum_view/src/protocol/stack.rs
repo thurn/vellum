@@ -269,6 +269,17 @@ fn needs_trigger_text(shape: Shape, ability: &vellum_engine::card::Ability) -> b
         })
 }
 
+/// A storm trigger copies the spell once per spell cast before it.
+fn is_storm(ability: &vellum_card::Ability) -> bool {
+    matches!(
+        ability.body(),
+        Behavior::Data(Effect::CopySpell {
+            count: Amount::SpellsCastBefore,
+            ..
+        })
+    )
+}
+
 /// The N of a crew or saddle ability. Another ability may have a cost measured in total power, whose
 /// words say so.
 fn mount_power(ability: &vellum_card::Ability) -> Option<u8> {
@@ -347,14 +358,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     // The crew ability on Arena's stack shows just its keyword and cost (UrGalw_f35w 57:11.5),
     // station's only "Station" (`lD1ugQMKlDo 1:04:13.0`, `T3rHEyTB-xw 5:20.7`), and the storm
     // trigger's only "Storm" (`3SEgIYXJgdQ 44:47.5`, `G-0349Izc0U 11:59.0`).
-    let storm = matches!(
-        ability.body(),
-        Behavior::Data(Effect::CopySpell {
-            count: Amount::SpellsCastBefore,
-            ..
-        })
-    );
-    let text = if (crew.is_some() && !granted) || ability.is_station() || storm {
+    let text = if (crew.is_some() && !granted) || ability.is_station() || is_storm(ability) {
         Some(vellum_card_text::render_ability_read(ability, &words))
     } else {
         text
@@ -367,6 +371,9 @@ pub(super) fn stack_item_cast<L: Layout>(
     // Firebending's says "Firebending 2" (`Z7v8MeRXmR0 9:25.5`).
     let text = vellum_card_text::trigger_keyword_label(ability, &words).or(text);
     let text = trigger_x_text(def, e, ability, &words, text);
+    let text = activation_text(ability, triggered, e.activation_spent(), text, || {
+        vellum_card_text::render_ability_of_read(def, up, ability, &words)
+    });
     let replicate = replicate_text(def, e.face(), ability);
     let (source, name, title, text) = earthbend_plate(t, obs, e).map_or_else(
         || (source, ability_name(t, obs, e), None, text),
@@ -550,6 +557,33 @@ fn related_trigger_object<L: Layout>(
             .map(|object| ObjectId(object.slot.num())),
         _ => None,
     }
+}
+
+/// Keep the colors spent with the ability that cares about them.
+/// CR 602.2b: “The remainder of the process for activating an ability is
+/// identical to the process for casting a spell listed in rules 601.2b–i.”
+fn activation_text(
+    ability: &vellum_card::Ability,
+    triggered: bool,
+    mask: u8,
+    text: Option<String>,
+    rules: impl FnOnce() -> String,
+) -> Option<String> {
+    if triggered || !ability.reads_activation_colors() {
+        return text;
+    }
+    let symbols: String = ["{W}", "{U}", "{B}", "{R}", "{G}"]
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, symbol)| (mask & (1 << i) != 0).then_some(symbol))
+        .collect();
+    let label = if symbols.is_empty() {
+        vellum_messages::Msg::hud_inspector_no_colors_spent()
+    } else {
+        vellum_messages::Msg::hud_inspector_spent(symbols)
+    };
+    let rules = text.unwrap_or_else(rules);
+    Some(format!("{rules}\n{}", crate::english().format(&label)))
 }
 
 /// A cycling trigger names the X paid for its cycling cost (`uzg_P976qhc` 31:11.5).

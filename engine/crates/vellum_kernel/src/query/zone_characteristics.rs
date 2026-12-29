@@ -30,6 +30,8 @@
 //! [CR 604.2]: https://yawgatog.com/resources/magic-rules/#R6042
 //! [CR 613.1]: https://yawgatog.com/resources/magic-rules/#R6131
 
+mod spells;
+
 use vellum_card::{
     CastingOption, Colors, Condition, FaceIx, Filter, FlashbackCost, Layer, LayerSpec,
     Modification, Objects, Players, Subtype, Supertypes, TurnPhase, TurnPoint, Types, Words, Zone,
@@ -217,6 +219,7 @@ impl<L: Layout> State<L> {
             }
             record(None, Some(Layer::Type), so_far);
         }
+        let mut spell_colors = self.spell_color_changes(at).peekable();
         let mut colors_pending = self_static || t.can(Capability::DefinesColor);
         for &reach in self.elsewhere.iter() {
             let Some((filter, change)) = self.reach_change(t, reach) else {
@@ -226,6 +229,17 @@ impl<L: Layout> State<L> {
                 so_far.colors = colors_of(t, what, || object_words);
                 record(None, Some(Layer::Color), so_far);
                 colors_pending = false;
+            }
+            // See CR 613.7: "An effect with an earlier timestamp is applied before
+            // an effect with a later timestamp." A later static effect can add a
+            // color even after a spell has replaced all the earlier colors.
+            if change.layer() >= Layer::Color {
+                while let Some((_, color)) = spell_colors.next_if(|&(stamp, _)| {
+                    change.layer() > Layer::Color || stamp < self.object(reach.source).timestamp()
+                }) {
+                    apply(t, &mut so_far, color);
+                    record(None, Some(Layer::Color), so_far);
+                }
             }
             // Escape, retrace, mayhem, dredge and flashback are abilities, read by `escape_from`,
             // `retrace_from`, `mayhem_from`, `dredge_from` and `flashback_from`, and so is one given
@@ -256,6 +270,10 @@ impl<L: Layout> State<L> {
             so_far.colors = colors_of(t, what, || object_words);
             record(None, Some(Layer::Color), so_far);
         }
+        for (_, color) in spell_colors {
+            apply(t, &mut so_far, color);
+            record(None, Some(Layer::Color), so_far);
+        }
         if at.1 == Zone::Stack && self.keyed.contains(at.0) && self.has_layer_effects() {
             let keys = self.spell_keywords(at.0);
             if !keys.is_empty() {
@@ -264,45 +282,6 @@ impl<L: Layout> State<L> {
             }
         }
         so_far
-    }
-
-    /// The changes of card types and subtypes that resolved effects make to the spell in `slot`, in
-    /// the order they began, as "it is a Vampire in addition to its other types" says of a spell
-    /// cast by a permission ([`State::start_layer_on_spell`]). With no layer change live, one AND.
-    fn spell_type_changes(&self, slot: L::Slot) -> impl Iterator<Item = LayerChange> {
-        let spell = self.object_ref(slot);
-        self.layer_effects()
-            .filter(move |(_, on, _)| *on == crate::effects::Permanents::One(spell))
-            .filter_map(|(_, _, change)| {
-                if let LayerChange::AddTypes(types) = change {
-                    Some(LayerChange::AddTypes(types))
-                } else if let LayerChange::AddSubtype(subtype) = change {
-                    Some(LayerChange::AddSubtype(subtype))
-                } else {
-                    None
-                }
-            })
-    }
-
-    /// Keywords that resolved effects have given to the spell in `slot`
-    /// ([`State::start_layer_on_spell`], see [CR 613.1f]): "Layer 6: Ability-adding effects,
-    /// keyword counters, ability-removing effects, and effects that say an object can’t have
-    /// an ability are applied."
-    ///
-    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
-    #[cold]
-    #[inline(never)]
-    pub(crate) fn spell_keywords(&self, slot: L::Slot) -> vellum_card::Keywords {
-        let spell = self.object_ref(slot);
-        self.layer_effects()
-            .filter(|(_, on, _)| *on == crate::effects::Permanents::One(spell))
-            .fold(vellum_card::Keywords::NONE, |acc, (_, _, change)| {
-                if let LayerChange::AddKeywords(keys) = change {
-                    acc.union(keys)
-                } else {
-                    acc
-                }
-            })
     }
 
     /// Type changes from the card's own text and, for a spell, from effects on it, without effects
