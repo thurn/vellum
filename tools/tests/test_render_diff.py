@@ -557,6 +557,10 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
             "Each player loses half their life, rounded up, then discards half the cards in their hand, rounded up, then sacrifices half the creatures they control of their choice, rounded up.",
         ),
         (
+            "Each player loses half their life, then discards half the cards in their hand, then sacrifices half the creatures they control of their choice. Round down each time.",
+            "Each player loses half their life, rounded down, then discards half the cards in their hand, rounded down, then sacrifices half the creatures they control of their choice, rounded down.",
+        ),
+        (
             "~ deals damage equal to the number of cards that player has drawn this turn.",
             "~ deals damage equal to the number of cards that player drew this turn.",
         ),

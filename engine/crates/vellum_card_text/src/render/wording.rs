@@ -68,6 +68,11 @@ impl Ctx {
         self.wording.and_then(|wording| wording.join(n))
     }
 
+    /// Whether the card's text goes on from the instruction being said with ", then".
+    pub(super) fn then_follows(&self) -> bool {
+        self.recorded_join(self.joins_written) == Some(Join::Then)
+    }
+
     /// How the card's text makes the next join, counted in the order the text says them.
     pub(super) fn next_join(&mut self) -> Option<Join> {
         let join = self.recorded_join(self.joins_written);

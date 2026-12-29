@@ -131,12 +131,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # Oracle's "the chosen name" or "the chosen type" is the renderer's "that name" or "that
     # type": the one that was just chosen.
     (r"\bthe chosen (?:creature )?(name|type)\b", r"that \1"),
-    # "Round up each time" rounds up each of three halves. All three must say "rounded up", so
-    # that one that rounds down, or a fourth, still differs.
+    # "Round up each time" rounds up each of three halves, and "Round down each time" down.
+    # All three must round the same way, so that one that differs, or a fourth, still differs.
     (
-        r"\bhalf ([^.]*?) ?, rounded up ?, then ([^.]*?\bhalf [^.]*?) ?, rounded up ?, then "
-        r"([^.]*?\bhalf [^.]*?) ?, rounded up ?\.",
-        r"half \1 , then \2 , then \3 . round up each time .",
+        r"\bhalf ([^.]*?) ?, rounded (up|down) ?, then ([^.]*?\bhalf [^.]*?) ?, rounded \2 ?, "
+        r"then ([^.]*?\bhalf [^.]*?) ?, rounded \2 ?\.",
+        r"half \1 , then \3 , then \4 . round \2 each time .",
     ),
     # A Pact says "pay [cost]. If you don't, you lose the game", which the renderer words
     # as losing the game unless you pay that cost.

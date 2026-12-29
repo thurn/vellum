@@ -14199,5 +14199,23 @@
     "card": "Hydro-Channeler",
     "scenario": "generated 9: spend restricted Blue mana on the battlefield",
     "gap": "The exporter queues a Blue color choice when the restricted blue mana is spent, but XMage's fixed-color ability asks for none, so the choice is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pox Plague",
+    "scenario": "Pox Plague rounds each of three players' halves down",
+    "gap": "XMage asks each player for the permanents to sacrifice through a TargetSacrifice prompt that the harness does not script, so it stops with a missing TARGET definition. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pox Plague",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks each player for the permanents to sacrifice through a TargetSacrifice prompt that the harness does not script, so it stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pox Plague",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge asks for the permanents to sacrifice through a prompt that the harness does not script, so Forge's AI chooses them, the scripted answers go unused and the game runs until a player loses."
   }
 ]

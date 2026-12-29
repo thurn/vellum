@@ -98,7 +98,7 @@ impl Ctx {
         } else {
             (("remove", "removes"), "from")
         };
-        let on_what = format!("{word} {}{each}", self.each_of(objects));
+        let on_what = format!("{word} {}{each}", self.each_counted_on(objects));
         // "Put a +1/+1 counter on this creature for each creature that left the battlefield under
         // your control this turn."
         let rest = match counters.split_once(" for each ") {
@@ -118,6 +118,22 @@ impl Ctx {
             },
         };
         vec![self.clause(Players::You, verb, |_| rest.clone())]
+    }
+
+    /// Who the counters go on. Each permanent gets its own, so those that a player controls
+    /// are "each creature target player controls".
+    fn each_counted_on(&mut self, objects: Objects) -> String {
+        if let Objects::InZoneOf {
+            zone: crate::Zone::Battlefield,
+            players,
+            filter,
+        } = objects
+        {
+            let kind = super::super::filters::Kind::Permanent;
+            let one = self.noun(filter, kind).each_one(kind);
+            return format!("each {one} {}", self.controls(*players, true));
+        }
+        self.each_of(objects)
     }
 
     /// Slime Against Humanity's "two plus the total number of cards you own in exile and in
