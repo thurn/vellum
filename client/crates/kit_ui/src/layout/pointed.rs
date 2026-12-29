@@ -41,6 +41,7 @@ struct Pick<'a, 'offer> {
     layer: &'a Layer,
     open: bool,
     wheel: Option<(Vec2, f32)>,
+    point: Option<Vec2>,
     offer: &'offer mut dyn FnMut(Area, (&'a Node, Rect, Branch)) -> bool,
 }
 
@@ -57,13 +58,16 @@ impl<'a> Pick<'a, '_> {
         if !node.accepts_input(self.open) {
             return false;
         }
-        let geometry = self
-            .layer
-            .geometry(node, origin, zoom, self.layer.state(node));
+        let held = self.layer.pressed == Some(node.id);
+        let geometry = self.layer.geometry(node, origin, zoom, held);
         let masked = geometry.mask(node.mask(), clip);
-        let inside_clip = geometry.inside_clip(node, masked, clip);
-        let inside = geometry.inside(node);
         let rect = geometry.painted;
+        let area = Area::Rect(rect, masked.or(clip).map(|clip| clip.bounds));
+        let hit = self.point.is_none_or(|point| area.contains(point));
+        // An anchored or overflowing child can take input outside its parent's box.
+        if !hit && node.children.is_empty() {
+            return false;
+        }
         let zoom = geometry.zoom;
         let viewport = node.viewport().filter(|viewport| {
             self.wheel
@@ -82,27 +86,31 @@ impl<'a> Pick<'a, '_> {
                 ),
             passes: branch.passes || node.element.style.passes,
         };
-        for child in children {
-            let done = match child.element.anchor {
-                Some(_) => child.corner().is_some_and(|corner| {
-                    self.node(
-                        child,
-                        (corner, zoom),
-                        None,
-                        Branch {
-                            scroller: None,
-                            ..branch
-                        },
-                    )
-                }),
-                None => self.node(child, (inside, zoom), inside_clip, branch),
-            };
-            if done {
-                return true;
+        if !node.children.is_empty() {
+            let inside_clip = geometry.inside_clip(node, masked, clip);
+            let inside = geometry.inside(node);
+            for child in children {
+                let done = match child.element.anchor {
+                    Some(_) => child.corner().is_some_and(|corner| {
+                        self.node(
+                            child,
+                            (corner, zoom),
+                            None,
+                            Branch {
+                                scroller: None,
+                                ..branch
+                            },
+                        )
+                    }),
+                    None => self.node(child, (inside, zoom), inside_clip, branch),
+                };
+                if done {
+                    return true;
+                }
             }
         }
-        (self.offer)(
-            Area::Rect(rect, masked.or(clip).map(|clip| clip.bounds)),
+        hit && (self.offer)(
+            area,
             (
                 node,
                 rect,
@@ -188,7 +196,7 @@ impl Layer {
             return found;
         }
         let mut remaining: Vec<(usize, Vec2)> = points.iter().copied().enumerate().collect();
-        self.walk(open, None, &mut |area, (node, _, branch)| {
+        self.walk(open, None, None, &mut |area, (node, _, branch)| {
             // What the node gives a press does not depend on where in it the press lands.
             let mut target: Option<Option<ElementId>> = None;
             let mut i = 0;
@@ -312,10 +320,8 @@ impl Layer {
         want: impl Fn(&Node, Rect, Branch) -> Option<T>,
     ) -> Option<T> {
         let mut found = None;
-        self.walk(open, wheel, &mut |area, (node, rect, branch)| {
-            if area.contains(point) {
-                found = want(node, rect, branch);
-            }
+        self.walk(open, wheel, Some(point), &mut |_, (node, rect, branch)| {
+            found = want(node, rect, branch);
             found.is_some()
         });
         found
@@ -324,17 +330,20 @@ impl Layer {
     /// Offers the live input nodes to `offer` in the order a press finds them (`hit`): the
     /// modal overlay's alone when one owns the input; otherwise the screen's children drawn
     /// above the floats, the floats drawn over the screen, the rest of the screen, and the
-    /// floats drawn under it. Stops once `offer` returns true.
+    /// floats drawn under it. With `point`, offers only nodes whose area holds it. Stops once
+    /// `offer` returns true.
     fn walk<'a>(
         &'a self,
         open: bool,
         wheel: Option<(Vec2, f32)>,
+        point: Option<Vec2>,
         offer: &mut dyn FnMut(Area, (&'a Node, Rect, Branch)) -> bool,
     ) {
         let mut pick = Pick {
             layer: self,
             open,
             wheel,
+            point,
             offer,
         };
         let branch = Branch::default();
@@ -433,7 +442,7 @@ impl Layer {
             if !node.accepts_input(open) {
                 return None;
             }
-            let geometry = layer.geometry(node, origin, zoom, layer.state(node));
+            let geometry = layer.geometry(node, origin, zoom, layer.pressed == Some(node.id));
             if node.id == id {
                 return Some((node, geometry.painted));
             }

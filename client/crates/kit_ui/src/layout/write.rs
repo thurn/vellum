@@ -118,12 +118,12 @@ impl Layer {
     }
 
     /// A held button sinks a point, and a refused press can shake its control.
-    pub(super) fn node_sink(&self, node: &Node, state: StateBits) -> Vec2 {
+    pub(super) fn node_sink(&self, node: &Node, held: bool) -> Vec2 {
         if node.element.style.surface.is_some() {
             // Menu presses lower the material, leaving its hit rectangle fixed.
             return Vec2::ZERO;
         }
-        let sink = if state.has(StateBits::HELD) && sinks(node) {
+        let sink = if held && sinks(node) {
             Vec2::Y
         } else {
             Vec2::ZERO
@@ -162,7 +162,7 @@ impl Layer {
         if look.departing {
             state.0 |= StateBits::DEPARTING;
         }
-        let geometry = self.geometry(node, look.point, look.zoom, state);
+        let geometry = self.geometry(node, look.point, look.zoom, state.has(StateBits::HELD));
         look.point = geometry.point;
         let rect = geometry.rect;
         let scaled_camera;

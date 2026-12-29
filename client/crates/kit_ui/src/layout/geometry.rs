@@ -2,7 +2,7 @@
 
 use glam::{Affine3A, Vec2};
 use kit_base::geometry::plane::{ScreenPlane, Zoom};
-use kit_frame::frame::{Draw, ScreenClip, StateBits};
+use kit_frame::frame::{Draw, ScreenClip};
 
 use super::{Layer, Node, panel::mask_of};
 use crate::element::{Gradient, Overflow};
@@ -79,16 +79,10 @@ impl Layer {
         self.element_pose = element.map(|id| (id, offset, scale));
     }
 
-    pub(super) fn geometry(
-        &self,
-        node: &Node,
-        point: Vec2,
-        zoom: Zoom,
-        state: StateBits,
-    ) -> Geometry {
+    pub(super) fn geometry(&self, node: &Node, point: Vec2, zoom: Zoom, held: bool) -> Geometry {
         let pose = self.element_pose.filter(|(id, _, _)| *id == node.id);
         let point = point + node.translation() + pose.map_or(Vec2::ZERO, |(_, offset, _)| offset);
-        let sink = self.node_sink(node, state);
+        let sink = self.node_sink(node, held);
         let rect = moved(node.paint_rect(), point + node.offset() + sink);
         let scale = node.scale().max(0.0) * pose.map_or(Vec2::ONE, |(_, _, scale)| scale);
         let scaled = scale != Vec2::ONE;

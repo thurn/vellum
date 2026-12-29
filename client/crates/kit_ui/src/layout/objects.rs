@@ -80,7 +80,7 @@ impl Layer {
         if node.element.style.display == Display::None {
             return;
         }
-        let geometry = self.geometry(node, origin, zoom, self.state(node));
+        let geometry = self.geometry(node, origin, zoom, self.pressed == Some(node.id));
         let masked = geometry.mask(node.mask(), clip);
         if let Some(show) = node.element.show {
             visit(ShowPlacement {
