@@ -335,8 +335,8 @@ fn of_another<L: Layout>(
 
 /// Whether a granted ability ([`vellum_card::Effect::GrantTrigger`]) is about the player it
 /// carries: its trigger names "that player", whom the definition check lets no other granted
-/// ability do. It waits for damage dealt to them for a stated duration, or for the next spell they
-/// cast.
+/// ability do. It waits for damage dealt to them or for each spell they cast for a stated duration,
+/// or for the next spell they cast.
 const fn is_about_a_player(trigger: &Trigger) -> bool {
     matches!(trigger.whose, Players::ThatPlayer)
         && (trigger.until.is_some() || matches!(trigger.event, TriggerEvent::Casts))

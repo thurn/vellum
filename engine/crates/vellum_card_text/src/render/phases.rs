@@ -150,6 +150,11 @@ impl Ctx {
         ability: AbilityIx,
         player: Option<Players>,
     ) -> Vec<String> {
+        if let Some(player) = player
+            && let Some(clauses) = self.grant_until_their_next_turn(ability, player)
+        {
+            return clauses;
+        }
         let mut clauses = self.granted_trigger(ability);
         if let Some(player) = player
             && self.waits_for_a_cast(ability)

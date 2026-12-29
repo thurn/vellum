@@ -17,6 +17,13 @@ impl Ctx {
             up_to,
         } = *effect
         {
+            // As many as the player has of one kind is all of them (see CR 609.3).
+            if let (Some(kind), false, Amount::PlayerCounters(of, counted)) = (kind, up_to, count)
+                && (of, counted) == (player, kind)
+            {
+                let all = |_: &mut Ctx| format!("all {} counters", kind.name());
+                return vec![self.stated(player, ("lose", "loses"), all)];
+            }
             let from = self.player(player);
             return vec![self.removed_from(kind, count, up_to, &from)];
         }

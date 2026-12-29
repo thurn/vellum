@@ -73,6 +73,8 @@ fn a_delayed_trigger_waits_for_a_step_and_listens_to_nothing() {
     // permanent's own trigger has.
     let theirs = Trigger::casts(Players::ThatPlayer, Filter::Any);
     assert_eq!(listens_to(&theirs.next(), B), Ok(None));
+    let through_their_turn = theirs.until(vellum_card::Duration::EndOfTheirNextTurn);
+    assert_eq!(listens_to(&through_their_turn, B), Ok(None));
     assert_eq!(listens_to(&theirs, B), Err(Unmatched::Whose));
     assert_eq!(
         listens_to(&Trigger::ENTERS.next(), B),

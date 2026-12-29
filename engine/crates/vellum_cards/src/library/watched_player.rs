@@ -1,7 +1,9 @@
 //! A delayed triggered ability with a stated duration about one player its spell chose
 //! ([`vellum_card::effect::build::grant_trigger_about`]), and one on that player's next end step
-//! or next spell ([`vellum_card::effect::build::delay_about`]).
+//! or next spell ([`vellum_card::effect::build::delay_about`]). Such an ability may also last until
+//! the end of that player's next turn ([`vellum_card::Duration::EndOfTheirNextTurn`]).
 
+use vellum_card::CounterKind::Rad;
 use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
@@ -262,6 +264,172 @@ const EACH_OPPONENTS_FIRST_SPELL: &[Scenario] = &[Scenario::new(
     Player(P1).controls(HOLE, 1),
 ])];
 
+const LAUNCHER: &str = names::NUKA_NUKE_LAUNCHER;
+const FOREST: &str = names::FOREST;
+const DISENCHANT: &str = names::DISENCHANT;
+const EATER: &str = names::EATER_OF_DAYS;
+/// Which of Nuka-Nuke Launcher's abilities is its equip ability.
+const EQUIP: u8 = 2;
+
+/// "Whenever equipped creature attacks, until the end of defending player's next turn, that player
+/// gets two rad counters whenever they cast a spell."
+const UNTIL_THEIR_NEXT_TURN_ENDS: &[Scenario] = &[
+    Scenario::new("The defending player gets rad counters for each spell through their next turn")
+        .interaction(&[ELVES])
+        .battlefield(P0, &[LAUNCHER, BEARS, FOREST, FOREST, FOREST, FOREST])
+        .hand(P0, &[ELVES])
+        .battlefield(P1, &[FOREST, FOREST])
+        .hand(P1, &[ELVES, ELVES, ELVES])
+        .library(P0, &[FOREST; 4])
+        .library(P1, &[FOREST; 8])
+        .actions(&[
+            ME.activates(LAUNCHER, EQUIP),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            stack(1),
+            Resolve,
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(15),
+            // The attacker's own spell gives nobody a counter.
+            ME.casts(ELVES),
+            stack(1),
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(ELVES),
+            stack(2),
+            Resolve,
+            THEM.player_counters(Rad, 2),
+            Resolve,
+            THEM.casts(ELVES),
+            stack(2),
+            Resolve,
+            THEM.player_counters(Rad, 4),
+            Resolve,
+            ME.player_counters(Rad, 0),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            // The turn after that is not their next one. Radiation mills four lands first.
+            advance_to(4, TurnStep::PrecombatMain),
+            Resolve,
+            THEM.casts(ELVES),
+            stack(1),
+            Resolve,
+            THEM.player_counters(Rad, 4),
+        ]),
+    Scenario::new("Spells give rad counters though the Equipment that said so is gone")
+        .interaction(&[ELVES, DISENCHANT])
+        .battlefield(P0, &[LAUNCHER, BEARS, FOREST, FOREST, FOREST])
+        .battlefield(P1, &[PLAINS, PLAINS, FOREST])
+        .hand(P1, &[DISENCHANT, ELVES])
+        .library(P0, &[FOREST; 4])
+        .library(P1, &[FOREST; 6])
+        .actions(&[
+            ME.activates(LAUNCHER, EQUIP),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            THEM.passes(),
+            ME.attacks_with(BEARS),
+            Resolve,
+            ME.passes(),
+            THEM.casts(DISENCHANT),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.player_counters(Rad, 2),
+            ME.has(Zone::Graveyard, LAUNCHER, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            // Radiation mills two lands.
+            Resolve,
+            THEM.casts(ELVES),
+            stack(2),
+            Resolve,
+            THEM.player_counters(Rad, 4),
+        ]),
+    // Two skipped turns never begin, so turns 3, 4 and 5 are all the attacker's and turn 6 is the
+    // next one that the defending player takes.
+    Scenario::new("A skipped turn is not the defending player's next turn")
+        .interaction(&[ELVES, EATER])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[LAUNCHER, BEARS, FOREST, FOREST, FOREST])
+        .battlefield(P1, &[FOREST, FOREST, FOREST, FOREST])
+        .hand(P1, &[EATER, ELVES])
+        .library(P0, &[FOREST; 8])
+        .library(P1, &[FOREST; 8])
+        .actions(&[
+            THEM.casts(EATER),
+            Resolve,
+            Resolve,
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.activates(LAUNCHER, EQUIP),
+            Resolve,
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            Resolve,
+            ME.passes(),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
+            advance_to(4, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(5, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(6, TurnStep::PrecombatMain),
+            THEM.casts(ELVES),
+            stack(2),
+            Resolve,
+            THEM.player_counters(Rad, 2),
+        ]),
+];
+
+/// "That player" is the defending player alone, and the turn of the opponent between them and the
+/// attacker is not their next turn.
+const ONE_DEFENDING_PLAYER: &[Scenario] =
+    &[
+        Scenario::new("Of two opponents, only the one attacked gets rad counters for their spells")
+            .seats(3)
+            .format(GameFormat::Commander)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .command_zone(P0, &[names::ADELINE_RESPLENDENT_CATHAR])
+            .command_zone(P1, &[names::URZA_LORD_HIGH_ARTIFICER])
+            .command_zone(P2, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+            .interaction(&[
+                ELVES,
+                names::ADELINE_RESPLENDENT_CATHAR,
+                names::URZA_LORD_HIGH_ARTIFICER,
+                names::REKI_THE_HISTORY_OF_KAMIGAWA,
+            ])
+            .battlefield(P0, &[LAUNCHER, BEARS, FOREST, FOREST, FOREST])
+            .battlefield(P1, &[FOREST])
+            .battlefield(P2, &[FOREST])
+            .hand(P1, &[ELVES])
+            .hand(P2, &[ELVES])
+            .library(P0, &[FOREST; 4])
+            .library(P1, &[FOREST; 4])
+            .library(P2, &[FOREST; 4])
+            .actions(&[
+                Player(P0).activates(LAUNCHER, EQUIP),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                Player(P0).passes(),
+                Player(P0).attacks_with(BEARS),
+                Player(P0).answers(DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+                Resolve,
+                advance_to(2, TurnStep::PrecombatMain),
+                Player(P1).casts(ELVES),
+                stack(1),
+                Resolve,
+                advance_to(3, TurnStep::PrecombatMain),
+                Player(P2).casts(ELVES),
+                stack(2),
+                Resolve,
+                Player(P2).player_counters(Rad, 2),
+                Player(P1).player_counters(Rad, 0),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -270,4 +438,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FARAMIR, THEIR_END_STEP),
     (FARAMIR, ONE_OPPONENTS_END_STEP),
     (CHANCELLOR, EACH_OPPONENTS_FIRST_SPELL),
+    (LAUNCHER, UNTIL_THEIR_NEXT_TURN_ENDS),
+    (LAUNCHER, ONE_DEFENDING_PLAYER),
 ];

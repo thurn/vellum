@@ -389,3 +389,31 @@ fn only_a_shield_on_a_target_or_its_source_lasts_while_the_source_remains() {
     assert_eq!(checked(ON_GROUP), Err(Malformed::WhileSource));
     assert_eq!(checked(SPELL), Err(Malformed::WhileSource));
 }
+
+/// "Until the end of defending player's next turn, that player gets two rad counters whenever they
+/// cast a spell": "their" is the player the ability is about, so one about nobody can't say it. Of
+/// a player's spells only this turn and their next one are durations the rules read.
+#[test]
+fn a_trigger_until_the_end_of_their_next_turn_is_about_a_player() {
+    use crate::effect::build::{add_player_counters, grant_trigger, grant_trigger_about};
+    const fn granted(grant: &'static Effect, casts: &'static Trigger) -> [Ability; 2] {
+        const RAD: Effect = add_player_counters(Players::ThatPlayer, CounterKind::Rad, 2);
+        [
+            Ability::triggered(&Trigger::ATTACKS).effect(grant),
+            Ability::triggered(casts).effect(&RAD),
+        ]
+    }
+    const ABOUT: Effect = grant_trigger_about(1, Players::DefendingPlayer);
+    const ABOUT_NOBODY: Effect = grant_trigger(1);
+    const THEIRS: Trigger = Trigger::casts(Players::ThatPlayer, Filter::Any);
+    const LASTING: Trigger = THEIRS.until(Duration::EndOfTheirNextTurn);
+    const ANYONES: Trigger =
+        Trigger::casts(Players::EachPlayer, Filter::Any).until(Duration::EndOfTheirNextTurn);
+    const FOR_GOOD: Trigger = THEIRS.until(Duration::Indefinite);
+    const GOOD: &[Ability] = &granted(&ABOUT, &LASTING);
+    const NOBODYS: &[Ability] = &granted(&ABOUT_NOBODY, &ANYONES);
+    const ENDLESS: &[Ability] = &granted(&ABOUT, &FOR_GOOD);
+    assert_eq!(checked(GOOD), Ok(()));
+    assert_eq!(checked(NOBODYS), Err(Malformed::Delayed));
+    assert_eq!(checked(ENDLESS), Err(Malformed::Delayed));
+}

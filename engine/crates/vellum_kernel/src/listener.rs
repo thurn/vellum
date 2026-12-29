@@ -324,12 +324,19 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
-        // "When that player next casts a spell": the delayed-trigger store compares the caster with
-        // the one the ability carries.
+        // "When that player next casts a spell", or "until the end of [that player]'s next turn, ...
+        // whenever they cast a spell": the delayed-trigger store compares the caster with the one the
+        // ability carries.
         Players::ThatPlayer
             if trigger.event == TriggerEvent::Casts
                 && trigger.delayed
-                && trigger.until.is_none() =>
+                && matches!(
+                    trigger.until,
+                    None | Some(
+                        vellum_card::Duration::EndOfTurn
+                            | vellum_card::Duration::EndOfTheirNextTurn
+                    )
+                ) =>
         {
             Ok(())
         }
