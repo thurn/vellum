@@ -20,8 +20,11 @@ pub static CARD: CardDef = Printed::FireNationTurret
                 &[Modification::ModifyPt(2, 0), Modification::grant(0)],
                 Duration::EndOfTurn,
             )),
-        Ability::activated(Cost::mana(mana("{R}")))
-            .effect(&add_counters(this(), CounterKind::Charge, 1)),
+        Ability::activated(Cost::mana(mana("{R}"))).effect(&add_counters(
+            this(),
+            CounterKind::Charge,
+            1,
+        )),
         Ability::activated(Cost::of(
             ManaCost::NONE,
             &[CostPart::remove_n(CounterKind::Charge, 50)],
@@ -114,7 +117,10 @@ pub mod scenarios {
                 wins(ME),
             ]),
         Scenario::new("fifty charge counters deal 50 damage to an opponent")
-            .permanents(P0, &[Permanent::new(TURRET).counters(CounterKind::Charge, 50)])
+            .permanents(
+                P0,
+                &[Permanent::new(TURRET).counters(CounterKind::Charge, 50)],
+            )
             .actions(&[
                 ME.activates(TURRET, 2),
                 ME.targets_player(THEM),

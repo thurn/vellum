@@ -24,9 +24,7 @@ static COUNTER_FOR_NON_HUMAN: ManaRestriction = ManaRestriction {
 };
 
 pub static CARD: CardDef = Printed::AnimalAttendant
-    .abilities(&[
-        Ability::tap_for_mana(ManaSet::any_color(1)).spent_only(&COUNTER_FOR_NON_HUMAN)
-    ])
+    .abilities(&[Ability::tap_for_mana(ManaSet::any_color(1)).spent_only(&COUNTER_FOR_NON_HUMAN)])
     .card();
 
 #[cfg(feature = "scenarios")]

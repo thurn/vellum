@@ -68,7 +68,10 @@ pub mod scenarios {
                 ME.mana(ManaColor::Red, 0),
             ]),
         Scenario::new("activated ability gives +3/+0 until end of turn")
-            .battlefield(P0, &[ROKU, BEAR, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[ROKU, BEAR, Card::Mountain, Card::Mountain, Card::Mountain],
+            )
             .actions(&[
                 ME.activates(ROKU, 1),
                 ME.targets(ROKU),
