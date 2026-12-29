@@ -196,7 +196,8 @@ impl Ctx {
             .each_in_block(objects)
             .or_else(|| self.each_with_any_keyword(objects))
             .or_else(|| self.each_of_either_subtype(objects))
-            .or_else(|| self.each_targets_becoming(objects, modifications));
+            .or_else(|| self.each_targets_becoming(objects, modifications))
+            .or_else(|| self.each_noncreature_artifact_becoming(objects, modifications));
         let one_at_a_time = in_block.is_some();
         let who = in_block.unwrap_or_else(|| self.modified_objects(objects));
         // "Other creatures" are said together, where "each other creature" is one at a time.

@@ -102,7 +102,10 @@ impl Ctx {
         // "Put a +1/+1 counter on this creature for each creature that left the battlefield under
         // your control this turn."
         let rest = match counters.split_once(" for each ") {
-            Some((one, each)) if matches!(count, Amount::Tally(..) | Amount::DestroyedThisWay) => {
+            Some((one, each))
+                if matches!(count, Amount::Tally(..) | Amount::DestroyedThisWay)
+                    || on && matches!(count, Amount::Count(_)) =>
+            {
                 format!("{one} {on_what} for each {each}")
             }
             // "Put a number of +1/+1 counters on this creature equal to ...": a short object

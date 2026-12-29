@@ -8,11 +8,27 @@ use crate::render::words::number;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
+    /// Whether `trigger` refers to this permanent by a paired name ("Aang and Katara"), which
+    /// takes plural verbs ("enter", "attack"). Names followed by a singular epithet
+    /// ("Aragorn and Arwen, Wed") keep singular verbs.
+    fn paired_this(&self, trigger: &Trigger) -> bool {
+        matches!(trigger.subject, Subject::This)
+            && self.this != crate::render::THIS_CREATURE
+            && self.this != "this permanent"
+            && self.this != "this token"
+            && self.this.contains(" and ")
+            && self
+                .face
+                .is_none_or(|face| !face.name.contains(", "))
+    }
+
     /// What happens to the object: "enters", "dies", "attacks", "deals combat damage to a player".
     #[allow(clippy::too_many_lines)]
     pub(in crate::render) fn event_verb(&mut self, trigger: &Trigger) -> String {
         match trigger.event {
-            TriggerEvent::Enters if trigger.batched => "enter".to_owned(),
+            TriggerEvent::Enters if trigger.batched || self.paired_this(trigger) => {
+                "enter".to_owned()
+            }
             TriggerEvent::Enters => "enters".to_owned(),
             TriggerEvent::EntersFrom(zone) => {
                 let place = filters::zone_name(zone);
@@ -103,6 +119,7 @@ impl Ctx {
             TriggerEvent::Attacks if trigger.whose != Players::EachPlayer => {
                 format!("attacks {}", self.player(trigger.whose))
             }
+            TriggerEvent::Attacks if self.paired_this(trigger) => "attack".to_owned(),
             TriggerEvent::Attacks => "attacks".to_owned(),
             TriggerEvent::AttacksBattle => "attacks a battle".to_owned(),
             TriggerEvent::AttacksWith(declared) => Self::attacks_with_verb(declared),

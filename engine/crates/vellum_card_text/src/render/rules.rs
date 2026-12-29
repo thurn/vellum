@@ -46,6 +46,15 @@ impl Ctx {
             Governed::VentureCap(limit) => return super::designations::venture_cap(&who, limit),
             Governed::MoreSpellsThisTurn(more) => return clauses::only_more_spells(&who, more),
             Governed::SpellCap { spells, limit } => return self.spell_cap(&who, spells, limit),
+            Governed::CastSpells(Filter::AnyOf([first, second]))
+                if rule.when == When::AsInstant
+                    && matches!(first, Filter::SubtypeWord(_))
+                    && matches!(second, Filter::Types(_)) =>
+            {
+                let first = self.noun(*first, Kind::Spell).plural(Kind::Spell);
+                let second = self.noun(*second, Kind::Spell).plural(Kind::Spell);
+                format!("cast {first} and {second}")
+            }
             Governed::CastSpells(filter) => {
                 if filter.is_mana_value_of_that_spell() {
                     "cast spells with the same mana value as that spell".to_owned()

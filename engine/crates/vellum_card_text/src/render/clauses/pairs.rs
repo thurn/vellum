@@ -325,4 +325,46 @@ impl Ctx {
              instead of putting it into your hand"
         ))
     }
+
+    /// "Put a +1/+1 counter on each other creature you control. Those creatures gain trample
+    /// until end of turn."
+    pub(super) fn counters_then_modify_same(
+        &mut self,
+        previous: Option<&Effect>,
+        effect: &Effect,
+    ) -> Option<Vec<String>> {
+        let (
+            Some(&Effect::AddCounters {
+                objects: before @ Objects::Other(_),
+                ..
+            }),
+            &Effect::Modify {
+                objects,
+                modifications,
+                duration,
+            },
+        ) = (previous, effect)
+        else {
+            return None;
+        };
+        if before != objects {
+            return None;
+        }
+        let mut clauses = self.effect(&Effect::Modify {
+            objects: Objects::Those,
+            modifications,
+            duration,
+        });
+        if let Some(first) = clauses.first_mut()
+            && (self.wording).is_some_and(|w| {
+                w.references()
+                    .iter()
+                    .any(|&(_, r)| r == crate::Reference::That(crate::ReferenceNoun::Creature))
+            })
+            && let Some((_, rest)) = first.split_once("they ")
+        {
+            *first = format!("those creatures {rest}");
+        }
+        Some(clauses)
+    }
 }

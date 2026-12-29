@@ -114,6 +114,10 @@ impl Ctx {
                 Objects::This if !several => self.face.is_some_and(|face| {
                     face.types.contains(Types::ARTIFACT) && !face.types.contains(Types::CREATURE)
                 }),
+                Objects::All {
+                    filter: Filter::All(parts),
+                    ..
+                } => parts.contains(&Filter::Not(&Filter::Types(Types::CREATURE))),
                 _ => false,
             };
             if noncreature {

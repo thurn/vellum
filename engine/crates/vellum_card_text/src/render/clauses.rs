@@ -573,18 +573,17 @@ impl Ctx {
         if is_first_clause && let Some(clauses) = self.first_trigger_instruction(effect) {
             return clauses;
         }
-        if let Some(clauses) = self.after_choice(previous, effect) {
-            return clauses;
-        }
-        if let Some(clause) = self.drawn_for_destroyed(previous, effect) {
-            return vec![clause];
-        }
-        if (self.milled_this_way || matches!(previous, Some(Effect::Mill { .. })))
-            && let Some(clause) = self.put_each_milled(effect)
+        if let Some(clauses) = self
+            .after_choice(previous, effect)
+            .or_else(|| self.drawn_for_destroyed(previous, effect).map(|c| vec![c]))
+            .or_else(|| {
+                (self.milled_this_way || matches!(previous, Some(Effect::Mill { .. })))
+                    .then(|| self.put_each_milled(effect).map(|c| vec![c]))
+                    .flatten()
+            })
+            .or_else(|| self.delayed_for_made_tokens(made, effect))
+            .or_else(|| self.counters_then_modify_same(previous, effect))
         {
-            return vec![clause];
-        }
-        if let Some(clauses) = self.delayed_for_made_tokens(made, effect) {
             return clauses;
         }
         match (previous, effect) {

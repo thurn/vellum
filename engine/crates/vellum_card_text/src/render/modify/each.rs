@@ -69,6 +69,26 @@ impl Ctx {
             format!("each {one} {}", self.controls(*players, true))
         })
     }
+
+    /// "Each noncreature artifact you control becomes a 4/4 artifact creature": noncreature
+    /// artifacts being animated with a fixed base power and toughness are said one at a time.
+    pub(super) fn each_noncreature_artifact_becoming(
+        &mut self,
+        objects: Objects,
+        modifications: &[Modification],
+    ) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(parts),
+        } = objects
+        else {
+            return None;
+        };
+        let noncreature = parts.contains(&Filter::Types(crate::Types::ARTIFACT))
+            && parts.contains(&Filter::Not(&Filter::Types(crate::Types::CREATURE)));
+        let animated = super::super::combined::artifact_creature_base(modifications).is_some();
+        (noncreature && animated).then(|| format!("each {}", self.one_of_counted(objects)))
+    }
 }
 
 /// "Loses all abilities and becomes a blue Frog with base power and toughness 1/1": the new

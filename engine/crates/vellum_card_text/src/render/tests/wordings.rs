@@ -724,3 +724,128 @@ fn a_card_may_call_its_opponents_creatures_ones_you_dont_control() {
         "You may look at face-down creatures your opponents control any time."
     );
 }
+
+/// Paired legendary creature names take plural "enter" and "attack", while singular names keep
+/// "enters" and "attacks".
+#[test]
+fn paired_legendary_names_use_plural_enter_and_attack() {
+    use crate::prelude::{Supertypes, draw, whenever_attacks, you};
+    static ABILITIES: &[Ability] = &[
+        Ability::triggered(&Trigger::ENTERS).effect(&draw(you(), 1)),
+        whenever_attacks(&draw(you(), 1)).in_paragraph_before(),
+    ];
+    let say = |name: &'static str| {
+        let mut face = Face::EMPTY
+            .supertypes(Supertypes::LEGENDARY)
+            .types(Types::CREATURE)
+            .abilities(ABILITIES);
+        face.name = name;
+        render(Box::leak(Box::new(one_face(
+            name,
+            Box::leak(Box::new([face])),
+        ))))
+    };
+    assert_eq!(
+        say("Aang and Katara"),
+        "Whenever Aang and Katara enter or attack, draw a card."
+    );
+    assert_eq!(
+        say("Katara"),
+        "Whenever Katara enters or attacks, draw a card."
+    );
+    assert_eq!(
+        say("Aragorn and Arwen, Wed"),
+        "Whenever Aragorn and Arwen enters or attacks, draw a card."
+    );
+}
+
+/// Coordinating a subtype spell with a card type spell under flash keeps both "spells" nouns.
+#[test]
+fn coordinated_subtype_and_type_spells_with_flash() {
+    static FLASH: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::CastSpells(Filter::AnyOf(&[
+            Filter::Subtype(Subtype::Ally),
+            Filter::Types(Types::ARTIFACT),
+        ])),
+        when: When::AsInstant,
+    };
+    static NORMAL: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::CastSpells(Filter::AnyOf(&[
+            Filter::Types(Types::INSTANT),
+            Filter::Types(Types::SORCERY),
+        ])),
+        when: When::AsInstant,
+    };
+    let say = |rule: &'static RuleChange| {
+        let face = Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(Box::leak(Box::new([Ability::rule_change(rule)])));
+        render(Box::leak(Box::new(one_face(
+            "Probe",
+            Box::leak(Box::new([face])),
+        ))))
+    };
+    assert_eq!(
+        say(&FLASH),
+        "You may cast Ally spells and artifact spells as though they had flash."
+    );
+    assert_eq!(
+        say(&NORMAL),
+        "You may cast instant or sorcery spells as though they had flash."
+    );
+}
+
+/// Putting counters for each counted permanent places "on it" before "for each", and drawing
+/// equal to attacking creatures keeps that phrasing.
+#[test]
+fn counters_for_each_and_draw_attacking_creatures() {
+    use crate::prelude::{permanents, you};
+    static COUNTERS: Ability = Ability::spell().effect(&Effect::AddCounters {
+        objects: Objects::This,
+        kind: CounterKind::PlusOne,
+        count: Amount::Count(&permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+        ]))),
+    });
+    static DRAW_ATTACKING: Ability = Ability::spell().effect(&Effect::Draw {
+        player: you(),
+        count: Amount::Count(&permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Attacking,
+        ]))),
+    });
+    assert_eq!(
+        render_ability(&COUNTERS),
+        "Put a +1/+1 counter on this spell for each creature your opponents control."
+    );
+    assert_eq!(
+        render_ability(&DRAW_ATTACKING),
+        "Draw cards equal to the number of attacking creatures."
+    );
+}
+
+/// Animating noncreature artifacts you control says "each noncreature artifact you control
+/// becomes a 4/4 artifact creature".
+#[test]
+fn each_noncreature_artifact_becomes_fixed_artifact_creature() {
+    use crate::prelude::{Duration, modify, permanents};
+    static ANIMATE: Ability = Ability::spell().effect(&modify(
+        permanents(Filter::All(&[
+            Filter::Types(Types::ARTIFACT),
+            Filter::Not(&Filter::Types(Types::CREATURE)),
+            Filter::Whose(&Players::You),
+        ])),
+        &[
+            Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(4)),
+            Modification::AddTypes(Types::ARTIFACT.union(Types::CREATURE)),
+        ],
+        Duration::EndOfTurn,
+    ));
+    assert_eq!(
+        render_ability(&ANIMATE),
+        "Each noncreature artifact you control becomes a 4/4 artifact creature until end of turn."
+    );
+}
