@@ -59,6 +59,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
         | ChoiceEffect::PutChosenCounterKind { .. }
         | ChoiceEffect::ExileOneOfOwn { .. }
+        | ChoiceEffect::PutTappedFromEither { .. }
         | ChoiceEffect::GuessChosenManaValue { .. }
         | ChoiceEffect::OneOfBy { .. }
         | ChoiceEffect::SeparatePermanentsRandom { .. }

@@ -207,6 +207,11 @@ pub(super) fn instruction<L: Layout>(
             graveyard::keep_and_exile_rest(run, players, keep)
         }
         ChoiceEffect::ExileOneOfOwn { player, zones } => own::exile_one(run, player, zones),
+        ChoiceEffect::PutTappedFromEither {
+            player,
+            filter,
+            zones,
+        } => graveyard::put_tapped_from_either(run, player, filter, zones),
         ChoiceEffect::RevealForDestroyed { matching } => destroyed::reveal_for_each(run, matching),
         ChoiceEffect::DealDividedDamage {
             from,

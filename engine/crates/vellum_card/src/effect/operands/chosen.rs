@@ -105,6 +105,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::MayRevealAnyNumberFromHand { filter } = choice {
         return Operands::of_players(&Players::You).filter(Some(filter));
     }
+    if let ChoiceEffect::PutTappedFromEither { player, filter, .. } = choice {
+        return Operands::of_players(player).filter(Some(filter));
+    }
     if let ChoiceEffect::RevealHandAndTopChooseBottom { player }
     | ChoiceEffect::ExileOneOfOwn { player, .. }
     | ChoiceEffect::OneOfBy { player, .. }

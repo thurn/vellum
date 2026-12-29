@@ -443,6 +443,12 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
     ExileOneOfOwn { player: Players, zones: ZoneSet },
+    /// Pick at most one matching card from the union of these zones and put it onto the battlefield tapped.
+    PutTappedFromEither {
+        player: Players,
+        filter: Filter,
+        zones: ZoneSet,
+    },
     /// "For each kind of counter on [permanent or player], give that permanent or player another
     /// counter of that kind": gives one additional counter of each kind that the chosen permanent
     /// or player already has as this applies ([CR 122.1]), without raising a proliferate event.

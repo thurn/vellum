@@ -144,6 +144,35 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        ChoiceEffect::PutTappedFromEither {
+            player,
+            filter,
+            zones,
+        } => {
+            let build = |player, filter, zones| {
+                Effect::Choice(ChoiceEffect::PutTappedFromEither {
+                    player,
+                    filter,
+                    zones,
+                })
+            };
+            let (name, others) = if player == Players::You {
+                ("each opponent", Players::EachOpponent)
+            } else {
+                ("you", Players::You)
+            };
+            add(
+                Kind::EffectPlayers,
+                name.to_owned(),
+                build(others, filter, zones),
+            );
+            for zone in zones.iter() {
+                let fewer = build(player, filter, zones.without(ZoneSet::of(zone)));
+                if accepted(fewer) {
+                    add(Kind::EffectObjects, format!("not from {zone:?}"), fewer);
+                }
+            }
+        }
         ChoiceEffect::RevealForDestroyed { matching } => {
             let build = |matching| Effect::Choice(ChoiceEffect::RevealForDestroyed { matching });
             let valid = |filter: Filter| accepted(build(filter));

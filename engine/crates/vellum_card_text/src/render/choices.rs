@@ -1,6 +1,8 @@
 //! Templates for the choices of [`ChoiceEffect`]: one made in secret, and one permanent for each
 //! player with what happens to them, a token to create, or a counter put or removed.
 
+mod put_tapped;
+
 use super::Ctx;
 use super::choice_piles::is_land;
 use super::filters::Kind;
@@ -432,6 +434,11 @@ impl Ctx {
             } => self.flip_pair(both_heads, both_tails),
             &ChoiceEffect::KeepInGraveyardExileRest { players, keep } => self.keeps(players, keep),
             &ChoiceEffect::ExileOneOfOwn { player, zones } => self.exiles_own(player, zones),
+            &ChoiceEffect::PutTappedFromEither {
+                player,
+                filter,
+                zones,
+            } => self.puts_tapped_from_either(player, filter, zones),
             &ChoiceEffect::RevealForDestroyed { matching } => self.reveals_for_destroyed(matching),
             &ChoiceEffect::SacrificeByFilters { players, filters } => {
                 self.sacrifices_by_filters(players, filters)
