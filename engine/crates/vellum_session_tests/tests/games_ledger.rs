@@ -434,3 +434,96 @@ fn every_agent_decision_is_told_with_its_session() {
     let told: Vec<_> = told.into_iter().map(|(_, m)| m).collect();
     assert_eq!(told, sessions.agent_moves());
 }
+
+#[test]
+fn best_of_three_save_counts_each_final_replay_once_across_a_failed_checkpoint() {
+    use vellum_protocol::match_play::MatchPhase;
+    use vellum_session::ipc::SubmitSideboardRequest;
+    let dir = tempfile::tempdir().unwrap();
+    let ledger = dir.path().join("games.jsonl");
+    let open = || ledger_sessions(dir.path(), &ledger);
+    let sessions = open();
+    let (id, first) = sessions
+        .start_match(&super::sessions::start(11, StopsSetting::SMART))
+        .unwrap();
+    sessions.concede(first).unwrap();
+    sessions.close();
+    let sessions = open().with_match_checkpoint(|state, _, _| {
+        if state.phase == MatchPhase::Finished {
+            return Err(vellum_session::SessionError::Ended);
+        }
+        Ok(())
+    });
+    let save = sessions.saves().pop().unwrap();
+    let pending = save.path.with_extension("json.pending");
+    fs::copy(&ledger, &pending).unwrap();
+    assert_eq!(
+        sessions.resume_save(&save.name).unwrap().session,
+        Some(first)
+    );
+    assert!(!pending.exists());
+    let info = sessions.current().unwrap().view.match_view.unwrap();
+    assert!(info.readiness.opponent);
+    sessions
+        .submit_sideboard(&SubmitSideboardRequest {
+            match_id: id,
+            completed_game: 1,
+            main: info.sideboard.unwrap().opening.main,
+            basic_additions: vec![],
+        })
+        .unwrap();
+    let second = sessions.current().unwrap().session;
+    sessions.concede(second).unwrap();
+    sessions.close();
+    assert!(open().saves().is_empty());
+    assert!(!open().resume_latest().unfinished);
+    assert!(!open().resume_save(&save.name).unwrap().unfinished);
+    let entries = fs::read_to_string(&ledger).unwrap();
+    let rows: Vec<Value> = entries
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 2);
+    for (row, game) in rows.iter().zip([first, second]) {
+        assert_eq!(row["matchGame"]["matchId"], id.0);
+        assert_eq!(row["matchGame"]["game"], game.0);
+        let path = dir.path().join(row["replay"].as_str().unwrap());
+        let file = ReplayFile::load(&path, &vellum_cards::CARDS).unwrap();
+        assert_eq!(file.match_game.as_ref().unwrap().game, game);
+        assert!(file.ended);
+        Game::replay_exactly(&vellum_cards::CARDS, &file, game).unwrap();
+    }
+}
+
+#[test]
+fn best_of_three_save_ignores_a_result_before_the_final_replay() {
+    let dir = tempfile::tempdir().unwrap();
+    let ledger = dir.path().join("games.jsonl");
+    let open = || ledger_sessions(dir.path(), &ledger);
+    let sessions = open();
+    let (_, game) = sessions
+        .start_match(&super::sessions::start(11, StopsSetting::SMART))
+        .unwrap();
+    sessions.close();
+    let save = sessions.saves().pop().unwrap();
+    let sessions = open();
+    assert_eq!(sessions.resume_latest().session, Some(game));
+    // Prevent the ledger from staging this result, leaving the prior decision in place.
+    let blocker = save.path.with_extension("json.pending");
+    fs::create_dir(&blocker).unwrap();
+    sessions.concede(game).unwrap();
+    sessions.close();
+    fs::remove_dir(blocker).unwrap();
+    assert!(!ledger.exists());
+    let sessions = open();
+    assert_eq!(
+        sessions.resume_save(&save.name).unwrap().session,
+        Some(game)
+    );
+    let info = sessions.current().unwrap().view.match_view.unwrap();
+    assert_eq!(info.wins.opponent, 0);
+    assert!(info.sideboard.is_none());
+    sessions.concede(game).unwrap();
+    sessions.close();
+    assert_eq!(fs::read_to_string(ledger).unwrap().lines().count(), 1);
+}

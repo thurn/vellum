@@ -44,6 +44,7 @@ fn from_checkpoint(scenario: &Scenario, stops: StopsSetting) -> Play {
     // after they entered, which a rebuilt board does not record.
     checkpoint.lingering = None;
     let file = ReplayFile {
+        match_game: None,
         // Bootstrap from the seed so the game records the opening draw. Its own log is in
         // the current format and the tests replay it with the recorded outcomes.
         format_version: 2,

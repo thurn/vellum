@@ -51,6 +51,16 @@ pub enum SetupStep {
     },
 }
 
+/// A game within a match. The opening replay name distinguishes matches across app launches.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MatchGame {
+    pub opening: String,
+    pub match_id: vellum_protocol::match_play::MatchId,
+    pub game: crate::SessionId,
+    pub number: u32,
+}
+
 /// A recorded game: how it was set up, and every entry of its choice log.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -59,6 +69,8 @@ pub enum SetupStep {
     reason = "each is an independent fact about the file, saved as its own optional field"
 )]
 pub struct ReplayFile {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_game: Option<MatchGame>,
     /// The file's format: 1 recorded each choice as its index alone, 2 by what it does, 3
     /// also what chance produced, 4 also the board as each turn begins, and 20 names every
     /// human seat and the seat of each human's own entry. A file without one
@@ -443,6 +455,7 @@ impl ReplayFile {
     pub fn dealt(start: &StartGame) -> ReplayFile {
         let id = format_name::id(start.format).unwrap_or_default();
         ReplayFile {
+            match_game: None,
             format_version: FORMAT_VERSION,
             legacy_waterbend: false,
             legacy_waterbend_mana: false,

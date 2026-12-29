@@ -110,6 +110,7 @@ pub(crate) fn recorded_among(
         })
         .collect();
     let file = ReplayFile {
+        match_game: None,
         format_version: vellum_session::replay::FORMAT_VERSION,
         legacy_waterbend: false,
         legacy_waterbend_mana: false,

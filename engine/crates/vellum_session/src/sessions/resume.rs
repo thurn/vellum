@@ -14,6 +14,7 @@ use vellum_engine::CardTable;
 use vellum_messages::Msg;
 
 use super::Sessions;
+use super::matches::Records;
 use crate::protocol::{OutcomeView, SessionId, Status};
 use crate::replay::ReplayFile;
 use crate::writer::{GENERATIONS, generation_path, split_generation};
@@ -135,6 +136,19 @@ impl Sessions {
         let requested = resolve_save_name(dir, save)?;
         let (base, start_gen) =
             split_generation(&requested).unwrap_or_else(|| (requested.clone(), 0));
+        if let Some(ledger) = &self.ledger {
+            ledger.recover(dir, |path, link| self.verify_completion(path, link));
+        }
+        let mut records = Records::read(dir);
+        let target = records.previous.get(&base).unwrap_or(&base);
+        if let Some(record) = records.active.remove(target) {
+            return contained(|| record.resume(self, target, true)).map_err(|error| match error {
+                Unusable::Skip(error) => error,
+                Unusable::MoveAside(reason) | Unusable::Stuck(reason) => SessionError::BadReplay {
+                    reason: Msg::error_cause(reason),
+                },
+            });
+        }
         let candidates: Vec<PathBuf> = (start_gen..GENERATIONS)
             .map(|generation| generation_path(&base, generation))
             .filter(|path| path.is_file())
@@ -151,7 +165,13 @@ impl Sessions {
         for path in &candidates {
             match contained(|| {
                 let file = ReplayFile::load(path, self.cards)?;
-                self.resume_file(&file, path, Some(&base))
+                Ok(file)
+            })
+            .and_then(|file| {
+                if file.match_game.is_some() {
+                    return Err(Unusable::Skip(Sessions::match_unavailable()));
+                }
+                contained(|| self.resume_file(&file, path, Some(&base)))
             }) {
                 Ok(session) => {
                     return Ok(Resumed {
@@ -204,9 +224,28 @@ impl Sessions {
             return resumed;
         };
         if let Some(ledger) = &self.ledger {
-            ledger.recover(dir, |path| self.verify_completion(path));
+            ledger.recover(dir, |path, link| self.verify_completion(path, link));
         }
-        'saves: for group in replay_candidates(dir) {
+        let mut records = Records::read(dir);
+        let mut groups = replay_candidates(dir);
+        groups.retain(|group| {
+            !records.previous.contains_key(&group.base) && !records.active.contains_key(&group.base)
+        });
+        groups.extend(records.active.keys().map(|base| SaveGroup {
+            base: base.clone(),
+            generations: Vec::new(),
+        }));
+        groups.sort_by_cached_key(|g| std::cmp::Reverse(timestamp_key(&g.base)));
+        'saves: for group in groups {
+            if let Some(record) = records.active.remove(&group.base) {
+                match contained(|| record.resume(self, &group.base, resume)) {
+                    Ok(mut result) => {
+                        result.moved_aside = resumed.moved_aside;
+                        return result;
+                    }
+                    Err(_) => break,
+                }
+            }
             for path in &group.generations {
                 match self.try_resume(dir, path, &group.base, resume) {
                     Ok(Found::Unfinished(session)) => {
@@ -245,9 +284,16 @@ impl Sessions {
 
     /// Confirms a staged completion from the saved decisions. A replay that diverges may
     /// still resume from a checkpoint, but cannot establish whether this result was saved.
-    fn verify_completion(&self, path: &Path) -> Option<bool> {
+    fn verify_completion(
+        &self,
+        path: &Path,
+        link: Option<&crate::replay::MatchGame>,
+    ) -> Option<bool> {
         match contained(|| {
             let file = ReplayFile::load(path, self.cards)?;
+            if file.match_game.as_ref() != link || (link.is_some() && !file.ended) {
+                return Ok(false);
+            }
             let (_, view) = Game::replay_exactly_with_shortcuts(
                 self.cards,
                 &file,
@@ -288,7 +334,7 @@ impl Sessions {
             // A save that says its game ended is over, whatever its log now replays to: a
             // newer build that replays it differently rebuilds it from a turn's beginning,
             // before its end.
-            if file.ended {
+            if file.ended || file.match_game.is_some() {
                 return Ok(None);
             }
             // Check whether it ended before starting a session that could rewrite it.

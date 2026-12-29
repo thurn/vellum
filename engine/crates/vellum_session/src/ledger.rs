@@ -27,6 +27,8 @@ pub(crate) struct FinishedGame {
     turns: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     replay: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "matchGame")]
+    match_game: Option<crate::replay::MatchGame>,
 }
 
 pub(crate) struct Counts {
@@ -58,6 +60,7 @@ impl FinishedGame {
             agent: replay.agent().to_owned(),
             result: result.to_owned(),
             turns: view.turn.number,
+            match_game: replay.match_game.clone(),
             replay: path.and_then(replay_key).map(str::to_owned),
         })
     }
@@ -99,7 +102,11 @@ impl Ledger {
 
     /// Reconciles only staged completions. `finished` returns `None` if the replay could not
     /// be verified, so its pending record stays available for a later run.
-    pub(crate) fn recover(&self, dir: &Path, finished: impl Fn(&Path) -> Option<bool>) {
+    pub(crate) fn recover(
+        &self,
+        dir: &Path,
+        finished: impl Fn(&Path, Option<&crate::replay::MatchGame>) -> Option<bool>,
+    ) {
         let _guard = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         let entries = match fs::read_dir(dir) {
             Ok(entries) => entries,
@@ -125,7 +132,7 @@ impl Ledger {
                 continue;
             }
             match read_pending(&pending, &replay) {
-                Ok(game) => match finished(&replay) {
+                Ok(game) => match finished(&replay, game.match_game.as_ref()) {
                     Some(true) => self.complete(&pending, &game),
                     Some(false) => Self::retire(&pending),
                     None => {}

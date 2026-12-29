@@ -83,6 +83,7 @@ pub(crate) fn setup(scenario: &Scenario) -> (Game, PlayerView) {
         cards.into_iter().map(|(n, c)| (c, n)).collect()
     });
     let file = ReplayFile {
+        match_game: None,
         format_version: 6,
         legacy_waterbend: false,
         legacy_waterbend_mana: false,

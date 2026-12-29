@@ -8,6 +8,11 @@ use crate::SessionId;
 pub struct SessionIds(Arc<AtomicU32>);
 
 impl SessionIds {
+    /// Keep later deals above the game restored from a match checkpoint.
+    pub fn reserve_through(&self, game: SessionId) {
+        self.0.fetch_max(game.0, Ordering::Relaxed);
+    }
+
     pub fn allocate(&self) -> SessionId {
         let previous = self
             .0

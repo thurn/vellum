@@ -449,6 +449,7 @@ impl Game {
         };
         state.set_profile(with_stops(base, stops, human));
         let replay = ReplayFile {
+            match_game: None,
             format_version: FORMAT_VERSION,
             legacy_waterbend: false,
             legacy_waterbend_mana: false,
@@ -775,6 +776,10 @@ impl Game {
     /// later launch resumes its save.
     pub(crate) fn mark_ended(&mut self) {
         self.replay.ended = true;
+    }
+
+    pub(crate) fn link_match(&mut self, link: crate::replay::MatchGame) {
+        self.replay.match_game = Some(link);
     }
 
     /// Records that the build at `commit` writes the game's replay from here on.
