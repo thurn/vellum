@@ -5,9 +5,6 @@
 #[path = "../../../../test_data.rs"]
 mod test_data;
 
-// The C header fixture links this test executable as its app, with no installed modules.
-vellum_client::client_constructors!(vellum_client::session::ModeFactory::default(), unsafe(no_mangle));
-
 mod ante;
 mod app;
 mod audio;

@@ -7,7 +7,7 @@ use vellum_protocol::multiplayer::LobbyOffer;
 
 use crate::links::PeerLink;
 
-use super::{Command, FormatPick, Message, Request, RoomCommand, State};
+use super::{Command, DeckPick, FormatPick, Message, Request, RoomCommand, State};
 
 /// The control whose press started the join in progress, which shows `Connecting…`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,6 +45,14 @@ pub(super) struct Multiplayer {
     pub(super) room: Option<vellum_protocol::multiplayer::RoomView>,
     /// Whether Copy invite link was the room's last press, so that its label says "Copied".
     pub(super) copied: bool,
+}
+
+/// The seats a room of `format` opens with: a Commander pod of four, and two for the others.
+pub(super) fn opening_seats(format: FormatPick) -> u8 {
+    match format {
+        FormatPick::Commander => super::DEFAULT_OPPONENTS + 1,
+        FormatPick::Constructed | FormatPick::Dandan => 2,
+    }
 }
 
 /// Whether `message` belongs to the Multiplayer page.
@@ -187,13 +195,15 @@ fn host(
     context: &mut Context<'_, Command, Request>,
 ) {
     state.open = None;
-    let Some(deck) = state.chosen(format) else {
-        return;
+    let deck = match format {
+        FormatPick::Commander => state.commander,
+        FormatPick::Dandan => DeckPick::first_shared(),
+        FormatPick::Constructed => state.deck,
     };
     context.command(Command::OpenRoom {
         format,
-        seats: format.opening_seats,
-        options: format.options(options),
+        seats: opening_seats(format),
+        options,
         deck: deck.key().to_owned(),
         name: state.multiplayer.name.clone(),
     });

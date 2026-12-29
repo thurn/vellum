@@ -36,7 +36,7 @@ pub struct Build {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
     Home,
-    /// Single Player lists Draft followed by the available modes.
+    /// The format selector that Single Player opens: Draft, Dandân, Constructed and Commander.
     SinglePlayer,
     /// The deck screen of one format, where the player chooses decks and the AI's effort and
     /// starts a game.

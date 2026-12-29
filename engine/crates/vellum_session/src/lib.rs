@@ -38,7 +38,7 @@ pub use replay::ReplayFile;
 pub use session::{Progress, THREAD as SESSION_THREAD};
 pub use sessions::{
     AbandonOutcome, InspectSnapshot, InspectState, OpenDecisionSummary, PauseError, PauseGuard,
-    Resumed, Rewound, RoomMode, SaveGeneration, SaveInfo, SessionStatus, Sessions, SnapshotPhase,
+    Resumed, Rewound, SaveGeneration, SaveInfo, SessionStatus, Sessions, SnapshotPhase,
     ThreadState, check_resume, inspect_replay_file, list_saves, newest_save, start_commander,
     start_game, start_match,
 };

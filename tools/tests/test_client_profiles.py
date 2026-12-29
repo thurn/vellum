@@ -337,15 +337,14 @@ def test_standalone_and_installed_apps_link_the_same_assembly() -> None:
         assert features[feature] == [f"vellum_client/{feature}"]
 
     assembly = (app / "src/lib.rs").read_text().splitlines()
-    assert "    vellum_client::command::run_with_modes(INSTALLED)" in assembly
+    assert "pub use vellum_client::command::run;" in assembly
     assert "pub use vellum_client::ffi;" in assembly
     for role in ("client", "rules"):
         registry = f"vellum_module_registry_{role}"
         assert manifest["dependencies"][registry] == {
             "path": f"../../../modules/registry/{role}"
         }
-        item = "MODES" if role == "rules" else "REGISTRATIONS"
-        assert f"use {registry}::{item};" in assembly
+        assert f"use {registry} as _;" in assembly
     smoke = (crates / "vellum_client_cdylib/lib.rs").read_text()
     assert "use vellum_app as _;" in smoke.splitlines()
 
@@ -355,63 +354,22 @@ def test_standalone_and_installed_apps_link_the_same_assembly() -> None:
         target["name"] != "vellum"
         for target in tomllib.loads((client / "Cargo.toml").read_text()).get("bin", [])
     )
-    assert "Modes::new(MODES)" in "\n".join(assembly)
-    assert "    Selection::find(id, &RULES, REGISTRATIONS)" in assembly
-    assert "const INSTALLED: ModeFactory = ModeFactory(select);" in assembly
-
-
-def check_installed_factory(assembly: str, sources: dict[str, str]) -> None:
-    assert "client_constructors!(super::INSTALLED, unsafe(no_mangle))" in assembly
-    entry = sources["ffi/entry"]
-    assert "fn modes() -> $crate::session::ModeFactory { $modes }" in entry
-    for symbol, factory in (
-        ("vellum_client_new", "start_from_config"),
-        ("vellum_client_new_with_language", "start_from_config"),
-        ("vellum_client_new_with_release_serial", "start_from_config"),
-        ("vellum_client_prepare", "prepare"),
-        ("Java_com_playvellum_Native_create", "create_android"),
-    ):
-        signature = f'pub unsafe extern "C" fn {symbol}('
-        prefix, _, body = entry.partition(signature)
-        assert prefix.rstrip().endswith("$(#[$export])?"), symbol
-        call = body.split("}", 1)[0].replace("( ", "(")
-        assert f"{factory}(modes()," in call, symbol
-    new = sources["ffi/new"]
-    assert "new::start_from_config(modes, config," in sources["ffi/staging"]
-    for constructor in (new, sources["ffi/android"]):
-        assert "start_client(Start { modes," in constructor
-    assert "VellumClient::new(start)" in new
-    assert "let Start { modes," in new
-    assert "surface_live_feed(modes," in new.replace("( ", "(")
-    feeds = sources["app/feeds"]
-    assert "let setup = session::Setup { modes," in feeds, "installed session setup"
-    assert "setup.build_connected(" in feeds
-    assert "live.modes = self.modes;" in sources["session/setup"]
-    assert "self.start_game(&request)" in sources["session"]
-    assert "self.sessions.start_mode(request, mode)" in sources["session/modes"]
-
-
-def test_installed_session_receives_the_app_mode_factory() -> None:
-    crates = paths.WORKSPACE / "crates"
-    assembly = (crates / "vellum_app/src/lib.rs").read_text()
-    src = crates / "vellum_client/src"
-    sources = {
-        name: " ".join((src / f"{name}.rs").read_text().split())
-        for name in (
-            "ffi/entry",
-            "ffi/new",
-            "ffi/staging",
-            "ffi/android",
-            "app/feeds",
-            "session",
-            "session/setup",
-            "session/modes",
-        )
-    }
-    check_installed_factory(assembly, sources)
-    # The standalone command can still work when the installed feed drops the factory.
-    sources["app/feeds"] = sources["app/feeds"].replace(
-        "session::Setup { modes,", "session::Setup { modes: Default::default(),"
+    ffi = client / "src/ffi"
+    new = (ffi / "new.rs").read_text()
+    for suffix in ("", "_with_language", "_with_release_serial"):
+        symbol = f"vellum_client_new{suffix}"
+        assert f'#[unsafe(no_mangle)]\npub unsafe extern "C" fn {symbol}(' in new
+    assert "start_client(Start {" in new and "VellumClient::new(start)" in new
+    assert "surface_live_feed(" in new
+    staging = (ffi / "staging.rs").read_text()
+    assert (
+        '#[unsafe(no_mangle)]\npub unsafe extern "C" fn vellum_client_prepare('
+        in staging
     )
-    with pytest.raises(AssertionError, match="installed session setup"):
-        check_installed_factory(assembly, sources)
+    assert "new::start_from_config(" in staging
+    android = (ffi / "android.rs").read_text()
+    assert (
+        '#[unsafe(no_mangle)]\npub unsafe extern "C" fn Java_com_playvellum_Native_create('
+        in android
+    )
+    assert "start_client(Start {" in android

@@ -46,7 +46,6 @@ pub(crate) use installed::{Installed, platform};
 pub use run::run;
 #[cfg(feature = "tools")]
 pub use run::run_windowless_with_telemetry;
-pub(crate) use run::run_with_modes;
 
 /// The window the app opens, and the windowless host stands in for, in logical points: the
 /// size `just client` draws a recording at unless told otherwise.
@@ -196,7 +195,6 @@ impl AppFeed {
     /// live socket in a build that has one.
     fn attach(
         &mut self,
-        modes: crate::session::ModeFactory,
         options: &Options,
         inbox: Inbox,
         window: crate::options::Window,
@@ -208,7 +206,6 @@ impl AppFeed {
         #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
         let socket_inbox = inbox.clone();
         self.source = Some(run::source(
-            modes,
             options,
             inbox,
             &self.telemetry,

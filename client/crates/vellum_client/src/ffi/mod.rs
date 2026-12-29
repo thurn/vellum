@@ -14,7 +14,6 @@
 
 #[cfg(target_os = "android")]
 mod android;
-mod entry;
 mod exports;
 pub(crate) mod library_log;
 mod new;
@@ -38,18 +37,12 @@ use vellum_host::NativeSurface;
 
 #[cfg(feature = "tools")]
 pub use crate::updates::disable_updater_for_test;
-#[cfg(target_os = "android")]
-#[doc(hidden)]
-pub use android::create_android;
-pub use entry::*;
 pub use exports::*;
 #[cfg(target_os = "android")]
-#[doc(hidden)]
-pub use jni_sys;
-#[doc(hidden)]
-pub use new::start_from_config;
-#[cfg(target_os = "android")]
 use new::{Start, start_client};
+pub use new::{
+    vellum_client_new, vellum_client_new_with_language, vellum_client_new_with_release_serial,
+};
 pub use request_kinds::*;
 pub use services::*;
 pub use staging::*;

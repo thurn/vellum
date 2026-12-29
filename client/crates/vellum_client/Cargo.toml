@@ -92,9 +92,6 @@ vellum_card_store = { path = "../../../engine/crates/vellum_card_store", default
 # The table and state of the position the effort calibration measures (`calibration`). It
 # replaces nothing: vellum_session already depends on it.
 vellum_engine = { path = "../../../engine/crates/vellum_engine" }
-# The selected rules and table callbacks replace a dependency on both app registries.
-vellum_module = { path = "../../../engine/crates/vellum_module" }
-vellum_module_client = { path = "../vellum_module_client" }
 # The game the app plays: `Sessions` on the session thread.
 vellum_session = { path = "../../../engine/crates/vellum_session" }
 # The debug console command grammar, registry, and reply types shared by the service, overlay,

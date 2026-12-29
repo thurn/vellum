@@ -18,7 +18,7 @@ use vellum_protocol::{MatchLength, MatchOptions};
 
 use super::super::menu::{MenuAction, Page};
 use super::super::multiplayer::Connecting;
-use super::{Chosen, FormatPick, Inputs, Message, Screen, SettingsMessage, Setup, State};
+use super::{Chosen, FormatPick, Inputs, Message, Screen, SettingsMessage, State};
 use crate::screens::start::INVITE;
 
 pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
@@ -172,7 +172,7 @@ fn with_exit(home: Element, input: &Inputs) -> Element {
 
 /// The format selector: one button for each format, Draft first, each opening its own page.
 fn formats(card: Card, link: impl Fn(Page) -> Element) -> Element {
-    let links = std::iter::once(Page::Draft).chain(FormatPick::offered().map(Page::Format));
+    let links = std::iter::once(Page::Draft).chain(FormatPick::ALL.map(Page::Format));
     card.body().gap(space::M).children(links.map(link))
 }
 
@@ -241,13 +241,13 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         .border((color::SILVER, size::HAIRLINE))
     });
     // Dandân's players share one deck, so there is no deck to choose.
-    let decks = (state.format.setup != Setup::Shared)
+    let decks = (state.format != FormatPick::Dandan)
         .then(|| [super::deck_pickers(words, state, card), preferences::rule()]);
     // Keep Start in the same scroll and focus order as the fields, so that even a
     // keyboard-sized window can reveal the active control in full. The space above Start
     // takes what the rows leave, which puts Start at the foot of the card.
     body.children(decks.into_iter().flatten())
-        .children((state.format.setup == Setup::Match).then(|| {
+        .children((state.format == FormatPick::Constructed).then(|| {
             match_setup(
                 card,
                 words,
@@ -257,7 +257,11 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
             )
             .child(preferences::rule())
         }))
-        .children((state.format.setup == Setup::Pod).then(|| opponents(card, state, input, width)))
+        .children(
+            state
+                .commander_game()
+                .then(|| opponents(card, state, input, width)),
+        )
         .child(effort)
         .child(preferences::rule())
         .child(fair)
@@ -333,11 +337,7 @@ fn opponents(card: Card, state: &State, input: &Inputs, width: f32) -> Element {
     count_row(
         card,
         &label,
-        (
-            1..=state.format.max_seats - 1,
-            state.opponents,
-            Message::Opponents,
-        ),
+        (super::OPPONENTS, state.opponents, Message::Opponents),
         width,
     )
 }
@@ -507,19 +507,16 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
 }
 
 fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
-    let mut lobbies = state
-        .multiplayer
-        .lobbies
-        .iter()
-        .filter_map(|lobby| Some((lobby, FormatPick::find(&lobby.format)?)))
-        .peekable();
-    lobbies.peek()?;
+    let lobbies = &state.multiplayer.lobbies;
+    if lobbies.is_empty() {
+        return None;
+    }
     let words = input.words;
     let join = words.format(&Msg::screen_join());
     let connecting_label = words.format(&Msg::screen_connecting());
-    let rows = (1_i64..).zip(lobbies).map(|(number, (lobby, mode))| {
+    let rows = (1_i64..).zip(lobbies).map(|(number, lobby)| {
         let host = room::shown_name(words, &lobby.host);
-        let format = words.format(&mode.title());
+        let format = room::format_title(words, &lobby.format);
         let mut description = words.format(&Msg::screen_lobby(host, format));
         if lobby.seats > 2 {
             description = words.format(&Msg::screen_lobby_seats(
@@ -569,9 +566,9 @@ fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
 /// opening a room of that format at once.
 fn host_formats(card: Card, state: &State, input: &Inputs) -> Element {
     let words = input.words;
-    let picks = FormatPick::offered().map(|pick| {
+    let picks = FormatPick::ALL.map(|pick| {
         let button = card.navigation(&words.format(&pick.title()));
-        if pick.setup == Setup::Match {
+        if pick == FormatPick::Constructed {
             let options = state.multiplayer.options;
             match_setup(
                 card,

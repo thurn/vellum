@@ -37,7 +37,7 @@ mod shortcuts;
 mod status;
 
 pub use control::{AbandonOutcome, PauseError, PauseGuard};
-pub use deck_choice::{RoomMode, start_commander, start_game, start_match};
+pub use deck_choice::{start_commander, start_game, start_match};
 pub use inspect::{InspectSnapshot, InspectState, SnapshotPhase, inspect_replay_file};
 pub use resume::{Resumed, check_resume, newest_save};
 pub use rewind::Rewound;

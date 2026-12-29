@@ -25,7 +25,6 @@
 mod calibration;
 mod decklist;
 mod guard;
-mod modes;
 #[cfg(not(feature = "tools"))]
 mod no_playground;
 mod searched;
@@ -52,7 +51,6 @@ use crate::multiplayer::JoinedWatch;
 #[cfg(feature = "tools")]
 use crate::playground;
 pub use decklist::decklist_records;
-pub use modes::{ModeFactory, Selection};
 #[cfg(not(feature = "tools"))]
 use no_playground as playground;
 pub use searched::{Searched, search_report};
@@ -256,8 +254,6 @@ enum Work {
 
 /// The real session. Its views go to the host's inbox as they are emitted.
 pub struct Live {
-    pub(crate) modes: ModeFactory,
-    table: Option<(SessionId, &'static vellum_module_client::ClientRegistration)>,
     sessions: Arc<Sessions>,
     /// The host's inbox, which `begin` sends the agents to.
     inbox: Inbox,
@@ -376,8 +372,6 @@ impl Live {
             quit_marker,
             data_dir,
             recovery_mode: false,
-            modes: ModeFactory::default(),
-            table: None,
             offered: Vec::new(),
             cards,
             playground: None,
@@ -682,7 +676,7 @@ impl Session for Live {
             }
             SessionCommand::Click(request) => Reply::Click(sessions.click(request)),
             SessionCommand::Start(request) => {
-                let started = self.start_game(&request);
+                let started = sessions.start(&request).map(|_| ());
                 self.give_cards();
                 Reply::Started(started)
             }

@@ -6,7 +6,7 @@ use kit_scene::Context;
 use vellum_protocol::multiplayer::{RoomState, RoomView};
 
 use super::menu::MenuAction;
-use super::{Command, DeckPick, FormatPick, Request, State, Waiting};
+use super::{Command, DeckPick, Request, State, Waiting};
 
 /// The room's messages: the room as the app last heard it, and the presses on its card.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,12 +46,6 @@ pub enum RoomCommand {
     Deck(String),
     Ready(bool),
     Leave,
-}
-
-/// Recorded rooms can still identify their mode by a legacy format name.
-pub(super) fn mode(room: &RoomView) -> Option<FormatPick> {
-    let selected = room.normalized_mode(&vellum_protocol::DECKS).ok()?;
-    FormatPick::find(&selected.id)
 }
 
 /// Handles the room's messages. Returns whether the screen changed.
@@ -96,12 +90,6 @@ pub(super) fn update(
         }
         RoomMessage::Deck(pick) => {
             state.open = None;
-            let Some(mode) = state.room().and_then(mode) else {
-                return false;
-            };
-            if mode.setup == super::deck::Setup::Shared || mode.pick(pick.key()) != Some(*pick) {
-                return false;
-            }
             command(context, RoomCommand::Deck(pick.key().to_owned()));
         }
         &RoomMessage::Ready(ready) => command(context, RoomCommand::Ready(ready)),

@@ -8,11 +8,6 @@ use crate::options::{Options, TOOLS, usage};
 
 /// Run the standalone app or one of its tool commands with the process arguments.
 pub fn run() -> ExitCode {
-    run_with_modes(crate::session::ModeFactory::default())
-}
-
-/// Run the standalone app with the installed mode factory.
-pub fn run_with_modes(modes: crate::session::ModeFactory) -> ExitCode {
     // First, so that the monitor never creates a window, an application or a Dock icon.
     #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     if let Some(status) = crash_monitor() {
@@ -86,7 +81,7 @@ pub fn run_with_modes(modes: crate::session::ModeFactory) -> ExitCode {
         vellum_host::dialog::error("Vellum", "Vellum is already running.");
         return ExitCode::SUCCESS;
     }
-    match app::run_with_modes(&options, modes) {
+    match app::run(&options) {
         Ok(finished) => {
             println!("{}", finished.summary.print(&finished.run));
             println!("frame log: {}", finished.path.display());

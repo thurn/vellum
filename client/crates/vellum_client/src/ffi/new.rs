@@ -23,7 +23,6 @@ use crate::updates::{self, LocaleAssets};
 
 /// What a host passes `vellum_client_new`, as Rust's.
 pub(super) struct Start {
-    pub(super) modes: crate::session::ModeFactory,
     /// The recording to replay, or `None` for a live game.
     pub(super) fixture: Option<String>,
     /// The data folder, which a phone's host always names. A desktop's host may leave it out,
@@ -96,7 +95,6 @@ impl VellumClient {
     )]
     fn new(start: Start) -> Result<Self, String> {
         let Start {
-            modes,
             fixture,
             data_dir,
             version_dir,
@@ -235,7 +233,7 @@ impl VellumClient {
                     .as_ref()
                     .map(|(base, version)| (base.as_path(), version.as_path()));
                 surface_live_feed(
-                    modes, place, stand_in, display_hz, resume, monitor, recovery, inbox, staged,
+                    place, stand_in, display_hz, resume, monitor, recovery, inbox, staged,
                 )
             }
         })
@@ -439,13 +437,69 @@ unsafe fn read_config(config: *const VellumConfig) -> Option<VellumConfig> {
     Some(unsafe { read.assume_init() })
 }
 
-#[allow(unsafe_code)]
-/// Start a native client with the app's mode lookup.
+/// Starts the app: replaying `config->fixture`, or a live game when it is NULL. Reads only
+/// `config->size` bytes of the config, and takes the fields after them as zero. Returns NULL,
+/// after writing why to the error log, when the config is NULL, its mode names nothing, the
+/// recording cannot be read, or starting panics.
+///
+/// With `VELLUM_MODE_COMPUTER`, the app is the whole desktop app (`VellumClient::new`). The state
+/// in `config->handoff` is taken over before the first frame. When `version_dir` is set in
+/// desktop mode, `version_dir/card-store.tsv` is loaded before starting the client (a missing or
+/// unreadable file returns NULL), and audio files are found in `version_dir/audio`.
 ///
 /// # Safety
-/// The config and language pointers must satisfy `vellum_client_new_with_language`.
-pub unsafe fn start_from_config(
-    modes: crate::session::ModeFactory,
+///
+/// `config` must be NULL or point to `config->size` readable bytes of a `VellumConfig`, whose
+/// strings are NULL (where allowed) or valid, NUL-terminated and UTF-8 for the length of the
+/// call, and whose `wake`, if not NULL, may be called with `context` from any thread for as
+/// long as the app lives.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_new(config: *const VellumConfig) -> *mut VellumClient {
+    // SAFETY: the caller's promise about config; no language pointer was supplied.
+    unsafe { start_from_config(config, std::ptr::null(), false, false, None) }
+}
+
+/// Starts the shipped desktop app with its system language already applied.
+///
+/// # Safety
+///
+/// The promises of `vellum_client_new` apply. `language` must be NULL or a NUL-terminated
+/// UTF-8 language tag readable for the duration of the call.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_new_with_language(
+    config: *const VellumConfig,
+    language: *const std::ffi::c_char,
+) -> *mut VellumClient {
+    // SAFETY: the caller's promises, passed on.
+    unsafe { start_from_config(config, language, true, false, None) }
+}
+
+/// Starts a mobile app with the release serial recorded by its bundle. Zero means unknown.
+///
+/// # Safety
+/// As for `vellum_client_new`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_new_with_release_serial(
+    config: *const VellumConfig,
+    serial: u64,
+) -> *mut VellumClient {
+    // SAFETY: the caller's promise about config; no language pointer was supplied.
+    unsafe {
+        start_from_config(
+            config,
+            std::ptr::null(),
+            false,
+            false,
+            (serial != 0).then_some(serial),
+        )
+    }
+}
+
+#[allow(unsafe_code)]
+pub(super) unsafe fn start_from_config(
     config: *const VellumConfig,
     language: *const std::ffi::c_char,
     watch_crashes: bool,
@@ -519,7 +573,6 @@ pub unsafe fn start_from_config(
         let recovery_reason =
             unsafe { optional(config.recovery_reason) }.filter(|reason| !reason.is_empty());
         start_client(Start {
-            modes,
             fixture,
             data_dir: data_dir.map(PathBuf::from),
             version_dir: version_dir.map(PathBuf::from),

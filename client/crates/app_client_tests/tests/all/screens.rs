@@ -35,19 +35,11 @@ fn agents() -> Vec<AgentView> {
         .to_vec()
 }
 
-pub(super) fn selected(id: &str) -> vellum_protocol::SelectedMode {
-    vellum_protocol::SelectedMode {
-        id: id.to_owned(),
-        options: std::collections::BTreeMap::new(),
-        module: None,
-    }
-}
-
 /// A start request against `agent` with no seed and no fair deal, at the effort slider's
 /// default of 30M engine steps a decision.
 fn request(agent: &str) -> StartRequest {
     StartRequest {
-        mode: Some(selected("constructed")),
+        mode: None,
         match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
@@ -182,7 +174,6 @@ fn pressing_start_plays_the_first_agent_at_the_effort_the_slider_sets() {
 #[test]
 fn the_dandan_format_sends_the_shared_decks_key_and_keeps_the_fair_deal() {
     let dandan = StartRequest {
-        mode: Some(selected("dandan")),
         format: None,
         opponents: None,
         deck: "forgetful-fish".to_owned(),
@@ -217,7 +208,7 @@ fn the_dandan_format_sends_the_shared_decks_key_and_keeps_the_fair_deal() {
 #[test]
 fn a_commander_game_sends_its_format_deck_and_opponent_count() {
     let expected = StartRequest {
-        mode: Some(selected("commander")),
+        format: Some("commander".to_owned()),
         opponents: Some(3),
         deck: "commander-urza".to_owned(),
         opponent_deck: None,
@@ -299,19 +290,14 @@ fn each_player_can_play_a_deck_of_their_own_or_a_random_one() {
 
 #[test]
 fn fresh_games_default_to_fair_and_can_opt_out_in_either_two_player_format() {
-    for (deck, key, id) in [
-        (
-            "Constructed",
-            vellum_protocol::RANDOM_DECK.to_owned(),
-            "constructed",
-        ),
-        ("Dandân", "forgetful-fish".to_owned(), "dandan"),
+    for (deck, key) in [
+        ("Constructed", vellum_protocol::RANDOM_DECK.to_owned()),
+        ("Dandân", "forgetful-fish".to_owned()),
     ] {
         for fair in [true, false] {
             let expected = StartRequest {
                 format: None,
                 opponents: None,
-                mode: Some(selected(id)),
                 deck: key.clone(),
                 opponent_deck: (deck != "Dandân").then(|| vellum_protocol::RANDOM_DECK.to_owned()),
                 fair,

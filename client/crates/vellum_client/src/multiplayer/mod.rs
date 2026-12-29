@@ -256,7 +256,7 @@ impl Hosts {
 /// The room `room.json` in `data` keeps, if the host can go back to it: a room in its lobby,
 /// or one whose game is unfinished and whose save still replays.
 fn resumable_room(data: &Path) -> Option<Room> {
-    let room = Room::metadata(data).filter(|room| !room.over)?;
+    let room = Room::read(data).filter(|room| !room.over)?;
     let Some(save) = &room.save else {
         return Some(room);
     };
@@ -275,7 +275,7 @@ fn resumable(data: &Path) -> bool {
 /// that resuming the newest game must reopen the room, never play the save alone as a
 /// single-player game.
 pub(crate) fn newest_is_hosted(data: &Path) -> bool {
-    let Some(room) = Room::metadata(data).filter(|room| !room.over) else {
+    let Some(room) = Room::read(data).filter(|room| !room.over) else {
         return false;
     };
     let newest = vellum_session::newest_save(&data.join("replays"));
@@ -301,7 +301,7 @@ pub(crate) fn modified(path: &Path) -> String {
 pub(crate) fn solo_save(data: &Path) -> Option<String> {
     let newest = vellum_session::newest_save(&data.join("replays"))?;
     let stem = newest.file_stem().and_then(|stem| stem.to_str());
-    let hosted = Room::metadata(data).and_then(|room| room.save);
+    let hosted = Room::read(data).and_then(|room| room.save);
     (stem.is_some() && stem != hosted.as_deref()).then(|| modified(&newest))
 }
 
@@ -482,7 +482,6 @@ impl Live {
             open.name.trim()
         };
         let room = Room::open(
-            self.modes,
             open.format.as_deref(),
             open.seats,
             open.options,
@@ -508,7 +507,7 @@ impl Live {
     /// stay connected, and only its game resumes.
     pub(crate) fn resume_room(&mut self) -> Result<(), SessionError> {
         let data = self.data()?;
-        let mut room = Room::read(&data, self.modes)
+        let mut room = Room::read(&data)
             .filter(|room| !room.over)
             .ok_or(SessionError::Ended)?;
         let Some(save) = room.save.clone() else {

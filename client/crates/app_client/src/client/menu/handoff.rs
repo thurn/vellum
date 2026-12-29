@@ -11,12 +11,15 @@ use app_screens::screens::{
 use serde_json::{Map, Value, json};
 use vellum_protocol::MatchLength;
 
-const PAGES: [(Page, &str); 15] = [
+const PAGES: [(Page, &str); 18] = [
     (Page::Home, "home"),
     (Page::SinglePlayer, "single-player"),
     (Page::Draft, "draft"),
     (Page::Multiplayer, "multiplayer"),
     (Page::HostGame, "host-game"),
+    (Page::Format(FormatPick::Dandan), "dandan"),
+    (Page::Format(FormatPick::Constructed), "constructed"),
+    (Page::Format(FormatPick::Commander), "commander"),
     (Page::About, "about"),
     (Page::Amethyst, "amethyst"),
     (
@@ -48,9 +51,6 @@ const PAGES: [(Page, &str); 15] = [
 ];
 
 fn route(page: Page) -> Option<&'static str> {
-    if let Page::Format(mode) = page {
-        return Some(mode.id());
-    }
     PAGES
         .into_iter()
         .find(|(p, _)| *p == page)
@@ -69,7 +69,9 @@ pub(super) fn control(layer: &Layer, id: ElementId) -> Option<&'static str> {
             Message::Menu(MenuAction::Quit) => "quit",
             Message::Open(Screen::Gallery) => "gallery",
             Message::Open(Screen::Testing) => "testing",
-            Message::Format(mode) | Message::Host(mode, _) => mode.id(),
+            Message::Format(FormatPick::Dandan) => "dandan",
+            Message::Format(FormatPick::Constructed) => "constructed",
+            Message::Format(FormatPick::Commander) => "commander",
             Message::Opponents(1) => "one-opponent",
             Message::Opponents(2) => "two-opponents",
             Message::Opponents(3) => "three-opponents",
@@ -83,6 +85,11 @@ pub(super) fn control(layer: &Layer, id: ElementId) -> Option<&'static str> {
             Message::MatchLength(MatchLength::BestOfThree)
             | Message::HostMatchLength(MatchLength::BestOfThree) => "best-of-three",
             Message::Ante | Message::HostAnte => "ante",
+            Message::Host(pick, _) => match pick {
+                FormatPick::Dandan => "dandan",
+                FormatPick::Constructed => "constructed",
+                FormatPick::Commander => "commander",
+            },
             Message::Effort(_) => "effort",
             Message::FairDeal => "fair",
             Message::Start(_) => "start",
@@ -182,10 +189,6 @@ impl Client {
         let page = PAGES
             .into_iter()
             .find(|(_, name)| Some(*name) == key)
-            .or_else(|| {
-                key.and_then(FormatPick::find)
-                    .map(|mode| (Page::Format(mode), mode.id()))
-            })
             .map_or_else(
                 || {
                     // A form the player had set up reopens on its format's deck screen.

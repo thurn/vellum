@@ -7941,7 +7941,6 @@ version = "0.1.0"
 dependencies = [
  "client_workspace_hack",
  "vellum_client",
- "vellum_module",
  "vellum_module_registry_client",
  "vellum_module_registry_rules",
 ]
@@ -8276,8 +8275,6 @@ dependencies = [
  "vellum_link",
  "vellum_link_iroh",
  "vellum_messages",
- "vellum_module",
- "vellum_module_client",
  "vellum_net",
  "vellum_protocol",
  "vellum_render",

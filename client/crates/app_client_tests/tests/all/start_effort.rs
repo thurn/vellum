@@ -25,7 +25,7 @@ fn agents() -> Vec<AgentView> {
 /// The start screen of a fresh install with no game, whose start answers only `work`.
 fn start_screen(work: u64) -> Page {
     let request = StartRequest {
-        mode: Some(crate::screens::selected("constructed")),
+        mode: None,
         match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
