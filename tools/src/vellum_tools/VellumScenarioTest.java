@@ -216,15 +216,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         setChoice(player, MANA_COLOR + color);
     }
 
-    /** A cast's alternative-cost answer and manual payment belong to its command. */
+    /** A cast command carries the cost answers and payment for that cast. */
     private static final class CastCommand extends PlayerAction {
-        private final String cost;
-        private final CastPayment payment;
+        private String cost;
+        private CastPayment payment;
+        private Integer exileCount;
 
-        CastCommand(PlayerAction cast, String cost, CastPayment payment) {
+        CastCommand(PlayerAction cast) {
             super(cast.getActionName(), cast.getTurnNum(), cast.getStep(), cast.getAction());
-            this.cost = cost;
-            this.payment = payment;
         }
     }
 
@@ -314,6 +313,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private static final Pattern GENERIC_PAYMENT = Pattern.compile("Pay \\{([0-9]+)\\}\\?");
         private static final Pattern CREW_POWER = Pattern.compile("selected power (-?[0-9]+) of ([0-9]+)");
         private String castCost;
+        private Integer castExileCount;
         private boolean skipOpeningUntap;
         // The colors left to pay the cost of the mana ability being tapped.
         private final List<String> spending = new ArrayList<>();
@@ -517,9 +517,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return false;
         }
 
-        /** An optional "X=1" answers a number that XMage asks only where there is a choice. */
+        /** The hand-exile reduction asks for its own amount when there are eligible cards. */
         @Override
         public int getAmount(int min, int max, String message, Ability source, Game game) {
+            if (castExileCount != null && message.startsWith("Choose how many ") && message.endsWith(" to exile")) {
+                Assert.assertTrue("XMage cannot exile " + castExileCount + " cards for the cast",
+                        min <= castExileCount && castExileCount <= max);
+                return castExileCount;
+            }
             return withOptional(
                     choice -> choice.startsWith("X=") && min < max,
                     () -> super.getAmount(min, max, message, source, game));
@@ -1549,15 +1554,29 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 permanent.getCounters(game).remove(CounterType.P1P1.getName());
             }
             clearStartingPlusOneCounters.clear();
-            // Vellum's setup puts a permanent's counters on with no event, so no "whenever
-            // counters are put on" ability triggers on them.
+            // Both players' permanents are in play before the first turn. Replace the
+            // counters XMage gave them as they entered, without firing a counter event.
+            if (game.getTurnNum() == 1) {
+                for (Player player : game.getPlayers().values()) {
+                    if (player instanceof VellumTestPlayer owner) {
+                        owner.replaceStartingCounters(game);
+                    }
+                }
+            }
+            super.beginTurn(game);
+        }
+
+        private void replaceStartingCounters(Game game) {
             for (Map.Entry<String, Map.Entry<CounterType, Integer>> setup : startingCounters.entrySet()) {
                 Permanent permanent = setupPermanent(setup.getKey(), game);
-                CounterType type = setup.getValue().getKey();
-                permanent.getCounters(game).addCounter(type.createInstance(setup.getValue().getValue()));
+                Counters counters = permanent.getCounters(game);
+                counters.clear();
+                int count = setup.getValue().getValue();
+                if (count > 0) {
+                    counters.addCounter(setup.getValue().getKey().createInstance(count));
+                }
             }
             startingCounters.clear();
-            super.beginTurn(game);
         }
 
         @Override
@@ -1790,6 +1809,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 if (action instanceof CastCommand) {
                     CastCommand cast = (CastCommand) action;
                     castCost = cast.cost;
+                    castExileCount = cast.exileCount;
                     boolean automatic = getManaPool().isAutoPayment();
                     if (cast.payment != null) {
                         payment = new PaymentReplay(cast.payment);
@@ -1807,6 +1827,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         return result;
                     } finally {
                         castCost = null;
+                        castExileCount = null;
                         if (payment != null) {
                             getManaPool().setAutoPayment(automatic);
                             payment = null;
@@ -1958,7 +1979,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             boolean automatic = getManaPool().isAutoPayment();
             spending.addAll(command.spent);
             getManaPool().setAutoPayment(false);
-            castCost = command.paid instanceof CastCommand ? ((CastCommand) command.paid).cost : null;
+            if (command.paid instanceof CastCommand cast) {
+                castCost = cast.cost;
+                castExileCount = cast.exileCount;
+            }
             try {
                 boolean result = super.priority(game);
                 if (!getActions().contains(command)) {
@@ -1969,6 +1993,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 return result;
             } finally {
                 castCost = null;
+                castExileCount = null;
                 spending.clear();
                 getManaPool().setAutoPayment(automatic);
             }
@@ -2149,9 +2174,23 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
     /** Answers the last scheduled cast's alternative-cost menu if XMage opens it. */
     protected void setCastCost(TestPlayer player, String cost) {
+        lastCast(player).cost = cost;
+    }
+
+    /** Answers how many cards the last scheduled cast exiles to reduce its cost. */
+    protected void setCastExileCount(TestPlayer player, int count) {
+        lastCast(player).exileCount = count;
+    }
+
+    private static CastCommand lastCast(TestPlayer player) {
         List<PlayerAction> actions = player.getActions();
         int last = actions.size() - 1;
-        actions.set(last, new CastCommand(actions.get(last), cost, null));
+        if (actions.get(last) instanceof CastCommand cast) {
+            return cast;
+        }
+        CastCommand cast = new CastCommand(actions.get(last));
+        actions.set(last, cast);
+        return cast;
     }
 
     /** Pays for the last scheduled cast or activation with mana of the colors `spent` names, as "White,Red". */
@@ -2163,11 +2202,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
     /** Replays the last scheduled cast's mana abilities and convoke, improvise or delve picks. */
     protected void setCastPayment(TestPlayer player, String method, ManaTap[] sources, ObjectTap[] objects) {
-        List<PlayerAction> actions = player.getActions();
-        int last = actions.size() - 1;
-        PlayerAction action = actions.get(last);
-        String cost = action instanceof CastCommand ? ((CastCommand) action).cost : null;
-        actions.set(last, new CastCommand(action, cost, new CastPayment(method, sources, objects)));
+        lastCast(player).payment = new CastPayment(method, sources, objects);
     }
 
     /** Gives a player the counters specified by the starting position. */

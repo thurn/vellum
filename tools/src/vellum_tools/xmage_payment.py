@@ -738,7 +738,12 @@ def cast_answers(
             keyword in REPEATED_KEYWORDS
             or keyword in NAMED_BY_THE_CAST
             or keyword
-            in (EXILES_FROM_GRAVEYARD, SACRIFICES_ANY_NUMBER, OPTIONAL_SACRIFICE_MANY)
+            in (
+                EXILES_FROM_GRAVEYARD,
+                "ReducingExileFromHand",
+                SACRIFICES_ANY_NUMBER,
+                OPTIONAL_SACRIFICE_MANY,
+            )
         ):
             answers.append(("", None))
         elif not option["alternative"]:

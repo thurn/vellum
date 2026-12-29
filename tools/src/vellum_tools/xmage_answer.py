@@ -62,8 +62,8 @@ from .xmage_retarget import ability_target, retargets, unchanged_targets
 from .xmage_untap import untap_step_answer
 from .xmage_costs import (
     life_in_resolution,
+    queue_cast_cost_choice,
     puts_hand_card_without_asking,
-    settled_first_cost as settled_first_cost,
     first_repeat,
     unasked_soulshift,
 )
@@ -119,7 +119,7 @@ def queue_answer(
 ) -> None:
     """Queues one answer's commands. `of` names what it answers where the stack at `p` no
     longer holds it, as for a forced answer of a spell that has since resolved."""
-    if id(action) in exporter.taken:
+    if id(action) in exporter.taken or queue_cast_cost_choice(exporter, action, p):
         return
     if (asked := action.get("purpose", p.purpose)) in TAPPED_FOR_A_SPELL:
         raise Unsupported("convoke or improvise outside a scripted priority cast")

@@ -108,6 +108,9 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     answer where XMage asks it too, optional where it may not."""
     if id(answer) in exporter.taken:
         return
+    if id(answer) in exporter.cost_choices:
+        exporter.answer(answer, p)
+        return
     if answer.get("kind") == "TriggerOrder" and answer.get("source_ref"):
         exporter.answer(answer, p)
         return

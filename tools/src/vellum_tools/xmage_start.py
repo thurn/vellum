@@ -15,7 +15,6 @@ from .xmage_java import (
     COUNTERS,
     ORDER,
     STEPS,
-    Faces,
     Json,
     entering_counters,
     java_string,
@@ -224,27 +223,19 @@ def counts_on_entering(cards: Cards, name: str) -> bool:
     )
 
 
-def counters_to_add(faces: Faces, name: str, counters: Json | None) -> tuple[str, int]:
-    """The kind and number of counters to add to the permanent `name` that a scenario starts
-    with `counters`, beyond those XMage's `addCard` puts on it: a planeswalker's printed
-    loyalty, a battle's printed defense, and the counters a permanent enters with ("enters with ten ice counters").
-    """
-    kind = cast(str, counters["kind"]) if counters else "Loyalty"
-    if counters is not None and kind not in COUNTERS:
-        raise Unsupported(f"starting {kind} counters on a permanent")
-    count = cast(int, counters["count"]) if counters else 0
-    oracle = faces.oracle.get(name, "")
-    if counters is None:
-        entered = max((entering_counters(oracle, k) for k in COUNTERS), default=0)
-    elif kind == "Loyalty":
-        entered = faces.loyalty.get(name, 0)
-    elif kind == "Defense":
-        entered = faces.defense.get(name, 0)
-    else:
-        entered = entering_counters(oracle, kind)
-    if count < entered:
+def starting_counters(
+    cards: Cards, name: str, counters: Json | None
+) -> tuple[str, int] | None:
+    """Read the starting total for a permanent with explicit counters."""
+    if counters is not None:
+        kind = cast(str, counters["kind"])
+        if kind not in COUNTERS:
+            raise Unsupported(f"starting {kind} counters on a permanent")
+        return COUNTERS[kind], cast(int, counters["count"])
+    oracle = cards.oracle.get(name, "")
+    if any(entering_counters(oracle, kind) for kind in COUNTERS):
         raise Unsupported(f"{name} starts with fewer counters than it enters with")
-    return kind, count - entered
+    return None
 
 
 # The trigger events of a step, as the card facts name them.

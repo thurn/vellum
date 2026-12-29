@@ -2392,6 +2392,10 @@ trace. Python exporters in `tools/` generate:
   reading the dump's description of each card a scenario names (its abilities'
   costs, mana, casting options and effects), never its name; a new card's
   scenario that fails on XMage usually needs a rule there for what it does.
+  The exporter counts scripted and forced hand exiles when a spell reduces its
+  cost that way, and sends the chosen exiles and sacrifices through XMage's
+  choice queue. The harness sets explicit starting counter totals after XMage
+  places the permanents and applies their entry effects.
 - **Forge**, the secondary oracle. Each scenario becomes a
   `forge.game.GameState` text setup (`p0life`, `p0hand`, `p0battlefield` with
   `|Tapped` and `|Counters:LOYALTY=3`) and a list of steps that Vellum's own

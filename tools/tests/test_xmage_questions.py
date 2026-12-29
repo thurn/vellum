@@ -304,6 +304,7 @@ def test_a_lone_army_is_not_queued_as_a_choice(monkeypatch: pytest.MonkeyPatch) 
     exporter = SimpleNamespace(
         emit=lines.append,
         taken=set(),
+        cost_choices=set(),
         scry=None,
         may_choose=None,
         conspire_taps_pending=0,

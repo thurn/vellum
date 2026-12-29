@@ -2808,7 +2808,6 @@ def test_setup_riot_answers_with_a_counter_and_clears_it_before_adding_fixture_c
         'clearPlusOneCountersAtStart(playerA, "vellum_counters_playerA_0");',
         'addCard(Zone.BATTLEFIELD, playerB, "Burning-Tree Vandal@vellum_counters_playerB_0", 1, false);',
         "setChoice(playerB, true);",
-        'clearPlusOneCountersAtStart(playerB, "vellum_counters_playerB_0");',
         'setCountersAtStart(playerB, "vellum_counters_playerB_0", CounterType.P1P1, 2);',
     ]
 
@@ -2840,12 +2839,31 @@ def test_setup_clears_the_counters_that_depend_on_what_else_is_in_play(
     }
     writer.permanent("playerB", permanent, "PrecombatMain", 0)
     alias = '"vellum_counters_playerB_0"'
-    assert export.body[1:] == [
-        f"clearPlusOneCountersAtStart(playerB, {alias});",
-        *[
-            f"setCountersAtStart(playerB, {alias}, CounterType.P1P1, {n});"
-            for n in added
-        ],
+    expected = (
+        [f"setCountersAtStart(playerB, {alias}, CounterType.P1P1, {added[0]});"]
+        if added
+        else [f"clearPlusOneCountersAtStart(playerB, {alias});"]
+    )
+    assert export.body[1:] == expected
+
+
+@pytest.mark.parametrize("count", [0, 1, 3])
+def test_setup_sets_the_explicit_counter_total_after_entry(count: int) -> None:
+    name = "Vivid Crag"
+    faces = xmage_java.Faces.load(card_store.STORE, [name])
+    cards = card_facts.Cards({}, faces.oracle)
+    permanent: card_facts.Json = {
+        "card": name,
+        "face": False,
+        "tapped": True,
+        "counters": {"kind": "Charge", "count": count},
+    }
+    lines = xmage_java.battlefield_card(
+        faces, cards, "playerB", permanent, "PrecombatMain", 0
+    )
+    assert lines == [
+        'addCard(Zone.BATTLEFIELD, playerB, "Vivid Crag@vellum_counters_playerB_0", 1, true);',
+        f'setCountersAtStart(playerB, "vellum_counters_playerB_0", CounterType.CHARGE, {count});',
     ]
 
 
@@ -5325,6 +5343,49 @@ def test_a_behold_or_reveal_cost_says_yes_only_if_xmage_alone_asks(
     xmage_costs.settled_first_cost(cast(Any, exporter), cast_action, cast(Any, before))
     asked = 'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "Yes");'
     assert lines == [asked] * yes
+
+
+@pytest.mark.parametrize("exile", [False, True])
+def test_cast_replays_scripted_and_forced_cost_picks(exile: bool) -> None:
+    name = "March of Otherworldly Light" if exile else "Crop Rotation"
+    first, second = ("Oust", "Path to Exile") if exile else ("Forest", "Island")
+    purpose = "exile-cost" if exile else "sacrifice"
+    kind = "ChooseUpTo" if exile else "ChooseObject"
+    facts = (
+        {
+            "casting": [
+                {"bit": 0, "keyword": "ReducingExileFromHand", "alternative": False}
+            ]
+        }
+        if exile
+        else {"additional_cost": [{"action": "Sacrifice", "of": "Chosen"}]}
+    )
+    action = {"action": "Cast", "card": name, "face": 0, "player": 0}
+    pick = {"action": "Answer", "kind": kind, "player": 0, "pick": {"pick": "Card"}}
+    scripted = pick | {"pick": {"pick": "Card", "card": first}}
+    forced = pick | {"purpose": purpose, "pick": {"pick": "Card", "card": second}}
+    done = pick | {"purpose": purpose, "pick": {"pick": "Done"}}
+    before = at_priority()
+    paying = replace(before, kind=kind, purpose=purpose)
+    after = replace(before, forced=[forced, done] if exile else [])
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [action, scripted],
+        "cards": {name: {"faces": [{"name": name, **facts}]}},
+    }
+    export = xmage_java.Export(name, "payment", "payment")
+    writer = xmage.Exporter(entry, fixture_faces(), export)
+    writer.trace = [before, paying, after]
+    xmage_costs.prepare_cast_costs(writer, action, before)
+    writer.answer(scripted, paying)
+    for answer in after.forced:
+        writer.forced(answer, after)
+
+    assert export.body == [
+        *(["setCastExileCount(playerA, 2);"] if exile else []),
+        f'setChoice(playerA, "{first}");',
+        *([f'setChoice(playerA, "{second}");'] if exile else []),
+    ]
 
 
 def test_a_blocker_after_a_tapped_one_of_its_name_is_named_by_index() -> None:

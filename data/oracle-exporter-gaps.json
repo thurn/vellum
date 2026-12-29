@@ -1303,96 +1303,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "the caster picks the land to sacrifice",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 1: cast from hand",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 2: cast from hand",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 3: cast from hand",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 4: cast from hand",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 5: cast from hand",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 6: cast from hand",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 7: cast from hand",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 8: cast from hand with filter partners",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 9: cast from hand with filter partners",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 10: cast from hand with filter partners",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 11: cast from hand with filter partners",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 12: cast from hand with filter partners",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 13: cast from hand with filter partners",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Crop Rotation",
-    "scenario": "generated 14: cast from hand with filter partners",
-    "gap": "XMage asks which land to sacrifice for the additional cost as a target (\"TargetSacrifice: Select a land\") when the player controls several lands, and the exporter emits no target for a sacrifice cost."
-  },
-  {
-    "oracle": "xmage",
     "card": "Mox Diamond",
     "scenario": "discarding a land puts Mox Diamond onto the battlefield",
     "gap": "XMage asks which land card to discard as a target when Mox Diamond would enter, and the exporter emits no target for the discard that Mox Diamond's replacement effect asks."
@@ -4381,21 +4291,10 @@
   },
   {
     "oracle": "xmage",
-    "card": "March of Burgeoning Life",
-    "scenario": "generated 10: cast from hand",
-    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
-  },
-  {
-    "oracle": "xmage",
-    "card": "March of Burgeoning Life",
-    "scenario": "generated 1: cast from hand",
-    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
-  },
-  {
-    "oracle": "xmage",
     "card": "March of Otherworldly Light",
     "scenario": "generated 10: cast from hand",
-    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+    "gap": "XMage reduces the spell by {4} per exiled card instead of {2}, leaving two mana in the pool. Forge's exporter cannot replay this hand-exile payment, so the comparison cannot record a confirmed divergence.",
+    "failure": "expected:<0> but was:<2>"
   },
   {
     "oracle": "forge",
@@ -4406,32 +4305,9 @@
   {
     "oracle": "xmage",
     "card": "March of Swirling Mist",
-    "scenario": "generated 14: cast from hand",
-    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
-  },
-  {
-    "oracle": "xmage",
-    "card": "March of Wretched Sorrow",
-    "scenario": "generated 61: cast from hand with exclusive partners",
-    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
-  },
-  {
-    "oracle": "xmage",
-    "card": "March of Otherworldly Light",
-    "scenario": "March of Otherworldly Light with X at 2 exiles a creature of mana value 2",
-    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones, even when none can be exiled. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
-  },
-  {
-    "oracle": "xmage",
-    "card": "March of Swirling Mist",
-    "scenario": "March of Swirling Mist with X at 2 phases out two of three creatures",
-    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones, even when none can be exiled. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
-  },
-  {
-    "oracle": "xmage",
-    "card": "March of Swirling Mist",
     "scenario": "generated 43: cast from hand with no targets",
-    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones, even when none can be exiled. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+    "gap": "XMage reduces the spell by {4} per exiled card instead of {2}, leaving two mana in the pool. Forge's exporter cannot replay this hand-exile payment, so the comparison cannot record a confirmed divergence.",
+    "failure": "expected:<0> but was:<2>"
   },
   {
     "oracle": "forge",
@@ -5207,12 +5083,6 @@
     "card": "Kotose, the Silent Spider",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks for the cards with the same name in the graveyard, the hand and the library one zone after another, even where a zone holds none. Vellum asks once for all three zones, and not at all where none is found, so the exporter has no answer for each zone."
-  },
-  {
-    "oracle": "xmage",
-    "card": "March of Reckless Joy",
-    "scenario": "generated 37: use a casting permission from exile in your next turn from hand",
-    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones, even when none can be exiled. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
   },
   {
     "oracle": "xmage",
@@ -6321,30 +6191,6 @@
     "card": "Grafted Identity",
     "scenario": "generated 2: cast from hand with filter partners",
     "gap": "Forge never takes the scripted pick for the creature Grafted Identity's additional cost sacrifices, so the exporter's sacrifice pick is left unused."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Power Depot",
-    "scenario": "generated 9: destroy a creature on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Power Depot",
-    "scenario": "generated 11: tap ability 1 for mana on the battlefield with filter partners",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Power Depot",
-    "scenario": "generated 12: spend restricted White mana on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Steel Dromedary",
-    "scenario": "generated 107: begin your turn with the source tapped on the battlefield with 1 counters",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
   },
   {
     "oracle": "xmage",
@@ -11025,66 +10871,6 @@
     "card": "Merrow Reejerey",
     "scenario": "generated 3: cast a matching spell on the battlefield",
     "gap": "XMage asks whether to tap or untap as its own choice after the optional trigger, and the script has no answer to it. Vellum folds that choice into the optional trigger, because tapping a tapped permanent or untapping an untapped one does nothing."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Crag",
-    "scenario": "generated 2: tap ability 2 for mana on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Crag",
-    "scenario": "generated 5: spend White mana on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Creek",
-    "scenario": "generated 2: tap ability 2 for mana on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Creek",
-    "scenario": "generated 5: spend White mana on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Marsh",
-    "scenario": "generated 2: tap ability 2 for mana on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Marsh",
-    "scenario": "generated 5: spend White mana on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Meadow",
-    "scenario": "generated 2: tap ability 2 for mana on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Meadow",
-    "scenario": "generated 6: spend Blue mana on the battlefield",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Grove",
-    "scenario": "generated 3: cast Wetland Sambar paying beside Island",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Vivid Grove",
-    "scenario": "generated 4: cast Wetland Sambar paying beside Plains",
-    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
   },
   {
     "oracle": "forge",

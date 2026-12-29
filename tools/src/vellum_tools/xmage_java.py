@@ -652,22 +652,19 @@ def battlefield_card(
         # does not gain haste. Clear the counter before restoring the fixture's counters.
         assert alias is not None
         lines.append(f"setChoice({who}, true);")
-    if clear:
+    if clear and counters is None:
         assert silent_alias is not None
         lines.append(
             f"clearPlusOneCountersAtStart({who}, {java_string(silent_alias)});"
         )
     if lore is not None:
         return lines
-    kind, count = xmage_start.counters_to_add(faces, name, counters)
-    if clear and counters is not None and kind == "PlusOne":
-        # The clearing took the counters XMage's `addCard` put on too.
-        count = cast(int, counters["count"])
-    if count:
+    if (starting := xmage_start.starting_counters(cards, name, counters)) is not None:
+        kind, count = starting
         assert silent_alias is not None
         lines.append(
             f"setCountersAtStart({who}, {java_string(silent_alias)}, "
-            f"CounterType.{COUNTERS[kind]}, {count});"
+            f"CounterType.{kind}, {count});"
         )
     return lines
 

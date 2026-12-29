@@ -90,6 +90,72 @@ def settled_first_cost(exporter: Exporter, action: Json, p: Position) -> None:
         exporter.emit(f"setChoice({who}, true);")
 
 
+def prepare_cast_costs(exporter: Exporter, action: Json, p: Position) -> None:
+    """Queue answers XMage asks before it pays the spell's additional costs."""
+    settled_first_cost(exporter, action, p)
+    _cast_object_costs(exporter, action)
+
+
+def _cast_object_costs(exporter: Exporter, action: Json) -> None:
+    """XMage reads the targets of these cost objects through its choice queue.
+    The exile reduction also asks how many cards to use, before looking at the picks.
+    """
+    card, face = cast(str, action["card"]), cast(int, action["face"])
+    faces = exporter.cards.faces.get(card, [])
+    parts = (
+        cast(list[Json], faces[face].get("additional_cost", []))
+        if 0 <= face < len(faces)
+        else []
+    )
+    sacrifice = any(
+        part.get("action") == "Sacrifice" and part.get("of") == "Chosen"
+        for part in parts
+    )
+    exile = any(
+        option["keyword"] == "ReducingExileFromHand"
+        for option in exporter.cards.casting(card, face)
+    )
+    if not (sacrifice or exile):
+        return
+
+    exiled = 0
+    seat = action["player"]
+    for i in range(exporter.index + 1, len(exporter.trace)):
+        position = exporter.trace[i]
+        answers = [(a, a.get("purpose")) for a in position.forced]
+        if i < len(exporter.actions) and exporter.actions[i]["action"] == "Answer":
+            answers.append((exporter.actions[i], position.purpose))
+        for answer, purpose in answers:
+            if answer["player"] != seat:
+                continue
+            pick = cast(Json, answer["pick"])
+            if exile and purpose == "exile-cost":
+                if pick["pick"] == "Card":
+                    exiled += 1
+                    exporter.cost_choices.add(id(answer))
+                elif pick["pick"] == "Done":
+                    exporter.taken.add(id(answer))
+            if sacrifice and purpose == "sacrifice" and pick["pick"] == "Card":
+                exporter.cost_choices.add(id(answer))
+        if position.kind == "Priority":
+            break
+    if exile:
+        who = exporter.player(seat)
+        exporter.emit(f"setCastExileCount({who}, {exiled});")
+
+
+def queue_cast_cost_choice(exporter: Exporter, action: Json, p: Position) -> bool:
+    """Replay a spell's chosen cost object at the point in the trace where it was picked."""
+    if id(action) not in exporter.cost_choices:
+        return False
+    card = cast(str, cast(Json, action["pick"])["card"])
+    if action.get("purpose", p.purpose) == "sacrifice":
+        card = p.object_name(card)
+    who = exporter.player(action["player"])
+    exporter.emit(f"setChoice({who}, {java_string(card)});")
+    return True
+
+
 def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     """The start of an activated ability's rule text in XMage, which `activateAbility`
     matches (`Cards.ability_text`). XMage's rule text of unearth, embalm and eternalize

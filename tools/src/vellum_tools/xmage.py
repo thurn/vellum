@@ -138,6 +138,7 @@ class Exporter:
         self.source_aliases: dict[tuple[str, int], str] = {}
         self.index = 0
         self.taken: set[int] = set()
+        self.cost_choices: set[int] = set()
         # Cards whose Plot special action was taken: XMage casts them as "Cast <card> using Plot".
         self.plotted: set[str] = set()
         # How often each player has cast each card (`xmage_exile.using_plot`).
@@ -642,8 +643,6 @@ class Exporter:
             ):
                 raise Unsupported(f"{objects.purpose} with a nonstandard mana cost")
             self.taken.update(map(id, objects.answers))
-        # After the payment's mana sources, whose colors XMage asks before the cost.
-        xmage_answer.settled_first_cost(self, action, p)
         # XMage's stack clause asks for a spell anywhere on the stack, so a cast in response to
         # an ability above a spell (a storm trigger above its spell) waits for that spell too.
         targets = "TestPlayer.NO_TARGET"
@@ -681,6 +680,7 @@ class Exporter:
                 f"castSpell({self.at(p)}, {who}, {java_string(name)}, {targets}, "
                 f"{java_string(spell)});"
             )
+        xmage_costs.prepare_cast_costs(self, action, p)
         cost_face = face if chosen.face is None else chosen.face
         conspire = self.cards.casting_bit(card, "Conspire", cost_face)
         self.conspire_taps_pending = (
