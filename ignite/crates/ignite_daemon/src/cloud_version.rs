@@ -137,6 +137,10 @@ pub fn rebuild(
     if store.has(master) {
         return Ok(Some(store.path(master)));
     }
+    if let Some(commit) = binary::stored(repo, master, &store) {
+        eprintln!("step     reusing the stored build of ignite at {commit} for {master}");
+        return Ok(Some(store.store(master, &store.path(&commit))?));
+    }
     match binary::install(repo, master, need, work, &store) {
         Some(binary::Published::Installed(executable)) => {
             let commit = ExecutableStore::version_of(&executable);

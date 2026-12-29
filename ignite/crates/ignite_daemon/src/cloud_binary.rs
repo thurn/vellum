@@ -95,7 +95,33 @@ pub(super) fn nearest(repo: &Path, release: &Commit, own: &Commit, recent: &str)
     })
 }
 
+/// A retry can see a later release even though none of the build inputs changed.
+/// Check the session's own store before contacting the mirror. Apply the same
+/// limit and input comparison to stored builds as to published ones.
+pub(super) fn stored(repo: &Path, release: &Commit, store: &ExecutableStore) -> Option<Commit> {
+    let commits = fs::read_dir(store.root())
+        .ok()?
+        .flatten()
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| name.len() == 40)
+        .filter_map(|name| Commit::new(name).ok())
+        .filter(|commit| store.has(commit));
+    matching_inputs(repo, release, commits)
+}
+
 pub(super) fn matching(repo: &Path, release: &Commit, recent: &str) -> Option<Commit> {
+    let commits = recent
+        .lines()
+        .filter(|line| line.len() == 40)
+        .filter_map(|line| Commit::new(line).ok());
+    matching_inputs(repo, release, commits)
+}
+
+fn matching_inputs(
+    repo: &Path,
+    release: &Commit,
+    commits: impl Iterator<Item = Commit>,
+) -> Option<Commit> {
     let inputs = |commit: &Commit| {
         git(
             repo,
@@ -113,11 +139,8 @@ pub(super) fn matching(repo: &Path, release: &Commit, recent: &str) -> Option<Co
         .filter(|entries| entries.lines().any(|line| line.ends_with("\tignite")))
     };
     let expected = inputs(release)?;
-    recent
-        .lines()
+    commits
         .take(8)
-        .filter(|line| line.len() == 40)
-        .filter_map(|line| Commit::new(line).ok())
         .find(|commit| commit == release || inputs(commit).as_ref() == Some(&expected))
 }
 

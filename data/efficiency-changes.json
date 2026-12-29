@@ -5415,5 +5415,10 @@
     "label": "The 16 engine files with 840 lines or more that were changed most often in the 48 hours to 2:35 PM Pacific on December 28, 2026 are split, each part under 600 lines, and the `source:file-length` message tells an author to leave a refused file under 700 lines instead of trimming it to 860. Two landings had been refused again and again, 3 to 14 minutes apart, because a rebase took a trimmed file over the limit. Judge it by landings that `source:file-length` refuses on these files.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A cloud checkout retry skips a second download or build when the release has moved and the session already has an executable with identical Ignite, Cargo and toolchain inputs.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

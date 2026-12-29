@@ -54,44 +54,30 @@ fn a_retried_launch_keeps_each_attempts_stages_apart() {
         let (status, reply) = private_call(&mut conn, path, &started, at(31.0));
         assert_eq!((status, &reply["noted"]), (200, &json!(noted)), "{reply}");
     }
-    let route = crate::routes::cloud::route_of("POST", "/cloud/v1/exchange").unwrap();
-    let attachments =
-        crate::attachments::AttachmentFiles::new(ignite_core::test_files::temp_dir(), 1);
-    let unused = ignite_core::test_files::temp_dir();
-    let exchange = crate::routes::cloud::CloudCall {
-        route,
-        path: "/exchange",
-        query: &[],
-        grant: None,
-        body: &serde_json::to_vec(&json!({ "code": code })).unwrap(),
-    };
-    let files = crate::routes::cloud::CloudFiles {
-        attachments: &attachments,
-        transcripts: &unused,
-        bundles: &unused,
-        target: None,
-        test_paths: &[],
-    };
-    let reply = crate::routes::cloud::handle(&mut conn, &exchange, &files, at(600.0));
-    assert_eq!(reply.status, 200);
+    retry_checkout(&mut conn, &code);
 
-    let held: String = conn
-        .query_row(
-            "SELECT assignee FROM tickets WHERE id = ?1",
-            [engine.as_str()],
-            |row| row.get(0),
-        )
-        .unwrap();
-    let worker = crate::routes::dispatch::CloudWorker {
-        ticket: engine.clone(),
-        machine: format!("cloud-{RETRY}").parse().unwrap(),
-        session: ignite_core::ids::SessionId::new(&held).unwrap(),
-    };
-    for now in [900.0, 901.0] {
-        let tree = "tree-01".parse().unwrap();
-        let reply = crate::routes::dispatch::claim_for_cloud(&mut conn, &worker, tree, at(now));
-        assert_eq!(reply.status, 200);
-    }
+    let steps = entries(&conn, &engine, "cloud_checkout_step")
+        .into_iter()
+        .map(|(entry, _)| entry)
+        .collect::<Vec<_>>();
+    let step =
+        |step: &str, seconds: f64| json!({"thread": RETRY, "step": step, "seconds": seconds});
+    assert_eq!(
+        steps,
+        [
+            step("checkout-fetch", 4.0),
+            step("checkout-binary", 5.0),
+            step("checkout-build", 3000.0),
+            step("checkout-fetch", 3.0),
+            step("checkout-binary", 1.0),
+            step("checkout-daemon", 2.0),
+            step("checkout-lease", 4.0),
+        ]
+    );
+    assert_eq!(
+        entries(&conn, &engine, "cloud_checkout_begin").len(),
+        steps.len()
+    );
 
     let assigned = entries(&conn, &engine, "machine");
     assert_eq!(
@@ -114,8 +100,76 @@ fn a_retried_launch_keeps_each_attempts_stages_apart() {
     );
     assert_eq!(
         entries(&conn, &engine, "cloud_checkout"),
-        [(json!(RETRY), at(900.0).to_string())]
+        [(json!(RETRY), at(3620.0).to_string())]
     );
+}
+
+/// Exchange one code and retry the checkout, including a repeated claim after a lost reply.
+fn retry_checkout(conn: &mut Connection, code: &str) {
+    let route = crate::routes::cloud::route_of("POST", "/cloud/v1/exchange").unwrap();
+    let attachments =
+        crate::attachments::AttachmentFiles::new(ignite_core::test_files::temp_dir(), 1);
+    let unused = ignite_core::test_files::temp_dir();
+    let exchange = crate::routes::cloud::CloudCall {
+        route,
+        path: "/exchange",
+        query: &[],
+        grant: None,
+        body: &serde_json::to_vec(&json!({ "code": code })).unwrap(),
+    };
+    let files = crate::routes::cloud::CloudFiles {
+        attachments: &attachments,
+        transcripts: &unused,
+        bundles: &unused,
+        target: None,
+        test_paths: &[],
+    };
+    let reply = crate::routes::cloud::handle(conn, &exchange, &files, at(600.0));
+    assert_eq!(reply.status, 200);
+
+    let tokens: Value = serde_json::from_slice(&reply.body).unwrap();
+    let grant = hub::cloud_tokens::verify(conn, tokens["work_token"].as_str().unwrap(), at(600.0))
+        .unwrap()
+        .unwrap();
+    let progress = |conn: &mut Connection, verb: &str, when: f64| {
+        let call = crate::routes::cloud::CloudCall {
+            route: crate::routes::cloud::route_of("POST", "/cloud/v1/progress").unwrap(),
+            path: "/progress",
+            query: &[],
+            grant: Some(&grant),
+            body: &serde_json::to_vec(&json!({"verb": verb})).unwrap(),
+        };
+        let reply = crate::routes::cloud::handle(conn, &call, &files, at(when));
+        assert_eq!(reply.status, 200);
+    };
+    // The first command finished building but died before it claimed the tree.
+    // A heartbeat midway through the build must not shorten its recorded duration.
+    progress(conn, "checkout-fetch", 601.0);
+    progress(conn, "checkout-binary", 605.0);
+    progress(conn, "checkout-build", 610.0);
+    for beat in 1..10 {
+        progress(conn, "checkout-build", 610.0 + 300.0 * f64::from(beat));
+    }
+    progress(conn, "checkout-fetch", 3610.0);
+    progress(conn, "checkout-binary", 3613.0);
+    progress(conn, "checkout-daemon", 3614.0);
+    progress(conn, "start", 3616.0);
+
+    let claim = crate::routes::cloud::CloudCall {
+        route: crate::routes::cloud::route_of("POST", "/cloud/v1/claim").unwrap(),
+        path: "/claim",
+        query: &[],
+        grant: Some(&grant),
+        body: br#"{"tree":"tree-01"}"#,
+    };
+    for now in [3620.0, 3621.0] {
+        let reply = crate::routes::cloud::handle(conn, &claim, &files, at(now));
+        assert_eq!(reply.status, 200);
+    }
+
+    // Later progress, including a late heartbeat, cannot reopen the checkout.
+    progress(conn, "checkout-daemon", 3622.0);
+    progress(conn, "land", 3630.0);
 }
 
 /// Sends a setup report as a container does, with its launch code and no token.

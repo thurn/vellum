@@ -10020,7 +10020,7 @@ do; a token the hub does not know gets no reason
 `ignite_hub::routes::cloud::authorize`).
 
 **When a session updates its `ignite`.** The container's `ignite` can be days
-old when a session starts and hours old when it lands. `ignite start` (before it
+old when a session starts and hours old when it lands. `ignite start` (after it
 trades the code) and each `ignite land` therefore fetch the release ref and
 compare it with the commit the running executable was built from. When Ignite's
 source has changed since, the command prints a `step` line, builds the release
@@ -10047,6 +10047,19 @@ build of a commit that the release contains. If the container's `ignite` is as
 new as that build, the start keeps it. `ignite start` compiles only when the
 mirror lists no such commit or the download fails. `ignite land` still builds
 the release's own source, since its gate must be the released one.
+
+A retry can see a newer release that changed no build input. Before contacting
+the mirror, Ignite checks up to eight executables in the session's store. It
+reuses one only if Git reports identical entries for `ignite`, `.cargo`,
+`rust-toolchain` and `rust-toolchain.toml` at both commits.
+
+Between `cloud_worker_claim` and `cloud_checkout`, the hub records when each
+checkout step first reports progress (`cloud_checkout_begin`). When the next
+step reports or the tree is claimed, `cloud_checkout_step` names the previous
+step and the elapsed seconds on the hub. These intervals include the time
+between reports, so a gap before a retry counts toward the last observed step.
+Repeated heartbeats keep the session active without restarting that interval.
+History keeps up to 24 intervals per launch.
 
 **Reporting.** The repository's hooks in `.claude/settings.json` run
 `tools/src/vellum_tools/cloud_report.py` before and after every tool call and at

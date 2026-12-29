@@ -74,7 +74,16 @@ fn only_a_newer_change_to_ignite_makes_the_executable_behind() {
     assert_eq!(near(&newer, &published), Some(newer.clone()));
     assert_eq!(near(&tip, &published), Some(tip.clone()));
     assert_eq!(near(&built, &"f".repeat(40)), None);
+    let store = ExecutableStore::new(dir.join(".git/bin"));
+    store.store(&newer, &dir.join("ignite/c.rs")).unwrap();
+    assert_eq!(binary::stored(&dir, &tip, &store), Some(newer.clone()));
+    assert_eq!(binary::stored(&dir, &latest, &store), None);
+    store.store(&latest, &dir.join("ignite/e.rs")).unwrap();
     let changed = commit(&dir, "rust-toolchain.toml");
+    assert_eq!(binary::stored(&dir, &changed, &store), None);
+    store.store(&changed, &dir.join("ignite/e.rs")).unwrap();
+    let configured = commit(&dir, ".cargo/config.toml");
+    assert_eq!(binary::stored(&dir, &configured, &store), None);
     assert_eq!(binary::matching(&dir, &changed, &recent), None);
     assert_eq!(
         compare(&dir, "origin", "master", Some(&built)).unwrap(),

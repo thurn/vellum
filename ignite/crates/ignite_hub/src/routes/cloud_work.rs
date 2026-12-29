@@ -657,7 +657,12 @@ pub(super) fn records(conn: &mut Connection, grant: &Grant, body: &[u8]) -> Resp
 /// `POST /cloud/v1/progress`: records that an attached long verb of the token's session still
 /// runs, on the work token itself (see `cloud_tokens::record_progress`), stamped with the hub's
 /// clock rather than the container's. The cloud launcher counts it as the session's activity.
-pub(super) fn progress(conn: &Connection, grant: &Grant, body: &[u8], now: Timestamp) -> Response {
+pub(super) fn progress(
+    conn: &mut Connection,
+    grant: &Grant,
+    body: &[u8],
+    now: Timestamp,
+) -> Response {
     let Ok(progress) = serde_json::from_slice::<CloudProgress>(body) else {
         return failure(400, "the body must be a progress report");
     };
@@ -667,13 +672,7 @@ pub(super) fn progress(conn: &Connection, grant: &Grant, body: &[u8], now: Times
             "the verb must be a short name of letters, digits and -",
         );
     }
-    match cloud_tokens::record_progress(
-        conn,
-        grant,
-        &progress.verb,
-        progress.executable_commit.as_ref(),
-        now,
-    ) {
+    match crate::routes::dispatch::cloud_work::note_progress(conn, grant, &progress, now) {
         Ok(true) => Response::json(200, &json!({})),
         Ok(false) => failure(403, "only a work token reports progress"),
         Err(error) if error.is_busy() => Response::busy(&error),

@@ -279,6 +279,134 @@ fn a_code_for_another_ticket_is_saved_and_named_and_a_retry_reuses_the_tokens() 
     assert!(other.text.contains("refused the code"), "{}", other.text);
 }
 
+/// Each call commits a file in the fixture and returns the new release revision.
+fn releases(repo: &Path) -> impl Fn(&str, &str) -> ignite_core::ids::Commit + '_ {
+    use ignite_core::ids::Commit;
+    use std::fs;
+
+    let git = move |args: &[&str]| {
+        let output = std::process::Command::new("git")
+            .current_dir(repo)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .args(["-c", "user.name=T", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    git(&["init", "-q", "-b", "main"]);
+    move |file: &str, body: &str| {
+        fs::write(repo.join(file), body).unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-qm", file]);
+        Commit::new(git(&["rev-parse", "HEAD"])).unwrap()
+    }
+}
+
+/// After a delayed build the client can die before claiming its tree. Retry from
+/// the original executable with the same code and an unrelated release change.
+#[test]
+fn a_checkout_retry_reuses_the_build_and_claims_once() {
+    use std::fs;
+    use std::sync::Arc;
+
+    use ignite_core::ids::Commit;
+    use ignite_core::protocol::hub::Claim;
+    use ignite_core::traits::Hub as _;
+    use ignite_daemon::cloud_hub::CloudHub;
+    use ignite_daemon::cloud_progress::ProgressSink;
+    use ignite_daemon::cloud_version::{Need, rebuild};
+    use ignite_daemon::update::ExecutableStore;
+
+    let hubs = Hubs::start("checkout-retry");
+    let ticket = hubs.create("Retry", None);
+    let code = hubs.code_for(&ticket);
+    let dir = CloudDir {
+        path: hubs.dir.join("session"),
+    };
+    let repo = hubs.dir.join("repo");
+    let work = hubs.dir.join("work");
+    fs::create_dir_all(repo.join("ignite/src")).unwrap();
+    let release = releases(&repo);
+    let original = release("ignite/src/main.rs", "fn main() {}");
+    let own = ExecutableStore::new(hubs.dir.join("bin")).path(&original);
+    fs::create_dir_all(own.parent().unwrap()).unwrap();
+    fs::write(&own, "old").unwrap();
+    let first = release(
+        "ignite/Cargo.toml",
+        "[package]\nname = \"ignite_cli\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\
+         [[bin]]\nname = \"ignite\"\npath = \"src/main.rs\"\n\n[workspace]\n",
+    );
+    let start = |revision: &Commit, retry: bool| {
+        start_with(&dir, &ticket, &code, &hubs.listener(), |_| {
+            let hub = Arc::new(CloudHub::new(dir.load().unwrap().unwrap()));
+            let sink: Arc<dyn ProgressSink> = hub.clone();
+            let build = rebuild(
+                &repo,
+                &own,
+                revision,
+                Need::Recent(&original),
+                &work,
+                Some(&sink),
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!(ExecutableStore::version_of(&build).as_ref(), Some(revision));
+            if !retry {
+                return Reply::text(Exit::Unreachable, "interrupted before claiming");
+            }
+            let claim = Claim {
+                ticket: ticket.parse().unwrap(),
+                machine: format!("cloud-{SESSION}").parse().unwrap(),
+                session: SESSION.parse().unwrap(),
+                tree: "checkout".parse().unwrap(),
+                code: None,
+            };
+            hub.report_progress("checkout-daemon").unwrap();
+            let brief = hub.claim(&claim).unwrap();
+            assert_eq!(brief.ticket.id, claim.ticket);
+            Reply::text(Exit::Success, "claimed")
+        })
+    };
+    assert_eq!(start(&first, false).exit, Exit::Unreachable);
+    let next = release("unrelated", "second release");
+    fs::write(repo.join("saved"), "local work").unwrap();
+    let reply = start(&next, true);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(read(&repo.join("saved")), "local work");
+    let conn = hub::open(&hubs.dir.join("hub.sqlite")).unwrap();
+    let history = hub::tickets::history(&conn, &ticket).unwrap();
+    let entries = |field: &str| {
+        history
+            .iter()
+            .filter_map(|row| {
+                Some(serde_json::to_value(row).unwrap()["change"].get(field)?[1].clone())
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(entries("cloud_worker_claim"), [json!(SESSION)]);
+    assert_eq!(entries("cloud_checkout"), [json!(SESSION)]);
+    let steps = entries("cloud_checkout_step");
+    assert_eq!(
+        steps
+            .iter()
+            .map(|step| step["step"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "checkout-binary",
+            "checkout-build",
+            "checkout-binary",
+            "checkout-daemon"
+        ]
+    );
+}
+
 /// A session that got its container after its ticket was given back holds a refused code. It is
 /// told to end at once, and nothing is claimed or saved.
 #[test]

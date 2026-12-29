@@ -18,7 +18,9 @@ use serde_json::{Value, json};
 
 use ignite_core::ids::{CloudSessionId, Commit, MachineId, SessionId, TicketId, TreeId};
 use ignite_core::protocol::Class;
-use ignite_core::protocol::cloud::{CloudProvider, CloudRelease, CloudSetupReport, SetupState};
+use ignite_core::protocol::cloud::{
+    CloudProgress, CloudProvider, CloudRelease, CloudSetupReport, SetupState,
+};
 use ignite_core::protocol::hub::{
     Claim, Close, DiskObservation, Landed, Record, Release, ReleaseCause,
 };
@@ -101,6 +103,7 @@ pub fn claim_for_cloud(
             let thread = worker.machine.as_str();
             let thread = thread.strip_prefix(CLOUD_MACHINE_PREFIX).unwrap_or(thread);
             let actor = worker.session.as_str();
+            checkout_step(conn, id, thread, None, now).map_err(|e| store_failure(&e))?;
             note_history(conn, id, actor, "cloud_checkout", &Value::from(thread), now)
                 .map_err(|e| store_failure(&e))?;
         }
@@ -131,6 +134,80 @@ pub fn note_claim(
         &thread,
         now,
     )
+}
+
+/// The launcher needs the latest heartbeat. History also needs the first one of each
+/// step, so a five-minute heartbeat does not reset the elapsed time. Use the hub's
+/// clock for both, including when a newer executable takes over from the first.
+pub fn note_progress(
+    conn: &mut Connection,
+    grant: &cloud_tokens::Grant,
+    progress: &CloudProgress,
+    now: Timestamp,
+) -> ignite_store::Result<bool> {
+    let verb = progress.verb.as_str();
+    let executable = progress.executable_commit.as_ref();
+    let step = match verb {
+        "checkout-fetch" | "checkout-binary" | "checkout-build" | "checkout-daemon" => verb,
+        // The daemon reports start while it leases the tree, then claims it.
+        "start" => "checkout-lease",
+        _ => return cloud_tokens::record_progress(conn, grant, verb, executable, now),
+    };
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if !cloud_tokens::record_progress(&tx, grant, verb, executable, now)? {
+        return Ok(false);
+    }
+    let id = grant.ticket.as_str();
+    let thread = grant.session.as_str();
+    let pending: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM tickets WHERE id = ?1 AND tree IS NULL)",
+        [id],
+        |row| row.get(0),
+    )?;
+    if pending {
+        checkout_step(&tx, id, thread, Some(step), now)?;
+    }
+    tx.commit()?;
+    Ok(true)
+}
+
+/// Keep a bounded sequence per launch. A retry that returns to a previous step
+/// gets its own interval. Repeated reports of the current step add nothing.
+fn checkout_step(
+    conn: &Connection,
+    id: &str,
+    thread: &str,
+    next: Option<&str>,
+    now: Timestamp,
+) -> ignite_store::Result<()> {
+    // Each interval adds a beginning and an end. Always leave room for its end.
+    const MAX_ENTRIES: u32 = 48;
+    // SQLite takes the other columns from the row with the greatest sequence number.
+    let (count, previous, since): (u32, Option<String>, Option<String>) = conn.query_row(
+        "SELECT count(*), json_extract(change, '$.cloud_checkout_begin[1].step'), at, max(seq)
+           FROM history WHERE ticket = ?1
+             AND (json_extract(change, '$.cloud_checkout_begin[1].thread') = ?2
+               OR json_extract(change, '$.cloud_checkout_step[1].thread') = ?2)",
+        params![id, thread],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    )?;
+    if previous.as_deref() == next || count >= MAX_ENTRIES {
+        return Ok(());
+    }
+    if let (Some(step), Some(since)) = (previous, since)
+        && let Ok(since) = Timestamp::parse(&since)
+    {
+        let seconds = now.seconds_since(since).max(0.0);
+        let entry = json!({"thread": thread, "step": step, "seconds": seconds});
+        note_history(conn, id, "ignite", "cloud_checkout_step", &entry, now)?;
+    }
+    if let Some(step) = next
+        && count + 1 < MAX_ENTRIES
+    {
+        let entry = json!({"thread": thread, "step": step});
+        note_history(conn, id, "ignite", "cloud_checkout_begin", &entry, now)?;
+    }
+    Ok(())
 }
 
 /// The most setup steps one launch adds to its ticket's history. A setup has about a dozen steps,
