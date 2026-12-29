@@ -38,6 +38,7 @@ pub mod permission_docs;
 mod player_words;
 mod record;
 pub mod removal_docs;
+mod seat_direction;
 mod shared;
 mod spell_cost;
 mod spell_words;
@@ -60,6 +61,7 @@ pub use linked_cast::LinkedCast;
 pub use named::Named;
 pub use of_permanents::PermanentRule;
 pub use record::RuleChange;
+pub use seat_direction::SeatDirection;
 pub use shared::{
     CANT_BE_COUNTERED, DETAINED, GOADED, IGNORED, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS,
     NEXT_SPELL_LIFE_COST, NEXT_SPELL_REDUCTION, payment_keyword,
@@ -321,6 +323,12 @@ pub enum Governed {
     AttackCostWithPlaneswalkersBy(&'static Amount),
     /// Pay separately for each attacker, by its own counters. [Rules](combat_docs#attacktaxpercounter).
     AttackTaxPerCounter,
+    /// "Creatures can't attack planeswalkers you control unless their controller pays" that much
+    /// generic mana for each. [Rules](combat_docs#walkerattacktax).
+    WalkerAttackTax(u8),
+    /// Attack only the nearest remaining opponent in this direction or their planeswalkers.
+    /// [Rules](combat_docs#attacknearest).
+    AttackNearest(SeatDirection),
     /// "[Creatures] can't attack unless you [pay `cost`]". [Rules](combat_docs#attackcostpart).
     AttackCostPart {
         creatures: Objects,
@@ -474,6 +482,8 @@ pub enum Governed {
     },
     /// "Creatures can't attack you." [Rules](combat_docs#playerbeattacked).
     PlayerBeAttacked,
+    /// "You can't attack that player this turn." [Rules](combat_docs#attackplayer).
+    AttackPlayer(Players),
     /// "That ability triggers an additional time." [Rules](ability_docs#triggersagain).
     TriggersAgain {
         sources: TriggerSources,

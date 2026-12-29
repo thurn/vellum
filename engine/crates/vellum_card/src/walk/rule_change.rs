@@ -237,6 +237,7 @@ impl crate::RuleChange {
             Governed::DrawDuringDrawStepOf(players)
             | Governed::ChooseBlocks(players)
             | Governed::ChooseAttackers(players)
+            | Governed::AttackPlayer(players)
             | Governed::CantAttackMatchingPlaneswalkers {
                 attackers: players, ..
             } => {
@@ -375,6 +376,8 @@ impl crate::RuleChange {
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
             | Governed::AttackTaxPerCounter
+            | Governed::WalkerAttackTax(_)
+            | Governed::AttackNearest(_)
             | Governed::AttackHighestLifeOpponent
             | Governed::AllAttackIfAnyDoes
             | Governed::MoreSpellsThisTurn(_)

@@ -39,6 +39,7 @@ mod defending;
 mod enchanted;
 mod hosted;
 mod myriad;
+mod nearest_and_walkers;
 mod obligations;
 mod one_attacker;
 mod promised;
@@ -224,6 +225,9 @@ static CARDS: CardTable = CardTable::new(&[
     &sectors::SCULPTOR,
     &protected_kind::SENTRY,
     &protected_kind::JACE,
+    &nearest_and_walkers::KEEPER,
+    &nearest_and_walkers::LEFT_WALL,
+    &nearest_and_walkers::RIGHT_WALL,
     &enchanted::NEMESIS,
     &enchanted::MENTOR,
     &enchanted::BOND,

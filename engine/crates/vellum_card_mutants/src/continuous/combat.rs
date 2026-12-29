@@ -2,6 +2,7 @@
 
 use vellum_card::{
     Amount, BlockedBy, Chosen, CostAction, CostPart, Filter, Governed, ManaCost, Objects,
+    SeatDirection,
 };
 
 use super::{
@@ -597,6 +598,25 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             "fixed attack cost 1".to_owned(),
             G::AttackCostWithPlaneswalkers(ManaCost::generic(1)),
         )],
+        // One mana more or less, and a cost to attack the player too.
+        G::WalkerAttackTax(cost) => costs::unsigned(cost)
+            .map(|cost| (format!("attack cost {cost}"), G::WalkerAttackTax(cost)))
+            .chain([(
+                "the player costs too".to_owned(),
+                G::AttackCostWithPlaneswalkers(ManaCost::generic(cost)),
+            )])
+            .collect(),
+        // The other way around the table, which no game of two players tells apart.
+        G::AttackNearest(direction) => {
+            let other = match direction {
+                SeatDirection::Left => SeatDirection::Right,
+                SeatDirection::Right => SeatDirection::Left,
+            };
+            vec![(
+                format!("nearest to the {}", other.word()),
+                G::AttackNearest(other),
+            )]
+        }
         // Any opponent, or none in particular.
         G::AttackHighestLifeOpponent => vec![(
             "must attack anyone".to_owned(),

@@ -4,6 +4,7 @@ use super::super::Ctx;
 use super::super::words::{mana_text, plural};
 use super::clauses::{combat_limit, creatures_numbering, limit_of};
 use super::requirements;
+use crate::ManaCost;
 use crate::continuous::{Duration, Governed, RuleChange};
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
@@ -202,6 +203,14 @@ impl Ctx {
                  {who} control unless its controller pays {{X}}, where X is the number of counters \
                  on that creature"
             ),
+            Governed::WalkerAttackTax(cost) => format!(
+                "creatures can't attack planeswalkers {who} control unless their controller pays \
+                 {} for each creature they control that's attacking a planeswalker {who} control",
+                mana_text(ManaCost::generic(cost))
+            ),
+            Governed::AttackNearest(direction) => {
+                nearest_only(who, &format!("to the {}", direction.word()))
+            }
             Governed::AttackHighestLifeOpponent => format!(
                 "{} attacks an opponent with the most life among your opponents each combat if able",
                 self.objects(Objects::This)
@@ -421,6 +430,7 @@ impl Ctx {
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::CantAttackMatchingPlaneswalkers { .. }
             | Governed::PlayerBeAttacked
+            | Governed::AttackPlayer(_)
             | Governed::BeAttacked(_)
             | Governed::StationsWith { .. }
             | Governed::StationsWithPowerTimes { .. }
@@ -446,4 +456,13 @@ impl Ctx {
             )
         })
     }
+}
+
+/// "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers
+/// controlled by that opponent", with `way` as the words for the direction.
+pub(in crate::render) fn nearest_only(who: &str, way: &str) -> String {
+    format!(
+        "{who} may attack only the nearest opponent {way} and planeswalkers controlled by that \
+         opponent"
+    )
 }

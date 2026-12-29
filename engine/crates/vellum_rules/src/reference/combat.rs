@@ -581,8 +581,8 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                     let mut sink = crate::replacement::event::Sink::default();
                     combat::attack(&mut next, t, &mut sink, opt).expect("apply attack");
                     // Aims the attacker at the last target offered: a planeswalker if the
-                    // defending player controls one, which never costs more to attack. Where some
-                    // creature must attack a player, or owes for its counters, what the others may
+                    // defending player controls one, which costs more to attack only where a cost
+                    // names planeswalkers alone. There, and where some creature must attack a player, or owes for its counters, what the others may
                     // do depends on what this one attacks, so every target is tried.
                     if let Pending::DeclareAttackers {
                         attacker: Some(aiming),
@@ -596,6 +596,9 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                             .collect();
                         let last = targets.len().checked_sub(1).expect("a target");
                         let each = tax_per_counter_possible(t)
+                            || t.rules_of(RuleKind::AttackCost).iter().any(|id| {
+                                matches!(t.rule(id).what, vellum_card::Governed::WalkerAttackTax(_))
+                            })
                             || !(t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty()
                             || combat::crowded::possible(t);
                         for &target in &targets[if each { 0 } else { last }..] {

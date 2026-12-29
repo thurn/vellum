@@ -43,6 +43,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     attached_bans::BY_CARD,
     attack_parts_and_all_blockers::BY_CARD,
     attached_combat_rules::BY_CARD,
+    attack_directions::BY_CARD,
     attack_history::BY_CARD,
     attacked_players::BY_CARD,
     attackers_count::BY_CARD,

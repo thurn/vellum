@@ -5,7 +5,7 @@ pub(super) mod again;
 mod bans;
 mod cast_from;
 mod clauses;
-mod combat;
+pub(in crate::render) mod combat;
 pub(in crate::render) mod costs;
 mod equip;
 mod joined;
@@ -261,6 +261,9 @@ impl Ctx {
             }
             Governed::BeAttackedWithPlaneswalkers => return self.protected_from_attack(&who),
             Governed::PlayerBeAttacked => return format!("creatures can't attack {who}"),
+            Governed::AttackPlayer(attacked) => {
+                return format!("{who} can't attack {}", self.player(attacked));
+            }
             Governed::SpellXAtMost(max) => return self.x_limit(max),
             Governed::CountedAsNamedBySpell {
                 counted_as,
@@ -635,6 +638,8 @@ impl Ctx {
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::AttackCostWithPlaneswalkersBy(_)
             | Governed::AttackTaxPerCounter
+            | Governed::WalkerAttackTax(_)
+            | Governed::AttackNearest(_)
             | Governed::AttackHighestLifeOpponent
             | Governed::AttackCostPart { .. }
             | Governed::BlockCost(_)

@@ -397,6 +397,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .map(|n| (format!("extra land plays {n}"), G::ExtraLandPlays(n)))
             .collect(),
         G::ExtraLoyaltyActivations(_) | G::ExtraPowerUpActivations(_) => small::activations(what),
+        // Of every player's creatures, or of planeswalkers too.
+        G::AttackPlayer(_) => vec![("can't be attacked".to_owned(), G::PlayerBeAttacked)],
         G::PlayerBeAttacked | G::CantAttackMatchingPlaneswalkers { .. } => vec![(
             "nor your planeswalkers".to_owned(),
             G::BeAttackedWithPlaneswalkers,
@@ -428,6 +430,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackCostWithPlaneswalkers(_)
         | G::AttackCostWithPlaneswalkersBy(_)
         | G::AttackTaxPerCounter
+        | G::WalkerAttackTax(_)
+        | G::AttackNearest(_)
         | G::AttackHighestLifeOpponent
         | G::AttackCostPart { .. }
         | G::BlockCost(_)

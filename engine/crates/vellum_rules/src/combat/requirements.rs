@@ -281,8 +281,6 @@ pub(super) fn attack_options<L: Layout>(
             {
                 let payable = match costs {
                     None => true,
-                    // Priced already as the whole stack.
-                    Some(_) if always_pay.contains(slot) => true,
                     Some(costs) => {
                         let extra = if costs.new_attackers_pay() { mult } else { 0 };
                         let paying =

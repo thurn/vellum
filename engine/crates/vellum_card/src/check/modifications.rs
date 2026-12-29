@@ -165,6 +165,9 @@ impl Scope<'_> {
         if let Governed::CantAttackMatchingPlaneswalkers { attackers, .. } = rule.what {
             return self.players(&attackers);
         }
+        if let Governed::AttackPlayer(attacked) = rule.what {
+            return self.players(&attacked);
+        }
         if let Governed::SpellCap { spells, .. } = rule.what {
             return if spell_cap_counted(&spells) {
                 self.filter(&spells)

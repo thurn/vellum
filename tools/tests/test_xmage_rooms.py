@@ -47,6 +47,22 @@ def test_the_branch_of_a_choice_between_two_effects_is_queued() -> None:
     assert queued("one-of", pick, {"count": 2}) == ["setBranchChoice(playerA, 1);"]
 
 
+def test_a_direction_is_chosen_by_its_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    marker = "PlayerCanOnlyAttackInDirectionRestrictionEffect.choiceEffect("
+    monkeypatch.setattr(
+        xmage_rooms.xmage_classes, "uses", lambda _card, name: name == marker
+    )
+    position: Any = SimpleNamespace(offer={"count": 2})
+    lines: list[str] = []
+    exporter: Any = SimpleNamespace(emit=lines.append)
+    for place in (0, 1):
+        pick: card_facts.Json = {"pick": "Number", "n": place}
+        assert xmage_rooms.answered(
+            exporter, "playerA", pick, position, "one-of", "Teyo"
+        )
+    assert lines == ['setChoice(playerA, "left");', 'setChoice(playerA, "right");']
+
+
 def test_an_optional_branch_answers_whether_to_act_first() -> None:
     offer: card_facts.Json = {"count": 2, "optional": True}
     assert queued("one-of", {"pick": "Number", "n": 1}, offer) == [

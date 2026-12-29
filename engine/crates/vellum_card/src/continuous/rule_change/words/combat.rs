@@ -100,6 +100,14 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AttackTaxPerCounter => {
             "attacked by creatures whose controller pays {1} for each counter on them".to_owned()
         }
+        Governed::WalkerAttackTax(cost) => format!(
+            "whose planeswalkers are attacked only by creatures whose controller pays {cost} mana \
+             for each"
+        ),
+        Governed::AttackNearest(direction) => format!(
+            "attacking only the nearest opponent to the {} and their planeswalkers",
+            direction.word()
+        ),
         Governed::AttackHighestLifeOpponent => {
             "with a creature that attacks their opponent with the most life if able".to_owned()
         }
@@ -283,6 +291,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::BeAttackedWithPlaneswalkers
         | Governed::CantAttackMatchingPlaneswalkers { .. }
         | Governed::PlayerBeAttacked
+        | Governed::AttackPlayer(_)
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::StationsWithPowerTimes { .. }

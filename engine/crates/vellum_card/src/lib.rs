@@ -79,8 +79,8 @@ pub use continuous::{
     Group, HandSize, IGNORED, Layer, LayerSpec, Lends, Lent, LentFrom, LinkedCast, MODIFY_PARTS,
     ManaChange, Modification, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST,
     NEXT_SPELL_REDUCTION, Named, PermanentRule, PlayerRules, Protection, PtSigns, RedirectedAmount,
-    Replaced, Replacement, Rewrite, RuleChange, SparedAuras, SpellCost, Tapped, TriggerCause,
-    TriggerSources, UnspentMana, When, names_maker,
+    Replaced, Replacement, Rewrite, RuleChange, SeatDirection, SparedAuras, SpellCost, Tapped,
+    TriggerCause, TriggerSources, UnspentMana, When, names_maker,
 };
 pub use continuous::{AddedToken, SourceBound};
 pub use cost::{
@@ -183,10 +183,10 @@ pub mod prelude {
     };
     pub use crate::mana::Rider;
     pub use crate::phrases::{
-        ATTACHED_CANT_BE_TURNED_FACE_UP, ATTACHED_CANT_BECOME_SUSPECTED, ATTACHED_CANT_CREW,
-        ATTACHED_CANT_TRANSFORM, ATTACKING_PLAYER, CANT_BE_ATTACKED, CANT_BE_SACRIFICED,
-        KEEPS_DAMAGE, MAY_STAY_TAPPED, PLAY_TOP_OF_THEIR_LIBRARY, cant_gain_life,
-        you_cant_sacrifice,
+        ATTACHED_CANT_BE_SACRIFICED, ATTACHED_CANT_BE_TURNED_FACE_UP,
+        ATTACHED_CANT_BECOME_SUSPECTED, ATTACHED_CANT_CREW, ATTACHED_CANT_TRANSFORM,
+        ATTACKING_PLAYER, CANT_BE_ATTACKED, CANT_BE_SACRIFICED, KEEPS_DAMAGE, MAY_STAY_TAPPED,
+        PLAY_TOP_OF_THEIR_LIBRARY, cant_gain_life, you_cant_sacrifice,
     };
     pub use crate::phrases::{
         PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER, YOUR_COMMANDER,

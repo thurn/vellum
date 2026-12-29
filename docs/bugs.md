@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- None of a stack of identical tokens could attack where each had to pay and
+  only some could be paid for: with five tokens barred from every opponent whom
+  it was free to attack, and mana for three, no token was offered. The
+  declaration of attackers priced the whole stack for a creature that must pay
+  wherever it attacks. `attack_cost::attacks_one_by_one` now counts such a stack
+  one token at a time. Review found it in new code for a cost to attack
+  planeswalkers alone. Guard: the test
+  `some_of_a_stack_attack_a_taxed_planeswalker_where_the_player_is_barred`.
+
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
   tapped creature as the object it is about (`TriggerInfo::object`), but

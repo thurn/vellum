@@ -133,9 +133,22 @@ fn started<L: Layout>(
         }
         return Ok(Outcome::acted_on(run.state(), about));
     }
+    on_players(run, rule, duration)
+}
+
+/// Starts `rule` on each of the players it is for, as an effect of no permanent.
+fn on_players<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &'static RuleChange,
+    duration: Duration,
+) -> Result<Outcome<L>, Full> {
     let players = players_of(run, rule);
     if let Governed::CastNamed(Named::FirstTarget) = rule.what {
         return named::stop_the_targets_names(run, rule, players, duration);
+    }
+    if let Governed::AttackNearest(_) = rule.what {
+        crate::combat::direction::begin(run, rule, players, duration)?;
+        return Outcome::of(Bitboard::EMPTY, 1);
     }
     if let Some(target) = rule.what.spared_target() {
         return beside_target(run, rule, target, players, duration);
@@ -146,8 +159,14 @@ fn started<L: Layout>(
     } else {
         spell_cost::started::amount(run, rule)?
     };
+    let before = run.outcome();
     let (game, resolution) = run.resolving();
     change_rule_by(game, resolution, rule, by, players, duration)?;
+    // "You can't attack that player this turn. You can't sacrifice those creatures this turn.": it
+    // is about no object, so "those" still names what the sentence before acted on.
+    if matches!(rule.what, Governed::AttackPlayer(_)) {
+        return Ok(before);
+    }
     Outcome::of(Bitboard::EMPTY, 1)
 }
 

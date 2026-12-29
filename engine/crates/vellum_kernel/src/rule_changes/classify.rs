@@ -441,7 +441,9 @@ impl RuleKind {
                 | Governed::AttackYouOrYourPermanents(Objects::Target(_) | Objects::Those)
                 | Governed::AttackItsOwner(Objects::This)
                 | Governed::AttackItsOwnerOrPlaneswalkers(Objects::This)
-                | Governed::CannotRepeatDefender,
+                | Governed::CannotRepeatDefender
+                // "You can't attack that player": of "you", whose creatures are kept from attacking.
+                | Governed::AttackPlayer(_),
                 When::Never,
             ) => {
                 for_controller(RuleKind::CantAttackYou)
@@ -611,6 +613,8 @@ impl RuleKind {
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
                 | Governed::AttackTaxPerCounter
+                | Governed::WalkerAttackTax(_)
+                | Governed::AttackNearest(_)
                 | Governed::AttackHighestLifeOpponent
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
@@ -772,6 +776,7 @@ impl RuleKind {
                 | Governed::BeAttackedWithPlaneswalkers
                 | Governed::CantAttackMatchingPlaneswalkers { .. }
                 | Governed::PlayerBeAttacked
+                | Governed::AttackPlayer(_)
                 | Governed::StationsWith { .. }
                 | Governed::StationsWithPowerTimes { .. }
                 | Governed::CrewsWith { .. },

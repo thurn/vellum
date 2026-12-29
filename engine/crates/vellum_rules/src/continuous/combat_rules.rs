@@ -495,7 +495,8 @@ pub(crate) fn attack_cost<L: Layout>(
 }
 
 /// Whether some card of the game makes attacking a planeswalker cost something
-/// ([`Governed::AttackCostWithPlaneswalkers`], [`Governed::AttackTaxPerCounter`]).
+/// ([`Governed::AttackCostWithPlaneswalkers`], [`Governed::AttackTaxPerCounter`],
+/// [`Governed::WalkerAttackTax`]).
 #[inline]
 pub(crate) fn planeswalkers_may_cost(t: &GameTable) -> bool {
     t.rules_of(RuleKind::AttackCost).iter().any(|id| {
@@ -504,6 +505,7 @@ pub(crate) fn planeswalkers_may_cost(t: &GameTable) -> bool {
             Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
                 | Governed::AttackTaxPerCounter
+                | Governed::WalkerAttackTax(_)
         )
     })
 }
@@ -511,8 +513,9 @@ pub(crate) fn planeswalkers_may_cost(t: &GameTable) -> bool {
 /// What one creature attacking a planeswalker that `defending` controls costs its controller:
 /// the sum of the costs that name planeswalkers too, as "Creatures can't attack you or
 /// planeswalkers you control unless their controller pays {1} for each of those creatures."
-/// does. Each of them is also part of what attacking `defending` costs ([`attack_cost`]), so
-/// attacking the planeswalker never costs more.
+/// does. Each of those is also part of what attacking `defending` costs ([`attack_cost`]), but a cost
+/// that names planeswalkers alone ([`Governed::WalkerAttackTax`]) is not, so attacking the
+/// planeswalker may cost more than attacking the player.
 pub(crate) fn planeswalker_attack_cost<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -662,6 +665,10 @@ fn attack_cost_of_makers<L: Layout>(
             cost
         } else if let Governed::AttackCostWithPlaneswalkersBy(&amount) = what {
             counted_cost::generic_of(s, t, maker, amount)?
+        } else if let Governed::WalkerAttackTax(cost) = what
+            && planeswalkers
+        {
+            ManaCost::generic(cost)
         } else if let Governed::AttackCost(cost) = what
             && !planeswalkers
         {
@@ -838,6 +845,8 @@ pub(crate) fn players_barring<L: Layout>(
                 if maker == slot && holds() {
                     alone = alone.union(s.players_attacked(slot));
                 }
+            } else if let Governed::AttackNearest(_) = what {
+                // `combat::direction` reads it for the creature's controller.
             } else {
                 unreachable!("a rule change of the kind that keeps creatures from attacking you");
             }

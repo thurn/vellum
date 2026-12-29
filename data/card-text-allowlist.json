@@ -20772,5 +20772,31 @@
       "not",
       "you"
     ]
+  },
+  "Champions of Minas Tirith": {
+    "reason": "wording",
+    "note": "\"{X}, where X is the number of cards in their hand\" is {1} for each card in that player's hand, counted as the ability resolves, and only creatures that player controls attack during that combat, so \"they can't attack you this combat\" is said of those creatures until end of combat.",
+    "missing": [
+      "{x}"
+    ],
+    "extra": [
+      "control",
+      "creature",
+      "end",
+      "until",
+      "{1}"
+    ]
+  },
+  "Mirkwood Trapper": {
+    "reason": "wording",
+    "note": "Only the player who attacks has attacking creatures, so \"they aren't attacking you\" holds exactly while no creature is attacking you.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "1",
+      "least",
+      "no"
+    ]
   }
 }
