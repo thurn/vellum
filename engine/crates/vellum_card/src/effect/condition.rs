@@ -402,6 +402,14 @@ pub enum Condition {
     ///
     /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
     ActivationCostHasX,
+    /// "Whenever a player activates an ability ... with {T} in its activation cost", the
+    /// intervening "if" of an ability that triggers on an ability being activated: the {T}
+    /// symbol is in that ability's activation cost ([CR 107.5]): "The tap symbol is {T}." A
+    /// cost that taps other permanents, or has {Q}, has none. The cost does not change, so the
+    /// ability need not ask again as it resolves ([`Condition::settled_by_event`]). Imprison.
+    ///
+    /// [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
+    ActivationCostHasTap,
     /// "If you removed two or more loyalty counters to activate it", the intervening "if" of an
     /// ability that triggers on a loyalty ability being activated: its whole cost, with X as
     /// announced and what is added to it ([CR 606.5]), removed at least this many. The number is

@@ -152,6 +152,13 @@ impl Ctx {
             KeywordEffect::RemoveFromCombat(objects) => {
                 vec![format!("remove {} from combat", self.objects(objects))]
             }
+            KeywordEffect::RemoveFromCombatUnblocking(objects) => {
+                vec![format!(
+                    "remove {} from combat, and creatures it was blocking that had become \
+                     blocked by only that creature this combat become unblocked",
+                    self.objects(objects)
+                )]
+            }
             KeywordEffect::EndCombatPhase => vec!["end the combat phase".to_owned()],
             KeywordEffect::ReselectAttackTarget {
                 attackers,

@@ -62,6 +62,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::SpentSnowManaOfSpellsColor
         | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
+        | Condition::ActivationCostHasTap
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility
@@ -193,6 +194,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::SpentSnowManaOfSpellsColor
         | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
+        | Condition::ActivationCostHasTap
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility
@@ -488,6 +490,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::SpentSnowManaOfSpellsColor
         | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
+        | Condition::ActivationCostHasTap
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility
@@ -792,6 +795,7 @@ pub fn holds<L: Layout>(
         | Condition::SpentSnowManaOfSpellsColor
         | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
+        | Condition::ActivationCostHasTap
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility

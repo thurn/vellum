@@ -115,6 +115,7 @@ impl Ctx {
                 "{S} of any of that spell's colors was spent to cast it".to_owned()
             }
             Condition::ActivationCostHasX => format!("{} contains {{X}}", self.triggering_costs()),
+            Condition::ActivationCostHasTap => "it has {T} in its activation cost".to_owned(),
             Condition::RemovedLoyaltyAtLeast(n) => counters::removed_loyalty(n, true),
             Condition::UnattachedFrom(filter) => self.unattached_from(*filter, "was"),
             Condition::CameUnderControlThisTurn => self.came_under_control(true),

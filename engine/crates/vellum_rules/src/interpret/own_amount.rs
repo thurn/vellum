@@ -259,6 +259,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::SpentSnowManaOfSpellsColor
         | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
+        | Condition::ActivationCostHasTap
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility

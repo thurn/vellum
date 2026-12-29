@@ -188,6 +188,9 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
         KeywordEffect::MoveBlocker { blocker } => move_blocker::instruction(run, blocker),
+        KeywordEffect::RemoveFromCombatUnblocking(objects) => {
+            Ok(move_blocker::remove_unblocking(run, objects)?)
+        }
         KeywordEffect::EndCombatPhase => {
             let (game, resolving) = run.resolving();
             if crate::turn::end_the_combat_phase(game, resolving)? {

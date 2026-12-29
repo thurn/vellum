@@ -55,6 +55,9 @@ impl Ctx {
             Condition::ActivationCostHasX => {
                 format!("{} doesn't contain {{X}}", self.triggering_costs())
             }
+            Condition::ActivationCostHasTap => {
+                "it doesn't have {T} in its activation cost".to_owned()
+            }
             Condition::CameUnderControlThisTurn => self.came_under_control(false),
             Condition::ExploitedByThis => "it didn't exploit that creature".to_owned(),
             Condition::EnteredWithThisAbility => {

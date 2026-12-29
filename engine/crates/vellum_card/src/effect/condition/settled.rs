@@ -35,6 +35,7 @@ impl Condition {
                 | Condition::EnteredWithThisAbility
                 | Condition::ChoseOtherRingBearer
                 | Condition::ActivationCostHasX
+                | Condition::ActivationCostHasTap
                 | Condition::RemovedLoyaltyAtLeast(_)
                 | Condition::ReceivedCounterThisTurn(_)
                 // What damaged it this turn stays true, and once it has died nothing else says it.
@@ -50,6 +51,7 @@ impl Condition {
                         | Condition::EnteredWithThisAbility
                         | Condition::ChoseOtherRingBearer
                         | Condition::ActivationCostHasX
+                        | Condition::ActivationCostHasTap
                         | Condition::RemovedLoyaltyAtLeast(_)
                 )
         )

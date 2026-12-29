@@ -357,6 +357,14 @@ pub enum KeywordEffect {
     /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
     /// [CR 506.4b]: https://yawgatog.com/resources/magic-rules/#R5064b
     RemoveFromCombat(Objects),
+    /// "Remove [a blocking creature] from combat, and creatures it was blocking that had become
+    /// blocked by only that creature this combat become unblocked." A removed blocker would
+    /// otherwise leave them blocked ([CR 509.1h]): "A creature remains blocked even if all the
+    /// creatures blocking it are removed from combat." One that isn't blocking is only removed.
+    /// Imprison.
+    ///
+    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    RemoveFromCombatUnblocking(Objects),
     /// Remove a blocking creature from combat, unblocking attackers no other creature blocked
     /// this combat, then have it block an attacking creature of your choice (see CR 509.1h, 509.3c).
     MoveBlocker { blocker: Objects },

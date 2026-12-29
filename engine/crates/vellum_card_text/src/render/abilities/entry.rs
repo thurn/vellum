@@ -103,6 +103,7 @@ impl Ctx {
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent

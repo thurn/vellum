@@ -459,6 +459,14 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::RemoveFromCombat(objects) => {
             status(objects, KeywordEffect::RemoveFromCombat, add);
         }
+        KeywordEffect::RemoveFromCombatUnblocking(objects) => {
+            add(
+                Kind::EffectObjects,
+                "remove from combat only".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(objects))),
+            );
+            status(objects, KeywordEffect::RemoveFromCombatUnblocking, add);
+        }
         KeywordEffect::EndCombatPhase => add(
             Kind::SequenceStep,
             "omit ending the combat phase".to_owned(),

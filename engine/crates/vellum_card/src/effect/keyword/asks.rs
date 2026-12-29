@@ -72,6 +72,7 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
             | KeywordEffect::ReflectPrevented

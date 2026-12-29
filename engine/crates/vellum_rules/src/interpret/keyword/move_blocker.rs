@@ -4,13 +4,16 @@
 //! Implements: none. Uses the combat module's blocking and trigger rules (see CR 509.1h, CR 509.3c).
 
 use vellum_card::{Objects, Prompt, Purpose, Types};
+use vellum_kernel::reference::Permanent;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::combat;
 use crate::continuous::layers;
+use crate::fixed::Full;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::state::State;
 use crate::table::Capability;
 
 /// [`vellum_card::KeywordEffect::MoveBlocker`]: removes `blocker` from combat, makes any
@@ -35,16 +38,7 @@ pub(super) fn instruction<L: Layout>(
     let s = &mut *game.state;
     let t = game.table;
     let blocker_ref = s.object_ref(blocker_slot);
-    let was_blocking = s.object(blocker_slot).blocked_attackers();
-    s.remove_from_combat(blocker);
-    for atk_slot in was_blocking.iter() {
-        if s.object(atk_slot).is_attacking()
-            && !s.was_blocked_by_other_this_combat(atk_slot, blocker_ref)
-            && let Some(atk) = s.permanent_at(atk_slot)
-        {
-            s.become_unblocked(atk);
-        }
-    }
+    unblock(s, blocker);
     layers::refresh(s, t, game.sink)?;
     let candidates =
         if s.is_current(blocker_ref) && s.derived(blocker_slot).types.contains(Types::CREATURE) {
@@ -76,4 +70,42 @@ pub(super) fn instruction<L: Layout>(
         run.state(),
         Bitboard::single(blocker_slot),
     ))
+}
+
+/// Removes `blocker` from combat and makes each attacking creature it was blocking that no other
+/// creature blocked this combat unblocked (see [CR 509.1h]).
+///
+/// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+fn unblock<L: Layout>(s: &mut State<L>, blocker: Permanent<L>) {
+    let blocker_slot = blocker.slot();
+    let blocker_ref = s.object_ref(blocker_slot);
+    let was_blocking = s.object(blocker_slot).blocked_attackers();
+    s.remove_from_combat(blocker);
+    for atk_slot in was_blocking.iter() {
+        if s.object(atk_slot).is_attacking()
+            && !s.was_blocked_by_other_this_combat(atk_slot, blocker_ref)
+            && let Some(atk) = s.permanent_at(atk_slot)
+        {
+            s.become_unblocked(atk);
+        }
+    }
+}
+
+/// [`vellum_card::KeywordEffect::RemoveFromCombatUnblocking`]: removes each of `objects` from
+/// combat and unblocks what it alone had blocked. The outcome is those removed.
+#[cold]
+#[inline(never)]
+pub(super) fn remove_unblocking<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Full> {
+    let mut left = run.permanents(objects);
+    let mut removed = Bitboard::EMPTY;
+    while let Some(permanent) = run.state().next_permanent(&mut left) {
+        removed.insert(permanent.slot());
+        unblock(run.game().state, permanent);
+    }
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    Ok(Outcome::acted_on(run.state(), removed))
 }
