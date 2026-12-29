@@ -73,10 +73,12 @@ pub(super) fn instruction<L: Layout>(
     let scene = run.scene();
     let named = scene.objects(objects) & run.state().in_zone(Zone::Battlefield);
     if named.is_empty() {
-        let missing = match objects {
-            Objects::This => scene.subject.of.source,
-            Objects::TriggeredOn => scene.subject.info.object,
-            _ => scene.departed(objects),
+        let missing = if objects == Objects::This {
+            scene.subject.of.source
+        } else if objects == Objects::TriggeredOn {
+            scene.subject.info.object
+        } else {
+            scene.departed(objects)
         };
         if let Some(conniver) = missing {
             let row = run.state().last_known(conniver);
