@@ -11,7 +11,6 @@ workspace = true
 
 # The release tools select cdylib for desktop and Android, and staticlib for iOS.
 [lib]
-test = false
 bench = false
 doctest = false
 
@@ -34,6 +33,9 @@ tools = ["vellum_client/tools"]
 # The implementation of the executable and the C and JNI entry points. The desktop
 # host supplies its own window and card store, so it builds without defaults.
 vellum_client = { path = "../vellum_client", default-features = false }
+# Read the bundled module policy with the same JSON implementation as the client.
+serde.workspace = true
+serde_json.workspace = true
 # Validate the generated modes once. This replaces a second catalog implementation.
 vellum_module = { path = "../../../engine/crates/vellum_module" }
 # Only the final app links the generated lists of modes and table contributions.

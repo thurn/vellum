@@ -12,15 +12,14 @@ import tomllib
 from pathlib import Path
 
 from .. import draft_scope, paths
-from ..modules import boundary, commands, graph, manifest
+from ..modules import boundary, commands, graph, manifest, policy
 from . import Listed, Result, listed, report
 from .rule_files import Incomplete, git, landing_changes
 
-POLICY = "data/modules.json"
 SHARED: tuple[str, ...] = (
     "Cargo.toml",
     "rust-toolchain.toml",
-    POLICY,
+    policy.PATH,
     graph.REVIEW_FILE,
     "modules/clippy.toml",
     "ignite/checks/modules.toml",
@@ -34,21 +33,6 @@ READERS: dict[str, set[str]] = {
     "data/save-breaks.json": {"vellum_session"},
     "data/words/**": {"vellum_words", "vellum_messages"},
 }
-
-
-def core_ids(root: Path) -> set[str]:
-    path = root / POLICY
-    # The activation feature supplies this file. Until then the two built-in
-    # modes are the core modules named by docs/modules.md.
-    if not path.exists():
-        return {"dandan", "commander"}
-    data = json.loads(path.read_text())
-    if not isinstance(data, dict) or "core" not in data:
-        raise ValueError(f"{path}: expected core module IDs")
-    return {
-        manifest.validate_id(name, path)
-        for name in manifest.strings(data, "core", path)
-    }
 
 
 def closure(lock: graph.Lock, package: str) -> graph.Lock:
@@ -66,7 +50,7 @@ def select(
     before: graph.Lock | None = None,
 ) -> list[Listed]:
     """An edited module runs all its roles. Core edits follow even test and build edges."""
-    core = core_ids(root)
+    core = policy.core_ids(root, modules)
     if changed is not None and "Cargo.lock" in changed and before is None:
         raise Incomplete("missing base Cargo.lock")
     shared = changed is None or any(
@@ -154,19 +138,23 @@ def listing(root: Path, stage: str) -> list[Listed]:
                 tomllib.loads(git(root, "show", f"{base}:Cargo.lock"))
             )
     items = manifest.discover(root / "modules")
-    checks = [Listed("module:boundary", ["modules/**", "Cargo.lock"], digest=digest)]
+    checks = [
+        Listed(
+            "module:boundary", ["modules/**", "Cargo.lock", policy.PATH], digest=digest
+        )
+    ]
     if items:
         lock = graph.lock_packages(manifest.table(root / "Cargo.lock"))
         checks.extend(select(root, items, changed, lock, before))
-    if (root / POLICY).is_file():
-        for entry in checks:
-            entry.inputs.append(POLICY)
+    for entry in checks[1:]:
+        entry.inputs.append(policy.PATH)
     return checks
 
 
 def run(root: Path, check: str) -> Result:
     try:
         if check == "module:boundary":
+            policy.core_ids(root, manifest.discover(root / "modules"))
             boundary.registry_outputs(root)
         else:
             family, module_id, role, action = check.split(":")

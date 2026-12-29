@@ -155,6 +155,20 @@ pub struct Client {
 impl Client {
     #[must_use]
     pub fn new(data: Arc<Data>, config: Config) -> Self {
+        Self::with_menu(
+            data,
+            config,
+            app_screens::screens::start::FormatPick::built_in_menu(),
+        )
+    }
+
+    /// Create the client with the mode descriptors offered by the app assembly.
+    #[must_use]
+    pub fn with_menu(
+        data: Arc<Data>,
+        config: Config,
+        menu: &'static [app_screens::screens::start::FormatPick],
+    ) -> Self {
         let window = data.profiles.resolve_window(Window::default());
         let mut layer = Layer::with_icons(data.flat, Some(game_hud::mana_icons::icon));
         if config.native_text_entry {
@@ -163,6 +177,8 @@ impl Client {
         let mut frame = Frame::with_capacity(config.elements, config.draws, config.name_bytes);
         frame.labels = &game_hud::labels::GAME_LABELS;
         let table = Table::new(data, window);
+        let mut features = Box::<Features>::default();
+        features.mode_menu = menu;
         Self {
             frame,
             probe: None,
@@ -170,7 +186,7 @@ impl Client {
             window,
             show: Show::new(table),
             layer,
-            features: Box::default(),
+            features,
             routes: input::Routes::default(),
             settings: crate::settings::Settings::default(),
             session: None,

@@ -310,6 +310,7 @@ pub enum Request {
 #[allow(clippy::struct_excessive_bools)] // Each is one independent fact the page shows.
 pub struct Inputs<'a> {
     pub page: menu::Page,
+    pub menu: &'static [FormatPick],
     pub build: menu::Build,
     pub tooltip: kit_base::data::flat::Tooltip,
     pub window: Window,
@@ -334,6 +335,7 @@ pub struct Inputs<'a> {
 #[allow(clippy::struct_excessive_bools)] // As in `Inputs`.
 pub struct ViewKey {
     page: menu::Page,
+    menu: &'static [FormatPick],
     build: menu::Build,
     tooltip: kit_base::data::flat::Tooltip,
     window: Window,
@@ -468,6 +470,7 @@ impl Feature for StartScreen {
     fn view_key(_: &State, inputs: &Inputs) -> ViewKey {
         ViewKey {
             page: inputs.page,
+            menu: inputs.menu,
             build: inputs.build,
             tooltip: inputs.tooltip,
             window: inputs.window,

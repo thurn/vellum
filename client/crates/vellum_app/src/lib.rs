@@ -2,11 +2,14 @@
 
 use std::sync::LazyLock;
 
+use vellum_client::app::AppModes;
 pub use vellum_client::ffi;
 use vellum_client::session::{ModeFactory, Selection};
 use vellum_module::Modes;
 use vellum_module_registry_client::REGISTRATIONS;
 use vellum_module_registry_rules::{MODES, MODULE_VERSIONS};
+
+mod menu;
 
 fn select(id: &str) -> Selection {
     static RULES: LazyLock<Modes> =
@@ -14,7 +17,10 @@ fn select(id: &str) -> Selection {
     Selection::find(id, &RULES, REGISTRATIONS)
 }
 
-const INSTALLED: ModeFactory = ModeFactory::new(select, MODULE_VERSIONS);
+const INSTALLED: AppModes = AppModes {
+    menu: menu::installed,
+    games: ModeFactory::new(select, MODULE_VERSIONS),
+};
 
 vellum_client::client_constructors!(super::INSTALLED, unsafe(no_mangle));
 

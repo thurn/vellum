@@ -39,6 +39,7 @@ pub use saved::window_of;
 pub mod telemetry;
 mod timing;
 
+pub use app_screens::screens::start::FormatPick;
 pub(crate) use feeds::{Computer, Place, surface_fixture_feed, surface_live_feed};
 pub(crate) use game::StandIn;
 pub use installed::record_commit;
@@ -47,6 +48,22 @@ pub use run::run;
 #[cfg(feature = "tools")]
 pub use run::run_windowless_with_telemetry;
 pub(crate) use run::run_with_modes;
+
+/// The menu descriptors to show and the game lookup supplied by the final assembly.
+#[derive(Clone, Copy)]
+pub struct AppModes {
+    pub menu: fn() -> Result<&'static [FormatPick], &'static str>,
+    pub games: crate::session::ModeFactory,
+}
+
+impl Default for AppModes {
+    fn default() -> Self {
+        Self {
+            menu: || Ok(FormatPick::built_in_menu()),
+            games: crate::session::ModeFactory::default(),
+        }
+    }
+}
 
 /// The window the app opens, and the windowless host stands in for, in logical points: the
 /// size `just client` draws a recording at unless told otherwise.

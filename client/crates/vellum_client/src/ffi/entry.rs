@@ -1,7 +1,7 @@
 //! The app exports the native symbols. The reusable client instantiates the same
 //! signatures for Rust tests with an empty mode factory.
 
-/// Bind the host entry points to the final assembly's mode factory.
+/// Bind the host entry points to the final assembly's menu and game lookup.
 #[macro_export]
 macro_rules! client_constructors {
     ($modes:expr $(, $export:meta)?) => {
@@ -12,7 +12,7 @@ macro_rules! client_constructors {
             #[cfg(target_os = "android")]
             use $crate::ffi::{create_android, jni_sys::{JNIEnv, jfloat, jlong, jobject, jstring}};
 
-            fn modes() -> $crate::session::ModeFactory {
+            fn modes() -> $crate::app::AppModes {
                 $modes
             }
 
@@ -135,4 +135,4 @@ macro_rules! client_constructors {
     };
 }
 
-client_constructors!(crate::session::ModeFactory::default());
+client_constructors!(crate::app::AppModes::default());

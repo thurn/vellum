@@ -344,8 +344,8 @@ def test_standalone_and_installed_apps_link_the_same_assembly() -> None:
         assert manifest["dependencies"][registry] == {
             "path": f"../../../modules/registry/{role}"
         }
-        item = "MODES" if role == "rules" else "REGISTRATIONS"
-        assert f"use {registry}::{item};" in assembly
+        items = "{MODES, MODULE_VERSIONS}" if role == "rules" else "REGISTRATIONS"
+        assert f"use {registry}::{items};" in assembly
     smoke = (crates / "vellum_client_cdylib/lib.rs").read_text()
     assert "use vellum_app as _;" in smoke.splitlines()
 
@@ -357,13 +357,14 @@ def test_standalone_and_installed_apps_link_the_same_assembly() -> None:
     )
     assert "Modes::new(MODES)" in "\n".join(assembly)
     assert "    Selection::find(id, &RULES, REGISTRATIONS)" in assembly
-    assert "const INSTALLED: ModeFactory = ModeFactory(select);" in assembly
+    assert "const INSTALLED: AppModes = AppModes {" in assembly
+    assert "    games: ModeFactory::new(select, MODULE_VERSIONS)," in assembly
 
 
 def check_installed_factory(assembly: str, sources: dict[str, str]) -> None:
     assert "client_constructors!(super::INSTALLED, unsafe(no_mangle))" in assembly
     entry = sources["ffi/entry"]
-    assert "fn modes() -> $crate::session::ModeFactory { $modes }" in entry
+    assert "fn modes() -> $crate::app::AppModes { $modes }" in entry
     for symbol, factory in (
         ("vellum_client_new", "start_from_config"),
         ("vellum_client_new_with_language", "start_from_config"),
@@ -382,7 +383,7 @@ def check_installed_factory(assembly: str, sources: dict[str, str]) -> None:
         assert "start_client(Start { modes," in constructor
     assert "VellumClient::new(start)" in new
     assert "let Start { modes," in new
-    assert "surface_live_feed(modes," in new.replace("( ", "(")
+    assert "surface_live_feed(modes.games," in new.replace("( ", "(")
     feeds = sources["app/feeds"]
     assert "let setup = session::Setup { modes," in feeds, "installed session setup"
     assert "setup.build_connected(" in feeds
@@ -415,3 +416,19 @@ def test_installed_session_receives_the_app_mode_factory() -> None:
     )
     with pytest.raises(AssertionError, match="installed session setup"):
         check_installed_factory(assembly, sources)
+
+
+def check_installed_menu(assembly: str, new: str) -> None:
+    assert "menu: menu::installed," in assembly, "installed menu policy"
+    assert (
+        "Client::with_menu(Arc::clone(&data), client_config, (modes.menu)()?)" in new
+    ), "installed menu construction"
+
+
+def test_installed_menu_receives_the_app_policy() -> None:
+    crates = paths.WORKSPACE / "crates"
+    assembly = (crates / "vellum_app/src/lib.rs").read_text()
+    new = " ".join((crates / "vellum_client/src/ffi/new.rs").read_text().split())
+    check_installed_menu(assembly, new)
+    with pytest.raises(AssertionError, match="installed menu construction"):
+        check_installed_menu(assembly, new.replace("Client::with_menu", "Client::new"))

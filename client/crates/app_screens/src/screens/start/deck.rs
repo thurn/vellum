@@ -65,6 +65,14 @@ impl FormatPick {
         CATALOG.formats()
     }
 
+    /// The built-in descriptors, in their original menu order.
+    #[must_use]
+    pub fn built_in_menu() -> &'static [Self] {
+        static MENU: std::sync::LazyLock<Vec<FormatPick>> =
+            std::sync::LazyLock::new(|| FormatPick::offered().collect());
+        &MENU
+    }
+
     #[must_use]
     pub fn find(id: &str) -> Option<Self> {
         Self::offered().find(|mode| mode.id == id)

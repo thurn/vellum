@@ -1276,6 +1276,10 @@ def test_module_commands_follow_locked_inputs(
     (directory / "clippy.toml").write_text("")
     for name in ("commander", "outside"):
         sync.scaffold(directory, name, ("rules",))
+    (root / "data").mkdir()
+    (root / "data/modules.json").write_text(
+        '{"core":["commander"],"main_menu":[],"on_by_default":[],"switched_off":[]}'
+    )
     items = manifest.discover(directory)
     inside = "vellum_module_commander_rules"
     outside = "vellum_module_outside_rules"

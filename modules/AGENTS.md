@@ -114,7 +114,9 @@ to you. For any module, check that:
 
 `data/modules.json` names the core modules, Dandân and Commander. The project
 relies on them, so they get no exemption: the AI must play them as well as any
-core game, and their tests block a landing.
+core game, and their tests block a landing. The final app reads this core file to decide
+which modes to offer. A module manifest cannot promote the module or make it
+active by default. An unregistered scaffold is invisible to the menus.
 
 Dandân must stay in the `Small` layout, where the AI's search is fastest. Never
 give its mode a rules hook, or a `Format` value that the search would have to
