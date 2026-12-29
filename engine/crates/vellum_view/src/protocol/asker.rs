@@ -65,12 +65,24 @@ pub(super) fn decision_does<L: Layout>(
         {
             Does::ChooseOpponent
         }
+        // The color-changing instruction uses the same “Choose a color.” heading
+        // as an entering permanent (ZHtP28qXqKs 21:25.5 and 31:55.0).
         Purpose::Color
-            if d.about
-                .sole()
-                .is_some_and(|slot| obs.object(slot).zone() == Zone::Stack) =>
+            if resolving
+                .and_then(|e| e.ability_in(t))
+                .is_some_and(|ability| {
+                    matches!(ability.body(), Behavior::Data(effect) if effect.any(&|step| {
+                        step.modifications().iter().any(|change|
+                            matches!(change, vellum_card::Modification::Chosen {
+                                kind: vellum_card::ChosenKind::Color, ..
+                            }))
+                    }))
+                })
+                || d.about
+                    .sole()
+                    .is_some_and(|slot| obs.object(slot).zone() == Zone::Stack) =>
         {
-            Does::ColorAsEnters
+            Does::ChooseColor
         }
         Purpose::Station
             if d.object_candidates()

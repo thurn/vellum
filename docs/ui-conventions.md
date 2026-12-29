@@ -1113,12 +1113,15 @@ restore the old behavior.
   A press on a color, a basic land type or a card type answers with it, and the
   list has no Submit button. In any other list a press lights an entry and
   "Submit 1" answers with it. A choice of color for a card effect keeps this
-  column. A card-name choice opens a framed panel with a "Filter..." search
-  field above the scrolling list. A choice of mana uses the wheel. Mother of
-  Runes' color: Choose One over Choose Color, and White, Blue, Black, Red and
-  Green in a column, each taken at a click. Pithing Needle's card name: (Pithing
-  Needle) Choose a card name. over a framed list with a Filter... search field
-  and Done (UrGalw_f35w 45:18.5, xc8o0M3H124 8:47.0).
+  column. When an effect changes a color, Choose One appears above “Choose a
+  color.” and the five mana symbols stand beside their color names. A card-name
+  choice opens a framed panel with a "Filter..." search field above the
+  scrolling list. A choice of mana uses the wheel. Mother of Runes' color:
+  Choose One over Choose Color, and White, Blue, Black, Red and Green in a
+  column, each taken at a click. Pithing Needle's card name: (Pithing Needle)
+  Choose a card name. over a framed list with a Filter... search field and Done
+  (ZHtP28qXqKs 21:25.5, ZHtP28qXqKs 31:55.0, UrGalw_f35w 20:52.0, UrGalw_f35w
+  45:18.5, xc8o0M3H124 8:47.0).
 - **Choosing from a revealed hand.** The player choosing sees the whole hand in
   a fan with the resolving spell or ability beside it. Cards they can choose are
   outlined. The other cards are dimmed and can still be inspected. The player
@@ -2845,6 +2848,15 @@ recordings do not show them.
   keyword alone, and stays beside the prompt. A player with nothing to exile is
   asked nothing. The exiled card is shown under the creature that exiled it, as
   Fiend Hunter's is, until it returns. No recording shows champion.
+- **Changing a spell or permanent’s colors.** Both players see the new color in
+  the status row on the spell or permanent while the change lasts. Several
+  colors share the badge as letters in WUBRG order. The card keeps its frame and
+  mana cost. Inspection shows the current colors as mana symbols. When a card
+  refers to the most common color among all permanents, inspection shows each
+  tied symbol and the number of permanents of that color. A multicolored
+  permanent counts once for each of its colors. An ability that checks the
+  colors spent to activate it shows those symbols on its stack entry. A colored
+  increase to a spell’s cost appears in the usual current cost in hand.
 - **Changing a target by force.** A spell or ability whose target must change to
   another legal target asks "Choose a target." with no Decline button, the
   existing target prompt. The spell's target arrow then moves to the new target.

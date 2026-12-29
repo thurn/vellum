@@ -70,7 +70,7 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Does, Said, Said)> {
         Does::Discover,
         Does::Siege,
         Does::ChooseOpponent,
-        Does::ColorAsEnters,
+        Does::ChooseColor,
         Does::ExileFaceDown,
         Does::TurnFaceDown(vellum_engine::card::FaceDownWay::Cloak),
         Does::TurnFaceDown(vellum_engine::card::FaceDownWay::Manifest),

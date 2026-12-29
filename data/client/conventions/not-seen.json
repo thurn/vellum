@@ -1,5 +1,14 @@
 {
   "entries": {
+    "Changing a spell or permanent’s colors": {
+      "recording": "chaoslace/turns-a-spell-red-before-it-enters",
+      "at": "end",
+      "do": [
+        "hover card \"Wetland Sambar\""
+      ],
+      "still": true,
+      "shows": "Wetland Sambar has a red status badge and a red mana symbol on inspection while its printed cost still includes blue."
+    },
     "Assigning creatures to sectors": {
       "recording": "space-beleren/a-creature-can-be-blocked-this-turn-only-by-a-creature-in-its-sector-ask-0",
       "at": "end",

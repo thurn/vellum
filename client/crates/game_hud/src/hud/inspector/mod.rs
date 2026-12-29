@@ -15,6 +15,7 @@ use vellum_protocol::protocol::{
     Facing, ObjectId, PlayerView, RefusalView, Refused, Side, ZoneName,
 };
 
+mod colors;
 mod doors;
 mod exhaust;
 mod face;

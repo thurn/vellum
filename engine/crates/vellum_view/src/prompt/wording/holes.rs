@@ -80,8 +80,8 @@ pub enum Does {
     DiscardSeveral(u8),
     /// The chooser can pick only an opponent.
     ChooseOpponent,
-    /// An entering permanent asks for the color it will remember.
-    ColorAsEnters,
+    /// An effect changes a color or an entering permanent asks for a color.
+    ChooseColor,
     /// A look that exiles several of the cards face down.
     ExileFaceDown,
     /// A look that puts some of the cards onto the battlefield face down.

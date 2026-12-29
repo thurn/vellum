@@ -194,6 +194,7 @@ pub struct CardInputs<'a> {
     /// The object's current rules text, except that of a spell whose face already says it by
     /// dimming the lines it leaves out.
     changed_text: Option<&'a str>,
+    common: Option<Msg>,
     /// The card is face down and has disguise, which the viewer who may look at it is told of.
     disguised: bool,
     /// The face is the whole of a split card whose halves are read with it lying on its side.
@@ -215,6 +216,7 @@ pub struct CardKey {
     printed: Option<[i32; 2]>,
     refused_by: Option<String>,
     other: Option<FaceId>,
+    common: Option<Msg>,
 }
 
 impl<'a> CardInputs<'a> {
@@ -320,6 +322,7 @@ impl<'a> CardInputs<'a> {
             infinity,
             rules,
             changed_text,
+            common: super::colors::common(view, faces, inspected.face),
             disguised,
             sideways,
             words,
@@ -339,6 +342,7 @@ impl<'a> CardInputs<'a> {
             printed: self.printed,
             refused_by: self.refused_by.map(str::to_owned),
             other: self.other_face(),
+            common: self.common.clone(),
         }
     }
 
@@ -618,20 +622,20 @@ fn sector_line(object: &ObjectView, words: &Words) -> Option<String> {
     })
 }
 
-/// The lines under the face that say what the face cannot, in the web's order: the value it
-/// chose, the card a copy really is, that it is phased out, its owner when another
-/// player controls it, its power and toughness against the printed ones, its counters, its
-/// damage and summoning sickness, and on the stack, its X and the costs it was cast with.
-fn state(input: &CardInputs<'_>) -> Vec<String> {
+/// Public designations and values chosen for this object.
+fn add_designations(input: &CardInputs<'_>, lines: &mut Vec<String>) {
     let object = input.object;
     let words = input.words;
-    let mut lines: Vec<_> = input.damage.iter().map(|line| words.format(line)).collect();
     lines.extend(
         object
             .class_level()
             .map(|level| words.format(&Msg::hud_inspector_level(i64::from(level)))),
     );
     lines.extend(sector_line(object, words));
+    lines.extend(input.common.iter().map(|msg| words.format(msg)));
+    if let Some(mask) = object.changed_colors() {
+        lines.push(words.format(&super::colors::current(mask)));
+    }
     if let Some(value) = object.chosen.as_deref() {
         let label = if object.chosen_player {
             Msg::hud_inspector_chosen_player(value)
@@ -640,6 +644,17 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
         };
         lines.push(words.format(&label));
     }
+}
+
+/// The lines under the face that say what the face cannot, in the web's order: the value it
+/// chose, the card a copy really is, that it is phased out, its owner when another
+/// player controls it, its power and toughness against the printed ones, its counters, its
+/// damage and summoning sickness, and on the stack, its X and the costs it was cast with.
+fn state(input: &CardInputs<'_>) -> Vec<String> {
+    let object = input.object;
+    let words = input.words;
+    let mut lines: Vec<_> = input.damage.iter().map(|line| words.format(line)).collect();
+    add_designations(input, &mut lines);
     lines.extend(object.copy_name.clone());
     lines.extend(object.type_line.clone());
     if let Some(rules) = input.changed_text {
