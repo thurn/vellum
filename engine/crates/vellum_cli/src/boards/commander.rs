@@ -5,12 +5,13 @@
 
 use vellum_card_names::names::{
     ADELINE_RESPLENDENT_CATHAR, ARCANE_SIGNET, BLOOD_ARTIST, BRAINSTORM, CHROMATIC_LANTERN,
-    CLAN_CRAFTER, CONTROL_MAGIC, COUNTERSPELL, DRUDGE_SKELETONS, ELVISH_MYSTIC, FATAL_PUSH, FOREST,
-    GIANT_GROWTH, GLORIOUS_ANTHEM, GRISELBRAND, GUT_TRUE_SOUL_ZEALOT, ISLAND, KALONIAN_HYDRA,
-    KNIGHT_OF_GRACE, LEONIN_SCIMITAR, LLANOWAR_ELVES, LORD_OF_ATLANTIS, MOTHER_OF_RUNES, MOUNTAIN,
-    NARSET_PARTER_OF_VEILS, NATURALIZE, NULL_ROD, NYXATHID, OUST, PLAINS,
-    REKI_THE_HISTORY_OF_KAMIGAWA, SMUGGLERS_COPTER, SNAPCASTER_MAGE, SNUFF_OUT, SOUL_WARDEN, SWAMP,
-    SWORDS_TO_PLOWSHARES, TARMOGOYF, URZA_LORD_HIGH_ARTIFICER,
+    CLAN_CRAFTER, CONTROL_MAGIC, COUNTERSPELL, DARK_RITUAL, DRUDGE_SKELETONS, ELVISH_MYSTIC,
+    FATAL_PUSH, FOREST, GIANT_GROWTH, GLORIOUS_ANTHEM, GRISELBRAND, GRIZZLY_BEARS,
+    GUT_TRUE_SOUL_ZEALOT, ISLAND, KALONIAN_HYDRA, KNIGHT_OF_GRACE, LEONIN_SCIMITAR, LLANOWAR_ELVES,
+    LORD_OF_ATLANTIS, MOTHER_OF_RUNES, MOUNTAIN, MUDDLE_THE_EVER_CHANGING, NARSET_PARTER_OF_VEILS,
+    NATURALIZE, NULL_ROD, NYXATHID, OUST, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SMUGGLERS_COPTER,
+    SNAPCASTER_MAGE, SNUFF_OUT, SOUL_WARDEN, SWAMP, SWORDS_TO_PLOWSHARES, TARMOGOYF,
+    URZA_LORD_HIGH_ARTIFICER,
 };
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
@@ -306,6 +307,29 @@ pub(super) const COMMANDER: &[Scenario] = &[
         choose(P2, DecisionKind::BlockTarget, SOUL_WARDEN),
         Action::answer(P2, DecisionKind::Blocker, Pick::Done),
     ]),
+    // Muddle copies the Bears and attacks the green seat. The two copies enter together,
+    // one attacking Narset and one attacking the black seat. Only those copies leave at
+    // end of combat. The green seat can respond to either trigger.
+    pod("commander-pod-myriad", 4, 9)
+        .command_zone(P0, &[ADELINE_RESPLENDENT_CATHAR])
+        .command_zone(P1, &[REKI_THE_HISTORY_OF_KAMIGAWA])
+        .command_zone(P2, &[URZA_LORD_HIGH_ARTIFICER])
+        .command_zone(P3, &[GRISELBRAND])
+        .battlefield(P0, &[MUDDLE_THE_EVER_CHANGING, SWAMP])
+        .permanents(P0, &[Permanent::new(GRIZZLY_BEARS).tapped()])
+        .hand(P0, &[DARK_RITUAL, SWAMP])
+        .battlefield(P1, &[FOREST])
+        .hand(P1, &[GIANT_GROWTH])
+        .battlefield(P2, &[NARSET_PARTER_OF_VEILS])
+        .actions(&[
+            Action::cast(P0, DARK_RITUAL),
+            Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+            choose(P0, DecisionKind::Attacker, GRIZZLY_BEARS),
+            Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P1 }),
+            Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+            Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+            choose(P0, DecisionKind::AttackTarget, NARSET_PARTER_OF_VEILS),
+        ]),
     // Six seats, turn 13: a second blue seat and a second black seat join. The last seat has
     // been dealt 21 combat damage by Adeline, so it loses at the game's first state-based check
     // (CR 704.6c) and has left the game by the time the first seat has priority.

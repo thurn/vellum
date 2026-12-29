@@ -2318,6 +2318,8 @@ commander-pod-4-damage
 commander-pod-4-declare
 commander-pod-4-split-attack
 commander-pod-6
+commander-pod-myriad
+commander-pod-myriad-defender
 companion-into-hand
 companion-into-hand-other
 companion-monarch

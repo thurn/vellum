@@ -438,7 +438,9 @@ impl Builder<'_> {
     /// a `dwell` on the player who lost, or on the viewer where no one did.
     pub(super) fn close(&mut self, view: &PlayerView) {
         self.open = false;
-        // The records are the view's now: only its own aimless attackers have no line.
+        // The last beat has finished moving its cards. A creature that entered attacking
+        // can show its line now, even while another arrival awaits a choice of defender.
+        self.moved.clear();
         self.aimless = self.pending.to_vec();
         self.sync();
         if let Some(handling) = lift_of(view.handling) {
