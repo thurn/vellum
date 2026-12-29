@@ -3,11 +3,8 @@
 
 use super::cast_offer::FOUND_CARD;
 use super::filters::Kind;
-use super::references::mentions_owner;
-use super::words::{number, ordinal, plural, with_article, zone_name};
-use super::zone_moves::put_there;
+use super::words::{number, ordinal, with_article, zone_name};
 use super::{Ctx, EachObject};
-use crate::Types;
 use crate::effect::{
     Amount, Attacking, Defenders, Effect, ExileMatch, LibraryPosition, Objects, Players, PutOnto,
 };
@@ -17,10 +14,12 @@ use crate::trigger::TriggerEvent;
 
 mod blessed;
 mod dig;
+mod every;
 mod linked_exile;
 mod put;
 mod returned;
 mod taking;
+mod whose;
 
 impl Ctx {
     /// "Shuffle your library" and "Target player shuffles": what is shuffled alone names your
@@ -53,106 +52,6 @@ impl Ctx {
             let (first, second) = (zone_name(first), zone_name(second));
             format!("{whose} {first} and {second}")
         })
-    }
-
-    /// Every object in `zone` that passes `filter`: "all creatures", "all artifacts and
-    /// enchantments", "all creature cards in all graveyards". Oracle text says "each" of
-    /// permanents whose mana value is compared with an amount the effect works out: "each
-    /// artifact, creature, and enchantment with mana value less than or equal to the amount of
-    /// {E} paid this way".
-    pub(super) fn all_objects(&mut self, zone: Zone, filter: Filter) -> String {
-        if zone == Zone::Battlefield && (filter.reads_amount().is_some() || self.says_each()) {
-            return format!("each {}", self.every_object(zone, filter, false));
-        }
-        format!("all {}", self.every_object(zone, filter, true))
-    }
-
-    /// The subject of a continuous or temporary modification: bare plural when `objects`
-    /// is a battlefield set restricted beyond its card type, subtype, or chosen value
-    /// ("creatures you control", "black creatures", "attacking creatures", "nonblack
-    /// creatures"), and [`Ctx::objects`] otherwise ("all creatures", "all Sliver
-    /// creatures").
-    pub(super) fn modified_objects(&mut self, objects: Objects) -> String {
-        if let Some(said) = self.this_and_group(objects) {
-            return said;
-        }
-        if let Some(said) = self.all_for_now(objects) {
-            return said;
-        }
-        if let Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        } = objects
-            && filter.reads_amount().is_none()
-            && !self.says_each()
-            && (super::filters::is_bare_subject(filter) || names_creature_type(filter))
-        {
-            return self.every_object(Zone::Battlefield, filter, true);
-        }
-        if let Some(said) = self.others_together(objects) {
-            return said;
-        }
-        self.objects(objects)
-    }
-
-    /// "All other creatures get -1/-1 until end of turn" and "all non-Zombie creatures":
-    /// what an effect that ends with the turn does to every permanent no player is named for.
-    fn all_for_now(&mut self, objects: Objects) -> Option<String> {
-        // A spell's fixed change to "non-Elf creatures" says no "all"; a trigger's does,
-        // and so does a change by X.
-        let varies = self.lasts_turn?;
-        let (other, filter) = if let Objects::Other(&Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        }) = objects
-            // "Whenever this creature attacks, each other attacking creature gets".
-            && (self.trigger).is_none_or(|t| t.event != crate::TriggerEvent::Attacks)
-        {
-            ("other ", filter)
-        } else if let Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        } = objects
-            && says_not(filter)
-            && (varies || self.trigger.is_some())
-        {
-            ("", filter)
-        } else {
-            return None;
-        };
-        if mentions_owner(filter) || filter.reads_amount().is_some() {
-            return None;
-        }
-        // "Other Orc creatures get +1/+1": a creature type's creatures take no "all".
-        if names_creature_type(filter) {
-            return None;
-        }
-        let noun = self.every_object(Zone::Battlefield, filter, true);
-        Some(format!("all {other}{noun}"))
-    }
-
-    pub(super) fn every_object(
-        &mut self,
-        zone: Zone,
-        filter: Filter,
-        plural_objects: bool,
-    ) -> String {
-        let kind = Kind::of_zone(zone);
-        let noun = self.noun(filter, kind);
-        let place = match (zone, mentions_owner(filter)) {
-            (Zone::Battlefield | Zone::Stack, _) | (_, true) => String::new(),
-            // "Creature cards in your graveyard" says where they are.
-            (Zone::Graveyard, false) if names_owner_of_cards(filter) => String::new(),
-            (zone, false) => format!(" in all {}", plural(zone_name(zone))),
-        };
-        let put_there = put_there(filter, plural_objects)
-            .map_or_else(String::new, |put_there| format!(" {put_there}"));
-        let noun_text = if plural_objects {
-            noun.every(kind, true)
-        } else {
-            noun.each_one(kind)
-        };
-        format!("{noun_text}{place}{put_there}")
     }
 
     /// An instruction that ends the turn or restarts the game with carried cards in exile.
@@ -664,16 +563,6 @@ impl Ctx {
     }
 }
 
-/// Whether `filter` says whose the cards are ([`Filter::Owned`]), which in a graveyard names the
-/// graveyard.
-fn names_owner_of_cards(filter: Filter) -> bool {
-    if let Filter::All(parts) = filter {
-        parts.iter().any(|&part| names_owner_of_cards(part))
-    } else {
-        matches!(filter, Filter::Owned(_))
-    }
-}
-
 /// "Its owner's hand", or "their owners' hands" for several (CR 400.3).
 pub(super) fn owners(plural: bool, zone: &str) -> String {
     if plural {
@@ -688,121 +577,12 @@ pub(super) fn owners(plural: bool, zone: &str) -> String {
     }
 }
 
-impl Ctx {
-    /// Whether `objects` is one target that must be a card in an opponent's graveyard.
-    pub(super) fn opponents_graveyard_target(&self, objects: Objects) -> bool {
-        let Objects::Target(n) = objects else {
-            return false;
-        };
-        let opponents = |filter: &crate::Filter| {
-            matches!(
-                *filter,
-                crate::Filter::Whose(&Players::EachOpponent)
-                    | crate::Filter::Owned(&Players::EachOpponent)
-            )
-        };
-        self.targets.get(n.index()).is_some_and(|spec| {
-            spec.kind == crate::TargetKind::GraveyardCard
-                && !spec.several()
-                && match spec.filter {
-                    crate::Filter::All(filters) => filters.iter().any(opponents),
-                    filter => opponents(&filter),
-                }
-        })
-    }
-
-    /// Whether `objects` is a target that must be a card in its chooser's own graveyard.
-    pub(super) fn own_graveyard_target(&self, objects: Objects) -> bool {
-        if let Objects::And(first, then) = objects {
-            return self.own_graveyard_target(*first) && self.own_graveyard_target(*then);
-        }
-        let Objects::Target(spec) = objects else {
-            // "That card", which the trigger says was put into your graveyard.
-            return objects == Objects::TriggeredOn && self.put_into_your_graveyard_by_opponent();
-        };
-        self.targets.get(spec.index()).is_some_and(|t| {
-            matches!(
-                t.kind,
-                crate::TargetKind::GraveyardCard | crate::TargetKind::GraveyardOrExiledCard
-            ) && only_yours(t.filter)
-        })
-    }
-
-    /// Whether `objects` is several target cards in an opponent's graveyard, which Oracle text
-    /// returns "to their hand".
-    pub(super) fn opponents_graveyard_targets(&self, objects: Objects) -> bool {
-        let Objects::Target(spec) = objects else {
-            return false;
-        };
-        self.is_plural(objects)
-            && self.targets.get(spec.index()).is_some_and(|target| {
-                target.kind == crate::TargetKind::GraveyardCard
-                    && target.filter == Filter::Owned(&Players::EachOpponent)
-            })
-    }
-
-    /// Whether `objects` is what was chosen for "any number of target" permanents.
-    pub(super) fn any_number_of_targets(&self, objects: Objects) -> bool {
-        let Objects::Target(spec) = objects else {
-            return false;
-        };
-        (self.targets.get(spec.index()))
-            .is_some_and(|spec| spec.count == u8::MAX && !spec.up_to_x && !spec.up_to_carried)
-    }
-
-    /// Whether `objects` is permanents you control, which Oracle text returns to "their
-    /// owner's hand": "all creatures you control", "two target lands you control".
-    pub(super) fn all_you_control(&self, objects: Objects) -> bool {
-        let yours = |filter: Filter| {
-            filter == Filter::Whose(&Players::You)
-                || matches!(filter, Filter::All(parts) if parts.contains(&Filter::Whose(&Players::You)))
-        };
-        if let Objects::And(first, then) = objects {
-            self.all_you_control(*first) && self.all_you_control(*then)
-        } else if let Objects::Target(spec) = objects {
-            (self.targets.get(spec.index()))
-                .is_some_and(|t| t.kind == crate::TargetKind::Permanent && yours(t.filter))
-        } else if let Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        } = objects
-        {
-            yours(filter)
-        } else {
-            objects == Objects::This
-        }
-    }
-
-    /// Whether `objects` is the card a "put into your graveyard" trigger saw: a card in a
-    /// graveyard is in its owner's (CR 404.1), so its library and hand are "yours".
-    pub(super) fn put_into_your_graveyard(&self, objects: Objects) -> bool {
-        objects == Objects::TriggeredOn
-            && self.trigger.is_some_and(|trigger| {
-                graveyard_arrival(trigger.event) && trigger.whose == Players::You
-            })
-    }
-}
-
 /// Whether the trigger names a card being put into a graveyard.
 fn graveyard_arrival(event: TriggerEvent) -> bool {
     matches!(
         event,
         TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
     )
-}
-
-/// Whether every card `filter` accepts is yours: it says so, or each of its alternatives does.
-fn only_yours(filter: Filter) -> bool {
-    if let Filter::All(parts) = filter {
-        parts.iter().any(|&part| only_yours(part))
-    } else if let Filter::AnyOf(each) = filter {
-        each.iter().all(|&one| only_yours(one))
-    } else {
-        matches!(
-            filter,
-            Filter::Whose(Players::You) | Filter::Owned(Players::You)
-        )
-    }
 }
 
 /// "Your graveyard, hand, and/or library for [cards] and put it onto the battlefield. If you
@@ -829,30 +609,5 @@ pub(super) fn either_search(
     };
     format!(
         "{whose} {zones} for {cards}{found}. If {who} search {whose} library this way, {shuffles}"
-    )
-}
-
-/// Whether `filter` leaves out a type or a subtype: "nonartifact", "non-Zombie".
-fn says_not(filter: Filter) -> bool {
-    if let Filter::All(parts) = filter {
-        parts.iter().any(|&part| says_not(part))
-    } else if let Filter::Not(inner) = filter {
-        matches!(
-            *inner,
-            Filter::Types(_) | Filter::SubtypeWord(_) | Filter::Supertypes(_)
-        )
-    } else {
-        false
-    }
-}
-
-/// Whether `filter` is the creatures of one creature type, which Oracle text calls "Goblin
-/// creatures" without "all". Slivers are the type whose cards say "All Sliver creatures".
-fn names_creature_type(filter: Filter) -> bool {
-    matches!(
-        filter,
-        Filter::All(&[Filter::SubtypeWord(word), Filter::Types(Types::CREATURE)]
-            | &[Filter::Types(Types::CREATURE), Filter::SubtypeWord(word)])
-            if word.read(&crate::Words::NONE).name() != "Sliver"
     )
 }

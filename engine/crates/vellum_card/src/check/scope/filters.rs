@@ -1,12 +1,9 @@
 //! The checks of a filter: the players and objects it names, and the values it compares with.
 
 use super::super::{Checked, Malformed, Scope, both};
-use crate::effect::{Amount, Comparison, Players};
+use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::trigger::CastNumber;
-
-#[cfg(doc)]
-use crate::effect::Objects;
 
 /// Why a filter outside a resolving instruction's set can't ask whom the source damaged.
 const DAMAGED_PLAYERS: Malformed =
@@ -186,7 +183,9 @@ impl Scope<'_> {
     }
 
     /// Checks an `amount` that a filter compares a number of an object with, `value` of the
-    /// filter: the comparisons that read one are the ones with a bound the object may reach.
+    /// filter: the comparisons that read one are the ones with a bound the object may reach, and
+    /// "greater than" of a mana value or of a target's power ("all creatures with power greater
+    /// than target creature's power").
     const fn stat_amount(
         self,
         stat: Stat,
@@ -197,7 +196,11 @@ impl Scope<'_> {
         match cmp {
             Comparison::Prime => Err(Malformed::StatValue(value)),
             Comparison::MoreThan => {
-                if matches!(stat, Stat::ManaValue) && matches!(amount, Amount::ManaValue(_)) {
+                if matches!(
+                    (stat, amount),
+                    (Stat::ManaValue, Amount::ManaValue(_))
+                        | (Stat::Power, Amount::Power(Objects::Target(_)))
+                ) {
                     self.amount(amount)
                 } else {
                     Err(Malformed::StatValue(value))

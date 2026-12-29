@@ -257,12 +257,17 @@ pub(super) fn accepts<L: Layout>(
     let Some(to) = matching.to else {
         return true;
     };
+    // "A permanent the chosen player controls": the filter reads the choice of the permanent with
+    // the ability as X (see CR 607.2d).
+    let passes = |filter: Filter, r: L::Slot| {
+        filter.matches_x(s, t, r, you, &words, s.chosen_x(t, slot, &filter))
+    };
     let permanents = |objects: Objects, r: L::Slot| {
         // "Other permanents you control": all but the permanent with the ability.
         if let Objects::Other(&Objects::All { filter, .. }) = objects {
-            r != slot && filter.matches(s, t, r, you, &words)
+            r != slot && passes(filter, r)
         } else if let Objects::All { filter, .. } = objects {
-            filter.matches(s, t, r, you, &words)
+            passes(filter, r)
         } else {
             // "Dealt to enchanted creature": the permanent this one is attached to.
             (objects == Objects::This && r == slot)
@@ -277,6 +282,10 @@ pub(super) fn accepts<L: Layout>(
             // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
             if players == Players::Enchanted {
                 s.object(slot).enchanted_player() == Some(player)
+            } else if players == Players::Chosen {
+                // See CR 607.2d: a "chosen player" is the one the linked ability of the same
+                // permanent chose.
+                s.chosen_player(slot) == Some(player)
             } else {
                 crate::filter::is_for(&players, player, you)
             }

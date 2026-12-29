@@ -2,6 +2,7 @@
 //! damage replacement helper.
 
 use super::super::Ctx;
+use super::super::chosen;
 use super::super::filters::Kind;
 use super::super::words::with_article;
 use crate::characteristics::Types;
@@ -16,7 +17,8 @@ pub(super) fn of_any_battle(objects: Objects) -> bool {
 
 impl Ctx {
     /// A single recipient of damage: "you", "an opponent", "a player", "that player", "a
-    /// permanent or player", or "a permanent that player controls".
+    /// permanent or player", "a permanent that player controls", or "the chosen player or a
+    /// permanent they control".
     pub(in crate::render) fn one_recipient(&mut self, to: Recipients) -> String {
         let player = |players: Players| {
             if players == Players::You {
@@ -27,6 +29,8 @@ impl Ctx {
                 "that player"
             } else if players == Players::Enchanted {
                 "enchanted player"
+            } else if players == Players::Chosen {
+                chosen::PLAYER
             } else {
                 "a player"
             }
@@ -56,6 +60,14 @@ impl Ctx {
             Recipients::Permanents(objects) | Recipients::AttackedBy(objects) => permanent(objects),
             Recipients::TargetAndCreatures(spec) => permanent(Objects::Target(spec)),
             Recipients::RandomOpponent => "a random opponent".to_owned(),
+            // The permanents are said to be theirs, after the player is named once.
+            Recipients::Both(
+                Players::Chosen,
+                Objects::All {
+                    filter: Filter::Whose(&Players::Chosen),
+                    ..
+                },
+            ) => format!("{} or a permanent they control", chosen::PLAYER),
             Recipients::Both(players, objects) => {
                 let permanents = permanent(objects);
                 // "A player or battle", of any battle.

@@ -16,7 +16,8 @@ pub struct DamageMatch {
     pub source: Filter,
     /// Who would be dealt it, `None` being any player or permanent. Torbran's is
     /// [`Recipients::Both`] of [`crate::Players::EachOpponent`] and the permanents an opponent
-    /// controls. The permanents are [`crate::Objects::All`] on the battlefield, or
+    /// controls. "The chosen player or a permanent they control" is
+    /// [`crate::Players::Chosen`], the player the permanent with the ability chose as it entered. The permanents are [`crate::Objects::All`] on the battlefield, or
     /// [`crate::Objects::Other`] of those, all but the permanent with the ability; the engine's
     /// card table refuses any other recipients.
     pub to: Option<Recipients>,

@@ -63,6 +63,7 @@ pub mod chosen;
 mod chosen_blocks;
 mod chosen_counters_and_x_sacrifices;
 pub mod chosen_on_return;
+mod chosen_player_and_target_power;
 mod cipher;
 mod clashes_and_granters;
 pub mod cloaks_and_exiles;
