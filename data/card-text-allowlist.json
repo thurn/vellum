@@ -19266,5 +19266,56 @@
       "you"
     ],
     "extra": []
+  },
+  "Bone Devourer": {
+    "reason": "wording",
+    "note": "Entering with a +1/+1 counter for each creature that died this turn and losing life equal to the number of +1/+1 counters on it mean the same as the printed wording.",
+    "missing": [],
+    "extra": [
+      "+1/+1"
+    ]
+  },
+  "Meren of Clan Nel Toth": {
+    "reason": "wording",
+    "note": "Returning the target creature card to your hand unless its mana value is at most your experience counters (returning it to the battlefield under its owner's control instead) describes the same choice and result as the printed wording.",
+    "missing": [
+      "battlefield",
+      "otherwise",
+      "you"
+    ],
+    "extra": [
+      "control",
+      "instead",
+      "owner"
+    ]
+  },
+  "Urdnan, Dromoka Warrior": {
+    "reason": "wording",
+    "note": "Attacking with one or more creatures and checking whether there are two or more +1/+1 counters on the target attacking creature with a +1/+1 counter mean the same as the printed wording.",
+    "missing": [],
+    "extra": [
+      "1",
+      "control"
+    ]
+  },
+  "Prophet of the Scarab": {
+    "reason": "wording",
+    "note": "Drawing equal to Zombies you control if that is at least Zombie cards in your graveyard, or Zombie cards in your graveyard otherwise, means the same as whichever is greater.",
+    "missing": [
+      "greater",
+      "whichever"
+    ],
+    "extra": [
+      "least",
+      "otherwise"
+    ]
+  },
+  "Canopy Gargantuan": {
+    "reason": "wording",
+    "note": "Putting +1/+1 counters equal to the card's toughness on each other creature you control means the same as equal to that creature's toughness.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
   }
 }

@@ -13981,5 +13981,23 @@
     "card": "Zimone, Mystery Unraveler",
     "scenario": "Zimone manifests dread on the first resolution and turns face up on the second for two simultaneous lands",
     "gap": "Vellum's optional choice over a single face-down permanent asks YesNo, whereas Forge's Zimone prompts to pick a face-down permanent and does not consume YesNo as turning Wetland Sambar face up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nazar, the Velvet Fang",
+    "scenario": "generated 31: attack a player with less life",
+    "gap": "The exporter queues a Yes choice for Nazar's optional remove-three-feeding-counters trigger, leaving one unused Yes choice in XMage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nazar, the Velvet Fang",
+    "scenario": "generated 6: attack on the battlefield with a lifelinker and two blockers",
+    "gap": "The exporter queues a Yes choice for Nazar's optional remove-three-feeding-counters trigger, leaving one unused Yes choice in XMage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pol Jamaar, Illusionist",
+    "scenario": "generated 7: play a land on the battlefield",
+    "gap": "The exporter queues a [choice_skip] choice for Pol Jamaar's creature-type selection, leaving one unused choice in XMage."
   }
 ]
