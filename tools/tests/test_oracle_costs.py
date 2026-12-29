@@ -286,9 +286,18 @@ def test_learn_is_declined_only_for_the_ability_that_learns() -> None:
         earlier: list[Json] = [
             {"action": "Activate", "card": "Arch", "ability": {"Own": own}}
         ]
-        return list(
-            resolution_skips(arch, before, [], [], "1", lambda _: "playerA", earlier)
+        exporter = cast(
+            Exporter,
+            SimpleNamespace(
+                cards=arch,
+                actions=earlier,
+                trace=[],
+                index=len(earlier),
+                at=lambda _: "1",
+                player=lambda _: "playerA",
+            ),
         )
+        return list(resolution_skips(exporter, before))
 
     assert declines(0) == []
     assert len(declines(1)) == 2

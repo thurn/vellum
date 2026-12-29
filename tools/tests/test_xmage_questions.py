@@ -467,6 +467,7 @@ def test_resolution_checks_for_a_payment_after_an_earlier_pick() -> None:
             [{"kind": "Activated", "instructions": instructions}],
             [{"action": "Resolve"}],
         )
+        exporter.entry["trace"] = [vars(position) for position in positions]
         exporter.trace = positions
         exporter.act(exporter.actions[0], before)
         assert [
