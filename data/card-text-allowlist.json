@@ -20237,5 +20237,27 @@
     "extra": [
       "if-done"
     ]
+  },
+  "Stalking Leonin": {
+    "reason": "wording",
+    "note": "The renderer puts the condition before the instruction. Both exile the target only if the chosen player controls it as the ability resolves.",
+    "missing": [
+      "controlled"
+    ],
+    "extra": [
+      "control",
+      "permanent"
+    ]
+  },
+  "Aerial Extortionist": {
+    "reason": "wording",
+    "note": "Vellum has no teams, so another player is always an opponent (CR 102.2).",
+    "missing": [
+      "another",
+      "player"
+    ],
+    "extra": [
+      "opponent"
+    ]
   }
 }

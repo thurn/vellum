@@ -88,6 +88,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
             | Memo::SecretChoice { .. }
+            | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
             | Memo::NotedType(_) | Memo::NotedMana(_)
@@ -435,6 +436,7 @@ impl<L: Layout> Memo<L> {
             }
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
+            Memo::SecretOpponent { chosen, by } => Memo::SecretOpponent { chosen, by },
             Memo::FaceUnderCopy(face) => Memo::FaceUnderCopy(face),
             Memo::NotedLife(life) => Memo::NotedLife(super::PackedLife(number(life.0))),
             Memo::NotedType(number) => Memo::NotedType(number),
@@ -457,6 +459,7 @@ impl<L: Layout> Memo<L> {
             | Memo::X(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }
+            | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
             | Memo::NotedType(_)

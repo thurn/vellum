@@ -310,6 +310,13 @@ fn numbers() {
         (Memo::DamagedAnotherCreature, 127),
         (Memo::SurveilledBy(Seat::P0), 128),
         (Memo::ExiledCombatCast(link), 129),
+        (
+            Memo::SecretOpponent {
+                chosen: Seat::P1,
+                by: Seat::P0,
+            },
+            130,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

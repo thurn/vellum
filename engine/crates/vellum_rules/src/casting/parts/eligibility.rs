@@ -272,6 +272,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::ExileAny
         | CostAction::Reveal
         | CostAction::RevealChoice
+        | CostAction::RevealChosenOpponent
         | CostAction::RemoveCounter(_)
         | CostAction::ReturnToHand
         | CostAction::BeamUp { .. }

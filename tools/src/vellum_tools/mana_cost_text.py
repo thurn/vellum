@@ -243,6 +243,8 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         if action == "Bottom":
             # "Put this creature on the bottom of its owner's library", as the card's text goes on.
             return ", ".join([*words, "Put"])
+        if action == "RevealChosenOpponent":
+            return ", ".join([*words, "Reveal the player you chose"])
         if action == "Reveal":
             # "Reveal this card from your hand", as the card's text goes on.
             return ", ".join([*words, "Reveal"])

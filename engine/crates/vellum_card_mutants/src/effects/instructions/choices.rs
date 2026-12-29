@@ -68,6 +68,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::RevealUntilMatches { .. }
         | ChoiceEffect::GreatestExiledTakesExtraTurn
         | ChoiceEffect::ChooseColors
+        | ChoiceEffect::RememberOpponentSecretly
         | ChoiceEffect::ChoosePermanentColorForMana(_)
         // A removal of other counters, or flips of other permanents, is another card.
         | ChoiceEffect::RemoveAnyCountersAmong { .. }

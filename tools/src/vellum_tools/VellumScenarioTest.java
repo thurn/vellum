@@ -1781,6 +1781,30 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             startingCounters.clear();
         }
 
+        /**
+         * A card whose permission reads a watcher of its own, as Ian Malcolm, Chaotician's does,
+         * and not the exile zone, records each card it exiles with the watcher's static
+         * {@code addCard}.
+         */
+        private static void recordInWatchers(Permanent permanent, Card card, Game game) {
+            for (Ability ability : permanent.getAbilities(game)) {
+                for (mage.watchers.Watcher watcher : ability.getWatchers()) {
+                    try {
+                        java.lang.reflect.Method add = watcher.getClass().getDeclaredMethod(
+                                "addCard", mage.MageObjectReference.class, Card.class, Game.class);
+                        if (java.lang.reflect.Modifier.isStatic(add.getModifiers())) {
+                            add.setAccessible(true);
+                            add.invoke(null, new mage.MageObjectReference(permanent, game), card, game);
+                        }
+                    } catch (NoSuchMethodException e) {
+                        // This watcher keeps no exiled cards.
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException("cannot record a linked exile", e);
+                    }
+                }
+            }
+        }
+
         private void linkStartingExile(Game game) {
             for (Map.Entry<String, String[]> setup : startingLinkedExile.entrySet()) {
                 Permanent permanent = setupPermanent(setup.getKey(), game);
@@ -1802,6 +1826,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     UUID cardId = getAliasByName(alias);
                     exile.moveToAnotherZone(game.getCard(cardId), game, zone);
                     permanent.imprint(cardId, game);
+                    recordInWatchers(permanent, game.getCard(cardId), game);
                 }
             }
             startingLinkedExile.clear();

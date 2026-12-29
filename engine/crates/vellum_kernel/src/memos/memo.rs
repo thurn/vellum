@@ -681,6 +681,10 @@ pub enum Memo<L: Layout = Small> {
     /// The card in exile is linked to the permanent the link names and grants it a combat-damage
     /// copy-and-cast trigger (`vellum_card::designations::EXILED_COMBAT_CAST`).
     ExiledCombatCast(Link<L>),
+    /// The opponent `by` secretly chose for this permanent
+    /// ([`vellum_card::ChoiceEffect::RememberOpponentSecretly`]): as [`Memo::SecretChoice`], for a
+    /// player ([`State::secret_opponent`]).
+    SecretOpponent { chosen: Seat, by: Seat },
 }
 
 impl<L: Layout> Memo<L> {
@@ -706,6 +710,7 @@ impl<L: Layout> Memo<L> {
             Memo::Chosen(_)
             | Memo::ModeChosen { .. }
             | Memo::SecretChoice { .. }
+            | Memo::SecretOpponent { .. }
             | Memo::NotedLife(_)
             | Memo::NotedType(_)
             | Memo::NotedMana(_)

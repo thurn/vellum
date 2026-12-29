@@ -5,14 +5,13 @@ use super::rooms::same_name;
 use super::{Checked, Malformed};
 use crate::ability::{Ability, AbilityKind, Behavior, ModePicks};
 use crate::continuous::{ChosenKind, Duration, Modification};
-use crate::cost::{Cost, CostAction, CostPart};
 use crate::definition::CardDef;
 use crate::effect::{Amount, Branches, ChoiceEffect, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
 use crate::prompt::Shape;
 
-/// Whether the engine can find the objects a [`CostPart::Choose`] names before anything
+/// Whether the engine can find the objects a [`crate::CostPart::Choose`] names before anything
 /// resolves: those of one zone, or of several.
 pub(super) const fn choosable(objects: &Objects) -> bool {
     if let Objects::And(one, other) = objects {
@@ -107,6 +106,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
         | ChoiceEffect::GreatestExiledTakesExtraTurn
         | ChoiceEffect::ChooseColors
+        | ChoiceEffect::RememberOpponentSecretly
         | ChoiceEffect::ChoosePermanentColorForMana(_)
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }
@@ -351,30 +351,25 @@ const fn all_become(options: &[&[Modification]]) -> bool {
 ///
 /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
 pub(super) const fn revealed(abilities: &[Ability]) -> Checked {
-    let mut reveals = false;
-    let mut chooses = false;
     let mut i = 0;
     while i < abilities.len() {
-        reveals = reveals || reveals_choice(abilities[i].cost());
-        chooses = chooses
-            || match abilities[i].body() {
-                Behavior::Data(effect) => chooses_secretly(effect),
-                Behavior::Custom(_) => false,
-            };
+        if let Some(kind) = abilities[i].cost().reveals_secret()
+            && !any_chooses_secretly(abilities, matches!(kind, ChosenKind::Opponent))
+        {
+            return Err(Malformed::SecretChoice);
+        }
         i += 1;
     }
-    if reveals && !chooses {
-        Err(Malformed::SecretChoice)
-    } else {
-        Ok(())
-    }
+    Ok(())
 }
 
-const fn reveals_choice(cost: &Cost) -> bool {
-    let parts = cost.parts();
+/// Whether one of `abilities` secretly chooses an opponent, or with `opponent` false a creature type.
+const fn any_chooses_secretly(abilities: &[Ability], opponent: bool) -> bool {
     let mut i = 0;
-    while i < parts.len() {
-        if matches!(parts[i], CostPart::This(CostAction::RevealChoice)) {
+    while i < abilities.len() {
+        if let Behavior::Data(effect) = abilities[i].body()
+            && chooses_secretly(effect, opponent)
+        {
             return true;
         }
         i += 1;
@@ -382,23 +377,32 @@ const fn reveals_choice(cost: &Cost) -> bool {
     false
 }
 
-/// Whether `effect` is a secret choice, or a sequence or an option with one in it.
-const fn chooses_secretly(effect: &Effect) -> bool {
-    if matches!(effect, Effect::Choice(ChoiceEffect::ChooseSecretly { .. })) {
+/// Whether `effect` is a secret choice of an opponent, or with `opponent` false of a creature type,
+/// or a sequence or an option with one in it.
+const fn chooses_secretly(effect: &Effect, opponent: bool) -> bool {
+    let chosen = if opponent {
+        matches!(
+            effect,
+            Effect::Choice(ChoiceEffect::RememberOpponentSecretly)
+        )
+    } else {
+        matches!(effect, Effect::Choice(ChoiceEffect::ChooseSecretly { .. }))
+    };
+    if chosen {
         return true;
     }
     match effect.branches() {
         Branches::Sequence(effects) | Branches::OneOf(effects) => {
             let mut i = 0;
             while i < effects.len() {
-                if chooses_secretly(&effects[i]) {
+                if chooses_secretly(&effects[i], opponent) {
                     return true;
                 }
                 i += 1;
             }
             false
         }
-        Branches::May(then) | Branches::If { then, .. } => chooses_secretly(then),
+        Branches::May(then) | Branches::If { then, .. } => chooses_secretly(then, opponent),
         Branches::Unless(..)
         | Branches::ForEachPlayer(_)
         | Branches::FirstWilling(..)

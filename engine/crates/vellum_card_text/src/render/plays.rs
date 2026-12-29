@@ -749,3 +749,13 @@ impl Ctx {
         )
     }
 }
+
+/// "During each player's turn, that player may cast a spell from among the cards they don't own
+/// exiled with this creature, and mana of any type can be spent to cast it"
+/// ([`Governed::OneForeignCastFromLinkedExile`]).
+pub(super) fn one_foreign_exiled(this: &str) -> String {
+    format!(
+        "during each player's turn, that player may cast a spell from among the cards they don't \
+         own exiled with {this}, and mana of any type can be spent to cast it"
+    )
+}

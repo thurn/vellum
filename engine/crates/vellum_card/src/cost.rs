@@ -527,6 +527,7 @@ impl Cost {
             | CostAction::ExileAny
             | CostAction::Reveal
             | CostAction::RevealChoice
+            | CostAction::RevealChosenOpponent
             | CostAction::RemoveCounter(_)
             | CostAction::RemoveCounters(..)
             | CostAction::RemoveCountersFromOne
@@ -660,6 +661,7 @@ impl Cost {
                     | CostAction::Discard
                     | CostAction::Reveal
                     | CostAction::RevealChoice
+                    | CostAction::RevealChosenOpponent
                     | CostAction::RemoveCounters(..)
                     | CostAction::PutCounters(..)
                     | CostAction::PutXCounters(_)

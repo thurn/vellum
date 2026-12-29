@@ -683,6 +683,7 @@ fn pay_parts<L: Layout>(
         CostAction::Untap
         | CostAction::Reveal
         | CostAction::RevealChoice
+        | CostAction::RevealChosenOpponent
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
         | CostAction::RemoveCountersFromOne

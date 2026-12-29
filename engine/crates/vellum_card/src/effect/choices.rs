@@ -29,6 +29,8 @@ use crate::{Zone, ZoneSet};
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 #[derive(Clone, Copy, Debug)]
 pub enum ChoiceEffect {
+    /// "Secretly choose an opponent": privately bind a chosen opponent to this incarnation.
+    RememberOpponentSecretly,
     /// "Then secretly choose Human, Merfolk, or Goblin": the ability's controller chooses one of
     /// `among`, and the source remembers the value and who chose it. No other player learns it
     /// until it is revealed as a cost ([`crate::CostAction::RevealChoice`]), and only the player

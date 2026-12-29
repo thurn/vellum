@@ -360,9 +360,10 @@ macro_rules! with_first_capabilities {
             /// ([`vellum_card::Act::ActivatesLoyalty`]), so each activation is matched against the
             /// game's act triggers, and not only that of an exhaust ability.
             WatchesActivations = 193,
-            /// A cost reveals what its player secretly chose ([`vellum_card::CostAction::RevealChoice`]),
+            /// A cost reveals what its player secretly chose ([`vellum_card::Cost::reveals_secret`]),
             /// so such an activation is checked against who chose, its resolution reads the value, and
-            /// a state dealt for another player draws the choice anew ([`crate::Memo::SecretChoice`]).
+            /// a state dealt for another player draws the choice anew ([`crate::Memo::SecretChoice`],
+            /// [`crate::Memo::SecretOpponent`]).
             SecretChoices = 197,
             /// A card reads a creature's base power ([`vellum_card::StatValue::BasePower`],
             /// [`vellum_card::Amount::BasePower`]), so each run of the layers keeps the power every

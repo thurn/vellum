@@ -64,6 +64,7 @@ pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction
         | CostAction::Untap
         | CostAction::Reveal
         | CostAction::RevealChoice
+        | CostAction::RevealChosenOpponent
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
         | CostAction::RemoveCountersFromOne
@@ -132,8 +133,8 @@ pub(super) fn keep_watched_source<L: Layout>(
     }
 }
 
-/// "Reveal the creature type you chose", if the ability on top of the stack costs that: every
-/// player learns the value, and the ability keeps it as its X, which says "the chosen type" as it
+/// "Reveal the creature type you chose" or "Reveal the player you chose", if the ability on top of the stack costs that: every
+/// player learns the value, and the ability keeps it as its X, which says "the chosen type" or "the chosen player" as it
 /// resolves (see [CR 607.2d]): "The second ability refers only to a choice made as a result of the
 /// first ability." It is paid before a sacrifice of the source, which ends what the source
 /// remembers (costs may be paid in any order, see CR 601.2h), and after the mana, since a player
@@ -149,14 +150,14 @@ pub(super) fn reveal_choice<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let entry = top(s);
-    let reveals = (entry.ability_in(t)).is_some_and(|a| a.cost().does(CostAction::RevealChoice));
+    let reveals = (entry.ability_in(t)).and_then(|a| a.cost().reveals_secret());
     let (player, Some(source)) = (entry.controller(), entry.object()) else {
         return Ok(());
     };
-    if !reveals {
+    let Some(kind) = reveals else {
         return Ok(());
-    }
-    let value = (s.secret_choice(player, source.slot))
+    };
+    let value = (s.secret_choice_of(player, source.slot, kind))
         .expect("only the player who chose activates the ability");
     sink.note(Event::ValueChosen { player, value });
     s.announce_x(L::Count::try_from_u64(value.x().into()).ok_or(Full::here())?);
@@ -248,7 +249,7 @@ pub(super) fn pay_with_source<L: Layout>(
             Ok(())
         }
         // Paid by [`reveal_choice`], before the source can be sacrificed.
-        CostAction::RevealChoice => Ok(()),
+        CostAction::RevealChoice | CostAction::RevealChosenOpponent => Ok(()),
         // "Exile this card from your graveyard", as encore's (see CR 702.141a), "Exile this
         // artifact" of a permanent, and craft's "Exile this permanent", whose card is linked to
         // the permanent it was, as its materials are (see CR 702.167a). A mana ability that

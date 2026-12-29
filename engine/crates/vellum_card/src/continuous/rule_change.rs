@@ -517,6 +517,9 @@ pub enum Governed {
     PlayOwnExiledWithThis,
     /// The same, of cards they exiled with it this turn. [Rules](exile_docs#playownexiledthisturn).
     PlayOwnExiledThisTurn,
+    /// "On their turn each player may cast one linked card they do not own, spending mana of any
+    /// type." [Rules](exile_docs#oneforeigncastfromlinkedexile).
+    OneForeignCastFromLinkedExile,
     /// "You may look at cards exiled with this creature." [Rules](exile_docs#lookatexiledwiththis).
     LookAtExiledWithThis,
     /// "You may cast [spells] from among cards you own exiled with this creature."

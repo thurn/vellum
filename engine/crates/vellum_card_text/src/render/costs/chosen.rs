@@ -42,7 +42,9 @@ impl Ctx {
             CostAction::Bottom | CostAction::PutOnTop => "put",
             CostAction::Discard => "discard",
             CostAction::Exile | CostAction::ExileAny => "exile",
-            CostAction::Reveal | CostAction::RevealChoice => "reveal",
+            CostAction::Reveal | CostAction::RevealChoice | CostAction::RevealChosenOpponent => {
+                "reveal"
+            }
             CostAction::Choose => "choose",
             CostAction::Exert => "exert",
             CostAction::Unattach => "unattach",

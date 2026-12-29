@@ -560,6 +560,7 @@ impl RuleChange {
                 | Governed::PlayOneExiledWithThis
                 | Governed::CastOncePerType(_)
                 | Governed::PlayOwnExiledWithThis
+                | Governed::OneForeignCastFromLinkedExile
                 | Governed::PlayOwnExiledThisTurn
                 | Governed::LookAtExiledWithThis
                 | Governed::PlayFromExile { .. }

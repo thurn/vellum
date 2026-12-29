@@ -791,6 +791,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::PlayOneExiledWithThis
         | Governed::CastOncePerType(_)
         | Governed::PlayOwnExiledWithThis
+        | Governed::OneForeignCastFromLinkedExile
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis
         | Governed::AttacksOthersIfAble(_)

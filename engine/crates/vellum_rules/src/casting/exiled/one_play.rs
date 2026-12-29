@@ -68,7 +68,8 @@ pub(in crate::casting) fn use_limited_spell<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> Result<(), Full> {
-    if !super::use_one_spell(s, t, player, slot, face)?
+    if !super::foreign::use_spell(s, t, player, slot, face)?
+        && !super::use_one_spell(s, t, player, slot, face)?
         && !use_one_play(s, t, player, slot, Some(face))
     {
         super::use_once_each_turn(s, t, player, slot, Some(face))?;

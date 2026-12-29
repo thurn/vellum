@@ -114,7 +114,11 @@ fn keeps_mana(a: &Ability) -> bool {
     let uses_x = |part: &CostPart| {
         matches!(
             part,
-            CostPart::This(CostAction::RevealChoice | CostAction::RemoveCounters(..))
+            CostPart::This(
+                CostAction::RevealChoice
+                    | CostAction::RevealChosenOpponent
+                    | CostAction::RemoveCounters(..)
+            )
         ) || matches!(part, CostPart::Chosen(_, chosen)
             if matches!(chosen.measure, Measure::AtLeast(_)))
     };

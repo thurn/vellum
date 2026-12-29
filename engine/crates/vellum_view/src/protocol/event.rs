@@ -535,7 +535,7 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
         },
         Event::ValueChosen { player, value } => GameEvent::ValueChosen {
             player: side(player),
-            value: value.name(t),
+            value: super::build::chosen_name(t, obs, value),
         },
         // A vote is told as any other public choice is, with the option's word.
         Event::Voted { player, option } => GameEvent::ValueChosen {
