@@ -3296,5 +3296,23 @@
       "or started to pay a mandatory cost, regardless of what events actually ",
       "occurred.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hydro-Channeler",
+    "scenario": "Hydro-Channeler's blue mana casts an instant and no creature",
+    "kind": "unproven",
+    "reason": [
+      "XMage lists Delver of Secrets as castable with only Hydro-Channeler, ",
+      "whose mana may be spent only on an instant or sorcery spell."
+    ],
+    "cr": [
+      "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some ",
+      "spells or abilities that produce mana restrict how that mana can be ",
+      "spent, have an additional effect that affects the spell or ability ",
+      "that mana is spent on, or create a delayed triggered ability (see rule ",
+      "603.7a) that triggers when that mana is spent. This doesn't affect the ",
+      "mana's type.\""
+    ]
   }
 ]

@@ -20199,5 +20199,17 @@
       "you"
     ],
     "extra": []
+  },
+  "Ennis, Debate Moderator": {
+    "reason": "wording",
+    "note": "\"If a card was put into exile this turn\" is true exactly when one or more cards were.",
+    "missing": [
+      "1",
+      "least",
+      "were"
+    ],
+    "extra": [
+      "was"
+    ]
   }
 }

@@ -14193,5 +14193,11 @@
     "card": "Redress Fate",
     "scenario": "generated 4: draw and cast for miracle option 0 from hand",
     "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hydro-Channeler",
+    "scenario": "generated 9: spend restricted Blue mana on the battlefield",
+    "gap": "The exporter queues a Blue color choice when the restricted blue mana is spent, but XMage's fixed-color ability asks for none, so the choice is left unused."
   }
 ]
