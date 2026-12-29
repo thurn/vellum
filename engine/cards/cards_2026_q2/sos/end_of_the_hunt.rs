@@ -32,6 +32,7 @@ pub static CARD: CardDef = Printed::EndOfTheHunt
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
+    // Token printings as made by: Doomed Traveler
     use crate::prelude::*;
 
     const LANDS: &[&str] = &[Card::Swamp, Card::Swamp];
