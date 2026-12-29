@@ -62,6 +62,16 @@ pub mod scenarios {
                 ME.life(21),
                 ME.has(Zone::Graveyard, BITE, 0),
             ]),
+        // Stops with the copy still in exile, so that the client specs show how the player
+        // finds and casts it.
+        ENTRY
+            .titled("Have a Bite waits in exile for its controller")
+            .actions(&[
+                ME.casts(EATER),
+                Resolve,
+                ME.has(Zone::Exile, BITE, 1),
+                ME.deciding(DecisionKind::Priority, 2),
+            ]),
         ENTRY
             .titled("Have a Bite cannot be cast during the opponent's turn")
             .interaction(&[BOLT])
