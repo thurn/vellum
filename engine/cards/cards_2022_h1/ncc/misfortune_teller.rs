@@ -16,16 +16,16 @@ static ROGUE: CardDef = Token::RogueToken.card();
 static REWARD: Effect = sequence(&[
     exile(target()),
     if_then(
-        Condition::Is(target(), creature()),
+        Condition::Is(Objects::ExiledThisWay, creature()),
         &create_tokens(you(), &ROGUE, 1),
     ),
     if_then(
-        Condition::Is(target(), land()),
+        Condition::Is(Objects::ExiledThisWay, land()),
         &create_tokens(you(), &TREASURE, 1),
     ),
     if_then(
         Condition::Not(&Condition::Is(
-            target(),
+            Objects::ExiledThisWay,
             Filter::AnyOf(&[creature(), land()]),
         )),
         &gain_life(you(), 3),
