@@ -25,6 +25,7 @@ was not found and fixed in the same session. Newest first.
   `vellum_cards/tests/graveyard_targets.rs` chooses between two cards and puts
   the chosen one onto the battlefield. The controller query still checks for
   ownerless cards in debug builds.
+
 - With two Islands, a tapped `Molten Slagheap` and `Chromatic Star`, a player
   could pay `{1}{U}{U}` but the solver offered no payment. It treated the Star
   as redundant because it let the Slagheap pay its activation cost with the mana
@@ -41,9 +42,10 @@ was not found and fixed in the same session. Newest first.
   only that Rebel gets the toughness bonus, even when the engine stores
   identical tokens together.
 
-- Casting Venerated Loxodon could panic when several creatures had to
-  convoke it from one stack of tokens. The cast counted every token, but
-  checking a choice beside a mana creature excluded the whole stack. The
+- Casting Venerated Loxodon could panic when several creatures had to convoke it
+  from one stack of tokens. The cast counted every token, but checking a choice
+  beside a mana creature excluded the whole stack. The
+
 - Casting Venerated Loxodon could panic when several creatures had to convoke it
   from one stack of tokens. The cast counted every token, but checking a choice
   beside a mana creature excluded the whole stack. The
@@ -87,6 +89,7 @@ was not found and fixed in the same session. Newest first.
   `rust:vellum_rules_tests::world_rule` and the scenario on
   `Concordant Crossroads`, which the oracles play too. No check finds a rule
   that a printed supertype needs and the engine lacks.
+
 - While writing `Blitzball Stadium`, "draw a card for each kind of counter on
   it" drew nothing once the creature that dealt the damage had left the
   battlefield. The count of different kinds of counter read only objects that
