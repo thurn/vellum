@@ -14,14 +14,16 @@ pub static CARD: CardDef = Printed::ScholarOfCombustion
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .target(&TargetSpec::up_to_one(
             TargetKind::GraveyardCard,
-            Filter::All(&[
-                Filter::Types(Types::INSTANT.union(Types::SORCERY)),
-                yours(),
-            ]),
+            Filter::All(&[Filter::Types(Types::INSTANT.union(Types::SORCERY)), yours()]),
         ))
         .effect(&sequence(&[
             exile(target()),
-            permit_cast(you(), those(), Duration::EndOfYourNextTurn, CastTerms::PLAIN),
+            permit_cast(
+                you(),
+                those(),
+                Duration::EndOfYourNextTurn,
+                CastTerms::PLAIN,
+            ),
         ]))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::That(ReferenceNoun::Card))])])
     .card();

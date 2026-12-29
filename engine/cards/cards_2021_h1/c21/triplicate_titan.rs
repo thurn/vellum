@@ -39,9 +39,11 @@ pub static CARD: CardDef = Printed::TriplicateTitan
             .union(Keywords::TRAMPLE)
             .union(Keywords::VIGILANCE),
     )
-    .abilities(&[Ability::triggered(&Trigger::DIES).effect(&create_tokens_together(
-        you(),
-        &[(&GOLEM, 1), (&GOLEM_2, 1), (&GOLEM_3, 1)],
-    ))])
+    .abilities(&[
+        Ability::triggered(&Trigger::DIES).effect(&create_tokens_together(
+            you(),
+            &[(&GOLEM, 1), (&GOLEM_2, 1), (&GOLEM_3, 1)],
+        )),
+    ])
     .card()
     .creating(&[&GOLEM, &GOLEM_2, &GOLEM_3]);
