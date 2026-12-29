@@ -20112,5 +20112,37 @@
       "1",
       "up"
     ]
+  },
+  "Borrowed Knowledge": {
+    "reason": "wording",
+    "note": "The renderer calls the number of cards discarded in this resolution \"that many\".",
+    "missing": [
+      "discarded"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Burrog Barrage": {
+    "reason": "wording",
+    "note": "\"Another instant or sorcery spell\" is printed as the count of those cast this turn, less this spell if it was cast rather than copied.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "least",
+      "minu",
+      "otherwise"
+    ]
+  },
+  "Steal the Show": {
+    "reason": "wording",
+    "note": "Discarding any number of cards, including none, is printed as \"may discard\".",
+    "missing": [],
+    "extra": [
+      "may"
+    ]
   }
 }
