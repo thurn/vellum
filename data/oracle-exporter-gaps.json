@@ -14169,5 +14169,29 @@
     "card": "Kodama of the East Tree",
     "scenario": "Kodama excludes only its own put across two sources",
     "gap": "XMage asks yes or no (chooseUse) before choosing a permanent card from hand, while Vellum asks a single optional ChooseUpTo decision, so the script does not answer the chooseUse prompt."
+  },
+  {
+    "oracle": "forge",
+    "card": "Metamorphosis Fanatic",
+    "scenario": "generated 12: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "forge",
+    "card": "Metamorphosis Fanatic",
+    "scenario": "generated 13: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "forge",
+    "card": "Redress Fate",
+    "scenario": "generated 3: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "forge",
+    "card": "Redress Fate",
+    "scenario": "generated 4: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
   }
 ]
