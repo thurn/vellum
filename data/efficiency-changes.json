@@ -1,5 +1,10 @@
 [
   {
+    "label": "The Ignite gate skips building the CLI integration suite and its executable until tip verification or an explicit integration test needs them.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "After a family fails to list, the next landing skips the stale base and reuses completed families whose inputs have not changed.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

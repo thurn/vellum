@@ -354,16 +354,17 @@ needs = ["ignite-tests"]
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
 # (docs/ignite.md, "Observed inputs").
-list = "cargo nextest list --locked {packages} --tests --cargo-message-format json-render-diagnostics --message-format json -E !(binary_id(=ignite_cli::integration)|(binary_id(=ignite_daemon)&test(/^(trees::(tests|seed_pack)|build::tests::(waits|room)|checks::tests::cloud_room|idle::tests::preempt::nightly_progress::retry)::|^doctor::tests::(an_unreachable_hub_and_a_missing_tree_each_get_a_line_with_a_fix|doctor_does_not_probe_a_hub_it_cannot_reach)$/)))"
+list = "uv run --quiet --no-project python ../tools/src/vellum_tools/ignite/gate_targets.py list --locked {packages} --cargo-message-format json-render-diagnostics --message-format json -E !(binary_id(=ignite_cli::integration)|(binary_id(=ignite_daemon)&test(/^(trees::(tests|seed_pack)|build::tests::(waits|room)|checks::tests::cloud_room|idle::tests::preempt::nightly_progress::retry)::|^doctor::tests::(an_unreachable_hub_and_a_missing_tree_each_get_a_line_with_a_fix|doctor_does_not_probe_a_hub_it_cannot_reach)$/)))"
 # Test names do not depend on comments, so a change that edits only comments keeps the
 # listing and builds nothing to list (docs/ignite.md, "Declaring a family").
 listing_ignores_comments = true
-run = "cargo nextest run --locked --cargo-quiet {packages} --tests --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
+run = "uv run --quiet --no-project python ../tools/src/vellum_tools/ignite/gate_targets.py run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
 # Cargo can unify features requested by a different member. A kept test name
 # says nothing about the features or rustflags its binary was built with.
 # Observed compile reads omit product path globs, so name the configs here too.
 inputs = [
   "crate-closure",
+  "tools/src/vellum_tools/ignite/gate_targets.py",
   "ignite/.config/nextest.toml",
   "ignite/crates/*/Cargo.toml",
   ".cargo/config.toml",
@@ -373,9 +374,9 @@ inputs = [
 # `quote` and `syn` beyond what the other six crates request alone. Without a dependent that
 # pulls in those features, `BuildManager::selected_packages` sees feature differences for any
 # edit to `ignite_core`, `ignite_os`, `ignite_git`, `ignite_store`, `ignite_hub` or
-# `ignite_daemon` and falls back to building `--workspace --tests` (61 test targets). Including
+# `ignite_daemon` and falls back to building the workspace. Including
 # `ignite_cli` when a crate it depends on changes aligns the resolved features with the
-# workspace and narrows an `ignite_daemon` change from 61 test targets to 3, while tip
+# workspace and narrows an `ignite_daemon` change to the two unit test targets, while tip
 # verification still runs both families on a Mac before `master` moves.
 scope_dependents = ["ignite_cli"]
 
@@ -398,8 +399,9 @@ ignite_hub = ["ignite/.config/**"]
 # Run them at the tip on macOS and Linux, where process and filesystem behavior differ.
 # On a warm daemon edit, running these 367 tests at the tip saved 46 s of the 140 s
 # spent building, listing and testing on four Linux cores. They used about two CPU-minutes.
-# Sharing the product lets both families use the same binaries. The adapter passes the
-# exact listed names to the run command, so only the listings need filters.
+# The two products share Cargo outputs but have separate build records. A gate
+# build cannot satisfy a request for the CLI integration binary. The adapter
+# passes the exact listed names to the run command.
 [family.ignite-integration]
 stage = "candidate"
 cpu_minutes = 2.0
@@ -407,7 +409,7 @@ kind = "regression"
 adapter = "nextest"
 platforms = ["macos", "linux"]
 defer_platforms = ["linux"]
-needs = ["ignite-tests"]
+needs = ["ignite-integration-tests"]
 list = "cargo nextest list --locked {packages} --tests --cargo-message-format json-render-diagnostics --message-format json -E binary_id(=ignite_cli::integration)|(binary_id(=ignite_daemon)&test(/^(trees::(tests|seed_pack)|build::tests::(waits|room)|checks::tests::cloud_room|idle::tests::preempt::nightly_progress::retry)::|^doctor::tests::(an_unreachable_hub_and_a_missing_tree_each_get_a_line_with_a_fix|doctor_does_not_probe_a_hub_it_cannot_reach)$/))"
 listing_ignores_comments = true
 run = "cargo nextest run --locked --cargo-quiet {packages} --tests --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
@@ -603,10 +605,19 @@ dir = "engine"
 inputs = ["engine/.cargo/config.toml", "crate:vellum_cards", "Cargo.toml", "data/card-store.tsv", "data/catalogs.json", "data/save-breaks.json", "data/ui-conventions.json", "data/words/**", "docs/sample-decks/**", "data/set-groups.json"]
 outputs = ["target", "engine/target/release"]
 
-# Build the same targets the `ignite` family lists and runs, for the same packages. `--tests` includes unit and
-# integration tests and the `ignite` executable the CLI integration tests launch. It skips
-# the dashboard preview example, which has no tests and is still checked by Clippy.
+# The gate's build, list and run all use Cargo's target inventory. Filtering
+# after compilation would still link the integration suite and its executable.
 [product.ignite-tests]
+build = "uv run --quiet --no-project python ../tools/src/vellum_tools/ignite/gate_targets.py run --no-run --locked --cargo-quiet {packages}"
+dir = "ignite"
+reuse_packages = true
+inputs = ["crate-closure", ".cargo/config.toml", "ignite/.cargo/config.toml", "tools/src/vellum_tools/ignite/gate_targets.py"]
+outputs = ["ignite/target/debug"]
+cold_gb = 11
+
+# Tip verification and named integration tests also need the CLI integration
+# suite and the executable it launches. Keep the full test selection here.
+[product.ignite-integration-tests]
 build = "cargo nextest run --no-run --locked --cargo-quiet {packages} --tests"
 dir = "ignite"
 inputs = ["crate-closure", ".cargo/config.toml", "ignite/.cargo/config.toml"]
