@@ -508,7 +508,9 @@ def run_ignite_builds(root: Path, cargo_home: Path) -> Built:
         o for product in products if not product.failure for o in product.outputs
     ]
     folders = tuple(
-        f for f in IGNITE_PACKED if any(o == f or o.startswith(f + "/") for o in outputs)
+        f
+        for f in IGNITE_PACKED
+        if any(o == f or o.startswith(f + "/") for o in outputs)
     )
     return Built(folders, tuple(products))
 
@@ -659,9 +661,7 @@ def build_once() -> str | None:
         names = {artifact["name"] for artifact in stored}
         started_map = pack_started(STARTED)
         existing_pack = (
-            name
-            if name in names
-            else recent_target_pack(stored, began, started_map)
+            name if name in names else recent_target_pack(stored, began, started_map)
         )
         existing_ignite_pack = (
             ignite_pack

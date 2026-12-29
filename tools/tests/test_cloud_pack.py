@@ -2266,10 +2266,9 @@ def test_upload_ignite_pack_writes_scoped_manifest_and_preserves_started(
     (root / "engine/crates/a/lib.rs").write_text("// engine\n")
     (root / "ignite/crates/ignite_core").mkdir(parents=True)
     (root / "ignite/crates/ignite_core/lib.rs").write_text("// ignite\n")
-    (root / "ignite/Cargo.toml").write_text('[workspace]\nmembers = []\n')
+    (root / "ignite/Cargo.toml").write_text("[workspace]\nmembers = []\n")
     (root / "ignite/checks").mkdir(parents=True)
-    (root / "ignite/checks/rest.toml").write_text(
-        """
+    (root / "ignite/checks/rest.toml").write_text("""
 [family.ignite]
 kind = "regression"
 platforms = ["macos", "linux"]
@@ -2284,8 +2283,7 @@ needs = ["python-env"]
 dir = "ignite"
 build = "cargo nextest run --no-run --locked {packages}"
 outputs = ["ignite/target/debug"]
-"""
-    )
+""")
     (root / "ignite.toml").write_text("[pool.cloud]\n")
     git(root, "init", "-q")
     git(root, "add", ".")
@@ -2296,7 +2294,9 @@ outputs = ["ignite/target/debug"]
     captured_manifest: dict[str, object] = {}
     uploaded: list[str] = []
 
-    def fake_build(step: str, command: list[str], cwd: Path, env: object, target: Path) -> None:
+    def fake_build(
+        step: str, command: list[str], cwd: Path, env: object, target: Path
+    ) -> None:
         (root / "ignite/target/debug").mkdir(parents=True, exist_ok=True)
         (root / "ignite/target/debug/unit.rlib").write_bytes(b"1234")
         if step == "ignite-clippy":
@@ -2308,16 +2308,16 @@ outputs = ["ignite/target/debug"]
     ) -> None:
         assert folders == ("ignite/target",)
         assert include_gate is False
-        captured_manifest.update(json.loads((pack_root / cloud_pack.MANIFEST).read_text()))
+        captured_manifest.update(
+            json.loads((pack_root / cloud_pack.MANIFEST).read_text())
+        )
         out.write_bytes(b"pack")
 
     monkeypatch.setattr(cloud_pack, "CLONE", root)
     monkeypatch.setattr(cloud_pack, "STARTED", started_file)
     monkeypatch.setattr(cloud_pack, "build_retrying_link", fake_build)
     monkeypatch.setattr(cloud_pack, "pack", fake_pack)
-    monkeypatch.setattr(
-        cloud_pack, "upload", lambda name, *args: uploaded.append(name)
-    )
+    monkeypatch.setattr(cloud_pack, "upload", lambda name, *args: uploaded.append(name))
 
     name = cloud_pack.upload_ignite_pack(root, commit, tmp_path / "cargo", 200.0)
     assert name == cloud_pack.ignite_pack_name(commit)

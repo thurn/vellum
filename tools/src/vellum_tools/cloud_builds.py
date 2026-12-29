@@ -57,9 +57,7 @@ PARTS: tuple[str, ...] = (
     "client/target/boundary",
 )
 TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-target-[0-9a-f]{40}\.tar\.zst")
-IGNITE_TARGET_PACK: re.Pattern[str] = re.compile(
-    r"cloud-ignite-[0-9a-f]{40}\.tar\.zst"
-)
+IGNITE_TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-ignite-[0-9a-f]{40}\.tar\.zst")
 TARGET_PACK_INTERVAL: int = 60 * 60
 
 
@@ -371,7 +369,10 @@ def side_scope(root: Path, directory: str, exclude: Iterable[str] = ()) -> list[
         and local_manifest.is_file()
         and "workspace" in tomllib.loads(local_manifest.read_text())
     ):
-        return ["--workspace", *(arg for name in excluded for arg in ("--exclude", name))]
+        return [
+            "--workspace",
+            *(arg for name in excluded for arg in ("--exclude", name)),
+        ]
     path = root / "Cargo.toml"
     manifest = tomllib.loads(path.read_text()) if path.is_file() else {}
     for pattern in manifest.get("workspace", {}).get("members", []):
@@ -474,7 +475,8 @@ def ignite_builds(
     root: Path = REPO,
 ) -> list[Build]:
     """The Ignite workspace builds for the on-demand `cloud-ignite` pack: every unskipped Linux
-    regression product under `ignite/target`, plus `ignite-clippy` when its family is enabled."""
+    regression product under `ignite/target`, plus `ignite-clippy` when its family is enabled.
+    """
     out = builds(products, families, skips, root, packed=IGNITE_PACKED)
     clippy = families.get("ignite-clippy")
     if clippy is not None and "ignite-clippy" not in skips:

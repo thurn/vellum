@@ -70,7 +70,8 @@ def targets(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
 
 def integration_command(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
     """Select only the targets that `ignite-integration` runs (`ignite_cli::integration`
-    and `ignite_daemon`'s unit tests), avoiding compiling the other ~60 workspace test binaries."""
+    and `ignite_daemon`'s unit tests), avoiding compiling the other ~60 workspace test binaries.
+    """
     subcommand, rest = args[0], args[1:]
     selected = _selected(rest, packages)
     has_cli = "ignite_cli" in selected
