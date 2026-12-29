@@ -20,6 +20,7 @@ from vellum_tools import (
     xmage,
     payment_trace,
     xmage_answer,
+    xmage_cast_choices,
     xmage_classes,
     xmage_costs,
     xmage_devour,
@@ -101,7 +102,7 @@ def test_external_free_cast_preserves_the_spell_and_its_own_alternative() -> Non
 
     assert normal.command == free.command == name
     assert overload.command == f"{name} with overload"
-    assert xmage_payment.cast_choices(
+    assert xmage_cast_choices.cast_choices(
         cards, "playerA", name, free.costs, 0, at="", asks_replicate=False
     ) == ['setCastCost(playerA, "Cast without paying its mana cost");']
 

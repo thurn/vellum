@@ -9,7 +9,7 @@ from vellum_tools import xmage_classes
 from vellum_tools.card_facts import Cards, Json
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_chosen_x import answered, exile
-from vellum_tools.xmage_payment import cast_answers
+from vellum_tools.xmage_cast_choices import cast_answers
 from vellum_tools.xmage_trace import Position
 
 END = "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);"

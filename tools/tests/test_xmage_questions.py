@@ -23,7 +23,7 @@ from vellum_tools.xmage_assert import leave_pending_target
 from vellum_tools.xmage_guards import refuse_payment_taken_unasked
 from vellum_tools.xmage_java import Export, Faces, Json
 from vellum_tools.xmage_mana_choice import combination_amounts
-from vellum_tools.xmage_payment import cast_choices
+from vellum_tools.xmage_cast_choices import cast_choices
 from vellum_tools.xmage_trace import Position
 
 

@@ -73,11 +73,8 @@ from .xmage_take import (
     take_targets,
 )
 from .xmage_exile import asked_costs
-from .xmage_payment import (
-    REPEATED,
-    Payments,
-    cast_choices,
-)
+from .xmage_cast_choices import cast_choices
+from .xmage_payment import Payments
 from .xmage_meld import meld_partner
 from . import xmage_trace
 from .xmage_trace import (
@@ -88,6 +85,7 @@ from .xmage_trace import (
     resolution_skips,
 )
 from .xmage_java import (
+    REPEATED,
     battlefield_card,
     COUNTERS,
     EVERY_TURN,

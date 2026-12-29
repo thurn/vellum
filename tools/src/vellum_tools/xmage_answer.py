@@ -80,7 +80,7 @@ from .xmage_java import (
 from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom, start_scry
 from .xmage_gives_up import emit_choice, queue_exiles_own, queue_gives_up
 from .xmage_stack import ward_triggers
-from .xmage_payment import offered_cast_choices
+from .xmage_cast_choices import offered_cast_choices
 from .xmage_take import (
     automatic_take,
     bottoms_second_pick,

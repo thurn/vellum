@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from vellum_tools import forge, forge_casting, xmage_java, xmage_payment
+from vellum_tools import forge, forge_casting, xmage_cast_choices, xmage_java
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.casting_facts import (
     GIVEN_COST,
@@ -42,7 +42,7 @@ def test_each_given_cost_is_read_by_its_bits() -> None:
 def test_xmage_casts_the_spell_and_chooses_the_alternative_cost() -> None:
     chosen = xmage_java.spell_cast(cards(), "Spell", 0, GIVEN_COST)
     assert chosen.command == "Spell"
-    assert xmage_payment.cast_choices(
+    assert xmage_cast_choices.cast_choices(
         cards(), "playerA", "Spell", chosen.costs, 0, at="", asks_replicate=False
     ) == ['setCastCost(playerA, "Cast with alternative cost");']
 
@@ -78,7 +78,7 @@ def test_a_given_evoke_is_named_by_its_keyword() -> None:
     }
     chosen = xmage_java.spell_cast(evoke, "Spell", 0, GIVEN_COST_FROM)
     assert chosen.command == "Spell"
-    assert xmage_payment.cast_choices(
+    assert xmage_cast_choices.cast_choices(
         evoke, "playerA", "Spell", chosen.costs, 0, at="", asks_replicate=False
     ) == ['setCastCost(playerA, "Cast with Evoke");']
 

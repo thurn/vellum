@@ -14,7 +14,7 @@ from vellum_tools.trigger_facts import (
     xmage_trigger_text,
 )
 from vellum_tools.xmage_java import trigger_order_choice
-from vellum_tools.xmage_payment import cast_answers
+from vellum_tools.xmage_cast_choices import cast_answers
 from vellum_tools import xmage_classes, xmage_costs
 from vellum_tools.xmage_take import choose_as_targets, hidden_pick_directly
 
