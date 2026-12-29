@@ -13,8 +13,8 @@ use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
 use ignite_core::tipround::shared::train::{
-    Action, Effect, EvidenceCount, JoinStepEntry, Operation, Phase, Remedy, RemedyEntry, Request,
-    Response, VERSION,
+    Action, Effect, EvidenceCount, JoinStepEntry, Operation, Phase, Pin, Remedy, RemedyEntry,
+    Request, Response, VERSION,
 };
 use ignite_core::tipround::shared::{self, Command};
 
@@ -148,33 +148,44 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
         Remedy::Nominate {
             source, receipt, ..
         } => {
-            let mut text = format!(
-                "Nominated {receipt} as the replacement for {source} in release train {}. The \
-                 exclusion lifts once every canonical verifier passes the original failing checks.",
-                pin.train.0
-            );
             let (_, now) = send(hub, Action::Show)?;
-            for entry in &now.remedies {
-                if let Remedy::Nominate {
-                    source: other,
-                    receipt: fix,
-                    owner,
-                } = &entry.remedy
-                    && *fix == receipt
-                    && *other != source
-                    && !shown.remedies.contains(entry)
-                {
-                    let _ = write!(
-                        text,
-                        "\nThe same nomination covers {other}, owned by {owner}, which the \
-                         same revert undid for the same failure."
-                    );
-                }
-            }
-            text
+            replaced(&pin, &source, &receipt, &shown.remedies, &now.remedies)
         }
     };
     Ok(answer(value, text))
+}
+
+/// What a nomination for a deferred landing did: the landing it named, and each one that the
+/// hub journaled with it because the same revert undid it for the same failure.
+fn replaced(
+    pin: &Pin,
+    source: &Commit,
+    receipt: &Commit,
+    before: &[RemedyEntry],
+    after: &[RemedyEntry],
+) -> String {
+    let mut text = format!(
+        "Nominated {receipt} as the replacement for {source} in release train {}. The \
+         exclusion lifts once every canonical verifier passes the original failing checks.",
+        pin.train.0
+    );
+    for entry in after.iter().filter(|entry| !before.contains(entry)) {
+        if let Remedy::Nominate {
+            source: other,
+            receipt: fix,
+            owner,
+        } = &entry.remedy
+            && fix == receipt
+            && other != source
+        {
+            let _ = write!(
+                text,
+                "\nThe same nomination covers {other}, owned by {owner}, which the same revert \
+                 undid for the same failure."
+            );
+        }
+    }
+    text
 }
 
 fn os(name: &str) -> Result<Os> {
