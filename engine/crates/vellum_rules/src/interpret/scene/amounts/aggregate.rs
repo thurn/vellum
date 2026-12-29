@@ -196,6 +196,15 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     #[allow(clippy::too_many_lines, reason = "one arm for each quality")]
     pub(super) fn distinct(&self, quality: Quality, objects: Objects) -> i64 {
+        // Counted when the cards arrived: one may have left since (see CR 608.2h).
+        if quality == Quality::CardType
+            && objects == Objects::TriggeredOn
+            && self.subject.info.carries_group()
+            && crate::stack::trigger::ability(self.t, &self.subject.of)
+                .counts_card_types_of_the_batch()
+        {
+            return self.subject.info.amount.to_i64();
+        }
         let slots = self.objects(objects);
         match quality {
             // See CR 300.1: count each card type once. Tokens contribute card types among

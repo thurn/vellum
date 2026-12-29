@@ -3,6 +3,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
+use super::top_cards::looked_again;
 use super::words::with_article;
 use crate::effect::{Amount, CastTerms, KeywordEffect, NextTime, Objects, Players};
 use crate::trigger::{Act, TriggerEvent};
@@ -99,6 +100,7 @@ impl Ctx {
                 vec![super::abilities::fabricate_choice(count)]
             }
             KeywordEffect::Exploit => vec!["you may sacrifice a creature".to_owned()],
+            KeywordEffect::LookAgainForLife { n, life } => vec![looked_again(n, life)],
             KeywordEffect::Echo => vec!["sacrifice it unless you pay its echo cost".to_owned()],
             KeywordEffect::CumulativeUpkeepAction(_) => {
                 vec!["sacrifice it unless you pay its cumulative upkeep cost".to_owned()]

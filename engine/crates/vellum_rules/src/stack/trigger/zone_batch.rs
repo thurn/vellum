@@ -19,7 +19,7 @@ use crate::state::{
     AbilityRef, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
-use vellum_card::ZoneMoves;
+use vellum_card::{Types, ZoneMoves};
 
 /// Matches each "one or more cards are put into" listener against all the cards that
 /// reached the graveyard after replacements. It fires once if any matches (see [CR 603.2c]):
@@ -29,6 +29,10 @@ use vellum_card::ZoneMoves;
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one pass over the listeners of a batch"
+)]
 pub(crate) fn match_batched_graveyard<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -52,6 +56,7 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                 return Ok(());
             };
             let def = ability(t, &of);
+            let counts_types = def.counts_card_types_of_the_batch();
             let (names_batch, counts_batch, first_only) = (
                 names_the_batch(def),
                 def.counts_put_into_graveyard(),
@@ -130,6 +135,12 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                 if counts_batch {
                     info.amount =
                         L::Count::try_from_u64(u64::from(named.count())).ok_or_else(Full::here)?;
+                }
+                if counts_types {
+                    let types =
+                        named.fold(Types::NONE, |types, slot| types.union(s.types(t, slot)));
+                    info.amount = L::Count::try_from_u64(types.0.count_ones().into())
+                        .ok_or_else(Full::here)?;
                 }
                 queue_batched_zone_trigger(s, t, of, info, words, caused)?;
             }

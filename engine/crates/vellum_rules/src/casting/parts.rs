@@ -50,7 +50,7 @@ pub(crate) use behold::part_payable as behold_payable;
 pub use behold::{beheld_now, exiles_what_is_beheld};
 mod choose;
 mod totals;
-pub(crate) use totals::{Total, options as total_options, payable as total_payable};
+pub(crate) use totals::{Offers, Total, options as total_options, payable as total_payable};
 mod decision;
 pub(super) use decision::decision;
 use decision::{after_delve, next_substitute, pay_with};

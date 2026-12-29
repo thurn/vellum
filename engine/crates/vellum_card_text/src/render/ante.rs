@@ -106,4 +106,29 @@ impl Ctx {
             format!("{card} at random from {} hand", c.possessive(*players))
         }))
     }
+
+    /// "Look at a card at random in target player's hand": the choice at random and the look
+    /// are one sentence.
+    pub(super) fn looked_at_random(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let (
+            &Effect::ChooseAtRandom(Objects::InZoneOf {
+                zone: Zone::Hand,
+                players,
+                filter,
+            }),
+            Effect::LookAt {
+                player: Players::You,
+                cards: Objects::Those,
+            },
+        ) = (choose, next)
+        else {
+            return None;
+        };
+        self.those_named = None;
+        self.plural = false;
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
+        let whose = self.possessive(*players);
+        Some(format!("look at {card} at random in {whose} hand"))
+    }
 }

@@ -28,6 +28,9 @@ pub enum CarriedChoice {
     /// The player carried by the trigger chooses within the original controller's filter: "of that
     /// player's choice".
     CarriedPlayer,
+    /// The player the ability carries chooses, among their opponents who control more
+    /// permanents of these types than they do.
+    OpponentsControllingMore(Types),
 }
 
 impl TargetSpec {
@@ -44,6 +47,22 @@ impl TargetSpec {
         TargetSpec {
             chosen_by_carried: Some(CarriedChoice::OpponentsControl),
             ..TargetSpec::creature()
+        }
+    }
+
+    /// "[That player] chooses target player who controls more [types] than they do and is their
+    /// opponent": the player the triggered ability carries chooses, and both "their opponent" and
+    /// "more than they do" are about that player ([CR 115.1]). The controller of the ability stays
+    /// its controller, so hexproof is read for them. Asked again as the ability resolves
+    /// ([CR 608.2b]). Oath of Druids.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn their_opponent_controlling_more(types: Types) -> TargetSpec {
+        TargetSpec {
+            chosen_by_carried: Some(CarriedChoice::OpponentsControllingMore(types)),
+            ..TargetSpec::player()
         }
     }
 

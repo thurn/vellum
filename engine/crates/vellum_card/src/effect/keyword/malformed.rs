@@ -61,6 +61,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::MoveBlocker { .. }
+            | KeywordEffect::LookAgainForLife { .. }
             | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented

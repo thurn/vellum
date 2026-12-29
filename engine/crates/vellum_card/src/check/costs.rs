@@ -71,7 +71,7 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 /// N of the payer's own counters or an amount of them, N counters of one kind from the source, collecting evidence N, foraging,
 /// putting N cards opponents own from exile into their graveyards, tapping or sacrificing N
 /// permanents or returning one to its owner's hand, each with no mana, sacrificing one permanent with mana, exiling N cards from the payer's
-/// graveyard, alone or with mana, discarding N cards, alone or with mana, or a choice between discarding a card and paying mana
+/// graveyard, alone or with mana, or any number with N card types among them, discarding N cards, alone or with mana, or a choice between discarding a card and paying mana
 /// ([`Cost::discard_or_mana`]) or between a sacrifice and paying mana
 /// ([`Cost::sacrifice_or_mana`]).
 pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
@@ -114,6 +114,16 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                     zone: Zone::Battlefield,
                     measure: Measure::Count(1),
                     ..
+                },
+            )
+            // "Any number of cards from your graveyard with N or more card types among them".
+            | CostPart::Chosen(
+                CostAction::Exile,
+                Chosen {
+                    zone: Zone::Graveyard,
+                    filter: crate::Filter::Any,
+                    other: false,
+                    measure: Measure::CardTypes(1..),
                 },
             ),
         ] if no_mana => Ok(()),

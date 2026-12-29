@@ -2,10 +2,12 @@
 //! already names this object so its instructions say "it".
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 use super::said::returns_itself;
 use super::{BURIED, entry, removes_its_source};
 use crate::ability::{Ability, Behavior};
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects};
+use crate::filter::Filter;
 use crate::trigger::{Subject, TriggerEvent};
 
 /// The sentences that say how often a triggered ability triggers or acts.
@@ -208,6 +210,7 @@ impl Ctx {
         if ability.condition().is_none() {
             resolution_if_last(ability.body(), &mut clauses);
         }
+        let lead_said = lead.clone();
         match clauses.first_mut() {
             Some(first)
                 if matches!(trigger.subject, Subject::Carried(_))
@@ -219,6 +222,15 @@ impl Ctx {
                 *first = format!("{lead}, {}", super::super::words::uncapitalized(first));
             }
             None => clauses.push(lead),
+        }
+        // "That player chooses target player who ...": no instruction names that target, so the
+        // words that say who chooses it come first.
+        if let Some(chosen) = self.their_opponent_chosen(ability)
+            && let Some(first) = clauses.first_mut()
+            && let Some(rest) = first.strip_prefix(&format!("{lead_said}, "))
+        {
+            let rest = super::super::words::capitalized(rest);
+            *first = format!("{lead_said}, {chosen}. {rest}");
         }
         say_trigger_limits(ability, &mut clauses);
         if ability.condition_at_trigger_only() && ability.condition() == Some(&Condition::EMINENT) {
@@ -234,6 +246,22 @@ impl Ctx {
             }
         }
         clauses
+    }
+
+    /// "That player chooses target player who controls more creatures than they do and is their
+    /// opponent" ([`crate::CarriedChoice::OpponentsControllingMore`]).
+    fn their_opponent_chosen(&mut self, ability: &Ability) -> Option<String> {
+        let types = (ability.targets().iter()).find_map(|spec| match spec.chosen_by_carried {
+            Some(crate::CarriedChoice::OpponentsControllingMore(types)) => Some(types),
+            _ => None,
+        })?;
+        let what = self
+            .noun(Filter::Types(types), Kind::Permanent)
+            .plural(Kind::Permanent);
+        Some(format!(
+            "that player chooses target player who controls more {what} than they do and is \
+             their opponent"
+        ))
     }
 }
 

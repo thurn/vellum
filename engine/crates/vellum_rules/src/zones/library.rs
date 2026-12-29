@@ -27,6 +27,7 @@ use vellum_kernel::reference::Library;
 
 mod arranger;
 mod hide;
+pub(crate) mod look_again;
 mod owners_choice;
 mod put;
 mod revealed;

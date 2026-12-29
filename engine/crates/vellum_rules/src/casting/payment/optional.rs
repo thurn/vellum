@@ -34,7 +34,7 @@ use vellum_card::prompt::Place;
 mod any_mana;
 pub(crate) use any_mana::pay_any_mana;
 mod evidence;
-pub(super) use evidence::may_collect_evidence;
+pub(super) use evidence::{may_collect_evidence, may_exile_card_types};
 pub(crate) use evidence::{may_collect_evidence_x, may_exile_and_collect_evidence};
 mod forage;
 pub use forage::forage_objects;
@@ -130,6 +130,15 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::Chosen(CostAction::Process, ref chosen)] => {
             return processing::may_process(run, player, chosen);
         }
+        [
+            CostPart::Chosen(
+                CostAction::Exile,
+                ref chosen @ Chosen {
+                    measure: Measure::CardTypes(n),
+                    ..
+                },
+            ),
+        ] => return may_exile_card_types(run, player, (CostAction::Exile, chosen), n),
         [CostPart::Chosen(action @ (CostAction::Exile | CostAction::Discard), ref chosen)] => {
             return may_pay_with_cards(run, player, cost.mana, (action, chosen), none);
         }

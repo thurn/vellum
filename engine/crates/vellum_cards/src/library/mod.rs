@@ -247,6 +247,7 @@ mod legendary_spells;
 )]
 pub mod library;
 pub mod library_acts;
+pub mod library_order;
 mod library_statics;
 pub mod life;
 pub mod life_causes;

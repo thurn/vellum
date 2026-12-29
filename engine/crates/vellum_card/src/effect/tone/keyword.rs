@@ -86,6 +86,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Pair { .. }
         | KeywordEffect::Champion { .. }
         | KeywordEffect::Blight { .. }
+        | KeywordEffect::LookAgainForLife { .. }
         | KeywordEffect::Harness
         | KeywordEffect::NoteManaSpent
         | KeywordEffect::CopyEachAndOfferCast(_)

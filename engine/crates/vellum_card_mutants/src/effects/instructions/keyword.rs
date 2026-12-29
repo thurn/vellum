@@ -73,7 +73,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         // Make the clash optional, and also test another opponent expression.
         KeywordEffect::Clash { opponent } => clash(effect, opponent, add),
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
-        KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
+        KeywordEffect::Pair { .. }
+        | KeywordEffect::Exploit
+        | KeywordEffect::LookAgainForLife { .. } => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
         KeywordEffect::Champion { filter } => champion(*filter, add),
         KeywordEffect::WishUnrevealed { filter, to } => {
