@@ -204,12 +204,12 @@ fn tapping_either_identical_token_sends_its_own_attachment_choice() {
         unreachable!("deciding supplies a decision")
     };
     decision.kind = Kind::ChooseObject;
-    let phone = Size {
+    let viewport = Size {
         width: 393.0,
         height: 759.0,
     };
     for slot in slots {
-        let mut client = client_in(*update.clone(), phone, Insets::default());
+        let mut client = client_in(*update.clone(), viewport, Insets::default());
         let at = middle(client.frame(500 * MS), slot);
         tap(&mut client, at);
         client.frame(516 * MS);
