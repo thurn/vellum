@@ -5670,5 +5670,10 @@
     "label": "Asking other permanents about a combat rule only where one is about the creatures a filter accepts, and testing a cost's kind bits before searching its parts for counters or an unattached permanent, reduced the champion benchmark on Multivac from 773,443,611 to 767,860,355 instructions.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "A module's landing check reuses the dependency builds of the engine's tests and Clippy, and an edit to a Python tool that does not check modules no longer selects it. In a cloud container, `module:dandan:rules:test` after a `vellum_kernel` edit, with the engine's own builds done and the check's own units absent, fell from 152 to 2.3 CPU-seconds (84 to 1.9 seconds of wall time). Of the 1,785 commits on staging in the two days to December 29, 2026, 231 edited Python tools and no package below a module.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

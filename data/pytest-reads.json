@@ -271,7 +271,6 @@
     ],
     "tools/tests/test_client_cli.py": [
       "Cargo.lock",
-      "Cargo.toml",
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
       "tools/src/vellum_tools/card_recall.py",
@@ -695,6 +694,9 @@
     ],
     "tools/tests/test_model_trial_report.py": [
       "tools/src/vellum_tools/model_trial/reviewer_prompt.txt"
+    ],
+    "tools/tests/test_module_commands.py": [
+      "Cargo.lock"
     ],
     "tools/tests/test_module_graph.py": [
       "modules/clippy.toml",

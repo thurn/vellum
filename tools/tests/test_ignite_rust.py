@@ -1266,7 +1266,7 @@ def test_module_commands_follow_locked_inputs(
     from vellum_tools.ignite import modules
     from vellum_tools.modules import commands, graph, manifest, sync
 
-    root = tmp_path
+    root: Path = tmp_path
     (root / "Cargo.toml").write_text("[workspace]\n")
     directory: Path = root / "modules"
     directory.mkdir()
@@ -1312,10 +1312,9 @@ def test_module_commands_follow_locked_inputs(
     ) -> subprocess.CompletedProcess[str]:
         calls.append(args)
         module_id = args[-1].split("_")[2]
-        artifact = cwd / f"modules/{module_id}/rules/Cargo.toml"
+        artifact = root / f"modules/{module_id}/rules/Cargo.toml"
         output = "test result: ok. 1 passed;"
-        if args[1] == "clippy":
-            assert env["CLIPPY_CONF_DIR"] == str(directory)
+        if "--all-targets" in args:
             output = (
                 json.dumps(
                     {"reason": "compiler-artifact", "manifest_path": str(artifact)}
@@ -1342,6 +1341,10 @@ def test_module_commands_follow_locked_inputs(
         ({"Cargo.lock"}, [inside], [inside]),
         ({"data/set-groups.json"}, [inside, outside], [inside]),
         ({"engine/crates/unrelated/src/lib.rs"}, [], []),
+        ({"tools/src/vellum_tools/card_ingest/marker.py"}, [], []),
+        ({"tools/src/vellum_tools/modules/commands.py"}, [inside, outside], [inside]),
+        ({"tools/src/vellum_tools/ignite/rust.py"}, [inside, outside], [inside]),
+        ({modules.FEATURES}, [inside, outside], [inside]),
         (None, [inside], [inside]),
     ]:
         calls.clear()
@@ -1351,9 +1354,9 @@ def test_module_commands_follow_locked_inputs(
         assert [entry.package for entry in selected] == lint
         for entry in selected:
             assert modules.run(root, entry.check).outcome == "pass"
-        assert [cmd[-1] for cmd in calls if cmd[1] == "clippy"] == lint
+        assert [cmd[-1] for cmd in calls if "--all-targets" in cmd] == lint
         assert [cmd[-1] for cmd in calls if cmd[1] == "test"] == tests
-        assert all(cmd[-4:-1] == ["--locked", "--all-features", "-p"] for cmd in calls)
+        assert all({"--locked", "--all-features"} <= set(cmd) for cmd in calls)
     with pytest.raises(modules.Incomplete, match="base Cargo.lock"):
         modules.select(root, items, {"Cargo.lock"}, lock)
     with pytest.raises(ValueError, match="expected one local package"):

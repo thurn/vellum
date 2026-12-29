@@ -22,6 +22,7 @@ inputs = [
   "data/module-rules-dependencies.toml",
   "Cargo.toml",
   ".cargo/**",
+  "engine/.cargo/**",
   "rust-toolchain.toml",
 ]
 
@@ -45,5 +46,6 @@ inputs = [
   "Cargo.lock",
   "data/modules.json",
   ".cargo/**",
+  "engine/.cargo/**",
   "rust-toolchain.toml",
 ]
