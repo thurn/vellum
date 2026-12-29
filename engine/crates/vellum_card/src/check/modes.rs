@@ -152,6 +152,18 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
             && count.max <= crate::ModePicks::MAX_PICKS
             && !(modal.repeat || modal.tiered || count.unchosen);
     }
+    // "Choose up to four. You may choose the same mode more than once." is from no mode to
+    // the count, of a modal that repeats and says no other clause about its count.
+    if count.min == 0 && modal.repeat {
+        return count.max > 0
+            && count.max <= crate::ModePicks::MAX_PICKS
+            && !(modal.tiered
+                || count.random
+                || count.unchosen
+                || count.or_none
+                || count.distinct_targets)
+            && modal.extra.is_none();
+    }
     if count.min == 0 || count.min > count.max || count.max > crate::ModePicks::MAX_PICKS {
         return false;
     }

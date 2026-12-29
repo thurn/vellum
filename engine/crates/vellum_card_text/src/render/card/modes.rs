@@ -198,6 +198,9 @@ impl Ctx {
                 ""
             };
             format!("Choose {count} that hasn't been chosen{when} —")
+        } else if modal.repeat && modal.choose.min == 0 {
+            let most = number(modal.choose.max);
+            format!("Choose up to {most}. You may choose the same mode more than once.")
         } else if modal.choose.is_range() {
             // The two ranges `Malformed::ModeRange` admits: "one or both" of two modes and
             // "one or more" of more.

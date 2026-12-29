@@ -69,7 +69,7 @@
       "count": 2,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "engine/crates/vellum_view/src/prompt/open.rs": {
+    "engine/crates/vellum_view/src/prompt/open/chooser.rs": {
       "count": 2,
       "reason": "text that is data: names or recorded views passed through as final text"
     },

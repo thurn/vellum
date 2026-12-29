@@ -110,7 +110,9 @@ impl ModeCount {
     }
 
     /// From `min` to `max` modes: "Choose one or both —" is `range(1, 2)`, "Choose one or
-    /// more —" `range(1, n)` for a spell of `n` modes.
+    /// more —" `range(1, n)` for a spell of `n` modes. "Choose up to four. You may choose the
+    /// same mode more than once." is `range(0, 4)` of a [`Modal::repeating`] spell, which
+    /// can be cast with no mode: Moment of Reckoning.
     pub const fn range(min: u8, max: u8) -> ModeCount {
         ModeCount {
             min,
