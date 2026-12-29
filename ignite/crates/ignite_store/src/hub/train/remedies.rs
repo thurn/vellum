@@ -40,6 +40,10 @@ pub fn apply(
             train.phase == Phase::Reconciling || super::adaptation::owns(tx, source, owner)?
         }
         Remedy::Relist(_) | Remedy::Recut => false,
+        // A request cannot vouch for checks. Only `recheck` writes this entry.
+        Remedy::Rechecked { .. } => {
+            return Err(reject("only the train's verifiers can report a recheck"));
+        }
     };
     if train.phase != Phase::Verifying
         && !(adaptation && matches!(train.phase, Phase::Reconciling | Phase::Repairing))
@@ -65,6 +69,7 @@ pub fn apply(
                 covered = super::nomination::nominate(tx, &mut train, source, receipt, owner)?;
             }
         }
+        Remedy::Rechecked { .. } => unreachable!("refused above"),
         Remedy::Recut => {
             // A new generation invalidates every lease and starts every platform's evidence
             // empty. The head, the cut and the repair window stay as they were.

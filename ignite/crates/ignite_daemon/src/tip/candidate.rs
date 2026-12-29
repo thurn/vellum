@@ -43,12 +43,13 @@ impl Selected {
     }
 
     /// The train generation the round answers for, which ends the round when the hub moves the
-    /// train off it: a verification, a search for the culprits of its failures, or the checks
-    /// of a held train. The other recoveries push to a ref, and end by their own rules.
+    /// train off it: a verification, a search for the culprits of its failures, a recheck of a
+    /// deferred landing, or the checks of a held train. The other recoveries push to a ref, and
+    /// end by their own rules.
     pub(super) fn watched_pin(&self) -> Option<&Pin> {
         use ignite_core::tipround::shared::train::Operation;
         match self.recovery {
-            Some(Operation::Attribute(_)) => self.pin.as_ref(),
+            Some(Operation::Attribute(_) | Operation::Recheck(_)) => self.pin.as_ref(),
             None if self.held => self.pin.as_ref(),
             _ => self.verified_pin(),
         }

@@ -479,6 +479,7 @@ fn a_stall_behind_a_conflicting_exclusion_names_it_and_its_owner() {
         head: pin.head.clone(),
         owner: "TOWN".parse().unwrap(),
         reason: "src/a conflicts".into(),
+        recheck: None,
     });
     conn.execute(
         "UPDATE train_records SET record_json=?1 WHERE id=(SELECT max(id) FROM train_records)",
@@ -495,4 +496,23 @@ fn a_stall_behind_a_conflicting_exclusion_names_it_and_its_owner() {
         "{body}"
     );
     assert!(!body.contains("daemon log"), "{body}");
+}
+
+#[test]
+fn a_stall_during_a_recheck_names_the_platform_and_asks_for_no_nomination() {
+    let conflict = ExclusionConflict {
+        source: sha("cccc"),
+        head: sha("bbbb"),
+        owner: "TOWN".parse().unwrap(),
+        reason: "src/a conflicts".into(),
+        recheck: Some(ignite_core::tipround::shared::train::Recheck {
+            waiting: std::collections::BTreeMap::from([(Os::Windows, vec![key(0)])]),
+            passed: Vec::new(),
+            problems: Vec::new(),
+            until: Timestamp::EPOCH,
+        }),
+    };
+    let text = conflict_instructions(&conflict);
+    assert!(text.contains("waits for them on windows"), "{text}");
+    assert!(!text.contains("nominate"), "{text}");
 }

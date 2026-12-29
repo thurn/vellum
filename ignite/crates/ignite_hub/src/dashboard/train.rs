@@ -10,7 +10,8 @@ use rusqlite::{Connection, OptionalExtension};
 
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    BranchDisposition, Effect, Operation, Phase, Pin, Record, RemedyEntry, RoundOutcome, TrainId,
+    BranchDisposition, Effect, Operation, Phase, Pin, Record, Remedy, RemedyEntry, RoundOutcome,
+    TrainId,
 };
 use ignite_store::hub::train::repairs::Cause;
 use ignite_store::hub::train::{self, timeline};
@@ -441,6 +442,7 @@ fn operation_text(operation: &Operation) -> String {
     match operation {
         Operation::Cut => "Cut the train".to_owned(),
         Operation::Verify(os) => format!("Verify on {os}"),
+        Operation::Recheck(os) => format!("Run a deferred landing's failing checks again on {os}"),
         Operation::Attribute(os) => format!("Attribute failures on {os}"),
         Operation::Repair(commit) => format!("Repair {}", short(commit.as_str())),
         Operation::Propagate(commit) => {
@@ -453,6 +455,14 @@ fn operation_text(operation: &Operation) -> String {
         Operation::Exclude(commit) => format!("Exclude {}", short(commit.as_str())),
         Operation::Promote => "Move master to the head".to_owned(),
         Operation::Reconcile => "Join master into staging".to_owned(),
+    }
+}
+
+/// Who a journaled remedy came from. The hub writes the result of a recheck itself.
+fn remedy_author(remedy: &Remedy) -> &'static str {
+    match remedy {
+        Remedy::Rechecked { .. } => "Recheck",
+        Remedy::Relist(_) | Remedy::Recut | Remedy::Nominate { .. } => "Operator remedy",
     }
 }
 
@@ -590,7 +600,8 @@ fn journal(
         entries.push((
             remedy.at,
             format!(
-                "Operator remedy {} {}",
+                "{} {} {}",
+                remedy_author(&remedy.remedy),
                 c::mono(&format!("{:?}", remedy.remedy)),
                 c::muted(&esc(&format!(
                     "by {}: {}",

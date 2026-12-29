@@ -338,7 +338,18 @@ fn conflict_instructions(conflict: &ExclusionConflict) -> String {
         head,
         owner,
         reason,
+        recheck,
     } = conflict;
+    if let Some(recheck) = recheck {
+        let platforms: Vec<_> = recheck.waiting.keys().map(|os| os.as_str()).collect();
+        return format!(
+            "Excluding the deferred landing {source} conflicts with later work at {head}, so its \
+             original failing checks run again there first. The train waits for them on {}. If \
+             that verifier is not running them, read its daemon log. The hub holds the train for \
+             {owner} when the checks do not all pass.",
+            platforms.join(", ")
+        );
+    }
     format!(
         "The train is held because excluding the deferred landing {source} conflicts with later \
          work at {head}:\n\n> {reason}\n\n{owner} owns its repair, and its comments list the \

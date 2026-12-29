@@ -36,6 +36,7 @@ pub(crate) mod policy_hash;
 pub mod portable;
 mod progress;
 pub(super) mod propagation;
+pub(crate) mod recheck;
 pub mod remedies;
 pub mod repairs;
 mod reporting;
@@ -294,7 +295,10 @@ pub fn claim(
         }
         // A replacement process receives its own permission to report.
         // A running process extends its lease with Renew.
-        if !matches!(operation, Operation::Verify(_) | Operation::Attribute(_)) {
+        if !matches!(
+            operation,
+            Operation::Verify(_) | Operation::Attribute(_) | Operation::Recheck(_)
+        ) {
             return Ok(lease);
         }
     }

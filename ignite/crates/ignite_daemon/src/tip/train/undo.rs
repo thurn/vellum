@@ -123,6 +123,9 @@ impl TipVerifier {
         if let Operation::Repair(receipt) = op {
             return self.adopt(ctx, claim, record, response, receipt);
         }
+        if let Operation::Recheck(os) = op {
+            return self.recheck(ctx, claim, record, *os);
+        }
         if let Operation::Exclude(source) = op {
             return claim.renewing(ctx, self.renew_every, || {
                 let target = match self.exclude(ctx, record, response, source) {

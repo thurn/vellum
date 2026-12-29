@@ -114,6 +114,8 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
         },
     )?;
     let text = match remedy {
+        // The hub refuses this entry as a request, and no command sends it.
+        Remedy::Rechecked { source, .. } => format!("Rechecked {source}."),
         Remedy::Relist(platform) => format!(
             "Asked the {platform} verifier to list release train {} (generation {}) again on its \
              next round. Its verdicts for checks still required are kept.",
@@ -358,6 +360,10 @@ fn remedy_line(entry: &RemedyEntry) -> String {
             receipt,
             owner,
         } => format!("Nominate {receipt} for {source} owned by {owner}"),
+        Remedy::Rechecked { source, passed } => {
+            let checks: Vec<_> = passed.iter().map(|key| key.check.as_str()).collect();
+            format!("Keep {source}, which passes {}", checks.join(", "))
+        }
     };
     format!(
         "{what} (generation {}) by {}: {}",
@@ -369,6 +375,7 @@ fn operation(operation: &Operation) -> String {
     match operation {
         Operation::Cut => "Cut".into(),
         Operation::Verify(os) => format!("Verify {os}"),
+        Operation::Recheck(os) => format!("Recheck {os}"),
         Operation::Attribute(os) => format!("Attribute {os}"),
         Operation::Repair(commit) => format!("Repair {commit}"),
         Operation::Propagate(commit) => format!("Propagate {commit}"),

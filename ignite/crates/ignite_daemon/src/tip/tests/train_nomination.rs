@@ -11,7 +11,8 @@ pub(super) const FIX: &str = "cccc002";
 
 impl Fleet {
     /// Train 1 excludes the retained landing CUT, owned by TK.1. TK.2 lands FIX, which changes the
-    /// same lines, and train 2's exclusion of CUT conflicts.
+    /// same lines, and train 2's exclusion of CUT conflicts. The original check is not listed at
+    /// FIX, so it cannot run again, and the train is held.
     pub(super) fn conflicted(&self) -> Record {
         self.defer_and_ship(true);
         self.later_cut(FIX, false);
@@ -19,6 +20,7 @@ impl Fleet {
             files: vec!["src/a".into()],
         });
         assert!(self.local().round(&self.linux, 0).is_err());
+        assert_eq!(self.recover(), TipOutcome::Recovered);
         self.active()
     }
 
