@@ -51,7 +51,12 @@ impl TableScene<'_> {
         // The pile's face counts all its copies. The cards under it have a count of zero.
         let stacked_lands =
             element.count != 1 && self.table.layout().uses_compact_land_targets(place);
-        (collapsed || stacked_lands).then_some(Viewed::Row { side, row })
+        let splitting = element.count != 1
+            && self.view.is_some_and(|view| {
+                matches!(&view.status, vellum_protocol::protocol::Status::Deciding { decision }
+                if game_hud::prompts::separates_permanents(&decision.prompt))
+            });
+        (collapsed || stacked_lands || splitting).then_some(Viewed::Row { side, row })
     }
 
     /// When attachments or merged cards share a touch target, pressing the host opens the group.

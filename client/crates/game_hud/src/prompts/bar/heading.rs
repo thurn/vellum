@@ -187,7 +187,8 @@ pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool
             | Purpose::Behold
             | Purpose::MayPayEither
             | Purpose::ReturnToHandCost
-    ) || (prompt.is(Purpose::CostChoice) && modal_selection(prompt).is_none())
+    ) || crate::prompts::separates_permanents(prompt)
+        || (prompt.is(Purpose::CostChoice) && modal_selection(prompt).is_none())
         || view.is_some_and(|view| picks_in_hand(prompt, view))
 }
 

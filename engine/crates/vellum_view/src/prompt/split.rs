@@ -178,15 +178,21 @@ impl Split {
         let stays = matches!(rest, Some(PlaceName::Top | PlaceName::Bottom));
         let chooses =
             purpose != Purpose::Surveil && first && stays && matches!(picks(to), Picks::Any);
+        let dealt = cards.clone();
+        let mut chosen = Vec::new();
+        if on_battlefield && purpose == Purpose::SeparateRevealed && first {
+            // Every permanent begins in pile one. Submit can leave either pile empty.
+            std::mem::swap(&mut chosen, &mut cards);
+        }
         Some(Split {
-            dealt: cards.clone(),
+            dealt,
             chooses,
             purpose,
             piles: [
                 Pile {
                     place: to,
                     label: to_label,
-                    cards: Vec::new(),
+                    cards: chosen,
                     exactly: (first && !ends).then_some(table.record.most.min(all)),
                     closed: !first,
                     face_down: purpose == Purpose::Separate,

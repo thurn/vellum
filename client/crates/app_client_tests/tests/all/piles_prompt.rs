@@ -220,3 +220,53 @@ fn pointing_at_a_card_in_the_face_down_pile_shows_its_face_to_its_owner() {
     page.find("region \"Island, inspected\"");
     page.find("text \"Private Information\"");
 }
+
+/// Seven identical lands ordinarily share a pile. Each one must take its own click.
+#[test]
+fn separating_permanents_keeps_each_land_on_the_table() {
+    let mut builder = ViewBuilder::sample();
+    builder.script(ScriptBuilder::reset().build());
+    let cards: Vec<_> = (0..7)
+        .map(|_| {
+            builder
+                .card(ZoneName::Battlefield, Side::OPPONENT, "Island")
+                .slot
+        })
+        .collect();
+    let mut asks = prompt(
+        Purpose::SeparateRevealed,
+        "Separate the marked permanents into two piles.",
+        vec![button(ButtonId::Confirm, "Submit", true, true)],
+        ShapeBody::Split {
+            piles: vec![
+                pile("Pile 1", &cards, false, false),
+                pile("Pile 2", &[], false, false),
+            ],
+        },
+    );
+    asks.from = Some(vellum_protocol::prompt::Lies {
+        zone: ZoneName::Battlefield,
+        player: Side::OPPONENT,
+    });
+    asks.marks = cards
+        .iter()
+        .map(|&slot| Marked {
+            on: Subject::Object { slot },
+            mark: Mark::Eligible,
+        })
+        .collect();
+    assert!(game_hud::prompts::Piles::of(&asks).is_none());
+    let mut client = client();
+    client.handle(deciding(&builder, asks, Vec::new()));
+    client.frame(0);
+    client.frame(5_000 * MS);
+    let frame = client.frame(10_000 * MS);
+    let lands: Vec<_> = cards.iter().map(|&slot| drawn(frame, slot)).collect();
+    assert!(lands.iter().all(|land| land.count == 1));
+    assert_eq!(
+        press(&mut client, bounds(&lands[2]).centre()),
+        Some(Click::On {
+            on: Subject::Object { slot: cards[2] }
+        })
+    );
+}

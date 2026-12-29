@@ -228,6 +228,8 @@ mod milestone_three {
     static TUNING: std::sync::OnceLock<std::sync::Arc<kit_base::data::Data>> =
         std::sync::OnceLock::new();
 
+    static ROWS: std::sync::LazyLock<game_table::table::Rows> =
+        std::sync::LazyLock::new(Default::default);
     static FIELDS: Fields = Fields::new();
 
     static ROOM: std::sync::LazyLock<game_hud::hud::waiting::Room> =
@@ -253,6 +255,7 @@ mod milestone_three {
             badges: game_table::table::PerSide::filled(2, 0),
             speeds: game_table::table::PerSide::filled(2, 0),
             pager: None,
+            rows: &ROWS,
             prompt,
             proposing: None,
             responding: None,

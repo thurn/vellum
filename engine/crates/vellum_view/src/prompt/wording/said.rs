@@ -190,6 +190,11 @@ impl Holes<'_> {
         let most = i64::from(most);
         let what = self.what;
         Some(match purpose {
+            Purpose::SeparateRevealed if zone == Some(Zone::Battlefield) => Said {
+                title: Msg::prompt_separate_permanents(),
+                confirm: Msg::prompt_submit_alone(),
+                ..Said::default()
+            },
             // The turn button passes, and says where passing leads: the prompt has no title.
             Purpose::Priority => Said {
                 decline: Msg::prompt_pass(),

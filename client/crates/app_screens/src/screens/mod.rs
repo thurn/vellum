@@ -85,6 +85,8 @@ pub struct ScreenIn<'a> {
     pub speeds: game_table::table::PerSide<u8>,
     /// The phone pager of a game of more than two players, if the table shows one.
     pub pager: Option<&'a game_table::table::Pager>,
+    /// Battlefield rows whose members share a single hit target.
+    pub rows: &'a game_table::table::Rows,
     /// The open prompt, if any.
     pub prompt: Option<&'a PromptView>,
     /// The choices in the Propose Shortcut modal, while it is open over the priority.
@@ -149,6 +151,7 @@ impl<'a> ScreenIn<'a> {
             badges: self.badges,
             speeds: self.speeds,
             pager: self.pager,
+            rows: self.rows,
             prompt: self.prompt,
             proposing: self.proposing,
             responding: self.responding,

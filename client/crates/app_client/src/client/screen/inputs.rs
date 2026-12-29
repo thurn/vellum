@@ -44,6 +44,7 @@ impl Client {
             badges: self.features.shown_badges,
             speeds: self.features.shown_speeds,
             pager: self.show.table().layout().pager.as_ref(),
+            rows: self.show.table().rows(),
             prompt: None,
             proposing: proposing.as_ref(),
             responding: self.features.prompts.responding(),
@@ -106,6 +107,7 @@ impl Client {
             badges: self.features.shown_badges,
             speeds: self.features.shown_speeds,
             pager: self.show.table().layout().pager.as_ref(),
+            rows: self.show.table().rows(),
             // When the opponent won, the first spin holds back the result and any new decision.
             prompt: self
                 .features

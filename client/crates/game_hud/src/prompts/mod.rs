@@ -16,6 +16,7 @@ mod pick;
 pub mod router;
 pub mod slider;
 mod split;
+
 pub mod throw;
 mod tray;
 mod yes_no;
@@ -41,6 +42,15 @@ use vellum_protocol::protocol::{ObjectId, PlayerView, Side, ZoneName};
 use vellum_protocol::script::{Arrow, Mark, OwnStep, OwnTimings, StepTiming, Subject, Verb};
 
 pub use bar::title as prompt_title;
+
+/// The cards of a library split move to the tray. Permanents keep their places on the table.
+#[must_use]
+pub fn separates_permanents(prompt: &PromptView) -> bool {
+    prompt.is(Purpose::SeparateRevealed)
+        && prompt
+            .from
+            .is_some_and(|from| from.zone == ZoneName::Battlefield)
+}
 
 /// The names of the containers that a prompt's own controls are drawn in: the prompt bar and
 /// its dock, the ways of a mode, the entries of a catalog and its search panel, and the row of

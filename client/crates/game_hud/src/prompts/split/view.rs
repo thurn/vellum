@@ -30,9 +30,10 @@
 //! The flat layer is drawn over the table, so a box is its rim and its name alone, and lets the
 //! pointer through to the cards in it: the web's translucent fill would cover them.
 
-use crate::prompts::{Piles, tray};
+use crate::prompts::{Piles, feature::Details, tray};
 use glam::Vec2;
 use vellum_protocol::prompt::{PromptView, ShapeBody};
+use vellum_protocol::protocol::ObjectId;
 
 use crate::hud::HudIn;
 use game_table::table::tray_boxes;
@@ -106,6 +107,11 @@ pub(crate) fn ends_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
 /// a put-back. A pile ordered on the library has no name over it, and the words for its row's
 /// ends under it.
 pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element {
+    if crate::prompts::separates_permanents(prompt)
+        && let ShapeBody::Split { piles } = &prompt.body
+    {
+        return bar.children(plates(input, piles));
+    }
     let (ShapeBody::Split { piles }, Some(held)) = (&prompt.body, Piles::of(prompt)) else {
         return bar;
     };
@@ -169,4 +175,105 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element 
             }),
     )
     .children(ends)
+}
+
+/// In the row viewer each permanent has its own plate again.
+fn collapsed(input: &HudIn) -> Vec<(ObjectId, Vec<ObjectId>)> {
+    use crate::inspect::Viewed;
+    use game_table::table::{ROWS, row_slots};
+
+    let mut groups = Vec::new();
+    if let Some(view) = input.view {
+        for side in input.sides() {
+            for row in ROWS {
+                if let Some(top) = input.rows.collapsed(side, row)
+                    && input.viewing != Some(Viewed::Row { side, row })
+                {
+                    groups.push((top, row_slots(view, side, row)));
+                }
+            }
+        }
+    }
+    groups
+}
+
+pub(super) fn details(input: &HudIn) -> Details {
+    if input
+        .prompt
+        .is_some_and(crate::prompts::separates_permanents)
+    {
+        Details::Split(collapsed(input))
+    } else {
+        Details::None
+    }
+}
+
+fn plates(input: &HudIn, piles: &[vellum_protocol::prompt::Pile]) -> Vec<Element> {
+    let groups = collapsed(input);
+    let mut plates = Vec::new();
+    for (index, pile) in piles.iter().enumerate() {
+        for &slot in &pile.cards {
+            if !groups.iter().any(|(_, members)| members.contains(&slot)) {
+                plates.push(plate(slot, [index]));
+            }
+        }
+    }
+    for (top, members) in groups {
+        let mut indices = piles
+            .iter()
+            .enumerate()
+            .filter_map(|(index, pile)| {
+                pile.cards
+                    .iter()
+                    .any(|slot| members.contains(slot))
+                    .then_some(index)
+            })
+            .peekable();
+        if indices.peek().is_some() {
+            plates.push(plate(top, indices));
+        }
+    }
+    plates
+}
+
+/// The plate follows its permanent, including when a row viewer brings it forward.
+fn plate(slot: ObjectId, indices: impl IntoIterator<Item = usize>) -> Element {
+    use crate::hud::anchors::anchor_target;
+    use vellum_protocol::script::Subject;
+
+    let mut plate = row().passes(true).children(indices.into_iter().map(number));
+    plate.anchor = Some(Anchor::Object(
+        anchor_target(Subject::Object { slot }),
+        Vec2::splat(0.5),
+    ));
+    plate
+}
+
+fn number(index: usize) -> Element {
+    use kit_base::tokens::space;
+    use kit_frame::frame::Role;
+    use kit_ui::element::{Align, Shown, column};
+    use kit_ui::widgets::icons::{SMALL_CHEVRON_SIDE, SPEED_DOWN_SMALL, SPEED_UP_SMALL};
+
+    let mut arrow = Element::new(Role::Region)
+        .width(f32::from(SMALL_CHEVRON_SIDE))
+        .height(size::SMALL_SPEED_CHEVRON_STEP)
+        .color(color::CYAN)
+        .passes(true);
+    let up = index == 0;
+    let icon = if up { SPEED_UP_SMALL } else { SPEED_DOWN_SMALL };
+    arrow.shows = Some(Shown::Icon(icon, SMALL_CHEVRON_SIDE));
+    let number = text(&(index + 1).to_string())
+        .style(type_style::BODY)
+        .text_align(TextAlign::Center)
+        .background(color::PANEL)
+        .radius(space::S)
+        .padding(space::S)
+        .passes(true);
+    let plate = column().align_items(Align::Center).passes(true);
+    if up {
+        plate.child(arrow).child(number)
+    } else {
+        plate.child(number).child(arrow)
+    }
 }

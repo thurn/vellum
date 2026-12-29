@@ -87,6 +87,12 @@ pub(super) enum Details {
         carried: Option<Subject>,
     },
     Divide(Vec<bool>),
+    Split(
+        Vec<(
+            vellum_protocol::protocol::ObjectId,
+            Vec<vellum_protocol::protocol::ObjectId>,
+        )>,
+    ),
 }
 
 impl ViewKey {

@@ -207,7 +207,7 @@ impl<'a> Piles<'a> {
     /// (`super::on_table`), or for a split whose piles hold no card.
     #[must_use]
     pub fn of(prompt: &'a PromptView) -> Option<Self> {
-        if !on_table(prompt) {
+        if !on_table(prompt) || super::separates_permanents(prompt) {
             return None;
         }
         // A split whose piles hold no card holds nothing up. A session that could not find the

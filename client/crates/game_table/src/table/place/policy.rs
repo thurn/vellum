@@ -65,7 +65,7 @@ impl Zones<'_> {
 
     fn stack_names(&self, names: &mut Vec<ObjectId>) {
         match self.stack_items {
-            StackItems::View(view) => stack_names(names, view.stack_with_resolving()),
+            StackItems::View(view) => named_permanents(names, view),
             StackItems::Played(stack) => stack_names(names, stack.iter().map(|entry| &entry.item)),
         }
     }
@@ -107,7 +107,7 @@ impl PileRules {
             counted: piled_rows(permanents, from),
             ..Self::default()
         };
-        stack_names(&mut rules.named, view.stack_with_resolving());
+        named_permanents(&mut rules.named, view);
         rules
     }
 
@@ -236,6 +236,36 @@ fn piled_rows<'a>(
         }
     }
     counts.map(enough)
+}
+
+/// Like an individually targeted card, each permanent the player can move between
+/// piles needs a separate hit target. The usual row viewer handles a row too wide to fit.
+fn named_permanents(names: &mut Vec<ObjectId>, view: &PlayerView) {
+    use vellum_protocol::prompt::Purpose;
+    use vellum_protocol::protocol::Status;
+    use vellum_protocol::script::Subject;
+
+    stack_names(names, view.stack_with_resolving());
+    if let Status::Deciding { decision } = &view.status
+        && decision.prompt.is(Purpose::SeparateRevealed)
+        && decision
+            .prompt
+            .from
+            .is_some_and(|from| from.zone == ZoneName::Battlefield)
+    {
+        names.extend(
+            decision
+                .prompt
+                .marks
+                .iter()
+                .filter_map(|mark| match mark.on {
+                    Subject::Object { slot } => Some(slot),
+                    _ => None,
+                }),
+        );
+        names.sort_unstable();
+        names.dedup();
+    }
 }
 
 fn stack_names<'a>(names: &mut Vec<ObjectId>, stack: impl Iterator<Item = &'a StackItem>) {
