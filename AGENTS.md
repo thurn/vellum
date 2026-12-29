@@ -201,11 +201,12 @@ or `APCTE.2`, it is probably a ticket id: read it with `ignite ticket show`.
   Playable epic may be released by a vizier round, or by the ticket that plans
   it when that ticket says so.
 - Each ticket names the files, helpers and tests it needs by path, so that its
-  session can read them all in its first message, and has a tier: `tier:high`
-  for design, new rules mechanics, kernel work and changes to shared layout or
-  animation code, and `tier:light` for the rest (the `ignite` skill has the
-  details). At least half of all tickets filed should be `tier:light`. An epic
-  gets no tier label, because its children inherit it.
+  session can read them all in its first message. Give each work ticket its
+  own tier and leave epics untiered. Default to `tier:light`. File a ticket
+  with `tier:high` only if the user explicitly requests that tier for the work
+  or it meets a criterion in [Choosing a ticket tier](docs/ticket-tiers.md).
+  Every filing skill must defer to that document. Never add tier selection
+  rules to a skill.
 - The worker pool can pick up a standalone ticket within minutes, so land what
   it depends on first or give it the dependency. When you file a ticket for
   something you found while working with the user, offer to fix it in the

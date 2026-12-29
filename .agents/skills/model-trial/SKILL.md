@@ -59,10 +59,9 @@ list. He picks the tickets and their order; the tool never picks. Leave out, eve
 - a ticket that already has a saved branch of earlier work, or is likely to get one before
   its block: `pair file` skips it, because the source would resume work the copy cannot see.
 
-Order the list so that each block mixes kinds. Give each arm a tier named after its model
-(`tier:hydrogen`, not `tier:opus` on another provider): a tier named after another model can
-be remapped in `ignite.toml` while the trial runs. In the first trial, five Gemini copies ran
-on Neon instead of Hydrogen that way. Then finish the spec. Its fields are
+Order the list so that each block mixes kinds. Use `docs/ticket-tiers.md`
+for the trial's tier choices, including how to identify each arm's model and
+how to label any fix tickets. Then finish the spec. Its fields are
 `arms.source` and one or more copy arms, each under its own name such as `arms.copy` (each
 `tier`, `provider`, `effort`; the first copy arm is the default one), `block_size`, `max_pairs`
 (zero for the whole list), `cap_usd`, `block_reserve_usd`, `planted_per_block`, `reviewer`
@@ -201,10 +200,9 @@ the list ended the trial.
      A source released for a cause outside the model (a command that hung, a staging tip that
      did not build) is graded as unfinished, and the copy wins that pair by default. Say how
      many of the copy's wins are of this kind;
-   - a proposed wording for the tier rule (the model tier bullet in the root `AGENTS.md` and
-     in `.agents/skills/ignite/SKILL.md`), or a statement that the trial gives no reason to
-     change it. Do not edit either file, or any setting in `ignite.toml`: routing is the
-     user's choice;
+   - a proposed change to `docs/ticket-tiers.md` or a statement that the trial
+     gives no reason to change it. Leave the guide and `ignite.toml` unchanged.
+     The user decides whether to change routing.
    - that `just model-trial judge --trial <epic>` shows him `judge_pairs` pairs blind, and that
      `report` afterwards prints how often the reviewer agreed with him.
 5. Start `just model-trial judge --trial <epic> --port 0` once with `VELLUM_CACHE` pointed at a

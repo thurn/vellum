@@ -8195,9 +8195,9 @@ evidence, and improvement tickets from the rules.
 
 ```sh
 ignite ticket create "Split vellum_session's replay code" -p P2 \
-  --parent TIG9A --labels tier:high --deps TIG9A.1 --body-file body.txt
+  --parent "$epic" --labels tier:light --deps "$prerequisite" --body-file body.txt
 ignite ticket ready --limit 10 --brief
-ignite ticket wait TIG9A.1 --status closed
+ignite ticket wait "$prerequisite" --status closed
 ```
 
 A ticket filed by a session that holds unlanded `in_progress` work under the
@@ -8229,11 +8229,10 @@ moved before the rule existed were renumbered once by a migration.
 Labels say what a worker needs to run the ticket: a `tier:` label names the
 model, and `lane:<name>` a chain. A provider takes a ticket only when its
 `[pool.models.<provider>]` table in `ignite.toml` has the ticket's tier as a
-key. The semantic tiers `tier:high` (design work) and `tier:light` (mechanical
-work) are in every provider's table, each mapped to that provider's model of
-that strength. A model tier such as `tier:opus`, `tier:sol` or `tier:hydrogen`
-is in only the table of the provider that runs that model, so it pins the ticket
-to one model. An `effort:<level>` label sets the worker's reasoning effort, and
+key. The semantic tiers `tier:high` and `tier:light` are in every provider's
+table. Follow [Choosing a ticket tier](ticket-tiers.md) when assigning one.
+A model tier such as `tier:opus`, `tier:sol` or `tier:hydrogen` pins the ticket
+to a model offered by that provider. An `effort:<level>` label sets the worker's reasoning effort, and
 without one the worker uses its provider's default. A ticket with no `tier:` or
 `effort:` label of its own takes that kind of label from its nearest ancestor
 that has one, the same way pins are inherited, so an untiered ticket under an
@@ -8694,7 +8693,7 @@ casting contract headed `## casting. Shared casting contract`, give it both
 labels. A batch can set them in the child’s `fields`.
 
 ```json
-{"labels": ["tier:high", "design:dash", "design:casting"]}
+{"labels": ["tier:light", "design:dash", "design:casting"]}
 ```
 
 Use the exact case of the heading IDs. The labels refer to the immediate

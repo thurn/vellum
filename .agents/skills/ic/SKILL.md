@@ -19,15 +19,20 @@ procedure. If the CLI is down, read
   `CLAUDE_CODE_HOST_SESSION_ID` or `CODEX_THREAD_ID` in that order. Title a
   desktop session `🔥 <short emergency>`, adding `[<incident ID>]` once you have
   the ticket.
-- File a root incident with
-  `ignite ticket create "<fault>" --labels incident,tier:high --pending --independent -p P0`,
-  or claim the existing incident ticket for this emergency with
-  `ignite start <incident ID>`. Claim a new ticket with the same start command.
+- Claim an existing incident for this emergency with `ignite start <incident ID>`.
+  If there is none, use `docs/ticket-tiers.md` to choose the tier. File a root
+  incident with the evidence in the body, then claim it
+  with the same start command. Use the guide again for each follow-up you file.
+
+  ```sh
+  ignite ticket create "<fault>" --labels "incident,<tier>" --body-file "<path>" --pending --independent -p P0
+  ```
+
   Check that `ignite ticket show <incident ID>` shows the `incident` label
   and your session as assignee. Comment with the evidence, the operator's
   declaration and your session ID.
 - Creating an incident ticket makes the hub file its P1 postmortem ticket in the
-  same batch. Check it with `ignite ticket list --labels incident`, and
+  same batch. Check it with `ignite ticket list --label incident`, and
   record on the incident ticket the evidence the postmortem will need (logs,
   tickets, times), since its worker accounts for every hour from that record.
 - Once the incident ticket is claimed, run `ignite rush`. The `/ic` invocation

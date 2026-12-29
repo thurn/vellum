@@ -15,7 +15,9 @@ The user asks for a set by name, or a worker holds a ticket `Plan the <set>
 request, and the approvals below cover it.
 
 Read the `ignite` skill's Plan section and the `card-writing` skill first. Their
-rules hold here except where this skill says otherwise.
+rules hold here except where this skill says otherwise. Use only
+`docs/ticket-tiers.md` to choose each ticket's tier and review label. The
+card classifications from `just set plan` describe the work left on a card.
 
 The user has approved this non-coding work for every epic filed with this
 skill, within these limits. Quote the line in each ticket that does the work.
@@ -72,8 +74,8 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
 0. **Claim the set** before you read anything, so that no other session plans or
    lands its cards. Title the ticket `Plan the <set> (<code>) epic`, label it
    `set-epic`, and close it only when both epics, which have the same label, are
-   filed. Tell the open `EAB13` ticket that coordinates its landings
-   (`ignite tell`), and read the manifest of any landing shard that is running
+   filed. If the Phase drafting epic has a landing coordinator, tell that
+   worker with `ignite tell`, and read the manifest of any landing shard that is running
    (`ignite artifact list`): a card in it lands without you.
 1. **The oracles and Phase.** Check that the pinned XMage and Forge
    (`tools/src/vellum_tools/oracles.py`) have the set's cards, and that the
@@ -106,7 +108,7 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    `passes`, `provisional` (wrong in no step, but owing more than every ingested card
    does), `rework` (with what is wrong) and `unmeasured`, which should be empty.
    **Whose cards they are.** From the moment planning starts, every card printed
-   in the set belongs to the set's epic, and the Phase epic (`EAB13`) leaves those
+   in the set belongs to the set's epic, and the Phase drafting epic leaves those
    names out of its landing manifests. Hand a card back to it only when an open
    ticket of that epic already fixes the exact thing its draft fails on. List
    those cards in the Playable epic's body under `Handed to Phase`, each with the ID
@@ -114,11 +116,11 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    writes every handed card that still has no file.
 
    **What other epics are adding.** Read the Design of every open set epic
-   (`ignite ticket list --label set-epic`) and the titles of `EAB13`'s open
+   (`ignite ticket list --label set-epic`) and the titles of the Phase epic's open
    vocabulary tickets. Do not file a clause or mechanic that one of them already
    adds. When a set epic adds it, put its cards in a card ticket that depends on
    the ticket that adds the vocabulary ("Set epics may depend on each other" in
-   section 3). When `EAB13` does, put them in the leftovers ticket, with the ID
+   section 3). When the Phase epic does, put them in the leftovers ticket, with the ID
    of the ticket that adds it.
 3. **Blocked cards.** Search the open tickets for the set's cards, and read the
    `partial` entries of `data/card-text-allowlist.json`, for any card that a new
@@ -281,14 +283,13 @@ wreck the game, such as paying life to death.
 > - Your comment brings the clauses that have no ticket up to the epic's group size:
 >   file one vocabulary ticket for all of them, with
 >   `--parent <this epic> --independent` so that it does not wait for your batch.
->   Label it `tier:light,review:inline` when every clause extends
->   vocabulary that exists and none changes `engine/crates/vellum_kernel/`, else
->   `tier:high`. It
->   names each clause, what it changes and the waiting cards, which it also writes.
+>   Choose its tier and review label using `docs/ticket-tiers.md`. Name each
+>   clause, what it changes and the waiting cards, which it also writes.
 >   Put its ID in a comment on the leftovers ticket, whose worker then leaves those
 >   cards to it.
 > - The leftovers ticket is in progress or closed: file one ticket under the epic
 >   for the card and its clause instead of the comment, since nobody will read it.
+>   Use `docs/ticket-tiers.md` for this ticket too.
 > - Otherwise the comment is enough.
 >
 > To find how a clause is written, search the `//!` headers of the card files.
@@ -438,18 +439,18 @@ wreck the game, such as paying life to death.
 
 Children of the Playable epic, directly under it, in the order they can start:
 
-| Ticket | Depends on | Tier | Size |
-| --- | --- | --- | --- |
-| Foundation | nothing | high | one for each new mechanic, or for several that share new types: types, purposes and prompt shapes, and the plainest case of each mechanic with one card |
-| Wordings | nothing | light, reviewed | one per ten phrases that the renderer says in other words than Oracle text, with the cards that need only that |
-| Ingest | nothing | light | one: `just card ingest --manifest` over the groups `passes` and `provisional`, whose cards land unread. A card that it rejects goes to the leftovers ticket |
-| Routine cards | nothing | light | 15 to 20 cards each, from the `composed` tier and the `rework` group |
-| Shared prompt fixes | nothing | high | one per prompt |
-| Mechanic, engine | foundation | high | one per mechanic, with one card and one rules-library scenario, and both oracle harnesses |
-| Mechanic, UI | foundation | high | one per new decision, table state or effect |
-| Clause groups | foundation, only if they use its types | light, reviewed, or high for a kernel change | a group of clauses (step 5 of the study) and all the cards that need only them |
-| Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
-| Leftovers | the routine cards and the ingest | high | the cards those tickets dropped, the clauses that never filled a group, the drafts that ingest rejected, those that no oracle confirms included, and the cards handed to Phase that never landed |
+| Ticket | Depends on | Size |
+| --- | --- | --- |
+| Foundation | nothing | one for each new mechanic, or for several that share new types: types, purposes and prompt shapes, and the plainest case of each mechanic with one card |
+| Wordings | nothing | one per ten phrases that the renderer says in other words than Oracle text, with the cards that need only that |
+| Ingest | nothing | one: `just card ingest --manifest` over the groups `passes` and `provisional`, whose cards land unread. A card that it rejects goes to the leftovers ticket |
+| Routine cards | nothing | 15 to 20 cards each, from the `composed` tier and the `rework` group |
+| Shared prompt fixes | nothing | one per prompt |
+| Mechanic, engine | foundation | one per mechanic, with one card and one rules-library scenario, and both oracle harnesses |
+| Mechanic, UI | foundation | one per new decision, table state or effect |
+| Clause groups | foundation, only if they use its types | a group of clauses (step 5 of the study) and all the cards that need only them |
+| Mechanic cards | that mechanic's engine ticket | 15 to 20 cards each |
+| Leftovers | the routine cards and the ingest | the cards those tickets dropped, the clauses that never filled a group, the drafts that ingest rejected, those that no oracle confirms included, and the cards handed to Phase that never landed |
 
 - **Batches are themed**, such as removal, or creatures with an enters trigger, so
   that one vocabulary search serves the whole batch. Name every card. No card is in
@@ -468,13 +469,8 @@ Children of the Playable epic, directly under it, in the order they can start:
   9.5 hours to land, the other took 4.5, and the median clause ticket of the two sets
   before took under one. With landing, a kernel clause cost 38 CPU minutes either way.
   Half of the clauses had landed after 12.7 hours, against 2.5 and 3.3.
-- **Clause groups are routine engine changes where they can be.** `light, reviewed` in
-  the table means the labels `tier:light` and `review:inline`. A
-  group gets them when each clause extends vocabulary that exists in the exact form
-  its design section gives. A clause that changes `engine/crates/vellum_kernel/`,
-  runs in the rollout hot path or is a mechanic of its own makes its group
-  `tier:high`, so put such clauses together in as few groups as the size limits
-  (step 5 of the study) allow.
+- **Group kernel changes together.** Keep clauses that change the kernel in
+  as few groups as the size limits in step 5 of the study allow.
 - **Clause groups that change the kernel start first.** Give them priority 1, and give
   the other clause groups, the Wordings and the card tickets priority 2. Within an epic
   the pool takes the higher priority first, then the ticket with the longest chain behind
@@ -545,23 +541,23 @@ Children of the Proven epic. The epic depends on the Playable epic, and a ticket
 may also depend on single tickets of it. The two are separate epics, so each of these
 dependencies needs `"external": true`, which the user has approved for every set.
 
-1. Round one: one `tier:light` ticket per 40 to 60 cards, by the same themes, that
+1. Round one: one ticket per 40 to 60 cards, by the same themes, that
    settles everything but `ui` that `just set debt` lists for its cards. Beside them:
-   - UI sweeps, one `tier:light` ticket per 40 to 60 cards (below).
-   - Arena matches, one `tier:high` ticket per headline mechanic, labelled
+   - UI sweeps, one ticket per 40 to 60 cards (below).
+   - Arena matches, one ticket per headline mechanic, labelled
      `needs:arena`. It reads the landing note of the mechanic's UI ticket, films Arena
      and Vellum side by side again, and fixes the largest difference first, for at most
      three rounds. Its body names the UI ticket, and its design section in this epic
      (`design:arena-<mechanic>`) repeats the clips and what Arena shows.
    - One ticket that runs the full window matrix over the set's recordings and fixes
      what it finds.
-   - Two `tier:light` tickets for the two runs of random games, which follow
+   - Two tickets for the two runs of random games, which follow
      `named_cards_keep_the_invariants` in `engine/AGENTS.md`. The second run depends on
      the first, because it uses other seeds.
 2. Round two: one ticket for what is left, after all of round one and the sweeps.
 3. Round three: one ticket after that. It lists what still remains, with the reason, in
    a comment on the Proven epic, and closes. A remainder is not a failure.
-4. Videos: one `tier:light` ticket, after the sweeps and the Arena matches.
+4. Videos: one ticket, after the sweeps and the Arena matches.
 
 Never file any of these under the Playable epic, where it would delay the date that
 counts: a sweep, a run of random games, an Arena match, or a fault that one of them
@@ -577,10 +573,10 @@ were P1, and most were in shared code and not in the set's cards.
   draws each different prompt, table state and effect once, from both seats on desktop and
   phone, and not again for each card that shows it, since a picture takes about 30 seconds
   of CPU. A table state is, for example, an Aura on a land, a land that is also a creature,
-  a hybrid cost or a crowded row: the text does not show what is wrong with those. It is
-  `tier:light`, because most of it is looking. It fixes what comes from a card's own files
-  or its words. Before it files a fault in shared prompt, layout or animation code, it
-  spends a few minutes finding the cause in the code. Then it looks for the same fault in
+  a hybrid cost or a crowded row: the text does not show what is wrong with those.
+  The sweep fixes what comes from a card's own files or its words. Before it
+  files a fault in shared prompt, layout or animation code, it spends a few minutes finding
+  the cause in the code. Then it looks for the same fault in
   the open tickets of every epic, because the sweeps of several sets meet the same shared
   layouts: `ignite ticket search --status open "<words>"`, and again with
   `--status in_progress`. The search finds the tickets whose title, body or ID holds every
@@ -589,12 +585,11 @@ were P1, and most were in shared code and not in the set's cards.
   fault that a ticket already has gets a comment there with the card and the moment. A new
   fault is a ticket under the Proven epic, filed with `--independent`, since without it the
   ticket waits until the sweep has landed. Its title names the layout or control and the
-  window, and its body the card, the moment, the seat, what is wrong and an estimate. A
-  fault that meets the `ignite` skill's definition of a small interface fault gets
-  `tier:light,review:inline`, and its body names the cause, the file and the cases that the reviewer
-  must try. Any other is `tier:high`. Then it runs `just set seen <names>`, but leaves out a card that `just set check` still finds a
-  fault in: the ticket for that fault names the card and runs the command once it is
-  fixed. It passes `--corpus` for a card that shows a new kind of
+  window, and its body the card, the moment, the seat, what is wrong and an estimate.
+  The sweep uses `docs/ticket-tiers.md` for the new ticket's tier and review label.
+  Then it runs `just set seen <names>` for cards that pass `just set check`.
+  For each remaining card, the repair ticket names the card and runs the command
+  once the fault is fixed. It passes `--corpus` for a card that shows a new kind of
   prompt, table state or effect, so that the landing gate guards it from then on, and
   then runs `just client corpus --update <card>/` for those cards. Without a name that
   command records every card, which takes about an hour. The sweep covers the set's Phase
@@ -620,7 +615,7 @@ Label both epics `set-epic` and include the set's code in their titles. For exam
 use `The Hobbit (hob), playable` and `The Hobbit (hob), proven`. The vizier and the Phase epic find
 the sets by that label. `needs:arena` on tickets that study recordings, and `needs:oracle` on those that
 run the oracles. Cloud workers offer both. Add no other pin unless the work needs the
-machine. Every ticket has a tier, an `estimate_minutes` and at least one `design:`
+machine. Every work ticket has a tier, an `estimate_minutes` and at least one `design:`
 label. From claim to landing, the tickets of Edge of Eternities and Final Fantasy took a
 median of 48 minutes for a batch of 11 to 18 cards, with no relation to its size, 95 for
 a Wordings ticket, 210 for a clause group and 200 for the interface of a mechanic, and
@@ -654,7 +649,7 @@ Acceptance of the Proven epic:
 1. Write the batch as a script in the scratchpad that builds the JSON, so that the card
    lists are checked and not typed.
 2. Check with the script: every unwritten card is in exactly one ticket, every
-   `design:` label resolves in the ticket's parent, and every ticket has a tier and an
+   `design:` label resolves in the ticket's parent, and every work ticket has a tier and an
    estimate. Check that every ticket assigned card definitions has
    `no-provider:codex` in its own labels, including the ingest and leftovers
    tickets. Neither epic carries that label. The Playable epic has no `acceptance`.

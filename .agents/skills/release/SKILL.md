@@ -9,6 +9,8 @@ File tickets at your judgment from the discussion above, then activate any of
 them still parked, along with parked work this session already filed. The
 user's `/release` authorizes activating tickets filed in this session.
 
+- Use `docs/ticket-tiers.md` to select the tier and review label for each
+  ticket you file.
 - When a ticket you file needs Arena's recordings, benchmarks or fleet access,
   put `needs:<capability>` (`needs:arena`, `needs:bench`, `needs:fleet`) on
   its epic. Cloud workers lack these, so Ignite leaves such tickets for a

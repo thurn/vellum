@@ -9,7 +9,8 @@ The vizier is a scheduled ticket labelled `vizier`. Each copy of it is a round
 that orders, promotes and closes tickets and files work for the pool
 (`docs/vizier.md` explains why). This skill is how the operator steers it.
 Nothing else carries his input to the vizier: rounds never read comments on the
-scheduled ticket, so never comment there.
+scheduled ticket, so never comment there. For all work you file, use
+`docs/ticket-tiers.md` to choose each ticket's tier and review label.
 
 ## Where things live
 

@@ -4,10 +4,9 @@ ended the trial early. Write the final reading with the `model-trial` skill
 (`.agents/skills/model-trial/SKILL.md`), section "Writing the final reading". Every
 `just model-trial` command takes `--trial <the epic's ID>`.
 
-Files: `tools/src/vellum_tools/model_trial/`, `tools/AGENTS.md`, the root `AGENTS.md` and
-`.agents/skills/ignite/SKILL.md` (read only, for the tier rule's current wording), and the
-`model-trial` skill, which this ticket extends with what the trial taught.
+Read `tools/src/vellum_tools/model_trial/` and `tools/AGENTS.md` for the trial procedure.
+Read `docs/ticket-tiers.md` for the tier rules. Leave those rules unchanged.
 === acceptance ===
-Two comments on the epic hold the final table and the written reading of it with a proposed
-wording for the tier rule, every copy is closed, and the `model-trial` skill holds what this
-trial taught about running the next one.
+Two comments on the epic hold the final table and the written reading of it, including
+a proposed change to the tier rules or the reason to keep them. Every copy is closed,
+and the `model-trial` skill holds what this trial taught about running the next one.

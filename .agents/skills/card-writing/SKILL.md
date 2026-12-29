@@ -65,15 +65,16 @@ time `--mark` runs. `just set debt <code>` lists what a set's cards owe.
 
 ## Which cards to write
 
-Use the classification from `just set plan <code>`.
+Use the classification from `just set plan <code>` to group the work.
+Choose each ticket's tier and review label separately using `docs/ticket-tiers.md`.
 
-| Tier | Work |
+| Card classification | Work |
 | --- | --- |
 | `store` | Vellum builds the card from its store record. |
-| `drafted` | `tier:light` checks the complete draft. |
-| `composed` | `tier:light` fills gaps using the existing vocabulary. |
-| `vocabulary` | One ticket per group that needs the same new vocabulary entry: `tier:light` with `review:inline` when it is a routine engine change as the `ignite` skill defines it, else `tier:high`. |
-| `mechanism` | A `tier:high` design ticket for the missing engine support. |
+| `drafted` | Check the complete draft. |
+| `composed` | Fill gaps using the existing vocabulary. |
+| `vocabulary` | File one ticket per group that needs the same new vocabulary entry. |
+| `mechanism` | Specify the missing engine support and file a ticket to implement it. |
 
 Cards with a complete draft are ingested in bulk by `just card ingest`, so the
 `drafted` tier now holds the cards that ingest rejected or has not tried. Each

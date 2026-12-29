@@ -128,41 +128,11 @@ work.
   ticket that needs it, never on its epic. A reported-only ticket (a benchmark,
   a measurement) gets no dependents. Two tickets that would rewrite the same
   code get an ordering edge.
-- **Every ticket gets a tier label**, and at least half of all tickets filed
-  should be `tier:light`. In a blind trial on real high-tier tickets, the light
-  model cost about half as much, matched the high model overall and wrote
-  better tests, but its mistakes got past the checks in some kinds of work. Use
-  `tier:high` for:
-  - engine work that adds a rules mechanic, changes `engine/crates/vellum_kernel/`
-    or touches the rollout hot path, where the light model wrote rules bugs and
-    costs to games that don't use the card;
-  - interface changes to shared layout, animation or frame code, where the
-    light model tended to add state beside the code rather than fix it at its
-    source;
-  - design work, and anything that races or caches.
-
-  Use `tier:light` with `review:inline` for a routine engine change: one that
-  extends vocabulary or a renderer wording that exists, in a form its design
-  already gives, and needs nothing from the list above. Its design or body lists
-  the cases that the reviewer must try (the "Engine review" text in the
-  `set-epic` skill).
-
-  Give the same two labels to a small interface fault: one whose ticket names the
-  cause and the file, and whose fix is a missing case, a wrong condition or a wording
-  in a form that exists. It is `tier:high` when the cause is unknown, when the fix
-  changes where shared layout puts things, how something moves or how an arrow is
-  drawn, or when someone must first decide how it should look.
-
-  Use `tier:light` alone for card files written in existing vocabulary, tooling,
-  tests, check repairs, ports, declarations, and refactors whose ticket names
-  every file to change. These run on every provider (`[pool.models]` in `ignite.toml`). A tier named
-  after a model, such as `tier:opus` or `tier:hydrogen`, runs only on that
-  model; use one only when the work needs that model, as a model trial's arms
-  do. Never `tier:fable` unless the person asked for it. `tier:` and `effort:`
-  labels inherit: a ticket with no label of its own of that kind runs with the
-  one on its nearest ancestor, and its own label always wins. So a tier on an
-  epic becomes the tier of every child filed without one. Give each child its
-  own tier instead, and put no tier or lane label on an epic.
+- **Choose each work ticket's tier and review label** using
+  `docs/ticket-tiers.md`. Check the batch against that guide before
+  filing. Leave tier and lane labels off epics. Like `tier:`,
+  `effort:` inherits from the nearest ancestor with that label unless the
+  ticket has its own.
 - **Never pin a ticket to a provider.** The fleet settings decide which provider
   takes a ticket, so file none with a `provider:` label. Add `machine:<name>`
   only when work requires a specific machine. It applies to descendants that
@@ -227,7 +197,7 @@ record why.
        "design": "## common. Rules\n...\n\n## types. Replay types\n..."}},
      {"op": "create", "parent": "$0", "fields": {"title": "Replay types",
        "body": "...", "acceptance": "...", "estimate_minutes": 45,
-       "labels": ["tier:high", "design:types"]}},
+       "labels": ["tier:light", "design:types"]}},
      {"op": "create", "parent": "$0", "deps": [{"on": "$1"}],
        "fields": {"title": "Read replays", "estimate_minutes": 90,
        "labels": ["tier:light", "design:common"]}}

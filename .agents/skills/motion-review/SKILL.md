@@ -68,4 +68,5 @@ ignite ticket comment <ticket> "Motion review, round <n> (<model>): <its report>
 The findings are the user's to act on. Fix the ones he asks for, and review
 again only if he asks: film again and hand the new films to a new reviewer. File
 no ticket for a finding he did not ask to have fixed, and none whose work is
-another review.
+another review. For any fix ticket, use `docs/ticket-tiers.md` to choose its
+tier and review label.

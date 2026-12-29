@@ -126,7 +126,8 @@ use the app's recovery controls or continue against the saved replay.
   a report with the live transcript. Set `$VELLUM_BUGS` to the printed directory,
   or to its parent if the directory contains `report.md`. Find the matching report
   with `just bugs list`, then run `just bugs file <report-id>` for that report.
-  For offline recovery, file an Ignite bug with
-  `ignite ticket create "<symptom>" --type bug --body-file <path>` and give it
-  an estimate and tier. Keep the original capture and transcript outside the
+  For offline recovery, choose the tier and review labels using
+  `docs/ticket-tiers.md`. File the bug with an estimate and those labels using
+  `ignite ticket create "<symptom>" --type bug --body-file <path> --labels <labels> --estimate-minutes <minutes>`.
+  Keep the original capture and transcript outside the
   repository, and omit hidden card information from player-facing summaries.

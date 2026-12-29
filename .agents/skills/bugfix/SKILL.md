@@ -9,7 +9,7 @@ description: Triage the in-app bug reports waiting in Ignite's inbox and open th
 The triage pass reads the evidence, groups work, and writes the verification
 plan. Workers reproduce, fix, verify, and close reports.
 
-Every report is a root ticket labelled `bug-report` with a `B` ID (`B7KQ2`).
+Every report is a root ticket labelled `bug-report` with an ID starting with `B`.
 `just intake reports` (run every 15 minutes on jarvis) files every report that
 reaches the intake Worker, the owner's included, and `just bugs file` files the
 reports in the local bugs folder. `just intake crashes` (also every 15 minutes
@@ -132,12 +132,11 @@ each report.
   Retitle each follower the same way, and give it a Symptom, Expected and
   Report section and the lead's ID. Drop intake's sentence that the ticket
   waits in the inbox when the report is opened.
-- **Size each lead.** Give each lead an effort estimate and
-  `tier:high` for investigation or design, or `tier:light` for a scoped
-  mechanical change. A report about how the AI played is `tier:light`, with
-  about 60 minutes: its worker judges one move and catalogs it, and changes no
-  code. Carry a tier and estimate onto a follower if it is later released as
-  independent work.
+- **Size each lead.** Give each lead an effort estimate. Allow about 60
+  minutes for a report about how the AI played. Its worker judges one move
+  and catalogs it without changing code. Use `docs/ticket-tiers.md` to choose
+  the tier and review label of each lead, postmortem and follow-up. Estimate
+  and classify a follower separately if released as independent work.
 - **Write acceptance before release.** For each original report, state the
   visible or behavioral outcome, how to reach the original failure, what
   evidence shows it passed, and a neighboring case for shared behavior.
@@ -226,8 +225,8 @@ over a report whose only guard would be a test of its exact case.
 
 File the postmortem as a root ticket in the release batch (not a `B` report,
 and with no parent), with a dependency on the lead so that its worker starts
-from the landed fix. Title it `Postmortem: <the category of bug>`. Give it
-`tier:high` and about 120 minutes. Its body has these sections:
+from the landed fix. Title it `Postmortem: <the category of bug>`. Estimate
+about 120 minutes. Its body has these sections:
 
 - **Failure**: the lead's ID, what the player saw, and the cause as far as
   triage found it.
@@ -357,8 +356,8 @@ names the landing SHA, the before/after evidence at the report's moment, seat,
 layout, and scale, and the regression guard. Archive verified local reports
 with `just bugs done <ticket> --commit <sha> --evidence "<evidence>"`. If a
 follower needs independent work, record what the lead covered, update the
-remaining acceptance, and give it a tier and estimate before landing. The
-follower's dependency clears when the lead lands. An outcome with only
+remaining acceptance, estimate the work and choose its labels using
+`docs/ticket-tiers.md` before landing. The follower's dependency clears when the lead lands. An outcome with only
 instruments, a diagnosis, or no reproduction leaves the report open with the
 gap and next reproduction step recorded. Keep the report filed until its own
 criteria are verified.

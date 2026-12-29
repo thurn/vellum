@@ -157,6 +157,7 @@ each finding before reporting it:
 Report each finding as one of: **fixed** (name the commit), **covered** (name
 the ticket and say what it leaves out), or **open** (no fix or ticket). Only an
 open finding is a new opportunity. Offer to file a ticket for it.
+When filing, choose its tier and review label using `docs/ticket-tiers.md`.
 
 ### Pitfalls found while cross-checking
 
