@@ -216,7 +216,8 @@ impl Effect {
             Effect::MoveOneOfEachMissingCounter { to, .. }
             | Effect::MoveSomeCounters { to, .. }
             | Effect::PutCountersOf { to, .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(to) => {
+            | Effect::PutOneOfEachTriggeredCounterKind(to)
+            | Effect::PutTriggeredCounters(to) => {
                 if is_target_obj(to, target) {
                     counter_tone(CounterKind::PlusOne, false)
                 } else {

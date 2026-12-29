@@ -44,3 +44,26 @@ pub(crate) fn with_player<L: Layout>(
     )?;
     Ok(run.outcome())
 }
+
+/// [`super::instruction`] for a delayed triggered ability that carries `player` alone, as "Its
+/// controller may draw up to two cards at the beginning of the next turn's upkeep" does. The
+/// player is settled now (see [CR 608.2h]): "the answer is determined only once, when the effect
+/// is applied."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(crate) fn for_player<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    ability: AbilityIx,
+    player: Players,
+) -> Result<Outcome<L>, Full> {
+    let Some(player) = run.scene().players(player).sole() else {
+        return Ok(run.outcome());
+    };
+    let (game, resolution) = run.resolving();
+    let of = source(resolution, ability);
+    let turn = only_turn(game.state, trigger::ability(game.table, &of).trigger());
+    (game.state).delay_trigger_carrying_player(of, None, player, L::Count::default(), turn)?;
+    Ok(run.outcome())
+}

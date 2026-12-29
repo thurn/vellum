@@ -96,6 +96,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::AddCounterKinds { .. }
             | Effect::AddRandomMissingCounter { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
+            | Effect::PutTriggeredCounters(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)

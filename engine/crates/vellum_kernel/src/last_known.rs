@@ -524,6 +524,24 @@ impl<L: Layout> State<L> {
         self.departed_spells.as_slice()
     }
 
+    /// Keeps `spell`'s stack entry right before a resolving effect removes it from the stack
+    /// (see [CR 608.2h]): the resolving ability is no longer on `self.stack`, so
+    /// [`Self::keep_departed_spell`] would not see that it names `spell`.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub fn record_departed_spell(&mut self, t: &GameTable, spell: Spell<L>) -> Result<(), Full> {
+        if self.departed_spell(spell.into()).is_some() {
+            return Ok(());
+        }
+        let Some(entry) = self.spell_entry(spell).cloned() else {
+            return Ok(());
+        };
+        let shares = crate::stack::Shares::default();
+        self.push_departed_spell(t, spell, &entry, shares, true)
+    }
+
     /// Keeps `entry`, a spell's, just taken off the stack while its card is still in the stack
     /// zone, when a waiting trigger or a stack entry can read its characteristics after it
     /// leaves. Only a game with an ability that reads a departed spell needs a snapshot.
@@ -540,6 +558,9 @@ impl<L: Layout> State<L> {
         ) {
             return Ok(());
         }
+        if self.departed_spell(spell.into()).is_some() {
+            return Ok(());
+        }
         let own = t.can(Capability::ReadsDepartedSpell);
         let triggering = t.can(Capability::ReadsDepartedTriggeringSpell);
         let object = Some(spell.into());
@@ -553,6 +574,17 @@ impl<L: Layout> State<L> {
         if !named {
             return Ok(());
         }
+        self.push_departed_spell(t, spell, entry, damage_shares, triggering)
+    }
+
+    fn push_departed_spell(
+        &mut self,
+        t: &GameTable,
+        spell: Spell<L>,
+        entry: &StackEntry<L>,
+        damage_shares: crate::stack::Shares<L>,
+        triggering: bool,
+    ) -> Result<(), Full> {
         let row = DepartedSpell {
             entry: entry.clone(),
             copiable: self.copiable(spell.slot()),

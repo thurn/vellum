@@ -356,6 +356,9 @@ impl<L: Layout> State<L> {
                 usize::try_from(self.exiled_with_count(t, self.object_ref(slot), cards))
                     .unwrap_or(usize::MAX)
             }
+            Amount::Greatest(Stat::ManaValue, &Objects::And(a, b)) => self
+                .defined(t, slot, &Amount::Greatest(Stat::ManaValue, a), you, words)
+                .max(self.defined(t, slot, &Amount::Greatest(Stat::ManaValue, b), you, words)),
             Amount::Greatest(Stat::ManaValue, objects)
                 if let Some((scope, filter)) = graveyard_cards(objects) =>
             {

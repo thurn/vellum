@@ -138,6 +138,8 @@ struct Riders {
     enters_with: Option<CounterKind>,
     /// "[That spell] has storm."
     storm: bool,
+    /// Chosen creature type of the source that made the mark, when its filter asks for it.
+    chosen_type: Option<u8>,
 }
 
 impl Riders {
@@ -147,6 +149,8 @@ impl Riders {
     const STORM: u32 = 1 << 2;
     /// Where the kind of counter starts: its place in [`CounterKind::ALL`] counted from 1, or 0.
     const COUNTER: u32 = 8;
+    /// Where the chosen creature type starts: its number counted from 1, or 0.
+    const CHOSEN_TYPE: u32 = 16;
 
     fn to_number(self) -> u32 {
         let protected = if self.cant_be_countered {
@@ -156,18 +160,42 @@ impl Riders {
         };
         let storm = if self.storm { Riders::STORM } else { 0 };
         let counter = self.enters_with.map_or(0, |kind| kind as u32 + 1);
-        Riders::MARK | protected | storm | counter << Riders::COUNTER
+        let chosen = self.chosen_type.map_or(0, |num| u32::from(num) + 1);
+        Riders::MARK
+            | protected
+            | storm
+            | (counter << Riders::COUNTER)
+            | (chosen << Riders::CHOSEN_TYPE)
     }
 
     /// The riders of the mark with this number.
     fn of_number(number: u32) -> Self {
-        let counter = usize::try_from(number >> Riders::COUNTER).expect("a counter kind is small");
+        let counter =
+            usize::try_from((number >> Riders::COUNTER) & 0xff).expect("a counter kind is small");
+        let chosen = (number >> Riders::CHOSEN_TYPE) & 0xff;
         Riders {
             cant_be_countered: number & Riders::CANT_BE_COUNTERED != 0,
             enters_with: (counter.checked_sub(1)).map(|index| CounterKind::ALL[index]),
             storm: number & Riders::STORM != 0,
+            chosen_type: chosen.checked_sub(1).and_then(|n| u8::try_from(n).ok()),
         }
     }
+}
+
+/// Whether `filter` asks for the source's chosen creature type.
+pub(crate) fn names_chosen_creature_type(filter: Filter) -> bool {
+    if filter == Filter::Chosen(vellum_card::ChosenKind::CreatureType) {
+        true
+    } else if let Filter::All(parts) = filter {
+        parts.iter().any(|&p| names_chosen_creature_type(p))
+    } else {
+        false
+    }
+}
+
+/// The chosen creature type encoded in a flash mark's number, if any.
+pub(crate) fn chosen_type_of_mark(number: u32) -> Option<u8> {
+    Riders::of_number(number).chosen_type
 }
 
 /// [`KeywordEffect::NextSpellMayFlash`](vellum_card::KeywordEffect::NextSpellMayFlash): marks each
@@ -177,6 +205,25 @@ pub(super) fn may_flash<L: Layout>(
     run: &mut Run<'_, '_, L>,
     next: NextSpellFlash,
 ) -> Result<Outcome<L>, Stop> {
+    let chosen_type = if let Governed::CastSpells(spells) = next.flash.what
+        && names_chosen_creature_type(spells)
+    {
+        let chosen = run.resolution().entry.source().and_then(|source| {
+            let s = run.state();
+            if s.is_current(source) {
+                s.chosen_of(source.slot, vellum_card::ChosenKind::CreatureType)
+            } else {
+                s.last_known(source)
+                    .and_then(|row| row.chosen_of(vellum_card::ChosenKind::CreatureType))
+            }
+        });
+        let Some(vellum_kernel::chosen::ChosenValue::CreatureType(Some(num))) = chosen else {
+            return Ok(Outcome::NOTHING);
+        };
+        Some(num)
+    } else {
+        None
+    };
     let rule = (run.game().table)
         .rule_id(next.flash)
         .expect("the card table numbers the rule change of every spell given flash");
@@ -184,6 +231,7 @@ pub(super) fn may_flash<L: Layout>(
         cant_be_countered: next.cant_be_countered,
         enters_with: next.enters_with,
         storm: false,
+        chosen_type,
     };
     mark(run, next.players, |player| {
         Continuous::RuleBy(player, rule, riders.to_number())
@@ -205,6 +253,7 @@ pub(super) fn storm<L: Layout>(
         cant_be_countered: false,
         enters_with: None,
         storm: true,
+        chosen_type: None,
     };
     mark(run, players, |player| {
         Continuous::RuleBy(player, rule, riders.to_number())
@@ -380,25 +429,78 @@ fn take_flash<L: Layout>(
         let Governed::CastSpells(spells) = t.rule(id).what else {
             continue;
         };
+        if names_chosen_creature_type(spells) {
+            take_chosen_type_flash(s, t, player, spell, id, spells)?;
+            continue;
+        }
         if !is_one_of(s, t, player, spell, spells) {
             continue;
         }
         while let Some((source, number)) = s.take_numbered_rule_from(player, id) {
-            let riders = Riders::of_number(number);
-            if riders.cant_be_countered
-                && let Some(rule) = protection(t)
-            {
-                let change = Continuous::Rule(Subject::Object(spell.into()), rule);
-                s.start_effect(source, change, Duration::Indefinite)?;
-            }
-            if let Some(kind) = riders.enters_with {
-                let change = Continuous::EntersWith(spell, kind, L::Count::from(1));
-                s.start_effect(source, change, Duration::Indefinite)?;
-            }
-            if riders.storm {
-                storm_triggers(s, t, player, spell)?;
-            }
+            apply_flash_riders(s, t, player, spell, source, number)?;
         }
+    }
+    Ok(())
+}
+
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn take_chosen_type_flash<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+    id: vellum_kernel::rule_changes::RuleId,
+    spells: Filter,
+) -> Result<(), Full> {
+    let entry = s.stack().last().expect("the spell being cast");
+    let face = t.def(entry.card()).face(entry.face());
+    let x = entry.x.to_u64();
+    let slot = spell.slot();
+    if !cast_from_its_zone(s, t, player, slot, spells) {
+        return Ok(());
+    }
+    let spelled = Spelled::of(s, t, player, slot, face, Castings::NONE);
+    while let Some((source, number)) = s.take_matching_numbered_rule_from(player, id, &|number| {
+        chosen_type_of_mark(number).is_some_and(|chosen| {
+            crate::continuous::rule_change::accepts_with_chosen_type(
+                t,
+                spells,
+                face,
+                spelled.as_ref(),
+                x,
+                chosen,
+            )
+        })
+    }) {
+        apply_flash_riders(s, t, player, spell, source, number)?;
+    }
+    Ok(())
+}
+
+fn apply_flash_riders<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+    source: L::Card,
+    number: u32,
+) -> Result<(), Full> {
+    let riders = Riders::of_number(number);
+    if riders.cant_be_countered
+        && let Some(rule) = protection(t)
+    {
+        let change = Continuous::Rule(Subject::Object(spell.into()), rule);
+        s.start_effect(source, change, Duration::Indefinite)?;
+    }
+    if let Some(kind) = riders.enters_with {
+        let change = Continuous::EntersWith(spell, kind, L::Count::from(1));
+        s.start_effect(source, change, Duration::Indefinite)?;
+    }
+    if riders.storm {
+        storm_triggers(s, t, player, spell)?;
     }
     Ok(())
 }

@@ -137,6 +137,8 @@ pub(super) fn of_casting(
         of_mana_value_parity(filter)
     } else if when == When::Never && filter.has_cast_mana_value_limit() {
         of_cast_prohibition(filter)
+    } else if when == When::AsInstant && of_chosen_creature_type(filter) {
+        true
     } else {
         of_a_spells_characteristics(filter)
     };
@@ -221,6 +223,21 @@ pub(super) fn of_cast_zone_and_characteristics(filter: Filter) -> bool {
             })
     } else {
         false
+    }
+}
+
+/// Whether a filter asks for the creature type chosen for the permanent that says it, itself or in
+/// a conjunction with spell characteristics ("the next spell of the chosen type you cast this turn
+/// can be cast as though it had flash").
+fn of_chosen_creature_type(filter: Filter) -> bool {
+    let is_chosen = |f: Filter| f == Filter::Chosen(vellum_card::ChosenKind::CreatureType);
+    if let Filter::All(filters) = filter {
+        filters.iter().any(|&f| is_chosen(f))
+            && filters
+                .iter()
+                .all(|&f| is_chosen(f) || of_spell_characteristics(f, ManaValues::None))
+    } else {
+        is_chosen(filter)
     }
 }
 

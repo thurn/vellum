@@ -123,10 +123,12 @@ pub(super) fn carry_kind<L: Layout>(
     pending: &mut PendingTrigger<L>,
     e: &MatchedEvent<L>,
 ) -> Result<(), Full> {
-    if let &MatchedEvent::CountersPut { kind, .. } = e
-        && ability.puts_triggered_counter_kinds()
-    {
-        pending.info = s.carry_counter_kind(pending.info, kind)?;
+    if let &MatchedEvent::CountersPut { kind, count, .. } = e {
+        if ability.puts_triggered_counters() {
+            pending.info = s.carry_counter_kind_count(pending.info, kind, count)?;
+        } else if ability.puts_triggered_counter_kinds() {
+            pending.info = s.carry_counter_kind(pending.info, kind)?;
+        }
     }
     Ok(())
 }
@@ -189,7 +191,9 @@ pub(crate) fn match_batched_counters<L: Layout>(
             }
             let on_any = on_any(trigger);
             let reaches = matches!(trigger.event, TriggerEvent::CounterThreshold { .. });
-            let names_kinds = super::ability(t, &of).puts_triggered_counter_kinds();
+            let ability = super::ability(t, &of);
+            let names_kinds = ability.puts_triggered_counter_kinds();
+            let names_counts = ability.puts_triggered_counters();
             for (i, &(object, ..)) in placed.iter().flatten().enumerate() {
                 let same = |&&(other, ..): &&Placement<L>| on_any || other == object;
                 if placed.iter().flatten().take(i).any(|p| same(&p)) {
@@ -219,7 +223,9 @@ pub(crate) fn match_batched_counters<L: Layout>(
                         },
                         None => info,
                     };
-                    all = Some(if names_kinds {
+                    all = Some(if names_counts {
+                        s.carry_counter_kind_count(sum, kind, count)?
+                    } else if names_kinds {
                         s.carry_counter_kind(sum, kind)?
                     } else {
                         sum

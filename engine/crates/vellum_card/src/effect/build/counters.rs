@@ -238,6 +238,13 @@ pub const fn put_one_of_each_triggered_kind(objects: Objects) -> Effect {
     Effect::PutOneOfEachTriggeredCounterKind(objects)
 }
 
+/// [`Effect::PutTriggeredCounters`]: "put the same number and kind of counters on [objects]",
+/// in an ability that triggers on "one or more counters" being put on a permanent
+/// ([`crate::TriggerEvent::CountersPut`], batched). Captain Marvel, Apex Avenger.
+pub const fn put_triggered_counters(objects: Objects) -> Effect {
+    Effect::PutTriggeredCounters(objects)
+}
+
 /// [`Effect::RemoveCounters`]: "remove [count] [kind] counters from [objects]".
 pub const fn remove_counters(objects: Objects, kind: CounterKind, count: u8) -> Effect {
     Effect::RemoveCounters {

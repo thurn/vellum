@@ -132,6 +132,7 @@ impl Effect {
             | Effect::AddCountersToBoth { .. }
             | Effect::AddCounterKinds { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
+            | Effect::PutTriggeredCounters(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)

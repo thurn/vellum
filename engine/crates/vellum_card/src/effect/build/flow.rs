@@ -634,6 +634,21 @@ pub const fn delay_with_player(ability: u8, card: Objects, player: Players) -> E
     }
 }
 
+/// [`Effect::Delay`] carrying `player`, settled as this instruction is reached (see [CR 608.2h]),
+/// as in "Its controller may draw up to two cards at the beginning of the next turn's upkeep". The
+/// delayed triggered ability, the `ability`th of its face, names that player as
+/// [`Players::ThatPlayer`]. Arcane Denial.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+pub const fn delay_for_player(ability: u8, player: Players) -> Effect {
+    Effect::Delay {
+        ability: AbilityIx::new(ability),
+        carrying: None,
+        object: None,
+        player: Some(player),
+    }
+}
+
 /// "You may collect evidence X" ([`KeywordEffect::CollectEvidenceX`]), which the card follows
 /// with a [`reflexive_carrying`] of the X ([`Amount::ThatMany`]).
 pub const fn may_collect_evidence_x() -> Effect {

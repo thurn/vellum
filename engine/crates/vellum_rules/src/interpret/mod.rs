@@ -18,7 +18,7 @@ mod each_color;
 pub(crate) mod entering;
 mod fight;
 mod instead;
-mod keyword;
+pub(crate) mod keyword;
 mod mana_for_chosen;
 pub(crate) use mana_for_chosen::{ManaGiven, mana_for_chosen};
 mod may;

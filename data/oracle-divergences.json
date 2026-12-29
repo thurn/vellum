@@ -16126,5 +16126,45 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Lady Loki, Agent of Chaos",
+    "scenario": [
+      "generated 48: test the spell filter with a single cast on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Forge's SVar Y (TriggeredCard$CardManaCost/Minus.Z with ",
+      "Z=Remembered$CardManaCost) evaluates Z as 0 instead of the exiled ",
+      "nonland card's mana value, so it deals the triggering spell's full ",
+      "mana value instead of the difference between the two mana values."
+    ],
+    "code": "forge-gui/res/cardsfolder/l/lady_loki_agent_of_chaos.txt#SVar:Y",
+    "cr": [
+      "CR 202.3 (https://yawgatog.com/resources/magic-rules/#R2023): \"The ",
+      "mana value of an object is a number equal to the total amount of mana ",
+      "in its mana cost, regardless of color.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Lady Loki, Agent of Chaos",
+    "scenario": [
+      "generated 51: test the spell filter with a single cast on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Forge's SVar Y (TriggeredCard$CardManaCost/Minus.Z with ",
+      "Z=Remembered$CardManaCost) evaluates Z as 0 instead of the exiled ",
+      "nonland card's mana value, so it deals the triggering spell's full ",
+      "mana value instead of the difference between the two mana values."
+    ],
+    "code": "forge-gui/res/cardsfolder/l/lady_loki_agent_of_chaos.txt#SVar:Y",
+    "cr": [
+      "CR 202.3 (https://yawgatog.com/resources/magic-rules/#R2023): \"The ",
+      "mana value of an object is a number equal to the total amount of mana ",
+      "in its mana cost, regardless of color.\""
+    ]
   }
 ]

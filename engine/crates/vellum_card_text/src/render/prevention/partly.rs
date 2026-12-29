@@ -45,6 +45,15 @@ impl Ctx {
         if let Rewrite::PreventAndMillTimes { players, times } = rewrite {
             return Some(vec![self.prevented_to_mill(matching, players, times)]);
         }
+        if let Rewrite::PreventAndAddCountersToDamaged(kind) = rewrite
+            && matching.to == Some(Recipients::Permanents(Objects::AttachedTo))
+        {
+            let counter = format!("{} counters", kind.name());
+            return Some(vec![format!(
+                "{} and put that many {counter} on it",
+                self.all_prevented(matching)
+            )]);
+        }
         let then = if rewrite == Rewrite::PreventAndGainLife {
             "you gain life equal to the damage prevented this way".to_owned()
         } else if let Rewrite::PreventAndAddCountersToDamaged(kind) = rewrite {

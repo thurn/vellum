@@ -33,6 +33,10 @@ pub(super) fn read_as_the_layer_applies(
             read_as_the_layer_applies(a, settled)
                 .and_then(|()| read_as_the_layer_applies(b, settled))
         }
+        Amount::Greatest(Stat::ManaValue, &Objects::And(a, b)) => {
+            read_as_the_layer_applies(&Amount::Greatest(Stat::ManaValue, a), settled)
+                .and_then(|()| read_as_the_layer_applies(&Amount::Greatest(Stat::ManaValue, b), settled))
+        }
         // The permanents a filter accepts, or those of them other than the permanent with the
         // ability.
         Amount::Count(objects)

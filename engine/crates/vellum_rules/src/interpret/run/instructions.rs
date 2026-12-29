@@ -546,6 +546,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::PutOneOfEachTriggeredCounterKind(to) => {
                 counters::put_triggered_kinds(self, to)?
             }
+            Effect::PutTriggeredCounters(to) => counters::put_triggered_counters(self, to)?,
             Effect::AddCountersUpTo {
                 objects,
                 kind,
@@ -742,6 +743,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 (Some(card), Some(player)) => {
                     delayed_triggers::with_player(self, ability, card, player)?
                 }
+                (None, Some(player)) => delayed_triggers::for_player(self, ability, player)?,
                 _ => delayed_triggers::instruction(self, ability, carrying, object)?,
             },
             Effect::GrantTrigger { ability, player } => {

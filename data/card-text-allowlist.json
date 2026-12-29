@@ -18912,5 +18912,27 @@
       "unrivaled"
     ],
     "extra": []
+  },
+  "Arcane Denial": {
+    "reason": "wording",
+    "note": "\"Draws up to two cards\" and \"may draw up to two cards\" both let the player choose 0, 1, or 2 cards, and \"draw a card\" means the same as \"you draw a card\".",
+    "diff": [
+      "Arcane Denial: counter target spell . [-its controller may draw up to two cards-] at the beginning of the next turn's upkeep {+, its controller draws up to two cards+} . [-you-] draw a card at the beginning of the next turn's upkeep ."
+    ]
+  },
+  "Captain Marvel, Apex Avenger": {
+    "reason": "wording",
+    "note": "\"If it isn't a Kree card\" means the same as \"if it's not a Kree\" when referring to the creature that received the counters.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Dragon Man, Reformed Robot": {
+    "reason": "wording",
+    "note": "Adding \"all\" before \"noncreature permanents you control and noncreature cards in your graveyard\" names the same set of objects.",
+    "diff": [
+      "Dragon Man, Reformed Robot: ~'s power is equal to the greatest mana value among {+all+} noncreature permanents you control and noncreature cards in your graveyard ."
+    ]
   }
 }

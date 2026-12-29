@@ -64,6 +64,7 @@ impl Ctx {
             Effect::AddCounterKinds { objects, kinds } => self.counter_kinds(objects, kinds),
             Effect::PutCountersOf { from, to } => self.put_counters_of(from, to),
             Effect::PutOneOfEachTriggeredCounterKind(to) => self.put_triggered_kinds(to),
+            Effect::PutTriggeredCounters(to) => self.put_triggered_counters(to),
             Effect::AddCountersUpTo {
                 objects,
                 kind,

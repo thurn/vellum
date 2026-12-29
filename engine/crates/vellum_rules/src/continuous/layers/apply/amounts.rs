@@ -234,6 +234,11 @@ pub(super) fn defined<L: Layout>(
                 filter,
             })),
         ) => greatest_mana_value(s, t, filter, matches!(objects, Objects::Other(_)), by)?,
+        Amount::Greatest(Stat::ManaValue, &Objects::And(a, b)) => {
+            let left = defined(s, t, &Amount::Greatest(Stat::ManaValue, a), by, member)?;
+            let right = defined(s, t, &Amount::Greatest(Stat::ManaValue, b), by, member)?;
+            left.max(right)
+        }
         // "The greatest mana value among cards in your graveyard". Cards entering and leaving
         // graveyards mark the results stale.
         Amount::Greatest(Stat::ManaValue, objects)

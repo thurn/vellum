@@ -215,7 +215,7 @@ fn governs_cast<L: Layout>(
                     accepts_through(spells_of(t.rule(id)), face, None, 0, words)
                 })
             } else {
-                governs_a_cast_of(t, in_force, face)
+                governs_a_cast_of(s, t, player, in_force, face)
             })
 }
 
@@ -224,10 +224,58 @@ fn governs_cast<L: Layout>(
 /// is in force, and inlined it keeps the timing of every spell from being inlined into the
 /// casting options (the rollout benchmark counts 0.75% more instructions with it inline).
 #[inline(never)]
-fn governs_a_cast_of(t: &GameTable, rules: Rules, face: &Face) -> bool {
-    rules
-        .iter()
-        .any(|id| accepts(spells_of(t.rule(id)), face, 0))
+fn governs_a_cast_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    rules: Rules,
+    face: &Face,
+) -> bool {
+    rules.iter().any(|id| {
+        let spells = spells_of(t.rule(id));
+        if crate::interpret::keyword::next_spell::names_chosen_creature_type(spells) {
+            s.player_rule_numbers(player, id).any(|number| {
+                crate::interpret::keyword::next_spell::chosen_type_of_mark(number).is_some_and(
+                    |chosen| accepts_with_chosen_type(t, spells, face, None, 0, chosen),
+                )
+            })
+        } else {
+            accepts(spells, face, 0)
+        }
+    })
+}
+
+/// Like [`accepts_spelled`], resolving [`Filter::Chosen(ChosenKind::CreatureType)`] against
+/// `chosen_type`, the game's creature type number carried by a flash mark.
+pub(crate) fn accepts_with_chosen_type(
+    t: &GameTable,
+    filter: Filter,
+    face: &Face,
+    spelled: Option<&Spelled>,
+    x: u64,
+    chosen_type: u8,
+) -> bool {
+    if filter == Filter::Chosen(vellum_card::ChosenKind::CreatureType) {
+        let (types, subtypes) = spelled.map_or_else(
+            || {
+                (
+                    face.types,
+                    t.subtypes().of(face.subtypes.read(&Words::NONE)),
+                )
+            },
+            |spelled| (spelled.types, spelled.subtypes),
+        );
+        vellum_kernel::chosen::ChosenValue::<vellum_kernel::layout::Small>::CreatureType(Some(
+            chosen_type,
+        ))
+        .is_of(t, types, face.defined_colors(), subtypes)
+    } else if let Filter::All(parts) = filter {
+        parts
+            .iter()
+            .all(|&part| accepts_with_chosen_type(t, part, face, spelled, x, chosen_type))
+    } else {
+        accepts_spelled(filter, face, spelled, x)
+    }
 }
 
 /// Whether a spell with `face` passes a filter of its own characteristics. `x` is the

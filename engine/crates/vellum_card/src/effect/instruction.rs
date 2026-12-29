@@ -522,6 +522,8 @@ pub enum Effect {
     MoveSomeCounters { from: Objects, to: Objects },
     /// Put one counter of each kind the event put ([`super::build::put_one_of_each_triggered_kind`]).
     PutOneOfEachTriggeredCounterKind(Objects),
+    /// Put the same number and kind of counters the event put ([`super::build::put_triggered_counters`]).
+    PutTriggeredCounters(Objects),
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
     /// Mana a spell or ability adds to a player’s mana pool.

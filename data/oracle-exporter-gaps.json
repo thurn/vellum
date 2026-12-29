@@ -14789,5 +14789,11 @@
     "card": "Hearthhull, the Worldseed",
     "scenario": "generated 5: activate a symbol's ability 0 on the battlefield",
     "gap": "The Forge exporter reports 'Resolve with an empty stack at step 2' when activating the Spacecraft's station-threshold ability on Hearthhull, the Worldseed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lady Loki, Agent of Chaos",
+    "scenario": "generated 49: test the spell filter with a single cast on the battlefield",
+    "gap": "Forge's SVar Y evaluates Z=Remembered$CardManaCost as 0 (confirmed by XMage in generated 48 and 51), and XMage cannot back a divergence entry here because the generated scenario picks Shahrazad, which XMage does not support."
   }
 ]

@@ -269,6 +269,15 @@ impl Ctx {
         vec![self.clause(crate::Players::You, ("put", "puts"), |_| rest.clone())]
     }
 
+    /// "Put the same number and kind of counters on this creature".
+    pub(in crate::render) fn put_triggered_counters(&mut self, to: crate::Objects) -> Vec<String> {
+        let rest = format!(
+            "the same number and kind of counters on {}",
+            self.objects(to)
+        );
+        vec![self.clause(crate::Players::You, ("put", "puts"), |_| rest.clone())]
+    }
+
     /// "Remove all counters from it".
     pub(in crate::render) fn remove_all_counters(
         &mut self,

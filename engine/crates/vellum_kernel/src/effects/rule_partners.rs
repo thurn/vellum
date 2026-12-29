@@ -298,6 +298,52 @@ impl<L: Layout> State<L> {
         Some((source, number))
     }
 
+    /// The nonzero numbers that resolved effects on `player` began with, for the rule change the
+    /// game numbered `rule` ([`Continuous::RuleBy`]).
+    ///
+    /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
+    #[cold]
+    #[inline(never)]
+    pub fn player_rule_numbers(
+        &self,
+        player: Seat,
+        rule: RuleId,
+    ) -> impl Iterator<Item = u32> + '_ {
+        (self.effects.of(Kinds::RULE).iter()).filter_map(move |e| {
+            let Payload::RuleBy(id, by) = e.payload else {
+                return None;
+            };
+            (e.affected == Affects::Player(player) && id == rule && by != 0).then_some(by)
+        })
+    }
+
+    /// Like [`Self::take_numbered_rule_from`], ending only the first effect whose nonzero number
+    /// passes `matches`.
+    #[cold]
+    #[inline(never)]
+    pub fn take_matching_numbered_rule_from(
+        &mut self,
+        player: Seat,
+        rule: RuleId,
+        matches: &dyn Fn(u32) -> bool,
+    ) -> Option<(L::Card, u32)> {
+        let (source, number, began) = self.effects.entries.iter().find_map(|e| {
+            let Payload::RuleBy(id, number) = e.payload else {
+                return None;
+            };
+            (e.affected == Affects::Player(player) && id == rule && number != 0 && matches(number))
+                .then_some((e.source, number, e.timestamp))
+        })?;
+        let done = self.effects.end(|e| {
+            !(e.affected == Affects::Player(player)
+                && e.timestamp == began
+                && (e.payload == Payload::RuleBy(rule, number)
+                    || matches!(e.payload, Payload::RuleWords(id, _) if id == rule)))
+        });
+        self.settle_ended(done);
+        Some((source, number))
+    }
+
     /// Ends the last effect to start that holds the rule change the game numbered `rule` for
     /// `player`, if one lasts still: what an offer to cast a spell for less started, and the
     /// spell did not end.

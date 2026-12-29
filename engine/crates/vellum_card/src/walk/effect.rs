@@ -203,6 +203,7 @@ impl Effect {
                 | Effect::AddCountersToBoth { .. }
                 | Effect::AddCounterKinds { .. }
                 | Effect::PutOneOfEachTriggeredCounterKind(_)
+                | Effect::PutTriggeredCounters(_)
                 | Effect::AddCountersUpTo { .. }
                 | Effect::EntersWithAdditional { .. }
                 | Effect::Monstrosity(_)
@@ -339,6 +340,7 @@ impl Effect {
             | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
+            | Effect::PutTriggeredCounters(_)
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)

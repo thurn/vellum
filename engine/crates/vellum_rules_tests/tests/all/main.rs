@@ -603,6 +603,7 @@ mod turn_points;
 mod twice_each_turn;
 mod unattach_from_source;
 mod unattached_from;
+mod uncovered_clauses;
 mod undefined_costs;
 mod unless_discards;
 mod unspent_of_color;

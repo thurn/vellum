@@ -112,6 +112,13 @@ impl Ctx {
     ) -> Vec<String> {
         let mut clauses = self.delay(ability, object, None);
         if let Some(player) = player {
+            if object.is_none() {
+                let who = self.player(player);
+                if let Some(first) = clauses.first_mut() {
+                    *first = first.replacen("that player", &who, 1);
+                }
+                return clauses;
+            }
             let puts = "that player puts this card from its owner's graveyard onto the battlefield";
             if let Some(first) = clauses.first_mut() {
                 for words in [

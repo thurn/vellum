@@ -257,6 +257,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::AddCountersToBoth { .. }
         | Effect::AddCounterKinds { .. }
         | Effect::PutOneOfEachTriggeredCounterKind(_)
+        | Effect::PutTriggeredCounters(_)
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Monstrosity(_)

@@ -69,7 +69,7 @@ impl Scope<'_> {
                 Err(Malformed::EndTurn)
             }
             Effect::Keyword(keyword) => self.check_keyword(keyword),
-            Effect::PutOneOfEachTriggeredCounterKind(_) => {
+            Effect::PutOneOfEachTriggeredCounterKind(_) | Effect::PutTriggeredCounters(_) => {
                 super::trigger::triggered_counter_kinds(self.ability)
             }
             Effect::CreateSizedTokens(sized)

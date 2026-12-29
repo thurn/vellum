@@ -113,7 +113,7 @@ impl KnownChoices {
 
 impl<L: Layout> super::LastKnown<L> {
     /// The value of `kind` ([`ChosenValue::kind`]) it had chosen as it entered.
-    pub(crate) fn chosen_of(&self, kind: ChosenKind) -> Option<ChosenValue<L>> {
+    pub fn chosen_of(&self, kind: ChosenKind) -> Option<ChosenValue<L>> {
         self.chosen.value_of(kind)
     }
 }

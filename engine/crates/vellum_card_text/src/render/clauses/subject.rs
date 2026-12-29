@@ -206,6 +206,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::AddCountersToBoth { .. }
         | Effect::AddCounterKinds { .. }
         | Effect::PutOneOfEachTriggeredCounterKind(_)
+        | Effect::PutTriggeredCounters(_)
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Monstrosity(_)

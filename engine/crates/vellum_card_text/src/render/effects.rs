@@ -394,6 +394,7 @@ impl Ctx {
             | Effect::AddCounterKinds { .. }
             | Effect::PutCountersOf { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(..)
+            | Effect::PutTriggeredCounters(..)
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(..)

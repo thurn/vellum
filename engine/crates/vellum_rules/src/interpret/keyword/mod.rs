@@ -35,7 +35,7 @@ mod link_exiled;
 mod lose_mana;
 mod move_blocker;
 mod myriad;
-mod next_spell;
+pub(crate) mod next_spell;
 mod next_time;
 mod note_mana;
 mod opponent_top;

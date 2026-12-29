@@ -230,6 +230,7 @@ impl Effect {
             | Effect::Unattach(objects)
             | Effect::ReattachAura { aura: objects }
             | Effect::PutOneOfEachTriggeredCounterKind(objects)
+            | Effect::PutTriggeredCounters(objects)
             | Effect::AddCounterKinds { objects, .. }
             | Effect::ExiledInstead { objects, .. }
             | Effect::PhaseOut(objects)

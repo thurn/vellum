@@ -282,6 +282,7 @@ impl Effect {
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
+            | Effect::PutTriggeredCounters(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)

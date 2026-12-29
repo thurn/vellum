@@ -72,6 +72,9 @@ impl<L: Layout> State<L> {
             };
         } else if let Amount::AtMost(most, amount) = *amount {
             return part(amount).min(usize::from(most));
+        } else if let Amount::Greatest(Stat::ManaValue, &Objects::And(a, b)) = *amount {
+            return part(&Amount::Greatest(Stat::ManaValue, a))
+                .max(part(&Amount::Greatest(Stat::ManaValue, b)));
         } else if most_in_an_opponents_hand(amount) {
             return self.most_cards_in_an_opponents_hand(you, Some(slot));
         }

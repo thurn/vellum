@@ -687,6 +687,14 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             let entry = &self.resolving.entry;
             crate::stack::trigger::keep_resolving_object(game.state, game.table, entry, leaving)?;
         }
+        // Nor for a spell it triggered on that this effect moves off the stack (see CR 608.2h).
+        if game.table.can(Capability::ReadsDepartedTriggeringSpell)
+            && let Some(object) = self.resolving.entry.info().and_then(|info| info.object)
+            && leaving.contains(object.slot)
+            && let Some(spell) = game.state.spell(object)
+        {
+            game.state.record_departed_spell(game.table, spell)?;
+        }
         // Nor for what its source is attached to.
         if game.table.can(Capability::ReadsDepartedHost) {
             let entry = &self.resolving.entry;

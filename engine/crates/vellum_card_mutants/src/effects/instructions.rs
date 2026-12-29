@@ -560,6 +560,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::PutOneOfEachTriggeredCounterKind(o) => {
             objects_of(o, Effect::PutOneOfEachTriggeredCounterKind, &mut add);
         }
+        Effect::PutTriggeredCounters(o) => {
+            objects_of(o, Effect::PutTriggeredCounters, &mut add);
+        }
         Effect::AddCounterKinds { objects, kinds } => counters::kinds(objects, kinds, &mut add),
         Effect::AddCountersUpTo { .. } | Effect::EntersWithAdditional { .. } => {
             counters::up_to_and_entering(*effect, &mut add);

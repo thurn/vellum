@@ -152,6 +152,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 ..
             }
             | Amount::Tally(..) => Characteristics::CONTROLLER,
+            Amount::Greatest(Stat::ManaValue, &Objects::And(a, b)) => {
+                of(&Amount::Greatest(Stat::ManaValue, a))
+                    .union(of(&Amount::Greatest(Stat::ManaValue, b)))
+            }
             Amount::Count(objects) | Amount::Greatest(Stat::ManaValue | Stat::Power, objects)
                 if matches!(
                     static_ability::graveyard_cards(objects),

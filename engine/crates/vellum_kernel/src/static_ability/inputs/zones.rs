@@ -123,7 +123,11 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
 pub(super) fn reads_graveyards(amount: &Amount) -> bool {
     match amount {
         Amount::Count(objects) | Amount::Greatest(vellum_card::Stat::ManaValue, objects) => {
-            graveyard_cards(objects).is_some()
+            if let vellum_card::Objects::And(a, b) = objects {
+                graveyard_cards(a).is_some() || graveyard_cards(b).is_some()
+            } else {
+                graveyard_cards(objects).is_some()
+            }
         }
         Amount::ManaSymbols { objects, .. } => graveyard_cards(objects).is_some(),
         Amount::Distinct(vellum_card::Quality::CardType, objects) => {

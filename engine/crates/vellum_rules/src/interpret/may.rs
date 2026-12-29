@@ -640,6 +640,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::AddCountersToBoth { .. }
         | Effect::AddCounterKinds { .. }
         | Effect::PutOneOfEachTriggeredCounterKind(_)
+        | Effect::PutTriggeredCounters(_)
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Earthbend { .. }

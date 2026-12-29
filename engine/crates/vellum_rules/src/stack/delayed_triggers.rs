@@ -33,6 +33,7 @@ pub(crate) mod returned;
 mod step;
 mod with_player;
 pub(crate) use step::{drop_skipped_phases, fire_step};
+pub(crate) use with_player::for_player;
 pub(crate) use with_player::with_player;
 
 /// The delayed ability and its source as the spell or ability that creates it resolves

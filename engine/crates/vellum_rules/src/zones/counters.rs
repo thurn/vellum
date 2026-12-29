@@ -594,6 +594,27 @@ pub(crate) fn put_triggered_kinds<L: Layout>(
     put_held(run, one_of_each.as_slice(), to)
 }
 
+/// [`Effect::PutTriggeredCounters`](vellum_card::Effect::PutTriggeredCounters): "put the same
+/// number and kind of counters on [to]", as the event that made the ability trigger put
+/// ([`State::carry_counter_kind_count`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn put_triggered_counters<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+) -> Result<Outcome<L>, Full> {
+    let mut held: L::Queue<Option<(CounterKind, L::Count)>, { CounterKind::ALL.len() }> =
+        Default::default();
+    let info = run.scene().subject.info;
+    for &kind in CounterKind::ALL {
+        let count = run.state().carried_counter_kind_count(info, kind);
+        if !count.is_zero() {
+            held.push(Some((kind, count)))?;
+        }
+    }
+    put_held(run, held.as_slice(), to)
+}
+
 /// Puts the counters in `held` on each permanent of `to`, all at once.
 fn put_held<L: Layout>(
     run: &mut Run<'_, '_, L>,
