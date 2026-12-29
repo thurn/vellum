@@ -33,19 +33,21 @@ pub static CARD: CardDef = Printed::SaplingNursery
         Ability::triggered(&TRIGGER_0)
             .landfall()
             .effect(&create_tokens(you(), &TREEFOLK, 1)),
-        Ability::activated(Cost::of(mana("{1}{G}"), &[CostPart::This(CostAction::Exile)])).effect(
-            &modify(
-                permanents(Filter::All(&[
-                    Filter::AnyOf(&[
-                        Filter::Subtype(Subtype::Treefolk),
-                        Filter::Subtype(Subtype::Forest),
-                    ]),
-                    Filter::Whose(&Players::You),
-                ])),
-                &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
-                Duration::EndOfTurn,
-            ),
-        ),
+        Ability::activated(Cost::of(
+            mana("{1}{G}"),
+            &[CostPart::This(CostAction::Exile)],
+        ))
+        .effect(&modify(
+            permanents(Filter::All(&[
+                Filter::AnyOf(&[
+                    Filter::Subtype(Subtype::Treefolk),
+                    Filter::Subtype(Subtype::Forest),
+                ]),
+                Filter::Whose(&Players::You),
+            ])),
+            &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
+            Duration::EndOfTurn,
+        )),
     ])
     .card()
     .creating(&[&TREEFOLK]);
