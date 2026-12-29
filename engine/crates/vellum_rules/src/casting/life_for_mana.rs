@@ -118,6 +118,21 @@ pub(super) fn payable<L: Layout>(
     if !owed {
         return true;
     }
+    payable_for_life(s, t, player, face, costs)
+}
+
+/// Whether `player` has enough life to pay `face`'s mana value plus any life in `costs` (see
+/// CR 119.4). Used both for lasting permissions and for an immediate `may_cast_on` offer with
+/// [`vellum_card::CastTerms::pay_life_mana_value`].
+#[cold]
+#[inline(never)]
+pub(super) fn payable_for_life<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    costs: Castings,
+) -> bool {
     let others = face
         .cost_parts(costs, t.keyed_grants())
         .map(|part| if let CostPart::Life(n) = part { *n } else { 0 });

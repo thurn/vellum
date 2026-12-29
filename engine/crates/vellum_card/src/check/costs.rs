@@ -359,13 +359,13 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         adventure_only,
         max_casts,
     } = *terms;
-    if (free && counters_for_mana_value.is_some())
+    if (free && (counters_for_mana_value.is_some() || pay_life_mana_value))
+        || (pay_life_mana_value && counters_for_mana_value.is_some())
         || (costs_less > 0 && terms.reduction().is_none())
         || costs_more > 0
         || costs_more_unless.is_some()
         || colorless_any_color
         || any_color
-        || pay_life_mana_value
         || lands_tapped
         || permanents_tapped
         || played
@@ -387,6 +387,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     if let Some(cost) = instead
         && (free
             || counters_for_mana_value.is_some()
+            || pay_life_mana_value
             || cost.generic == 0
             || !no_mana(&Cost::mana(ManaCost { generic: 0, ..cost })))
     {

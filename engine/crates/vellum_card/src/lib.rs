@@ -76,9 +76,10 @@ pub use continuous::{
     CANT_BE_COUNTERED, ChosenKind, CostedAbilities, CrewPower, DETAINED, DamageMatch, Draws,
     Duration, EntryAction, EquipRule, ExiledCasts, FlashbackCost, GOADED, Governed, GraveyardCasts,
     Group, HandSize, IGNORED, Layer, LayerSpec, Lends, Lent, LentFrom, LinkedCast, MODIFY_PARTS,
-    ManaChange, Modification, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, Named, PermanentRule,
-    PlayerRules, Protection, PtSigns, RedirectedAmount, Replaced, Replacement, Rewrite, RuleChange,
-    SparedAuras, SpellCost, Tapped, TriggerCause, TriggerSources, UnspentMana, When, names_maker,
+    ManaChange, Modification, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST,
+    NEXT_SPELL_REDUCTION, Named, PermanentRule, PlayerRules, Protection, PtSigns, RedirectedAmount,
+    Replaced, Replacement, Rewrite, RuleChange, SparedAuras, SpellCost, Tapped, TriggerCause,
+    TriggerSources, UnspentMana, When, names_maker,
 };
 pub use continuous::{AddedToken, SourceBound};
 pub use cost::{

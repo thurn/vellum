@@ -86,6 +86,8 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextSpellReduction(_)
+            | KeywordEffect::NextSpellLifeCost
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::Players(_)
@@ -101,6 +103,7 @@ impl KeywordEffect {
             KeywordEffect::NextResolveToHand { spells, from, .. } => {
                 next_resolve::check(spells, *from)
             }
+            KeywordEffect::NextSpellCascade(spells) => next_resolve::check_cascade(spells),
             KeywordEffect::ChooseRandomNumber { min, max } => {
                 if *min <= *max {
                     Ok(())

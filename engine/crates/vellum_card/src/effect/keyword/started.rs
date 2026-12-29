@@ -20,6 +20,10 @@ impl KeywordEffect {
         | KeywordEffect::NextSpellHasStorm(_, rule) = self
         {
             core::slice::from_ref(rule)
+        } else if let KeywordEffect::NextSpellReduction(_) = self {
+            core::slice::from_ref(&crate::NEXT_SPELL_REDUCTION)
+        } else if let KeywordEffect::NextSpellLifeCost = self {
+            core::slice::from_ref(&crate::NEXT_SPELL_LIFE_COST)
         } else {
             &[]
         }

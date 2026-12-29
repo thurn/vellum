@@ -4,10 +4,67 @@
 use super::Ctx;
 use super::filters::{Kind, names_noncreatures};
 use crate::continuous::When;
-use crate::effect::{NextSpellFlash, Players, storm_spells};
+use crate::effect::{Amount, KeywordEffect, NextSpellFlash, Players, free_spells, storm_spells};
 use crate::{Filter, RuleChange};
 
 impl Ctx {
+    /// Renders `NextSpell*` keyword effects.
+    pub(super) fn next_spell_effect(&mut self, effect: &KeywordEffect) -> Vec<String> {
+        match *effect {
+            KeywordEffect::NextSpellHas(player, keyword) => {
+                let name = crate::continuous::payment_keyword(keyword);
+                vec![format!("{} has {name}", self.next_spell(player))]
+            }
+            KeywordEffect::NextSpellCostsLess(player, less) => {
+                let less = super::words::mana_text(crate::ManaCost::generic(less));
+                vec![format!(
+                    "{} costs {less} less to cast",
+                    self.next_spell(player)
+                )]
+            }
+            KeywordEffect::NextSpellFree(player, free) => {
+                let spells = *free_spells(free).unwrap_or(&Filter::Any);
+                let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
+                let next = self.next_spell_of(player, &spell);
+                vec![format!("{next} can be cast without paying its mana cost")]
+            }
+            KeywordEffect::NextSpellHasStorm(player, mark) => {
+                self.next_spell_has_storm(player, mark)
+            }
+            KeywordEffect::NextSpellMayFlash(next) => self.next_spell_may_flash(next),
+            KeywordEffect::NextSpellReduction(amount) => self.next_spell_reduction(amount),
+            KeywordEffect::NextSpellLifeCost => vec![
+                "rather than pay the mana cost of the next spell you cast this turn, you may pay \
+                 life equal to that spell's mana value"
+                    .to_owned(),
+            ],
+            KeywordEffect::NextSpellCascade(spells) => {
+                let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
+                vec![format!(
+                    "{} has cascade",
+                    self.next_spell_of(Players::You, &spell)
+                )]
+            }
+            _ => unreachable!("only NextSpell* keyword effects"),
+        }
+    }
+
+    /// "The next spell you cast this turn costs {1} less to cast for each counter removed this
+    /// way" or "... costs {X} less to cast, where X is ...".
+    fn next_spell_reduction(&mut self, amount: Amount) -> Vec<String> {
+        if amount == Amount::ThatMany {
+            vec![
+                "the next spell you cast this turn costs {1} less to cast for each counter \
+                 removed this way"
+                    .to_owned(),
+            ]
+        } else {
+            let expr = self.amount(amount);
+            vec![format!(
+                "the next spell you cast this turn costs {{X}} less to cast, where X is {expr}"
+            )]
+        }
+    }
     /// "The next spell you cast this turn".
     pub(super) fn next_spell(&mut self, player: Players) -> String {
         self.next_spell_of(player, "spell")

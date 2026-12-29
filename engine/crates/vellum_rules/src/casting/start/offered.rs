@@ -28,6 +28,13 @@ pub(crate) struct Offered<L: Layout> {
 }
 
 impl<L: Layout> Offered<L> {
+    /// Whether this immediate offer waives the spell's mana cost (free, counters, or life).
+    pub(in crate::casting) const fn waives_mana_cost(&self) -> bool {
+        self.terms.free
+            || self.terms.counters_for_mana_value.is_some()
+            || self.terms.pay_life_mana_value
+    }
+
     /// Starts the terms on `spell`, just put on the stack. "If that spell would be put into your
     /// graveyard, exile it instead", or put it on the bottom of a library, is about the spell
     /// wherever it leaves the stack from, so it covers one that is countered too (see CR 614.1a).

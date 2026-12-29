@@ -27,6 +27,19 @@ impl Ctx {
         if let Some(clause) = self.you_and_target_draw(effects) {
             return Some((clause, 2));
         }
+        if let [
+            Effect::Keyword(KeywordEffect::NextSpellCascade(first)),
+            Effect::Keyword(KeywordEffect::NextSpellCascade(second)),
+            ..,
+        ] = effects
+        {
+            let a = self.noun(*first, Kind::Spell).singular(Kind::Spell);
+            let b = self.noun(*second, Kind::Spell).singular(Kind::Spell);
+            return Some((
+                format!("the next {a} and the next {b} you cast this turn each have cascade"),
+                2,
+            ));
+        }
         let (first, rest, join) = match effects {
             [
                 sacrifice @ Effect::SacrificeChosen {

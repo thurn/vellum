@@ -361,6 +361,9 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             }
         }
         // CR 601.2h: the player pays the total cost, including any parts funded by earlier parts.
+        if from.pays_life() && !super::life_for_mana::payable_for_life(s, t, player, face, costs) {
+            return Some(Refusal::Cost);
+        }
         let payable = if t.can_either(Capability::UsesPermanentToCast, Capability::CardOutlet)
             || mana_payment::takes_from_hand(s, t, slot, face, costs)
         {

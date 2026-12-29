@@ -151,7 +151,8 @@ impl KeywordEffect {
             | KeywordEffect::Myriad
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
-            | KeywordEffect::Haunt => Operands::NONE,
+            | KeywordEffect::Haunt
+            | KeywordEffect::NextSpellLifeCost => Operands::NONE,
             KeywordEffect::FightPairedTokens { against, .. } => Operands::of_objects(against),
             KeywordEffect::ExileAndGrantCombatCast { cards, host } => Operands {
                 objects: Some(cards),
@@ -184,6 +185,14 @@ impl KeywordEffect {
             KeywordEffect::NextSpellHasStorm(player, spells) => Operands {
                 players: Some(player),
                 filter: super::super::storm_spells(spells),
+                ..Operands::NONE
+            },
+            KeywordEffect::NextSpellReduction(amount) => Operands {
+                amount: Some(amount),
+                ..Operands::NONE
+            },
+            KeywordEffect::NextSpellCascade(spells) => Operands {
+                filter: Some(spells),
                 ..Operands::NONE
             },
             KeywordEffect::NextSpellMayFlash(next) => Operands {

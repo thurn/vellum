@@ -21,6 +21,7 @@ pub(in crate::casting) enum From {
     /// ([`CastTerms::instead`]).
     Resolution {
         free: bool,
+        pay_life: bool,
         instead: u8,
         any_mana: bool,
         only: Option<Only>,
@@ -48,7 +49,8 @@ impl From {
     #[inline]
     pub(in crate::casting) const fn resolution(terms: CastTerms, only: Option<Only>) -> From {
         From::Resolution {
-            free: terms.free,
+            free: terms.free || terms.pay_life_mana_value,
+            pay_life: terms.pay_life_mana_value,
             // The definition check holds it to generic mana.
             instead: match terms.instead {
                 Some(cost) => cost.generic,
@@ -66,12 +68,14 @@ impl From {
         match self {
             From::Priority | From::PriorityFree => From::PriorityFree,
             From::Resolution {
+                pay_life,
                 only,
                 any_mana,
                 instead,
                 ..
             } => From::Resolution {
                 free: true,
+                pay_life,
                 instead,
                 any_mana,
                 only,
@@ -86,6 +90,13 @@ impl From {
             self,
             From::PriorityFree | From::Resolution { free: true, .. }
         )
+    }
+
+    /// Whether an immediate offer asks for life equal to the spell's mana value instead of its
+    /// mana cost ([`CastTerms::pay_life_mana_value`]).
+    #[inline]
+    pub(in crate::casting) fn pays_life(self) -> bool {
+        matches!(self, From::Resolution { pay_life: true, .. })
     }
 }
 

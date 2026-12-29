@@ -245,7 +245,8 @@ fn offer_spell<L: Layout>(
         free: terms.free
             || instead.is_some()
             || terms.instead.is_some()
-            || terms.counters_for_mana_value.is_some(),
+            || terms.counters_for_mana_value.is_some()
+            || terms.pay_life_mana_value,
         ..terms
     };
     let mut options = match face {

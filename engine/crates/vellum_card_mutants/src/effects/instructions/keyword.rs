@@ -228,6 +228,19 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::NextSpellHasStorm(player, mark) => {
             super::next_spell::storm(player, mark, add);
         }
+        KeywordEffect::NextSpellReduction(amount) => {
+            super::next_spell::reduction(amount, add);
+        }
+        KeywordEffect::NextSpellLifeCost => {
+            add(
+                Kind::Keyword,
+                "next spell is as any other".to_owned(),
+                Effect::NOTHING,
+            );
+        }
+        KeywordEffect::NextSpellCascade(spells) => {
+            super::next_spell::cascade(spells, add);
+        }
         KeywordEffect::Players(effect) => players::neighbours(effect, add),
         KeywordEffect::PairedWith(_) => {
             add(Kind::Keyword, "no partner".to_owned(), Effect::NOTHING);

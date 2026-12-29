@@ -269,9 +269,12 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
         keyword,
         vellum_card::KeywordEffect::NextSpellCantBeCountered(_)
             | vellum_card::KeywordEffect::NextSpellCostsLess(..)
+            | vellum_card::KeywordEffect::NextSpellReduction(_)
+            | vellum_card::KeywordEffect::NextSpellLifeCost
             | vellum_card::KeywordEffect::NextSpellMayFlash(_)
             | vellum_card::KeywordEffect::NextSpellFree(..)
     );
+    let life_cost = matches!(keyword, vellum_card::KeywordEffect::NextSpellLifeCost);
     // The rules read where the spell goes as it resolves where they read buyback.
     let returns = matches!(
         keyword,
@@ -280,7 +283,11 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
     Capabilities::when(gives || protects || returns, Capability::ProtectsNextSpell)
         | Capabilities::when(returns, Capability::RemembersCast)
         | Capabilities::when(gives, Capability::PaysWithObjects)
+        | Capabilities::when(life_cost, Capability::KeyedCostRule)
+        | Capabilities::when(life_cost, Capability::AlternativeCostRule)
+        | Capabilities::when(life_cost, Capability::LifeForManaValue)
         | super::super::given_costs::next_spell_storm(keyword)
+        | super::super::given_costs::next_spell_cascade(keyword)
 }
 
 /// What a game needs for an effect that lasts for `duration`. "Until you lose control", "for as long

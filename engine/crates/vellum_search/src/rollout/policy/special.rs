@@ -35,6 +35,32 @@ pub(in crate::rollout) fn special_choice<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the mana value of the face being cast (see CR 709.3b)"
 )]
+fn offered_life_cost<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>, o: Opt<L>) -> Option<u8> {
+    if d.kind != DecisionKind::CastOffer {
+        return None;
+    }
+    let Opt::Cast { slot, face, .. } = o else {
+        return None;
+    };
+    let resolving = p.obs.shown().stack().last()?.ability_in(p.t)?;
+    let asks_life = matches!(
+        resolving.body(),
+        vellum_engine::card::Behavior::Data(effect)
+            if effect.any(&|e| matches!(
+                e,
+                vellum_engine::card::Effect::MayCast { terms, .. } if terms.pay_life_mana_value
+            ))
+    );
+    asks_life
+        .then(|| p.obs.card(slot))
+        .flatten()
+        .map(|card| p.t.def(card).face(face).cost.mana_value())
+}
+
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the mana value of the face being cast (see CR 709.3b)"
+)]
 fn granted_life_cost<L: Layout>(p: &Policy<'_, L>, o: Opt<L>) -> Option<u8> {
     let Opt::Cast { slot, face, costs } = o else {
         return None;
@@ -82,10 +108,11 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
     {
         return None;
     }
-    // A cast for life from a once-per-turn rule (Access Maze, Demon of Fate's Design) is held
-    // back when it would leave the player at five life or less (including lethal payments).
+    // A cast for life from a once-per-turn rule (Access Maze, Demon of Fate's Design), a
+    // next-spell life cost (Marshland Bloodcaster), or an immediate offer (Bismuth Mindrender)
+    // is held back when it would leave the player at five life or less (including lethal payments).
     if p.t.can(Capability::LifeForManaValue)
-        && let Some(life) = granted_life_cost(p, o)
+        && let Some(life) = granted_life_cost(p, o).or_else(|| offered_life_cost(p, d, o))
         && p.obs.player(p.me).life().quantity_i64() - i64::from(life) <= 5
     {
         return None;

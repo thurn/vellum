@@ -66,10 +66,14 @@ fn numbers<L: Layout, const TARGETS: bool>(
                         && (zone != Zone::Library || is_top(s, now.player, slot))
                         && unused(s, t, now.player, id).is_some()
                 } else if let Governed::LifeForManaValueOnce { from, .. } = what {
-                    let zone = s.object(slot).zone();
-                    s.turn().active() == now.player
-                        && from.contains(zone)
-                        && unused(s, t, now.player, id).is_some()
+                    if t.rule_id(&vellum_card::NEXT_SPELL_LIFE_COST) == Some(id) {
+                        s.player_rule_numbers(now.player, id).next().is_some()
+                    } else {
+                        let zone = s.object(slot).zone();
+                        s.turn().active() == now.player
+                            && from.contains(zone)
+                            && unused(s, t, now.player, id).is_some()
+                    }
                 } else if let Governed::GrantEvoke { from, .. } = what {
                     // "From your hand": each player's exiled cards share one zone.
                     let object = s.object(slot);
@@ -356,6 +360,11 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
             && accepts(s, t, player, id, face, spelled.as_ref())
     };
     if giving.iter().filter(gives).any(|id| !once(id)) {
+        return Ok(());
+    }
+    if t.rule_id(&vellum_card::NEXT_SPELL_LIFE_COST)
+        .is_some_and(|id| giving.contains(id) && gives(&id))
+    {
         return Ok(());
     }
     let mut offers = giving.iter().filter(gives);

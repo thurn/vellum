@@ -24,8 +24,9 @@
 //! Implements: none. Whether a spell can be countered is asked in `continuous::rule_change`.
 
 use vellum_card::{
-    CANT_BE_COUNTERED, Castings, CounterKind, Filter, Governed, Keywords, NEXT_SPELL_COSTS_LESS,
-    NEXT_SPELL_HAS, NextSpellFlash, Objects, Players, RuleChange,
+    Amount, CANT_BE_COUNTERED, Castings, CounterKind, Filter, Governed, KeywordEffect, Keywords,
+    NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST, NEXT_SPELL_REDUCTION,
+    NextSpellFlash, Objects, Players, RuleChange,
 };
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::reference::Spell;
@@ -38,11 +39,12 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::replacement::damage::ability_of;
 use crate::replacement::lasting::next_resolve;
 use crate::stack::trigger;
 use crate::state::{
-    AbilityRef, Continuous, Duration, PendingTrigger, RuleId, State, Subject, TriggerInfo,
-    TriggeredAbility, Zone,
+    AbilityRef, Continuous, Duration, LastingReplacement, LastingReplacementAt, PendingTrigger,
+    RuleId, State, Subject, TriggerInfo, TriggeredAbility, Zone,
 };
 use crate::table::GameTable;
 
@@ -125,6 +127,64 @@ pub(super) fn costs_less<L: Layout>(
         .and_then(|rule| run.game().table.rule_id(rule))
         .expect("the card table numbers the rule change of every reduction of a next spell");
     mark(run, players, |player| Continuous::Rule(player, rule))
+}
+
+/// [`KeywordEffect::NextSpellReduction`]: reduces the controller's next spell this turn by the
+/// resolved generic amount (see CR 601.2f, see CR 611.2a), with no cap at five.
+pub(super) fn reduction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    amount: Amount,
+) -> Result<Outcome<L>, Stop> {
+    let by = run.scene().amount(amount)?.to_u32_saturating();
+    if by == 0 {
+        return Ok(run.outcome());
+    }
+    let rule = (run.game().table)
+        .rule_id(&NEXT_SPELL_REDUCTION)
+        .expect("the card table numbers the rule change of every next-spell reduction");
+    mark(run, Players::You, |player| {
+        Continuous::RuleBy(player, rule, by)
+    })
+}
+
+/// The nonzero number of a mark for paying life equal to mana value on the next spell.
+const LIFE_COST: u32 = 1;
+
+/// [`KeywordEffect::NextSpellLifeCost`]: offers life equal to mana value instead of the
+/// controller's next spell's mana cost this turn (see CR 118.9, see CR 611.2a).
+pub(super) fn life_cost<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let rule = (run.game().table)
+        .rule_id(&NEXT_SPELL_LIFE_COST)
+        .expect("the card table numbers the rule change of every next-spell life cost");
+    mark(run, Players::You, |player| {
+        Continuous::RuleBy(player, rule, LIFE_COST)
+    })
+}
+
+/// [`KeywordEffect::NextSpellCascade`]: gives the controller's next matching spell this turn
+/// cascade (see CR 702.85a, see CR 611.2a). Kept in the turn store until a matching spell is cast
+/// or the turn ends.
+#[cold]
+#[inline(never)]
+pub(super) fn cascade<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &KeywordEffect,
+) -> Result<Outcome<L>, Full> {
+    let (card, face, ability) = run.resolution().text();
+    let part = ability_of(run.game().table, card, face, ability)
+        .and_then(|ability| ability.next_cascade_part(effect))
+        .expect("the instruction is in the ability it came from");
+    let (game, resolution) = run.resolving();
+    let player = resolution.entry.controller();
+    let replacement = LastingReplacement {
+        face,
+        ability,
+        part,
+        words: resolution.kept_words(game)?,
+    };
+    let waits = Continuous::Replacing(player, replacement);
+    (game.state).start_effect(card, waits, Duration::EndOfTurn)?;
+    Ok(run.outcome())
 }
 
 /// What a mark for the next spell of some kind says of that spell besides, kept as the
@@ -344,9 +404,13 @@ pub(crate) fn protect<L: Layout>(
             s.take_rule_from(player, rule);
         }
     }
+    if let Some(rule) = t.rule_id(&NEXT_SPELL_LIFE_COST) {
+        s.take_rule_from(player, rule);
+    }
     end_reductions(s, t, player, spell);
     end_free(s, t, player, spell);
     take_flash(s, t, player, spell)?;
+    take_cascade(s, t, player, spell)?;
     let Some(rule) = protection(t) else {
         return Ok(());
     };
@@ -503,4 +567,65 @@ fn apply_flash_riders<L: Layout>(
         storm_triggers(s, t, player, spell)?;
     }
     Ok(())
+}
+
+/// Consumes each pending [`KeywordEffect::NextSpellCascade`] grant on `player` whose filter
+/// matches `spell`, and enqueues one cascade trigger per grant (see CR 603.2, see CR 702.85a).
+fn take_cascade<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+) -> Result<(), Full> {
+    if !s.has_lasting_replacements() {
+        return Ok(());
+    }
+    let matches_at = |s: &State<L>| {
+        (s.lasting_replacements())
+            .find(|at| {
+                at.player == player
+                    && cascade_filter(t, at)
+                        .is_some_and(|spells| is_one_of(s, t, player, spell, *spells))
+            })
+            .map(|at| (at.source, at.timestamp))
+    };
+    while let Some((source, timestamp)) = matches_at(s) {
+        s.use_up_lasting_replacement(source, timestamp);
+        cascade_triggers(s, t, player, spell)?;
+    }
+    Ok(())
+}
+
+fn cascade_filter<L: Layout>(
+    t: &GameTable,
+    at: &LastingReplacementAt<L>,
+) -> Option<&'static Filter> {
+    ability_of(t, at.source, at.effect.face, at.effect.ability)?.next_cascade_at(at.effect.part)
+}
+
+/// Enqueues one cascade trigger for `spell` (see CR 702.85a): "When you cast this spell, exile
+/// cards from the top of your library until you exile a nonland card whose mana value is less than
+/// this spell's mana value."
+fn cascade_triggers<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+) -> Result<(), Full> {
+    let object = spell.into();
+    let entry = s.stack().last().expect("the spell being cast");
+    let of = AbilityRef {
+        source: Some(object),
+        card: entry.card(),
+        face: entry.face(),
+        ability: TriggeredAbility::given_cascade(),
+        controller: player.into(),
+    };
+    let pending = PendingTrigger {
+        of,
+        info: TriggerInfo::new(Some(object), player, L::Count::from(0)),
+        words: None,
+        batch: Default::default(),
+    };
+    trigger::enqueue(s, t, pending)
 }

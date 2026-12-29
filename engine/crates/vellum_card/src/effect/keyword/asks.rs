@@ -88,6 +88,9 @@ impl KeywordEffect {
             | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellReduction(_)
+            | KeywordEffect::NextSpellLifeCost
+            | KeywordEffect::NextSpellCascade(_)
             | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextSpellMayFlash(_)

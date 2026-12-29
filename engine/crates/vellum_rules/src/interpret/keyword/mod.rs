@@ -214,6 +214,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::NextSpellFree(players, free) => next_spell::free(run, players, free),
         KeywordEffect::NextSpellMayFlash(next) => next_spell::may_flash(run, next),
         KeywordEffect::NextSpellHasStorm(players, mark) => next_spell::storm(run, players, mark),
+        KeywordEffect::NextSpellReduction(amount) => next_spell::reduction(run, amount),
+        KeywordEffect::NextSpellLifeCost => next_spell::life_cost(run),
+        KeywordEffect::NextSpellCascade(_) => Ok(next_spell::cascade(run, effect)?),
         KeywordEffect::NextResolveToHand { player, .. } => Ok(
             crate::replacement::lasting::next_resolve::instruction(run, effect, player)?,
         ),

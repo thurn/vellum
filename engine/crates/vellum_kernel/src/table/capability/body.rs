@@ -553,4 +553,7 @@ fn offered(terms: &vellum_card::CastTerms) -> Capabilities {
             terms.counters_for_mana_value.is_some(),
             Capability::PlayerCounters,
         )
+        | Capabilities::when(terms.pay_life_mana_value, Capability::LifeForManaValue)
+        | Capabilities::when(terms.pay_life_mana_value, Capability::AlternativeCostRule)
+        | Capabilities::when(terms.pay_life_mana_value, Capability::CastsExiled)
 }

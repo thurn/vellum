@@ -486,6 +486,12 @@ pub enum KeywordEffect {
     NextSpellFree(Players, &'static crate::RuleChange),
     /// Give the next matching spell this turn one instance of storm as it is cast ([`super::storm_spells`]).
     NextSpellHasStorm(Players, &'static crate::RuleChange),
+    /// Reduce the next spell's generic cost this turn by the resolved amount.
+    NextSpellReduction(Amount),
+    /// Offer life equal to mana value instead of the next spell's mana cost this turn.
+    NextSpellLifeCost,
+    /// Give the next matching spell cascade this turn.
+    NextSpellCascade(Filter),
     /// "The next time [player] casts [a spell] from [zone] this turn, put that card into [their]
     /// hand instead of into [their] graveyard as it resolves" (see CR 614.1a). It waits for a
     /// spell that `spells` accepts, cast from `from`, and every one that waits for that spell ends

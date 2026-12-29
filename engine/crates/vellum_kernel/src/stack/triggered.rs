@@ -54,6 +54,7 @@ impl TriggeredAbility {
     const GIVEN_STORM: u8 = 120;
     const GIVEN_MIRACLE: u8 = 119;
     const MOBILIZE_SACRIFICE: u8 = 118;
+    const GIVEN_CASCADE: u8 = 117;
 
     /// The delayed triggered ability that returns the card of a spell an effect exiled as it
     /// resolved (see CR 603.7). It is [`vellum_card::Ability::exiled_spell_return`], whatever the
@@ -160,6 +161,18 @@ impl TriggeredAbility {
         self.0 == Self::GIVEN_STORM
     }
 
+    /// The triggered ability of a spell that an effect gave cascade as it was cast (see
+    /// CR 702.85a). It is [`vellum_card::Ability::cascade`], whatever the card.
+    pub const fn given_cascade() -> TriggeredAbility {
+        TriggeredAbility(Self::GIVEN_CASCADE)
+    }
+
+    /// Whether this is [`TriggeredAbility::given_cascade`].
+    #[inline]
+    pub const fn is_given_cascade(self) -> bool {
+        self.0 == Self::GIVEN_CASCADE
+    }
+
     /// The triggered ability of a card revealed for the miracle that an effect gave it (see
     /// CR 702.94a). It is [`vellum_card::GIVEN_MIRACLE_CAST`], whatever the card. The amount it
     /// carries ([`super::TriggerInfo::amount`]) is the number of its cost among the game's grants
@@ -245,6 +258,9 @@ impl TriggeredAbility {
         }
         if self.is_given_storm() {
             return const { &vellum_card::Ability::storm() };
+        }
+        if self.is_given_cascade() {
+            return const { &vellum_card::Ability::cascade() };
         }
         let option = CastingIx::new(self.0 - Self::CASTING_START);
         match face.casting_option(option).trigger() {

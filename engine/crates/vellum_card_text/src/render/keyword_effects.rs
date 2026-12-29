@@ -373,27 +373,14 @@ impl Ctx {
                      counters on it"
                 )]
             }
-            KeywordEffect::NextSpellHas(player, keyword) => {
-                let name = crate::continuous::payment_keyword(keyword);
-                vec![format!("{} has {name}", self.next_spell(player))]
-            }
-            KeywordEffect::NextSpellCostsLess(player, less) => {
-                let less = super::words::mana_text(crate::ManaCost::generic(less));
-                vec![format!(
-                    "{} costs {less} less to cast",
-                    self.next_spell(player)
-                )]
-            }
-            KeywordEffect::NextSpellFree(player, free) => {
-                let spells = *crate::effect::free_spells(free).unwrap_or(&Filter::Any);
-                let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
-                let next = self.next_spell_of(player, &spell);
-                vec![format!("{next} can be cast without paying its mana cost")]
-            }
-            KeywordEffect::NextSpellHasStorm(player, mark) => {
-                self.next_spell_has_storm(player, mark)
-            }
-            KeywordEffect::NextSpellMayFlash(next) => self.next_spell_may_flash(next),
+            KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellFree(..)
+            | KeywordEffect::NextSpellHasStorm(..)
+            | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextSpellReduction(_)
+            | KeywordEffect::NextSpellLifeCost
+            | KeywordEffect::NextSpellCascade(_) => self.next_spell_effect(effect),
             KeywordEffect::NextResolveToHand {
                 player,
                 spells,

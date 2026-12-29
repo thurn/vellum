@@ -55,6 +55,11 @@ impl Ctx {
                      paying its mana cost"
                 );
             }
+            if terms.pay_life_mana_value {
+                cast.push_str(
+                    " by paying life equal to the spell's mana value rather than paying its mana cost",
+                );
+            }
             if terms.any_mana {
                 cast.push_str(", and mana of any type can be spent to cast that spell");
             }

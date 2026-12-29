@@ -3,8 +3,9 @@
 
 use super::{Governed, RuleChange, SpellCost, When};
 use crate::characteristics::Keywords;
-use crate::effect::{Objects, Players};
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
+use crate::ids::ZoneSet;
 
 /// The rule change [`crate::Effect::Goad`] starts on each creature it goads ([`Governed::Goaded`]).
 /// The game numbers it as any rule change an ability names, by its address.
@@ -86,6 +87,27 @@ pub static NEXT_SPELL_COSTS_LESS: [RuleChange; 5] = [
 const fn next_spell_costs_less(less: u8) -> RuleChange {
     RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::Less(less))
 }
+
+/// "The next spell you cast this turn costs {1} less to cast for each ...": what
+/// [`crate::KeywordEffect::NextSpellReduction`] starts on a player with the resolved amount as its
+/// number, without capping at 5. The player keeps it until their next spell becomes cast.
+pub static NEXT_SPELL_REDUCTION: RuleChange = RuleChange::spell_costs(
+    Players::You,
+    Filter::Any,
+    SpellCost::NextLessBy(&Amount::Fixed(0)),
+);
+
+/// "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to
+/// that spell's mana value": what [`crate::KeywordEffect::NextSpellLifeCost`] starts on a player
+/// until end of turn or until their next spell becomes cast.
+pub static NEXT_SPELL_LIFE_COST: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::LifeForManaValueOnce {
+        spells: Filter::Any,
+        from: ZoneSet::ALL,
+    },
+    when: When::AsUsual,
+};
 
 /// The rule of [`NEXT_SPELL_COSTS_LESS`] that takes off `less`, if there is one.
 pub(crate) const fn next_spell_costs_less_rule(less: u8) -> Option<&'static RuleChange> {

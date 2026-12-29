@@ -212,6 +212,9 @@ const fn starts_a_lasting_replacement(instruction: &Effect) -> bool {
     matches!(
         instruction,
         Effect::ReplaceUntil { .. }
-            | Effect::Keyword(crate::KeywordEffect::NextResolveToHand { .. })
+            | Effect::Keyword(
+                crate::KeywordEffect::NextResolveToHand { .. }
+                    | crate::KeywordEffect::NextSpellCascade(_)
+            )
     )
 }

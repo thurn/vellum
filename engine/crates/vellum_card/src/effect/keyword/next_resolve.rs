@@ -24,6 +24,16 @@ pub(super) const fn check(spells: &Filter, from: Zone) -> Result<(), Malformed> 
     Ok(())
 }
 
+/// Whether the game can tell which cast a next-spell cascade grant waits for.
+pub(super) const fn check_cascade(spells: &Filter) -> Result<(), Malformed> {
+    if spells.reads_spell_targets() || spells.reads_chosen() || spells.reads_amount().is_some() {
+        return Err(Malformed::NotYet(
+            "a next spell told apart by more than what it is",
+        ));
+    }
+    Ok(())
+}
+
 impl Ability {
     /// The place of the [`KeywordEffect::NextResolveToHand`] `target` (by pointer identity) among
     /// the instructions of this ability that start a lasting replacement
@@ -41,6 +51,24 @@ impl Ability {
             self.lasting_at(part)?
         {
             Some((spells, *from))
+        } else {
+            None
+        }
+    }
+
+    /// The place of the [`KeywordEffect::NextSpellCascade`] `target` (by pointer identity) among
+    /// the instructions of this ability that start a lasting replacement.
+    pub fn next_cascade_part(&self, target: &KeywordEffect) -> Option<u8> {
+        self.lasting_part(
+            &|instruction| matches!(instruction, Effect::Keyword(k) if core::ptr::eq(*k, target)),
+        )
+    }
+
+    /// The spells of the [`KeywordEffect::NextSpellCascade`] at `part`
+    /// ([`Ability::next_cascade_part`]), or none if another lasting replacement is there.
+    pub fn next_cascade_at(&self, part: u8) -> Option<&'static Filter> {
+        if let Effect::Keyword(KeywordEffect::NextSpellCascade(spells)) = self.lasting_at(part)? {
+            Some(spells)
         } else {
             None
         }

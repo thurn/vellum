@@ -316,7 +316,8 @@ impl Ctx {
         } else {
             self.effect(when_found)
         };
-        if matches!(matching, ExileMatch::SharesTypeWithTriggeringSpell)
+        if (matches!(matching, ExileMatch::SharesTypeWithTriggeringSpell)
+            || matches!(when_found, Effect::MayCast { terms, .. } if terms.pay_life_mana_value))
             && let Some(clause) = found.first_mut()
         {
             *clause = clause.replacen("cast it", "cast that card", 1);

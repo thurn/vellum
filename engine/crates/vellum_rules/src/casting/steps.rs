@@ -142,8 +142,10 @@ pub(crate) fn begin_cast<L: Layout>(
     let less = exiled::less_of_cast(s, t, player, slot, standing);
     // The rule change that lets a player cast the top card of their library for life is about
     // the card there, so what it asks is noted before the card moves (see CR 601.2a).
-    let for_life =
-        resolving.is_none() && super::life_for_mana::chosen(s, t, player, slot, face, costs);
+    let for_life = resolving.map_or_else(
+        || super::life_for_mana::chosen(s, t, player, slot, face, costs),
+        |offered| offered.terms.pay_life_mana_value,
+    );
     let from_top = from == Zone::Library
         && resolving.is_none()
         && permission.is_none()
@@ -267,9 +269,8 @@ pub(crate) fn begin_cast<L: Layout>(
     // A permission's "without paying its mana cost" is an alternative cost (see CR 118.9), and
     // so is the one a rule change gives ([`Castings::FREE`]) and paying counters for the
     // spell's mana value.
-    let free = resolving.is_some_and(|offered| {
-        offered.terms.free || offered.terms.counters_for_mana_value.is_some()
-    }) || permission.is_some_and(|p| p.terms.waives_mana_cost())
+    let free = resolving.is_some_and(Offered::waives_mana_cost)
+        || permission.is_some_and(|p| p.terms.waives_mana_cost())
         || costs.is_free();
     let kind = CastKind::Spell(SpellCast::new(free, resolving.is_some()));
     // A spell that asks its caster nothing is paid for at once, and nothing would say that it is

@@ -205,3 +205,16 @@ pub(super) fn next_spell_storm(keyword: &KeywordEffect) -> Capabilities {
         | super::body::body_capabilities(STORM.body())
         | super::facts::facts_read_by(&STORM)
 }
+
+/// What a game needs for an instruction that gives a player's next matching spell cascade
+/// ([`KeywordEffect::NextSpellCascade`]): the mark is taken off the player as that spell becomes
+/// cast, and the spell's ability is that of a printed cascade (see CR 702.85a).
+pub(super) fn next_spell_cascade(keyword: &KeywordEffect) -> Capabilities {
+    const CASCADE: Ability = Ability::cascade();
+    if !matches!(keyword, KeywordEffect::NextSpellCascade(_)) {
+        return Capabilities::NONE;
+    }
+    Capability::ProtectsNextSpell.bit()
+        | super::body::body_capabilities(CASCADE.body())
+        | super::facts::facts_read_by(&CASCADE)
+}

@@ -2,10 +2,13 @@
 //! of "... can be cast without paying its mana cost" and of "... has storm".
 
 use vellum_card::effect::{free_spells, storm_spells};
-use vellum_card::{Effect, KeywordEffect, NextSpellFlash, Players, RuleChange};
+use vellum_card::{
+    Amount, Effect, Filter, KeywordEffect, NextSpellFlash, Players, RuleChange, Zone,
+};
 
 use super::super::super::continuous::rules;
-use super::super::super::operands::{counters as object_counters, players};
+use super::super::super::operands::{amounts, counters as object_counters, players};
+use super::super::super::targets::{Scope, filters_in};
 use super::super::super::{Kind, leak};
 
 /// The next spell given nothing, other players' next spells, the next spell of another kind, and
@@ -109,5 +112,37 @@ pub(super) fn storm(
         if storm_spells(rule).is_some() {
             add(kind, name, with(player, rule));
         }
+    }
+}
+
+/// The next spell without a dynamic reduction, and with neighbouring amounts.
+pub(super) fn reduction(amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(
+        Kind::Keyword,
+        "next spell is as any other".to_owned(),
+        Effect::NOTHING,
+    );
+    for (name, other) in amounts(amount) {
+        add(
+            Kind::Amount,
+            name,
+            Effect::Keyword(leak(KeywordEffect::NextSpellReduction(other))),
+        );
+    }
+}
+
+/// The next spell without cascade, and the next spell of another kind.
+pub(super) fn cascade(spells: Filter, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(
+        Kind::Keyword,
+        "next spell is as any other".to_owned(),
+        Effect::NOTHING,
+    );
+    for (name, other) in filters_in(spells, Scope::for_zone(Zone::Stack)) {
+        add(
+            Kind::EffectObjects,
+            name,
+            Effect::Keyword(leak(KeywordEffect::NextSpellCascade(other))),
+        );
     }
 }

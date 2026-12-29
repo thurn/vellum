@@ -62,7 +62,7 @@ pub use of_permanents::PermanentRule;
 pub use record::RuleChange;
 pub use shared::{
     CANT_BE_COUNTERED, DETAINED, GOADED, IGNORED, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS,
-    payment_keyword,
+    NEXT_SPELL_LIFE_COST, NEXT_SPELL_REDUCTION, payment_keyword,
 };
 pub(crate) use shared::{next_spell_costs_less_rule, next_spell_has_rule};
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};

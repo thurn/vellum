@@ -76,6 +76,9 @@ impl KeywordEffect {
             | KeywordEffect::Players(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellReduction(_)
+            | KeywordEffect::NextSpellLifeCost
+            | KeywordEffect::NextSpellCascade(_)
             | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextSpellMayFlash(_)
@@ -167,6 +170,9 @@ impl KeywordEffect {
             | KeywordEffect::Players(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellReduction(_)
+            | KeywordEffect::NextSpellLifeCost
+            | KeywordEffect::NextSpellCascade(_)
             | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextSpellMayFlash(_)
