@@ -632,16 +632,30 @@ def has_allocations(package: Package) -> bool:
     )
 
 
-def allocation_binaries(listing: str) -> dict[str, str]:
-    """Each package's `allocations` binary from `cargo nextest list --list-type binaries-only
-    --message-format json`, by package name."""
-    found: dict[str, str] = {}
-    parsed = cast(dict[str, dict[str, object]], json.loads(listing))
-    for binary in parsed.get("rust-binaries", {}).values():
-        entry = cast(dict[str, object], binary)
-        if entry.get("binary-name") == ALLOCATIONS:
-            package = str(entry.get("binary-id", "")).split("::", 1)[0]
-            found[package] = str(entry["binary-path"])
+def allocation_binaries(output: str) -> dict[str, tuple[Path, Path]]:
+    """Read each allocation executable and its package directory from Cargo's JSON output."""
+    found: dict[str, tuple[Path, Path]] = {}
+    for line in output.splitlines():
+        try:
+            message = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if (
+            not isinstance(message, dict)
+            or message.get("reason") != "compiler-artifact"
+        ):
+            continue
+        target = cast(dict[str, object], message["target"])
+        executable = message.get("executable")
+        if (
+            target.get("name") == ALLOCATIONS
+            and target.get("kind") == ["test"]
+            and executable
+        ):
+            found[package_name(message)] = (
+                Path(str(executable)),
+                Path(str(message["manifest_path"])).parent,
+            )
     return found
 
 
@@ -649,12 +663,12 @@ def allocations_run(checks: list[str]) -> list[Result]:
     wanted = asked(ALLOCATIONS, checks)
     if not wanted:
         return []
-    # nextest cannot list or run a harness-less target, but lists its binary: the same build
-    # as the `rust-tests` product's, so nothing compiles again.
+    # Cargo reports the exact executable and its manifest together, including for a fresh
+    # artifact from `rust-tests`. Nextest's wider list needed a second metadata lookup for cwd.
     listing = subprocess.run(
-        ["cargo", "nextest", "list", "--locked", "--cargo-quiet"]
-        + ["--list-type", "binaries-only", "--message-format", "json"]
-        + [a for name in wanted for a in ("-p", name)],
+        ["cargo", "test", "--locked", "--quiet", "--no-run"]
+        + ["--test", ALLOCATIONS, "--message-format", "json-render-diagnostics"]
+        + [arg for name in wanted for arg in ("-p", name)],
         cwd=paths.ENGINE,
         capture_output=True,
         text=True,
@@ -663,15 +677,14 @@ def allocations_run(checks: list[str]) -> list[Result]:
     if listing.returncode != 0:
         return []
     binaries = allocation_binaries(listing.stdout)
-    dirs = {p.name: p.dir for p in packages()}
     results: list[Result] = []
     for name in wanted:
-        binary = binaries.get(name)
-        if binary is None:
+        if name not in binaries:
             continue
+        binary, directory = binaries[name]
         run = subprocess.run(
-            [binary],
-            cwd=paths.REPO / dirs[name],
+            [str(binary)],
+            cwd=directory,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

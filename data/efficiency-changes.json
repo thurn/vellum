@@ -20,6 +20,11 @@
     "expect": "down"
   },
   {
+    "label": "The allocations check finds the requested executables and their package directories in one Cargo command. With a warm test product, discovery uses one Cargo command per batch of requested allocation checks, down from two.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "The scheduled client corpus sweep reports each batch of cards so an interrupted turn preserves the results of the batches it finished.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

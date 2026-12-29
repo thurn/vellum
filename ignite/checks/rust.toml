@@ -28,7 +28,7 @@
 # `allocations` targets, which nextest cannot run, are the `allocations` family.
 #
 # Ignite splits these commands on whitespace and runs them without a shell, so a filterset is
-# written without spaces or quotes (`!binary(allocations)`). The run command names no tests:
+# written without spaces or quotes (`!binary(=allocations)`). The run command names no tests:
 # Ignite appends `-E <filterset>` for the tests it chose, and reads each test's outcome from the
 # libtest JSON that `--message-format libtest-json-plus` prints (see "Reporting results" in
 # docs/ignite.md). A `nextest` family's commands run in the directory of the first product it
@@ -103,7 +103,7 @@ gate_inputs = { "rust:vellum_card_unit_tests::" = ["engine/crates/vellum_card/sr
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
 # (docs/ignite.md, "Observed inputs").
-list = "cargo nextest list --locked {packages} --tests --cargo-message-format json-render-diagnostics --message-format json -E !binary(allocations)"
+list = "cargo nextest list --locked {packages} --tests --cargo-message-format json-render-diagnostics --message-format json -E !binary(=allocations)"
 # Test names do not depend on comments, so a change that edits only comments keeps the
 # listing and builds nothing to list (docs/ignite.md, "Declaring a family").
 listing_ignores_comments = true
@@ -160,7 +160,9 @@ inputs = [
 ]
 
 # The harness-less `allocations` binaries, which count the allocations of hot paths. They are
-# built with the test binaries.
+# built with the test binaries. The run selects only the exact `allocations` test target
+# in each requested package and reads its executable and working directory from Cargo's
+# artifact messages. A warm run reuses the `rust-tests` outputs and needs one Cargo command.
 #
 # `list` reads only `cargo metadata`, so listing waits for no build. Waiting for `rust-tests`
 # made a landing that changed one Python module these checks hash wait 40 minutes for a cold

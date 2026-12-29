@@ -179,57 +179,87 @@ def test_unformatted_names_each_file_once() -> None:
     }
 
 
-def test_allocation_binaries_by_package() -> None:
-    listing = {
-        "rust-binaries": {
-            "vellum_search::allocations": {
-                "binary-id": "vellum_search::allocations",
-                "binary-name": "allocations",
-                "binary-path": "/t/debug/deps/allocations-1",
-            },
-            "vellum_search": {
-                "binary-id": "vellum_search",
-                "binary-name": "vellum_search",
-                "binary-path": "/t/debug/deps/vellum_search-2",
-            },
-        }
-    }
-    assert rust.allocation_binaries(json.dumps(listing)) == {
-        "vellum_search": "/t/debug/deps/allocations-1"
-    }
-
-
-def test_an_allocations_run_reads_the_workspace_once(
+def test_allocations_run_selects_exact_targets_in_one_cargo_call(
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    names: list[str] = ["vellum_bench", "vellum_search"]
-    reads: list[None] = []
-
-    def packages() -> list[rust.Package]:
-        reads.append(None)
-        return [rust.Package(n, f"engine/crates/{n}", []) for n in names]
-
-    listing: str = json.dumps(
-        {
-            "rust-binaries": {
-                n: {
-                    "binary-id": f"{n}::allocations",
-                    "binary-name": "allocations",
-                    "binary-path": f"/t/{n}",
-                }
-                for n in names
-            }
-        }
+    target = {"kind": ["test"], "name": "allocations"}
+    search = tmp_path / "engine/crates/vellum_search"
+    bench = tmp_path / "engine/crates/bench"
+    search_binary: Path = tmp_path / "target/debug/deps/allocations-1"
+    bench_binary = tmp_path / "target/debug/deps/allocations-2"
+    listing: str = "\n".join(
+        [
+            message(
+                "compiler-artifact",
+                f"path+{search.as_uri()}#0.1.0",
+                target=target,
+                executable=str(search_binary),
+                manifest_path=str(search / "Cargo.toml"),
+                fresh=True,
+            ),
+            message(
+                "compiler-artifact",
+                f"path+{bench.as_uri()}#vellum_bench@0.1.0",
+                target=target,
+                executable=str(bench_binary),
+                manifest_path=str(bench / "Cargo.toml"),
+                fresh=True,
+            ),
+            message(
+                "compiler-artifact",
+                "path+file:///other#0.1.0",
+                target={"kind": ["bin"], "name": "allocations"},
+                executable="target/debug/allocations",
+                manifest_path="other/Cargo.toml",
+            ),
+            BUILD_FINISHED,
+        ]
     )
+    calls: list[tuple[list[str], Path]] = []
 
-    def run(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(args, 0, listing)
+    def run(
+        args: list[str], *, cwd: Path, **_: object
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append((args, cwd))
+        if args[0] == "cargo":
+            return subprocess.CompletedProcess[str](args, 0, listing)
+        if args == [str(search_binary)]:
+            return subprocess.CompletedProcess[str](args, 0, "")
+        return subprocess.CompletedProcess[str](args, 101, "Unexpected allocation\n")
 
-    monkeypatch.setattr(rust, "packages", packages)
     monkeypatch.setattr(subprocess, "run", run)
-    results = rust.allocations_run([f"allocations:{n}" for n in names])
-    assert [r.outcome for r in results] == ["pass", "pass"]
-    assert len(reads) == 1
+    results = rust.allocations_run(
+        ["allocations:vellum_search", "allocations:other", "allocations:vellum_bench"]
+    )
+    assert results == [
+        ignite.Result("allocations:vellum_search", "pass"),
+        ignite.Result("allocations:vellum_bench", "fail", "Unexpected allocation"),
+    ]
+    assert calls == [
+        (
+            [
+                "cargo",
+                "test",
+                "--locked",
+                "--quiet",
+                "--no-run",
+                "--test",
+                "allocations",
+                "--message-format",
+                "json-render-diagnostics",
+                "-p",
+                "vellum_search",
+                "-p",
+                "other",
+                "-p",
+                "vellum_bench",
+            ],
+            paths.ENGINE,
+        ),
+        ([str(search_binary)], search),
+        ([str(bench_binary)], bench),
+    ]
 
 
 def test_the_allocations_listing_declares_what_decides_it() -> None:
