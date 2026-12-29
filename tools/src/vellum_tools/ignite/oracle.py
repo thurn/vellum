@@ -61,7 +61,6 @@ import sys
 import tempfile
 import threading
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import IO, Any, cast
 from urllib.parse import quote_plus, unquote_plus
@@ -75,11 +74,13 @@ from .. import (
     paths,
     system,
 )
-from . import oracle_listing, oracle_prepared, oracle_seeds
+from . import oracle_listing, oracle_playback, oracle_prepared, oracle_seeds
+from .oracle_playback import ENGINES as ENGINES
+from .oracle_playback import SAFE, check_name as check_name, parse_name as parse_name
+from .oracle_playback import report as report, verdict as verdict
 
 RESULTS_ENV = "IGNITE_RESULTS"
 FAMILIES = ("oracle", "oracle-nightly", "oracle-generated")
-ENGINES = ("xmage", "forge")
 
 GENERATED: str = oracle_seeds.GENERATED
 GENERATED_PREFIX: str = oracle_seeds.GENERATED_PREFIX
@@ -113,6 +114,7 @@ RUN_MODULES: tuple[str, ...] = (
     "tools/src/vellum_tools/__init__.py",
     "tools/src/vellum_tools/deps.py",
     "tools/src/vellum_tools/ignite/oracle.py",
+    "tools/src/vellum_tools/ignite/oracle_playback.py",
     "tools/src/vellum_tools/oracle_batch.py",
     "tools/src/vellum_tools/oracle_exports.py",
     "tools/src/vellum_tools/oracle_linux.py",
@@ -124,37 +126,6 @@ RUN_MODULES: tuple[str, ...] = (
     "tools/src/vellum_tools/paths.py",
     "tools/src/vellum_tools/system.py",
 )
-
-# The longest message a result carries.
-MESSAGE_LIMIT = 300
-
-# Characters that stay as they are in a check name; `+` and `/` are escaped.
-SAFE = "!$&'()*,;:=@"
-
-
-# --- Names ---
-
-
-def check_name(family: str, entry: Mapping[str, object], engine: str) -> str:
-    """The check that plays `entry` in `engine`."""
-    card, name = cast(str, entry["card"]), cast(str, entry["name"])
-    if family == "oracle-generated":
-        return f"{family}:{name.removeprefix(GENERATED_PREFIX)}/{engine}"
-    return (
-        f"{family}:{quote_plus(card, safe=SAFE)}/{quote_plus(name, safe=SAFE)}/{engine}"
-    )
-
-
-def parse_name(check: str) -> tuple[str, str, str]:
-    """The card, scenario and engine a check names."""
-    family, _, rest = check.partition(":")
-    parts = rest.split("/")
-    if family == "oracle-generated" and len(parts) == 2:
-        return GENERATED, f"{GENERATED_PREFIX}{parts[0]}", parts[1]
-    if family in {"oracle", "oracle-nightly"} and len(parts) == 3:
-        return unquote_plus(parts[0]), unquote_plus(parts[1]), parts[2]
-    raise ValueError(f"not a check of the oracle families: {check!r}")
-
 
 # --- Digests ---
 
@@ -630,11 +601,6 @@ def next_checks(
 # --- run ---
 
 
-def clip(text: str) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= MESSAGE_LIMIT else text[: MESSAGE_LIMIT - 1] + "…"
-
-
 def selected(
     family: str, names: Sequence[str], repo: Path
 ) -> tuple[list[dict[str, object]], dict[str, set[str]]]:
@@ -659,88 +625,10 @@ def selected(
     return [e for e in entries if oracle_exports.label(e) in wanted], wanted
 
 
-def verdict(scenario: Mapping[str, object], stale_gap: bool) -> dict[str, str]:
-    """The result line's outcome and message for one engine's report of a scenario."""
-    status = scenario["status"]
-    if stale_gap:
-        return {
-            "outcome": "pass",
-            "message": "the scenario no longer fails here, so its entry in "
-            "data/oracle-exporter-gaps.json is stale",
-        }
-    if status == "pass":
-        if scenario.get("stale_allowlist"):
-            return {
-                "outcome": "pass",
-                "message": "the scenario passes, so its entry in "
-                "data/oracle-divergences.json or data/oracle-unconfirmed.json is stale",
-            }
-        return {"outcome": "pass"}
-    if status == "allowlisted":
-        return {
-            "outcome": "pass",
-            "message": clip(
-                f"known divergence ({scenario.get('cr', '')}): {scenario['reason']}"
-            ),
-        }
-    failure = scenario.get("failure") or scenario.get("failures")
-    if status == "unsupported" and not failure:
-        # An exporter that cannot express a scenario has no comparison to report.
-        # Ignite has no skipped outcome, so keep the explanation on a passing result.
-        reason = scenario.get("reason")
-        if not isinstance(reason, str) or not reason.strip():
-            return {"outcome": "fail", "message": "unsupported without an explanation"}
-        return {"outcome": "pass", "message": clip(f"unsupported: {reason}")}
-    if isinstance(failure, list):
-        failure = "; ".join(str(f) for f in cast(list[object], failure))
-    return {"outcome": "fail", "message": clip(str(failure or "failed"))}
-
-
-def report(
-    family: str,
-    engine: str,
-    result: dict[str, object],
-    wanted: Mapping[str, set[str]],
-) -> list[dict[str, str]]:
-    """The result lines of one engine's summary, for the checks named. Exporter gaps are
-    applied first, as `vl oracle` applies them."""
-    stale = set(oracles.apply_gaps(engine, result))
-    out: list[dict[str, str]] = []
-    for s in cast(list[dict[str, object]], result["scenarios"]):
-        label = oracle_exports.label(s)
-        if engine in wanted.get(label, set()):
-            outcome = verdict(s, label in stale)
-            out.append({"check": check_name(family, s, engine), **outcome})
-    return out
-
-
-def append(results: Path, found: Sequence[Mapping[str, str]]) -> None:
-    with results.open("a") as out:
-        for line in found:
-            out.write(json.dumps(line) + "\n")
-
-
-def chunk_outcome(
-    family: str,
-    engine: str,
-    entries: Sequence[Mapping[str, object]],
-    wanted: Mapping[str, set[str]],
-    outcome: str,
-    error: Exception,
-) -> list[dict[str, str]]:
-    """The chunk-wide outcome for each requested check of the affected engine."""
-    message = clip(str(error))
-    return [
-        {"check": check_name(family, e, engine), "outcome": outcome, "message": message}
-        for e in entries
-        if engine in wanted.get(oracle_exports.label(e), set())
-    ]
-
-
 def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> None:
     """Plays the named checks under the shared oracle lock, with as many engines at once as fit
-    in the core grant. The random scenarios are played in chunks, and each engine's results of
-    a chunk are written as it finishes. Regression checks use one chunk per engine.
+    in the core grant. The random scenarios are played in chunks and reported together.
+    Regression checks use one chunk per engine and report each as it finishes.
     """
     oracles.require_built()
     entries: list[dict[str, object]]
@@ -750,7 +638,7 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
         entries, wanted, failed = oracle_seeds.selected(
             family, names, functools.partial(dump, repo)
         )
-        append(results, failed)
+        oracle_playback.append(results, failed)
     else:
         entries, wanted = selected(family, names, repo)
     if not entries:
@@ -761,60 +649,12 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
         for engine in ENGINES
     }
     exports: oracle_exports.Exports = oracle_prepared.prepare(
-        None if generated else repo, by_engine["xmage"], by_engine["forge"]
+        None if generated else repo,
+        by_engine["xmage"],
+        by_engine["forge"],
+        classify_failures=generated,
     )
-    results_lock: threading.Lock = threading.Lock()
-
-    def run_engine(engine: str, part: list[dict[str, object]], number: int) -> None:
-        suffix = f"-{number}" if number else ""
-        mine = exports.only(part) if len(part) < len(by_engine[engine]) else exports
-        try:
-            if engine == "xmage":
-                log = oracles.log_dir() / f"ignite-xmage{suffix}.log"
-                log.write_text("")
-                result = oracles.check_xmage(mine, log)
-            else:
-                work: Path = oracles.root() / f"ignite{suffix}"
-                work.mkdir(exist_ok=True)
-                log = oracles.log_dir() / f"forge-oracle{suffix}.log"
-                result = oracles.check_forge(mine, work, log)
-        except oracle_runner.HarnessCompileError as e:
-            print(f"oracle: {engine}: {e}", file=sys.stderr)
-            found = chunk_outcome(family, engine, part, wanted, "fail", e)
-        except (
-            oracles.StepFailed,
-            RuntimeError,
-            subprocess.CalledProcessError,
-        ) as e:
-            print(f"oracle: {engine}: {e}", file=sys.stderr)
-            if not generated:
-                return
-            # Exploration retries need an explicit incomplete result.
-            found = chunk_outcome(family, engine, part, wanted, "incomplete", e)
-        else:
-            found = report(family, engine, result, wanted)
-        with results_lock:
-            append(results, found)
-
-    width = oracle_seeds.lanes()
-    # Start XMage first. A retry can need different chunks for each engine.
-    runs: list[tuple[str, list[oracle_seeds.Entry], int]] = []
-    for engine, selected_entries in by_engine.items():
-        if selected_entries:
-            parts = (
-                oracle_seeds.chunks(selected_entries, width)
-                if generated
-                else [selected_entries]
-            )
-            runs.extend((engine, part, i) for i, part in enumerate(parts))
-    with oracles.locked():
-        if width == 1 or len(runs) == 1:
-            for run in runs:
-                run_engine(*run)
-        else:
-            with ThreadPoolExecutor(max_workers=width) as pool:
-                for future in [pool.submit(run_engine, *run) for run in runs]:
-                    future.result()
+    oracle_playback.play(family, names, entries, wanted, by_engine, exports, results)
 
 
 def main(argv: Sequence[str]) -> int:

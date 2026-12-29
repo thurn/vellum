@@ -82,6 +82,8 @@ def summarize(
         else:
             entry["status"] = "fail"
             entry["failures"] = r["failures"]
+        if "failure_kind" in r:
+            entry["failure_kind"] = r["failure_kind"]
         scenarios.append(entry)
     for u in skipped:
         scenarios.append(

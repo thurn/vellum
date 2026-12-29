@@ -630,6 +630,8 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
     """Exports the scenarios as XMage tests and runs them via `oracle_runner`: one status per
     scenario and their counts, as `oracle_summary.summarize` reports."""
     exports = prepared.xmage
+    classify = any(export.classify_failures for export in exports)
+    options = {"classify_failures": True} if classify else {}
     with tempfile.TemporaryDirectory(prefix="vellum-xmage-src-") as src_tmp:
         src_dir = Path(src_tmp)
         classes = oracle_runner.write_xmage_tests(exports, src_dir)
@@ -644,6 +646,7 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
                 classes,
                 log,
                 oracle_runner.side_hash(paths.REPO, "xmage", XMAGE.commit),
+                **options,
             )
             if classes
             else {}
@@ -671,6 +674,11 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
             key = (xmage_java.class_name(export.card), export.method)
             entry["test"] = f"{key[0]}.{key[1]}"
             failure = outcomes.get(key, "no result: the test did not compile or run")
+            if classify and failure is not None:
+                marker, _, detail = failure.partition("] ")
+                if marker in ("[disagreement", "[script", "[crash"):
+                    entry["failure_kind"] = marker[1:]
+                    failure = detail
             if failure is None:
                 entry["status"] = "pass"
                 if divergence is not None:

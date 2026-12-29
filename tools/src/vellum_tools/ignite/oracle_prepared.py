@@ -103,6 +103,8 @@ def prepare(
     indices: Sequence[int] | None = None,
     cards: Callable[[], set[str]] | None = None,
     exporter: str | None = None,
+    *,
+    classify_failures: bool = False,
 ) -> oracle_exports.Exports:
     """Reuse only the inputs an engine would generate for this batch.
 
@@ -115,7 +117,8 @@ def prepare(
     checkout = oracles.checkout(oracles.XMAGE)
     manifest = repo / "ignite/checks/oracle.toml" if repo is not None else None
     if (
-        repo is None
+        classify_failures
+        or repo is None
         or manifest is None
         or not manifest.is_file()
         or any(
@@ -129,6 +132,7 @@ def prepare(
             indices=indices,
             cards=cards() if cards and xmage else None,
             forge_entries=forge,
+            classify_failures=classify_failures,
         )
 
     key = exporter or oracle_listing.exporter_key(

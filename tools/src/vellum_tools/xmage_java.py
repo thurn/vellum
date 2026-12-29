@@ -282,6 +282,7 @@ class Export:
     unsupported: str | None = None
     # The `@Seats` annotation of a game of other than two seats or a Commander game.
     seats: str | None = None
+    classify_failures: bool = False
 
 
 def java_string(text: str) -> str:

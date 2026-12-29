@@ -514,20 +514,24 @@
     "tools/tests/test_ignite_oracle.py": [
       "data/oracle-divergences.json",
       "data/oracle-exporter-gaps.json",
+      "data/oracle-token-names.json",
       "data/oracle-unconfirmed.json",
       "ignite/checks/oracle.toml",
       "tools/oracles/SnapshotMatcher.java",
       "tools/oracles/VellumXmageRunner.java",
       "tools/src/vellum_tools/VellumScenarioTest.java",
+      "tools/src/vellum_tools/ignite/oracle_findings.py",
       "tools/src/vellum_tools/ignite/stage_history.py"
     ],
     "tools/tests/test_ignite_oracle_listing.py": [
       "data/card-store.tsv",
+      "data/oracle-token-names.json",
       "tools/src/vellum_tools/ignite/stage_history.py",
       "tools/tests/fixtures/scenarios-xmage.json"
     ],
     "tools/tests/test_ignite_oracle_overlap.py": [
-      "data/oracle-exporter-gaps.json"
+      "data/oracle-exporter-gaps.json",
+      "tools/src/vellum_tools/ignite/oracle_findings.py"
     ],
     "tools/tests/test_ignite_pytest_reads.py": [
       "data/pytest-reads.json"

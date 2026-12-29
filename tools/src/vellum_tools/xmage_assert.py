@@ -23,6 +23,11 @@ def check(exporter: Exporter, assertion: Json, p: Position) -> None:
         return
     if what == "Outcome":
         exporter.ending = outcome_lines(assertion, exporter.player)
+        if exporter.export.classify_failures:
+            statements = " ".join(exporter.ending)
+            exporter.ending = [
+                f"VellumXmageRunner.checkpoint(() -> {{ {statements} }});"
+            ]
         return
     if p.decider is None:
         raise Unsupported(f"a {what} assertion after the game is over")
@@ -64,6 +69,8 @@ def check(exporter: Exporter, assertion: Json, p: Position) -> None:
         exporter.assert_stack = (who, p.stack)
     exporter.resolver = None
     exporter.resolved_spell = None
+    if exporter.export.classify_failures:
+        code = f"VellumXmageRunner.checkpoint(() -> {code})"
     exporter.emit(
         f"runCode({java_string(what)}, {exporter.at(p)}, {who}, "
         f"(info, player, game) -> {code});"

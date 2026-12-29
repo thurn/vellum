@@ -114,7 +114,7 @@ def selected(
         {
             "check": f"{family}:{seed}/{engine}",
             "outcome": "fail",
-            "message": " ".join(panic.split())[:300],
+            "message": "[crash] " + " ".join(panic.split())[:292],
         }
         for seed, panic in crashed
         for engine in sorted(seeds[seed])

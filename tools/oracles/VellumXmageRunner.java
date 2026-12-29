@@ -19,12 +19,46 @@ import org.junit.runner.notification.RunListener;
 /**
  * Runs exported Vellum XMage JUnit 4 test classes directly without Maven or Surefire and writes
  * a JSON object mapping {@code "<SimpleClassName>.<methodName>"} to {@code null} (pass) or the
- * first line of the failure message (capped at 300 characters).
+ * first line of the failure message (capped at 300 characters). Exploration receives the
+ * complete message with its failure kind so it can group script faults before clipping.
  */
 public final class VellumXmageRunner {
     private static final int MESSAGE_LIMIT = 300;
 
     private VellumXmageRunner() {}
+
+    /** Marks assertions about the game state, which can fail just as a scripted command can. */
+    static void checkpoint(Runnable assertion) {
+        try {
+            assertion.run();
+        } catch (AssertionError mismatch) {
+            throw new AssertionError("[disagreement] " + mismatch.getMessage(), mismatch);
+        }
+    }
+
+    private static String classify(Throwable failure, String message) {
+        if (message.startsWith("[disagreement] ")) {
+            return message;
+        }
+        if (failure instanceof AssertionError || invalidScriptArgument(failure)) {
+            return "[script] " + message;
+        }
+        return "[crash] " + message;
+    }
+
+    private static boolean invalidScriptArgument(Throwable failure) {
+        if (!(failure instanceof IllegalArgumentException)) {
+            return false;
+        }
+        StackTraceElement[] stack = failure.getStackTrace();
+        if (stack.length == 0) {
+            return false;
+        }
+        // XMage's test API rejects a missing card or choice with IllegalArgumentException.
+        String owner = stack[0].getClassName();
+        return owner.equals("org.mage.test.player.TestPlayer")
+                || owner.equals("org.mage.test.serverside.base.impl.CardTestPlayerAPIImpl");
+    }
 
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
@@ -80,6 +114,7 @@ public final class VellumXmageRunner {
 
         final Map<String, String> outcomes = new LinkedHashMap<>();
         JUnitCore core = new JUnitCore();
+        boolean classifyFailures = Boolean.getBoolean("vellum.classifyFailures");
         core.addListener(
             new RunListener() {
                 @Override
@@ -121,7 +156,9 @@ public final class VellumXmageRunner {
                         text = text.trim();
                     }
                     String message;
-                    if (text != null && !text.isEmpty()) {
+                    if (text != null && !text.isEmpty() && classifyFailures) {
+                        message = text;
+                    } else if (text != null && !text.isEmpty()) {
                         int nl = text.indexOf('\n');
                         String first = nl >= 0 ? text.substring(0, nl).trim() : text;
                         if (first.endsWith("\r")) {
@@ -136,7 +173,9 @@ public final class VellumXmageRunner {
                     } else {
                         message = "failure";
                     }
-                    outcomes.put(key, message);
+                    outcomes.put(key, classifyFailures
+                            ? classify(failure.getException(), message)
+                            : message);
                 }
             }
         );

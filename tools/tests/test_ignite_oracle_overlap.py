@@ -250,7 +250,7 @@ def test_listing_warms_compatible_paired_batches(
     stub_exports(monkeypatch)
     monkeypatch.setattr(oracle, "xmage_cards", set)
     export_java: Callable[
-        [dict[str, object], int, oracle_exports.xmage_java.Faces, set[str]],
+        [dict[str, object], int, oracle_exports.xmage_java.Faces, set[str], bool],
         oracle_exports.xmage_java.Export,
     ] = oracle_exports.xmage_export._export_one
     calls: list[tuple[str, object]] = []
@@ -260,9 +260,10 @@ def test_listing_warms_compatible_paired_batches(
         index: int,
         faces: oracle_exports.xmage_java.Faces,
         known: set[str],
+        classify_failures: bool = False,
     ) -> oracle_exports.xmage_java.Export:
         calls.append(("xmage", entry["name"]))
-        return export_java(entry, index, faces, known)
+        return export_java(entry, index, faces, known, classify_failures)
 
     def forge_export(
         part: list[dict[str, object]], *_: object, **__: object

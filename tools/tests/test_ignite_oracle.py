@@ -723,7 +723,9 @@ def run_with_harness(
 
     oracles = adapter.oracles
     export = SimpleNamespace(card="Trinket Mage", scenario="finds nothing")
-    vars(export).update(method="m", unsupported=None, skipped=[])
+    vars(export).update(
+        method="m", unsupported=None, skipped=[], classify_failures=False
+    )
     if failure is None:
         monkeypatch.setattr(oracle_runner.subprocess, "run", javac)
         monkeypatch.setattr(oracles, "check_xmage", check_xmage)
@@ -879,3 +881,245 @@ def test_nightly_rejects_truncated_or_extra_rows(
     for _ in range(2):
         with pytest.raises(ValueError, match="dump"):
             adapter.list_checks("oracle-nightly", repo, "nightly")
+
+
+@pytest.mark.parametrize(
+    ("engine", "kind", "message"),
+    [
+        ("xmage", "script", "[TEST] Couldn't find a card: Culling Drone"),
+        (
+            "xmage",
+            "script",
+            "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+        ),
+        (
+            "xmage",
+            "script",
+            "Missing CHOICE def for turn 1, step DECLARE_ATTACKERS, PlayerB",
+        ),
+        (
+            "xmage",
+            "script",
+            "Missing DIE ROLL RESULT def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+        ),
+        ("xmage", "script", "Can't find ability to activate command: Cast Sinkhole"),
+        (
+            "xmage",
+            "script",
+            "Found wrong choice command (invalid target or miss skip command):",
+        ),
+        ("xmage", "script", "Player PlayerA must have 0 actions but found 91"),
+        (
+            "xmage",
+            "script",
+            "no untapped Zookeeper Mechan of PlayerA has {T}: Add {R}; XMage has: untapped []",
+        ),
+        (
+            "xmage",
+            "script",
+            "(Targets of PlayerA) Count are not equal (found [Turntimber Ranger]). "
+            "Make sure you use target.chooseXXX instead player.choose. Also some inner choose "
+            "dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+        ),
+        (
+            "xmage",
+            "disagreement",
+            "Life amounts are not equal for player PlayerA expected:<21> but was:<20>",
+        ),
+        (
+            "xmage",
+            "disagreement",
+            "tapped mana sources of PlayerA expected:<3> but was:<5>",
+        ),
+        ("xmage", "disagreement", "power of Khenra Scrapper expected:<2> but was:<3>"),
+        (
+            "xmage",
+            "disagreement",
+            "PlayerA mana pool: colorless expected:<0> but was:<1>",
+        ),
+        ("forge", "script", "Forge offers no land play for Izzet Guildgate (3)"),
+        ("forge", "script", "Forge could not tap Zookeeper Mechan (2) for mana"),
+        ("forge", "script", 'no {"pick":"Card","card":"Maraleaf Pixie"} among []'),
+        (
+            "forge",
+            "script",
+            'the game ended before step 4: {"op":"answer","player":1,"kind":"YesNo",'
+            '"purpose":"may","pick":{"pick":"Yes"}}',
+        ),
+        (
+            "forge",
+            "script",
+            'Vellum answered a "improvise" choice for p0 that Forge never asked for; '
+            "the harness may not handle this purpose",
+        ),
+        (
+            "forge",
+            "disagreement",
+            'step 31 {"assert":"Tapped","player":0,"card":"Multiversal Passage","count":1}: '
+            "Forge has 0 at turn 3 COMBAT_END, stack 0",
+        ),
+        (
+            "forge",
+            "disagreement",
+            'step 7 {"assert":"Count","player":0,"zone":"Graveyard","card":null,"count":1}: '
+            "Forge has 2 at turn 3 MAIN1, stack 0",
+        ),
+    ],
+)
+def test_exploration_classifies_reported_messages(
+    monkeypatch: pytest.MonkeyPatch,
+    engine: str,
+    kind: str,
+    message: str,
+) -> None:
+    """Historical exploration reports include script faults with assertion-like wording."""
+    from vellum_tools.ignite import oracle_findings
+
+    check = f"oracle-generated:41/{engine}"
+    entry = {"card": "Generated", "name": "Generated 41"}
+    other = "Forge" if engine == "xmage" else "XMage"
+    prefix = f"disagreement, {other} has no verdict" if kind == "disagreement" else kind
+    monkeypatch.setattr(adapter.oracles, "apply_gaps", lambda *_: [])
+    reports = {"scenarios": [{**entry, "status": "fail", "failure": message}]}
+    found = adapter.report(
+        "oracle-generated", engine, reports, {"Generated / Generated 41": {engine}}
+    )
+    assert oracle_findings.finish([check], found, {"oracle-generated:41": entry}) == [
+        {"check": check, "outcome": "fail", "message": f"[{prefix}] {message}"}
+    ]
+
+
+def test_exploration_reports_the_first_fault_and_the_other_oracles_verdict(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    from vellum_tools.oracle_exports import Exports
+
+    family = "oracle-generated"
+    script = {
+        41: 'p0 has no Izzet Guildgate at step 2 for "play land" (seed 41)',
+        44: 'p1 has no Maraleaf Pixie at step 17 for "cast spell" (seed 44)',
+        47: 'p0 has no Plague Myr at step 3 for "'
+        + "activate ability " * 30
+        + '" (seed 47)',
+    }
+    cards = {41: "Izzet Guildgate", 44: "Maraleaf Pixie", 47: "Plague Myr"}
+    entries: dict[int, dict[str, object]] = {
+        seed: {
+            "card": "Generated",
+            "name": f"Generated {seed}",
+            "setup": {"players": [{"hand": [cards[seed]]}] if seed in cards else []},
+        }
+        for seed in (41, 44, 47, 50, 53, 56, 59, 62)
+    }
+
+    def check(seed: int, engine: str) -> str:
+        return f"{family}:{seed}/{engine}"
+
+    names = [
+        check(44, "forge"),
+        check(47, "forge"),
+        check(41, "forge"),
+        check(50, "xmage"),
+        check(50, "forge"),
+        check(53, "xmage"),
+        check(53, "forge"),
+        check(56, "xmage"),
+        check(59, "forge"),
+        check(62, "forge"),
+    ]
+    wanted: dict[str, set[str]] = {}
+    for name in names:
+        card, title, engine = adapter.parse_name(name)
+        wanted.setdefault(f"{card} / {title}", set()).add(engine)
+    monkeypatch.setattr(
+        oracle_seeds, "selected", lambda *_: (list(entries.values()), wanted, [])
+    )
+    monkeypatch.setattr(oracle_seeds, "lanes", lambda: 2)
+    oracles = adapter.oracles
+    monkeypatch.setattr(oracles, "require_built", lambda: None)
+    monkeypatch.setattr(oracles, "root", lambda: tmp_path)
+    monkeypatch.setattr(oracles, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(oracles, "locked", contextlib.nullcontext)
+    monkeypatch.setattr(oracles, "apply_gaps", lambda *_: [])
+    monkeypatch.setattr(
+        adapter.oracle_prepared, "prepare", lambda *_, **__: Exports([], [], [])
+    )
+
+    def failure(seed: int, kind: str, *messages: str) -> dict[str, object]:
+        return {
+            **entries[seed],
+            "status": "fail",
+            "failure_kind": kind,
+            "failures": list(messages),
+        }
+
+    xmage = [
+        failure(seed, "disagreement", f"life {seed}, expected 20")
+        for seed in (50, 53, 56)
+    ]
+    forge = [
+        *(
+            failure(seed, "script", text, 'step 9 {"assert":"Life"}: Forge has 18')
+            for seed, text in script.items()
+        ),
+        {**entries[50], "status": "pass", "failures": []},
+        failure(
+            53, "disagreement", "final state of p0 life: Vellum has 20, Forge has 18"
+        ),
+        failure(59, "crash", "Forge threw java.lang.NullPointerException"),
+        failure(62, "crash", "Forge threw java.lang.NullPointerException"),
+    ]
+    monkeypatch.setattr(oracles, "check_xmage", lambda *_: {"scenarios": xmage})
+    monkeypatch.setattr(oracles, "check_forge", lambda *_: {"scenarios": forge})
+
+    results = tmp_path / "results.jsonl"
+    adapter.run_checks(family, names, tmp_path, results)
+    found = {
+        row["check"]: row for row in map(json.loads, results.read_text().splitlines())
+    }
+    assert set(found) == set(names)
+    assert found[check(44, "forge")]["message"] == f"[script] {script[44]}"
+    assert found[check(44, "forge")]["outcome"] == "fail"
+    for seed in (41, 47):
+        assert found[check(seed, "forge")] == {
+            "check": check(seed, "forge"),
+            "outcome": "pass",
+            "message": f"unsupported: same script fault as {check(44, 'forge')}",
+        }
+    for seed, comparison in (
+        (50, "agrees with Vellum"),
+        (53, "disagrees too"),
+        (56, "has no verdict"),
+    ):
+        assert found[check(seed, "xmage")]["outcome"] == "fail"
+        assert found[check(seed, "xmage")]["message"] == (
+            f"[disagreement, Forge {comparison}] life {seed}, expected 20"
+        )
+    assert found[check(53, "forge")]["message"].startswith(
+        "[disagreement, XMage disagrees too]"
+    )
+    for seed in (59, 62):
+        assert found[check(seed, "forge")]["outcome"] == "fail"
+        assert (
+            found[check(seed, "forge")]["message"]
+            == "[crash] Forge threw java.lang.NullPointerException"
+        )
+
+
+def test_a_vellum_panic_is_an_exploration_crash(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
+    monkeypatch.setattr(
+        oracle_seeds, "dump_seeds", lambda *_: ([], [(41, "Vellum panicked")])
+    )
+    results = tmp_path / "results.jsonl"
+    check = "oracle-generated:41/xmage"
+    adapter.run_checks("oracle-generated", [check], tmp_path, results)
+    assert json.loads(results.read_text()) == {
+        "check": check,
+        "outcome": "fail",
+        "message": "[crash] Vellum panicked",
+    }

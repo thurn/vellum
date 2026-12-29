@@ -34,6 +34,7 @@ class Exports:
         forge_entries: list[dict[str, object]] | None = None,
         xmage_names: Sequence[str] | None = None,
         forge_names: Sequence[str] | None = None,
+        classify_failures: bool = False,
     ) -> Exports:
         """Exports `entries`. `indices` gives each one's place among its card's scenarios in
         the whole dump when `entries` is a part of it (`xmage_export.export_all`), and `cards`
@@ -49,7 +50,9 @@ class Exports:
             )
             if cards is None:
                 cards = xmage_java.xmage_cards(checkout)
-            java = xmage_export.export_all(entries, faces, cards, indices)
+            java = xmage_export.export_all(
+                entries, faces, cards, indices, classify_failures=classify_failures
+            )
         if forge_entries is None:
             forge_entries = entries
         if not forge_entries:
@@ -59,6 +62,8 @@ class Exports:
             if forge_names is None
             else forge.export(forge_entries, card_store.STORE, names=forge_names)
         )
+        if classify_failures:
+            exported = [dict(scenario, classify_failures=True) for scenario in exported]
         return Exports(java, exported, skipped)
 
     def only(self, entries: Iterable[dict[str, object]]) -> Exports:

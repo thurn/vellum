@@ -26,12 +26,19 @@ def export_one(entry: Json, index: int, faces: Faces, cards: set[str]) -> Export
     return _export_one(entry, index, faces, {xmage_spelling(c) for c in cards})
 
 
-def _export_one(entry: Json, index: int, faces: Faces, known: set[str]) -> Export:
+def _export_one(
+    entry: Json,
+    index: int,
+    faces: Faces,
+    known: set[str],
+    classify_failures: bool = False,
+) -> Export:
     """Translate with the oracle's normalized card names shared across the dump."""
     export = Export(
         card=cast(str, entry["card"]),
         scenario=cast(str, entry["name"]),
         method=method_name(index, cast(str, entry["name"])),
+        classify_failures=classify_failures,
     )
     if "failure" in entry:
         export.unsupported = f"Vellum fails it: {entry['failure']}"
@@ -72,6 +79,8 @@ def export_all(
     faces: Faces,
     cards: set[str],
     indices: Sequence[int] | None = None,
+    *,
+    classify_failures: bool = False,
 ) -> list[Export]:
     """Each scenario of `dump` as a test method. A method's name starts with the scenario's
     place among its card's, counted from 1: from `indices` when given (where it stood in the
@@ -83,5 +92,5 @@ def export_all(
         card = cast(str, entry["card"])
         counters[card] = counters.get(card, 0) + 1
         index = counters[card] if indices is None else indices[i]
-        exports.append(_export_one(entry, index, faces, known))
+        exports.append(_export_one(entry, index, faces, known, classify_failures))
     return exports

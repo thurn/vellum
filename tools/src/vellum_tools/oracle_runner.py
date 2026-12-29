@@ -196,6 +196,10 @@ class HarnessCompileError(RuntimeError):
         super().__init__(f"the {engine} harness does not compile:\n{self.errors}")
 
 
+class HarnessCrash(RuntimeError):
+    """The harness process exited with an error before it could write results."""
+
+
 def compile_forge_harness(java_home: Path, jar: Path, harness: Path, out: Path) -> None:
     """Compiles `VellumForgeHarness.java` into `out` when its source, jar or JDK changed."""
     out.mkdir(parents=True, exist_ok=True)
@@ -269,7 +273,7 @@ def run_forge_harness(
         ).returncode
     if code != 0:
         tail = "\n".join(log.read_text().splitlines()[-30:])
-        raise RuntimeError(f"the Forge harness exited {code}; see {log}\n{tail}")
+        raise HarnessCrash(f"the Forge harness exited {code}; see {log}\n{tail}")
     if not results.is_file():
         raise RuntimeError(f"the Forge harness wrote no results; see {log}")
     return cast(list[dict[str, object]], json.loads(results.read_text()))
@@ -681,6 +685,8 @@ def run_xmage_tests(
     classes: Sequence[str],
     log: Path,
     side: str,
+    *,
+    classify_failures: bool = False,
 ) -> dict[tuple[str, str], str | None]:
     """Compiles the generated `*VellumTest.java` files in `src_dir` and runs them in XMage via
     `VellumXmageRunner`. Returns `(class_name, method_name) -> None | failure_message`.
@@ -733,6 +739,7 @@ def run_xmage_tests(
                     base_dir.with_suffix(".jar"),
                 ),
                 "-Dxmage.dataCollectors.printGameLogs=false",
+                *(["-Dvellum.classifyFailures=true"] if classify_failures else []),
                 "-cp",
                 run_cp,
                 XMAGE_RUNNER_CLASS,
@@ -746,7 +753,7 @@ def run_xmage_tests(
         with log.open("a", encoding="utf-8") as f:
             f.write(f"$ {' '.join(java_cmd)}\n")
             f.flush()
-            subprocess.run(
+            process = subprocess.run(
                 java_cmd,
                 cwd=xmage / "Mage.Tests",
                 stdin=subprocess.DEVNULL,
@@ -755,6 +762,10 @@ def run_xmage_tests(
                 check=False,
             )
         if not results_file.is_file():
+            if classify_failures and process.returncode != 0:
+                raise HarnessCrash(
+                    f"the XMage harness exited {process.returncode}; see {log}"
+                )
             return {}
         raw = cast(
             dict[str, str | None], json.loads(results_file.read_text(encoding="utf-8"))

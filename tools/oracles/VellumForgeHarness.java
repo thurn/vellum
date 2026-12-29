@@ -239,6 +239,9 @@ public final class VellumForgeHarness {
             result.addProperty("name", scenario.get("name").getAsString());
             result.addProperty("status", "fail");
             result.add("failures", Run.strings(List.of(stack.toString())));
+            if (classifyFailures(scenario)) {
+                result.addProperty("failure_kind", "crash");
+            }
             result.add("notes", new JsonArray());
             return result;
         }
@@ -252,6 +255,10 @@ public final class VellumForgeHarness {
             throw new IllegalStateException(thrown[0]);
         }
         return played[0];
+    }
+
+    private static boolean classifyFailures(JsonObject scenario) {
+        return scenario.has("classify_failures") && scenario.get("classify_failures").getAsBoolean();
     }
 
     /** Thrown from a decision once every step has been played, to leave Forge's game loop. */
@@ -407,6 +414,7 @@ public final class VellumForgeHarness {
         final JsonObject scenario;
         final List<JsonObject> steps = new ArrayList<>();
         final List<String> failures = new ArrayList<>();
+        String firstFailureKind;
         final List<String> notes = new ArrayList<>();
         Game game;
         int next;
@@ -728,14 +736,16 @@ public final class VellumForgeHarness {
             } catch (ScriptDone done) {
                 // Every step played.
             } catch (Unsupported e) {
-                result.addProperty("status", "unsupported");
-                result.addProperty("reason", e.getMessage());
-                result.add("notes", strings(notes));
-                return result;
+                if (!classifyFailures(scenario) || failures.isEmpty()) {
+                    result.addProperty("status", "unsupported");
+                    result.addProperty("reason", e.getMessage());
+                    result.add("notes", strings(notes));
+                    return result;
+                }
             } catch (StepFailed e) {
-                failures.add(e.getMessage());
+                recordFailure("script", e.getMessage());
             } catch (Throwable t) {
-                failures.add("Forge threw " + t);
+                recordFailure("crash", "Forge threw " + t);
                 notes.add(stackTrace(t));
             }
             if (game != null) {
@@ -745,8 +755,18 @@ public final class VellumForgeHarness {
             }
             result.addProperty("status", failures.isEmpty() ? "pass" : "fail");
             result.add("failures", strings(failures));
+            if (classifyFailures(scenario) && firstFailureKind != null) {
+                result.addProperty("failure_kind", firstFailureKind);
+            }
             result.add("notes", strings(notes));
             return result;
+        }
+
+        private void recordFailure(String kind, String message) {
+            if (failures.isEmpty()) {
+                firstFailureKind = kind;
+            }
+            failures.add(message);
         }
 
         /**
@@ -911,7 +931,7 @@ public final class VellumForgeHarness {
                 JsonObject got = actual.get(seat).getAsJsonObject();
                 for (String field : List.of("life", "command", "ante", "commander_damage", "left")) {
                     if (want.has(field) && !want.get(field).equals(got.get(field))) {
-                        failures.add("final state of p" + seat + " " + field + ": Vellum has " + want.get(field)
+                        recordFailure("disagreement", "final state of p" + seat + " " + field + ": Vellum has " + want.get(field)
                                 + ", Forge has " + got.get(field));
                     }
                 }
@@ -3962,16 +3982,19 @@ public final class VellumForgeHarness {
                         }
                         actual = now.toString();
                     }
-                    default -> throw new StepFailed("unknown assert " + kind);
+                    default -> {
+                        recordFailure("script", "step " + (next - 1) + " " + a + ": unknown assert " + kind);
+                        return;
+                    }
                 }
             } catch (StepFailed e) {
-                failures.add("step " + (next - 1) + " " + a + ": " + e.getMessage());
+                recordFailure("disagreement", "step " + (next - 1) + " " + a + ": " + e.getMessage());
                 return;
             } catch (ReflectiveOperationException e) {
                 throw new StepFailed("bad mana color in " + a);
             }
             if (!expected.equals(actual)) {
-                failures.add("step " + (next - 1) + " " + a + ": Forge has " + actual + " at " + where());
+                recordFailure("disagreement", "step " + (next - 1) + " " + a + ": Forge has " + actual + " at " + where());
             }
         }
 

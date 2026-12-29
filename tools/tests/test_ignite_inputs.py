@@ -229,6 +229,13 @@ def test_the_oracle_family_hashes_only_its_run_modules_whole() -> None:
         modules = {p for p in families[name]["inputs"] if p.endswith(".py")}
         assert modules == set(oracle.RUN_MODULES), name
 
+    findings = "tools/src/vellum_tools/ignite/oracle_findings.py"
+    assert findings in families["oracle-generated"]["inputs"]
+    assert all(
+        findings not in families[name]["inputs"]
+        for name in ("oracle", "oracle-nightly")
+    )
+
 
 def test_card_scenario_listing_and_runs_need_the_compiled_registry() -> None:
     rust = tomllib.loads((REPO / "ignite/checks/rust.toml").read_text())
