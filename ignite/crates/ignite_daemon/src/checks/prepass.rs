@@ -586,9 +586,15 @@ impl Checks {
             scoped: &[],
             carried: &[],
         };
-        let Ok((prepared, hits)) =
-            checks.list_group(ctx, &open, &selected, options, &|_, _| false, &shared, &mut run)
-        else {
+        let Ok((prepared, hits)) = checks.list_group(
+            ctx,
+            &open,
+            &selected,
+            options,
+            &|_, _| false,
+            &shared,
+            &mut run,
+        ) else {
             return CheckRun::default();
         };
         let already: BTreeSet<&CheckName> = already.iter().collect();
@@ -626,7 +632,8 @@ impl Checks {
             if failure.outcome == ignite_core::protocol::Outcome::Fail
                 || (keep_build_failed
                     && failure.outcome == ignite_core::protocol::Outcome::Incomplete
-                    && failure.reason == Some(ignite_core::protocol::hub::IncompleteReason::BuildFailed))
+                    && failure.reason
+                        == Some(ignite_core::protocol::hub::IncompleteReason::BuildFailed))
             {
                 kept.failures.push(failure);
             }

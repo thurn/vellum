@@ -285,7 +285,8 @@ fn a_retry_reports_all_early_source_and_build_lint_failures_before_heavy_builds(
         inputs = [\"src\"]\nlist = \"lister\"\nrun = \"runner {checks}\"\n\
         [family.rust-tests]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
         always = true\nneeds = [\"deps\"]\ninputs = [\"src\"]\nlist = \"lister\"\nrun = \"runner {checks}\"\n";
-    let listing = "{\"check\":\"source:a\"}\n{\"check\":\"clippy:b\"}\n{\"check\":\"rust-tests:c\"}\n";
+    let listing =
+        "{\"check\":\"source:a\"}\n{\"check\":\"clippy:b\"}\n{\"check\":\"rust-tests:c\"}\n";
     let (mut ctx, checks, git, hub, builds) =
         crate::checks::tests::tip_test_world(manifest, &["src/a.rs"], listing);
     ctx.config.land.recheck_failures_first = true;
