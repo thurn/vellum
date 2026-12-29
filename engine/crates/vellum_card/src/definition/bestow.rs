@@ -79,6 +79,7 @@ impl Face {
             flavor_words: self.flavor_words,
             wordings: self.wordings,
             named_only: self.named_only,
+            unprinted: self.unprinted,
             anchors: self.anchors,
         }
     }
