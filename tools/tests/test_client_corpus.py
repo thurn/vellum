@@ -161,6 +161,8 @@ def test_exploration_lists_one_check_per_batch(
 def test_exploration_reports_each_requested_batch_as_it_finishes(
     interrupted: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # This test supplies its own recorder and inspector, so it needs no built programs.
+    monkeypatch.setattr(adapter, "DEBUG", tmp_path)
     results: Path = tmp_path / "results.jsonl"
     monkeypatch.setenv("IGNITE_RESULTS", str(results))
     monkeypatch.setattr(
