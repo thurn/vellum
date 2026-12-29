@@ -176,6 +176,12 @@ impl Ctx {
                     self.objects(attackers)
                 );
             }
+            Governed::CannotRepeatDefender => {
+                return format!(
+                    "{} can't attack a player it has already attacked this turn",
+                    self.objects(Objects::This)
+                );
+            }
             // "You may choose not to untap this artifact during your untap step."
             Governed::UntapInUntapStep(objects) if rule.when == When::Optionally => {
                 return format!(

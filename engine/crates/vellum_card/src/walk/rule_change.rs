@@ -366,6 +366,7 @@ impl crate::RuleChange {
             | Governed::TakeStep(_)
             | Governed::TakePhase(_)
             | Governed::Goaded
+            | Governed::CannotRepeatDefender
             | Governed::Equip(_)
             | Governed::CombatLimit { .. }
             | Governed::GetCounters(_)

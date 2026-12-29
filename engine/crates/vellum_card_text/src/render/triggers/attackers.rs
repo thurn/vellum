@@ -55,6 +55,10 @@ impl Ctx {
         } else {
             attack
         };
+        if declared.is_with_planeswalkers() {
+            let whom = "one of your opponents or a planeswalker they control";
+            return self.attack_whom_text(trigger, declared, &who, whom);
+        }
         if declared.is_at_an_opponent() {
             return self.attack_whom_text(trigger, declared, &who, "one of your opponents");
         }

@@ -259,6 +259,7 @@ fn moves_of<L: Layout>(
     let ZoneMoves {
         filter,
         from: zone,
+        elsewhere,
         to,
         controlled,
     } = counted;
@@ -269,7 +270,8 @@ fn moves_of<L: Layout>(
         Ok(())
     };
     for &(slot, from, dest, _, _) in moves {
-        if dest != to || zone.is_some_and(|zone| zone != from) {
+        let left_out = elsewhere && from == Zone::Battlefield;
+        if dest != to || left_out || zone.is_some_and(|zone| zone != from) {
             continue;
         }
         let token = s.object(slot).is_token() || L::TOKEN_POOL.contains(slot);

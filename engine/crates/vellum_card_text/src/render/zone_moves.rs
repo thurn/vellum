@@ -120,7 +120,7 @@ impl Ctx {
         match own {
             Some(own) if players == Players::You => format!("{into} from your {own}"),
             Some(own) => format!("{into} from their {own}"),
-            None => format!("{into} from {}", from_where(moves.from)),
+            None => format!("{into} from {}", origin(moves)),
         }
     }
 
@@ -274,9 +274,19 @@ impl Ctx {
         let from = match moves.from {
             Some(Zone::Library) => "their library",
             Some(Zone::Hand) => "their hand",
-            other => from_where(other),
+            _ => origin(moves),
         };
         format!("{who} had {what} put into their {zone} from {from} {when}")
+    }
+}
+
+/// The zone that what `moves` counts left: "the battlefield", "anywhere", "anywhere other than the
+/// battlefield".
+fn origin(moves: ZoneMoves) -> &'static str {
+    if moves.elsewhere {
+        "anywhere other than the battlefield"
+    } else {
+        from_where(moves.from)
     }
 }
 

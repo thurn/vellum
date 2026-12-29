@@ -382,6 +382,9 @@ fn read_amount<L: Layout>(
             .map(|p| s.player(p).life().to_i64())
             .min()
             .unwrap_or(0),
+        Some(Counted::AtLife(threshold)) => {
+            wide(threshold.count(s, results.you(), results.starting_life()))
+        }
         Some(Counted::PlayerCounters(kind)) => player_counters(s, results.you(), kind),
         // Of several opponents, one alone must have that many.
         Some(Counted::MostOpposingCounters(kind)) => {

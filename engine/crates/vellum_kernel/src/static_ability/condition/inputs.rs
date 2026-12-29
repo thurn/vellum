@@ -19,7 +19,12 @@ pub(in crate::static_ability) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::COUNTERS,
         ),
         (
-            compared(|n| matches!(n, Counted::Life | Counted::LowestOpposingLife)),
+            compared(|n| {
+                matches!(
+                    n,
+                    Counted::Life | Counted::LowestOpposingLife | Counted::AtLife(_)
+                )
+            }),
             Inputs::LIFE,
         ),
         (

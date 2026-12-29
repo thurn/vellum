@@ -478,6 +478,9 @@ impl Ctx {
             | Prevention::AllFromOthersToYouAndYours => {
                 format!("prevent all {damage} that {event} this turn")
             }
+            Prevention::AllThisCombat => {
+                format!("prevent all {damage} that {event} this combat")
+            }
             // "Until your next turn, prevent all damage target permanent would deal."
             Prevention::AllUntilYourNextTurn if side == PreventSide::By && source.is_none() => {
                 format!("until your next turn, prevent all {damage} {subject} would deal")

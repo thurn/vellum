@@ -4,8 +4,15 @@ use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::{Filter, Zone};
 
 use super::Ctx;
+use crate::phrases::{
+    AN_OPPONENT_IS_BELOW_HALF_LIFE, IS_BEING_ATTACKED, IS_BELOW_HALF_LIFE,
+    THAT_PLAYER_HAS_AN_UNATTACKED_OPPONENT,
+};
 use crate::render::filters::Kind;
 use crate::render::words::number;
+
+/// What is said of the life total of a player it is less than half of the starting one of.
+const BELOW_HALF: &str = "life total is less than half their starting life total";
 
 impl Ctx {
     /// Game Over's "a player's life total is less than or equal to half their starting life
@@ -37,6 +44,18 @@ impl Ctx {
             "a player's life total is less than or equal to half their starting life total"
                 .to_owned(),
         )
+    }
+
+    /// "That player has another opponent who isn't being attacked" and "an opponent's life total is
+    /// less than half their starting life total".
+    pub(in crate::render) fn some_player_said(condition: Condition) -> Option<String> {
+        if condition == THAT_PLAYER_HAS_AN_UNATTACKED_OPPONENT {
+            return Some("that player has another opponent who isn't being attacked".to_owned());
+        }
+        if condition == AN_OPPONENT_IS_BELOW_HALF_LIFE {
+            return Some(format!("an opponent's {BELOW_HALF}"));
+        }
+        None
     }
 
     /// The players an [`Amount::PlayersWho`](crate::Amount::PlayersWho) counts, one and many: "opponent who lost life
@@ -161,6 +180,18 @@ impl Ctx {
         // A condition that always holds counts every player, so there is nothing to say of them.
         if condition == Condition::All(&[]) {
             return (one, many);
+        }
+        if condition == IS_BEING_ATTACKED {
+            return (
+                format!("{one} being attacked"),
+                format!("{many} being attacked"),
+            );
+        }
+        if condition == IS_BELOW_HALF_LIFE {
+            return (
+                format!("{one} whose {BELOW_HALF}"),
+                format!("{many} whose {BELOW_HALF}"),
+            );
         }
         // A speed is at most 4, so one below it is not max speed (see CR 702.179e: "A player has
         // max speed if their speed is 4").

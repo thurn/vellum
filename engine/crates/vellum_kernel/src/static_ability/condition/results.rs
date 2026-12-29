@@ -188,6 +188,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
             | Amount::StartingLife(_)
             | Amount::Fewest(..)
             | Amount::PlayersWithMore(..)
+            | Amount::PlayersWho(..)
             | Amount::Most(..)
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
@@ -215,6 +216,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::Life
                 | Counted::StartingLife
                 | Counted::LowestOpposingLife
+                | Counted::AtLife(_)
                 | Counted::PlayerCounters(_)
                 | Counted::MostOpposingCounters(_)
                 | Counted::UnspentMana(_)

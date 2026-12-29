@@ -118,6 +118,8 @@ pub enum Governed {
     AttackItsOwner(Objects),
     /// Its owner or their planeswalkers. [Rules](combat_docs#attackitsownerorplaneswalkers).
     AttackItsOwnerOrPlaneswalkers(Objects),
+    /// "This creature can't attack a player it has already attacked this turn." [Rules](combat_docs#cannotrepeatdefender).
+    CannotRepeatDefender,
     /// "Abilities of artifacts can't be activated." [Rules](ability_docs#activateabilities).
     ActivateAbilities {
         sources: AbilitySources,

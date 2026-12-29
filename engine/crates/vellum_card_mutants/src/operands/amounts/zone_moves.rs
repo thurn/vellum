@@ -9,6 +9,7 @@ use super::super::super::{Neighbours, leak};
 /// or put into a hand and not one that died, for its owner and not its controller, and of other
 /// objects. Summed over every player, whose move it was makes no difference.
 pub(super) fn other(who: Players, moves: ZoneMoves) -> Neighbours<ZoneMoves> {
+    let elsewhere = false;
     let from = if moves.from.is_some() {
         None
     } else {
@@ -20,7 +21,18 @@ pub(super) fn other(who: Players, moves: ZoneMoves) -> Neighbours<ZoneMoves> {
         Zone::Graveyard
     };
     let mut out: Neighbours<ZoneMoves> = vec![
-        (format!("from {from:?}"), ZoneMoves { from, ..moves }),
+        (
+            format!("from {from:?}"),
+            ZoneMoves {
+                from,
+                elsewhere,
+                ..moves
+            },
+        ),
+        (
+            "from the battlefield too".to_owned(),
+            ZoneMoves { elsewhere, ..moves },
+        ),
         (format!("to {to:?}"), ZoneMoves { to, ..moves }),
         (
             "counted for its other player".to_owned(),
@@ -32,7 +44,9 @@ pub(super) fn other(who: Players, moves: ZoneMoves) -> Neighbours<ZoneMoves> {
     ];
     let controlled = moves.controlled;
     out.retain(|(_, other)| {
-        other.is_kept() && (who != Players::EachPlayer || other.controlled == controlled)
+        *other != moves
+            && other.is_kept()
+            && (who != Players::EachPlayer || other.controlled == controlled)
     });
     let scope = if moves.from == Some(Zone::Battlefield) {
         Scope::Battlefield

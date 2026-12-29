@@ -199,6 +199,11 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         ),
         Capability::Hexproof,
     );
+    // Each creature remembers the players it was declared attacking this turn.
+    found |= Capabilities::when(
+        matches!(rule.what, Governed::CannotRepeatDefender),
+        Capability::RemembersAttacks,
+    );
     found | super::given_costs::facts(rule) | player_rule_facts(rule)
 }
 

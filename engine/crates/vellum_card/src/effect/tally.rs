@@ -403,6 +403,9 @@ pub struct ZoneMoves {
     pub filter: &'static Filter,
     /// The zone it left, or `None` for any.
     pub from: Option<Zone>,
+    /// Whether what left the battlefield is left out, where `from` is `None`: "from anywhere other
+    /// than the battlefield".
+    pub elsewhere: bool,
     /// The zone it was put into: a graveyard, or a hand from the battlefield.
     pub to: Zone,
     /// Whether it counts for the player who controlled it as it left the battlefield, rather than
@@ -421,6 +424,7 @@ impl ZoneMoves {
         ZoneMoves {
             filter,
             from: Some(Zone::Battlefield),
+            elsewhere: false,
             to: Zone::Graveyard,
             controlled: true,
         }
@@ -433,8 +437,20 @@ impl ZoneMoves {
         ZoneMoves {
             filter,
             from,
+            elsewhere: false,
             to: Zone::Graveyard,
             controlled: false,
+        }
+    }
+
+    /// The cards put into the player's graveyard from anywhere other than the battlefield: "if three
+    /// or more cards were put into your graveyard from anywhere other than the battlefield this
+    /// turn" (Dimir Strandcatcher). No card of a merged or melded permanent that died counts, since
+    /// each was put there from the battlefield (see CR 731.3).
+    pub const fn put_into_graveyard_from_elsewhere(filter: &'static Filter) -> ZoneMoves {
+        ZoneMoves {
+            elsewhere: true,
+            ..ZoneMoves::put_into_graveyard(filter, None)
         }
     }
 
@@ -445,6 +461,7 @@ impl ZoneMoves {
         ZoneMoves {
             filter,
             from: Some(Zone::Battlefield),
+            elsewhere: false,
             to: Zone::Hand,
             controlled: false,
         }
@@ -454,6 +471,9 @@ impl ZoneMoves {
     /// battlefield, where an object has one, and of moves from the battlefield into a hand.
     pub const fn is_kept(self) -> bool {
         let left_battlefield = matches!(self.from, Some(Zone::Battlefield));
+        if self.elsewhere && (self.from.is_some() || self.controlled) {
+            return false;
+        }
         if matches!(self.to, Zone::Graveyard) {
             left_battlefield || !self.controlled
         } else {

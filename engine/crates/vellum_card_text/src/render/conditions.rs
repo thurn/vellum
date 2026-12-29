@@ -139,6 +139,7 @@ impl Ctx {
             }
             Condition::Compare(left, comparison, right) => {
                 Self::a_players_life(left, comparison, right)
+                    .or_else(|| Self::some_player_said(condition))
                     .or_else(|| self.one_is_attacking(left, comparison, right))
                     .or_else(|| self.any_attacker_has(left, comparison, right))
                     .unwrap_or_else(|| self.compare(left, comparison, right))

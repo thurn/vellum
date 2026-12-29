@@ -114,7 +114,8 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             // A Ring-bearer stops being one once another player controls it (see CR 701.54a).
             walked.set(walked.get() | Capability::BoundDurations.bit());
         } else if let Effect::PreventDamage {
-            prevention: vellum_card::Prevention::NextTimeThisCombat,
+            prevention:
+                vellum_card::Prevention::NextTimeThisCombat | vellum_card::Prevention::AllThisCombat,
             ..
         } = instruction
         {

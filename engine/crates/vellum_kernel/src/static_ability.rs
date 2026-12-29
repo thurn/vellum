@@ -31,6 +31,7 @@ pub use filters::read_by_the_layers;
 use filters::read_when;
 mod graveyards;
 mod inputs;
+mod life_threshold;
 mod member;
 mod mentions;
 mod namesakes;
@@ -58,6 +59,7 @@ pub use graveyards::{
     reads_printed,
 };
 pub use inputs::Inputs;
+pub use life_threshold::LifeThreshold;
 use namesakes::counted_for_each;
 pub use namesakes::{
     SHARES_EXILED_NAME, SHARES_ITS_CREATURE_TYPE, SHARES_ITS_NAME, kin, named_as_exiled, namesakes,

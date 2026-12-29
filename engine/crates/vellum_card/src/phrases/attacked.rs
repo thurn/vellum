@@ -1,0 +1,39 @@
+//! "The number of opponents being attacked", and an opponent who isn't.
+
+use crate::effect::build::{exists, permanents};
+use crate::{Amount, Comparison, Condition, Filter, Players};
+
+/// A player is being attacked, read with that player as "you": some creature is attacking them now.
+/// One that attacks only a planeswalker they control or a battle they protect is not attacking them
+/// (see CR 508.1b).
+pub const IS_BEING_ATTACKED: Condition =
+    exists(&permanents(Filter::AttackingPlayer(&Players::You)));
+
+/// "The number of opponents being attacked", as Dimir Strandcatcher says, and "for each opponent
+/// being attacked". Each such opponent counts once, however many creatures attack them. It is read
+/// as the ability resolves (see CR 608.2h), so an opponent who has left the game by then, or whose
+/// attackers have all left combat, is not counted.
+pub const OPPONENTS_BEING_ATTACKED: Amount =
+    Amount::PlayersWho(Players::EachOpponent, &IS_BEING_ATTACKED);
+
+/// "For each player being attacked": [`OPPONENTS_BEING_ATTACKED`], of every player. Apothecary
+/// White.
+pub const PLAYERS_BEING_ATTACKED: Amount =
+    Amount::PlayersWho(Players::EachPlayer, &IS_BEING_ATTACKED);
+
+/// "If that player has another opponent who isn't being attacked", of a trigger on that player
+/// attacking you: a player other than you and the attacking player whom no creature attacks, though
+/// one may attack a planeswalker they control. As an intervening "if" it is read again as the
+/// ability resolves (see CR 603.4), and an opponent who has left the game by then doesn't count.
+/// Suppressor Skyguard.
+pub const THAT_PLAYER_HAS_AN_UNATTACKED_OPPONENT: Condition = Condition::Compare(
+    Amount::PlayersWho(
+        Players::EachOpponent,
+        &Condition::All(&[
+            Condition::Not(&IS_BEING_ATTACKED),
+            Condition::Not(&Condition::IsPlayer(Players::You, Players::ThatPlayer)),
+        ]),
+    ),
+    Comparison::AtLeast,
+    Amount::Fixed(1),
+);

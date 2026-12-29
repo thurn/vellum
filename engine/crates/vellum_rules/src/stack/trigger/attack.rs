@@ -546,8 +546,18 @@ fn each_group<L: Layout>(
         PlayerSet::NOBODY
     };
     for defender in players.in_seat_order() {
-        let group = attackers
-            .filter(|slot| s.object(slot).attack_target() == Some(AttackTarget::Player(defender)));
+        let group = attackers.filter(|slot| match s.object(slot).attack_target() {
+            Some(AttackTarget::Player(attacked)) => attacked == defender,
+            Some(AttackTarget::Planeswalker(walker)) => {
+                declared.is_with_planeswalkers() && s.controller(walker) == defender
+            }
+            Some(
+                AttackTarget::Battle(_)
+                | AttackTarget::Removed
+                | AttackTarget::RemovedPlaneswalker(_),
+            )
+            | None => false,
+        });
         visit(s, group)?;
     }
     if !declared.per_planeswalker() {
