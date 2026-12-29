@@ -9,15 +9,18 @@
 
 use app_client::driver::{Page, Recording};
 use game_probe::story::{Body, Story};
+use kit_base::tokens::color;
 use kit_frame::frame::{Frame, Role};
 use kit_scene::hit::bounds;
 use vellum_protocol::protocol::Side;
 
-/// For each option of the chooser in `frame`, its name and whether a card face is drawn in it.
-fn options(frame: &Frame) -> Vec<(String, bool)> {
+/// Each legal option shows a card with the same cyan outline as a spell's available modes.
+/// The gold outline inside a dungeon card identifies the room that option leads to.
+fn outlined_options(frame: &Frame) -> Vec<&str> {
     let faces: Vec<_> = (frame.resolved.iter())
-        .filter(|element| element.opacity > 0.0 && frame.name(element.name) == "face")
-        .map(bounds)
+        .enumerate()
+        .filter(|(_, element)| element.opacity > 0.0 && frame.name(element.name) == "face")
+        .map(|(index, element)| (index, bounds(element)))
         .collect();
     let modes = (frame.resolved.iter())
         .find(|element| frame.name(element.name) == "modes")
@@ -28,8 +31,21 @@ fn options(frame: &Frame) -> Vec<(String, bool)> {
         .filter(|element| modes.encloses(bounds(element), 0.5))
         .map(|element| {
             let at = bounds(element);
-            let shows_face = faces.iter().any(|face| at.encloses(*face, 0.5));
-            (frame.name(element.name).to_owned(), shows_face)
+            let name = frame.name(element.name);
+            let (index, _) = faces
+                .iter()
+                .find(|(_, face)| at.encloses(*face, 0.5))
+                .unwrap_or_else(|| panic!("{name} has no card face"));
+            let border = frame
+                .looks
+                .elements
+                .iter()
+                .find(|look| look.element as usize == *index)
+                .and_then(|look| look.border)
+                .unwrap_or_else(|| panic!("{name} has no outline"));
+            assert_eq!(border.color, [color::CYAN; 4], "{name}");
+            assert!(border.width.iter().all(|width| *width > 0.0), "{name}");
+            name
         })
         .collect()
 }
@@ -52,6 +68,7 @@ fn at_rest(source: &str, story: &str, check: impl FnOnce(&Frame)) {
     )
     .expect("the views can be read")
     .named(story);
+    page.set_looking(true);
     page.still();
     check(page.frame());
 }
@@ -62,13 +79,12 @@ fn choose_a_dungeon_shows_each_dungeons_card() {
         include_str!("../../../game_table/stories/dungeon-chooser-shows-cards.story"),
         "dungeon-chooser-shows-cards",
         |frame| {
-            let faced = |name: &str| (name.to_owned(), true);
             assert_eq!(
-                options(frame),
+                outlined_options(frame),
                 vec![
-                    faced("Lost Mine of Phandelver (4 rooms)"),
-                    faced("Dungeon of the Mad Mage (7 rooms)"),
-                    faced("Tomb of Annihilation (3–4 rooms)"),
+                    "Lost Mine of Phandelver (4 rooms)",
+                    "Dungeon of the Mad Mage (7 rooms)",
+                    "Tomb of Annihilation (3–4 rooms)",
                 ]
             );
         },
@@ -81,9 +97,8 @@ fn choose_a_room_shows_the_dungeons_card_under_each_rooms_name() {
         include_str!("../../../game_table/stories/room-chooser-shows-dungeon-card.story"),
         "room-chooser-shows-dungeon-card",
         |frame| {
-            let options = options(frame);
+            let options = outlined_options(frame);
             assert_eq!(options.len(), 2, "{options:?}");
-            assert!(options.iter().all(|(_, faced)| *faced), "{options:?}");
             for room in ["Goblin Lair", "Mine Tunnels"] {
                 assert!(
                     (frame.resolved.iter()).any(|element| frame.name(element.name) == room),

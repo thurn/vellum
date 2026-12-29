@@ -252,14 +252,21 @@ fn spell_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>)
     if reads_paid { 0 } else { e.x.to_u64() }
 }
 
+/// A room keeps its name with its effect on the stack.
 /// A reflexive trigger shares the paragraph of the effect that creates it. The phone
 /// would show only the source's battlefield face without the trigger's own words.
 /// [CR 603.12](https://yawgatog.com/resources/magic-rules/#R60312): "These reflexive
 /// triggered abilities follow the rules for delayed triggered abilities".
-fn is_reflexive(ability: &vellum_engine::card::Ability) -> bool {
-    ability
-        .trigger()
-        .is_some_and(|t| t.event == TriggerEvent::Reflexive)
+///
+/// A designation's reminder card can combine or reorder triggers. CR 727.2 lists three,
+/// including “At the beginning of the upkeep of the player who has the initiative, that
+/// player ventures into Undercity,” but the card prints only two paragraphs. Both cases
+/// need the actual trigger's text on the stack.
+fn needs_trigger_text(shape: Shape, ability: &vellum_engine::card::Ability) -> bool {
+    ability.room_of().is_some()
+        || ability.trigger().is_some_and(|trigger| {
+            matches!(shape, Shape::Designation(_)) || trigger.event == TriggerEvent::Reflexive
+        })
 }
 
 /// The N of a crew or saddle ability. Another ability may have a cost measured in total power, whose
@@ -323,7 +330,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         Some(label)
     } else if let Some(label) = vellum_card_text::outlast_label(ability) {
         Some(label)
-    } else if chapter.is_some() || ability.room_of().is_some() || is_reflexive(ability) {
+    } else if chapter.is_some() || needs_trigger_text(def.shape, ability) {
         // A chapter's badge has its number, so its plate drops it; a room keeps its name.
         let mut text = vellum_card_text::render_ability_of_read(def, up, ability, &words);
         let symbols = chapter

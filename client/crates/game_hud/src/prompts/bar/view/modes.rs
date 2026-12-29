@@ -236,6 +236,8 @@ fn lights_legal(purpose: Purpose) -> bool {
         || matches!(
             purpose,
             Purpose::Modes
+                | Purpose::Dungeon
+                | Purpose::Room
                 | Purpose::Anchor
                 | Purpose::ReadAhead
                 | Purpose::Form
