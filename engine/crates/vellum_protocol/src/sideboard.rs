@@ -9,7 +9,7 @@ use crate::match_play::{CardCounts, DeckSplit, SideboardConstraints, SideboardEr
 /// The five basic cards offered for a match-only shortage, in display and mana color order.
 pub use vellum_kernel::chosen::BASIC_LAND_TYPES as MATCH_BASICS;
 
-type Counts = BTreeMap<String, u8>;
+type Counts = BTreeMap<String, u16>;
 
 /// One seat's authoritative post-settlement pool, before any match-only basics are added.
 /// All input rows use canonical card names.
@@ -136,34 +136,41 @@ impl SideboardPool {
         })
     }
 
-    /// Keeps existing main cards and moves as few sideboard copies as the limits require,
-    /// in canonical name order. The caller chooses the basic for any shortage.
-    pub fn fallback(&self, basic: &str) -> Result<SideboardCommit, SideboardError> {
+    /// Moves as few copies as the limits require, in canonical name order.
+    /// The session supplies the largest library the table can deal and the basic for any shortage.
+    pub fn fallback(&self, basic: &str, max_main: u16) -> Result<SideboardCommit, SideboardError> {
         let limits = self.constraints;
         let mut main = self.main.clone();
-        let mut basic_additions = Vec::new();
+        let mut basics = Counts::new();
         if limits.basic_land_deficit != 0 {
-            let count = u8::try_from(limits.basic_land_deficit).map_err(|_| {
-                SideboardError::InvalidBasicLands {
-                    required: limits.basic_land_deficit,
-                }
-            })?;
-            add(&mut main, basic, count)?;
-            basic_additions.push((count, basic.to_owned()));
+            add(&mut main, basic, limits.basic_land_deficit)?;
+            add(&mut basics, basic, limits.basic_land_deficit)?;
         }
-        let needed_main = limits
+        let minimum = limits
             .min_main
             .max(self.count.saturating_sub(limits.max_sideboard));
-        let mut needed = needed_main.saturating_sub(total(&main)?);
-        for (name, count) in remainder(self.owned.clone(), &self.main)? {
-            if needed == 0 {
-                break;
+        let current = total(&main)?;
+        let target = current.max(minimum).min(max_main);
+        if current > target {
+            let mut excess = current - target;
+            main.retain(|_, count| {
+                let moved = (*count).min(excess);
+                *count -= moved;
+                excess -= moved;
+                *count != 0
+            });
+        } else if target > current {
+            let mut needed = target - current;
+            for (name, count) in remainder(self.owned.clone(), &self.main)? {
+                let moved = count.min(needed);
+                add(&mut main, &name, moved)?;
+                needed -= moved;
+                if needed == 0 {
+                    break;
+                }
             }
-            let moved = count.min(needed.try_into().unwrap_or(u8::MAX));
-            add(&mut main, &name, moved)?;
-            needed -= u16::from(moved);
         }
-        self.validate(&rows(main), &basic_additions)
+        self.validate(&rows(main), &rows(basics))
     }
 }
 
@@ -175,12 +182,12 @@ fn counts(rows: &[(u8, String)]) -> Result<Counts, SideboardError> {
 
 fn add_rows(counts: &mut Counts, rows: &[(u8, String)]) -> Result<(), SideboardError> {
     for (count, name) in rows {
-        add(counts, name, *count)?;
+        add(counts, name, u16::from(*count))?;
     }
     Ok(())
 }
 
-fn add(counts: &mut Counts, name: &str, count: u8) -> Result<(), SideboardError> {
+fn add(counts: &mut Counts, name: &str, count: u16) -> Result<(), SideboardError> {
     let entry = counts.entry(name.to_owned()).or_default();
     *entry = entry
         .checked_add(count)
@@ -207,16 +214,22 @@ fn remainder(mut pool: Counts, main: &Counts) -> Result<Counts, SideboardError> 
 fn total(counts: &Counts) -> Result<u16, SideboardError> {
     counts.iter().try_fold(0_u16, |total, (name, &count)| {
         total
-            .checked_add(u16::from(count))
+            .checked_add(count)
             .ok_or_else(|| SideboardError::InvalidCount { name: name.clone() })
     })
 }
 
 fn rows(counts: Counts) -> CardCounts {
-    counts
-        .into_iter()
-        .map(|(name, count)| (count, name))
-        .collect()
+    let mut rows = Vec::with_capacity(counts.len());
+    for (name, mut count) in counts {
+        // A wire row has one byte for its count, even when the pile holds more copies.
+        while count > u16::from(u8::MAX) {
+            rows.push((u8::MAX, name.clone()));
+            count -= u16::from(u8::MAX);
+        }
+        rows.push((count as u8, name));
+    }
+    rows
 }
 
 impl SideboardError {

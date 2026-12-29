@@ -96,7 +96,7 @@ fn best_of_three_split_canonicalizes_and_deals_with_a_locked_opponent() {
     let drafts = [
         DeckSplit {
             main: counts(&[(59, names::ISLAND), (1, "Fire")]),
-            sideboard: counts(&[(1, names::FIRE_ICE)]),
+            sideboard: counts(&[(4, names::FIRE_ICE)]),
         },
         DeckSplit {
             main: counts(&[(60, names::MOUNTAIN)]),
@@ -106,13 +106,13 @@ fn best_of_three_split_canonicalizes_and_deals_with_a_locked_opponent() {
     let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
     let [our_seat, their_seat, ..] = Seat::ALL;
     let their_fallback = &plans.fallback(their_seat).unwrap().split;
-    let main = counts(&[(59, names::ISLAND), (1, "Fire"), (1, "Ice")]);
+    let main = counts(&[(59, names::ISLAND), (2, "Fire"), (3, "Ice")]);
     let committed = plans
         .validate(our_seat, &main, &[], Some(their_fallback))
         .unwrap();
     assert_eq!(
         committed.split.main,
-        counts(&[(2, names::FIRE_ICE), (59, names::ISLAND)])
+        counts(&[(5, names::FIRE_ICE), (59, names::ISLAND)])
     );
     assert!(committed.split.sideboard.is_empty());
 
@@ -127,21 +127,6 @@ fn best_of_three_split_canonicalizes_and_deals_with_a_locked_opponent() {
         Err(SideboardError::OutsidePool {
             name: names::MOUNTAIN.into()
         })
-    );
-
-    let undealable = DeckSplit {
-        main: their_fallback.main.clone(),
-        sideboard: counts(&[(16, names::MOUNTAIN)]),
-    };
-    assert!(matches!(
-        plans.validate(our_seat, &main, &[], Some(&undealable)),
-        Err(SideboardError::Undealable { .. })
-    ));
-    assert_eq!(
-        plans
-            .validate(our_seat, &main, &[], Some(their_fallback))
-            .unwrap(),
-        committed
     );
 }
 
@@ -227,4 +212,59 @@ fn best_of_three_split_fallback_uses_registered_mana_without_editing_drafts() {
     let (table, _) = replay.setup(&CARDS).unwrap();
     assert_eq!(table.deck_len(our_seat), 60);
     assert_eq!(table.deck_len(their_seat), 60);
+}
+
+#[test]
+fn best_of_three_split_keeps_all_copies_at_the_deal_limit() {
+    use vellum_card_names::names;
+    use vellum_cards::CARDS;
+    use vellum_protocol::match_play::{DeckSplit, SideboardError};
+    use vellum_session::{Seat, match_play::MatchSideboards};
+
+    let opening = start_match("legacy-jeskai-control", None, "greedy", 1).unwrap();
+    let [our_seat, their_seat, ..] = Seat::ALL;
+    let mut drafts = [
+        DeckSplit {
+            main: counts(&[(255, names::ISLAND)]),
+            sideboard: counts(&[(16, names::ISLAND)]),
+        },
+        DeckSplit {
+            main: counts(&[(60, names::MOUNTAIN)]),
+            sideboard: Vec::new(),
+        },
+    ];
+    let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
+    let fallback = plans.fallback(our_seat).unwrap();
+    assert_eq!(
+        fallback.split.main,
+        counts(&[(255, names::ISLAND), (1, names::ISLAND)])
+    );
+    assert_eq!(fallback.split.sideboard, counts(&[(15, names::ISLAND)]));
+
+    let too_large = counts(&[(255, names::ISLAND), (2, names::ISLAND)]);
+    let theirs = &plans.fallback(their_seat).unwrap().split;
+    assert!(
+        plans
+            .pool(our_seat)
+            .unwrap()
+            .validate(&too_large, &[])
+            .is_ok()
+    );
+    assert!(matches!(
+        plans.validate(our_seat, &too_large, &[], Some(theirs)),
+        Err(SideboardError::Undealable { .. })
+    ));
+    assert_eq!(
+        plans
+            .validate(our_seat, &fallback.split.main, &[], Some(theirs))
+            .unwrap(),
+        *fallback
+    );
+
+    drafts[0] = DeckSplit {
+        main: too_large,
+        sideboard: counts(&[(14, names::ISLAND)]),
+    };
+    let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
+    assert_eq!(plans.fallback(our_seat).unwrap(), fallback);
 }

@@ -3,7 +3,7 @@
 use std::cmp::Reverse;
 
 use vellum_card::{Colors, mana::devotion_symbols};
-use vellum_engine::{CardTable, Format};
+use vellum_engine::{CardTable, Format, LargeSlot, SlotId};
 use vellum_protocol::match_play::{CardCounts, DeckSplit, SideboardError};
 use vellum_protocol::sideboard::{MATCH_BASICS, SideboardCommit, SideboardPool};
 
@@ -45,7 +45,7 @@ impl MatchSideboards {
             } else {
                 preferred_basic(cards, &opening.decks[index])?
             };
-            pool.fallback(basic)
+            pool.fallback(basic, LargeSlot::DECK_SLOTS as u16)
         };
         let fallbacks = [fallback(0)?, fallback(1)?];
         let replay = ReplayFile::dealt(opening);

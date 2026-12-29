@@ -424,7 +424,7 @@ fn best_of_three_preview_split_allows_edits_until_done() {
         pool.validate(&after_gain.main, &[]),
         Err(SideboardError::SideboardTooLarge { maximum: 15 })
     );
-    let fallback = pool.fallback("Island").unwrap();
+    let fallback = pool.fallback("Island", u16::MAX).unwrap();
     assert_eq!(
         fallback.split.main,
         sideboard_rows(&[(1, "Forest"), (60, "Island")])
@@ -447,7 +447,7 @@ fn best_of_three_split_checks_and_merges_duplicate_rows() {
     assert_eq!(split.sideboard, sideboard_rows(&[(1, "Island")]));
 
     for bad in [
-        sideboard_rows(&[(255, "Island"), (1, "Island")]),
+        vec![(u8::MAX, "Island".into()); 258],
         sideboard_rows(&[(60, "Island"), (0, "Island")]),
     ] {
         assert_eq!(
@@ -514,7 +514,7 @@ fn best_of_three_split_authorizes_exactly_the_owned_pool_shortage() {
         pool.validate(&opening.main, &picked),
         Err(SideboardError::InvalidBasicLands { required: 0 })
     );
-    let fallback = pool.fallback("Island").unwrap();
+    let fallback = pool.fallback("Island", u16::MAX).unwrap();
     assert!(fallback.basic_additions.is_empty());
     assert!(fallback.split.sideboard.is_empty());
 }
