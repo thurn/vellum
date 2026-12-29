@@ -471,6 +471,8 @@ public final class VellumForgeHarness {
         boolean splicedCast;
         // The mana sources Vellum tapped to pay for the spell or ability being played, by name.
         JsonArray taps;
+        // The mana of each color Vellum's payment plan left in the pool.
+        JsonArray keepMana;
         // The color the trace records for the source being tapped, whose ability asks for one as
         // it resolves.
         String tappedColor;
@@ -1526,6 +1528,7 @@ public final class VellumForgeHarness {
                 case "play_land" -> List.of(landPlay(player, step));
                 case "cast" -> {
                     taps = step.getAsJsonArray("taps");
+                    keepMana = step.getAsJsonArray("keep_mana");
                     yield List.of(withCostPayments(cast(player, step), step));
                 }
                 case "activate" -> {
@@ -1541,6 +1544,7 @@ public final class VellumForgeHarness {
                                 ? withCostPayments(mana.copy(player), step) : mana);
                     }
                     taps = step.getAsJsonArray("taps");
+                    keepMana = step.getAsJsonArray("keep_mana");
                     yield List.of(withCostPayments(activate(player, step), step));
                 }
                 default -> throw new StepFailed("unknown step " + step);
@@ -4239,12 +4243,18 @@ public final class VellumForgeHarness {
             List<Mana> floating = new ArrayList<>();
             player.getManaPool().forEach(floating::add);
             List<Mana> kept = new ArrayList<>();
+            JsonArray keepMana = run.keepMana;
+            run.keepMana = null;
             try {
                 boolean tapping = run.taps != null;
                 floatTaps(sa);
                 if (tapping) {
                     chooseHalves(sa);
-                    keepFloating(sa, floating, kept);
+                    if (keepMana == null) {
+                        keepFloating(sa, floating, kept);
+                    } else {
+                        keepRecordedMana(keepMana, kept);
+                    }
                 }
                 if (sa.isTurnFaceUp() && sa.getPayCosts() != null
                         && run.isAnswerFor(run.peekPastAsserts(), player, "discard")) {
@@ -4506,6 +4516,30 @@ public final class VellumForgeHarness {
                 if (floating.stream().anyMatch(old -> old == mana)) {
                     kept.add(mana);
                     pool.remove();
+                }
+            }
+        }
+
+        /** Set aside the unspent mana of an explicit payment plan until the cost has been paid (CR 601.2h). */
+        void keepRecordedMana(JsonArray amounts, List<Mana> kept) {
+            byte[] colors = forge.card.mana.ManaAtom.MANATYPES;
+            for (int i = 0; i < colors.length; i++) {
+                int remaining = amounts.get(i).getAsInt();
+                for (var pool = player.getManaPool().iterator(); remaining > 0 && pool.hasNext();) {
+                    Mana mana = pool.next();
+                    if (mana.getColor() != colors[i]) {
+                        continue;
+                    }
+                    if (mana.getManaAbility() != null && (Run.remembers(mana.getManaAbility())
+                            || mana.isPersistentMana() || mana.isCombatMana())) {
+                        continue;
+                    }
+                    kept.add(mana);
+                    pool.remove();
+                    remaining--;
+                }
+                if (remaining != 0) {
+                    throw new StepFailed("Forge lacks the recorded unspent mana " + amounts);
                 }
             }
         }

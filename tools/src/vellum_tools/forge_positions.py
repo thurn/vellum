@@ -34,6 +34,29 @@ PHASES: Mapping[str, str] = {
 }
 
 
+def leftover_mana(
+    actions: Sequence[JsonObject], trace: Sequence[JsonObject], index: int
+) -> list[int]:
+    """The unused colors after a payment plan that made several colors (CR 106.4).
+
+    The taps alone do not tell Forge which of those colors paid the generic cost.
+    Older traces with no pool balance still replay their taps.
+    """
+    at = payment_position(actions, trace, index)
+    if at is None or at <= index + 1 or actions[at - 1].get("kind") != "PaymentPlan":
+        return []
+    made = cast(list[JsonObject], trace[at].get("mana", []))
+    if len({m["color"] for m in made}) < 2 or any(m.get("restricted") for m in made):
+        return []
+    seat = cast(int, actions[index]["player"])
+    # With a preexisting balance the trace cannot identify the individual units,
+    # such as restricted mana that shares a color with this payment's mana.
+    if seat in dict(cast(list[tuple[int, list[int]]], trace[index].get("pools", []))):
+        return []
+    pools = dict(cast(list[tuple[int, list[int]]], trace[at].get("pools", [])))
+    return pools.get(seat, [])
+
+
 def advance_step(position: JsonObject) -> JsonObject:
     return {
         "op": "advance",

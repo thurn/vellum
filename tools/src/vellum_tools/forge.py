@@ -42,6 +42,7 @@ from .forge_positions import (
     PHASES as PHASES,
     advance_to_snapshot,
     last_setup_choice,
+    leftover_mana,
     place,
     payment_doubt,
     resolve_cast_before,
@@ -614,12 +615,21 @@ def export(
                     paid_as_made = any(isinstance(t, dict) for t in tapped) and len(
                         tapped
                     ) == len(payment(action, actions, trace, i))
-                    # Mana of several colors leaves the rest of the payment to Forge's AI.
-                    if mixed_mana(actions, trace, i):
+                    if (
+                        paying is not None
+                        and paid_as_made
+                        and not paying.get("mana")
+                        and (kept := leftover_mana(actions, trace, i))
+                    ):
+                        paying["keep_mana"] = kept
+                    # Forge may otherwise spend its choice of colors on the generic cost.
+                    if "keep_mana" not in converted and mixed_mana(actions, trace, i):
                         mixed_pools.add(action.get("player"))
                     else:
                         mixed_pools.discard(action.get("player"))
-                    floating_pool = floating_mana(actions, trace, i)
+                    floating_pool = "keep_mana" not in converted and floating_mana(
+                        actions, trace, i
+                    )
                 if snapshot_advance is not None and i == snapshot_advance[0]:
                     steps.append(snapshot_advance[1])
                 if converted is None:

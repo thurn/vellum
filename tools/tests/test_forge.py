@@ -608,6 +608,91 @@ def controls(player: int, card: str, **state: object) -> Json:
     }
 
 
+def test_forge_leaves_the_colors_recorded_by_a_payment_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    land = "Simic Growth Chamber"
+    spell = "Glasses of Urza"
+    remaining = [0, 0, 0, 0, 1, 0]
+    checked = {"assert": "ManaPool", "player": 0, "amounts": remaining}
+    opening: Json = {"life": 20, "graveyard": [], "exile": [], "library": ["Island"]}
+    priority: Json = {
+        "kind": "Priority",
+        "turn": 3,
+        "step": "PrecombatMain",
+        "flips": [],
+    }
+    entry: Json = {
+        "card": spell,
+        "name": "Spend the blue mana and leave the green",
+        "setup": {
+            "seed": 1,
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [
+                {
+                    **opening,
+                    "hand": [spell],
+                    "battlefield": [
+                        {"card": land, "tapped": False, "face": 0, "counters": None}
+                    ],
+                },
+                {**opening, "hand": [], "battlefield": []},
+            ],
+        },
+        "cards": {
+            land: {
+                "shape": "Single",
+                "faces": [
+                    {
+                        "name": land,
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+                                "produces": {"colors": [], "amount": 0},
+                            }
+                        ],
+                    }
+                ],
+            }
+        },
+        "actions": [
+            {"action": "Cast", "player": 0, "card": spell, "face": 0, "costs": 0},
+            {
+                "action": "Answer",
+                "player": 0,
+                "kind": "PaymentPlan",
+                "pick": {"pick": "Plan", "i": 1},
+            },
+            {"action": "Resolve"},
+            {"action": "Assert", "assertion": checked},
+        ],
+        "trace": [
+            priority,
+            {**priority, "kind": "PaymentPlan", "purpose": "mana"},
+            {
+                **priority,
+                "taps": [land],
+                "mana": [
+                    {"source": land, "color": color, "amount": 1, "restricted": False}
+                    for color in ("Blue", "Green")
+                ],
+                "pools": [[0, remaining]],
+            },
+            priority,
+        ],
+    }
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    [scenario] = scenarios
+    assert steps(scenario)[0]["keep_mana"] == remaining
+    assert steps(scenario)[-1]["assertion"] == checked
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
+    assert result["status"] == "pass", result
+
+
 def test_forge_replays_recorded_taps_and_entry_choices(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
