@@ -6,17 +6,16 @@
 //! with the type's fields and the dump's attributes. The compiler holds a mirror to its type:
 //! it reads every field it lists by name, and matches an enum's variants exhaustively.
 
-use crate::run::with_snapshot;
-use crate::{Position, trace};
 use serde::{Serialize, Serializer};
-use vellum_card::{CardDef, PlayerDesignation};
+use vellum_card::PlayerDesignation;
 use vellum_engine::card::{
     Castings, Colors, FaceIx, Keywords, ManaColor, ObjectAbility, Subtype, Subtypes, Types,
 };
 use vellum_engine::state::CounterKind;
-use vellum_engine::{CardTable, DecisionKind, Seat, TurnStep, Zone};
-use vellum_scenario_facts as facts;
+use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
+mod dump;
 mod fields;
+pub use dump::{DumpOptions, dump_entry, entry_json, to_json};
 pub(crate) use fields::{
     ability_ix, castings, face_ix, optional_purpose, optional_seat, optional_variant, purpose,
     seat, variant,
@@ -719,80 +718,5 @@ pub(crate) fn optional_pick<S: Serializer>(pick: &Option<Pick>, s: S) -> Result<
     match *pick {
         Some(pick) => s.serialize_some(&Written(pick)),
         None => s.serialize_none(),
-    }
-}
-
-/// One scenario as the dump writes it: the card it belongs to, the scenario, and the position
-/// each action began from, or why Vellum failed it.
-#[derive(Serialize)]
-struct Entry<'a> {
-    card: &'a str,
-    #[serde(flatten, with = "ScenarioDef")]
-    scenario: Scenario,
-    /// The index of the first of the actions the dump added: the snapshot's assertions.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    snapshot: Option<usize>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    trace: Option<Vec<Position>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    failure: Option<String>,
-    /// What each card the scenario names is, from its definition ([`facts::named`]).
-    cards: std::collections::BTreeMap<&'static str, facts::CardFacts>,
-}
-
-/// The scenarios of every card, each played on `table`, as a JSON array of `{card, name,
-/// setup, actions, snapshot, trace}` objects (`failure` in place of `trace` for a scenario
-/// Vellum fails). Each scenario's actions end with public facts from its final position. Named
-/// counts omit cards whose zones could differ because each engine makes its own random discard
-/// picks.
-pub fn to_json(table: &'static CardTable, cards: &[(&str, &[Scenario])]) -> String {
-    let entries: Vec<Entry> = cards
-        .iter()
-        .flat_map(|&(card, scenarios)| scenarios.iter().map(move |s| entry(table, card, s, false)))
-        .collect();
-    serde_json::to_string_pretty(&entries).expect("scenarios always serialize")
-}
-
-/// One scenario of `card`, played on `table`, as one line of JSON with no line break in it,
-/// shaped as an element of [`to_json`]'s array: what `vellum_scenario dump` writes for the
-/// oracle exporters (§17.2), one line per scenario, so a reader can hash and export each line
-/// on its own.
-pub fn entry_json(table: &'static CardTable, card: &str, scenario: &Scenario) -> String {
-    dump_entry(table, card, scenario, false)
-}
-
-/// One line of the oracle dump, optionally checking spells at priority after a cast.
-pub fn dump_entry(
-    table: &'static CardTable,
-    card: &str,
-    scenario: &Scenario,
-    checkpoints: bool,
-) -> String {
-    serde_json::to_string(&entry(table, card, scenario, checkpoints))
-        .expect("scenarios always serialize")
-}
-
-fn entry<'a>(
-    table: &'static CardTable,
-    card: &'a str,
-    scenario: &Scenario,
-    checkpoints: bool,
-) -> Entry<'a> {
-    let cards = facts::named(table.cards(), card, scenario);
-    let (mut scenario, snapshot) = with_snapshot(table, scenario, checkpoints);
-    // Says of a game that its cards alone make one for ante that it is.
-    scenario.setup.ante = scenario.setup.plays_for_ante()
-        || (cards.keys()).any(|name| table.get(name).is_some_and(CardDef::is_only_for_ante));
-    let (trace, failure) = match trace(table, &scenario) {
-        Ok(t) => (Some(t), None),
-        Err(e) => (None, Some(e.to_string())),
-    };
-    Entry {
-        card,
-        scenario,
-        snapshot,
-        trace,
-        failure,
-        cards,
     }
 }

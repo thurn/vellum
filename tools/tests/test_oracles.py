@@ -508,6 +508,7 @@ def test_dump_uses_the_built_scenario_without_rebuilding(
     ) == [SCENARIOS[0]]
     assert len(commands) == (1 if scenario_built else 2)
     assert commands[-1][1:3] == ["dump", str(destination)]
+    assert "--mana-pools" in commands[-1]
     selection = destination.with_suffix(".cards")
     assert commands[-1][-4:] == ["--cards", str(selection), "--card", "Ponder"]
     assert selection.read_text() == "Ponder\n"

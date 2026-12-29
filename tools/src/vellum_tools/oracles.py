@@ -577,7 +577,14 @@ def dump_scenarios(
     if not scenario_built:
         run(paths.CLI_BUILD, log, paths.ENGINE, True, **paths.run_target_vars())
     binary = system.exe(paths.RUN_TARGET / "debug" / "vellum_scenario")
-    command = [str(binary), "dump", str(path), "--generated", str(GENERATED)]
+    command = [
+        str(binary),
+        "dump",
+        str(path),
+        "--mana-pools",
+        "--generated",
+        str(GENERATED),
+    ]
     if cards:
         # --card includes generated witnesses for named store cards. --cards limits
         # all dump sources, including the hand-written and random scenarios.

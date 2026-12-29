@@ -8,7 +8,7 @@ use std::panic::catch_unwind;
 
 use vellum_engine::CardTable;
 
-use crate::{Scenario, dump_entry, setup_source, source};
+use crate::{DumpOptions, Scenario, setup_source, source};
 
 /// Each line gives the action prefix length (null for all actions), then the indices to
 /// omit from battlefield, hand and graveyard. Each zone is in seat order, with the shared
@@ -17,7 +17,7 @@ pub fn write_edits(
     table: &'static CardTable,
     wanted: &[(&str, &Scenario)],
     edits: &[String],
-    checkpoints: bool,
+    options: DumpOptions,
     mut write: impl FnMut(&str) -> io::Result<()>,
 ) -> io::Result<()> {
     let [(card, original)] = wanted else {
@@ -31,8 +31,8 @@ pub fn write_edits(
         let scenario = apply(edit, original)?;
         // A candidate can remove a card the original setup assumes is present. A
         // panic during its replay makes that candidate unusable, like a rejected script.
-        let entry = catch_unwind(|| dump_entry(table, card, &scenario, checkpoints))
-            .unwrap_or_else(|panic| {
+        let entry =
+            catch_unwind(|| options.entry_json(table, card, &scenario)).unwrap_or_else(|panic| {
                 let message = panic
                     .downcast_ref::<String>()
                     .map(String::as_str)

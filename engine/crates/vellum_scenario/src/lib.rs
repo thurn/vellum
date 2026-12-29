@@ -39,7 +39,7 @@ mod run {
 mod tests;
 
 #[cfg(not(test))]
-pub use json::{Json, dump_entry, entry_json, to_json};
+pub use json::{DumpOptions, Json, dump_entry, entry_json, to_json};
 #[cfg(not(test))]
 pub use report::{
     AutomaticTake, CoinFlip, Combatant, CountersPut, DamageChoice, DamageSplit, DieRoll, DoorOffer,

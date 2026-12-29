@@ -246,7 +246,7 @@ def binary(repo: Path) -> Path:
 
 
 def dump_command(repo: Path) -> list[str]:
-    return [str(binary(repo)), "dump"]
+    return [str(binary(repo)), "dump", "--mana-pools"]
 
 
 def _relay_progress(stream: IO[bytes], kept: list[str]) -> None:

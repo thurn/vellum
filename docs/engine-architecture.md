@@ -2382,7 +2382,9 @@ action began as Vellum played it: the turn, step, open decision and stack, the
 coin flips and taps on the way, and the answers to questions with one answer,
 which `Stops::Forced` stops at so the trace sees them. Oracles script by turn
 and step rather than by decision, so the exporters place each action from the
-trace. Python exporters in `tools/` generate:
+trace. Oracle commands request `--mana-pools` so XMage can reconstruct payments
+from the nonempty mana pools before each action. `--checkpoints` also includes
+these pools. Python exporters in `tools/` generate:
 
 - **XMage**, the primary oracle. A JUnit class per card in the XMage checkout's
   `Mage.Tests`, on `CardTestPlayerBase` through Vellum's `VellumScenarioTest`

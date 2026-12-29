@@ -131,6 +131,63 @@ fn scoped_dump_preserves_witnesses_and_generated_seeds_in_order() {
     panic!("the last dump page did not end the listing");
 }
 
+#[test]
+fn dump_keeps_floating_mana_only_on_request() {
+    use serde_json::{Value, json};
+    use vellum_cards::names::AZORIUS_SIGNET;
+
+    let path = std::env::temp_dir().join(format!("dump-mana-pools-{}", std::process::id()));
+    let name = "A Signet and an Island pay {W}{U}";
+    fs::write(&path, format!("{AZORIUS_SIGNET} / {name}\n")).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_vellum_scenario"));
+    command.args(["dump", "--names"]).arg(&path);
+    let plain = command.output().unwrap();
+    let pools = command.arg("--mana-pools").output().unwrap();
+    let paged = command.args(["--pages", "0", "1"]).output().unwrap();
+    let checked = Command::new(env!("CARGO_BIN_EXE_vellum_scenario"))
+        .args(["dump", "--checkpoints", "--names"])
+        .arg(&path)
+        .output()
+        .unwrap();
+    fs::remove_file(path).unwrap();
+
+    assert!(
+        paged.status.success(),
+        "{}",
+        String::from_utf8_lossy(&paged.stderr)
+    );
+    assert_eq!(
+        paged.stdout.strip_suffix(b"# 1 false\n"),
+        Some(pools.stdout.as_slice())
+    );
+
+    for (output, keeps_pools) in [(plain, false), (pools, true), (checked, true)] {
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let entry: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(entry["name"], name);
+        assert!(entry.get("failure").is_none(), "{}", entry["failure"]);
+        let (index, _) = entry["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .filter(|(_, action)| action["action"] == "Cast")
+            .nth(1)
+            .unwrap();
+        let trace = entry["trace"].as_array().unwrap();
+        assert!(trace[0].get("pools").is_none());
+        if keeps_pools {
+            assert_eq!(trace[index]["pools"], json!([[0, [0, 1, 0, 0, 0, 0]]]));
+        } else {
+            assert!(trace.iter().all(|position| position.get("pools").is_none()));
+        }
+    }
+}
+
 fn checkpoint_dumps(cards: &[&str], label: &str) -> (String, String) {
     let path = std::env::temp_dir().join(format!("checkpoint-{label}-{}", std::process::id()));
     fs::write(&path, cards.join("\n")).unwrap();

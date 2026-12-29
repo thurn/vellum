@@ -4,11 +4,12 @@
 //! `--json` it prints one JSON object per card and line, `{"name": .., "faces": [{"name": ..,
 //! "text": ..}]}`, which `just card render` reads.
 //!
-//! `vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... [--names FILE] [--cards FILE]`:
+//! `vellum_scenario dump [PATH] [--checkpoints] [--mana-pools] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... [--names FILE] [--cards FILE]`:
 //! Write one JSON line per scenario to PATH or stdout for the oracle exporters (§17.2).
 //! Include written and rules library scenarios, generated witnesses from [`crate::derive`]
 //! selected by [`crate::mutation::witnesses_among`], and random scenarios, pairs and windows from seed S
 //! (all counts default to 0 and S to 1). `--checkpoints` adds assertions at priority after each cast.
+//! Either `--mana-pools` or `--checkpoints` includes nonempty mana pools in the action trace.
 //! Skip seeds whose scripts the runner refuses.
 //!
 //! `--card` limits witness generation to named cards, including those complete from the
@@ -76,9 +77,9 @@ use std::process::ExitCode;
 use crate::{crew::Crew, derive, generate};
 use selectors::{Cards, Page, PageStream, Random, take_lines_flag, write_pages};
 use vellum_engine::CardTable;
-use vellum_scenario::Scenario;
+use vellum_scenario::{DumpOptions, Scenario};
 
-const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... \
+const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--mana-pools] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... \
                      [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE | --shrink FILE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
                      | same FILE | render [--json] [NAME]... | render --json --written | inventory";
@@ -125,12 +126,12 @@ pub fn scenario_command() -> ExitCode {
     if edits.is_some() && args.first().is_none_or(|arg| arg != "dump") {
         return usage();
     }
-    let checkpoints = args.iter().position(|a| a == "--checkpoints");
-    if let Some(i) = checkpoints {
-        args.remove(i);
-    }
+    let options = DumpOptions {
+        checkpoints: take_flag(&mut args, "--checkpoints"),
+        mana_pools: take_flag(&mut args, "--mana-pools"),
+    };
     let mut dump = Dump {
-        checkpoints: checkpoints.is_some(),
+        options,
         random,
         named: Cards::new(&named),
         only: only.as_ref(),
@@ -186,12 +187,20 @@ pub fn scenario_command() -> ExitCode {
     }
 }
 
+fn take_flag(args: &mut Vec<String>, flag: &str) -> bool {
+    let Some(index) = args.iter().position(|arg| arg == flag) else {
+        return false;
+    };
+    args.remove(index);
+    true
+}
+
 /// What `dump` writes: the requested random scenarios, the generated
 /// scenarios of the `named` cards complete from the store, and, when `only` or `only_cards` is
 /// given, only the scenarios they select (`CARD / SCENARIO` labels or `CARD` names). When cards
 /// are named, the generated scenarios of no other card are written.
 struct Dump<'a> {
-    checkpoints: bool,
+    options: DumpOptions,
     edits: Option<&'a [String]>,
     random: Random,
     named: Cards<'a>,
@@ -259,7 +268,7 @@ fn write_dump(dump: &Dump, mut out: impl std::io::Write, path: &str) -> ExitCode
 /// The scenarios a dump writes: every card's hand-written scenarios, the witnesses among the
 /// generated ones of the cards built from library effects and of the named cards complete from
 /// the store, then the random ones of the dump's seeds, each wanted one as a line of JSON
-/// ([`vellum_scenario::entry_json`]) passed to `write`, sorted by card, then by scenario name.
+/// passed to `write`, sorted by card, then by scenario name.
 /// Threads play the scenarios a chunk at a time, so the lines stream out in order while only a
 /// chunk of them is held.
 fn dump_lines(dump: &Dump, write: impl FnMut(&str) -> std::io::Result<()>) -> std::io::Result<()> {
@@ -303,20 +312,14 @@ fn dump_lines(dump: &Dump, write: impl FnMut(&str) -> std::io::Result<()>) -> st
     wanted.sort_by(|a, b| (a.0, a.1.name).cmp(&(b.0, b.1.name)));
 
     if let Some(edits) = dump.edits {
-        return vellum_scenario::write_edits(
-            &crate::CARDS,
-            &wanted,
-            edits,
-            dump.checkpoints,
-            write,
-        );
+        return vellum_scenario::write_edits(&crate::CARDS, &wanted, edits, dump.options, write);
     }
-    write_wanted(&wanted, dump.checkpoints, write)
+    write_wanted(&wanted, dump.options, write)
 }
 
 fn write_wanted(
     wanted: &[(&str, &Scenario)],
-    checkpoints: bool,
+    options: DumpOptions,
     mut write: impl FnMut(&str) -> std::io::Result<()>,
 ) -> std::io::Result<()> {
     let mut rest = wanted;
@@ -333,12 +336,7 @@ fn write_wanted(
                     scope.spawn(move || {
                         part.iter()
                             .map(|&(card, scenario)| {
-                                vellum_scenario::dump_entry(
-                                    &crate::CARDS,
-                                    card,
-                                    scenario,
-                                    checkpoints,
-                                )
+                                options.entry_json(&crate::CARDS, card, scenario)
                             })
                             .collect()
                     })
