@@ -50,9 +50,10 @@ impl Scripted {
 impl Launcher for Scripted {
     fn run(&self, spec: &CommandSpec) -> RunResult {
         self.ran.lock().unwrap().push(spec.args.clone());
-        let out = self
-            .dir
-            .join(format!("out-{}.log", self.next.fetch_add(1, Ordering::Relaxed)));
+        let out = self.dir.join(format!(
+            "out-{}.log",
+            self.next.fetch_add(1, Ordering::Relaxed)
+        ));
         let program = spec.args.first().map_or("", String::as_str);
         if program == "lister" {
             std::fs::write(&out, self.listing).unwrap();
@@ -77,10 +78,7 @@ impl Launcher for Scripted {
             } else {
                 "pass"
             };
-            let _ = writeln!(
-                lines,
-                "{{\"check\":\"{check}\",\"outcome\":\"{outcome}\"}}"
-            );
+            let _ = writeln!(lines, "{{\"check\":\"{check}\",\"outcome\":\"{outcome}\"}}");
         }
         std::fs::write(&file, lines).unwrap();
         std::fs::write(&out, "").unwrap();
@@ -119,8 +117,11 @@ const LISTING: &str = "{\"check\":\"style:a\"}\n{\"check\":\"lint:b\"}\n{\"check
 
 #[test]
 fn a_fast_prepass_failure_still_reports_early_no_build_failures_without_building() {
-    let (mut ctx, checks, git, _, builds) =
-        crate::checks::tests::tip_test_world(manifest_with_fast_and_early(), &["src/a.rs"], LISTING);
+    let (mut ctx, checks, git, _, builds) = crate::checks::tests::tip_test_world(
+        manifest_with_fast_and_early(),
+        &["src/a.rs"],
+        LISTING,
+    );
     let launcher = Scripted::new(ctx.repo.join("out"), LISTING, &["style:a", "lint:b"]);
     ctx.launcher = launcher;
     std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
@@ -156,8 +157,11 @@ fn a_fast_prepass_failure_still_reports_early_no_build_failures_without_building
 
 #[test]
 fn a_failing_recheck_reports_other_no_build_prepass_failures_in_one_refusal() {
-    let (mut ctx, checks, git, hub, builds) =
-        crate::checks::tests::tip_test_world(manifest_with_fast_and_early(), &["src/a.rs"], LISTING);
+    let (mut ctx, checks, git, hub, builds) = crate::checks::tests::tip_test_world(
+        manifest_with_fast_and_early(),
+        &["src/a.rs"],
+        LISTING,
+    );
     ctx.config.land.recheck_failures_first = true;
     hub.set_open_regressions(Vec::new());
     let launcher = Scripted::new(
@@ -209,8 +213,11 @@ fn a_failing_recheck_reports_other_no_build_prepass_failures_in_one_refusal() {
 
 #[test]
 fn a_passing_recheck_skips_the_extra_cheap_prepass() {
-    let (mut ctx, checks, git, hub, builds) =
-        crate::checks::tests::tip_test_world(manifest_with_fast_and_early(), &["src/a.rs"], LISTING);
+    let (mut ctx, checks, git, hub, builds) = crate::checks::tests::tip_test_world(
+        manifest_with_fast_and_early(),
+        &["src/a.rs"],
+        LISTING,
+    );
     ctx.config.land.recheck_failures_first = true;
     hub.set_open_regressions(Vec::new());
     let launcher = Scripted::new(ctx.repo.join("out"), LISTING, &["style:a", "lint:b"]);

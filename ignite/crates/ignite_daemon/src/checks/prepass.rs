@@ -562,8 +562,7 @@ impl Checks {
         let mut fast_families = planned_families(prepared, hits, &fast_plan);
         for (_, items) in &mut fast_families {
             items.retain(|(keyed, _)| {
-                !already.contains(&keyed.listed.check)
-                    && !excused.contains_key(&keyed.listed.check)
+                !already.contains(&keyed.listed.check) && !excused.contains_key(&keyed.listed.check)
             });
         }
         fast_families.retain(|(_, items)| !items.is_empty());
