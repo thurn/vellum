@@ -16,17 +16,19 @@ const ENTERS_OR_ATTACKS: Trigger = Trigger::ENTERS.also(&Trigger::ATTACKS);
 
 pub static CARD: CardDef = Printed::KangPrime
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::triggered(&ENTERS_OR_ATTACKS).effect(&Effect::ExileUntil {
+    .abilities(&[
+        Ability::triggered(&ENTERS_OR_ATTACKS).effect(&Effect::ExileUntil {
             player: you(),
             matching: ExileMatch::Card {
                 filter: nonland(),
                 below: None,
             },
-        when_found: &sequence(&[
-            add_counters(those(), CounterKind::Time, 2),
-            Effect::Keyword(&KeywordEffect::GainSuspend(those())),
-        ]),
-    })])
+            when_found: &sequence(&[
+                add_counters(those(), CounterKind::Time, 2),
+                Effect::Keyword(&KeywordEffect::GainSuspend(those())),
+            ]),
+        }),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

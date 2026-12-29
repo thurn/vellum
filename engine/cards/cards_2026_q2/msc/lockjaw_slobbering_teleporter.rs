@@ -24,10 +24,7 @@ pub static CARD: CardDef = Printed::LockjawSlobberingTeleporter
                 reflexive(Condition::Did, 1),
             ])),
         Ability::triggered(&Trigger::REFLEXIVE)
-            .target(&TargetSpec::up_to_one(
-                TargetKind::Permanent,
-                creature_you_control(),
-            ).other())
+            .target(&TargetSpec::up_to_one(TargetKind::Permanent, creature_you_control()).other())
             .effect(&change_rule(
                 &RuleChange {
                     players: Players::You,
