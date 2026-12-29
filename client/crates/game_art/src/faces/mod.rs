@@ -351,6 +351,16 @@ impl FaceList {
         Some(self.by_name[at].2)
     }
 
+    /// The printed power and toughness of the card or token named `name` that `object` shows:
+    /// its token printing's, which tells apart tokens that share a name, else the name's.
+    #[must_use]
+    pub fn printed_stats(&self, object: &ObjectView, name: &str) -> Option<[i32; 2]> {
+        let face = (object.token_printing.as_deref())
+            .and_then(|key| self.find(key))
+            .or_else(|| self.find(name))?;
+        self.get(face)?.printed
+    }
+
     /// The face of the card named `card` that is its `index`th, counting from 0 in its
     /// record's order: the face a spell is cast with (`Candidate::Cast`'s `face`). Allocates
     /// nothing.

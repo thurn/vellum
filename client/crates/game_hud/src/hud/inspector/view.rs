@@ -311,12 +311,11 @@ impl<'a> CardInputs<'a> {
             place,
             face_most: f32::INFINITY,
             costs,
-            printed: (if hidden {
-                Some(inspected.face)
+            printed: if hidden {
+                faces.get(inspected.face).and_then(|face| face.printed)
             } else {
-                faces.find(name)
-            })
-            .and_then(|face| faces.get(face)?.printed),
+                faces.printed_stats(object, name)
+            },
             refused_by,
             other,
             infinity,
