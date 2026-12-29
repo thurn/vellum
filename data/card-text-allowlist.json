@@ -2598,13 +2598,11 @@
   },
   "Jin-Gitaxias // The Great Synthesis": {
     "reason": "wording",
-    "note": "The hand size clause only puts its duration first, and casting spells from among your hand is casting spells from your hand. The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
+    "note": "The hand size clause only puts its duration first. The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
     "missing": [
       "battlefield"
     ],
-    "extra": [
-      "among"
-    ]
+    "extra": []
   },
   "Knight-Errant of Eos": {
     "reason": "wording",
