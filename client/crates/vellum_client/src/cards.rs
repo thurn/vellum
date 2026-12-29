@@ -125,6 +125,12 @@ impl CardFeed {
             })
             .chain(abilities)
             .chain(offered)
+            .chain(game_art::faces::sideboard_cards(view).filter(|name| {
+                given
+                    .sent
+                    .as_ref()
+                    .is_none_or(|faces| faces.find(name).is_none())
+            }))
             .filter(|name| !name.is_empty() && !given.asked.contains(*name))
             .map(str::to_owned)
             .collect();

@@ -11,9 +11,18 @@ use crate::client::{Client, SessionCommand};
 
 impl Mounted for GameOver {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
-        let inputs =
-            game_over::Inputs::new(inputs.profile, inputs.view, inputs.faces, inputs.hud.words)?;
-        Some(features.slot::<Self>().view(inputs))
+        let slot = features.slot::<Self>();
+        if let Some(view) = inputs.view.and_then(|v| v.match_view.as_ref()) {
+            slot.update(&game_over::Message::Match(Box::new(view.clone())));
+        }
+        let inputs = game_over::Inputs::new(
+            inputs.profile,
+            inputs.view,
+            inputs.faces,
+            inputs.hud.words,
+            inputs.hud.room,
+        )?;
+        Some(slot.view(inputs))
     }
 
     fn command(client: &mut Client, command: Self::Command) {

@@ -45,3 +45,14 @@ hud-game-over-new-game = New Game
 hud-game-over-keep-watching = Keep watching
 # Composed: the button that ends the session of a game the viewer has left.
 hud-game-over-leave = Leave
+
+# Arena, pA-b71DMGcs at 19:02, on the final battlefield.
+hud-game-over-return = Return to Sideboard
+# Arena, pA-b71DMGcs at 10:30, after confirmation.
+hud-game-over-wait = Waiting on Your Opponent
+# Composed: the live counts and limits of the two piles.
+hud-game-over-side = Sideboard { $count }/{ $limit }
+# Composed: as hud-game-over-side.
+hud-game-over-main = Main deck { $count }/{ $limit }
+# Composed: basic lands added only for the rest of this match.
+hud-game-over-basics = Match lands { $chosen }/{ $required }

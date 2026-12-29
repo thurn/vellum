@@ -152,6 +152,78 @@ fn best_of_three_room_reopens_in_the_installed_app_and_advertises_its_options() 
 }
 
 #[test]
+fn best_of_three_layout_in_the_installed_guest() {
+    use crate::multiplayer_guest::room;
+    use game_probe::story::{Body, Story};
+    use vellum_link::Connection;
+    use vellum_protocol::multiplayer::{Message, RoomState};
+    use vellum_protocol::{GameUpdate, MatchLength, SessionId};
+
+    let _hook = crate::write_failures::hook_lock();
+    let dir = tempfile::tempdir().unwrap();
+    let mesh = Arc::new(Mesh::default());
+    let (links, incoming) = channel();
+    mesh.hosts.lock().unwrap().insert(
+        KEY_A,
+        HostSlot {
+            relay: RELAY_A,
+            links,
+        },
+    );
+    let mut app = TestApp::start(mesh.connector(KEY_B, RELAY_B), dir.path());
+    app.wait_for("the start screen", |app| app.shows("Multiplayer"));
+    let mut room = room(true);
+    room.invite = Invite {
+        key: KEY_A,
+        relay: RELAY_A,
+    }
+    .link();
+    room.options.match_length = MatchLength::BestOfThree;
+    room.options.ante = true;
+    super::relay_play::join(&mut app, &room.invite);
+    let link = incoming.recv_timeout(WAIT).unwrap();
+    let host = Connection::new(link, vellum_client::multiplayer::guest::PINGS, WAIT).unwrap();
+    assert!(matches!(
+        crate::multiplayer_host::next(&host),
+        Message::Hello { .. }
+    ));
+    let session = SessionId(3);
+    room.state = RoomState::Playing { session };
+    host.outbox()
+        .send(&Message::Welcome { seat: 1, room })
+        .unwrap();
+    let source = include_str!("../../../../game_hud/stories/sideboard-overflow.story");
+    let Body::Table(mut table) = Story::parse(source).unwrap().body else {
+        panic!("expected table story")
+    };
+    let update = GameUpdate {
+        session,
+        view: table.views.pop().unwrap(),
+    };
+    host.outbox()
+        .send(&Message::Update(Box::new(update)))
+        .unwrap();
+    app.wait_for("the sideboard break", |app| app.shows("sideboard editor"));
+    assert!(app.shows("main deck") && app.shows("sideboard"));
+    assert!(
+        app.shows("Bo  1") && app.shows("Ada  0"),
+        "{:?}",
+        app.names()
+    );
+    assert!(!app.can_press("Done"));
+    assert!(!app.shows("New Game"));
+    app.click("Serra Angel");
+    app.wait_for("a legal split", |app| app.can_press("Done"));
+    app.click("View Battlefield");
+    app.wait_for("the final battlefield", |app| {
+        app.shows("Return to Sideboard")
+    });
+    app.click("Return to Sideboard");
+    app.wait_for("the edited deck", |app| app.shows("Main deck 61/60"));
+    app.close(dir.path());
+}
+
+#[test]
 fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     let _hook = crate::write_failures::hook_lock();
     let mesh = Arc::new(Mesh::default());

@@ -1,5 +1,6 @@
 //! The result and the control that puts it aside to show the battlefield.
 
+mod editor;
 pub mod fx;
 mod sideboard;
 mod view;
@@ -87,6 +88,7 @@ pub struct Inputs {
     outcome: Option<OutcomeView>,
     /// The cards whose owner the game changed, empty while it goes on.
     settlement: Vec<TransferView>,
+    editor: Option<editor::Editor>,
     /// The viewer has left a game of more than two that goes on, and has not yet chosen to keep
     /// watching it (no result is shown yet).
     left: bool,
@@ -115,6 +117,7 @@ impl Inputs {
         view: Option<&PlayerView>,
         faces: &FaceList,
         words: &Words,
+        room: &crate::hud::waiting::Room,
     ) -> Option<Self> {
         let view = view?;
         let left = view.players.you().left.is_some();
@@ -151,6 +154,10 @@ impl Inputs {
             card: profile.card(),
             outcome: outcome.cloned(),
             settlement: view.settlement.clone(),
+            editor: view
+                .match_view
+                .as_ref()
+                .and_then(|m| editor::Editor::new(m, faces, words, room)),
             left,
             culprit,
             words: Speech(words.clone()),

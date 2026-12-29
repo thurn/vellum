@@ -65,6 +65,20 @@ impl Room {
         }
     }
 
+    /// A human seat in the current game, relative to the viewer.
+    #[must_use]
+    pub fn player_name(&self, side: Side) -> Option<&str> {
+        let view = self.view.as_ref()?;
+        if !matches!(view.state, RoomState::Playing { .. }) || view.seats.is_empty() {
+            return None;
+        }
+        let index = (usize::from(view.you) + side.index()) % view.seats.len();
+        match &view.seats[index].player {
+            SeatPlayer::Host { name } | SeatPlayer::Guest { name } => Some(name),
+            SeatPlayer::Open | SeatPlayer::Agent => None,
+        }
+    }
+
     /// Whether this app hosts the room.
     #[must_use]
     pub fn hosts(&self) -> bool {

@@ -9,7 +9,8 @@ pub fn placeholder_records(views: &[PlayerView]) -> CardRecords {
     let names = views
         .iter()
         .flat_map(|view| &view.objects)
-        .filter_map(|object| object.name.as_deref());
+        .filter_map(|object| object.name.as_deref())
+        .chain(views.iter().flat_map(game_table::faces::sideboard_cards));
     let mut records =
         vellum_card_records::card_records_among(names, vellum_card_records::TokenMakers::NONE);
     for object in views.iter().flat_map(|view| &view.objects) {

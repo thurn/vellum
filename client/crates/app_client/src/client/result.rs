@@ -21,6 +21,11 @@ pub(super) fn write(
     let outcome =
         show.shown()
             .filter(|_| show.settled())
+            .filter(|update| {
+                !update.view.match_view.as_ref().is_some_and(|m| {
+                    m.phase == vellum_protocol::match_play::MatchPhase::Sideboarding
+                })
+            })
             .and_then(|update| match &update.view.status {
                 Status::Over { outcome } => Some(outcome),
                 _ => None,
