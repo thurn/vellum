@@ -664,6 +664,7 @@ impl Trees {
             )));
         }
         let mut locked = self.lock();
+        locked.build_space.deferred.remove(tree);
         store::release(
             &locked.db,
             tree.as_str(),

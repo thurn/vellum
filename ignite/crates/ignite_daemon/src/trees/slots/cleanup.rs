@@ -10,13 +10,11 @@ use ignite_core::ids::TreeId;
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::{builds, rows, trees as store};
 
-use crate::build::{
-    DiskRoom, NativeRoom, Refusal, Use, deferred_wait, outputs_overlap, try_outputs,
-};
+use crate::build::{deferred_wait, outputs_overlap, try_outputs, DiskRoom, Refusal, Use};
 
 use super::super::seed::tree_locks;
-use super::super::{Kind, Seeding, Trees, disk, head, store_error};
-use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive, volume_space};
+use super::super::{disk, head, store_error, Kind, Seeding, Trees};
+use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive};
 
 /// Minimum free disk space a single-tree checkout (`checkout_only`, such as a cloud container)
 /// keeps before build preparation reclaims outputs. Above this threshold, the single tree may
@@ -55,13 +53,34 @@ impl Trees {
             );
         }
         let (root, _) = self.build_volume();
-        let has_headroom = volume_space(&root).is_none_or(|disk| disk.available >= ceiling);
+        let available = probe.available(&root);
+        let has_headroom = available.is_none_or(|free| free >= ceiling);
         let size = if has_headroom {
             disk::Size::Private
         } else {
             disk::Size::Logical
         };
-        self.prepare_build_with_headroom(tree, ceiling, has_headroom, size, stopped)
+        let mode = if has_headroom {
+            disk::CleanupMode::Routine
+        } else {
+            disk::CleanupMode::DiskPressure
+        };
+        let volume = available.map(|free| VolumeRoom {
+            free,
+            ceiling,
+            growth,
+        });
+        self.prepare_build_for_mode(
+            tree,
+            ceiling,
+            has_headroom,
+            size,
+            mode,
+            None,
+            volume,
+            probe,
+            stopped,
+        )
     }
 
     /// Prepares a single-tree checkout (`checkout_only`, such as a cloud container) for a build.
@@ -102,6 +121,7 @@ impl Trees {
                 disk::Size::Private,
                 disk::CleanupMode::Routine,
                 None,
+                None,
                 probe,
                 stopped,
             );
@@ -122,6 +142,7 @@ impl Trees {
                 headroom,
                 growth,
             }),
+            None,
             probe,
             stopped,
         )
@@ -132,6 +153,7 @@ impl Trees {
     /// commands do not serialize behind an exclusive cleanup lock. It defers for at most
     /// [`DEFERRAL_SECONDS`] after the first deferral: in December 2026 a tree on a Linux
     /// machine that was never idle grew to 124 GB against its 100 GB ceiling without a cleanup.
+    #[cfg(test)]
     pub(in crate::trees) fn prepare_build_with_headroom(
         &self,
         tree: &TreeId,
@@ -152,7 +174,8 @@ impl Trees {
             size,
             mode,
             None,
-            &NativeRoom,
+            None,
+            &crate::build::NativeRoom,
             stopped,
         )
     }
@@ -166,6 +189,7 @@ impl Trees {
         size: disk::Size,
         mode: disk::CleanupMode,
         room: Option<CheckoutRoom>,
+        volume: Option<VolumeRoom>,
         probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
     ) -> std::result::Result<(), Refusal> {
@@ -177,25 +201,18 @@ impl Trees {
             let dirs = self.directories(&locked, &row);
             (row, dirs)
         };
-        let sizing = self.sizing(tree, dirs.clone())?;
-        let measured = loop {
-            match sizing.wait(std::time::Duration::from_millis(250)) {
-                Some(Ok(measured)) => break measured,
-                Some(Err(_)) => {
-                    self.forget_sizing(tree, &sizing);
-                    break std::sync::Arc::new(disk::Measurement::read(&dirs, None)?);
-                }
-                None if stopped() => {
-                    return Err(Refusal::Failed(Error::Conflict(format!(
-                        "stopped waiting for the size of {tree}'s build outputs"
-                    ))));
-                }
-                None => (),
-            }
-        };
+        let (sizing, measured) = self.wait_for_sizing(tree, &dirs, stopped)?;
         // Shared blocks can still fill the volume. Keep the logical ceiling as the
         // fallback when available space says the machine is under disk pressure.
-        let bytes = measured.bytes(size);
+        let (has_headroom, size, mode, volume, bytes) = self.resolve_volume_headroom(
+            tree,
+            ceiling,
+            (has_headroom, size, mode),
+            (room.is_some(), volume),
+            &measured,
+            probe,
+            stopped,
+        );
         let limit = room.map_or(ceiling, |room| bytes.saturating_sub(room.deficit()));
         let mode = room.map_or(mode, |room| room.mode(bytes));
         if bytes <= limit {
@@ -211,6 +228,7 @@ impl Trees {
             .deferred
             .entry(tree.clone())
             .or_insert(now);
+        let is_landing = row.kind == Kind::Landing.as_str();
         // A cleanup that would keep the builds in use is not worth waiting for either.
         let keep_builds = matches!(mode, disk::CleanupMode::Routine) && self.builds_in_use(&row)?;
         let mode = if keep_builds {
@@ -220,10 +238,19 @@ impl Trees {
         } else {
             mode
         };
-        let may_defer = keep_builds || now.seconds_since(since) < DEFERRAL_SECONDS;
-        let may_defer = bytes <= hard_ceiling(limit) && has_headroom && may_defer;
+        let within_deferral = keep_builds || now.seconds_since(since) < DEFERRAL_SECONDS;
+        let may_defer = bytes <= hard_ceiling(limit) && has_headroom && within_deferral;
+        let busy_trim = BusyTrim {
+            bytes,
+            private: measured.private,
+            limit,
+            hard: hard_ceiling(limit),
+            has_headroom,
+            defer_when_fits: is_landing || within_deferral,
+            volume,
+        };
         let Some(mut guard) =
-            self.guard_for_cleanup(tree, &row, may_defer, room, probe, stopped)?
+            self.guard_for_cleanup(tree, &row, may_defer, room, busy_trim, probe, stopped)?
         else {
             return Ok(());
         };
@@ -265,6 +292,37 @@ impl Trees {
             self.record_trim(tree, free, &dirs);
         }
         Ok(())
+    }
+
+    fn wait_for_sizing(
+        &self,
+        tree: &TreeId,
+        dirs: &[PathBuf],
+        stopped: &dyn Fn() -> bool,
+    ) -> std::result::Result<
+        (
+            std::sync::Arc<super::sizing::Sizing>,
+            std::sync::Arc<disk::Measurement>,
+        ),
+        Refusal,
+    > {
+        let sizing = self.sizing(tree, dirs.to_vec())?;
+        let measured = loop {
+            match sizing.wait(Duration::from_millis(250)) {
+                Some(Ok(measured)) => break measured,
+                Some(Err(_)) => {
+                    self.forget_sizing(tree, &sizing);
+                    break std::sync::Arc::new(disk::Measurement::read(dirs, None)?);
+                }
+                None if stopped() => {
+                    return Err(Refusal::Failed(Error::Conflict(format!(
+                        "stopped waiting for the size of {tree}'s build outputs"
+                    ))));
+                }
+                None => (),
+            }
+        };
+        Ok((sizing, measured))
     }
 
     /// Cleans and records the outputs while the caller holds the exclusive command lock.
@@ -341,29 +399,49 @@ impl Trees {
     }
 
     /// The exclusive command lock for a cleanup, or `None` when the build goes ahead without one
-    /// because another command uses the tree: when it `may_defer`, or when the checkout has
-    /// `room` for a build once its unused caches are gone. Otherwise waits for the lock.
+    /// because another command uses the tree: when it `may_defer`, or when the checkout or shared
+    /// volume still has room for a build once unused incremental caches are gone. Otherwise waits
+    /// for the lock.
+    #[allow(clippy::too_many_arguments)]
     fn guard_for_cleanup(
         &self,
         tree: &TreeId,
         row: &rows::Tree,
         may_defer: bool,
         room: Option<CheckoutRoom>,
+        busy_trim: BusyTrim,
         probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
     ) -> std::result::Result<Option<File>, Refusal> {
-        if may_defer || room.is_some() {
-            if let CleanupLock::Acquired(guard) = self.probe_cleanup_lock(tree, row, "")? {
-                return Ok(Some(guard));
-            }
-            if may_defer {
-                return Ok(None);
-            }
+        if let CleanupLock::Acquired(guard) = self.probe_cleanup_lock(tree, row, "")? {
+            return Ok(Some(guard));
+        }
+        if may_defer {
+            return Ok(None);
         }
         if let Some(room) = room {
             let released = self.trim_busy_checkout(tree, row, room.deficit())?;
             if room.fits_busy(released) {
                 self.lock().build_space.deferred.remove(tree);
+                return Ok(None);
+            }
+        } else {
+            let deficit = busy_trim.bytes.saturating_sub(busy_trim.limit);
+            let released = self.trim_busy_checkout(tree, row, deficit)?;
+            let remaining = busy_trim.bytes.saturating_sub(released);
+            let remaining_private = busy_trim.private.saturating_sub(released);
+            if remaining <= busy_trim.limit {
+                self.lock().build_space.deferred.remove(tree);
+                return Ok(None);
+            }
+            if busy_trim.has_headroom && remaining <= busy_trim.hard && busy_trim.defer_when_fits {
+                return Ok(None);
+            }
+            if !busy_trim.has_headroom
+                && busy_trim.defer_when_fits
+                && remaining_private <= busy_trim.hard
+                && busy_trim.volume.is_some_and(|vol| vol.fits_busy(released))
+            {
                 return Ok(None);
             }
         }
@@ -403,6 +481,13 @@ impl Trees {
             Err(TryLockError::Error(error)) => return Err(error.into()),
         }
         let dirs = self.directories(&self.lock(), row);
+        if !dirs
+            .iter()
+            .flat_map(|dir| disk::profile_dirs(dir))
+            .any(|profile| profile.join("incremental").is_dir())
+        {
+            return Ok(0);
+        }
         let _step = crate::steps::during(format!("trimming unused caches in {tree}"));
         let mut passes = Vec::new();
         let mut result = None;
@@ -420,6 +505,7 @@ impl Trees {
         });
         let released = result.transpose()?.unwrap_or_default();
         if released > 0 {
+            self.lock().build_space.sizes.remove(tree);
             self.freed_beside_trim(tree, released);
             let family = Some(passes.join(","));
             self.record_tree_event(&self.lock(), tree, "clean", family, Some(released), None);
@@ -622,6 +708,38 @@ impl Trees {
         eprintln!("ignite: {text}");
         self.lock().build_space.last_cleanup = Some((self.inner.clock.now(), text));
     }
+}
+
+/// Volume headroom known to `Trees::prepare_build` on a multi-tree machine.
+#[derive(Clone, Copy)]
+pub(super) struct VolumeRoom {
+    pub(super) free: u64,
+    ceiling: u64,
+    /// The most that recent builds of the product added, or 0 when too few were measured.
+    growth: u64,
+}
+
+impl VolumeRoom {
+    /// Whether a busy tree may defer its exclusive cleanup after trimming unused caches.
+    /// Half the tree ceiling matches [`Trees::build_disk_has_room`] and
+    /// [`CheckoutRoom::fits_busy`]; `wait_for_room` still gates admission against running builds'
+    /// reservations.
+    fn fits_busy(self, released: u64) -> bool {
+        self.free.saturating_add(released) >= (self.ceiling / 2).max(self.growth)
+    }
+}
+
+/// Measurements needed to decide whether trimming unused caches avoids waiting for an exclusive
+/// cleanup lock on a busy multi-tree checkout.
+#[derive(Clone, Copy)]
+struct BusyTrim {
+    bytes: u64,
+    private: u64,
+    limit: u64,
+    hard: u64,
+    has_headroom: bool,
+    defer_when_fits: bool,
+    volume: Option<VolumeRoom>,
 }
 
 /// The free space of a single-tree checkout that is under its headroom.

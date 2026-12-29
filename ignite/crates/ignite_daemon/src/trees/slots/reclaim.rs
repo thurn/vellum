@@ -16,6 +16,11 @@ use ignite_store::local::{rows, trees as store};
 
 use super::super::{Kind, Locked, Trees, disk, reset, store_error};
 use super::{invalidate_artifacts, try_exclusive, uses_ordinary_slot};
+use crate::build::DiskRoom;
+
+/// Cloned outputs can share most of their blocks. Bound how many free ticket trees a single
+/// build preparation clears to restore volume headroom.
+const MAX_IDLE_CLEARS: usize = 3;
 
 pub(super) struct Reclaim {
     row: rows::Tree,
@@ -56,6 +61,86 @@ impl Trees {
         let _step = crate::steps::during(format!("clearing idle outputs in {id} for disk space"));
         self.finish_reclaim(candidate, "disk space")?;
         Ok(Some(id))
+    }
+
+    /// Reclaims idle ticket trees when a multi-tree build exceeds its ceiling under disk pressure,
+    /// returning updated headroom and size parameters.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn resolve_volume_headroom(
+        &self,
+        tree: &TreeId,
+        ceiling: u64,
+        (mut has_headroom, mut size, mut mode): (bool, disk::Size, disk::CleanupMode),
+        (checkout_only, mut volume): (bool, Option<super::cleanup::VolumeRoom>),
+        measured: &disk::Measurement,
+        probe: &dyn DiskRoom,
+        stopped: &dyn Fn() -> bool,
+    ) -> (
+        bool,
+        disk::Size,
+        disk::CleanupMode,
+        Option<super::cleanup::VolumeRoom>,
+        u64,
+    ) {
+        let mut bytes = measured.bytes(size);
+        if bytes > ceiling
+            && !has_headroom
+            && !checkout_only
+            && let Some(vol) = &mut volume
+            && vol.free < ceiling
+        {
+            let (volume_root, _) = self.build_volume();
+            if let Some(free) = self.reclaim_idle_for_headroom(
+                tree,
+                &volume_root,
+                ceiling,
+                vol.free,
+                probe,
+                stopped,
+            ) {
+                vol.free = free;
+                if free >= ceiling {
+                    has_headroom = true;
+                    size = disk::Size::Private;
+                    mode = disk::CleanupMode::Routine;
+                    bytes = measured.bytes(size);
+                }
+            }
+        }
+        (has_headroom, size, mode, volume, bytes)
+    }
+
+    /// Clears up to [`MAX_IDLE_CLEARS`] free ticket trees on `volume` while available space is
+    /// below `ceiling`, so an active build or tip round does not stall on disk-pressure cleanup
+    /// while unrelated idle trees hold the volume's space.
+    pub(super) fn reclaim_idle_for_headroom(
+        &self,
+        tree: &TreeId,
+        volume: &Path,
+        ceiling: u64,
+        initial: u64,
+        probe: &dyn DiskRoom,
+        stopped: &dyn Fn() -> bool,
+    ) -> Option<u64> {
+        let mut cleared = BTreeSet::new();
+        let mut available = Some(initial);
+        while cleared.len() < MAX_IDLE_CLEARS
+            && available.is_some_and(|free| free < ceiling)
+            && !stopped()
+        {
+            match self.reclaim_idle_for_room(tree, volume, &cleared) {
+                Ok(Some(id)) => {
+                    cleared.insert(id.to_string());
+                    available = probe.available(volume);
+                }
+                Ok(None) => break,
+                Err(error) => {
+                    eprintln!("ignite: could not clear idle outputs for {tree}: {error}");
+                    break;
+                }
+            }
+        }
+        available
     }
 
     /// The free or unheld tree among the occupied `rows` that a build clears for its slot,

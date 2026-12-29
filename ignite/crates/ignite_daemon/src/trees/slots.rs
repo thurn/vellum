@@ -62,7 +62,7 @@ pub(super) struct BuildSpace {
     /// The tree whose slot still counts while its build outputs are being removed.
     reclaiming: Option<TreeId>,
     /// When a build first put off cleaning an over-ceiling tree because the tree was busy.
-    deferred: BTreeMap<TreeId, Timestamp>,
+    pub(super) deferred: BTreeMap<TreeId, Timestamp>,
     /// The last trim that left nothing more to delete in a single-tree checkout
     /// (`Trees::reclaim_for_room`).
     pub(super) trimmed_at: BTreeMap<TreeId, super::disk::Trimmed>,
