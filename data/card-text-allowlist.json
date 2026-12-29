@@ -18771,5 +18771,13 @@
     "extra": [
       "every"
     ]
+  },
+  "Brigid, Clachan's Heart // Brigid, Doun's Mind": {
+    "reason": "wording",
+    "note": "Adding an amount of {G} or {W} equal to the number of other creatures you control means the same as adding X {G} or X {W}, where X is that number.",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
   }
 }

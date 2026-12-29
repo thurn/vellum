@@ -14807,5 +14807,29 @@
     "card": "Zimone's Hypothesis",
     "scenario": "generated 9: cast from hand with filter partners",
     "gap": "VellumForgeHarness only matches purpose \"parity\" on BinaryChoiceType.OddsOrEvens, so Forge reaches the next priority step without consuming the scripted parity choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brigid, Clachan's Heart",
+    "scenario": "generated 56: spend mana from ability 0 with 1 other cards on the battlefield transformed",
+    "gap": "XMage implements Brigid, Doun's Mind's mana ability as two separate DynamicManaAbilities ({T}: Add X {G}... and {T}: Add X {W}...), so the exporter cannot find the single combined '{T}: Add X {G} or X {W}, where X is the number of other creatures you control' ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gravelgill Scoundrel",
+    "scenario": "generated 27: attack a player with less life",
+    "gap": "The XMage exporter leaves Grizzly Bears untapped when resolving Gravelgill Scoundrel's attack trigger in this scenario; Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gravelgill Scoundrel",
+    "scenario": "generated 39: attack with your creatures on the battlefield with partner into two blockers",
+    "gap": "The XMage exporter leaves Grizzly Bears untapped when resolving Gravelgill Scoundrel's attack trigger in this scenario; Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Selfless Safewright",
+    "scenario": "generated 11: play a land on the battlefield",
+    "gap": "The XMage exporter supplies an unexpected choice_skip when playing a land on the battlefield with Selfless Safewright present, causing a choice count mismatch (expected 0, got 1); Forge agrees with Vellum."
   }
 ]
