@@ -69,6 +69,55 @@ pub const SCENARIOS: &[Scenario] = &[
             ME.counters(GRAFFALON, CounterKind::PlusOne, 0),
             Resolve,
         ]),
+    // A player passes over their own trigger, so a spec moment casts their own response only
+    // after the counter lands. An opposing response shows them the second check failing.
+    Scenario::new("increment adds no counter after an opponent's Giant Growth in response")
+        .interaction(&[names::HILL_GIANT, names::GIANT_GROWTH])
+        .battlefield(
+            P0,
+            &[
+                GRAFFALON,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[names::FOREST])
+        .hand(P0, &[names::HILL_GIANT])
+        .hand(P1, &[names::GIANT_GROWTH])
+        .actions(&[
+            ME.casts(names::HILL_GIANT),
+            stack(2),
+            THEM.casts(names::GIANT_GROWTH),
+            Resolve,
+            ME.pt(GRAFFALON, 6, 7),
+            ME.counters(GRAFFALON, CounterKind::PlusOne, 0),
+            Resolve,
+        ]),
+    Scenario::new("increment puts no counter on the new object Cloudshift returns")
+        .interaction(&[names::HILL_GIANT, names::CLOUDSHIFT])
+        .battlefield(
+            P0,
+            &[
+                GRAFFALON,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::PLAINS,
+            ],
+        )
+        .hand(P0, &[names::HILL_GIANT, names::CLOUDSHIFT])
+        .actions(&[
+            ME.casts(names::HILL_GIANT),
+            stack(2),
+            ME.casts(names::CLOUDSHIFT),
+            Resolve,
+            Resolve,
+            ME.counters(GRAFFALON, CounterKind::PlusOne, 0),
+            Resolve,
+        ]),
     Scenario::new("increment on a 2/4 ignores 2 mana and triggers at 3 mana")
         .interaction(&[names::GHOSTS_OF_THE_DAMNED, names::CENTAUR_COURSER])
         .battlefield(
