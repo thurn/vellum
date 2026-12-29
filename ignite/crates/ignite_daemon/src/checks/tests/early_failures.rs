@@ -176,7 +176,7 @@ fn a_peer_is_cancelled_while_the_first_confirmation_is_already_visible() {
 /// cover the merged source, and the rule failure must be reported before the other work.
 #[test]
 fn a_resolved_conflict_is_checked_before_other_commands() {
-    let manifest = [family("lint"), family("scan")].concat();
+    let manifest = [family("lint"), "early = true\n".into(), family("scan")].concat();
     let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
     world.ctx.config.land.recheck_on_overlap = vec![name("lint:size"), name("lint:ownership")];
     *world.launcher.listing.lock().unwrap() = r#"{"check":"lint:size"}

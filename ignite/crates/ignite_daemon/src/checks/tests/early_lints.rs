@@ -29,8 +29,8 @@ fn family(name: &str, needs: &str, more: &str) -> String {
     )
 }
 
-/// `lint` needs a build to run, but not to be listed. `types` needs none. `unit` is listed only
-/// once `deps` is built.
+/// `lint` needs a build to run, but not to be listed. `types` compiles in its adapter.
+/// `source` only reads the tree. `unit` is listed only once `deps` is built.
 fn manifest(early: bool) -> String {
     let product = |name: &str| {
         format!(
@@ -42,14 +42,27 @@ fn manifest(early: bool) -> String {
         product("deps"),
         product("compiled"),
         family("lint", "\"compiled\"", &format!("list_needs = []\n{lint}")),
-        family("types", "", &lint),
+        family(
+            "types",
+            "",
+            &format!("compiles_in_adapter = true\nearly = {early}\n"),
+        ),
+        family(
+            "source",
+            "",
+            &format!("gate_list_paths = [\"**\"]\nearly = {early}\n"),
+        ),
         family("unit", "\"deps\"", ""),
     ]
     .join("\n")
 }
 
-const LISTING: &str =
-    "{\"check\": \"lint:a\"}\n{\"check\": \"types:b\"}\n{\"check\": \"unit:c\"}\n";
+const LISTING: &str = concat!(
+    "{\"check\": \"lint:a\"}\n",
+    "{\"check\": \"types:b\"}\n",
+    "{\"check\": \"source:ownership\"}\n",
+    "{\"check\": \"unit:c\"}\n",
+);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum How {
@@ -151,19 +164,28 @@ fn gate(early: bool, stream: bool, builds: &Arc<TwoBuilds>, failing: &[&str]) ->
     (world, gated)
 }
 
-/// Clippy failures refused landings only after the builds that other families' listing waits
-/// for, a median of minutes that the refusal had no use for.
+/// A source rule can fail while another family's listing waits for a build. The gate still
+/// reports the type check and the compiled lint if they fail too.
 #[test]
-fn a_lint_failure_ends_the_listing_build_and_names_every_lint_failure() {
-    for stream in [false, true] {
+fn a_source_failure_ends_the_listing_build_and_names_every_lint_failure() {
+    for (stream, failing) in [
+        (false, &["lint:a", "source:ownership", "types:b"][..]),
+        (true, &["lint:a", "source:ownership", "types:b"][..]),
+        (true, &["source:ownership"][..]),
+    ] {
         let builds = TwoBuilds::new(How::UntilLeft, How::Succeeds, true);
-        let (world, gated) = gate(true, stream, &builds, &["lint:a", "types:b"]);
+        let (world, gated) = gate(true, stream, &builds, failing);
 
         assert!(!gated.run.passed());
         assert_eq!(*builds.left.lock().unwrap(), ["deps"]);
-        let mut failed: Vec<_> = gated.run.failures.iter().map(|f| &f.check).collect();
-        failed.sort();
-        assert_eq!(failed, [&name("lint:a"), &name("types:b")]);
+        let mut failed: Vec<_> = gated
+            .run
+            .failures
+            .iter()
+            .map(|f| f.check.as_str())
+            .collect();
+        failed.sort_unstable();
+        assert_eq!(failed, failing);
         // The build that was ended is no fault of the change.
         assert!(gated.run.build_failures.is_empty(), "{gated:?}");
         assert!(gated.run.incomplete_families.is_empty(), "{gated:?}");
@@ -180,8 +202,8 @@ fn a_lint_failure_ends_the_listing_build_and_names_every_lint_failure() {
     }
 }
 
-/// The compiled lint fails after the style pre-pass. Only the style checks finished
-/// successfully, so a retry can skip them without skipping the build or the cancelled listing.
+/// The compiled lint fails after the style pre-pass. A retry can keep the style and source passes
+/// without skipping the failed build or the cancelled listing.
 #[test]
 fn a_build_failure_keeps_the_completed_prepass_families() {
     let manifest = manifest(true) + &family("style", "", "");
@@ -200,7 +222,10 @@ fn a_build_failure_keeps_the_completed_prepass_families() {
     assert!(!gated.run.passed(), "{gated:?}");
     assert!(gated.has_incomplete(), "{gated:?}");
     assert_eq!(gated.run.build_failures[0].0, "compiled");
-    assert_eq!(gated.finished, BTreeSet::from(["style".to_owned()]));
+    assert_eq!(
+        gated.finished,
+        BTreeSet::from(["source".to_owned(), "style".to_owned()])
+    );
     assert_eq!(gated.run.unlisted, ["unit"]);
 }
 
@@ -238,7 +263,7 @@ fn passing_lints_run_once_and_the_gate_runs_the_same_checks_as_before() {
     };
     for stream in [false, true] {
         let early = ran(true, stream);
-        assert_eq!(early.0, ["lint:a", "types:b", "unit:c"]);
+        assert_eq!(early.0, ["lint:a", "source:ownership", "types:b", "unit:c"]);
         assert_eq!(early, ran(false, stream));
     }
 }

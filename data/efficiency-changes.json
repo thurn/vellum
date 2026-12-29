@@ -5420,5 +5420,10 @@
     "label": "A cloud checkout retry skips a second download or build when the release has moved and the session already has an executable with identical Ignite, Cargo and toolchain inputs.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Source checks run beside the gate's other listings, so a fixture with source and lint failures ends one unfinished listing build, skips one check that needs it, and reports all three failures.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

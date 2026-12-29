@@ -58,6 +58,9 @@ budget = { landing_seconds = 30, landing_billions = 230 }
 adapter = "jsonl"
 platforms = "any"
 always = true
+# Source rules read the checkout and may fetch pinned data. They can report failures while
+# other families wait for compiled products.
+early = true
 # A landing can edit source anywhere, including a new module. The adapter selects
 # the rules that read the diff and lists exact files for file-local checks.
 # Deletions and tip verification can still discover the whole inventory.

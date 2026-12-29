@@ -20,6 +20,7 @@ use ignite_core::inputs;
 use ignite_core::manifest::{Family, InputPattern, Product};
 use ignite_core::protocol::hub::CachedResult;
 
+use super::early::starts_early;
 use super::execute::Stop;
 use super::gate::carried;
 use super::gate::{Excused, GateRun, gate_budget, planned_families, required_families};
@@ -147,8 +148,8 @@ impl Checks {
                 })
     }
 
-    /// Lists all `among` families, running any fast no-build always families first so cheap
-    /// failures stop the gate before compiled builds start.
+    /// Lists all `among` families, running the fast pre-pass first and the opted-in families
+    /// beside the remaining listings.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn prepare_with_prepass(
         &self,
@@ -160,8 +161,18 @@ impl Checks {
         shared: &PrepassContext<'_>,
         run: &mut CheckRun,
     ) -> PreparedGate {
-        let (fast, rest): (Vec<_>, Vec<_>) = among.iter().copied().partition(|(_, family)| {
-            self.is_fast_prepass(family, shared.changes.paths, shared.unbuilt)
+        let is_fast =
+            |family: &Family| self.is_fast_prepass(family, shared.changes.paths, shared.unbuilt);
+        let early = |name: &str, family: &Family| {
+            starts_early(name, family, options, cold, shared.changes.paths)
+        };
+        let has_listing_peer = among
+            .iter()
+            .any(|(name, family)| !is_fast(family) && !early(name, family));
+        // Run opted-in families with the other early checks when there is listing work to
+        // overlap. Otherwise keep the fast pre-pass, including its overlap checks.
+        let (fast, rest): (Vec<_>, Vec<_>) = among.iter().copied().partition(|(name, family)| {
+            is_fast(family) && !(has_listing_peer && early(name, family))
         });
         // A check must list and run the remaining families even if a fast check fails.
         let first = overlap_checks(ctx, options);

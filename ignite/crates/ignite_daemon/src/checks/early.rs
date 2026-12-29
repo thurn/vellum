@@ -43,9 +43,20 @@ enum Side {
     Listing,
 }
 
-/// Whether `options` are those of a landing's gate.
-fn lands(options: &RunOptions) -> bool {
-    options.class == Class::Land && options.stage == RunStage::Gate && options.verb != "check"
+/// Only a family that the landing's gate runs whatever its budget can start early.
+pub(super) fn starts_early(
+    name: &str,
+    family: &Family,
+    options: &RunOptions,
+    cold: Cold<'_>,
+    changed: &[String],
+) -> bool {
+    family.early
+        && options.class == Class::Land
+        && options.stage == RunStage::Gate
+        && options.verb != "check"
+        && family.always_for(changed)
+        && !cold(name, family)
 }
 
 /// What `run` cost, without what it found: the work of a part that was ended says nothing about
@@ -95,11 +106,10 @@ impl Checks {
         shared: &PrepassContext<'_>,
         run: &mut CheckRun,
     ) -> Result<FastDone, Box<GateRun>> {
-        // Only a family that this gate runs whatever its budget starts early, so that the gate
-        // runs the same checks as it would without this.
-        let (lints, rest): (Vec<_>, Vec<_>) = families.iter().copied().partition(|(name, f)| {
-            f.early && lands(options) && f.always_for(shared.changes.paths) && !cold(name, f)
-        });
+        let (lints, rest): (Vec<_>, Vec<_>) = families
+            .iter()
+            .copied()
+            .partition(|(name, f)| starts_early(name, f, options, cold, shared.changes.paths));
         if lints.is_empty() || rest.is_empty() {
             return self
                 .list_group(ctx, tree, families, options, cold, shared, run)

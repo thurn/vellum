@@ -949,6 +949,8 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env"]
 always = true
+# The Python environment and locked Cargo metadata need no compiled client product.
+early = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-source list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-source run {checks}"
 inputs = [
