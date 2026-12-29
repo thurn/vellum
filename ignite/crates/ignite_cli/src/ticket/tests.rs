@@ -796,3 +796,5 @@ fn a_queued_epic_shows_its_place_and_an_edit_of_its_weight_names_the_queue() {
     queue(&format!("remove {}", epics[0])).unwrap();
     assert!(queue("list").unwrap().contains("Level"));
 }
+
+mod worker;

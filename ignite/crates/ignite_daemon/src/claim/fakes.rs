@@ -100,6 +100,7 @@ impl FakeDesk {
         let detail = TicketDetail {
             repair_target: ignite_core::protocol::tickets::RepairTarget::Ordinary,
             warm_products: Vec::new(),
+            worker: None,
             bundle: Vec::new(),
             ticket,
             edges: Vec::new(),

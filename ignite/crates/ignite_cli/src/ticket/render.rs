@@ -1,7 +1,7 @@
 //! The text each ticket verb prints. `--json` prints the hub's reply instead, so agents that
 //! parse it see the shapes `tk` printed.
 
-use ignite_core::protocol::tickets::EXISTING_TICKETS;
+use ignite_core::protocol::tickets::{EXISTING_TICKETS, TicketWorker};
 use std::fmt::Write as _;
 
 use serde_json::Value;
@@ -83,6 +83,27 @@ fn needs(ticket: &Value) -> Option<String> {
     (!needs.is_empty()).then(|| format!("needs: {}", needs.join(", ")))
 }
 
+/// One line for the current holder, including the last heartbeat that reported a running command.
+fn worker(ticket: &Value) -> Option<String> {
+    let worker: TicketWorker = serde_json::from_value(ticket["worker"].clone()).ok()?;
+    let mut line = format!("worker: {} ({})", worker.machine, worker.state);
+    if let Some(command) = worker.command {
+        let _ = write!(line, " · {command}");
+        if worker.command_running {
+            if let Some(since) = worker.command_since {
+                let _ = write!(line, " since {since}");
+            }
+            line.push_str(" (running)");
+        } else if let Some(ended) = worker.command_since {
+            let _ = write!(line, " ended {ended}");
+        }
+    }
+    if let Some(seen) = worker.last_running_at {
+        let _ = write!(line, " · last seen {seen}");
+    }
+    Some(line)
+}
+
 /// A ticket with its text, edges and, when asked for, comments and history.
 pub fn detail(ticket: &Value) -> String {
     let mut out = vec![line(ticket)];
@@ -95,6 +116,7 @@ pub fn detail(ticket: &Value) -> String {
             out.push(format!("{label}: {value}"));
         }
     }
+    out.extend(worker(ticket));
     let aliases: Vec<String> = ticket["aliases"]
         .as_array()
         .into_iter()
