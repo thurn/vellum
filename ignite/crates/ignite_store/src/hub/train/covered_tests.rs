@@ -17,7 +17,13 @@ fn landed(tx: &Transaction<'_>, ticket: &str, commit: &str, files: &[&str]) -> R
 /// Train 2's cut holds `cccc` and two landings that the same revert undid for the same failure
 /// (`c1c1`, `c2c2`), one that it undid for another failure (`c3c3`), and then the fix.
 fn cut(conn: &mut Connection) -> (Pin, Lease) {
-    let pin = write(conn, verifying).unwrap();
+    let pin = write(conn, |tx| {
+        let members = ["cccc", "c1c1", "c2c2", "c3c3", "bbbb"].map(group);
+        let pin = start(tx, &sha("aaaa"), NOW, &sha("bbbb"), &members, NOW)?.pin;
+        finish(tx, &change(tx, &pin, Operation::Cut, None, "bbbb")?)?;
+        Ok(pin)
+    })
+    .unwrap();
     let decision = |source: &str, owner: &str, evidence| Disposition {
         pin: pin.clone(),
         source: sha(source),
