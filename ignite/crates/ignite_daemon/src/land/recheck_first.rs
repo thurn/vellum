@@ -185,15 +185,16 @@ impl Landing {
         // Use the gate's ticket-scoped lookup, which cloud work tokens can read. If the
         // read fails, leave attribution to the full gate.
         let regressions = ctx.hub.gate_regressions(ticket).ok()?;
+        let open_other: Vec<CheckName> = regressions
+            .iter()
+            .filter(|open| open.ticket != *ticket)
+            .map(|open| open.check.clone())
+            .collect();
         let checks: Vec<CheckName> = checks
             .lines()
             .filter_map(|name| name.parse().ok())
             .filter(|check| !excused.contains_key(check))
-            .filter(|check| {
-                !regressions
-                    .iter()
-                    .any(|open| open.check == *check && open.ticket != *ticket)
-            })
+            .filter(|check| !open_other.contains(check))
             .collect();
         if checks.is_empty() {
             return None;
@@ -203,13 +204,47 @@ impl Landing {
             checks.len()
         ));
         let started = ctx.clock.now();
-        let mut run = self.gate.recheck(ctx, tree, &checks, options);
+        let mut early = self
+            .gate
+            .recheck_early_prepass(ctx, tree, options, &open_other, excused);
+        if early.failures.iter().any(counts) {
+            let mut seen = open_other;
+            seen.extend(early.outcomes.iter().map(|(check, _)| check.clone()));
+            let cheap = self
+                .gate
+                .recheck_cheap_prepass(ctx, tree, options, &seen, excused);
+            if !cheap.outcomes.is_empty() || !cheap.failures.is_empty() {
+                early.absorb(cheap);
+            }
+            return Some(GateRun {
+                run: early,
+                seconds: ctx.clock.now().seconds_since(started).max(0.0),
+                ..GateRun::default()
+            });
+        }
+        let passed_early: Vec<CheckName> = early
+            .outcomes
+            .iter()
+            .filter(|(_, outcome)| matches!(outcome, Outcome::Pass | Outcome::Flaky))
+            .map(|(check, _)| check.clone())
+            .collect();
+        let remaining: Vec<CheckName> = checks
+            .into_iter()
+            .filter(|check| !passed_early.contains(check))
+            .collect();
+        if remaining.is_empty() {
+            return None;
+        }
+        let mut run = self.gate.recheck(ctx, tree, &remaining, options);
         if !run.failures.iter().any(counts) {
             return None;
         }
+        let mut seen = open_other;
+        seen.extend(passed_early);
+        seen.extend(remaining);
         let cheap = self
             .gate
-            .recheck_cheap_prepass(ctx, tree, options, &checks, excused);
+            .recheck_cheap_prepass(ctx, tree, options, &seen, excused);
         if !cheap.outcomes.is_empty() || !cheap.failures.is_empty() {
             run.absorb(cheap);
         }

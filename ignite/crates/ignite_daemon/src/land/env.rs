@@ -342,6 +342,18 @@ pub trait LandGate: Send + Sync {
     ) -> CheckRun {
         super::recheck_first::run_of(&self.run_checks(ctx, tree, checks, options))
     }
+    /// Runs any `early = true` always-set families (such as source rules or Clippy) whose checks
+    /// are not in `already` or `excused`, before a landing retry starts heavier recheck builds.
+    fn recheck_early_prepass(
+        &self,
+        _ctx: &Context,
+        _tree: &GateTree,
+        _options: &RunOptions,
+        _already: &[CheckName],
+        _excused: &Excused,
+    ) -> CheckRun {
+        CheckRun::default()
+    }
     /// Runs any no-build always-set pre-pass families (such as source, format, or lint rules)
     /// that were not in `already`, after a repair recheck has already failed, so one refusal
     /// reports every cheap failure together without lengthening passing rechecks.

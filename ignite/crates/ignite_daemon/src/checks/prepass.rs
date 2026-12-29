@@ -483,6 +483,29 @@ impl Checks {
         }
     }
 
+    /// Runs every `early = true` always-set family whose checks are not in `already` or `excused`,
+    /// before a landing retry starts heavier rechecks. Returns confirmed failures, build failures,
+    /// and passing verdicts so a listing or unrelated infrastructure fault cannot obscure the
+    /// retry.
+    pub(crate) fn run_early_for_recheck(
+        &self,
+        ctx: &Context,
+        tree: &ignite_core::ids::TreeId,
+        options: &RunOptions,
+        already: &[CheckName],
+        excused: &Excused,
+    ) -> CheckRun {
+        self.run_prepass_families(
+            ctx,
+            tree,
+            options,
+            already,
+            excused,
+            true,
+            |_, family, changed, _| family.early && family.always_for(changed),
+        )
+    }
+
     /// Runs every no-build always-set pre-pass family whose checks are not in `already` or
     /// `excused`, after a repair recheck has already failed. Only confirmed failures and passing
     /// verdicts are returned, so a listing or infrastructure fault here cannot obscure the
@@ -494,6 +517,28 @@ impl Checks {
         options: &RunOptions,
         already: &[CheckName],
         excused: &Excused,
+    ) -> CheckRun {
+        self.run_prepass_families(
+            ctx,
+            tree,
+            options,
+            already,
+            excused,
+            false,
+            super::Checks::is_fast_prepass,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn run_prepass_families(
+        &self,
+        ctx: &Context,
+        tree: &ignite_core::ids::TreeId,
+        options: &RunOptions,
+        already: &[CheckName],
+        excused: &Excused,
+        keep_build_failed: bool,
+        include: impl Fn(&Checks, &Family, &[String], &BTreeSet<String>) -> bool,
     ) -> CheckRun {
         let Ok((checks, mut open)) = self.open_scoped(ctx, tree, options.manifest_stage(), None)
         else {
@@ -516,11 +561,11 @@ impl Checks {
             })
             .collect();
         let unbuilt = super::verbs::unbuilt(ctx, &open, families.iter().map(|(_, family)| *family));
-        let fast: Vec<_> = families
+        let selected: Vec<_> = families
             .into_iter()
-            .filter(|(_, family)| checks.is_fast_prepass(family, changes.paths, &unbuilt))
+            .filter(|(_, family)| include(&checks, family, changes.paths, &unbuilt))
             .collect();
-        if fast.is_empty() {
+        if selected.is_empty() {
             return CheckRun::default();
         }
         let mut run = CheckRun::default();
@@ -542,12 +587,12 @@ impl Checks {
             carried: &[],
         };
         let Ok((prepared, hits)) =
-            checks.list_group(ctx, &open, &fast, options, &|_, _| false, &shared, &mut run)
+            checks.list_group(ctx, &open, &selected, options, &|_, _| false, &shared, &mut run)
         else {
             return CheckRun::default();
         };
         let already: BTreeSet<&CheckName> = already.iter().collect();
-        let mut fast_view = gate_view_of(
+        let mut view = gate_view_of(
             &checks,
             ctx,
             &open,
@@ -557,20 +602,20 @@ impl Checks {
             catches,
             options.ticket.as_ref(),
         );
-        let _ = landing_view(&mut fast_view, excused);
-        let fast_plan = fast_view.plan(&ctx.config.gate);
-        let mut fast_families = planned_families(prepared, hits, &fast_plan);
-        for (_, items) in &mut fast_families {
+        let _ = landing_view(&mut view, excused);
+        let plan = view.plan(&ctx.config.gate);
+        let mut planned = planned_families(prepared, hits, &plan);
+        for (_, items) in &mut planned {
             items.retain(|(keyed, _)| {
                 !already.contains(&keyed.listed.check) && !excused.contains_key(&keyed.listed.check)
             });
         }
-        fast_families.retain(|(_, items)| !items.is_empty());
-        if fast_families.is_empty() {
+        planned.retain(|(_, items)| !items.is_empty());
+        if planned.is_empty() {
             return CheckRun::default();
         }
         let mut ran = CheckRun::default();
-        checks.run_to_the_end(ctx, &open, fast_families, options, None, &mut ran);
+        checks.run_to_the_end(ctx, &open, planned, options, None, &mut ran);
         let mut kept = CheckRun::default();
         for (check, outcome) in ran.outcomes {
             if outcome != ignite_core::protocol::Outcome::Incomplete {
@@ -578,7 +623,11 @@ impl Checks {
             }
         }
         for failure in ran.failures {
-            if failure.outcome == ignite_core::protocol::Outcome::Fail {
+            if failure.outcome == ignite_core::protocol::Outcome::Fail
+                || (keep_build_failed
+                    && failure.outcome == ignite_core::protocol::Outcome::Incomplete
+                    && failure.reason == Some(ignite_core::protocol::hub::IncompleteReason::BuildFailed))
+            {
                 kept.failures.push(failure);
             }
         }

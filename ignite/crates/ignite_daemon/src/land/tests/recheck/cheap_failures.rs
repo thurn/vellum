@@ -156,7 +156,7 @@ fn a_fast_prepass_failure_still_reports_early_no_build_failures_without_building
 }
 
 #[test]
-fn a_failing_recheck_reports_other_no_build_prepass_failures_in_one_refusal() {
+fn a_failing_early_check_refuses_a_retry_before_heavy_builds_and_includes_cheap_prepass() {
     let (mut ctx, checks, git, hub, builds) = crate::checks::tests::tip_test_world(
         manifest_with_fast_and_early(),
         &["src/a.rs"],
@@ -169,11 +169,10 @@ fn a_failing_recheck_reports_other_no_build_prepass_failures_in_one_refusal() {
         LISTING,
         &["style:a", "lint:b", "unit:c"],
     );
-    ctx.launcher = launcher;
+    ctx.launcher = launcher.clone();
     std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
     std::fs::write(ctx.repo.join("src/a.rs"), "still broken").unwrap();
     git.set_tree_id(&ctx.repo, "tree-2");
-    builds.ensure(&"tree-01".parse().unwrap(), "deps", &[]);
 
     let world = world();
     let db = Arc::new(Mutex::new(ignite_store::local::open_in_memory().unwrap()));
@@ -199,7 +198,7 @@ fn a_failing_recheck_reports_other_no_build_prepass_failures_in_one_refusal() {
     let head = "b".repeat(40).parse().unwrap();
     let refused = landing
         .recheck_first(&ctx, &tree, &head, &land_options(), &Excused::new())
-        .expect("recheck should refuse");
+        .expect("recheck should refuse on early failure");
 
     let mut failed: Vec<&str> = refused
         .run
@@ -208,11 +207,20 @@ fn a_failing_recheck_reports_other_no_build_prepass_failures_in_one_refusal() {
         .map(|f| f.check.as_str())
         .collect();
     failed.sort_unstable();
-    assert_eq!(failed, ["lint:b", "style:a", "unit:c"], "{refused:?}");
+    assert_eq!(failed, ["lint:b", "style:a"], "{refused:?}");
+    assert!(
+        !launcher.ran_check("unit:c"),
+        "heavy check must not run when an early check fails"
+    );
+    assert!(
+        builds.requests().is_empty(),
+        "heavy product must not build when an early check fails: {:?}",
+        builds.requests()
+    );
 }
 
 #[test]
-fn a_passing_recheck_skips_the_extra_cheap_prepass() {
+fn a_retry_with_passing_early_and_recheck_skips_the_extra_non_early_prepass() {
     let (mut ctx, checks, git, hub, builds) = crate::checks::tests::tip_test_world(
         manifest_with_fast_and_early(),
         &["src/a.rs"],
@@ -220,7 +228,7 @@ fn a_passing_recheck_skips_the_extra_cheap_prepass() {
     );
     ctx.config.land.recheck_failures_first = true;
     hub.set_open_regressions(Vec::new());
-    let launcher = Scripted::new(ctx.repo.join("out"), LISTING, &["style:a", "lint:b"]);
+    let launcher = Scripted::new(ctx.repo.join("out"), LISTING, &["style:a"]);
     ctx.launcher = launcher.clone();
     std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
     std::fs::write(ctx.repo.join("src/a.rs"), "fixed").unwrap();
@@ -253,10 +261,86 @@ fn a_passing_recheck_skips_the_extra_cheap_prepass() {
         landing
             .recheck_first(&ctx, &tree, &head, &land_options(), &Excused::new())
             .is_none(),
-        "a passing recheck must hand straight off to the full gate"
+        "a passing early pass and recheck must hand straight off to the full gate"
     );
     assert!(
-        !launcher.ran_check("style:a") && !launcher.ran_check("lint:b"),
-        "passing recheck must not run extra cheap checks"
+        launcher.ran_check("lint:b"),
+        "early check must run before the recheck"
+    );
+    assert!(
+        !launcher.ran_check("style:a"),
+        "passing recheck must not run extra non-early cheap checks"
+    );
+}
+
+#[test]
+fn a_retry_reports_all_early_source_and_build_lint_failures_before_heavy_builds() {
+    let manifest = "\
+        [product.deps]\nbuild = \"make deps\"\ninputs = [\"src\"]\noutputs = [\"deps\"]\n\
+        [product.lint-bin]\nbuild = \"make lint\"\ninputs = [\"src\"]\noutputs = [\"lint-bin\"]\n\
+        [family.source]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
+        always = true\nearly = true\ninputs = [\"src\"]\nlist = \"lister\"\nrun = \"runner {checks}\"\n\
+        [family.clippy]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
+        always = true\nearly = true\nbuilds = true\nneeds = [\"lint-bin\"]\n\
+        inputs = [\"src\"]\nlist = \"lister\"\nrun = \"runner {checks}\"\n\
+        [family.rust-tests]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
+        always = true\nneeds = [\"deps\"]\ninputs = [\"src\"]\nlist = \"lister\"\nrun = \"runner {checks}\"\n";
+    let listing = "{\"check\":\"source:a\"}\n{\"check\":\"clippy:b\"}\n{\"check\":\"rust-tests:c\"}\n";
+    let (mut ctx, checks, git, hub, builds) =
+        crate::checks::tests::tip_test_world(manifest, &["src/a.rs"], listing);
+    ctx.config.land.recheck_failures_first = true;
+    hub.set_open_regressions(Vec::new());
+    let launcher = Scripted::new(
+        ctx.repo.join("out"),
+        listing,
+        &["source:a", "clippy:b", "rust-tests:c"],
+    );
+    ctx.launcher = launcher.clone();
+    std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
+    std::fs::write(ctx.repo.join("src/a.rs"), "broken").unwrap();
+    git.set_tree_id(&ctx.repo, "tree-2");
+
+    let world = world();
+    let db = Arc::new(Mutex::new(ignite_store::local::open_in_memory().unwrap()));
+    {
+        let conn = db.lock().unwrap();
+        land_refusals::record(&conn, "t.1", "rust-tests:c", &"a".repeat(40), 0).unwrap();
+    }
+    let gate = Arc::new(ChecksGate { checks });
+    let clock = world.clock.clone();
+    let landing = Landing {
+        trees: world.trees.clone(),
+        gate,
+        records: Records::new(&world.records),
+        express: None,
+        format: None,
+        pause: Arc::new(move |seconds| clock.advance(seconds)),
+        emergency_db: Some(db),
+    };
+    let tree = GateTree {
+        tree: "tree-01".parse().unwrap(),
+        path: ctx.repo.clone(),
+    };
+    let head = "b".repeat(40).parse().unwrap();
+    let refused = landing
+        .recheck_first(&ctx, &tree, &head, &land_options(), &Excused::new())
+        .expect("recheck should fail fast on early source and clippy failures");
+
+    let mut failed: Vec<&str> = refused
+        .run
+        .failures
+        .iter()
+        .map(|f| f.check.as_str())
+        .collect();
+    failed.sort_unstable();
+    assert_eq!(failed, ["clippy:b", "source:a"], "{refused:?}");
+    assert!(
+        !launcher.ran_check("rust-tests:c"),
+        "heavy test check must not run when early checks fail"
+    );
+    let built = builds.requests();
+    assert!(
+        !built.iter().any(|(_, product, _)| product == "deps"),
+        "heavy test-binary build must not start when early checks fail: {built:?}"
     );
 }

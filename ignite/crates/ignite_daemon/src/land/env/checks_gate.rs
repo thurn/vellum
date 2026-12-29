@@ -393,6 +393,20 @@ impl LandGate for ChecksGate {
         })
     }
 
+    fn recheck_early_prepass(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        options: &RunOptions,
+        already: &[CheckName],
+        excused: &Excused,
+    ) -> CheckRun {
+        self.apart(ctx, tree, options, "recheck", || {
+            self.checks
+                .run_early_for_recheck(ctx, &tree.tree, options, already, excused)
+        })
+    }
+
     fn recheck_cheap_prepass(
         &self,
         ctx: &Context,
