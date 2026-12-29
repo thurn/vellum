@@ -52,11 +52,7 @@ def wait_for_top(
             cleared = True
         elif (
             cleared
-            or (
-                saw_other_pass
-                and action["action"] == "Resolve"
-                and q.decider != seat
-            )
+            or (saw_other_pass and action["action"] == "Resolve" and q.decider != seat)
         ) and [(item["name"], item["spell"]) for item in q.stack] == objects:
             reused = True
             passes_earlier_match |= i in missed_passes
