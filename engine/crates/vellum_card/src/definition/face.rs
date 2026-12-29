@@ -345,7 +345,9 @@ impl Face {
         while i < self.casting.len() {
             if matches!(
                 self.casting[i],
-                CastingOption::Multikicker(_) | CastingOption::Squad(_)
+                CastingOption::Multikicker(_)
+                    | CastingOption::Squad(_)
+                    | CastingOption::SquadCost(_)
             ) {
                 return true;
             }

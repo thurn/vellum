@@ -1351,6 +1351,7 @@ impl Expert<'_> {
                 | CastingOption::BuybackParts { cost: c, .. }
                 | CastingOption::Additional { cost: c, .. }
                 | CastingOption::Entwine { cost: c, .. } => cost += i32::from(c.mana_value()),
+                CastingOption::SquadCost(c) => cost += i32::from(c.mana.mana_value()),
                 CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::OptionalSacrificeMany { .. }

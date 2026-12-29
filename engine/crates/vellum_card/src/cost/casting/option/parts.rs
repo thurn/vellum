@@ -286,6 +286,7 @@ impl CastingOption {
             | CastingOption::Multikicker(cost)
             | CastingOption::Squad(cost)
             | CastingOption::Keyed { cost, .. } => cost,
+            CastingOption::SquadCost(cost) => cost.mana,
             CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
             | CastingOption::Disguise(_)
@@ -345,6 +346,7 @@ impl CastingOption {
             | CastingOption::KeyedParts { parts, .. }
             | CastingOption::Replicate { parts, .. }
             | CastingOption::BuybackParts { parts, .. } => parts,
+            CastingOption::SquadCost(cost) => cost.parts(),
             CastingOption::Retrace => &RETRACE_PARTS,
             CastingOption::Keyed { keyword, .. } => keyword.parts(),
             CastingOption::Bargain => &BARGAIN_PARTS,

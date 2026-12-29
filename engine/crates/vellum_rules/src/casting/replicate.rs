@@ -105,6 +105,7 @@ fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
                 CastingOption::Replicate { .. }
                     | CastingOption::Multikicker(_)
                     | CastingOption::Squad(_)
+                    | CastingOption::SquadCost(_)
             )
         })
 }
@@ -143,7 +144,9 @@ pub(super) fn record_paid<L: Layout>(
         paid(t.def(entry.card()).face(entry.face())).expect("a spell paid replicate");
     let spell = entry.spell().expect("a spell").slot;
     s.record_paid_option(u8::try_from(index).expect("casting option indices fit in a byte"));
-    if let CastingOption::Multikicker(_) | CastingOption::Squad(_) = option {
+    if let CastingOption::Multikicker(_) | CastingOption::Squad(_) | CastingOption::SquadCost(_) =
+        option
+    {
         s.remember(spell, Memo::Kicked(times))?;
     }
     if let CastingOption::Replicate {
@@ -167,15 +170,18 @@ pub(super) fn record_paid<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn energy_of<L: Layout>(t: &GameTable, entry: &StackEntry<L>, times: u64) -> Toll {
-    let energy = if let StackItem::Spell { card, face, .. } = entry.item
+    if let StackItem::Spell { card, face, .. } = entry.item
         && let Some((_, option)) = repeated(t.def(card).face(face))
-        && let &[CostPart::PayCounters(CounterKind::Energy, each)] = option.parts()
     {
-        u16::try_from(times.saturating_mul(each.into())).unwrap_or(u16::MAX)
-    } else {
-        0
-    };
-    Toll { life: 0, energy }
+        if let CastingOption::SquadCost(cost) = option {
+            return super::parts::squad::toll_of(cost, times);
+        }
+        if let &[CostPart::PayCounters(CounterKind::Energy, each)] = option.parts() {
+            let energy = u16::try_from(times.saturating_mul(each.into())).unwrap_or(u16::MAX);
+            return Toll { life: 0, energy };
+        }
+    }
+    Toll::NONE
 }
 
 /// The number of times the spell in `slot` was kicked with its multikicker cost, read before
@@ -310,7 +316,8 @@ pub(super) fn max_replicates<L: Layout>(
 ) -> Result<L::Count, Full> {
     let entry = top(s);
     let targets = target_limit(s, t, c);
-    let limit = [counter_limit(s, t, entry), targets]
+    let squad = super::parts::squad::max_repetitions(s, t, entry)?;
+    let limit = [counter_limit(s, t, entry), targets, squad]
         .into_iter()
         .flatten()
         .min();
@@ -472,7 +479,10 @@ pub(super) fn decision<L: Layout>(
     }
     let purpose = if matches!(option, CastingOption::Multikicker(_)) {
         Purpose::Multikicker
-    } else if matches!(option, CastingOption::Squad(_)) {
+    } else if matches!(
+        option,
+        CastingOption::Squad(_) | CastingOption::SquadCost(_)
+    ) {
         Purpose::Squad
     } else {
         Purpose::Replicate

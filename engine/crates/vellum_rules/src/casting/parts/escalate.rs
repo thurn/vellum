@@ -18,6 +18,7 @@ use crate::replacement::event::Sink;
 use crate::state::{Casting, PayingObjects, StackEntry, State};
 use crate::table::{Capability, GameTable};
 use crate::zones::tokens::stack::split_one;
+use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::super::splice;
@@ -214,6 +215,9 @@ pub(in crate::casting) fn pay_spell<L: Layout>(
     {
         ask_for_objects(s, c, PART, left);
         return Ok(());
+    }
+    if t.can(Capability::Replicate) && !c.replicates.is_zero() {
+        return super::squad::pay_spell(s, t, sink, c);
     }
     pay(s, t, sink, c, 0)
 }

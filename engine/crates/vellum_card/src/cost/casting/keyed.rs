@@ -329,6 +329,18 @@ impl CastingOption {
         CastingOption::Squad(cost)
     }
 
+    /// Squad whose cost includes parts that are not mana ([CR 702.157a]): "“Squad—[cost]” means
+    /// “As an additional cost to cast this spell, you may pay [cost] any number of times” and
+    /// “When this creature enters, if its squad cost was paid, create a token that’s a copy of
+    /// it for each time its squad cost was paid.”" As a card file writes "Squad—Exile four cards
+    /// from your graveyard." or "Squad—{1}, Discard a card.": `CastingOption::squad_cost(&COST)`,
+    /// beside [`crate::Ability::SQUAD`].
+    ///
+    /// [CR 702.157a]: https://yawgatog.com/resources/magic-rules/#R702157a
+    pub const fn squad_cost(cost: &'static crate::cost::Cost) -> CastingOption {
+        CastingOption::SquadCost(cost)
+    }
+
     /// A way to cast the spell whose keyword names an action and no mana
     /// ([`CastingOption::KeyedParts`]), as a card file writes it: "Freerunning—Return a blue
     /// creature you control to its owner's hand." is `CastingOption::keyed_parts` of

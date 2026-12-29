@@ -10,7 +10,7 @@
 //! [CR 702.144a]: https://yawgatog.com/resources/magic-rules/#R702144a
 
 use vellum_card::effect::build::{counter, destroy, lose_life, target};
-use vellum_card::{CastingKind, CastingOption, Colors, Players, SpecIx, mana};
+use vellum_card::{CastingKind, CastingOption, Colors, Cost, CostPart, Players, SpecIx, mana};
 
 use super::cast::{Game, ISLAND, cast, index_of};
 use crate::facade::card::{
@@ -45,6 +45,40 @@ static SQUADDIE: CardDef = vellum_card::card(
         power: Some(1),
         toughness: Some(1),
         casting: &[CastingOption::squad(mana("{1}"))],
+        abilities: &[Ability::SQUAD],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static GRAVE_SQUAD_COST: Cost = Cost::of_parts(&[CostPart::exile(4, Zone::Graveyard, Filter::Any)]);
+
+/// A 2/2 for {1} with "Squad—Exile four cards from your graveyard." (as Ruthless Radrat).
+static GRAVE_SQUADDIE: CardDef = vellum_card::card(
+    "Test Grave Squaddie",
+    &[Face {
+        cost: mana("{1}"),
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        casting: &[CastingOption::squad_cost(&GRAVE_SQUAD_COST)],
+        abilities: &[Ability::SQUAD],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static DISCARD_SQUAD_COST: Cost = Cost::of(mana("{1}"), &[CostPart::discard(Filter::Any)]);
+
+/// A 3/2 for {1} with "Squad—{1}, Discard a card." (as Thrill-Kill Disciple).
+static DISCARD_SQUADDIE: CardDef = vellum_card::card(
+    "Test Discard Squaddie",
+    &[Face {
+        cost: mana("{1}"),
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(2),
+        casting: &[CastingOption::squad_cost(&DISCARD_SQUAD_COST)],
         abilities: &[Ability::SQUAD],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -166,12 +200,16 @@ static CARDS: CardTable = CardTable::new(&[
     &RED,
     &GRAY,
     &DEMONSTRATOR,
+    &GRAVE_SQUADDIE,
+    &DISCARD_SQUADDIE,
 ]);
 
 const DECK: &Decklist = &[
     (20, "Test Island"),
     (3, EXTORTER.name),
     (3, SQUADDIE.name),
+    (3, GRAVE_SQUADDIE.name),
+    (3, DISCARD_SQUADDIE.name),
     (3, NOTHING.name),
     (2, COUNTER.name),
     (1, BLUE_CONSPIRER.name),
@@ -379,6 +417,122 @@ fn squad_tokens_are_not_cast() {
     resolve(&mut g, true);
     assert_eq!(named(&g, g.me, SQUADDIE.name).len(), 3);
     assert_eq!((life(&g, g.me), life(&g, g.them)), (21, 19));
+}
+
+#[test]
+fn nonmana_squad_caps_by_available_graveyard_cards() {
+    // 3 cards: forced zero is skipped, no squad prompt is asked.
+    let mut g = game();
+    for _ in 0..3 {
+        g.give(g.me, ISLAND.name, Zone::Graveyard);
+    }
+    add(&mut g, ManaColor::Colorless, 1);
+    let slot = g.give(g.me, GRAVE_SQUADDIE.name, Zone::Hand);
+    g.pick(cast(slot));
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    resolve(&mut g, true);
+    assert_eq!(named(&g, g.me, GRAVE_SQUADDIE.name).len(), 1);
+    assert_eq!(g.s.graveyard(g.me).len(), 3);
+
+    // 4 cards: offers 0..=1.
+    let mut g = game();
+    for _ in 0..4 {
+        g.give(g.me, ISLAND.name, Zone::Graveyard);
+    }
+    add(&mut g, ManaColor::Colorless, 1);
+    let slot = g.give(g.me, GRAVE_SQUADDIE.name, Zone::Hand);
+    g.pick(cast(slot));
+    let d = g.current();
+    assert_eq!(
+        (d.kind, d.prompt.purpose),
+        (DecisionKind::Mode, Purpose::Squad)
+    );
+    assert_eq!(
+        d.candidates.options().collect::<Vec<_>>(),
+        vec![Opt::Number(0), Opt::Number(1)]
+    );
+
+    // 8 cards: offers 0..=2.
+    let mut g = game();
+    for _ in 0..8 {
+        g.give(g.me, ISLAND.name, Zone::Graveyard);
+    }
+    add(&mut g, ManaColor::Colorless, 1);
+    let slot = g.give(g.me, GRAVE_SQUADDIE.name, Zone::Hand);
+    g.pick(cast(slot));
+    let d = g.current();
+    assert_eq!(
+        (d.kind, d.prompt.purpose),
+        (DecisionKind::Mode, Purpose::Squad)
+    );
+    assert_eq!(
+        d.candidates.options().collect::<Vec<_>>(),
+        vec![Opt::Number(0), Opt::Number(1), Opt::Number(2)]
+    );
+}
+
+#[test]
+fn nonmana_squad_exiles_four_cards_per_payment_and_makes_copies() {
+    for times in 0u8..=2 {
+        let mut g = game();
+        for _ in 0..8 {
+            g.give(g.me, ISLAND.name, Zone::Graveyard);
+        }
+        add(&mut g, ManaColor::Colorless, 1);
+        let slot = g.give(g.me, GRAVE_SQUADDIE.name, Zone::Hand);
+        g.pick(cast(slot));
+        let d = g.current();
+        assert_eq!(
+            (d.kind, d.prompt.purpose),
+            (DecisionKind::Mode, Purpose::Squad)
+        );
+        g.pick(Opt::Number(times));
+        // If interchangeable cards remain (e.g. choosing 4 of 8), pick first available each time.
+        while g.current().kind == DecisionKind::ChooseObject {
+            assert_eq!(g.current().prompt.purpose, Purpose::ExileCost);
+            g.choose(Choice::Index(0));
+        }
+        resolve(&mut g, true);
+        let all = named(&g, g.me, GRAVE_SQUADDIE.name);
+        assert_eq!(all.len(), usize::from(times) + 1, "paid {times} times");
+        assert_eq!(g.s.graveyard(g.me).len(), 8 - 4 * usize::from(times));
+        let tokens: Vec<Slot> = all
+            .iter()
+            .copied()
+            .filter(|&s| g.s.object(s).is_token())
+            .collect();
+        assert_eq!(tokens.len(), usize::from(times));
+        for token in tokens {
+            assert_eq!(g.s.times_kicked(token), 0);
+        }
+    }
+}
+
+#[test]
+fn nonmana_squad_with_mana_and_discard_caps_by_both() {
+    // 3 mana (base {1} + 2 squad mana), only 1 extra card in hand -> capped at 1.
+    let mut g = game();
+    add(&mut g, ManaColor::Colorless, 3);
+    g.give(g.me, ISLAND.name, Zone::Hand);
+    let slot = g.give(g.me, DISCARD_SQUADDIE.name, Zone::Hand);
+    g.pick(cast(slot));
+    let d = g.current();
+    assert_eq!(
+        (d.kind, d.prompt.purpose),
+        (DecisionKind::Mode, Purpose::Squad)
+    );
+    assert_eq!(
+        d.candidates.options().collect::<Vec<_>>(),
+        vec![Opt::Number(0), Opt::Number(1)]
+    );
+    g.pick(Opt::Number(1));
+    while g.current().kind == DecisionKind::ChooseObject {
+        assert_eq!(g.current().prompt.purpose, Purpose::Discard);
+        g.choose(Choice::Index(0));
+    }
+    resolve(&mut g, true);
+    assert_eq!(named(&g, g.me, DISCARD_SQUADDIE.name).len(), 2);
+    assert_eq!(g.s.graveyard(g.me).len(), 1);
 }
 
 /// Casting `slot` with its first casting option, conspire, paid.

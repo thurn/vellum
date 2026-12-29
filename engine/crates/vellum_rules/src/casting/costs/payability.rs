@@ -9,6 +9,7 @@ use crate::layout::Layout;
 use crate::mana;
 use crate::state::{Casting, StackEntry, State};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::{Number as _, PaymentCost};
 
 use super::super::activation_payment::ActivationPayment;
@@ -127,6 +128,7 @@ impl<L: Layout> Payability<L> {
         let available = match chosen.as_ref().or(self.other.as_ref()) {
             Some(other) => other
                 .with_x(entry)
+                .with_squad(c.replicates.to_u64())
                 .payable(s, t, cost, self.exclude, paying)?,
             None => match ActivationPayment::of_entry(s, t, entry, cost, c) {
                 Some(payment) => payment.owing(paying).payable(s, t, cost)?,

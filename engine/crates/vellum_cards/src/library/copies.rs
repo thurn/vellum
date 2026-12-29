@@ -67,6 +67,25 @@ pub const SQUAD: &[Scenario] =
             ]),
     ];
 
+/// Ruthless Radrat cast with its nonmana squad cost paid twice: eight graveyard cards are
+/// exiled and two token copies enter simultaneously.
+pub const NONMANA_SQUAD: &[Scenario] =
+    &[
+        Scenario::new("Nonmana squad paid twice exiles eight graveyard cards and makes two copies")
+            .battlefield(P0, &[names::SWAMP; 3])
+            .graveyard(P0, &[names::SWAMP; 8])
+            .hand(P0, &[names::RUTHLESS_RADRAT])
+            .actions(&[
+                ME.casts(names::RUTHLESS_RADRAT),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                Resolve,
+                Resolve,
+                ME.controls(names::RUTHLESS_RADRAT, 3),
+                ME.has(Zone::Graveyard, names::SWAMP, 0),
+                ME.has(Zone::Exile, names::SWAMP, 8),
+            ]),
+    ];
+
 /// Ghastly Discovery cast with conspire, tapping the two blue Sambars.
 const CONSPIRED: Action = Action::Cast {
     player: P0,
@@ -688,6 +707,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SUMMARY_DISMISSAL, CLEARS_THE_STACK),
     (names::SYNDIC_OF_TITHES, EXTORT),
     (names::POWDER_GANGER, SQUAD),
+    (names::RUTHLESS_RADRAT, NONMANA_SQUAD),
     (names::GHASTLY_DISCOVERY, CONSPIRE),
     (names::EXCAVATION_TECHNIQUE, DEMONSTRATE),
     (names::CHAMELEON_MASTER_OF_DISGUISE, COPY_NAME),

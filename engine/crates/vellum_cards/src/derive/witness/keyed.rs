@@ -3,7 +3,10 @@
 //! squad's, a cost paid any number of times, with the mana for two payments, and conspire's,
 //! with creatures that share a color with the spell.
 
-use vellum_engine::card::{CardDef, CastingOption, Colors, CostKeyword, ReducingKeyword};
+use vellum_engine::Zone;
+use vellum_engine::card::{
+    CardDef, CastingOption, Colors, CostAction, CostKeyword, CostPart, ReducingKeyword,
+};
 use vellum_scenario::Permanent;
 use vellum_scenario::prelude::{ME, Resolve};
 
@@ -82,6 +85,43 @@ const SQUAD_MANA: Witness = Witness {
     ],
     theirs: &[],
     hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Nonmana squad that exiles cards from player 0's graveyard (CR 702.157a): eight cards pay up
+/// to two groups of four.
+const SQUAD_GRAVEYARD: Witness = Witness {
+    words: "with eight cards in graveyard for squad",
+    mine: &[],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[names::SWAMP; 8],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Nonmana squad that discards cards from player 0's hand alongside mana (CR 702.157a): two
+/// cards in hand and spare mana pay up to two squad payments.
+const SQUAD_DISCARD: Witness = Witness {
+    words: "with cards to discard for squad",
+    mine: &[
+        Permanent::new(names::PLAINS),
+        Permanent::new(names::PLAINS),
+        Permanent::new(names::ISLAND),
+        Permanent::new(names::ISLAND),
+        Permanent::new(names::SWAMP),
+        Permanent::new(names::SWAMP),
+        Permanent::new(names::MOUNTAIN),
+        Permanent::new(names::MOUNTAIN),
+        Permanent::new(names::FOREST),
+        Permanent::new(names::FOREST),
+    ],
+    theirs: &[],
+    hand: &[names::ISLAND, names::MOUNTAIN],
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
@@ -213,6 +253,28 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         .any(|option| matches!(option, CastingOption::Squad(_)))
     {
         found.push(&SQUAD_MANA);
+    }
+    for option in def.faces.iter().flat_map(|face| face.casting) {
+        let CastingOption::SquadCost(cost) = option else {
+            continue;
+        };
+        if cost.parts().iter().any(|part| {
+            matches!(
+                part,
+                CostPart::Chosen(CostAction::Exile, chosen) if chosen.zone == Zone::Graveyard
+            )
+        }) {
+            found.push(&SQUAD_GRAVEYARD);
+        } else if cost.parts().iter().any(|part| {
+            matches!(
+                part,
+                CostPart::Chosen(CostAction::Discard, chosen) if chosen.zone == Zone::Hand
+            )
+        }) {
+            found.push(&SQUAD_DISCARD);
+        } else if !cost.mana.is_zero() {
+            found.push(&SQUAD_MANA);
+        }
     }
     let reducing = (def.faces.iter()).flat_map(|face| face.casting);
     for option in reducing {

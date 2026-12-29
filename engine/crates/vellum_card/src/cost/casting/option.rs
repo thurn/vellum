@@ -323,6 +323,8 @@ pub enum CastingOption {
     },
     /// Squad's cost, paid any number of times ([`CastingOption::squad`] has its rules).
     Squad(ManaCost),
+    /// Squad's cost when it includes parts that are not mana ([`CastingOption::squad_cost`]).
+    SquadCost(&'static Cost),
     /// Conspire ([CR 702.78a]): "“Conspire” means “As an additional cost to cast this spell, you
     /// may tap two untapped creatures you control that each share a color with it” and “When
     /// you cast this spell, if its conspire cost was paid, copy it. If the spell has any
@@ -556,6 +558,7 @@ impl CastingOption {
             | CastingOption::Keyed { .. }
             | CastingOption::KeyedParts { .. }
             | CastingOption::Squad(_)
+            | CastingOption::SquadCost(_)
             | CastingOption::Evidence(_)
             | CastingOption::Teamwork(_)
             | CastingOption::TeamworkFlash(_)
@@ -637,6 +640,7 @@ impl CastingOption {
             | CastingOption::Keyed { .. }
             | CastingOption::KeyedParts { .. }
             | CastingOption::Squad(_)
+            | CastingOption::SquadCost(_)
             | CastingOption::Evidence(_)
             | CastingOption::Teamwork(_)
             | CastingOption::TeamworkFlash(_)
@@ -710,6 +714,7 @@ impl CastingOption {
             | CastingOption::BuybackParts { .. }
             | CastingOption::Entwine { .. }
             | CastingOption::Squad(_)
+            | CastingOption::SquadCost(_)
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
@@ -782,6 +787,7 @@ impl CastingOption {
             | CastingOption::Keyed { .. }
             | CastingOption::KeyedParts { .. }
             | CastingOption::Squad(_)
+            | CastingOption::SquadCost(_)
             | CastingOption::Evidence(_)
             | CastingOption::Teamwork(_)
             | CastingOption::TeamworkFlash(_)

@@ -288,6 +288,11 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
                 _ => return Err(Malformed::Cost),
             }
         }
+        if let CastingOption::SquadCost(cost) = face.casting[i]
+            && let Err(err) = check_squad_cost(cost, face.additional_cost)
+        {
+            return Err(err);
+        }
         if matches!(face.casting[i], CastingOption::Kicker { .. }) {
             kickers += 1;
             if kickers > 2 {
@@ -295,6 +300,34 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
             }
         }
         i += 1;
+    }
+    Ok(())
+}
+
+/// A nonmana squad cost has at least one part, at most one part paid with chosen objects (by a
+/// positive count), and otherwise only life or player-counter payments.
+const fn check_squad_cost(cost: &Cost, additional: &[CostPart]) -> Checked {
+    let parts = cost.parts();
+    if parts.is_empty() {
+        return Err(Malformed::Cost);
+    }
+    let mut chosen_parts = 0u8;
+    let mut p = 0;
+    while p < parts.len() {
+        if let CostPart::Chosen(_, chosen) = parts[p]
+            && matches!(chosen.measure, crate::Measure::Count(1..))
+        {
+            chosen_parts += 1;
+            if chosen_parts > 1 {
+                return Err(Malformed::Cost);
+            }
+        } else if matches!(parts[p], CostPart::Life(1..))
+            || (matches!(parts[p], CostPart::PayCounters(_, 1..)) && !has_choice(additional))
+        {
+        } else {
+            return Err(Malformed::Cost);
+        }
+        p += 1;
     }
     Ok(())
 }

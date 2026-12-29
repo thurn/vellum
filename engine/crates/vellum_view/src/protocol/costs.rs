@@ -280,6 +280,10 @@ pub(super) fn casting_options(
                     Msg::prompt_candidate_with_buyback(lowercase_first(&text))
                 }
                 CastingOption::Squad(cost) => Msg::prompt_candidate_with_squad(mana(cost)),
+                CastingOption::SquadCost(cost) => {
+                    let text = vellum_card_text::render_cost(cost);
+                    Msg::prompt_candidate_with_squad(lowercase_first(&text))
+                }
                 CastingOption::Gift => Msg::prompt_candidate_with_gift(),
                 CastingOption::Conspire => Msg::prompt_candidate_with_conspire(),
                 CastingOption::Keyed { keyword, cost } => match keyword {
@@ -366,6 +370,7 @@ pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
         {
             vellum_card_text::render_cost(&Cost::of(cost, parts))
         }
+        CastingOption::SquadCost(cost) => vellum_card_text::render_cost(cost),
         CastingOption::Gift => vellum_card_text::render_gift(face).unwrap_or_default(),
         CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. }
             if let Some(what) = super::rules_text::optionally_beheld(option) =>

@@ -35,6 +35,7 @@ use crate::resolution::Resolution;
 use crate::state::{CastStep, Casting, FirstColors, OutletPaid, OutletPayment, Pending, State};
 use crate::table::{Capability, GameTable, is_outlet_mana};
 use vellum_kernel::Number as _;
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::layout::PaymentCost;
 
@@ -97,7 +98,9 @@ fn casting_keeps<L: Layout>(
         let paying = owed::paying(after, t, &c);
         let spent = spent_by_entry(after, t, entry);
         if let Some(other) = PermanentCost::of_entry(after, t, entry, c.cost_choice()) {
-            return other.payable(after, t, cost, spent, paying);
+            return other
+                .with_squad(c.replicates.to_u64())
+                .payable(after, t, cost, spent, paying);
         }
         if let Some(payment) = ActivationPayment::of_entry(after, t, entry, cost, &c) {
             return payment.payable(after, t, cost);

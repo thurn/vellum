@@ -298,6 +298,17 @@ pub(super) fn casting_line(
         CastingOption::Multikicker(cost) => (true, format!("Multikicker {}", mana_text(cost))),
         // Squad's line says its entering trigger too ([`crate::Ability::SQUAD`]).
         CastingOption::Squad(cost) => (true, format!("Squad {}", mana_text(cost))),
+        CastingOption::SquadCost(cost) => (
+            true,
+            if cost.parts().is_empty() {
+                format!("Squad {}", mana_text(cost.mana))
+            } else {
+                format!(
+                    "Squad\u{2014}{}.",
+                    dashed_cost(ctx, cost.mana, cost.parts())
+                )
+            },
+        ),
         CastingOption::Aftermath => (true, "Aftermath".to_owned()),
         // The line of a way to cast the card from a graveyard, such as jump-start's, is the
         // last of the text, and the other keyed ways' the first.

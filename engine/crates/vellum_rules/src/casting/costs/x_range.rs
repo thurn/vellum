@@ -143,6 +143,7 @@ fn x_range_with_costs(
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_)
+                | CastingOption::SquadCost(_)
                 | CastingOption::Keyed { .. }
                 | CastingOption::KeyedParts { .. }
                 | CastingOption::Aftermath => 0,

@@ -48,6 +48,8 @@ pub(super) struct PermanentCost<L: Layout> {
     /// "sacrifice X creatures", or for the half of its caster's permanents that a spell takes
     /// (see CR 601.2h), or the counters that "blight X" puts on a creature it must leave.
     x_objects: u64,
+    /// The announced number of nonmana squad payments whose objects a mana ability must leave.
+    squad_times: u64,
 }
 
 impl<L: Layout> PermanentCost<L> {
@@ -76,6 +78,7 @@ impl<L: Layout> PermanentCost<L> {
             costs,
             chosen,
             x_objects: parts::half_up::counted(s, t, player, slot, face, costs).unwrap_or(0),
+            squad_times: 0,
         })
     }
 
@@ -106,17 +109,28 @@ impl<L: Layout> PermanentCost<L> {
         let (player, slot) = (entry.controller(), entry.spell()?.slot);
         Self::of(s, t, player, slot, face, costs, choice)
             .or_else(|| {
-                // A spell on the stack may owe objects for its modes too.
-                shares_escalate(t, face, costs).then_some(Self {
+                // A spell on the stack may owe objects for its modes or nonmana squad cost too.
+                (shares_escalate(t, face, costs)
+                    || parts::squad::shares_permanent_or_cards(t, face))
+                .then_some(Self {
                     player,
                     slot,
                     face,
                     costs,
                     chosen: None,
                     x_objects: 0,
+                    squad_times: 0,
                 })
             })
             .map(|other| other.with_x(entry))
+    }
+
+    /// Sets the announced nonmana squad payment count to keep resources for.
+    pub(super) fn with_squad(self, squad_times: u64) -> Self {
+        Self {
+            squad_times,
+            ..self
+        }
     }
 
     /// A probe of a different X reuses the payment's other parts.
@@ -242,6 +256,8 @@ impl<L: Layout> PermanentCost<L> {
         Ok(parts::spell_payable(s, t, player, slot, face, costs)?
             && (self.x_objects == 0
                 || parts::x_payable(s, t, player, slot, face, costs, self.x_objects)?)
+            && (self.squad_times == 0
+                || parts::squad::payable(s, t, player, slot, face, costs, self.squad_times)?)
             && self.chosen.is_none_or(|cost| {
                 parts::alternative_payable(s, t, player, slot, face, costs, cost)
             }))
@@ -280,6 +296,9 @@ impl<L: Layout> PermanentCost<L> {
         if self.takes_counters(s, t)
             || takes_from_hand(s, t, self.slot, self.face, self.costs)
             || (t.can(Capability::HandMana) && shares_escalate(t, self.face, self.costs))
+            || (self.squad_times > 0
+                && t.can_either(Capability::HandMana, Capability::CardOutlet)
+                && parts::squad::shares_permanent_or_cards(t, self.face))
         {
             self.plans_checking::<true>(s, t, sink, cost, exclude, greedy, paying)
         } else {
@@ -440,7 +459,9 @@ pub(super) fn plans<L: Layout>(
     }
     let exclude = spent_by_entry(s, t, entry);
     if let Some(other) = PermanentCost::of_entry(s, t, entry, c.cost_choice()) {
-        return other.plans(s, t, sink, cost, exclude, greedy, paying);
+        return other
+            .with_squad(c.replicates.to_u64())
+            .plans(s, t, sink, cost, exclude, greedy, paying);
     }
     let player = entry.controller();
     mana::plans_matching(s, t, player, cost, exclude, paying, |cost| {
@@ -577,7 +598,9 @@ pub(super) fn options<L: Layout>(
     }
     let exclude = spent_by_entry(s, t, entry);
     let options = mana::manual_options(s, t, player, remaining, exclude, paying)?;
-    let Some(other) = PermanentCost::of_entry(s, t, entry, c.cost_choice()) else {
+    let Some(other) = PermanentCost::of_entry(s, t, entry, c.cost_choice())
+        .map(|other| other.with_squad(c.replicates.to_u64()))
+    else {
         return Ok(mana::ManualOption::<L>::into_opts(options));
     };
     let mut allowed: L::Queue<Opt<L>, OPTIONS> = Default::default();

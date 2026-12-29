@@ -171,7 +171,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Multikicker(_) => CastingName::Multikicker,
             CastingOption::Aftermath => CastingName::Aftermath,
             CastingOption::Gift => CastingName::Gift,
-            CastingOption::Squad(_) => CastingName::Squad,
+            CastingOption::Squad(_) | CastingOption::SquadCost(_) => CastingName::Squad,
             CastingOption::Conspire => CastingName::Conspire,
             CastingOption::Evidence(_) => CastingName::Evidence,
             CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) => CastingName::Teamwork,

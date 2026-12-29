@@ -430,6 +430,7 @@ impl Policy<'_> {
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_)
+                | CastingOption::SquadCost(_)
                 | CastingOption::Keyed { .. }
                 | CastingOption::KeyedParts { .. }
                 | CastingOption::Aftermath => 0,

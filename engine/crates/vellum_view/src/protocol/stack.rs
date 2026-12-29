@@ -73,7 +73,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             }),
             CastingOption::Evoke { .. } => Some(PaidCost::Evoke),
             CastingOption::Replicate { .. } => Some(PaidCost::Replicate),
-            CastingOption::Squad(_) => Some(PaidCost::Squad),
+            CastingOption::Squad(_) | CastingOption::SquadCost(_) => Some(PaidCost::Squad),
             CastingOption::Gift => Some(PaidCost::Gift),
             // Without the article: "Dragon beheld".
             CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. } => {

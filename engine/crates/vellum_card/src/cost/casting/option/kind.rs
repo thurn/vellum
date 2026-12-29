@@ -108,7 +108,7 @@ impl CastingOption {
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
                 OptionKind::Keyed(keyword)
             }
-            CastingOption::Squad(_) => OptionKind::Squad,
+            CastingOption::Squad(_) | CastingOption::SquadCost(_) => OptionKind::Squad,
             CastingOption::Conspire => OptionKind::Conspire,
             CastingOption::Evidence(_) => OptionKind::Evidence,
             CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) => OptionKind::Teamwork,

@@ -113,6 +113,8 @@ pub(super) fn choices<L: Layout>(
     }
     let completable = if super::escalate::is(paying.part) {
         super::escalate::completable(s, t, &paying, able)?
+    } else if super::squad::is(paying.part) {
+        super::squad::completable(s, t, c, &paying, able)?
     } else {
         moving::completable_choices(s, t, entry, c.player, &paying, able)?
     };

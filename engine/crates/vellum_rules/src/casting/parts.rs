@@ -90,6 +90,7 @@ mod same_name;
 mod shared_color;
 pub(super) mod shared_type;
 mod source;
+pub(in crate::casting) mod squad;
 pub(in crate::casting) mod unattach_from_source;
 mod unspendable;
 
@@ -191,6 +192,9 @@ fn part_listed<L: Layout>(
     }
     if escalate::is(index) {
         return escalate::listed(t, entry);
+    }
+    if squad::is(index) {
+        return squad::listed(t, entry);
     }
     let index = usize::from(index);
     let StackItem::Spell {
@@ -753,7 +757,8 @@ pub(super) fn pay_substitutes<L: Layout>(
             let face = t.def(card).face(face);
             if delves(s, t, c.player, object.slot, face) {
                 let cards = delve_candidates(s, t, c.player, itself(entry));
-                let most = delve_most(s, t, c.player, itself(entry), face, costs, cards);
+                let most = delve_most(s, t, c.player, itself(entry), face, costs, cards)
+                    .saturating_sub(squad::graveyard_held(t, entry, &c));
                 Some((DELVE_PART, most))
             } else {
                 return next_substitute(s, t, sink, c);

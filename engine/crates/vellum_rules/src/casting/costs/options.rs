@@ -241,7 +241,8 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. }
                 | CastingOption::Multikicker(_)
-                | CastingOption::Squad(_) => {
+                | CastingOption::Squad(_)
+                | CastingOption::SquadCost(_) => {
                     return false;
                 }
                 CastingOption::Warp { .. }
