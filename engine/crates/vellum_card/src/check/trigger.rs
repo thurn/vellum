@@ -617,7 +617,8 @@ const fn next_of_theirs(trigger: &crate::Trigger) -> bool {
 /// [`crate::Effect::GrantTrigger`] gives a player: one of the face's own, written with
 /// [`crate::Trigger::until`]. It is about a player the instruction names exactly when its
 /// trigger says "that player" (`about_a_player`). With a duration that is of damage dealt to a
-/// player: the matcher of delayed triggers compares no other event's player for one.
+/// player, or of any spell they cast this turn or until the end of their next turn: the matcher of
+/// delayed triggers compares no other event's player for one.
 pub(super) const fn granted(
     face: &crate::Face,
     ability: crate::AbilityIx,
@@ -639,8 +640,15 @@ pub(super) const fn granted(
                             ..
                         }
                     )
+                    || (matches!(t.event, TriggerEvent::Casts)
+                        && matches!(
+                            t.until,
+                            Some(Duration::EndOfTurn | Duration::EndOfTheirNextTurn)
+                        )
+                        && next_of_theirs(t))
                     || (matches!(t.event, TriggerEvent::PlayerLoses)
                         && matches!(t.until, Some(Duration::WhilePlayerHas(_)))))
+                && (about_a_player || !matches!(t.until, Some(Duration::EndOfTheirNextTurn)))
                 // Nothing is remembered for it to watch: `Effect::Delay` does that.
                 && !watches_carried(t)
                 && !matches!(
@@ -653,7 +661,6 @@ pub(super) const fn granted(
                             | Duration::UntilAnotherExiledWithThis
                             | Duration::UntilThisCardCastFromExile
                             | Duration::UntilNextEndStep
-                            | Duration::EndOfTheirNextTurn
                             | Duration::UntilTheirNextEndStep
                             | Duration::UntilTheirNextTurn(_)
                             | Duration::WhileMonarch(_)

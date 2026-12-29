@@ -670,8 +670,9 @@ pub const fn grant_trigger(ability: u8) -> Effect {
 /// [`grant_trigger`] of an ability about `player`, fixed as the instruction resolves: "Choose
 /// target opponent. Whenever a creature you control deals combat damage to that player this
 /// turn, create a tapped Treasure token." (Great Train Heist). The trigger is on damage dealt to
-/// a player ([`crate::DealtTo::Player`]), or on that player's next step or spell ([`delay_about`]), and its [`crate::Trigger::whose`] is
-/// [`Players::ThatPlayer`]. If the player was a target that has become illegal, nothing is
+/// a player ([`crate::DealtTo::Player`]), on each spell that player casts until the end of the turn or
+/// of their next turn ([`crate::Duration::EndOfTheirNextTurn`]), or on that player's next step or
+/// spell ([`delay_about`]), and its [`crate::Trigger::whose`] is [`Players::ThatPlayer`]. If the player was a target that has become illegal, nothing is
 /// granted ([CR 608.2b]): "Illegal targets, if any, won't be affected by parts of a resolving
 /// spell's effect for which they're illegal."
 ///

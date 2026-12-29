@@ -449,9 +449,18 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             vellum_card::Duration::Indefinite => Duration::Indefinite,
             // Its last turn is not known until it begins ([`begin_last_turn`]), and it ends
             // in that turn's cleanup step.
-            vellum_card::Duration::EndOfYourNextTurn if d.turn.is_some() => Duration::EndOfTurn,
+            vellum_card::Duration::EndOfYourNextTurn
+            | vellum_card::Duration::EndOfTheirNextTurn
+                if d.turn.is_some() =>
+            {
+                Duration::EndOfTurn
+            }
             vellum_card::Duration::EndOfYourNextTurn => {
                 Duration::end_of_your_next_turn(d.of.controller.seat())
+            }
+            // "That player" is the one the ability is about, fixed as it was made.
+            vellum_card::Duration::EndOfTheirNextTurn => {
+                Duration::end_of_your_next_turn(d.info.player())
             }
             // The definition check refuses these.
             duration @ (vellum_card::Duration::WhileControlled
@@ -461,7 +470,6 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::UntilAnotherExiledWithThis
             | vellum_card::Duration::UntilThisCardCastFromExile
             | vellum_card::Duration::UntilNextEndStep
-            | vellum_card::Duration::EndOfTheirNextTurn
             | vellum_card::Duration::UntilTheirNextEndStep
             | vellum_card::Duration::UntilTheirNextTurn(_)
             | vellum_card::Duration::WhileMonarch(_)
@@ -497,16 +505,20 @@ pub(crate) fn expire_without_player_counter<L: Layout>(
 }
 
 /// As a turn of `active` begins, marks that turn as the last one of each delayed ability of
-/// theirs that lasts "until the end of your next turn" and was waiting for it (see CR 611.2a).
-/// Until then such an ability has no turn of its own and triggers in every turn.
+/// theirs that lasts "until the end of your next turn" and was waiting for it (see CR 611.2a),
+/// and of each one about them that lasts "until the end of [that player's] next turn", whoever
+/// controls it. Until then such an ability has no turn of its own and triggers in every turn. A
+/// turn that is skipped never begins, so the ability waits for the one after it.
 #[cold]
 #[inline(never)]
 pub(crate) fn begin_last_turn<L: Layout>(s: &mut State<L>, t: &GameTable, active: Seat) {
     s.begin_last_delayed_turn(|d| {
         d.turn.is_none()
-            && d.of.controller.seat() == active
-            && trigger::ability(t, &d.of).trigger().and_then(|t| t.until)
-                == Some(vellum_card::Duration::EndOfYourNextTurn)
+            && match trigger::ability(t, &d.of).trigger().and_then(|t| t.until) {
+                Some(vellum_card::Duration::EndOfYourNextTurn) => d.of.controller.seat() == active,
+                Some(vellum_card::Duration::EndOfTheirNextTurn) => d.info.player() == active,
+                _ => false,
+            }
     });
 }
 

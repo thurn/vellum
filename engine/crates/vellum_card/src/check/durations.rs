@@ -149,7 +149,8 @@ impl Scope<'_> {
     /// rules ask again as attachments move and leave. [`Duration::WhileAttachedToIt`] is only for a change of control and a copy
     /// effect, each kept by one attachment: the source, or what became attached.
     /// [`Duration::UntilThisCardCastFromExile`] is only for an [`Effect::Modify`] that changes no
-    /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player,
+    /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player
+    /// (and for the trigger of an ability about one, which `super::trigger::granted` checks),
     /// [`Duration::UntilTheirNextTurn`] for a change of a rule, of one player,
     /// [`Duration::WhileMonarch`] for an [`Effect::Modify`], of one player,
     /// [`Duration::DuringTheirNextTurn`] for "can't cast [spells]", "skips [phases]" and "attacks if

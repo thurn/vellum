@@ -158,6 +158,20 @@ pub const fn lose_all_counters(player: Players) -> Effect {
     Effect::RemoveAllCountersFrom(Recipients::Players(player))
 }
 
+/// [`Effect::RemovePlayerCounters`] of as many as the one player `player` names has: "[player]
+/// loses all [kind] counters" ([CR 122.1]): "A counter is a marker placed on an object or player".
+/// Their counters of other kinds stay. Survivor's Med Kit.
+///
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+pub const fn lose_all_counters_of_kind(player: Players, kind: CounterKind) -> Effect {
+    Effect::RemovePlayerCounters {
+        player,
+        kind: Some(kind),
+        count: Amount::PlayerCounters(player, kind),
+        up_to: false,
+    }
+}
+
 /// [`Effect::DoubleCounters`]: "double the number of [kind] counters on [objects]".
 pub const fn double_counters(objects: Objects, kind: CounterKind) -> Effect {
     Effect::DoubleCounters {

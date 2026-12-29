@@ -323,8 +323,9 @@ pub enum Malformed {
     /// name twice.
     CopiedNames,
     /// [`crate::Duration::EndOfTheirNextTurn`] on an instruction other than an
-    /// [`crate::Effect::PermitCast`] to one player: only that permission has a player for "their"
-    /// to be.
+    /// [`crate::Effect::PermitCast`] to one player: of the instructions, only that permission has
+    /// a player for "their" to be. The trigger of an ability about a player has one too, and
+    /// [`Malformed::Delayed`] is its error.
     TheirNextTurn,
     /// [`crate::Duration::UntilTheirNextTurn`] on an instruction other than an
     /// [`crate::Effect::ChangeRule`], or of players other than a target or "that player".

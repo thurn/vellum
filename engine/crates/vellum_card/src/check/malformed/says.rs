@@ -176,7 +176,7 @@ impl Malformed {
                 "`ChoiceEffect::ChooseUnchosenCardCopy` offers one to eight card names, each once"
             }
             Malformed::TheirNextTurn => {
-                "`Duration::EndOfTheirNextTurn` is only for `Effect::PermitCast` to one player, who is \"they\": say `Duration::EndOfYourNextTurn` where the ability's controller is meant"
+                "`Duration::EndOfTheirNextTurn` is only for `Effect::PermitCast` to one player, who is \"they\", and for the trigger of an ability about one player (`build::grant_trigger_about`): say `Duration::EndOfYourNextTurn` where the ability's controller is meant"
             }
             Malformed::UntilTheirNextTurn => {
                 "`Duration::UntilTheirNextTurn` is only for `Effect::ChangeRule`, and names one player, `Players::Target` or `Players::ThatPlayer`: say `Duration::UntilYourNextTurn` where the ability's controller is meant"
