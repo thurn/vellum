@@ -207,6 +207,7 @@ impl Ctx {
             None => of_changed
                 .or(within_colors)
                 .or(total)
+                .or_else(|| self.spent_or_more(condition))
                 .unwrap_or_else(|| self.condition_after(condition, previous)),
         };
         let (condition, named_target) = match destroyed {

@@ -708,7 +708,7 @@
   },
   "Shantotto, Tactician Magician": {
     "reason": "wording",
-    "note": "X is the mana spent to cast the spell, so \"at least four mana was spent to cast it\" is the condition \"X is 4 or more\".",
+    "note": "X is the mana spent to cast the spell, so \"four or more mana was spent to cast that spell\" is the condition \"X is 4 or more\".",
     "missing": [],
     "extra": [
       "was"
@@ -20333,5 +20333,13 @@
     "extra": [
       "up"
     ]
+  },
+  "Resonating Lute": {
+    "reason": "wording",
+    "note": "\"Cards in hand\" and \"cards in your hand\" after \"you have\" are the same cards.",
+    "missing": [
+      "your"
+    ],
+    "extra": []
   }
 }

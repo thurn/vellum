@@ -120,6 +120,8 @@ pub struct Wording {
     your_hand: bool,
     double_all: bool,
     puts_onto: bool,
+    one_or_more: bool,
+    and_spells: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -164,6 +166,8 @@ impl Wording {
             your_hand: false,
             double_all: false,
             puts_onto: false,
+            one_or_more: false,
+            and_spells: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -406,6 +410,38 @@ impl Wording {
     /// Whether the card records [`Wording::says_each`].
     pub const fn names_each(&self) -> bool {
         self.each
+    }
+
+    /// "If one or more cards left your graveyard this turn", where another card says "if a
+    /// card left your graveyard this turn".
+    #[must_use]
+    pub const fn says_one_or_more(self) -> Wording {
+        Wording {
+            one_or_more: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_one_or_more`].
+    #[must_use]
+    pub const fn names_one_or_more(&self) -> bool {
+        self.one_or_more
+    }
+
+    /// "Spend this mana only to cast instant and sorcery spells", where another card says
+    /// "instant or sorcery spells".
+    #[must_use]
+    pub const fn says_and_spells(self) -> Wording {
+        Wording {
+            and_spells: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_and_spells`].
+    #[must_use]
+    pub const fn names_and_spells(&self) -> bool {
+        self.and_spells
     }
 
     /// "If it had a counter on it", where another card says "counters".

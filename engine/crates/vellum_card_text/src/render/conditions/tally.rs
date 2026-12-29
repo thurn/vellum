@@ -136,6 +136,12 @@ impl Ctx {
             return Some(said);
         }
         match (tally, happened(comparison, n)) {
+            (Tally::CardsLeftGraveyard, Some(true))
+                if (self.wording).is_some_and(|wording| wording.names_one_or_more()) =>
+            {
+                let whose = self.possessive(players);
+                return Some(format!("one or more cards left {whose} graveyard {when}"));
+            }
             (Tally::PermanentsLeft, Some(yes)) if span == Span::ThisTurn => {
                 return Some(self.left_battlefield(players, if yes { "a" } else { "no" }));
             }

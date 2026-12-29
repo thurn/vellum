@@ -73,7 +73,7 @@ impl Ctx {
         (sized && matches!(objects, Objects::Other(_))).then(|| self.objects(objects))
     }
 
-    /// "Those creatures also gain vigilance": keywords for the same creatures the instruction
+    /// "Those creatures also gain vigilance": keywords for the same objects the instruction
     /// before pumped. Also "that creature also gains trample", of the target it just put
     /// counters on, if you gained life this turn.
     pub(super) fn those_also_gain(
@@ -102,7 +102,7 @@ impl Ctx {
         }
         let (
             Some(&Effect::Modify {
-                objects: pumped @ Objects::All { .. },
+                objects: pumped @ (Objects::All { .. } | Objects::This),
                 modifications: [Modification::ModifyPt(..)],
                 duration,
             }),
@@ -122,6 +122,12 @@ impl Ctx {
             && let Some(rest) = first.strip_prefix("creatures you control ")
         {
             *first = format!("those creatures also {rest}");
+        }
+        // "This creature also gains double strike": the same for the object with the ability.
+        if pumped == Objects::This
+            && let Some(first) = clauses.first_mut()
+        {
+            *first = first.replacen(" gains ", " also gains ", 1);
         }
     }
 }

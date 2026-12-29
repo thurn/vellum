@@ -6,6 +6,7 @@ use super::super::words::list;
 use super::controls;
 use super::turns::first_of_turn;
 use crate::effect::{Condition, Objects};
+use crate::ids::Zone;
 
 impl Ctx {
     pub(super) fn all_conditions(&mut self, conditions: &[Condition]) -> String {
@@ -14,6 +15,16 @@ impl Ctx {
         }
         if let Some(clause) = self.both_cast(conditions) {
             return clause;
+        }
+        // "If this spell was cast from anywhere other than your hand": it was cast, so a copy
+        // is left out, and the zone it was cast from was not your hand.
+        if let &[
+            Condition::Cast(Objects::This),
+            Condition::Not(&Condition::CastFrom(Objects::This, Zone::Hand)),
+        ] = conditions
+            && self.is_a_spell()
+        {
+            return "this spell was cast from anywhere other than your hand".to_owned();
         }
         // "If a nonland permanent is sacrificed this way": something was, and it was one.
         if let &[Condition::Did, Condition::Is(Objects::Sacrificed, filter)] = conditions {

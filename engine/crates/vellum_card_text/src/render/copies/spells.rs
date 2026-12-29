@@ -176,7 +176,10 @@ impl Ctx {
             clauses.push(gained);
         }
         let inline = self.trigger.is_some_and(|t| t.this_turn) && self.records_and_or_nothing(0);
-        if new_targets && controller == Players::You && inline {
+        // "Copy that spell and you may choose new targets for the copy": the card's text can
+        // join the two sentences.
+        let joined = new_targets && controller == Players::You && !inline && self.takes_and_join();
+        if new_targets && controller == Players::You && (inline || joined) {
             use std::fmt::Write as _;
             let _ = write!(clauses[0], " and you may choose new targets for {the_copy}");
         } else if new_targets && controller == Players::You {
