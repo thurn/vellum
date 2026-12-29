@@ -221,7 +221,7 @@ impl Ctx {
         let saved_target = named_target.map(|target| self.named_condition_target.replace(target));
         let saved_do = std::mem::replace(&mut self.after_if_you_do, did);
         let mut clauses = self.effect(then);
-        Self::those_also_gain(previous, then, &mut clauses);
+        Self::those_also_gain(condition, previous, then, &mut clauses);
         self.after_if_you_do = saved_do;
         if let Some(saved_target) = saved_target {
             self.named_condition_target = saved_target;

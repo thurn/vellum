@@ -75,8 +75,9 @@ impl Ctx {
 
     /// "Those creatures also gain vigilance": keywords for the same creatures the instruction
     /// before pumped. Also "that creature also gains trample", of the target it just put
-    /// counters on.
+    /// counters on, if you gained life this turn.
     pub(super) fn those_also_gain(
+        condition: Condition,
         previous: Option<&Effect>,
         then: &Effect,
         clauses: &mut [String],
@@ -92,6 +93,7 @@ impl Ctx {
                 ..
             },
         ) = (previous, then)
+            && condition == Condition::GainedLifeThisTurn(Players::You)
             && countered == objects
             && let Some(first) = clauses.first_mut()
         {
