@@ -16414,5 +16414,28 @@
       "CR 106.1a (https://yawgatog.com/resources/magic-rules/#R1061a): ",
       "\"There are five colors of mana: white, blue, black, red, and green.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aether Refinery",
+    "scenario": [
+      "With Solemnity Aether Refinery gives no energy and makes no token"
+    ],
+    "reason": [
+      "Solemnity's 'Players can't get counters' is a rule-modifying effect ",
+      "rather than a replacement effect, but XMage implements SolemnityEffect ",
+      "as ReplacementEffectImpl and asks the player to order it against ",
+      "Aether Refinery's replacement effect."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/Solemnity.java#SolemnityEffect",
+    "cr": [
+      "CR 616.1 (https://yawgatog.com/resources/magic-rules/#R6161): \"If two ",
+      "or more replacement and/or prevention effects are attempting to modify ",
+      "the way an event affects an object or player, the affected object's ",
+      "controller (or its owner if it has no controller) or the affected ",
+      "player chooses one to apply, following the steps listed below. If two ",
+      "or more players have to make these choices at the same time, choices ",
+      "are made in APNAP order (see rule 101.4).\""
+    ]
   }
 ]

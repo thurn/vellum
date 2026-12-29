@@ -134,7 +134,11 @@ def test_an_until_end_of_turn_effect_is_named_by_its_cost() -> None:
 
 @pytest.mark.parametrize(
     ("effect", "named"),
-    [("Choose one \u2014", "Choose one"), ("Proliferate twice.", "Proliferate")],
+    [
+        ("Choose one \u2014", "Choose one"),
+        ("Proliferate twice.", "Proliferate"),
+        ("You get {E}, then you may pay one or more {E}.", "You get {E}"),
+    ],
 )
 def test_an_effect_is_named_up_to_the_words_xmage_writes_otherwise(
     effect: str, named: str

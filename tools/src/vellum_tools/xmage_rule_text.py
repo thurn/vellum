@@ -148,10 +148,13 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
 
 def xmage_words(effect: str) -> list[str]:
     """The words of `effect`, up to those that XMage writes otherwise. It puts "&mdash;" before
-    a list of modes ("Choose one \u2014"), and "Proliferate twice" is "Proliferate, then
-    proliferate again" (CR 701.34a)."""
+    a list of modes ("Choose one \u2014"), writes "Proliferate twice" as "Proliferate, then
+    proliferate again" (CR 701.34a), and inserts HTML reminder text right after `{E}` before
+    any comma or period ("You get {E} <i>(an energy counter)</i>")."""
     effect = effect.partition(" \u2014")[0]
-    return re.sub(r"^( ?Proliferate) twice\b.*", r"\1", effect).split()
+    effect = re.sub(r"^( ?Proliferate) twice\b.*", r"\1", effect)
+    effect = re.sub(r"^( ?You get (?:\{E\})+)[,.].*", r"\1", effect)
+    return effect.split()
 
 
 def telling_words(rest: str, others: list[str]) -> int:

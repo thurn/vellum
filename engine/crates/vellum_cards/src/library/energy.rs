@@ -10,6 +10,8 @@ use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::names;
 
 const GENERATORIUM: &str = names::IZZET_GENERATORIUM;
+const REFINERY: &str = names::AETHER_REFINERY;
+const AETHERBORN: &str = "Aetherborn Token";
 const AMULET: &str = names::UNSTABLE_AMULET;
 const DESTRUCTION: &str = names::LOCALIZED_DESTRUCTION;
 const PLAINS: &str = names::PLAINS;
@@ -254,8 +256,84 @@ const ONE_OR_MORE: &[Scenario] = &[
         ]),
 ];
 
+/// "If you would get one or more {E}, you get twice that many {E} instead" and "{T}: You get {E},
+/// then you may pay one or more {E}. If you do, create an X/X black Aetherborn creature token,
+/// where X is the amount of {E} paid this way." The replacement doubles energy gained, never
+/// energy paid, and two Refineries double twice ([CR 614.1a], [CR 614.5]).
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+const DOUBLED_AND_TOKEN: &[Scenario] = &[
+    Scenario::new(
+        "Aether Refinery doubles gained energy and builds a token from a partial payment",
+    )
+    .battlefield(P0, &[REFINERY])
+    .player_counters(P0, energy(2))
+    .actions(&[
+        ME.activates(REFINERY, 1),
+        Resolve,
+        pays(ME, 3),
+        has_energy(1),
+        ME.controls(AETHERBORN, 1),
+        ME.token_pt(AETHERBORN, 3, 3),
+    ]),
+    Scenario::new("Two Aether Refineries quadruple one energy to four")
+        .battlefield(P0, &[REFINERY, REFINERY])
+        .actions(&[
+            ME.activates(REFINERY, 1),
+            Resolve,
+            pays(ME, 4),
+            has_energy(0),
+            ME.controls(AETHERBORN, 1),
+            ME.token_pt(AETHERBORN, 4, 4),
+        ]),
+    Scenario::new(
+        "Declining Aether Refinery's payment keeps the doubled energy and makes no token",
+    )
+    .battlefield(P0, &[REFINERY])
+    .actions(&[
+        ME.activates(REFINERY, 1),
+        Resolve,
+        pays(ME, 0),
+        has_energy(2),
+        ME.controls(AETHERBORN, 0),
+    ]),
+    Scenario::new("With Solemnity Aether Refinery gives no energy and makes no token")
+        .battlefield(P0, &[REFINERY])
+        .battlefield(P1, &[names::SOLEMNITY])
+        .interaction(&[names::SOLEMNITY])
+        .actions(&[
+            ME.activates(REFINERY, 1),
+            Resolve,
+            has_energy(0),
+            ME.controls(AETHERBORN, 0),
+        ]),
+    Scenario::new("An opponent's Aether Refinery does not double your energy")
+        .battlefield(P0, &[names::MOUNTAIN; 2])
+        .battlefield(P1, &[REFINERY])
+        .hand(P0, &[AMULET])
+        .interaction(&[AMULET])
+        .actions(&[ME.casts(AMULET), Resolve, Resolve, has_energy(2)]),
+    POD.titled(
+        "Aether Refinery doubles its controller's energy and builds one token in three seats",
+    )
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[REFINERY])
+    .actions(&[
+        ME.activates(REFINERY, 1),
+        Resolve,
+        pays(ME, 2),
+        has_energy(0),
+        ME.controls(AETHERBORN, 1),
+        ME.token_pt(AETHERBORN, 2, 2),
+        Player(P1).controls(AETHERBORN, 0),
+        Player(P2).controls(AETHERBORN, 0),
+    ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (GENERATORIUM, PLUS_ONE),
     (GENERATORIUM, SPENT_FOUR),
     (DESTRUCTION, ONE_OR_MORE),
+    (REFINERY, DOUBLED_AND_TOKEN),
 ];
