@@ -29,6 +29,7 @@ mod craft;
 mod cycling;
 mod forecast;
 mod fortify;
+mod living_metal;
 mod permanent_costs;
 mod reconfigure;
 mod recover;

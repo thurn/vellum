@@ -29,7 +29,8 @@ Json = card_store.Json
 # A card-local static's name, as a reader writes it: `static NAME: Type = ..;`.
 STATIC: re.Pattern[str] = re.compile(r"static\s+(\w+)\s*:")
 
-DISTURB = "CastingOption::Disturb("
+# The options that the back face lists as well as the front face, which prints them.
+TURNED = ("CastingOption::Disturb(", "CastingOption::MoreThanMeetsTheEye(")
 
 
 def compose(
@@ -62,7 +63,7 @@ def compose(
     if unresolved or not all(part.expression for part in parts):
         note = next((part.note for part in parts if part.note), source_note)
         return Draft("", tuple(unresolved), note)
-    parts = disturbed_back(distinct_triggers(parts))
+    parts = turned_back(distinct_triggers(parts))
     statics, clash = merged_statics(parts)
     if clash:
         reason = "Two faces define different card-local statics of this name"
@@ -127,14 +128,15 @@ def distinct_triggers(parts: list[FaceDraft]) -> list[FaceDraft]:
     return renamed
 
 
-def disturbed_back(parts: list[FaceDraft]) -> list[FaceDraft]:
-    """`parts` with the front face's disturb listed by the back face too, which is the face
-    cast with it: the definition check refuses a card that lists it on its front alone.
+def turned_back(parts: list[FaceDraft]) -> list[FaceDraft]:
+    """`parts` with the front face's disturb or More Than Meets the Eye listed by the back face
+    too, which is the face cast with it: the definition check refuses a card that lists it on its
+    front alone.
     """
-    disturb = [o for o in parts[0].build.casting if o.startswith(DISTURB)]
-    if not disturb or len(parts) != 2 or parts[1].build.casting:
+    turned = [o for o in parts[0].build.casting if o.startswith(TURNED)]
+    if not turned or len(parts) != 2 or parts[1].build.casting:
         return parts
-    casting = f".casting(&[{', '.join(disturb)}])"
+    casting = f".casting(&[{', '.join(turned)}])"
     return [parts[0], replace(parts[1], expression=parts[1].expression + casting)]
 
 

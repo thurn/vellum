@@ -70,6 +70,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::AttacksWithOther(a) => {
                 matches!(other, TriggerEvent::AttacksWithOther(b) if a == b)
             }
+            TriggerEvent::AttacksWithAtLeast(n, a) => {
+                matches!(other, TriggerEvent::AttacksWithAtLeast(m, b) if n == m && a == b)
+            }
             TriggerEvent::ControlChanges { from: a } => {
                 matches!(other, TriggerEvent::ControlChanges { from: b } if a == b)
             }
@@ -286,6 +289,7 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::PlayerAttacks(declared) | TriggerEvent::AttacksWith(declared) => {
                 declared.hash(h);
             }
+            TriggerEvent::AttacksWithAtLeast(n, filter) => (n, filter).hash(h),
             TriggerEvent::AttacksWithOther(filter)
             | TriggerEvent::ExploitsMatching(filter)
             | TriggerEvent::BecomesTargetOfSpellOf(filter)

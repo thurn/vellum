@@ -138,6 +138,13 @@ impl From {
 /// [CR 702.103a]: https://yawgatog.com/resources/magic-rules/#R702103a
 /// [CR 702.103d]: https://yawgatog.com/resources/magic-rules/#R702103d
 ///
+/// A card with More Than Meets the Eye lists it on both faces too ([`Face::casts_converted`]), from
+/// whatever zone the card is cast ([CR 702.162a]): "You may cast this card converted by paying
+/// [cost] rather than its mana cost." A cast of the back face always chooses it, so an effect that
+/// casts the card without paying its mana cost, another alternative cost, casts the front face.
+///
+/// [CR 702.162a]: https://yawgatog.com/resources/magic-rules/#R702162a
+///
 /// Warp is an option from a hand ([CR 702.185a]): "You may cast this card from your hand by
 /// paying [cost] rather than its mana cost". A face that says so may use it from its owner's
 /// graveyard too ([`Face::casts_self_using`]), and from there only it: "You may cast this card
@@ -198,7 +205,8 @@ pub(super) fn option_sets_for<
                 && !face.is_prototyped()
                 && !face.is_bestowed()
                 && (face.has_mana_cost || alternative)
-                && !face.is_aftermath_half();
+                && !face.is_aftermath_half()
+                && !face.casts_converted();
         }
         pays_together::<GRAVEYARD, FORETOLD, WINDOW>(
             face,
@@ -226,6 +234,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
     let mut alternatives = 0;
     let mut prototyped = false;
     let mut bestowed = false;
+    let mut converted = false;
     let mut from_graveyard = false;
     let mut foretelling = false;
     let mut windowed = false;
@@ -297,6 +306,8 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 CastingOption::Prototype { .. } => prototyped = true,
                 // Only the bestowed face is cast with bestow, and it only so (see CR 702.103a).
                 CastingOption::Bestow { .. } => bestowed = true,
+                // Only the back face is cast converted, and it only so (see CR 702.162a).
+                CastingOption::MoreThanMeetsTheEye(_) => converted = true,
                 // Only a foretold card is cast for its foretell cost (`foretold_sets`).
                 CastingOption::Foretell(_) if !FORETOLD => return false,
                 CastingOption::Foretell(_) => foretelling = true,
@@ -375,6 +386,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
         && windowed == WINDOW
         && prototyped == face.is_prototyped()
         && bestowed == face.is_bestowed()
+        && converted == face.casts_converted()
         && from_graveyard == GRAVEYARD
         && (face.has_mana_cost || alternative || alternatives > 0)
         && (GRAVEYARD || !face.is_aftermath_half())

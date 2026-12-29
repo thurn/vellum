@@ -166,6 +166,8 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::BecomeSaddled(objects) => Ok(saddle::instruction(run, objects)?),
         KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
         KeywordEffect::Unsuspect(objects) => Ok(suspect::end(run, objects)?),
+        // Converting follows the rules of transforming (see CR 701.28a).
+        KeywordEffect::Convert(objects) => crate::actions::transform::instruction(run, objects),
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
         KeywordEffect::GainInExile(given) => Ok(gain_in_exile::instruction(run, given)?),
         KeywordEffect::GrantSpellAbility(given) => Ok(gain_in_exile::grant_spell(run, given)?),

@@ -244,6 +244,18 @@ impl Ctx {
             .singular(Kind::Permanent);
         format!("and at least one other {other} attack")
     }
+
+    /// The verb of [`crate::TriggerEvent::AttacksWithAtLeast`] after its subject: "and at least
+    /// one Human attack", "and at least two Zombies attack".
+    pub(super) fn attacks_with_at_least_verb(&mut self, n: u8, filter: &crate::Filter) -> String {
+        let noun = self.noun(*filter, Kind::Permanent);
+        let those = if n == 1 {
+            noun.singular(Kind::Permanent)
+        } else {
+            noun.plural(Kind::Permanent)
+        };
+        format!("and at least {} {those} attack", number(n))
+    }
 }
 
 /// "One or more", "three or more", "exactly two".

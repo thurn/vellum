@@ -315,7 +315,7 @@ pub(super) fn instruction<L: Layout>(
             (MAY, turning)
         }
         // Nor about a permanent that can't transform or has no other face.
-        Effect::Transform(objects) => {
+        Effect::Transform(objects) | Effect::Keyword(&KeywordEffect::Convert(objects)) => {
             let turning = crate::actions::transform::transformable(run, objects);
             if turning.is_empty() {
                 return run.carry_out_or_nothing(None);

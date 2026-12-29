@@ -127,7 +127,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
                 ..
             }
             | CastingOption::Bestow { .. }
-            | CastingOption::Disturb(_)
+            | CastingOption::Disturb(_) | CastingOption::MoreThanMeetsTheEye(_)
             | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }

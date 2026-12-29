@@ -1,6 +1,7 @@
 """The casting facts the oracle exporters read: which option each bit of a `Cast`'s `costs`
 names, and what each keyword the dump writes is."""
 
+import pytest
 from vellum_tools.card_facts import Cards
 from vellum_tools.casting_facts import (
     ESCAPE,
@@ -22,6 +23,7 @@ from vellum_tools.casting_facts import (
     casting_bit,
     casting_options,
 )
+from vellum_tools.oracle_errors import Unsupported
 
 
 def option(bit: int, keyword: str) -> Json:
@@ -88,3 +90,17 @@ def test_every_keyword_fact_names_a_keyword_the_dump_writes() -> None:
         UNBUILT_KEYWORDS,
     ):
         assert facts <= set(OPTION_KEYWORDS)
+
+
+def test_a_back_face_is_cast_only_with_an_option_that_converts_it() -> None:
+    def back(keyword: str) -> Cards:
+        face = {
+            "name": "Back",
+            "transformed": True,
+            "casting": [option(0, keyword)],
+        }
+        return Cards({"Gadget": {"faces": [{"name": "Gadget"}, face]}})
+
+    assert back("MoreThanMeetsTheEye").cast_face("Gadget", 1) == "Back"
+    with pytest.raises(Unsupported):
+        back("Kicker").cast_face("Gadget", 1)

@@ -79,11 +79,14 @@ pub enum CastingKind {
     /// Teamwork, an additional cost, as "this spell was cast using teamwork" asks
     /// ([`CastingOption::Teamwork`]).
     Teamwork,
+    /// More Than Meets the Eye ([`CastingOption::MoreThanMeetsTheEye`]): the spell was cast
+    /// converted for that cost. An alternative cost kept as a code of the second byte.
+    MoreThanMeetsTheEye,
 }
 
 impl CastingKind {
     /// Every kind, in the order of the list.
-    pub const ALL: [CastingKind; 31] = [
+    pub const ALL: [CastingKind; 32] = [
         CastingKind::Kicker,
         CastingKind::SecondKicker,
         CastingKind::Offspring,
@@ -115,6 +118,7 @@ impl CastingKind {
         CastingKind::FromGraveyard,
         CastingKind::Prowl,
         CastingKind::Teamwork,
+        CastingKind::MoreThanMeetsTheEye,
     ];
 
     /// This kind's position in the list of remembered casting costs.
@@ -172,6 +176,7 @@ const fn encoding(kind: CastingKind) -> Encoding {
         CastingKind::Awaken => Encoding::ExtraAlternative(5),
         CastingKind::FromGraveyard => Encoding::ExtraAlternative(6),
         CastingKind::Prowl => Encoding::ExtraAlternative(7),
+        CastingKind::MoreThanMeetsTheEye => Encoding::ExtraAlternative(9),
         CastingKind::Evidence => Encoding::OneOf(1),
         CastingKind::Additional => Encoding::OneOf(2),
         CastingKind::Teamwork => Encoding::OneOf(3),
@@ -227,7 +232,7 @@ const LARGEST_CODE: u8 = {
 /// keyword names, 3 teamwork), since a permanent's memo of its costs has room for two bytes and all
 /// their bits are taken, and bits 2 to 5 hold one code for the later
 /// alternative costs: 1 spectacle, 2 surge, 3 freerunning, 4 web-slinging, 5 awaken,
-/// 6 a cost paid from a graveyard that no keyword names, 7 prowl and 8 sneak. Codes 1, 2, 4 and 8 are the bits those kinds had when each had a bit of its own, so no
+/// 6 a cost paid from a graveyard that no keyword names, 7 prowl, 8 sneak and 9 More Than Meets the Eye. Codes 1, 2, 4 and 8 are the bits those kinds had when each had a bit of its own, so no
 /// saved value changed. Casting, not this encoding, lets a spell use only one alternative cost
 /// ([`CastingOption::is_alternative`]). Alternative code 15 is never used: with the additional bits set, it would reach
 /// the code `vellum_kernel`'s `AbilityController` keeps for a transformed source.
@@ -429,7 +434,7 @@ mod tests {
 
     /// The alternative costs of the second byte, of which a spell has at most one, and the value
     /// of that byte for each alone.
-    const LATER_ALTERNATIVES: [(CastingKind, u8); 8] = [
+    const LATER_ALTERNATIVES: [(CastingKind, u8); 9] = [
         (CastingKind::Spectacle, 1 << 2),
         (CastingKind::Surge, 1 << 3),
         (CastingKind::Freerunning, 0b11 << 2),
@@ -438,6 +443,7 @@ mod tests {
         (CastingKind::Awaken, 5 << 2),
         (CastingKind::FromGraveyard, 6 << 2),
         (CastingKind::Prowl, 7 << 2),
+        (CastingKind::MoreThanMeetsTheEye, 9 << 2),
     ];
 
     #[test]

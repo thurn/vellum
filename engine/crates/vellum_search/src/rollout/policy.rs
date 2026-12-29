@@ -416,6 +416,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Reduced { .. }
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
+                | CastingOption::MoreThanMeetsTheEye(_)
                 | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. }

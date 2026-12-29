@@ -25,6 +25,7 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
         CastingName::Emerge => Msg::prompt_way_emerge(),
         CastingName::Bestow => Msg::prompt_way_bestow(),
         CastingName::Disturb => Msg::prompt_way_disturb(),
+        CastingName::MoreThanMeetsTheEye => Msg::prompt_way_more_than_meets_the_eye(),
         CastingName::Retrace => Msg::prompt_way_retrace(),
         CastingName::Bargain => Msg::prompt_way_bargain(),
         CastingName::Teamwork => Msg::prompt_way_teamwork(),

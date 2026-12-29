@@ -89,6 +89,7 @@ pub(in crate::casting) fn only_sets<'a>(
                 | CastingOption::Reduced { .. }
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
+                | CastingOption::MoreThanMeetsTheEye(_)
                 | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
@@ -105,7 +106,8 @@ pub(in crate::casting) fn only_sets<'a>(
                 | CastingOption::Aftermath => return None,
             }
         }
-        (found && !face.is_prototyped() && !face.is_bestowed())
+        // A back face is cast converted for its own alternative cost alone (see CR 118.9a).
+        (found && !face.is_prototyped() && !face.is_bestowed() && !face.casts_converted())
             .then(|| given.map_or(costs, |number| costs.with_keyed(number)))
     })
 }

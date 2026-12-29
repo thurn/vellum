@@ -92,6 +92,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::CopyEachAndOfferCast(_)
         | KeywordEffect::ReflectPrevented
         | KeywordEffect::IgnoreThis
+        | KeywordEffect::Convert(_)
         | KeywordEffect::Cipher
         | KeywordEffect::ExileAndGrantCombatCast { .. }
         | KeywordEffect::Paradigm

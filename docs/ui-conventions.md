@@ -3914,15 +3914,16 @@ recordings do not show them.
   been carried out. If the player must then choose a creature to sacrifice, the
   battlefield highlights the eligible creatures. The other seats see the
   resolving ability and who must answer. No recording shows a villainous choice.
-- **Ways to cast with a keyword Arena's recordings do not show.** Disturb,
-  retrace, foretell, madness, multikicker, buyback, entwine, freerunning, prowl,
-  offering and teamwork each open the way chooser ("Choose options." over the
-  options, or "Choose One" where they are alternatives) with the option
-  captioned "Cast With" and the keyword's name, in the shape Arena shows for
-  bestow, emerge, bargain, blitz and casualty. A retrace cast asks "Discard a
-  land card." as Arena does after Six. A teamwork cost is paid as crew's is,
-  under "Tap any number of creatures you control with total power {count} or
-  more." No recording shows a cast with these keywords chosen from the chooser.
+- **Ways to cast with a keyword Arena's recordings do not show.** Disturb, More
+  Than Meets the Eye, retrace, foretell, madness, multikicker, buyback, entwine,
+  freerunning, prowl, offering and teamwork each open the way chooser ("Choose
+  options." over the options, or "Choose One" where they are alternatives) with
+  the option captioned "Cast With" and the keyword's name, in the shape Arena
+  shows for bestow, emerge, bargain, blitz and casualty. A retrace cast asks
+  "Discard a land card." as Arena does after Six. A teamwork cost is paid as
+  crew's is, under "Tap any number of creatures you control with total power
+  {count} or more." No recording shows a cast with these keywords chosen from
+  the chooser.
 - **Why a creature can't attack.** During Choose attackers, clicking or tapping
   a creature you control that cannot attack plays the refusal sound and opens
   the inspector with the reason under its face: "Tapped", "Summoning sickness",

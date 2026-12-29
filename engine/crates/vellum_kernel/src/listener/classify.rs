@@ -49,6 +49,7 @@ pub enum AttackTrigger {
     AttacksBattle,
     AttacksWith(Declared),
     AttacksWithOther(&'static Filter),
+    AttacksWithAtLeast(u8, &'static Filter),
 }
 
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Damage`].
@@ -464,6 +465,9 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::AttacksWithOther(filter) => {
                 Self::Attack(AttackTrigger::AttacksWithOther(filter))
+            }
+            TriggerEvent::AttacksWithAtLeast(n, filter) => {
+                Self::Attack(AttackTrigger::AttacksWithAtLeast(n, filter))
             }
             // A source deals one player one amount at one time, so the damage event to that player
             // has all of it. Any other number is of all that the source deals.

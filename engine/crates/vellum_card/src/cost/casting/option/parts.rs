@@ -276,6 +276,7 @@ impl CastingOption {
             | CastingOption::Reduced { cost, .. }
             | CastingOption::Bestow { cost, .. }
             | CastingOption::Disturb(cost)
+            | CastingOption::MoreThanMeetsTheEye(cost)
             | CastingOption::FromGraveyardAlt { cost, .. }
             | CastingOption::FromGraveyardAltExiled { cost, .. }
             | CastingOption::Buyback(cost)
@@ -382,6 +383,7 @@ impl CastingOption {
             | CastingOption::Madness(_)
             | CastingOption::Foretell(_)
             | CastingOption::Disturb(_)
+            | CastingOption::MoreThanMeetsTheEye(_)
             | CastingOption::Buyback(_)
             | CastingOption::Multikicker(_)
             | CastingOption::Squad(_)

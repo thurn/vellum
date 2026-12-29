@@ -60,6 +60,7 @@ pub enum OptionKind {
     ReducingExileFromHand,
     ReducingExileFromGraveyard,
     ReducingTap,
+    MoreThanMeetsTheEye,
 }
 
 impl CastingOption {
@@ -97,6 +98,7 @@ impl CastingOption {
             CastingOption::Reduced { keyword, .. } => OptionKind::Reduced(keyword),
             CastingOption::Bestow { .. } => OptionKind::Bestow,
             CastingOption::Disturb(_) => OptionKind::Disturb,
+            CastingOption::MoreThanMeetsTheEye(_) => OptionKind::MoreThanMeetsTheEye,
             CastingOption::FromExile => OptionKind::FromExile,
             CastingOption::Retrace => OptionKind::Retrace,
             CastingOption::Bargain => OptionKind::Bargain,

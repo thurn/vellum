@@ -84,6 +84,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::PlayerAttacks(_)
         | TriggerEvent::AttacksWith(_)
         | TriggerEvent::AttacksWithOther(_)
+        | TriggerEvent::AttacksWithAtLeast(..)
         | TriggerEvent::AttacksAndIsntBlocked
         | TriggerEvent::BecomesTapped
         // The tap that its "if" leaves out. The witnesses tap a creature another way.

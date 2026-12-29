@@ -735,12 +735,11 @@ pub enum TriggerEvent {
     Expends(u8),
     /// "Whenever [subject] and at least one other creature [filter] attack": matched once as
     /// attackers are declared, with `filter` evaluated against each other declared attacker
-    /// (with `subject` as the source for [`crate::StatValue::SourcePower`]). Training
-    /// ([CR 702.149a]) uses it with "with power greater than this creature's power": Gryff
-    /// Rider, Hopeful Initiate and Torens, Fist of the Angels.
-    ///
-    /// [CR 702.149a]: https://yawgatog.com/resources/magic-rules/#R702149a
+    /// (with `subject` as the source for [`crate::StatValue::SourcePower`]), as training asks
+    /// ([CR 702.149a](https://yawgatog.com/resources/magic-rules/#R702149a)). Gryff Rider.
     AttacksWithOther(&'static Filter),
+    /// "Whenever [subject] and at least [n] [filter] attack" ([`Trigger::attacks_with_at_least`]).
+    AttacksWithAtLeast(u8, &'static Filter),
     /// "Whenever [whose] tap(s) [subject] for mana"
     /// ([CR 106.12a](https://yawgatog.com/resources/magic-rules/#R10612a),
     /// [CR 605.5a](https://yawgatog.com/resources/magic-rules/#R6055a)): a triggered ability

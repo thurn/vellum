@@ -1,7 +1,7 @@
 //! What a spell or ability costs (CR 601.2f, CR 601.2h): its casting options, X and the total
 //! cost.
 //!
-//! Implements: CR 107.3b, CR 118.6, CR 118.6a, CR 118.9a, CR 702.102c, CR 702.103a, CR 702.103d, CR 702.185a
+//! Implements: CR 107.3b, CR 118.6, CR 118.6a, CR 118.9a, CR 702.102c, CR 702.103a, CR 702.103d, CR 702.162a, CR 702.185a
 
 use crate::bitboard::Bitboard;
 use crate::card::{

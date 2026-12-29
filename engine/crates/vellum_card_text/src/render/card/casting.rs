@@ -235,6 +235,9 @@ pub(super) fn casting_line(
             },
         ),
         CastingOption::Disturb(cost) => (false, format!("Disturb {}", mana_text(cost))),
+        CastingOption::MoreThanMeetsTheEye(cost) => {
+            (true, format!("More Than Meets the Eye {}", mana_text(cost)))
+        }
         CastingOption::FromExile => (false, "You may cast this card from exile.".to_owned()),
         CastingOption::Retrace => (false, "Retrace".to_owned()),
         // An ability no keyword names, in its Oracle words, the last line of the text.

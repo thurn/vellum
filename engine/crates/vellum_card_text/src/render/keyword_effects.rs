@@ -131,6 +131,9 @@ impl Ctx {
             }
             KeywordEffect::Champion { filter } => vec![self.champion_choice(*filter)],
             KeywordEffect::BecomeRenowned(objects) => vec![self.becomes_state(objects, "renowned")],
+            KeywordEffect::Convert(objects) => {
+                vec![self.acts(("convert", "converts"), objects, "")]
+            }
             KeywordEffect::BecomeSaddled(objects) => {
                 vec![self.becomes_state(objects, "saddled until end of turn")]
             }

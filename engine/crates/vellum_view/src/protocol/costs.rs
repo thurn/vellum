@@ -321,6 +321,7 @@ pub(super) fn casting_options(
                 }
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
+                | CastingOption::MoreThanMeetsTheEye(_)
                 | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { parts: [], .. }

@@ -287,6 +287,7 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Fuse
                 | CastingOption::Prototype { .. }
                 | CastingOption::Dash(_)
+                | CastingOption::MoreThanMeetsTheEye(_)
                 | CastingOption::Warp { .. } => Capabilities::NONE,
             }
             | option.trigger().map_or(Capabilities::NONE, |(_, ability)| {

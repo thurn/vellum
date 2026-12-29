@@ -112,6 +112,9 @@ prompt-way-bargain = Bargain
 prompt-way-teamwork = Teamwork
 # Composed: no recording shows a disturb cast; the keyword, as the other captions name theirs.
 prompt-way-disturb = Disturb
+# Composed: no recording shows a card cast converted; the keyword, as the other captions name
+# theirs.
+prompt-way-more-than-meets-the-eye = More Than Meets the Eye
 # Composed: no recording shows the way chooser for a retrace cast; the keyword, as the other
 # captions name theirs.
 prompt-way-retrace = Retrace

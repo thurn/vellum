@@ -162,6 +162,7 @@ const fn keyword(option: OptionKind) -> &'static str {
         },
         OptionKind::Bestow => "bestow",
         OptionKind::Disturb => "disturb",
+        OptionKind::MoreThanMeetsTheEye => "More Than Meets the Eye",
         OptionKind::Retrace => "retrace",
         OptionKind::FromGraveyard => "graveyard",
         OptionKind::Bargain => "bargain",

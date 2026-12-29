@@ -129,6 +129,7 @@ impl Ability {
                 from.walk(visit);
             }
             if let crate::TriggerEvent::AttacksWithOther(filter)
+            | crate::TriggerEvent::AttacksWithAtLeast(_, filter)
             | crate::TriggerEvent::ExploitsMatching(filter)
             | crate::TriggerEvent::BecomesTargetOfSpellOf(filter)
             | crate::TriggerEvent::BecomesTargetOfSpellPermanentOf(filter)

@@ -1,7 +1,7 @@
 //! Cards put onto the battlefield transformed
 //! ([CR 712.11a](https://yawgatog.com/resources/magic-rules/#R71211a)).
 //!
-//! Implements: CR 701.27a, CR 701.27c, CR 701.27d, CR 701.27e, CR 701.27g, CR 712.11a, CR 712.11b
+//! Implements: CR 701.27a, CR 701.27c, CR 701.27d, CR 701.27e, CR 701.27g, CR 701.28a, CR 712.11a, CR 712.11b
 
 use vellum_card::definition::Shape;
 use vellum_card::{Objects, Players, Prompt, Purpose};
@@ -149,6 +149,11 @@ fn raise_transformed<L: Layout>(
 /// characteristics. The affected object stays the same (CR 701.27c). What each one's new face says
 /// it does as it transforms comes before anything triggers on the transform
 /// ([`as_transforms::apply`]).
+///
+/// Converting is this too ([CR 701.28a]): "Those rules apply to converting a permanent just as
+/// they apply to transforming a permanent."
+///
+/// [CR 701.28a]: https://yawgatog.com/resources/magic-rules/#R70128a
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,

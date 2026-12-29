@@ -736,10 +736,8 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || t.can(Capability::GrantsEntryChoice)
         || turn_start_may_ask(t)
         || (t.can(Capability::ActsAsTransforms)
-            && ability.is_some_and(|a| {
-                (a.data_effects())
-                    .any(|e| e.any(&|e| matches!(e, vellum_card::Effect::Transform(_))))
-            }))
+            && ability
+                .is_some_and(|a| (a.data_effects()).any(|e| e.any(&|e| e.turns_over().is_some()))))
 }
 
 /// Whether a printed face is an Aura or has an entering replacement that asks its controller.

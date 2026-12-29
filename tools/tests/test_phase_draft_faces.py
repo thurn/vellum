@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import cast
 
+import pytest
 from vellum_tools import card_store, draft, draft_faces
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-faces.json"
@@ -114,10 +115,24 @@ def test_a_split_card_without_fuse_has_no_fused_face() -> None:
     assert "Face::fused" not in proposal.expression
 
 
-def test_both_faces_of_a_card_with_disturb_list_it() -> None:
-    disturb = "Disturb {1}{W}"
+@pytest.mark.parametrize(
+    ("keyword", "option"),
+    [
+        ("Disturb", "Disturb"),
+        ("More Than Meets the Eye", "MoreThanMeetsTheEye"),
+    ],
+)
+def test_both_faces_of_a_card_cast_turned_list_its_option(
+    keyword: str, option: str
+) -> None:
     veteran = json.loads(COSTS.read_text(encoding="utf-8"))["lunarch veteran"]
-    front = {**veteran, "oracle_text": disturb, "triggers": []}
+    [cost] = [k["Disturb"] for k in veteran["keywords"] if "Disturb" in k]
+    front = {
+        **veteran,
+        "oracle_text": f"{keyword} {{1}}{{W}}",
+        "keywords": [{option: cost}],
+        "triggers": [],
+    }
     phantom = {
         **front,
         "name": "Luminous Phantom",
@@ -142,7 +157,7 @@ def test_both_faces_of_a_card_with_disturb_list_it() -> None:
     }
     proposal = draft_faces.compose(card, phase, tuple)
     assert proposal.unresolved == ()
-    casting = '.casting(&[CastingOption::Disturb(mana("{1}{W}"))]),\n'
+    casting = f'.casting(&[CastingOption::{option}(mana("{{1}}{{W}}"))]),\n'
     assert proposal.expression == (
         "card_with_shape(\n"
         "    Card::LunarchVeteran,\n"

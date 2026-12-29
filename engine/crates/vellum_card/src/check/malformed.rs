@@ -529,6 +529,9 @@ pub enum Malformed {
     /// A card lists [`crate::CastingOption::Disturb`] on one face alone or with two different
     /// costs, or lists it and has no transforming back face (see CR 702.146a).
     Disturb,
+    /// A card lists [`crate::CastingOption::MoreThanMeetsTheEye`] on one face alone or with two
+    /// different costs, or lists it and has no transforming back face (see CR 702.162a).
+    MoreThanMeetsTheEye,
     /// A face with [`crate::CastingOption::Megamorph`] that is no creature card, or one with
     /// [`crate::CastingOption::Disguise`] or [`crate::CastingOption::DisguiseReduced`] that is an
     /// instant or sorcery card, which can't be turned face up. Any permanent card may have

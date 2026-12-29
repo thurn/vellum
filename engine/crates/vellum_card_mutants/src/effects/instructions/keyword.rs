@@ -175,6 +175,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         }
         KeywordEffect::Haunt => add(Kind::Keyword, "no haunt".to_owned(), Effect::NOTHING),
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
+        KeywordEffect::Convert(objects) => status(objects, KeywordEffect::Convert, add),
         KeywordEffect::Unsuspect(objects) => status(objects, KeywordEffect::Unsuspect, add),
         KeywordEffect::GainSuspend(objects) => suspend(objects, add),
         KeywordEffect::GainInExile(_) => add(

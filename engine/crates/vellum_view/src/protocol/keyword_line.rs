@@ -40,6 +40,9 @@ impl Offer {
             },
             // "Goblin offering": the quality comes before the keyword.
             CastingName::Offering => Some(Self::Starts(render_casting_option(def, face, option)?)),
+            CastingName::MoreThanMeetsTheEye => {
+                Some(Self::Starts("More Than Meets the Eye".to_owned()))
+            }
             CastingName::Kicker
             | CastingName::Offspring
             | CastingName::Awaken
