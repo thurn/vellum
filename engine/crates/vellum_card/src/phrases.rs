@@ -34,7 +34,7 @@ mod spell_mastery;
 pub use spell_mastery::spell_mastery;
 
 mod unprinted;
-pub use unprinted::unprinted_token;
+pub use unprinted::{unprinted_token, unprinted_token_with_cost};
 
 /// The creature subtype and the printed 0/0 black Army token for an amass instruction.
 #[derive(Clone, Copy, Debug)]

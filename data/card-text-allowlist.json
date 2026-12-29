@@ -20656,5 +20656,15 @@
       "exiled",
       "not"
     ]
+  },
+  "Greensleeves": {
+    "reason": "wording",
+    "note": "Returning the milled permanent cards to their owners' hands is putting them into your hand, since you milled your own library.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }

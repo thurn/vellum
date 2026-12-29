@@ -100,7 +100,7 @@ fn unprinted(token: &'static CardDef, maker: &str) -> Option<CardEntry> {
         maker,
         CardFace {
             name: token.name.to_owned(),
-            mana_cost: None,
+            mana_cost: (face.has_mana_cost).then(|| vellum_card_text::mana_text(face.cost)),
             type_line: format!(
                 "Token {}",
                 effective_type_line(
