@@ -6,9 +6,13 @@ use vellum_engine::card::Purpose;
 /// waits where it pays a cost that can still be cancelled: Arena lights the pick and waits for
 /// "Submit 1" (Sweettooth Witch, `LegP5lqmrmY` 1:06:53.5; bargain, `Ex72dU81FNg` 1:12:32.7). A
 /// sacrifice that an effect asks for is answered by the click (Archon of Cruelty, `SswBO8aOOgc`
-/// 46:37).
+/// 46:37). Blight uses the same distinction so the player can change the creature or
+/// cancel the spell before paying, while a blight during resolution still takes one click.
 pub(super) fn waits_for_button(purpose: Purpose, cancellable: bool) -> bool {
-    (matches!(purpose, Purpose::Sacrifice | Purpose::TapCost) && cancellable)
+    (matches!(
+        purpose,
+        Purpose::Sacrifice | Purpose::TapCost | Purpose::Blight
+    ) && cancellable)
         || matches!(
             purpose,
             Purpose::ReturnToHandCost
@@ -36,6 +40,7 @@ pub(super) fn may_cancel(purpose: Purpose) -> bool {
             | Purpose::Process
             | Purpose::Delve
             | Purpose::Sacrifice
+            | Purpose::Blight
             | Purpose::TapCost
             | Purpose::Station
     )

@@ -57,7 +57,10 @@ pub fn snapshot(view: &PlayerView, def: &'static CardDef) -> Vec<String> {
             out.push(format!("{} candidates", decision.candidates.len()));
         }
         out.extend(resolving_condition(view, decision, def));
-        if matches!(decision.prompt.body, ShapeBody::Divide { .. })
+        // Blight marks the creatures that can pay. The spell asking for the payment is
+        // on the stack, so keep its pick separately from the earlier choice of modes.
+        if (matches!(decision.prompt.body, ShapeBody::Divide { .. })
+            || decision.prompt.is(Purpose::Blight))
             && let Some(name) = casting_face(view, def)
         {
             out.push(format!("casting {name}"));

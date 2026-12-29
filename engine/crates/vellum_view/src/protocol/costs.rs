@@ -205,6 +205,10 @@ pub(super) fn casting_options(
                 }
                 CastingOption::Kicker { cost, .. } => Msg::prompt_candidate_with_kicker(mana(cost)),
                 CastingOption::Offspring(cost) => Msg::prompt_candidate_with_offspring(mana(cost)),
+                CastingOption::Additional {
+                    cost: ManaCost::NONE,
+                    parts: [part @ CostPart::Chosen(CostAction::PutCounters(_, n), _)],
+                } if *part == CostPart::blight(*n) => Msg::prompt_candidate_with_blight(i64::from(*n)),
                 CastingOption::Dash(cost) => {
                     Msg::prompt_candidate_with_dash(total.unwrap_or_else(|| mana(cost)))
                 }
