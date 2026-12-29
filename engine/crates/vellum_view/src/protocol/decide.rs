@@ -705,7 +705,8 @@ fn entering_copy_what<L: Layout>(
         if let Rewrite::EnterAsCopy { of, .. }
         | Rewrite::EnterAsCopyWithCounter { of, .. }
         | Rewrite::EnterAsCopyWithCounters { of, .. }
-        | Rewrite::EnterAsCopyWithCopiedCounters { of, .. } = ability.replacement()?.rewrite
+        | Rewrite::EnterAsCopyWithCopiedCounters { of, .. }
+        | Rewrite::CopyOneExilePair { filter: of } = ability.replacement()?.rewrite
         {
             Some(render_card_filter(*of, &Words::NONE))
         } else {

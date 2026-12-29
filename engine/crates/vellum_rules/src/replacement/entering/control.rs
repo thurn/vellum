@@ -36,13 +36,14 @@ pub(in crate::replacement) fn entering_as<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: &mut Move<L>,
+    batch: &[L::Slot],
 ) -> Result<Option<Taken<L>>, Full> {
     if !s.has_lasting_replacements() {
-        return entering_copy(s, t, sink, proposal);
+        return entering_copy(s, t, sink, proposal, batch);
     }
     let mut applied = Applied::<L>::new();
     under_another(s, t, sink, proposal, None, true, &mut applied)?;
-    let taken = entering_copy(s, t, sink, proposal)?;
+    let taken = entering_copy(s, t, sink, proposal, batch)?;
     let copied = taken.map(|(values, _)| values);
     under_another(s, t, sink, proposal, copied, false, &mut applied)?;
     Ok(taken)

@@ -35,6 +35,7 @@ impl KeywordEffect {
             KeywordEffect::NextSpellMayFlash(next) => next.enters_with,
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
+            | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::ChooseSector
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }

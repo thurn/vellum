@@ -30,6 +30,7 @@ impl KeywordEffect {
             | KeywordEffect::Mobilize { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::EmpowerJace(_)
+            | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::ChooseSector
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }

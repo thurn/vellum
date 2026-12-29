@@ -267,6 +267,7 @@ impl Scope<'_> {
                     ..
                 }
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::CopyOneExilePair { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::EntersUnderChosenOpponent
@@ -357,6 +358,11 @@ impl Scope<'_> {
                     self.amount(amount)
                 }
                 // "Two +1/+1 counters on it for each time it was kicked".
+                // "Two +1/+1 counters on it for each creature sacrificed this way".
+                Rewrite::EntersWithCounters(
+                    _,
+                    Amount::SacrificedForSpell | Amount::Times(_, Amount::SacrificedForSpell),
+                ) if matches!(replacement.replaces, Replaced::ThisEnters) => Ok(()),
                 Rewrite::EntersWithCounters(
                     _,
                     Amount::TimesKicked | Amount::Times(_, Amount::TimesKicked),

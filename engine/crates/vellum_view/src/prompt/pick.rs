@@ -127,6 +127,15 @@ impl Pick {
                     table, purpose, decision,
                 ))))
             }
+            // "As this enters, you may exile two creature cards from graveyards": the prompt lies
+            // with the card that asks, on the stack, and the cards may be buried in any graveyard.
+            (Purpose::ExileCost, PartName::Pick)
+                if sight::buried_in_graveyards(table, decision) =>
+            {
+                Some(Pick::Objects(Box::new(Objects::on_table(
+                    table, purpose, decision,
+                ))))
+            }
             // A yes or no before the picks, and cards of a hand or a library: looked over
             // in a tray or in hand (`zone.rs`). A cost's cards are too, whose graveyard the engine
             // takes them from in its own order.
@@ -404,7 +413,7 @@ impl Objects {
         } else {
             Vec::new()
         };
-        let tabs = (purpose == Purpose::EnterAsCopy)
+        let tabs = matches!(purpose, Purpose::EnterAsCopy | Purpose::ExileCost)
             .then(|| Tabs::both_graveyards(table, &tray, (prompt.title.clone(), Msg::default())))
             .flatten();
         let limit = limits::Limit::open(table, &eligible);

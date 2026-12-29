@@ -288,6 +288,9 @@ impl<L: Layout> Scene<'_, L> {
                 Some(spell) => self.kicks(self.s.times_kicked(spell.slot)),
                 None => self.departed_kicks(),
             },
+            Amount::SacrificedForSpell => {
+                (self.source()).map_or(0, |s| self.s.sacrificed_for(s.slot).to_i64())
+            }
             // See CR 608.2i: a creature that crewed the Vehicle counts wherever it is now, and a
             // Vehicle that has left is read from its last-known row
             // (`look_back::keep_marked_sources`).

@@ -19,6 +19,14 @@ pub enum CopyChange {
     SourcePowerToughness,
     /// Set the copy’s base power and toughness to half the last values, rounded up separately.
     HalfLastPowerToughnessUp,
+    /// Use the selected group's summed power and toughness as copiable values: "except its power is
+    /// equal to the total power of those creatures". The group is what
+    /// [`ChoiceEffect::ChooseOneForEachPlayer`](crate::ChoiceEffect::ChooseOneForEachPlayer) chose
+    /// earlier in the same effect, and its numbers are those it had as it was chosen. They are part
+    /// of the copiable values of the copy (see [CR 707.9b]). Benthic Anomaly.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    GroupPowerToughness,
     /// "Except that the copy is [colors]", as Fork's copy is red (CR 707.9b): the copy's
     /// colors are these, whatever its mana cost says. They are color words of the copier's
     /// text, which a text-changing effect on the spell or ability that makes the copy

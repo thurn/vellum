@@ -267,8 +267,11 @@ impl Ctx {
                     vec![format!("[\u{2212}{}]", delta.unsigned_abs())]
                 }
             }
-            // The Oracle text leaves it to the rules of linked abilities.
-            KeywordEffect::LinkExiled { .. } => Vec::new(),
+            // The Oracle text leaves the first to the rules of linked abilities, and the ability of the
+            // counters its permanent enters with says the second: "sacrificed this way".
+            KeywordEffect::LinkExiled { .. } | KeywordEffect::RememberSacrificedOnSpell => {
+                Vec::new()
+            }
             KeywordEffect::DigBothAndFight {
                 opponent,
                 look,

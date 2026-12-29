@@ -229,6 +229,7 @@ fn kinds(
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
+                | Rewrite::CopyOneExilePair { .. }
                 | Rewrite::EnterAsCopyWithCopiedCounters { .. }
                 | Rewrite::EntersAsFlippedForm(_)
                 | Rewrite::EntersAsForm(_),

@@ -37,6 +37,7 @@ impl KeywordEffect {
             | KeywordEffect::AuraSwap
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::EmpowerJace(_)
+            | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::ChooseSector
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::ReturnFaceDownLand { .. }

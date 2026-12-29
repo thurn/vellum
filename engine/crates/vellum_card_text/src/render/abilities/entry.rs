@@ -85,6 +85,7 @@ impl Ctx {
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Populate { .. }
             | KeywordEffect::EmpowerJace(_)
+            | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::ChooseSector
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::Investigate { .. }

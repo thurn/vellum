@@ -9,6 +9,7 @@ use vellum_card::{
     ChoiceEffect, ChosenKind, Filter, LibraryOrder, ManaCost, Objects, Players, Prompt, Purpose,
     Subtype,
 };
+use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
 
@@ -462,6 +463,17 @@ fn for_each_player<L: Layout>(
         if let Some(slot) = picked {
             chosen.insert(slot);
         }
+    }
+    if must {
+        // One of a stack of identical tokens was chosen, so each slot counts once.
+        let (s, t) = (run.state(), run.scene().t);
+        let totals = chosen.fold((0i64, 0i64), |(power, toughness), slot| {
+            (
+                power.saturating_add(s.power(t, slot).to_i64()),
+                toughness.saturating_add(s.toughness(t, slot).to_i64()),
+            )
+        });
+        run.keep_group_pt(totals);
     }
     Ok(Outcome::acted_on(run.state(), chosen))
 }

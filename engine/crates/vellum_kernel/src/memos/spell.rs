@@ -638,6 +638,43 @@ impl<L: Layout> State<L> {
         }
         Ok(())
     }
+
+    /// How many permanents abilities of the spell in `slot` have sacrificed for it
+    /// ([`Memo::SacrificedFor`]), 0 for a copy of the spell and for an object that is no spell.
+    pub fn sacrificed_for(&self, slot: L::Slot) -> L::Count {
+        let count = |memo| {
+            if let Memo::SacrificedFor(count) = memo {
+                Some(count)
+            } else {
+                None
+            }
+        };
+        (self.memos.find(Kinds::MANA_SPENT, slot, count)).unwrap_or(L::Count::ZERO)
+    }
+
+    /// Counts `more` permanents sacrificed for the spell in `slot` ([`Memo::SacrificedFor`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room, or the sum exceeds `L::Count`.
+    #[cold]
+    #[inline(never)]
+    pub fn count_sacrificed_for(&mut self, slot: L::Slot, more: L::Count) -> Result<(), Full> {
+        if more.is_zero() {
+            return Ok(());
+        }
+        let had = self.sacrificed_for(slot);
+        let sum = had.checked_add(more).ok_or(Full::here())?;
+        if had.is_zero() {
+            return self.remember(slot, Memo::SacrificedFor(sum));
+        }
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot && matches!(e.memo, Memo::SacrificedFor(_)) {
+                e.memo = Memo::SacrificedFor(sum);
+            }
+        }
+        Ok(())
+    }
 }
 
 /// The player a [`Memo::SpellTakenFrom`] names.

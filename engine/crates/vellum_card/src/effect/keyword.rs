@@ -647,6 +647,12 @@ pub enum KeywordEffect {
     ExileAndGrantCombatCast { cards: Objects, host: Objects },
     /// Paradigm's final spell instruction (CR 702.192a).
     Paradigm,
+    /// Store how many were sacrificed for this stack object: the permanents that the last
+    /// instruction to sacrifice of this effect sacrificed, whoever controlled them. The spell whose
+    /// "when you cast this spell" ability says it keeps the number while it is on the stack, for
+    /// [`Amount::SacrificedForSpell`]. A spell that has left the stack keeps none, and a copy of the
+    /// spell has none of its own. Gluttonous Hellkite.
+    RememberSacrificedOnSpell,
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures

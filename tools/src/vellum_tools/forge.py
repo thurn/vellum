@@ -130,6 +130,18 @@ def exiles_as_it_enters(cards: Cards, stack: list[JsonObject]) -> bool:
     )
 
 
+def picks_a_pair(actions: list[JsonObject], trace: list[JsonObject], at: int) -> bool:
+    """Whether the answer at `at` picks one of the two cards that a permanent exiles as it enters
+    to become a copy of one of them, as The Mimeoplasm does: the player's next prompts are the rest
+    of the pair and then which one to copy.
+    """
+    for i in range(at + 1, min(at + 3, len(actions))):
+        purpose = actions[i].get("purpose", trace[i].get("purpose"))
+        if purpose != "exile-cost":
+            return purpose == "enter-as-copy"
+    return False
+
+
 def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject | None:
     """Convert a Vellum action using card facts and the prompt purpose of an answer."""
     kind = action["action"]
@@ -562,7 +574,10 @@ def export(
                     # A Resolve at an open pile prompt or trigger order leaves that prompt
                     # open in Vellum. Forge needs only the Resolve that began resolution.
                     continue
-                if purpose == "exile-cost" and exiles_as_it_enters(described, stack):
+                if purpose == "exile-cost" and (
+                    exiles_as_it_enters(described, stack)
+                    or picks_a_pair(actions, trace, i)
+                ):
                     # Its controller picks these cards in Forge as the permanent enters.
                     purpose = "enters-exile"
                 converted = step(action, described, purpose)

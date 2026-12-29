@@ -401,6 +401,7 @@ impl Ctx {
                  kinds of counters the copied permanent has on it"
                     .to_owned(),
             ],
+            (_, Rewrite::CopyOneExilePair { filter }) => self.copies_one_exiled(&this, *filter),
             (Replaced::ThisTurnedFaceUp, Rewrite::EntersAsForm(forms)) => {
                 vec![self.turned_up_as_form(&this, forms)]
             }

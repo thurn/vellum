@@ -153,6 +153,7 @@ impl Count {
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
+            | Rewrite::CopyOneExilePair { .. }
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary

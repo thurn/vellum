@@ -10,7 +10,7 @@ use vellum_kernel::memos::Inherited;
 use vellum_kernel::query::Copiable;
 
 use super::super::{Move, answer};
-use super::{entering_player, entering_values, named_copies};
+use super::{entering_player, entering_values, exiled_pair, named_copies};
 use crate::actions::coins;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityIx, ExceptIx, FaceIx, Replaced, Rewrite};
@@ -34,7 +34,8 @@ use crate::table::{Capability, GameTable};
 /// only what it chose to copy is an object of the effect. A permanent that
 /// enters as a copy of an X/X token enters with the token's X, since the effect that created
 /// the token defined its size as a copiable value: the entry's X becomes the token's, which
-/// the permanent remembers as it arrives ([`super::event::arrive`]).
+/// the permanent remembers as it arrives ([`super::event::arrive`]). `batch` is the objects that move
+/// together.
 #[inline]
 #[allow(
     clippy::disallowed_methods,
@@ -45,6 +46,7 @@ pub(super) fn entering_copy<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: &mut Move<L>,
+    batch: &[L::Slot],
 ) -> Result<Option<Taken<L>>, Full> {
     if !t.can(Capability::ChoosesAsEnters) {
         return Ok(None);
@@ -72,11 +74,11 @@ pub(super) fn entering_copy<L: Layout>(
             break;
         }
         asked = true;
-        let Some(chosen) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry, copied, None)?
-        else {
+        let (slot, entry) = (proposal.slot, proposal.entry);
+        let Some(chosen) = copy_to_enter(s, t, sink, slot, entry, copied, (None, batch))? else {
             break;
         };
-        let chosen = copy_again(s, t, sink, proposal, chosen, None)?;
+        let chosen = copy_again(s, t, sink, proposal, chosen, (None, batch))?;
         listing = chosen.copied;
         // A starting loyalty is the copied permanent's even when it is 0. So is the X of a copy
         // that enters with counters for the X cast: the copied permanent's abilities see 0.
@@ -88,6 +90,9 @@ pub(super) fn entering_copy<L: Layout>(
         // which is applied after this, applies to them (see CR 707.9e).
         if let Some((kind, n)) = chosen.counters {
             (proposal.entry).enters_with(kind, n)?;
+        }
+        if let Some(n) = chosen.paired {
+            (proposal.entry).enters_with(CounterKind::PlusOne, n)?;
         }
         for &(kind, types) in chosen.type_counters.0 {
             if chosen.type_counters.1.intersects(types) {
@@ -124,19 +129,21 @@ pub(super) fn entering_copy<L: Layout>(
 /// been applied, this process is repeated (taking into account only replacement or prevention
 /// effects that would now be applicable) until there are no more left to apply." An ability
 /// that has applied does not apply again (see [CR 614.5]), so a Clone of a Clone asks once.
-/// What the earlier copy set for the object is replaced by the later one.
+/// What the earlier copy set for the object is replaced by the later one, but not the counters of a
+/// pair of exiled cards ([`exiled_pair`]): they are no exception to the copy effect, and only
+/// an exception is taken away (see CR 707.9e).
 ///
 /// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 #[cold]
 #[inline(never)]
 fn copy_again<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: &Move<L>,
     chosen: ChosenCopy<L>,
-    before: Option<&Copiers<'_>>,
+    (before, batch): (Option<&Copiers<'_>>, &[L::Slot]),
 ) -> Result<ChosenCopy<L>, Full> {
     let applied = Copiers {
         ability: chosen.ability,
@@ -148,15 +155,16 @@ fn copy_again<L: Layout>(
         return Ok(chosen);
     }
     let copied = Some(chosen.values.0);
-    let Some(mut next) = copy_to_enter(s, t, sink, proposal.slot, entry, copied, Some(&applied))?
-    else {
+    let applied = (Some(&applied), batch);
+    let Some(mut next) = copy_to_enter(s, t, sink, proposal.slot, entry, copied, applied)? else {
         return Ok(chosen);
     };
     next.tapped |= chosen.tapped;
     // The earlier copy's counters are lost with it (see CR 707.9e), but the X the later one's
     // abilities see is still not the one cast.
     next.replaces_x |= chosen.replaces_x;
-    copy_again(s, t, sink, proposal, next, Some(&applied))
+    next.paired = next.paired.or(chosen.paired);
+    copy_again(s, t, sink, proposal, next, applied)
 }
 
 /// The abilities that have had an entering object enter as a copy, the latest first.
@@ -300,7 +308,8 @@ pub(crate) fn shown_with_face<L: Layout>(
 /// The copiable values the object in `slot` enters as a copy of, if it has a replacement that
 /// may have it enter as one and its prospective controller chooses a permanent
 /// ([`Rewrite::EnterAsCopy`], [`Rewrite::EnterAsCopyWithCounter`],
-/// [`Rewrite::EnterAsCopyWithCounters`], [`Rewrite::EnterAsCopyWithCopiedCounters`]): those of the chosen permanent, with their own exceptions, and
+/// [`Rewrite::EnterAsCopyWithCounters`], [`Rewrite::EnterAsCopyWithCopiedCounters`]), or exiles two
+/// cards and chooses one of them ([`Rewrite::CopyOneExilePair`]): those of the chosen permanent, with their own exceptions, and
 /// the exception of the ability after them (see [CR 707.9b]): "The final set of values for that
 /// characteristic becomes part of the copiable values of the copy." So a copy of a copy takes
 /// what the copied permanent copied (see [CR 707.3]): "Objects that copy the object will use the
@@ -326,13 +335,13 @@ pub(crate) fn shown_with_face<L: Layout>(
 #[cold]
 #[inline(never)]
 fn copy_to_enter<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
     entry: Entry<L>,
     copied: Option<Copiable<L>>,
-    applied: Option<&Copiers<'_>>,
+    (applied, batch): (Option<&Copiers<'_>>, &[L::Slot]),
 ) -> Result<Option<ChosenCopy<L>>, Full> {
     let Some(offer) = Offer::of(s, t, slot, entry, copied)? else {
         return Ok(None);
@@ -343,14 +352,24 @@ fn copy_to_enter<L: Layout>(
     if applied.is_none() && !sink.copied_counters.is_empty() {
         sink.copied_counters.retain(|&(copier, ..)| copier != slot);
     }
-    let d = offer.decision(s, t, slot, entry)?;
-    let choice = answer(s, sink, &d).inspect_err(|_| {
-        if s.profile().stops == Stops::Forced {
-            sink.asking.mark_enter_as_copy();
-        }
-    })?;
-    let Some(Opt::Object(copied)) = d.candidates.option(choice) else {
-        return Ok(None);
+    let player = entering_player(s, slot, entry.controller);
+    let (copied, paired) = if offer.pair {
+        let elected = exiled_pair::elect(s, t, sink, (slot, player), offer.of, batch)?;
+        let Some((copied, counters)) = elected else {
+            return Ok(None);
+        };
+        (copied, Some(counters))
+    } else {
+        let d = offer.decision(s, t, slot, entry)?;
+        let choice = answer(s, sink, &d).inspect_err(|_| {
+            if s.profile().stops == Stops::Forced {
+                sink.asking.mark_enter_as_copy();
+            }
+        })?;
+        let Some(Opt::Object(copied)) = d.candidates.option(choice) else {
+            return Ok(None);
+        };
+        (copied, None)
     };
     crate::coverage::hit(offer.ability);
     let (values, kept, if_creature, types) = offer.values_of(s, t, slot, entry, copied)?;
@@ -365,23 +384,24 @@ fn copy_to_enter<L: Layout>(
             card,
             face,
             ability,
-            controller: d.player,
+            controller: player,
             copied: s.object_ref(copied),
         });
     }
     Ok(Some(ChosenCopy {
-        values: (values, crate::continuous::lasting(offer.duration, d.player)),
+        values: (values, crate::continuous::lasting(offer.duration, player)),
         kept,
         copied,
         ability: offer.ability,
         tapped: offer.tapped,
         replaces_x: offer.counted.is_some(),
-        counters: (offer.counter_with(s, t, copied, d.player))
+        counters: (offer.counter_with(s, t, copied, player))
             .map(|kind| (kind, L::Count::from(1)))
             .or(if_creature.map(|(kind, n)| (kind, L::Count::from(n))))
             .or(offer.counted_with(entry)),
         type_counters: (offer.type_counters, types),
         copies_counters: offer.copies_counters,
+        paired,
     }))
 }
 
@@ -401,7 +421,7 @@ pub(crate) fn copy_question<L: Layout>(
     slot: L::Slot,
     entry: Entry<L>,
 ) -> Result<Option<Decision<L>>, Full> {
-    if let Some(offer) = Offer::of(s, t, slot, entry, None)? {
+    if let Some(offer) = Offer::of(s, t, slot, entry, None)?.filter(|offer| !offer.pair) {
         return offer.decision(s, t, slot, entry).map(Some);
     }
     // A land that may be shown a card asks here too, and the card shown takes the place of
@@ -450,6 +470,8 @@ struct Offer<L: Layout> {
     /// Whether it enters with the counters of the chosen permanent
     /// ([`Rewrite::EnterAsCopyWithCopiedCounters`]).
     copies_counters: bool,
+    /// Whether two of the cards are exiled and one of them copied ([`Rewrite::CopyOneExilePair`]).
+    pair: bool,
 }
 
 impl<L: Layout> Offer<L> {
@@ -476,6 +498,21 @@ impl<L: Layout> Offer<L> {
                 return None;
             }
             let rewrite = replacement.rewrite;
+            let plain = Offer {
+                own,
+                ability,
+                of: &Filter::Any,
+                zone: Zone::Battlefield,
+                tapped: false,
+                except: None,
+                when_you_do: None,
+                duration: vellum_card::Duration::Indefinite,
+                counter: None,
+                type_counters: &[],
+                counted: None,
+                copies_counters: false,
+                pair: false,
+            };
             let offer = if let Rewrite::EnterAsCopy {
                 of,
                 zone,
@@ -487,18 +524,14 @@ impl<L: Layout> Offer<L> {
             } = rewrite
             {
                 Offer {
-                    own,
-                    ability,
                     of,
                     zone,
                     tapped,
                     except,
                     when_you_do,
                     duration,
-                    counter: None,
                     type_counters,
-                    counted: None,
-                    copies_counters: false,
+                    ..plain
                 }
             } else if let Rewrite::EnterAsCopyWithCounter {
                 of,
@@ -507,48 +540,29 @@ impl<L: Layout> Offer<L> {
             } = rewrite
             {
                 Offer {
-                    own,
-                    ability,
                     of,
-                    zone: Zone::Battlefield,
-                    tapped: false,
-                    except: None,
-                    when_you_do: None,
-                    duration: vellum_card::Duration::Indefinite,
                     counter: Some((counter, if_copied)),
-                    type_counters: &[],
-                    counted: None,
-                    copies_counters: false,
+                    ..plain
                 }
             } else if let Rewrite::EnterAsCopyWithCounters { of, kind, count } = rewrite {
                 Offer {
-                    own,
-                    ability,
                     of,
-                    zone: Zone::Battlefield,
-                    tapped: false,
-                    except: None,
-                    when_you_do: None,
-                    duration: vellum_card::Duration::Indefinite,
-                    counter: None,
-                    type_counters: &[],
                     counted: Some((kind, count)),
-                    copies_counters: false,
+                    ..plain
                 }
             } else if let Rewrite::EnterAsCopyWithCopiedCounters { of, except } = rewrite {
                 Offer {
-                    own,
-                    ability,
                     of,
-                    zone: Zone::Battlefield,
-                    tapped: false,
                     except,
-                    when_you_do: None,
-                    duration: vellum_card::Duration::Indefinite,
-                    counter: None,
-                    type_counters: &[],
-                    counted: None,
                     copies_counters: true,
+                    ..plain
+                }
+            } else if let Rewrite::CopyOneExilePair { filter } = rewrite {
+                Offer {
+                    of: filter,
+                    zone: Zone::Graveyard,
+                    pair: true,
+                    ..plain
                 }
             } else {
                 return None;
@@ -739,6 +753,8 @@ struct ChosenCopy<L: Layout> {
     type_counters: (&'static [(CounterKind, Types)], Types),
     /// [`Offer::copies_counters`].
     copies_counters: bool,
+    /// The +1/+1 counters it enters with for the other card of a pair ([`Offer::pair`]).
+    paired: Option<L::Count>,
 }
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])

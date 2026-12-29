@@ -21,6 +21,7 @@ mod control;
 mod controlled;
 pub(super) mod copied_counters;
 mod copying;
+mod exiled_pair;
 mod named_copies;
 pub(super) mod others;
 pub(crate) use attacking::tokens_choose_whom;
@@ -264,6 +265,14 @@ pub(super) fn entering<L: Layout>(
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
                 entry.enters_with(kind, as_enters::multiple::<L>(amount, kicks)?)?;
             }
+            // "Two +1/+1 counters on it for each creature sacrificed this way": what the spell still
+            // in this slot remembers ([`State::sacrificed_for`]).
+            Rewrite::EntersWithCounters(
+                kind,
+                &amount @ (Amount::SacrificedForSpell | Amount::Times(_, Amount::SacrificedForSpell)),
+            ) => {
+                entry.enters_with(kind, as_enters::multiple::<L>(amount, s.sacrificed_for(slot))?)?;
+            }
             Rewrite::EntersWithCounters(kind, Amount::ManaValue(Objects::Paid(_))) => {
                 entry.enters_with(kind, entry.returned)?;
             }
@@ -404,6 +413,7 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
+            | Rewrite::CopyOneExilePair { .. }
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             | Rewrite::EntersAsFlippedForm(_)
             | Rewrite::EntersAsForm(_)

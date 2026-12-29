@@ -262,6 +262,9 @@ impl<L: Layout> Store<L> for Memos<L> {
             if let Memo::ConvokedBy(creatures) = e.memo {
                 crate::fit::fits_number::<M::Count>("convoking creatures", creatures.to_i64())?;
             }
+            if let Memo::SacrificedFor(count) = e.memo {
+                crate::fit::fits_number::<M::Count>("sacrificed for a spell", count.to_i64())?;
+            }
             if let Memo::Attacks(_, times) = e.memo {
                 crate::fit::fits_number::<M::Count>("attacks this turn", times.to_i64())?;
             }

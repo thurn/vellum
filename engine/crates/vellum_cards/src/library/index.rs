@@ -201,6 +201,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     destroyed_reveals::BY_CARD,
     left_this_way::BY_CARD,
     processing::BY_CARD,
+    carried_into_entry::BY_CARD,
     expend::BY_CARD,
     exploring::BY_CARD,
     extra_turn_attacks::BY_CARD,

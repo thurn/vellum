@@ -10,6 +10,7 @@ impl Amount {
         match self {
             Amount::Fixed(_)
             | Amount::TimesReplicated
+            | Amount::SacrificedForSpell
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::PermanentAndSpellColorsThisTurn

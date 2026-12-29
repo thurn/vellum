@@ -1,5 +1,6 @@
 //! Token copies of objects ([`create_copies_instruction`]), including copy exceptions that halve
-//! last-known power and toughness ([`CopyChange::HalfLastPowerToughnessUp`]).
+//! last-known power and toughness ([`CopyChange::HalfLastPowerToughnessUp`]) or take the totals of
+//! a chosen group ([`CopyChange::GroupPowerToughness`]).
 //!
 //! Implements: none. Token creation is declared by the parent module.
 
@@ -45,12 +46,13 @@ fn source_pt<L: Layout>(run: &Run<'_, '_, L>) -> Option<(L::Pt, L::Pt)> {
 /// Applies `addition` to the copied values `what`, resolving
 /// [`CopyChange::HalfLastPowerToughnessUp`] against `last_pt` as copiable base power and
 /// toughness (see CR 707.9b, see CR 608.2h). Each value is halved and rounded up separately.
+/// [`CopyChange::GroupPowerToughness`] is resolved against `group_pt` in the same way.
 fn apply_exception<L: Layout>(
     what: Copiable<L>,
     addition: Option<Addition<L::Card>>,
     table: &GameTable,
     words: &Words,
-    last_pt: Option<(L::Pt, L::Pt)>,
+    (last_pt, group_pt): (LastPt<L>, Option<(i64, i64)>),
 ) -> Result<Copiable<L>, Full> {
     let Some(addition) = addition else {
         return Ok(what);
@@ -62,14 +64,19 @@ fn apply_exception<L: Layout>(
     } else {
         what.with_addition_read(addition, table, words)?
     };
-    if half_last_pt && let Some((power, toughness)) = last_pt {
-        let half = |value: L::Pt| {
-            let n = value.to_i64();
-            n.div_euclid(2) + n.rem_euclid(2)
-        };
+    let half = |value: L::Pt| {
+        let n = value.to_i64();
+        n.div_euclid(2) + n.rem_euclid(2)
+    };
+    let defined = if half_last_pt {
+        last_pt.map(|(power, toughness)| (half(power), half(toughness)))
+    } else {
+        group_pt.filter(|_| changes.contains(&CopyChange::GroupPowerToughness))
+    };
+    if let Some((power, toughness)) = defined {
         return what
-            .with_addition(Addition::defined(DefinedStat::Power, half(power)))?
-            .with_addition(Addition::defined(DefinedStat::Toughness, half(toughness)));
+            .with_addition(Addition::defined(DefinedStat::Power, power))?
+            .with_addition(Addition::defined(DefinedStat::Toughness, toughness));
     }
     Ok(what)
 }
@@ -125,13 +132,15 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     // to, so it isn't created (see CR 303.4i). An Equipment enters unattached.
     let without_host = host_left(run, arrival);
     let aura = table.subtypes().has(vellum_card::Subtype::Aura);
+    let group_pt = run.group_pt();
     let mut copy = |what: Copiable<L>,
                     copies: L::Count,
                     kept: Inherited<L>,
                     last_pt: Option<(L::Pt, L::Pt)>|
      -> Result<(), Full> {
         let kept = inherited(table, what, kept);
-        let what = apply_exception(as_copied(table, what), addition, table, &words, last_pt)?;
+        let pt = (last_pt, group_pt);
+        let what = apply_exception(as_copied(table, what), addition, table, &words, pt)?;
         if without_host && aura.of(what.subtypes(table)) {
             return Ok(());
         }
@@ -141,7 +150,11 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     if originals.is_empty() {
         collect_departed_source(run, table, of, count, &mut copy)?;
     }
-    let scale_by_stack = !matches!(of, Objects::This | Objects::AttachedTo);
+    // A copy with the totals of a group is of one creature chosen from it, never of a whole stack.
+    let one_of_group = addition.is_some_and(|addition| {
+        (addition.changes(table)).contains(&CopyChange::GroupPowerToughness)
+    });
+    let scale_by_stack = !one_of_group && !matches!(of, Objects::This | Objects::AttachedTo);
     while let Some(object) = run.state().next_permanent(&mut originals) {
         let what = run.state().copiable(object.slot());
         let copies = if scale_by_stack {

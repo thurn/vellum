@@ -685,6 +685,10 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::ChoiceEffect::RememberOpponentSecretly`]): as [`Memo::SecretChoice`], for a
     /// player ([`State::secret_opponent`]).
     SecretOpponent { chosen: Seat, by: Seat },
+    /// How many permanents abilities of this spell have sacrificed for it
+    /// ([`vellum_card::KeywordEffect::RememberSacrificedOnSpell`]). Never 0. The spell alone has it:
+    /// a copy of the spell and the permanent it becomes have none.
+    SacrificedFor(L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -805,6 +809,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
+            | Memo::SacrificedFor(_)
             | Memo::ConvokedBy(_)
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)

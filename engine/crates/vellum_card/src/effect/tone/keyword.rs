@@ -74,6 +74,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Exploit
         | KeywordEffect::Populate { .. }
         | KeywordEffect::EmpowerJace(_)
+        | KeywordEffect::RememberSacrificedOnSpell
         | KeywordEffect::ChooseSector
         | KeywordEffect::Incubate { .. }
         | KeywordEffect::Investigate { .. }

@@ -96,6 +96,24 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EnterAsCopyWithCopiedCounters { of, except })
     }
 
+    /// "As this enters, you may exile two [cards the filter accepts] from graveyards. If you do, it
+    /// enters as a copy of one of those cards with a number of additional +1/+1 counters on it equal
+    /// to the power of the other card" ([CR 614.12a]): "If a replacement effect that modifies how a
+    /// permanent enters the battlefield requires a choice, that choice is made before the permanent
+    /// enters the battlefield." The two may lie in any players' graveyards, and neither is the
+    /// permanent itself or an object that enters with it ([CR 614.13a]): "You can't choose the object
+    /// that will become that permanent or any other object entering or leaving any zone at the same
+    /// time that object is entering." With fewer than two such cards nothing is asked. Which one it
+    /// copies is chosen once both are in exile. A power below zero adds no counters. The copied
+    /// card's own replacements of entering apply after this ([`Replacement::enter_as_copy`]). The
+    /// Mimeoplasm.
+    ///
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    /// [CR 614.13a]: https://yawgatog.com/resources/magic-rules/#R61413a
+    pub const fn copy_one_exile_pair(filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::CopyOneExilePair { filter })
+    }
+
     /// [`Replacement::enter_as_copy`] "except it enters with an additional [kind] counter on it
     /// if it's a [type]", one for each entry of `counters`: Spark Double's +1/+1 counter for a
     /// creature and loyalty counter for a planeswalker. The types are those of the permanent

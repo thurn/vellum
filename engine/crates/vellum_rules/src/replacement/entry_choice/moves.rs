@@ -58,7 +58,7 @@ pub(super) fn sacrifice<L: Layout>(
 }
 
 /// Has `player` exile `cards` for the permanent in `slot` as it enters.
-pub(super) fn exile<L: Layout>(
+pub(in crate::replacement) fn exile<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

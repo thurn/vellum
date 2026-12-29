@@ -645,6 +645,9 @@ impl Ctx {
         if let Some(clauses) = self.others_sacrificed(effects) {
             return Some(clauses);
         }
+        if let Some(clauses) = self.copy_of_one_chosen(effects) {
+            return Some(clauses);
+        }
         if let Some(clauses) = self.pile_sacrificed(effects) {
             return Some(clauses);
         }

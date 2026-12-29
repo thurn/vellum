@@ -221,6 +221,7 @@ impl Scope<'_> {
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::CastsOfCommander(_)
+            | Amount::SacrificedForSpell
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::CrewersThisTurn
@@ -322,6 +323,9 @@ impl Scope<'_> {
             // multikicker costs, and squad's trigger those of its squad cost.
             Amount::TimesKicked if self.face.counts_kicks() => Ok(()),
             Amount::TimesKicked => Err(Malformed::Paid),
+            Amount::SacrificedForSpell => Err(Malformed::NotYet(
+                "Amount::SacrificedForSpell outside the counters a permanent enters with",
+            )),
             // "The number of times that spell was kicked" is read of the spell on the stack, or
             // from the row kept as it left.
             Amount::TimesKickedOf(Objects::TriggeredOn)
