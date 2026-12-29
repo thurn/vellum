@@ -156,11 +156,12 @@ mod undergrowth;
 mod undo;
 mod zone_picks;
 
-/// A file under `tests/` that this file does not declare would never be compiled or run, since
-/// the crate turns off cargo's automatic test targets (`autotests = false`).
+/// With `autotests = false`, every test file needs a module here or its own
+/// Cargo test target, like the separate nightly fuzz harness.
 #[test]
 fn every_test_file_is_a_module_here() {
     let declared = include_str!("main.rs");
+    let manifest = include_str!("../Cargo.toml");
     let mut missing = Vec::new();
     for entry in vellum_test_files::read_dir("engine/crates/vellum_session_tests/tests")
         .expect("the tests directory")
@@ -169,8 +170,11 @@ fn every_test_file_is_a_module_here() {
         let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
             continue;
         };
-        let is_test_file = path.extension().is_some_and(|e| e == "rs") && stem != "main";
-        if is_test_file && !declared.contains(&format!("\nmod {stem};")) {
+        let target = format!(r#"path = "tests/{stem}.rs""#);
+        if path.extension().is_some_and(|e| e == "rs")
+            && !declared.contains(&format!("\nmod {stem};"))
+            && !manifest.lines().any(|line| line.trim() == target)
+        {
             missing.push(stem.to_owned());
         }
     }
