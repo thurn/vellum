@@ -27,6 +27,7 @@ impl Ctx {
             .or_else(|| self.return_one_onto_battlefield(effect, next))
             .or_else(|| self.put_up_to_from_hand_or_graveyard(effect, next))
             .or_else(|| self.explored_twice(previous, effect, next))
+            .or_else(|| self.manifested_dread_twice(effect, next))
             .or_else(|| self.chosen_cards_returned(previous, effect, next))
             .or_else(|| self.chosen_attach(effect, next))
             .or_else(|| self.chapter_self_return(effect, next))
@@ -162,6 +163,19 @@ impl Ctx {
             self.objects(first)
         };
         Some(format!("{who} explores, then it explores again"))
+    }
+
+    /// "Manifest dread twice": the same player manifesting dread twice in a row, which stays
+    /// two instructions.
+    fn manifested_dread_twice(&mut self, effect: &Effect, next: &Effect) -> Option<String> {
+        let (&Effect::ManifestDread(first), &Effect::ManifestDread(second)) = (effect, next) else {
+            return None;
+        };
+        (first == second).then(|| {
+            self.clause(first, ("manifest dread", "manifests dread"), |_| {
+                "twice".to_owned()
+            })
+        })
     }
 
     /// "Then return up to two creature cards from your graveyard to your hand", and "return up to X
