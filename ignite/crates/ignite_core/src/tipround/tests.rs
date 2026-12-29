@@ -595,6 +595,12 @@ fn conflicted_record(pin: &shared::train::Pin) -> shared::train::Record {
             head: pin.head.clone(),
             owner: "T1".parse().unwrap(),
             reason: "the inverse patch conflicts".into(),
+            recheck: Some(Recheck {
+                waiting: BTreeMap::from([(Os::Linux, vec![])]),
+                passed: vec![],
+                problems: vec!["unit:a still fails.".into()],
+                until: Timestamp::EPOCH,
+            }),
         }),
         owed: Vec::new(),
     }

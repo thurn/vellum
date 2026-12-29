@@ -286,6 +286,11 @@ impl Plan {
             .collect()
     }
 
+    /// The decisions of the landings in `undo`, in the same order.
+    pub fn deferred(&self) -> &[Disposition] {
+        &self.carried
+    }
+
     /// Whether the train's own tree is final, so its head can be verified and repaired. A revert
     /// that `staging` still waits for changes nothing in the train.
     pub fn verifiable(&self) -> bool {
@@ -344,6 +349,13 @@ pub(crate) fn plan(conn: &Connection, id: TrainId) -> Result<Plan> {
                 plan.trials.push((d, g.receipt.clone()));
                 continue;
             }
+        }
+        // Its exclusion conflicted, and its original checks passed at this train's head. The
+        // landing stands as its own replacement.
+        if d.staging == Retained && super::recheck::passed(conn, id, &d.source)? {
+            let source = d.source.clone();
+            plan.trials.push((d, source));
+            continue;
         }
         match d.staging {
             Retained => originals.push((train, position, decode::<LandingGroup>(&group)?, d)),

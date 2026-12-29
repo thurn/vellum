@@ -1,7 +1,8 @@
 //! An earlier train excluded a landing that stayed on staging, so every later cut contains it
 //! and must exclude it again. When a later landing changed the same lines, the inverse patch
 //! conflicts, and retrying at the same head can never succeed: release train 16 retried such an
-//! exclusion on every round and verified nothing. The hub instead records the conflict, stops
+//! exclusion on every round and verified nothing. The hub instead records the conflict, runs the
+//! landing's original failing checks at that head (see `recheck`), and if they do not all pass, stops
 //! handing out the exclusion at that head, and tells the deferred landing's owner. Dispatch
 //! offers the owner's ticket as it offers a train repair for as long as the conflict holds the
 //! train ([`holding_owner`]). It reads that from the train's record, so the ticket keeps its own
@@ -18,7 +19,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use ignite_core::ids::{Commit, TicketId};
+use ignite_core::ids::{Commit, MachineId, TicketId};
 use ignite_core::protocol::tickets::{BatchRequest, Operation as Edit, Status, TicketFields};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
@@ -38,13 +39,15 @@ const KEY: &str = "exclusion_conflict";
 
 /// Selects the ticket that the newest train waits for because excluding its deferred landing
 /// conflicted at the train's current head. It selects nothing once the head changes, the train
-/// stops verifying, or a replacement for the landing is recorded.
+/// stops verifying, or a replacement for the landing is recorded, and while the landing's original
+/// checks still run again.
 pub const HOLDING_OWNER: &str = "
     SELECT json_extract(held.record_json,'$.exclusion_conflict.owner') FROM train_records held
     WHERE held.id = (SELECT max(id) FROM train_records)
       AND json_extract(held.record_json,'$.phase') IN ('verifying','repairing')
       AND json_extract(held.record_json,'$.exclusion_conflict.head')
           = json_extract(held.record_json,'$.pin.head')
+      AND json_extract(held.record_json,'$.exclusion_conflict.recheck') IS NULL
       AND NOT EXISTS (
         SELECT 1 FROM train_dispositions d
         WHERE d.source = json_extract(held.record_json,'$.exclusion_conflict.source')
@@ -67,7 +70,19 @@ pub(crate) fn conflicted(
     reason: &str,
     now: Timestamp,
 ) -> Result<()> {
-    let (mut train, _) = authorize(tx, lease, now)?;
+    let (train, _) = authorize(tx, lease, now)?;
+    hold(tx, train, source, reason, &lease.writer, now)
+}
+
+/// Holds the train until the owner of the deferred landing `source` resolves the conflict.
+pub(super) fn hold(
+    tx: &mut Transaction<'_>,
+    mut train: Record,
+    source: &Commit,
+    reason: &str,
+    machine: &MachineId,
+    now: Timestamp,
+) -> Result<()> {
     let deferred = earlier(tx, &train, source)?;
     let owner = deferred.owner.clone();
     let advice = instructions(tx, &train, &deferred)?;
@@ -80,7 +95,7 @@ pub(crate) fn conflicted(
         &train,
         &deferred,
         &format!("{reason}\n\n{advice}"),
-        lease,
+        machine,
         now,
     )?;
     train.exclusion_conflict = Some(ExclusionConflict {
@@ -88,6 +103,7 @@ pub(crate) fn conflicted(
         head: train.pin.head.clone(),
         owner,
         reason: reason.to_owned(),
+        recheck: None,
     });
     save(tx, &train)
 }
@@ -325,7 +341,7 @@ fn notify(
     train: &Record,
     deferred: &Disposition,
     reason: &str,
-    lease: &Lease,
+    machine: &MachineId,
     now: Timestamp,
 ) -> Result<()> {
     let source = &deferred.source;
@@ -369,7 +385,7 @@ fn notify(
         preconditions: vec![],
         ops,
     };
-    match batch::apply_automatic_in(tx, &request, "ignite", lease.writer.as_str(), now)? {
+    match batch::apply_automatic_in(tx, &request, "ignite", machine.as_str(), now)? {
         batch::BatchOutcome::Applied(_) => Ok(()),
         batch::BatchOutcome::Conflict(_) => Err(reject(
             "could not tell the owner of the conflicting exclusion",

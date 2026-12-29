@@ -35,6 +35,7 @@ mod lease;
 mod partial;
 mod portable;
 mod propagate;
+mod recheck;
 mod refused;
 mod relist;
 mod select;
@@ -308,6 +309,14 @@ impl TipVerifier {
             settle_repair(ctx, record, effect, &response, observed)?;
             return Ok(None);
         }
+        // The train waits for the original checks of a landing it could not exclude. A write to
+        // `staging` does not change the train, so it comes after them.
+        if response.status.rollback.is_none()
+            && (response.recovery.is_none() || staging_write_waits(&response))
+            && let Some(operation) = record.owes_recheck(platform)
+        {
+            return Ok(Some(Selected::train(record.pin.clone(), Some(operation))));
+        }
         // The staging copy of a repair, or the staging revert of a landing the train already
         // undid, does not change the train, so it waits until this platform has nothing to
         // verify at the head (see `propagate`).
@@ -326,8 +335,8 @@ impl TipVerifier {
             }
             _ => return Ok(None),
         }
-        // An exclusion that conflicted at this head holds verification until its owner resolves
-        // it. Verifying would only be refused, so the sweep may use the time.
+        // An exclusion that conflicted at this head holds verification until every platform has
+        // run the original checks again, and then, unless they pass, until its owner resolves it. Verifying would only be refused, so the sweep may use the time.
         if record
             .exclusion_conflict
             .as_ref()

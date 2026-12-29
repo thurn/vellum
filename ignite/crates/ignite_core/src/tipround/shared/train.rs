@@ -15,11 +15,13 @@ mod join;
 mod owed;
 pub mod partial;
 pub mod portable;
+pub mod recheck;
 mod report;
 pub mod upload;
 pub use budget::Budget;
 pub use join::{JoinStep, JoinStepEntry};
 pub use owed::{OwedAdaptation, OwedState};
+pub use recheck::{Recheck, reruns};
 pub use report::{
     BranchDecision, FamilyVerdictAge, HubLag, MissingEvidence, PlatformProgress, Report,
     VERDICT_BOUND_HOURS, VerdictAges,
@@ -157,6 +159,10 @@ pub struct ExclusionConflict {
     /// like a train repair until then.
     pub owner: TicketId,
     pub reason: String,
+    /// The landing's original failing checks, while the platforms run them again at `head`. The
+    /// owner is told, and the train held, only once this is gone. An older hub leaves it out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recheck: Option<Recheck>,
 }
 
 impl ExclusionConflict {
@@ -200,6 +206,9 @@ pub struct Lease {
 pub enum Operation {
     Cut,
     Verify(Os),
+    /// Run the original failing checks of a deferred landing whose exclusion conflicted. A
+    /// verifier claims it when the train's record says that its platform owes it.
+    Recheck(Os),
     /// Attach attribution to a completed verifier's failing evidence.
     Attribute(Os),
     Repair(Commit),
@@ -321,6 +330,14 @@ pub enum Remedy {
         source: Commit,
         receipt: Commit,
         owner: TicketId,
+    },
+    /// Not an operator's: the hub writes this entry itself, and refuses it as a request. The
+    /// exclusion of the deferred landing `source` conflicted at the pin's head, and its original
+    /// failing checks passed there with the results `passed`. The entry names no landing as the
+    /// fix, because finding it would take a search.
+    Rechecked {
+        source: Commit,
+        passed: Vec<ResultKey>,
     },
 }
 
@@ -564,6 +581,14 @@ pub enum Action {
         /// cannot succeed. An older daemon leaves it out, and the hub retries as before.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         conflict: bool,
+    },
+    /// One platform's part of a [`Recheck`]: the results that passed at the head, and why others
+    /// have none.
+    Rechecked {
+        lease: Lease,
+        passed: Vec<ResultKey>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        problems: Vec<String>,
     },
     Retain {
         lease: Lease,

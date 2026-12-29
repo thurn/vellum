@@ -99,7 +99,9 @@ impl TipVerifier {
             let Some(record) = &response.status.active else {
                 return Ok(None);
             };
-            let why = if response.recovery.as_ref().is_some_and(&recovery) {
+            let recheck = record.owes_recheck(platform);
+            let offered = response.recovery.as_ref().or(recheck.as_ref());
+            let why = if offered.is_some_and(&recovery) {
                 TrainNeed::Recovery
             } else if record.phase == Phase::Preparing {
                 TrainNeed::Cut

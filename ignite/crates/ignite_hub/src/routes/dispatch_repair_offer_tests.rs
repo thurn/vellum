@@ -362,6 +362,7 @@ pub(in crate::routes::dispatch) fn exclusion_conflict(conn: &Connection, owner: 
         head: record.pin.head.clone(),
         owner: owner.clone(),
         reason: "later work changed the same lines".to_owned(),
+        recheck: None,
     });
     conn.execute(
         "INSERT INTO train_records(id,record_json) VALUES (1,?1)",

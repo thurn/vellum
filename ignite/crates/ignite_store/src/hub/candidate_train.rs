@@ -172,7 +172,7 @@ fn writer(
         Action::Round(RoundOutcome { platform: os, .. })
         | Action::Poll { platform: os, .. }
         | Action::Claim {
-            operation: Operation::Verify(os) | Operation::Attribute(os),
+            operation: Operation::Verify(os) | Operation::Attribute(os) | Operation::Recheck(os),
             ..
         } => {
             if *os != platform {
@@ -200,6 +200,7 @@ fn writer(
         | Action::AdoptConflict { lease, .. }
         | Action::VerificationBlocked { lease, .. }
         | Action::Retain { lease, .. }
+        | Action::Rechecked { lease, .. }
         | Action::Renew(lease)
         | Action::Held(lease)
         | Action::Batch { lease, .. }
@@ -225,7 +226,9 @@ fn verifier(platform: Option<Os>) -> Result<Os> {
 fn claimable(record: &Record, operation: &Operation) -> bool {
     match operation {
         Operation::Cut => record.phase == Phase::Preparing,
-        Operation::Verify(_) | Operation::Exclude(_) => record.phase == Phase::Verifying,
+        Operation::Verify(_) | Operation::Exclude(_) | Operation::Recheck(_) => {
+            record.phase == Phase::Verifying
+        }
         Operation::Promote => record.phase == Phase::Promoting,
         Operation::Reconcile => record.phase == Phase::Reconciling,
         Operation::Attribute(_) | Operation::Repair(_) | Operation::RevertTrain(_) => {
@@ -254,6 +257,11 @@ fn require_claim(
     }
     if !claimable(record, operation) {
         return Err(reject("the operation does not match the train phase"));
+    }
+    if let Operation::Recheck(os) = operation
+        && record.owes_recheck(*os).is_none()
+    {
+        return Err(reject("this platform owes the train no recheck"));
     }
     if matches!(operation, Operation::Verify(_) | Operation::Exclude(_)) {
         let plan = train::restoration::plan(tx, record.pin.train)?;
@@ -512,9 +520,7 @@ fn apply_operation(
     {
         if !draining {
             selection::poll(tx, &mut state, master, staging, history, now)?;
-            if let Some(record) = train::status(tx)?.active {
-                carried = train::owed::refresh(tx, &record)?;
-            }
+            carried = settle_waits(tx, machine, now)?;
         } else if matches!(action, Action::Poll { .. })
             && let Some(record) = &status.active
         {
@@ -592,6 +598,20 @@ fn apply_operation(
     meta::put(tx, KEY, &state)?;
     reply.train = Some(Box::new(response));
     Ok(reply)
+}
+
+/// Settles, on a poll, what the train waited for: adaptations of earlier trains that landed or
+/// closed, and platforms that did not begin a recheck in time. Returns whether it carried an
+/// adaptation.
+fn settle_waits(tx: &mut Transaction<'_>, machine: &MachineId, now: Timestamp) -> Result<bool> {
+    let Some(record) = train::status(tx)?.active else {
+        return Ok(false);
+    };
+    let carried = train::owed::refresh(tx, &record)?;
+    if let Some(record) = train::status(tx)?.active {
+        train::recheck::expire(tx, record, machine, now)?;
+    }
+    Ok(carried)
 }
 
 /// Whether `action` can settle the last write or adaptation that a verified train waited for.
@@ -834,6 +854,15 @@ fn execute(
         | Action::PortableDone { .. } => {
             train::portable::execute(tx, record, machine, platform, action, now, response)?;
         }
+        Action::ExclusionBlocked {
+            lease,
+            reason,
+            conflict,
+        } => {
+            let verifiers = state.status.policy.train_verifiers().into_keys().collect();
+            let os = verifier(platform)?;
+            exclusion_blocked(tx, record, lease, (reason, *conflict), os, &verifiers, now)?;
+        }
         _ => journal(tx, record, platform, action, now, response)?,
     }
     Ok(())
@@ -946,6 +975,32 @@ fn operator_remedy(
     Ok(())
 }
 
+/// An exclusion was not pushed, for the given reason. When its inverse patch `conflicted`, the
+/// train is held only if the original failing checks do not pass at its head.
+fn exclusion_blocked(
+    tx: &mut Transaction<'_>,
+    record: &Record,
+    lease: &Lease,
+    (reason, conflicted): (&str, bool),
+    platform: Os,
+    verifiers: &std::collections::BTreeSet<Os>,
+    now: Timestamp,
+) -> Result<()> {
+    let (_, op) = train::authorize(tx, lease, now)?;
+    let Operation::Exclude(source) = op else {
+        return Err(reject("only an unpushed exclusion can be blocked"));
+    };
+    if train::unfinished(tx, record.pin.train)?.is_some() {
+        return Err(reject("only an unpushed exclusion can be blocked"));
+    }
+    if conflicted {
+        train::recheck::begin(tx, lease, &source, reason, platform, verifiers, now)?;
+    } else {
+        train::set_blocked(tx, lease, Some(reason.to_owned()), now)?;
+    }
+    train::release(tx, lease, now)
+}
+
 fn journal(
     tx: &mut Transaction<'_>,
     record: &Record,
@@ -978,23 +1033,12 @@ fn journal(
             )?;
             response.effect = train::effect(tx, &mutation.id())?;
         }
-        Action::ExclusionBlocked {
+        Action::Rechecked {
             lease,
-            reason,
-            conflict,
+            passed,
+            problems,
         } => {
-            let (_, op) = train::authorize(tx, lease, now)?;
-            let Operation::Exclude(source) = op else {
-                return Err(reject("only an unpushed exclusion can be blocked"));
-            };
-            if train::unfinished(tx, record.pin.train)?.is_some() {
-                return Err(reject("only an unpushed exclusion can be blocked"));
-            }
-            if *conflict {
-                train::nomination::conflicted(tx, lease, &source, reason, now)?;
-            } else {
-                train::set_blocked(tx, lease, Some(reason.clone()), now)?;
-            }
+            train::recheck::answered(tx, lease, passed, problems, now)?;
             train::release(tx, lease, now)?;
         }
         Action::Retain { lease, rejected_at } => {

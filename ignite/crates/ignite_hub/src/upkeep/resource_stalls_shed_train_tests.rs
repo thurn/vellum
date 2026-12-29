@@ -203,6 +203,7 @@ fn the_owner_of_a_conflicting_exclusion_gets_a_ticket_back_after_two_minutes() {
         head: "bbbb".parse().unwrap(),
         owner: owner.clone(),
         reason: "later work changed the same lines".to_owned(),
+        recheck: None,
     };
     conn.execute(
         "UPDATE train_records

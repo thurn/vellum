@@ -40,7 +40,7 @@ pub fn unfinished(conn: &Connection, train: TrainId) -> Result<Option<Effect>> {
     .transpose()
 }
 
-/// Keep an operator's remedy beside the Git effects, with the machine that asked and why.
+/// Keep a remedy, or the result of a recheck, beside the Git effects, with the machine that asked and why.
 pub(super) fn remedy(tx: &Transaction<'_>, entry: &RemedyEntry) -> Result<()> {
     tx.execute(
         "INSERT INTO train_remedies(train,generation,remedy_json) VALUES(?1,?2,?3)",
@@ -97,7 +97,7 @@ fn validate(train: &Record, mutation: &Mutation) -> Result<()> {
         }
         Operation::Reconcile => train.phase == Phase::Reconciling && old.is_some(),
         Operation::Propagate(_) | Operation::RevertStaging(_) => old.is_some(),
-        Operation::Verify(_) | Operation::Attribute(_) => false,
+        Operation::Verify(_) | Operation::Attribute(_) | Operation::Recheck(_) => false,
     };
     if !valid {
         return Err(reject(
@@ -277,8 +277,10 @@ pub fn observe(
             transition(tx, &mut train, Phase::Complete, now)?;
         }
         Operation::Propagate(_) | Operation::RevertStaging(_) => {}
-        Operation::Verify(_) | Operation::Attribute(_) => {
-            return Err(reject("verification and attribution have no Git intent"));
+        Operation::Verify(_) | Operation::Attribute(_) | Operation::Recheck(_) => {
+            return Err(reject(
+                "verification, attribution and a recheck have no Git intent",
+            ));
         }
     }
     Ok(Completion::Finalized)
