@@ -486,9 +486,21 @@ fn a_new_target_may_not_repeat_another_target_of_the_same_word() {
     cast_at(&mut g, double, &[first, second]);
     cast_at(&mut g, swerve, &[double]);
     g.pass_both();
+    // Under CR 115.7e only the final targets must be distinct, so the first choice may take
+    // `second` while the second target is still undecided, as long as the second can move.
     let d = g.current();
     assert_eq!(d.prompt.purpose, Purpose::Retarget);
-    assert!(!offers(&d, second), "already a target of the word");
+    assert!(offers(&d, second));
+    assert!(offers(&d, third));
+    // Once the first target takes `second`, the second choice may not repeat it.
+    let pick_second = object_index(&d, second)
+        .or_else(|| index_of(&d, Opt::Object(second)))
+        .unwrap();
+    g.choose(pick_second);
+    let d = g.current();
+    assert_eq!(d.prompt.purpose, Purpose::Retarget);
+    assert!(!offers(&d, second), "already chosen for the same word");
+    assert!(offers(&d, first));
     assert!(offers(&d, third));
 }
 
