@@ -1,6 +1,6 @@
 //! Whether an amount reads what was paid.
 
-use super::Amount;
+use super::{Amount, DividedTotal};
 
 impl Amount {
     /// Whether it reads what a cost took ([`Objects::Paid`]).
@@ -37,9 +37,11 @@ impl Amount {
             | Amount::WerePermanents(_)
             | Amount::SnowManaSpent
             | Amount::UpkeepManaSpent(_)
-            | Amount::Divided { .. }
-            | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked => false,
+            Amount::Divided { total, .. } | Amount::DividedEvenly { total, .. } => match total {
+                DividedTotal::Fixed(_) | DividedTotal::X => false,
+                DividedTotal::Of(amount) => amount.names_paid(),
+            },
             Amount::BushidoPoints(objects)
             | Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
