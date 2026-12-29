@@ -9,11 +9,7 @@ use vellum_scenario::Scenario;
 use super::{Dump, REPORTED, crew, report, usage, witnesses_of, write_wanted};
 use crate::{derive, generate};
 
-pub(super) fn number<T: std::str::FromStr>(
-    args: &mut Vec<String>,
-    flag: &str,
-    default: T,
-) -> Option<T> {
+fn number<T: std::str::FromStr>(args: &mut Vec<String>, flag: &str, default: T) -> Option<T> {
     let Some(i) = args.iter().position(|a| a == flag) else {
         return Some(default);
     };
@@ -22,8 +18,25 @@ pub(super) fn number<T: std::str::FromStr>(
     Some(value)
 }
 
-impl Dump<'_> {
-    pub(super) fn random(&self, wanted: bool) -> Vec<Scenario> {
+/// The counts and common starting seed for scenarios filed under "Generated".
+pub(super) struct Random {
+    generated: usize,
+    pairs: usize,
+    windows: usize,
+    seed: u64,
+}
+
+impl Random {
+    pub(super) fn take(args: &mut Vec<String>) -> Option<Self> {
+        Some(Self {
+            generated: number(args, "--generated", 0)?,
+            pairs: number(args, "--pairs", 0)?,
+            windows: number(args, "--windows", 0)?,
+            seed: number(args, "--seed", 1)?,
+        })
+    }
+
+    pub(super) fn scenarios(&self, wanted: bool) -> Vec<Scenario> {
         let mut scenarios = Vec::new();
         if wanted && self.generated > 0 {
             scenarios = generate::scenarios(self.generated, self.seed);
@@ -229,7 +242,7 @@ pub(super) fn write_pages(
                 page_store.extend_from_slice(found);
             }
         }
-        let random = dump.random(has_generated);
+        let random = dump.random.scenarios(has_generated);
         let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> = Vec::new();
         for part in defs.chunks(REPORTED) {
             derived.extend(crew().map(part, |&def| (def, derive::of_card(def))));

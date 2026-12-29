@@ -74,12 +74,9 @@ use std::fmt::Write as _;
 use std::process::ExitCode;
 
 use crate::{crew::Crew, derive, generate};
-use selectors::{Cards, Page, PageStream, take_lines_flag, write_pages};
+use selectors::{Cards, Page, PageStream, Random, take_lines_flag, write_pages};
 use vellum_engine::CardTable;
 use vellum_scenario::Scenario;
-
-/// The seed of the first generated scenario: fixed, so a dump is the same each time.
-const SEED: u64 = 1;
 
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... \
                      [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE | --shrink FILE] \
@@ -110,12 +107,7 @@ pub fn scenario_command() -> ExitCode {
         named.push(name);
         args.drain(i..i + 2);
     }
-    let (Some(generated), Some(pairs), Some(windows), Some(seed)) = (
-        selectors::number(&mut args, "--generated", 0),
-        selectors::number(&mut args, "--pairs", 0),
-        selectors::number(&mut args, "--windows", 0),
-        selectors::number(&mut args, "--seed", SEED),
-    ) else {
+    let Some(random) = Random::take(&mut args) else {
         return usage();
     };
     let only = match take_lines_flag(&mut args, "--names") {
@@ -139,10 +131,7 @@ pub fn scenario_command() -> ExitCode {
     }
     let mut dump = Dump {
         checkpoints: checkpoints.is_some(),
-        generated,
-        pairs,
-        windows,
-        seed,
+        random,
         named: Cards::new(&named),
         only: only.as_ref(),
         only_cards: only_cards.as_ref().map(Cards::new),
@@ -197,17 +186,14 @@ pub fn scenario_command() -> ExitCode {
     }
 }
 
-/// What `dump` writes: the random scenarios of `generated` seeds from `seed` on, the generated
+/// What `dump` writes: the requested random scenarios, the generated
 /// scenarios of the `named` cards complete from the store, and, when `only` or `only_cards` is
 /// given, only the scenarios they select (`CARD / SCENARIO` labels or `CARD` names). When cards
 /// are named, the generated scenarios of no other card are written.
 struct Dump<'a> {
     checkpoints: bool,
     edits: Option<&'a [String]>,
-    generated: usize,
-    pairs: usize,
-    windows: usize,
-    seed: u64,
+    random: Random,
     named: Cards<'a>,
     only: Option<&'a BTreeSet<String>>,
     only_cards: Option<Cards<'a>>,
@@ -277,7 +263,7 @@ fn write_dump(dump: &Dump, mut out: impl std::io::Write, path: &str) -> ExitCode
 /// Threads play the scenarios a chunk at a time, so the lines stream out in order while only a
 /// chunk of them is held.
 fn dump_lines(dump: &Dump, write: impl FnMut(&str) -> std::io::Result<()>) -> std::io::Result<()> {
-    let random = dump.random(dump.wants_card(generate::CARD));
+    let random = dump.random.scenarios(dump.wants_card(generate::CARD));
     let mut cards = crate::scenarios().to_vec();
     // The rules library's entries' scenarios, each as its card's.
     for (card, of_entry) in crate::library::by_card() {
