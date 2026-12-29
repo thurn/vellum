@@ -527,48 +527,52 @@ impl Responses {
         if queue.len() > 1 {
             queue.pop_front();
         }
-        if name == ipc::CLICK {
-            let reply = Recording::decode_click(value)
-                .map_err(|error| format!("the recorded `click` reply is not one: {error}"))?;
-            let plays_on = reply == ClickReply::Answered;
-            return Ok(Answer {
-                reply: Reply::Click(Ok(reply)),
-                room: None,
-                plays_on,
-            });
-        }
-        let recorded = |what: &str, error: serde_json::Error| {
-            format!("the recorded `{what}` answer is not one: {error}")
-        };
-        let reply = match (name, command) {
-            (ipc::SUBMIT_SIDEBOARD, _) => Reply::Sideboard(
-                SideboardReply::deserialize(value).map_err(|error| recorded(name, error))?,
-            ),
-            (PLAYGROUND_FIND, SessionCommand::PlaygroundFind(text)) => Reply::PlaygroundFound(
-                text.clone(),
-                Option::<String>::deserialize(value).map_err(|error| recorded(name, error))?,
-            ),
-            (PLAYGROUND_EXAMPLES, _) => Reply::PlaygroundExamples(Ok(
-                Card::deserialize(value).map_err(|error| recorded(name, error))?
-            )),
-            (PLAYGROUND_START, _) => Reply::PlaygroundStarted(Ok(
-                SessionId::deserialize(value).map_err(|error| recorded(name, error))?
-            )),
-            _ => reply(name),
-        };
-        // A Join can reply before the remote host confirms that the guest has a seat.
-        // A story can supply the later room here to deliver it after the Join press.
-        let room = if name == JOIN {
-            game_json::joined_room(value).map_err(|error| recorded(name, error))?
-        } else {
-            None
-        };
-        Ok(Answer {
-            reply,
-            room,
-            plays_on: name == ipc::CHOOSE,
-        })
+        recorded_answer(name, command, value)
     }
+}
+
+fn recorded_answer(name: &str, command: &SessionCommand, value: &Value) -> Result<Answer, String> {
+    if name == ipc::CLICK {
+        let reply = Recording::decode_click(value)
+            .map_err(|error| format!("the recorded `click` reply is not one: {error}"))?;
+        let plays_on = reply == ClickReply::Answered;
+        return Ok(Answer {
+            reply: Reply::Click(Ok(reply)),
+            room: None,
+            plays_on,
+        });
+    }
+    let recorded = |what: &str, error: serde_json::Error| {
+        format!("the recorded `{what}` answer is not one: {error}")
+    };
+    let reply = match (name, command) {
+        (ipc::SUBMIT_SIDEBOARD, _) => Reply::Sideboard(
+            SideboardReply::deserialize(value).map_err(|error| recorded(name, error))?,
+        ),
+        (PLAYGROUND_FIND, SessionCommand::PlaygroundFind(text)) => Reply::PlaygroundFound(
+            text.clone(),
+            Option::<String>::deserialize(value).map_err(|error| recorded(name, error))?,
+        ),
+        (PLAYGROUND_EXAMPLES, _) => Reply::PlaygroundExamples(Ok(
+            Card::deserialize(value).map_err(|error| recorded(name, error))?
+        )),
+        (PLAYGROUND_START, _) => Reply::PlaygroundStarted(Ok(
+            SessionId::deserialize(value).map_err(|error| recorded(name, error))?
+        )),
+        _ => reply(name),
+    };
+    // A Join can reply before the remote host confirms that the guest has a seat.
+    // A story can supply the later room here to deliver it after the Join press.
+    let room = if name == JOIN {
+        game_json::joined_room(value).map_err(|error| recorded(name, error))?
+    } else {
+        None
+    };
+    Ok(Answer {
+        reply,
+        room,
+        plays_on: name == ipc::CHOOSE,
+    })
 }
 
 /// Decode the recorded response for commands whose replies do not advance play.
