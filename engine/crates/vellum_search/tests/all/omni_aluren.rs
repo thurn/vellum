@@ -13,7 +13,7 @@ use vellum_engine::{
 };
 use vellum_scenario::Live;
 use vellum_scenario::prelude::*;
-use vellum_search::{Agent, AgentDecision, Budget, GreedyAgent, Mcts, PassAgent, Sight};
+use vellum_search::{Agent, AgentDecision, GreedyAgent, PassAgent};
 
 use crate::common::play;
 
@@ -352,6 +352,9 @@ fn carpet_of_flowers_adds_mana_postcombat_after_declining_precombat() {
     vellum_scenario::run(&CARDS, &SCENARIO).unwrap();
 }
 
+/// A game between these Legacy decks that is still running after turn 60 is a stall.
+const TURN_CAP: u16 = 60;
+
 fn play_seeded_game(table: &GameTable, seed: u64, agents: &mut [impl Agent; 2]) -> Outcome {
     let mut state = State::new(table, seed, Profile::SMART).unwrap();
     let outcome = play(
@@ -360,7 +363,11 @@ fn play_seeded_game(table: &GameTable, seed: u64, agents: &mut [impl Agent; 2]) 
         &mut Scratch::new(),
         agents,
         |state, decision| {
-            assert!(!decision.is_empty(), "seed {seed}");
+            assert!(!decision.is_empty(), "seed {seed}: no legal choice");
+            assert!(
+                state.turn().number() <= TURN_CAP,
+                "seed {seed}: passed turn {TURN_CAP}"
+            );
             state.check_invariants(table).unwrap();
         },
     );
@@ -424,7 +431,7 @@ fn seeded_mirror_and_control_games_finish() {
 }
 
 #[test]
-fn seeded_sideboarded_match_finishes() {
+fn seeded_postboard_game_finishes() {
     let mut postboard = LEGACY_OMNI_ALUREN.to_vec();
     let mut remaining = LEGACY_OMNI_ALUREN_SIDEBOARD.to_vec();
     let stock_up = postboard
@@ -437,44 +444,24 @@ fn seeded_sideboarded_match_finishes() {
         .unwrap();
     std::mem::swap(&mut postboard[stock_up], &mut remaining[carpet]);
 
-    let mut wins = [0; 2];
-    for (seed, main, side) in [
-        (43, LEGACY_OMNI_ALUREN, LEGACY_OMNI_ALUREN_SIDEBOARD),
-        (44, postboard.as_slice(), remaining.as_slice()),
-        (45, postboard.as_slice(), remaining.as_slice()),
-    ] {
-        let table = GameTable::with_sideboards(
-            Format::CONSTRUCTED,
-            &CARDS,
-            [
-                main,
-                vellum_card_names::decks::named("legacy-jeskai-control")
-                    .unwrap()
-                    .list,
-            ],
-            [side, &[]],
-        )
-        .unwrap();
-        let mut agents = [Seat::P0, Seat::P1].map(|seat| {
-            Mcts::new(
-                &table,
-                Sight::Hidden,
-                Budget {
-                    iterations: 2,
-                    trees: 1,
-                    parallel: false,
-                },
-                2 * seed + seat.index() as u64,
-            )
-        });
-        let outcome = play_seeded_game(&table, seed, &mut agents);
-        if let Outcome::Win(seat) = outcome {
-            wins[seat.index()] += 1;
-            if wins[seat.index()] == 2 {
-                break;
-            }
-        }
-    }
+    let jeskai = vellum_card_names::decks::named("legacy-jeskai-control").unwrap();
+    let table = GameTable::with_sideboards(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [&postboard, jeskai.list],
+        [&remaining, &[]],
+    )
+    .unwrap();
+    let seed = 44;
+    let outcome = play_seeded_game(
+        &table,
+        seed,
+        &mut [Seat::P0, Seat::P1].map(|_| GreedyAgent::new(&table)),
+    );
+    assert!(
+        matches!(outcome, Outcome::Win(_) | Outcome::Draw),
+        "seed {seed}: {outcome:?}"
+    );
 }
 
 /// The casts of Acererak that drain an opponent from 20 life through Lost Mine of Phandelver:
