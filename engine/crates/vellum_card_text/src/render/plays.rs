@@ -161,6 +161,14 @@ impl Ctx {
             format!(
                 "{text}. If a spell cast this way would be put into {whose} graveyard, exile it instead"
             )
+        } else if let Governed::CastTopOfOwnGraveyardExiling(spells) = what {
+            let who = self.player(players);
+            let whose = self.possessive(players);
+            let noun = self.noun(spells, Kind::Spell).every(Kind::Spell, true);
+            format!(
+                "{who} may cast {noun} from the top of {whose} graveyard. If a spell cast this way \
+                 would be put into a graveyard, exile it instead"
+            )
         } else if let Governed::CastFromGraveyardForLife(spells) = what {
             let text = self.cast_from_graveyard(players, spells, &[], None);
             format!(

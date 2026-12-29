@@ -21,6 +21,7 @@ use super::{Known, Scene};
 mod aggregate;
 mod departed;
 mod divided;
+mod piles;
 mod stationed;
 mod symbols;
 mod tally;
@@ -749,63 +750,6 @@ impl<L: Layout> Scene<'_, L> {
     /// how many targets to allow.
     pub(crate) fn byte_amount(&self, amount: Amount) -> Result<u8, Full> {
         u8::try_from(self.value(amount)?.max(0)).map_err(|_| Full::here())
-    }
-
-    /// The top cards of each player's library, in their original zone. See [CR 401.2]:
-    /// "Each library must be kept in a single face-down pile."
-    ///
-    /// [CR 401.2]: https://yawgatog.com/resources/magic-rules/#R4012
-    pub(super) fn library_top(&self, players: Players, count: Amount) -> Bitboard<L::Slot> {
-        let count = self.top_count(count);
-        let mut cards = Bitboard::EMPTY;
-        for player in self.players(players).in_seat_order() {
-            cards |= self.s.library_cards_from_top(player).take(count).collect();
-        }
-        cards
-    }
-
-    /// The bottom cards of each player's library, in their original zone. See [CR 401.2]:
-    /// "Each library must be kept in a single face-down pile."
-    ///
-    /// [CR 401.2]: https://yawgatog.com/resources/magic-rules/#R4012
-    pub(super) fn library_bottom(&self, players: Players, count: Amount) -> Bitboard<L::Slot> {
-        let count = self.top_count(count);
-        let mut cards = Bitboard::EMPTY;
-        for player in self.players(players).in_seat_order() {
-            cards |= self
-                .s
-                .library_cards_from_bottom(player)
-                .take(count)
-                .collect();
-        }
-        cards
-    }
-
-    /// Each player's library without its bottom `kept` cards, which is nothing of a library that
-    /// holds no more.
-    #[cold]
-    #[inline(never)]
-    pub(super) fn all_but_library_bottom(&self, players: Players, kept: u8) -> Bitboard<L::Slot> {
-        let mut cards = Bitboard::EMPTY;
-        for player in self.players(players).in_seat_order() {
-            let from_bottom = self.s.library_cards_from_bottom(player);
-            cards |= from_bottom.skip(usize::from(kept)).collect();
-        }
-        cards
-    }
-
-    /// How many cards "the top N cards" takes, its amount read once as the instruction applies
-    /// (see CR 608.2h): "If an effect requires information from the game (such as the number
-    /// of creatures on the battlefield), the answer is determined only once, when the effect
-    /// is applied." A negative amount takes none. An amount too large for the state to
-    /// hold ([`Full`]) is larger than any library, so it takes every card.
-    pub(crate) fn top_count(&self, count: Amount) -> usize {
-        if let Amount::Fixed(n) = count {
-            return usize::from(n);
-        }
-        self.value(count).map_or(usize::MAX, |n| {
-            usize::try_from(n.max(0)).unwrap_or(usize::MAX)
-        })
     }
 }
 

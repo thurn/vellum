@@ -6,7 +6,8 @@ use super::super::{Neighbours, leak};
 use super::{amounts_matching, recipients_matching};
 
 /// Neighbours of [`Objects::LibraryTop`], [`Objects::LibraryBottom`] and
-/// [`Objects::AllButLibraryBottom`]: of other players' libraries, or of another number of cards.
+/// [`Objects::AllButLibraryBottom`]: of other players' libraries, or of another number of cards; and of
+/// [`Objects::TopOfYourGraveyard`].
 /// None of any other objects.
 pub(super) fn part_of_library(
     which: Objects,
@@ -39,6 +40,11 @@ pub(super) fn part_of_library(
             );
             out
         }
+        // One card more or fewer, of the graveyard as it is read.
+        Objects::TopOfYourGraveyard(count) => crate::costs::unsigned(count)
+            .map(|count| (count.to_string(), Objects::TopOfYourGraveyard(count)))
+            .filter(|&(_, objects)| valid(objects))
+            .collect(),
         Objects::AllButLibraryBottom { players, count } => all_but(players, count, valid),
         _ => Vec::new(),
     }

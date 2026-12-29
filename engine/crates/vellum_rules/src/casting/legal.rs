@@ -23,6 +23,7 @@ use super::costs::{
     From, Only, base_spell_cost, foretold_sets, only_sets, option_sets, x_range_start,
 };
 use super::delve;
+use super::graveyard::collapsed;
 use super::mana_payment;
 use super::parts;
 use super::targets::costs as target_costs;
@@ -621,7 +622,11 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
         return Ok(());
     }
     // Each card cast during a search leaves its own place in the library.
-    let cards = if SEARCH { cards } else { collapse(s, cards) };
+    let cards = if SEARCH {
+        cards
+    } else {
+        collapsed(s, t, player, cards)
+    };
     let shared_ways = Ways::shared(s, t, from);
     Candidates::<L>::extend_options(out, cards, |out, slot| {
         let Some(def) = copies::castable_def(s, t, slot, from) else {

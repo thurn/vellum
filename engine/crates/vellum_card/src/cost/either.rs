@@ -27,6 +27,7 @@ impl CostPart {
             | Self::PayCountersX(_)
             | Self::Mill(_)
             | Self::ExileTop(_)
+            | Self::ExileTopOfGraveyard { .. }
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)

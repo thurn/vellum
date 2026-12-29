@@ -55,8 +55,9 @@ pub(in crate::casting::legal) fn activation_options<L: Layout, const TARGETS: bo
 
 /// Only games with acquired abilities, per-ability limits, abilities that opponents activate or
 /// split second need the extended scan. While a spell with split second is on the stack, it takes
-/// back the casts the options hold and adds no activation ([`split_second`]); mana abilities and
-/// special actions are added to the decision after these.
+/// back the casts the options hold and adds no activation but the special actions of cards in hand
+/// ([`split_second`]); mana abilities and other special actions are added to the decision after
+/// these.
 #[cold]
 #[inline(never)]
 fn special_activation_options<L: Layout, const TARGETS: bool>(
@@ -67,7 +68,12 @@ fn special_activation_options<L: Layout, const TARGETS: bool>(
 ) -> Result<(), Full> {
     if split_second::locks(s, t) {
         out.retain(|o| !matches!(o, Opt::Cast { .. }));
-        return Ok(());
+        if t.can(Capability::GivesCardAbilities) {
+            card_grants::options(s, t, now, (false, true), out)?;
+        }
+        let hand = s.zone(ZoneKey::Of(now.player, Zone::Hand));
+        let cards = hand.filter(|slot| t.activates_in(s.definition(slot).key(), Zone::Hand));
+        return special_actions_from_hand(s, t, now, cards, out);
     }
     activation_options_for::<L, TARGETS, true>(s, t, now, out)?;
     if t.can(Capability::OpponentsActivate) {
@@ -145,11 +151,14 @@ fn activation_options_for<L: Layout, const TARGETS: bool, const CHECK_EXTRAS: bo
     ) {
         objects |= seldom_used_zones(s, t, player);
         if t.can(Capability::GivesCardAbilities) {
-            card_grants::options(s, t, now, prunes, out)?;
+            card_grants::options(s, t, now, (prunes, false), out)?;
         }
     }
     let objects = if types.is_none() {
-        rule_change::unprohibited(s, t, prohibited, player, objects)
+        let allowed = rule_change::unprohibited(s, t, prohibited, player, objects);
+        // A ban on a source's abilities, by its name say, stops none of its special actions.
+        special_actions_from_hand(s, t, now, objects & hand & !allowed, out)?;
+        allowed
     } else {
         objects
     };
@@ -176,6 +185,41 @@ fn activation_options_for<L: Layout, const TARGETS: bool, const CHECK_EXTRAS: bo
         }
         if extra(slot) {
             extra_activation_options(s, t, now, slot, rows, prunes, out)?;
+        }
+        Ok(())
+    })
+}
+
+/// Appends the special actions that `now`'s player can take of `cards`, cards in their hand whose
+/// activated abilities are not offered: a special action is no activated ability (see CR 116.2),
+/// and split second allows it (see CR 702.61b).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads each own activated ability by its index from `FaceFacts::activated`"
+)]
+#[cold]
+#[inline(never)]
+fn special_actions_from_hand<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    cards: Bitboard<L::Slot>,
+    out: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<(), Full> {
+    if cards.is_empty() {
+        return Ok(());
+    }
+    Candidates::<L>::extend_options(out, collapse(s, cards), |out, slot| {
+        let def = s.definition(slot);
+        let face = def.face(t);
+        for i in def.facts(t).activated() {
+            let ability = ObjectAbility::Own(i);
+            let a = face.ability(FaceAbility::Own(i));
+            if a.is_special_action()
+                && activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
+            {
+                out.push(Opt::Activate { slot, ability })?;
+            }
         }
         Ok(())
     })

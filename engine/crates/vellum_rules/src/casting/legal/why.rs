@@ -161,9 +161,9 @@ pub fn why<L: Layout>(
             Some(reason)
         } else if a.kind() == AbilityKind::Mana {
             mana_failure(s, t, &now, slot, Some((id, a)))?
-        } else if let Some(reason) = locked {
+        } else if let Some(reason) = locked.filter(|_| !a.is_special_action()) {
             Some(reason)
-        } else if activation::prohibited(s, t, player, slot) {
+        } else if !a.is_special_action() && activation::prohibited(s, t, player, slot) {
             Some(Failure::RuleChange)
         } else {
             activation::activation_failure::<L, true, true>(s, t, &now, slot, id, a)

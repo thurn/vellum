@@ -18123,5 +18123,67 @@
       "two; one effect will be satisfied in skipping the first occurrence, ",
       "while the other will remain until another occurrence can be skipped.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Memory Crystal",
+    "scenario": "Two Memory Crystals leave the mana cost, for an opponent too",
+    "reason": [
+      "Forge has a reduction of buyback costs take generic mana off the whole ",
+      "cost of the spell, up to all of it, so two Memory Crystals also take ",
+      "off the {1} of Capsize's mana cost."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/cost/CostAdjustment.java",
+      "#applyReduceCostAbility"
+    ],
+    "cr": [
+      "CR 118.7a (https://yawgatog.com/resources/magic-rules/#R1187a): ",
+      "\"Effects that reduce a cost by an amount of generic mana affect only ",
+      "the generic mana component of that cost. They can't affect the colored ",
+      "or colorless mana components of that cost.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Circling Vultures",
+    "scenario": "one that died in response is the card its trigger exiles",
+    "reason": [
+      "XMage keeps a graveyard bottom first and exiles the first creature ",
+      "card it finds there, which is the one nearest the bottom, so the ",
+      "creature card put there last stays in the graveyard."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/costs/common/",
+      "ExileTopCreatureCardOfGraveyardCost.java#pay"
+    ],
+    "cr": [
+      "CR 404.2 (https://yawgatog.com/resources/magic-rules/#R4042): \"Each ",
+      "graveyard is kept in a single face-up pile. A player can examine the ",
+      "cards in any graveyard at any time but normally can't change their ",
+      "order. Additional rules applying to sanctioned tournaments may allow a ",
+      "player to change the order of cards in their graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Necratog",
+    "scenario": "Necratog exiles the creature card nearest the top",
+    "reason": [
+      "XMage keeps a graveyard bottom first and exiles the first creature ",
+      "card it finds there, which is the one nearest the bottom, so the ",
+      "creature card nearest the top stays in the graveyard."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/costs/common/",
+      "ExileTopCreatureCardOfGraveyardCost.java#pay"
+    ],
+    "cr": [
+      "CR 404.2 (https://yawgatog.com/resources/magic-rules/#R4042): \"Each ",
+      "graveyard is kept in a single face-up pile. A player can examine the ",
+      "cards in any graveyard at any time but normally can't change their ",
+      "order. Additional rules applying to sanctioned tournaments may allow a ",
+      "player to change the order of cards in their graveyard.\""
+    ]
   }
 ]

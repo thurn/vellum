@@ -172,6 +172,13 @@ impl Ctx {
                 list(&parts, "and")
             }
             Objects::LibraryTop { players, count } => self.top_cards(*players, *count),
+            Objects::TopOfYourGraveyard(1) => "the top card of your graveyard".to_owned(),
+            Objects::TopOfYourGraveyard(count) => {
+                format!(
+                    "the top {} cards of your graveyard",
+                    super::words::number(count)
+                )
+            }
             Objects::LibraryBottom { players, count } => self.bottom_cards(*players, *count),
             Objects::AllButLibraryBottom { players, count } => {
                 let kept = self.bottom_cards(*players, Amount::Fixed(count));
@@ -375,6 +382,7 @@ impl Ctx {
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::AllButLibraryBottom { .. }
+            | Objects::TopOfYourGraveyard(_)
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)

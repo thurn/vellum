@@ -62,6 +62,7 @@ mod exact_total;
 pub use exact_total::exact_total_being_paid;
 pub(super) use exact_total::{reaches as reaches_total, totals as exact_totals};
 pub(in crate::casting) mod graveyard;
+pub(in crate::casting) mod graveyard_top;
 pub(in crate::casting) mod half_up;
 pub(in crate::casting) mod kept;
 pub(crate) use loyalty::loyalty_removed;
@@ -385,6 +386,12 @@ fn spell_parts_payable<L: Layout>(
                 behold::part_payable(s, t, player, slot, part, s.words_as_spell(slot))
             }
             CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
+            CostPart::ExileTopOfGraveyard { .. } => {
+                shares_objects |= has_object_cost;
+                has_object_cost = true;
+                let words = s.words_as_spell(slot);
+                graveyard_top::cards(s, t, player, Some(slot), part, &words).is_some()
+            }
             // X may be 0 (see CR 119.4b): "Players can always pay 0 life, no matter what their
             // (or their team’s) life total is". The X offered later stops at the caster's life
             // ([`super::x_options`]).
@@ -705,6 +712,7 @@ pub(super) fn pay<L: Layout>(
             | CostPart::LifeFor(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand => pay_with_player(s, t, sink, part)?,
+            CostPart::ExileTopOfGraveyard { .. } => graveyard_top::pay(s, t, sink, part)?,
             CostPart::OpponentGainsLife(n) => {
                 if opponent::pay_or_ask(s, t, sink, c, index, n)? {
                     return Ok(());

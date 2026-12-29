@@ -44,6 +44,7 @@ pub(super) use modal::mode_of_shared;
 mod permanent_costs;
 mod said;
 mod soulbond;
+mod special_actions;
 mod triggered;
 pub(super) use commander::says_the_next;
 pub(super) use entry::{fabricate_choice, may_add_counter_clauses, processes_as_it_enters};

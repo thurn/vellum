@@ -59,6 +59,7 @@ impl Ctx {
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::WasAttachedToTarget(..) => true,
+            Objects::TopOfYourGraveyard(count) => count != 1,
             Objects::LibraryTop { count, .. } | Objects::LibraryBottom { count, .. } => {
                 *count != Amount::Fixed(1)
             }

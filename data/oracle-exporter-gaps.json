@@ -420,6 +420,12 @@
     "gap": "XMage asks which opponent with only one to choose, a question Vellum doesn't ask, so the script has no answer for it."
   },
   {
+    "oracle": "forge",
+    "card": "Spinning Darkness",
+    "scenario": "Spinning Darkness exiles the top three black cards, passing over others",
+    "gap": "Forge's AI never pays a cost that exiles the top cards of a graveyard (AiCostDecision.visit(CostExile) returns null for FromTopGrave), and the harness does not replay that cost, so the spell is not cast."
+  },
+  {
     "oracle": "xmage",
     "card": "Tephraderm",
     "scenario": "generated 21: attack on the battlefield with a creature of toughness 10",

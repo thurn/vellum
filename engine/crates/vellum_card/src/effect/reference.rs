@@ -218,6 +218,13 @@ pub enum Objects {
         players: &'static Players,
         count: u8,
     },
+    /// "The top two cards of your graveyard": the cards put last into the graveyard of the
+    /// ability's controller, this many or as many as there are ([CR 404.2]). Every instruction
+    /// reads them again: once one of two is exiled, "the other one" is the top card alone.
+    /// Phyrexian Grimoire.
+    ///
+    /// [CR 404.2]: https://yawgatog.com/resources/magic-rules/#R4042
+    TopOfYourGraveyard(u8),
     /// The permanents the filter accepts that were attached to this object as it last existed
     /// on the battlefield: "an Equipment that was attached to Zack Fair", read after Zack Fair
     /// was sacrificed for the ability's cost

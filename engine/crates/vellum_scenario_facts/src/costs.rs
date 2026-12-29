@@ -289,6 +289,12 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             count: Some(n),
             ..PartFacts::default()
         },
+        // Nobody chooses them, so an oracle is told no card.
+        CostPart::ExileTopOfGraveyard { count, .. } => PartFacts {
+            action: "ExileTopOfGraveyard".to_owned(),
+            count: Some(count),
+            ..PartFacts::default()
+        },
         CostPart::DiscardAtRandom(n) => PartFacts {
             action: "DiscardAtRandom".to_owned(),
             count: Some(n),

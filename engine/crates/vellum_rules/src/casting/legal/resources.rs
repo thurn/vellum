@@ -61,6 +61,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
+        | CostPart::ExileTopOfGraveyard { .. }
         | CostPart::Choose(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
@@ -174,6 +175,10 @@ pub(super) fn player_resources_payable<L: Layout>(
         // As for life: the X offered then stops at the player's counters.
         CostPart::PayCountersX(kind) => {
             counters_cover_x(s, t, player, parts, *kind, least_x.into())
+        }
+        CostPart::ExileTopOfGraveyard { .. } => {
+            // The kernel refuses an ability's part whose filter reads words.
+            parts::graveyard_top::cards(s, t, player, None, part, &Words::NONE).is_some()
         }
         CostPart::Mill(n) | CostPart::ExileTop(n) => parts::can_mill(s, player, *n),
         CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),

@@ -208,6 +208,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::ExileTop(n) => (number(n, CostPart::ExileTop).into_iter())
             .chain([("mill".to_owned(), CostPart::Mill(n))])
             .collect(),
+        CostPart::ExileTopOfGraveyard { count, filter } => graveyard_top(count, filter),
         CostPart::This(CostAction::PutCounters(kind, n)) => {
             put_counters(kind, n, true, |kind, n| {
                 CostPart::This(CostAction::PutCounters(kind, n))
@@ -578,5 +579,28 @@ fn put_counters(
             .into_iter()
             .map(|(name, kind)| (name, build(kind, n))),
     );
+    out
+}
+
+/// One card more or fewer, a card of any kind, and cards that their player chooses.
+fn graveyard_top(count: u8, filter: Filter) -> Neighbours<CostPart> {
+    let mut out: Neighbours<CostPart> = unsigned(count)
+        .filter(|&count| count > 0)
+        .map(|count| {
+            let part = CostPart::ExileTopOfGraveyard { count, filter };
+            (count.to_string(), part)
+        })
+        .collect();
+    if filter != Filter::Any {
+        let any = Filter::Any;
+        out.push((
+            "of any kind".to_owned(),
+            CostPart::ExileTopOfGraveyard { count, filter: any },
+        ));
+    }
+    out.push((
+        "of its player's choice".to_owned(),
+        CostPart::exile(count, Zone::Graveyard, filter),
+    ));
     out
 }

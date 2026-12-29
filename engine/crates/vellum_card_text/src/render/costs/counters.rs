@@ -115,6 +115,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::GetPoison(_)
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
+            | CostPart::ExileTopOfGraveyard { .. }
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)

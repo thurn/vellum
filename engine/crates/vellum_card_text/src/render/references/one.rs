@@ -135,6 +135,7 @@ impl Ctx {
                 format!("{noun} that was attached to {it}")
             }
             Objects::OtherExiledWithThis => "the other".to_owned(),
+            Objects::TopOfYourGraveyard(2..) => format!("one of {}", self.objects(objects)),
             Objects::DrawnThisTurn(&players) => {
                 let whose = self.possessive(players);
                 format!("a card in {whose} hand drawn this turn")
@@ -179,6 +180,7 @@ impl Ctx {
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::AllButLibraryBottom { .. }
+            | Objects::TopOfYourGraveyard(_)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
             | Objects::Everywhere(_)

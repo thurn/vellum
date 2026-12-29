@@ -130,6 +130,20 @@ pub(super) fn own_exiling(spells: Filter) -> Neighbours<Governed> {
     out
 }
 
+/// The permission for the top card alone: for other spells, and from anywhere in the graveyard.
+/// The vocabulary can't say the top card without exiling the spell.
+pub(super) fn top_exiling(spells: Filter) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, filter)| (name, Governed::CastTopOfOwnGraveyardExiling(filter)))
+        .collect();
+    out.push((
+        "from anywhere in the graveyard".to_owned(),
+        Governed::CastFromOwnGraveyardExiling(spells),
+    ));
+    out
+}
+
 /// Change the spell filter, or drop the life-for-mana alternative cost.
 pub(super) fn for_life(spells: Filter) -> Neighbours<Governed> {
     let mut out: Neighbours<Governed> = filters(spells)

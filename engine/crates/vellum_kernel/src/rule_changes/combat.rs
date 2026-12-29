@@ -634,6 +634,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::CastFromOwnGraveyardExiling(_)
+        | Governed::CastTopOfOwnGraveyardExiling(_)
         | Governed::CastFromGraveyardForLife(_)
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::SpendAsAnyColor(_)

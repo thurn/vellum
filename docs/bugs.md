@@ -53,12 +53,22 @@ was not found and fixed in the same session. Newest first.
   which ability it takes (`mana::pay::Which`), and only one that names the
   ability, at priority, may take an instant-only one. A test pays with such a
   land.
+
 - A resolving effect that offered a cast of a commander from the command zone
   offered it even to a player who could not pay the commander tax, because
   `Ways::of` in `casting/legal/ways.rs` added the tax only to casts made at
   priority. No card made such an offer before `Geode Golem`. Both kinds of cast
   now take the tax from one function, `taxed`. The scenario "Geode Golem offers
   no commander whose tax can't be paid" checks it.
+
+- While a spell with split second was on the stack, a player was not offered
+  foretell, a special action that split second allows (see CR 702.61b): the scan
+  that offers special actions from the hand is the one for activated abilities,
+  which split second skipped whole. A ban on activating the abilities of a card
+  by its name took the card's special actions from the same scan.
+  `special_actions_from_hand` in `casting/legal/activation/options.rs` now
+  offers them in both cases. Guard: the scenario "split second does not stop the
+  discard" in the file of `Circling Vultures`.
 
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the

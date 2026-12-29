@@ -5,7 +5,7 @@
 
 use crate::table::GameTable;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Castings, Face, ManaCost, Players, SpellCost, Types, Zone};
+use vellum_card::{CastingOption, Castings, Face, ManaCost, Players, SpellCost, Types, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::filter;
@@ -28,6 +28,9 @@ pub(super) struct CostChanges {
     /// The colored mana of the reductions that reduce no other ([`SpellCost::LessColoredMana`]),
     /// counted as `less_symbols` is.
     less_colored: u128,
+    /// The generic mana that reductions of buyback costs may take off one
+    /// ([`SpellCost::LessForBuyback`]), before [`Self::settle_buyback`] counts what they do take.
+    less_buyback: u32,
     /// The greatest minimum.
     floor: u8,
 }
@@ -100,6 +103,38 @@ impl CostChanges {
     pub(super) fn is_none(&self) -> bool {
         (self.more | self.less | u64::from(self.floor)) == 0
             && (self.less_symbols | self.less_colored) == 0
+            && self.less_buyback == 0
+    }
+
+    /// Counts the reductions of buyback costs among the others, up to the generic mana of the buyback
+    /// cost that the caster pays (see [CR 601.2f]): "If the mana component of the total cost is
+    /// reduced to nothing by cost reduction effects, it is considered to be {0}. It can't be reduced
+    /// to less than {0}." So they leave the spell's own generic mana as it is.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    #[inline]
+    pub(super) fn settle_buyback(&mut self, t: &GameTable, face: &Face, costs: Castings) {
+        if self.less_buyback != 0 {
+            self.take_buyback(t, face, costs);
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn take_buyback(&mut self, t: &GameTable, face: &Face, costs: Castings) {
+        let less = u64::from(std::mem::take(&mut self.less_buyback));
+        let generic: u64 = (costs.paid(face, t.keyed_grants()))
+            .filter_map(|option| {
+                if let CastingOption::Buyback(cost) | CastingOption::BuybackParts { cost, .. } =
+                    option
+                {
+                    Some(u64::from(cost.generic))
+                } else {
+                    None
+                }
+            })
+            .sum();
+        self.less += less.min(generic);
     }
 
     /// Adds a change. `by` is the evaluated dynamic amount, found by the caller.
@@ -116,6 +151,7 @@ impl CostChanges {
             | SpellCost::LessIfTargetController { amount: n, .. } => {
                 self.less += u64::from(n);
             }
+            SpellCost::LessForBuyback(n) => self.less_buyback += u32::from(n),
             SpellCost::LessBy(_)
             | SpellCost::LessByForKind(..)
             | SpellCost::NextLessBy(_)

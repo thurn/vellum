@@ -2011,15 +2011,33 @@ public final class VellumForgeHarness {
             return state == null || state == CardStateName.Original;
         }
 
+        /**
+         * The card to cast for one found by its name: of the cards of that name in the same graveyard,
+         * the first that Forge offers a spell of. A permission may be for the top card alone, as
+         * Bösium Strip's is.
+         */
+        private static Card castable(Player player, Card found) {
+            if (!found.isInZone(ZoneType.Graveyard) || !found.getAllPossibleAbilities(player, true).isEmpty()) {
+                return found;
+            }
+            for (Card card : found.getOwner().getCardsIn(ZoneType.Graveyard)) {
+                if (card.getName().equals(found.getName()) && !card.getAllPossibleAbilities(player, true).isEmpty()) {
+                    return card;
+                }
+            }
+            return found;
+        }
+
         SpellAbility cast(Player player, JsonObject step) {
             String name = step.get("card").getAsString();
             String cost = step.has("cost") ? step.get("cost").getAsString() : null;
             boolean escape = "Escape".equals(cost);
             // Escape, retrace and disturb each cast the card from its owner's graveyard.
             boolean graveyardCost = escape || "Retrace".equals(cost) || "Disturb".equals(cost);
-            Card card = graveyardCost || step.has("from_graveyard") ? find(player, name, true, ZoneType.Graveyard)
+            Card card = castable(player, graveyardCost || step.has("from_graveyard")
+                    ? find(player, name, true, ZoneType.Graveyard)
                     : find(player, name, true, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile, ZoneType.Library,
-                            ZoneType.Command);
+                            ZoneType.Command));
             boolean withoutManaCost = "WithoutManaCost".equals(cost);
             SpellAbility chosen = null;
             SpellAbility plain = null;

@@ -129,6 +129,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                     count_of(s, t, source, you, player, cast, types, change)?
                 };
                 changes.add(change, by);
+                changes.settle_buyback(t, face, costs);
                 let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
                 let by = Raise {
                     mana: wide(changes.more).saturating_sub(wide(changes.less_in_all())),

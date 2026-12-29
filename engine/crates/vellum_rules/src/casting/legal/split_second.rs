@@ -12,9 +12,9 @@
 //! Under [CR 702.61c], "Multiple instances of split second on the same spell are redundant."
 //!
 //! The priority decision and the responses the search considers leave out every cast and every
-//! activated ability while [`locks`] holds. Mana abilities and special actions are offered by
-//! other parts of the priority decision, which this module does not touch, and a triggered
-//! ability is put on the stack as usual. An effect that would let a player cast a spell while it
+//! activated ability while [`locks`] holds. The scan for activations still offers the special
+//! actions of cards in hand, and mana abilities and other special actions are offered by other
+//! parts of the priority decision. A triggered ability is put on the stack as usual. An effect that would let a player cast a spell while it
 //! resolves offers nothing while [`locks`] holds.
 //!
 //! Implements: CR 702.61

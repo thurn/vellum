@@ -10,6 +10,7 @@ mod upkeep;
 
 use self::casts::{cast_keyword, storm_line};
 use super::encore::encore_line;
+use super::special_actions::special_action_line;
 use super::{Ability, AbilityKind, Amount, Behavior, Ctx, Effect, Filter, Objects};
 use super::{Measure, Replacement, Rewrite, TriggerEvent, mana_text};
 use crate::Limit;
@@ -33,7 +34,7 @@ impl Ctx {
                 crate::render::words::uncapitalized(&cost)
             ));
         }
-        if let Some(line) = (plot(ability, reminder).or_else(|| pay_to_ignore(ability)))
+        if let Some(line) = (plot(ability, reminder).or_else(|| special_action_line(ability)))
             .or_else(|| self.exert_line(ability, reminder))
         {
             return Some(line);
@@ -516,16 +517,6 @@ impl Ctx {
             format!("{keyword} {mana}")
         })
     }
-}
-
-/// "Any player may pay {2} for that player to ignore this effect until end of turn." (CR 116.2d).
-fn pay_to_ignore(ability: &Ability) -> Option<String> {
-    ability.is_special_action_of_a_permanent().then(|| {
-        format!(
-            "Any player may pay {} for that player to ignore this effect until end of turn.",
-            mana_text(ability.cost().mana)
-        )
-    })
 }
 
 /// The keyword lines of replacement and prevention effects: dredge, and absorb's whole ability

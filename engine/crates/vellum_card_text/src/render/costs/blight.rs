@@ -64,6 +64,7 @@ pub(super) fn blight_chosen() -> Chosen {
         | CostPart::PayCountersX(_)
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
+        | CostPart::ExileTopOfGraveyard { .. }
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
@@ -122,6 +123,7 @@ pub(in crate::render) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::PayCountersX(_)
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
+        | CostPart::ExileTopOfGraveyard { .. }
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)

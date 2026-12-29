@@ -14,6 +14,18 @@ pub(super) fn top(n: u8) -> String {
 }
 
 impl Ctx {
+    /// "Exile the top three black cards of your graveyard" ([`CostPart::ExileTopOfGraveyard`]).
+    pub(super) fn graveyard_top(&mut self, count: u8, filter: crate::Filter) -> String {
+        let card = Kind::Card(None);
+        let noun = self.noun(filter, card);
+        if count == 1 {
+            format!("exile the top {} of your graveyard", noun.singular(card))
+        } else {
+            let cards = noun.plural(card);
+            format!("exile the top {} {cards} of your graveyard", number(count))
+        }
+    }
+
     /// "Exile this Vehicle and four other artifact creatures and/or Vehicles you control": the
     /// permanent and several others leave the battlefield, which the text says with one verb.
     /// Or a card is exiled and its mana cost paid, which "and" joins. `actions` are the two parts of `parts` as each reads alone.

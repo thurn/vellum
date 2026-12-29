@@ -243,6 +243,7 @@ impl Cost {
             | CostPart::GetPoison(_)
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
+            | CostPart::ExileTopOfGraveyard { .. }
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)

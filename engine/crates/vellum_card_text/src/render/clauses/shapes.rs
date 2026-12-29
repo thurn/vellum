@@ -36,6 +36,7 @@ impl Ctx {
             .or_else(|| self.taken_then_the_rest(effects))
             .or_else(|| self.sacrifice_for_top_cards(effects))
             .or_else(|| self.chosen_player_until_their_turn(effects))
+            .or_else(|| self.chosen_from_graveyard_top(effects))
             .or_else(|| self.sector_of_your_choice(effects))
             .or_else(|| self.most_voted_exiled(effects))
             .or_else(|| self.secret_creature_vote_result(effects))
@@ -175,6 +176,27 @@ impl Ctx {
             format!("{who} each {verb} {cards}"),
             format!("for each card {verb}ed this way, you draw a card"),
         ])
+    }
+
+    /// "Target opponent chooses one of the top two cards of your graveyard. Exile that card and put
+    /// the other one into your hand": once the chosen card is gone, the other is the top card.
+    fn chosen_from_graveyard_top(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::Choose {
+                player,
+                among: among @ Objects::TopOfYourGraveyard(2),
+                optional: false,
+                ..
+            },
+            Effect::Exile(Objects::Those),
+            Effect::ReturnToHand(Objects::TopOfYourGraveyard(1)),
+        ] = effects
+        else {
+            return None;
+        };
+        let mut said = self.choose(player, among, false);
+        said.push("exile that card and put the other one into your hand".to_owned());
+        Some(said)
     }
 
     /// "Look at the top seven cards of your library. Then you may sacrifice a creature. If you do,

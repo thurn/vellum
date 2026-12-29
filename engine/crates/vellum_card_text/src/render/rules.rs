@@ -501,6 +501,7 @@ impl Ctx {
             Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::CastFromOwnGraveyardExiling(_)
+            | Governed::CastTopOfOwnGraveyardExiling(_)
             | Governed::CastFromGraveyardForLife(_)
             | Governed::CastFromAnyGraveyard { .. } => {
                 return self.cast_from_graveyard_rule(rule.players, rule.what);

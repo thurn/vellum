@@ -482,7 +482,8 @@ fn sets(which: Objects, valid: &dyn Fn(Objects) -> bool) -> Neighbours<Objects> 
             .collect(),
         Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
-        | Objects::AllButLibraryBottom { .. } => libraries::part_of_library(which, valid),
+        | Objects::AllButLibraryBottom { .. }
+        | Objects::TopOfYourGraveyard(_) => libraries::part_of_library(which, valid),
         Objects::DrawnThisTurn(who) => {
             recipients_matching(*who, &|p| valid(Objects::DrawnThisTurn(leak(p))))
                 .into_iter()

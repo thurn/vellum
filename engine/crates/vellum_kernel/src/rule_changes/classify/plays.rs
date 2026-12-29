@@ -141,6 +141,7 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         (
             Governed::CastOnceFromGraveyard { spells, .. }
             | Governed::CastFromOwnGraveyardExiling(spells)
+            | Governed::CastTopOfOwnGraveyardExiling(spells)
             | Governed::CastFromAnyGraveyard { spells, .. },
             When::AsUsual,
         ) => of_spells(spells, for_players(RuleKind::CastFromGraveyard)),

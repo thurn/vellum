@@ -519,6 +519,7 @@ impl Ctx {
             CostPart::Mill(1) => "mill a card".to_owned(),
             CostPart::Mill(n) => format!("mill {} cards", number(n)),
             CostPart::ExileTop(n) => exiles::top(n),
+            CostPart::ExileTopOfGraveyard { count, filter } => self.graveyard_top(count, filter),
             // "blight 2 or pay {1}": an alternative of mana alone is paid, and each other is
             // its instructions.
             CostPart::OneOf(costs) => {

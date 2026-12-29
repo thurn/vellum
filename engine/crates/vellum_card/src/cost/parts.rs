@@ -142,6 +142,7 @@ impl CostPart {
             | Self::PayCountersX(_)
             | Self::Mill(_)
             | Self::ExileTop(_)
+            | Self::ExileTopOfGraveyard { .. }
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
             | Self::DiscardAtRandomX
@@ -161,6 +162,7 @@ impl CostPart {
         match self {
             Self::Chosen(_, chosen) => chosen.zone == zone,
             Self::Materials(_) => matches!(zone, Zone::Battlefield | Zone::Graveyard),
+            Self::ExileTopOfGraveyard { .. } => matches!(zone, Zone::Graveyard),
             Self::BeholdAndExile(_) => matches!(zone, Zone::Battlefield | Zone::Hand),
             Self::OneOf(costs) => {
                 (costs.iter()).any(|cost| cost.parts().iter().any(|part| part.takes_from(zone)))
@@ -254,6 +256,7 @@ impl CostPart {
             | Self::PayCountersX(_)
             | Self::Mill(_)
             | Self::ExileTop(_)
+            | Self::ExileTopOfGraveyard { .. }
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)

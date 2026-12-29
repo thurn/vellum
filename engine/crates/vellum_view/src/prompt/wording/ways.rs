@@ -136,7 +136,9 @@ pub(in crate::prompt) fn keyword_caption(keyword: WayKeyword, card: &Msg) -> Way
             WayKeyword::Ninjutsu => Msg::prompt_candidate_ninjutsu(),
             WayKeyword::Attach => Msg::prompt_candidate_attach(),
             WayKeyword::Unattach => Msg::prompt_candidate_unattach(),
-            WayKeyword::Plot | WayKeyword::Foretell | WayKeyword::Suspend => card.clone(),
+            WayKeyword::Plot | WayKeyword::Foretell | WayKeyword::Suspend | WayKeyword::Discard => {
+                card.clone()
+            }
         },
         casting: None,
     }

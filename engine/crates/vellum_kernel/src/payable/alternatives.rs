@@ -78,6 +78,7 @@ pub(super) fn one_of_supported(costs: &[Cost], context: CostContext) -> bool {
                         | CostPart::LifeX
                         | CostPart::PayCountersX(_)
                         | CostPart::DiscardHand
+                        | CostPart::ExileTopOfGraveyard { .. }
                         | CostPart::RevealHand
                         | CostPart::GetPoison(_)
                         | CostPart::This(

@@ -186,10 +186,7 @@ fn mana_instead(rule: &RuleChange) -> Capabilities {
     Capability::KeyedCostRule.bit()
         | Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian)
         | Capabilities::when(once_each_turn, Capability::AbilityUsedThisTurn)
-        | Capabilities::when(
-            parts.iter().any(super::facts::is_counter_payment),
-            Capability::PlayerCounters,
-        )
+        | beside(parts)
 }
 
 /// The capabilities of a cost that a chosen object reduces: emerge and offering sacrifice a

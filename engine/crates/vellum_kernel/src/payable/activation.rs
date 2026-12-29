@@ -4,7 +4,7 @@
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
 use vellum_card::cost::{Chosen, Measure};
-use vellum_card::{Ability, AbilityKind, CostAction, CostPart, ManaCost, Zone, ZoneSet};
+use vellum_card::{Ability, AbilityKind, CostAction, CostPart, Filter, ManaCost, Zone, ZoneSet};
 
 use super::Unpayable;
 
@@ -33,6 +33,7 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
         }
     }
     one_exile_from_hand(a)?;
+    graveyard_top_alone(a)?;
     one_untap(a)
 }
 
@@ -50,6 +51,33 @@ fn one_exile_from_hand(a: &Ability) -> Result<(), Unpayable> {
     });
     match parts.iter().filter(of_hand).nth(1) {
         Some(part) if exiles => Err(Unpayable::Part(*part)),
+        _ => Ok(()),
+    }
+}
+
+/// Whether the part of the cost of `a` that exiles the top cards of its player's graveyard, if it
+/// has one, is the only part that takes cards from there, and names no color: each part is checked by
+/// itself, so two could count on the same card, and with no text change of the ability in mind.
+fn graveyard_top_alone(a: &Ability) -> Result<(), Unpayable> {
+    let parts = a.cost().parts();
+    let top = |part: &&CostPart| matches!(part, CostPart::ExileTopOfGraveyard { .. });
+    match parts.iter().find(top) {
+        Some(part)
+            if parts
+                .iter()
+                .filter(|part| part.takes_from(Zone::Graveyard))
+                .count()
+                > 1
+                || matches!(
+                    part,
+                    CostPart::ExileTopOfGraveyard {
+                        filter: Filter::ColorWords(_),
+                        ..
+                    }
+                ) =>
+        {
+            Err(Unpayable::Part(*part))
+        }
         _ => Ok(()),
     }
 }

@@ -16,7 +16,7 @@ use super::{Governed, RuleChange, When};
 /// [`Governed::CastFromAnyGraveyard`]).
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "four independent graveyard-casting flags"
+    reason = "five independent graveyard-casting flags"
 )]
 #[derive(Clone, Copy, Debug)]
 pub struct GraveyardCasts {
@@ -36,6 +36,8 @@ pub struct GraveyardCasts {
     pub exiled_instead: bool,
     /// Whether a spell cast this way pays life equal to its mana value instead of its mana cost.
     pub pay_life: bool,
+    /// Whether only the top card of the caster's graveyard may be cast.
+    pub top_only: bool,
 }
 
 impl Governed {
@@ -56,6 +58,7 @@ impl Governed {
                 any_graveyard: false,
                 exiled_instead: false,
                 pay_life: false,
+                top_only: false,
             })
         } else if let Governed::CastOnceFromGraveyard {
             spells,
@@ -72,8 +75,11 @@ impl Governed {
                 any_graveyard: false,
                 exiled_instead: false,
                 pay_life: false,
+                top_only: false,
             })
-        } else if let Governed::CastFromOwnGraveyardExiling(spells) = *self {
+        } else if let Governed::CastFromOwnGraveyardExiling(spells)
+        | Governed::CastTopOfOwnGraveyardExiling(spells) = *self
+        {
             Some(GraveyardCasts {
                 spells,
                 parts: &[],
@@ -83,6 +89,7 @@ impl Governed {
                 any_graveyard: false,
                 exiled_instead: true,
                 pay_life: false,
+                top_only: matches!(self, Governed::CastTopOfOwnGraveyardExiling(_)),
             })
         } else if let Governed::CastFromGraveyardForLife(spells) = *self {
             Some(GraveyardCasts {
@@ -94,6 +101,7 @@ impl Governed {
                 any_graveyard: false,
                 exiled_instead: false,
                 pay_life: true,
+                top_only: false,
             })
         } else if let Governed::CastFromAnyGraveyard {
             spells,
@@ -109,6 +117,7 @@ impl Governed {
                 any_graveyard: true,
                 exiled_instead,
                 pay_life: false,
+                top_only: false,
             })
         } else {
             None
@@ -322,6 +331,22 @@ impl RuleChange {
             },
             when: When::AsUsual,
         }
+    }
+
+    /// "Rather than pay the mana cost for [spells], [their] controller may discard a card that shares
+    /// a color with that spell." An alternative cost ([`Governed::AlternativeCost`]) of `parts`
+    /// alone, which is one [`CostPart::discard`] of a [`Filter::SharesColorWithThis`] card
+    /// (Dream Halls). It replaces only the mana cost ([CR 118.9]): "An alternative cost is a cost
+    /// listed in a spell's text, or applied to it from another effect, that its controller may pay
+    /// rather than paying the spell's mana cost."
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    pub const fn discard_instead(
+        players: Players,
+        spells: Filter,
+        parts: &'static [CostPart],
+    ) -> RuleChange {
+        Self::pay_counters_instead(players, spells, parts)
     }
 
     /// "[Players] may cast [spells] by paying [counters] rather than paying their mana costs. If you

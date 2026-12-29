@@ -83,6 +83,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
         | Objects::AllButLibraryBottom { .. }
+        | Objects::TopOfYourGraveyard(_)
         | Objects::Matching(..)
         | Objects::ExceptThose(_)
         | Objects::BlockedEarlierBy(_)

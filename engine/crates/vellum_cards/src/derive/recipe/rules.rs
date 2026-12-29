@@ -19,8 +19,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, BlockedBy, CardDef, Castings, Comparison, Condition,
-    CostAction, CounterKind, Effect, FaceIx, Filter, Governed, HandSize, Objects, PlayerRules,
-    Players, Seat, SpellCost, Subject, Subtype, TriggerEvent, Types,
+    CostAction, CostPart, CounterKind, Effect, FaceIx, Filter, Governed, HandSize, Objects,
+    PlayerRules, Players, Seat, SpellCost, Subject, Subtype, TriggerEvent, Types,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent};
@@ -36,6 +36,7 @@ mod extra;
 
 /// The openings of every rule of `def`'s on the battlefield (and spell/Aura rules from hand)
 /// that the module comment lists.
+#[allow(clippy::too_many_lines, reason = "one opening per kind of rule change")]
 pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
     for place in Place::of(def) {
@@ -69,9 +70,15 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                         spells,
                         from: None,
                         cost: Some(_),
+                        parts,
                         ..
                     } => {
-                        out.extend(keyed_openings(def, place, spells, 2));
+                        let mut openings = keyed_openings(def, place, spells, 2);
+                        // A second copy of the spell's card shares its colors, to discard.
+                        if parts == [CostPart::discard(Filter::SharesColorWithThis)] {
+                            openings.iter_mut().for_each(extra::copy_last_in_hand);
+                        }
+                        out.extend(openings);
                     }
                     Governed::CastFreeOnceEachTurn { spells, .. }
                     | Governed::LifeForManaValueOnce { spells, .. }

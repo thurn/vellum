@@ -94,7 +94,7 @@ pub(super) struct ActivationPayment<L: Layout> {
     removal: Option<(ChosenRemoval, Words)>,
     /// The part that exiles cards from the player's graveyard, in a game where a mana ability
     /// may exile them first ([`Capability::CardOutlet`]).
-    graveyard: Option<(&'static Chosen, Words)>,
+    graveyard: Option<(Chosen, Words)>,
     /// The part that discards chosen cards, exiles them from the hand or reveals X of them, in a game where a card in the hand makes mana
     /// ([`Capability::HandMana`]) or a mana ability may take it ([`Capability::CardOutlet`]).
     hand: Option<(CostAction, &'static Chosen, Words)>,
@@ -243,9 +243,10 @@ impl<L: Layout> ActivationPayment<L> {
                 if let CostPart::Chosen(CostAction::Exile, chosen) = part
                     && chosen.zone == Zone::Graveyard
                 {
-                    Some((chosen, words))
+                    Some((*chosen, words))
                 } else {
-                    None
+                    // Whichever cards are on top once the mana is made, it takes as many.
+                    part.top_of_graveyard().map(|chosen| (chosen, words))
                 }
             }),
             hand: cost.parts().iter().find_map(|part| {
@@ -587,7 +588,7 @@ impl<L: Layout> ActivationPayment<L> {
     fn cards_available(&self, s: &State<L>, t: &GameTable) -> bool {
         self.graveyard.is_none_or(|(chosen, words)| {
             let (player, source) = (self.player, self.source.slot);
-            parts::payable_through(s, t, player, source, CostAction::Exile, chosen, words)
+            parts::payable_through(s, t, player, source, CostAction::Exile, &chosen, words)
         }) && self.hand.is_none_or(|(action, chosen, words)| {
             let (player, source) = (self.player, self.source.slot);
             // X was announced, so a mana ability may not take one of the last X cards.
