@@ -84,6 +84,42 @@ def reveal_pick_optional(card: str) -> bool:
     )
 
 
+def optional_trigger(card: str) -> bool:
+    """Whether XMage's class for `card` declares an optional triggered ability."""
+    path = card_source(card, checkout())
+    return path is not None and bool(
+        re.search(
+            r"TriggeredAbility\([^;]*,\s*true\)", path.read_text(errors="replace")
+        )
+    )
+
+
+def search_put_in_play_skips_may(card: str) -> bool:
+    """Whether XMage's class for `card` uses `SearchLibraryPutInPlayEffect` without its
+    optional flag (and without an optional trigger or `chooseUse`), so XMage searches
+    directly without asking yes or no."""
+    path = card_source(card, checkout())
+    if path is None:
+        return False
+    text = path.read_text(errors="replace")
+    if "chooseUse(" in text or optional_trigger(card):
+        return False
+    match = re.search(r"new\s+SearchLibraryPutInPlayEffect\(([^;]*?)\)", text)
+    if match is None:
+        return False
+    args = match.group(1)
+    depth = 0
+    commas = 0
+    for ch in args:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            commas += 1
+    return commas < 3 or not bool(re.search(r",\s*true\s*$", args))
+
+
 def pays_one_or_more(card: str) -> bool:
     """Whether XMage's class for `card` asks whether to pay any energy (`chooseUse`) and then for
     a number from 1 (`getAmount`), as Localized Destruction's does."""

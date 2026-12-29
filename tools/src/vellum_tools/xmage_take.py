@@ -468,7 +468,7 @@ def searches_a_target_library(exporter: Exporter, source: str) -> bool:
     """Whether resolving `source` searches a target player's library, which XMage asks as a
     target, as it asks a search of the player's own."""
     text = exporter.faces.oracle.get(source, "").lower()
-    return bool(re.search(r"search target \w+'s library for", text))
+    return bool(re.search(r"search (?:target \w+|that player)'s library for", text))
 
 
 def chooses_for_each_player(source: str) -> bool:

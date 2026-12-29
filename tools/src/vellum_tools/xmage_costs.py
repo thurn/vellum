@@ -95,12 +95,13 @@ def settled_first_cost(exporter: Exporter, action: Json, p: Position) -> None:
 def prepare_cast_costs(exporter: Exporter, action: Json, p: Position) -> None:
     """Queue answers XMage asks before it pays the spell's additional costs."""
     settled_first_cost(exporter, action, p)
-    _cast_object_costs(exporter, action)
+    _cast_object_costs(exporter, action, p)
 
 
-def _cast_object_costs(exporter: Exporter, action: Json) -> None:
+def _cast_object_costs(exporter: Exporter, action: Json, p: Position) -> None:
     """XMage reads the targets of these cost objects through its choice queue.
     The exile reduction also asks how many cards to use, before looking at the picks.
+    A `SacrificeXTargetCost` announces X before reading the sacrificed permanents.
     """
     card, face = cast(str, action["card"]), cast(int, action["face"])
     faces = exporter.cards.faces.get(card, [])
@@ -113,6 +114,7 @@ def _cast_object_costs(exporter: Exporter, action: Json) -> None:
         part.get("action") == "Sacrifice" and part.get("of") == "Chosen"
         for part in parts
     )
+    sacrifice_x = sacrifice and xmage_classes.uses(card, "SacrificeXTargetCost")
     exile = any(
         option["keyword"] == "ReducingExileFromHand"
         for option in exporter.cards.casting(card, face)
@@ -121,6 +123,7 @@ def _cast_object_costs(exporter: Exporter, action: Json) -> None:
         return
 
     exiled = 0
+    sacrificed = 0
     seat = action["player"]
     for i in range(exporter.index + 1, len(exporter.trace)):
         position = exporter.trace[i]
@@ -138,11 +141,17 @@ def _cast_object_costs(exporter: Exporter, action: Json) -> None:
                 elif pick["pick"] == "Done":
                     exporter.taken.add(id(answer))
             if sacrifice and purpose == "sacrifice" and pick["pick"] == "Card":
+                sacrificed += 1
                 exporter.cost_choices.add(id(answer))
         if position.kind == "Priority":
             break
+    who = exporter.player(seat)
+    if sacrifice_x:
+        if sacrificed == 0:
+            exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "X=0");')
+        else:
+            exporter.emit(f'setChoice({who}, "X={sacrificed}");')
     if exile:
-        who = exporter.player(seat)
         exporter.emit(f"setCastExileCount({who}, {exiled});")
 
 

@@ -206,9 +206,11 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 if choose.get("objects") in ("InZoneOf Graveyard", "ExceptThoseOf"):
                     # XMage asks for up to one graveyard card in a single choice.
                     return (False, "setChoice")
-                if xmage_classes.uses(
-                    card, "player.choose(outcome, target,"
-                ) and not xmage_classes.uses(card, "chooseUse"):
+                if (
+                    xmage_classes.uses(card, "player.choose(outcome, target,")
+                    and not xmage_classes.uses(card, "chooseUse")
+                    and not xmage_classes.optional_trigger(card)
+                ):
                     # A direct choice of up to one permanent combines the two prompts.
                     return (False, "setChoice")
                 if (

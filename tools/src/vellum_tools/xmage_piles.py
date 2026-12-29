@@ -105,6 +105,12 @@ def answered(
     if (
         purpose == "may-search"
         and p.stack
+        and xmage_classes.search_put_in_play_skips_may(cast(str, p.stack[-1]["name"]))
+    ):
+        return True
+    if (
+        purpose == "may-search"
+        and p.stack
         and xmage_classes.uses(cast(str, p.stack[-1]["name"]), SEARCHES_WITHOUT_MAY)
     ):
         if pick["pick"] == "No":
@@ -225,7 +231,11 @@ def one_per_opponent(
     XMage's targets, one for each of them, stop by themselves once each has one, and ask
     nothing where none of them has a candidate. Only a choice of none is told to it."""
     text = exporter.faces.oracle.get(source or "", "").lower()
-    if "for each opponent," not in text and "for each player," not in text:
+    if (
+        "for each opponent," not in text
+        and "for each player," not in text
+        and "for each other player," not in text
+    ):
         return False
     if n == 0 and "purpose" not in action:
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
