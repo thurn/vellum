@@ -435,7 +435,11 @@ impl Ctx {
             // Fungal Sprouting's "create X 1/1 green Saproling creature tokens, where X is the
             // greatest power among creatures you control".
             // "Draw cards equal to the greatest mana value among permanents you control".
-            other @ (Amount::Greatest(..) | Amount::Least(..)) if singular == "card" => {
+            other @ (Amount::Greatest(..)
+            | Amount::Least(..)
+            | Amount::DamageTakenFromThisTurn { .. })
+                if singular == "card" =>
+            {
                 format!("{plural} equal to {}", self.amount(other))
             }
             other @ (Amount::Greatest(..)
@@ -444,6 +448,7 @@ impl Ctx {
             | Amount::Distinct(..)
             | Amount::ExcessDamage(_)
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::TimesMutated(_)

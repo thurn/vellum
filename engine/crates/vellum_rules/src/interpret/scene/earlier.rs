@@ -64,4 +64,30 @@ impl<L: Layout> Scene<'_, L> {
     pub(super) fn dealt_by_this_in_all(&self) -> i64 {
         (self.subject.of.source).map_or(0, |source| self.s.damage_dealt_by(source).to_i64())
     }
+
+    /// How much damage `victim` was dealt this turn by sources `by` controlled at damage time
+    /// ([`vellum_card::Amount::DamageTakenFromThisTurn`]), also once `victim` has left
+    /// (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn damage_taken_from(
+        &self,
+        victim: &'static vellum_card::Objects,
+        by: Players,
+    ) -> i64 {
+        let victim = if *victim == vellum_card::Objects::This {
+            self.subject.of.source
+        } else {
+            self.objects(*victim)
+                .sole()
+                .map(|slot| self.s.object_ref(slot))
+        };
+        let Some(victim) = victim else {
+            return 0;
+        };
+        self.players(by)
+            .in_seat_order()
+            .map(|player| self.s.damage_taken_from(victim, player).to_i64())
+            .sum()
+    }
 }

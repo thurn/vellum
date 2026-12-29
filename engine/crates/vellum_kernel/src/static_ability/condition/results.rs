@@ -57,6 +57,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ActivationCostHasX
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
+        | Condition::EnteredWithThisAbility
         | Condition::AbilityNotUsedThisTurn
         | Condition::CameUnderControlThisTurn
         | Condition::EchoDue

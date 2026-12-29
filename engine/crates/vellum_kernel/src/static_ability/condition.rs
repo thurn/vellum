@@ -64,6 +64,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ActivationCostHasX
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
+        | Condition::EnteredWithThisAbility
         | Condition::AbilityNotUsedThisTurn
         | Condition::CameUnderControlThisTurn
         | Condition::EchoDue
@@ -194,6 +195,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ActivationCostHasX
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
+        | Condition::EnteredWithThisAbility
         | Condition::Is(..)
         | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
@@ -488,6 +490,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::ActivationCostHasX
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
+        | Condition::EnteredWithThisAbility
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::HadNoCardsInHandAtTurnStart(_)
@@ -791,6 +794,7 @@ pub fn holds<L: Layout>(
         | Condition::ActivationCostHasX
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
+        | Condition::EnteredWithThisAbility
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::HadNoCardsInHandAtTurnStart(_)

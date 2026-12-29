@@ -608,6 +608,9 @@ fn mark_stacked_blocker_damage<L: Layout>(
     if game.table.can(Capability::ReadsDamageTaken) {
         (game.state).remember_damage_taken(target.slot(), marked)?;
     }
+    if game.table.can(Capability::DamageTakenFrom) {
+        records::note_damage_taken_from(game.state, source, target.slot(), marked)?;
+    }
     records::note_damager(game, source, target.slot())?;
     let mut counters = None;
     let mut event = if deals_counters(keywords) {

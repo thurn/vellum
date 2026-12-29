@@ -542,6 +542,7 @@ impl<L: Layout> State<L> {
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)

@@ -512,12 +512,11 @@ impl Ctx {
             }
             Amount::ChosenNumber => "the chosen number".to_owned(),
             Amount::TimesReplicated => "the number of times its replicate cost was paid".to_owned(),
-            Amount::CrewersThisTurn => {
-                "the number of creatures that crewed it this turn".to_owned()
-            }
+            Amount::CrewersThisTurn => "the number of creatures that crewed it this turn".into(),
             Amount::DamageTakenThisTurn(Objects::This) => {
-                "the amount of damage dealt to it this turn".to_owned()
+                "the amount of damage dealt to it this turn".into()
             }
+            Amount::DamageTakenFromThisTurn { victim, by } => self.damage_taken_from(victim, by),
             Amount::DamageBySourceThisTurn(_) => format!(
                 "the amount of damage {} has dealt this turn",
                 self.this_word()

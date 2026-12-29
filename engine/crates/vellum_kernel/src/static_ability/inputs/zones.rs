@@ -93,6 +93,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageTakenFromThisTurn { .. }
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
@@ -212,6 +213,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageTakenFromThisTurn { .. }
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)

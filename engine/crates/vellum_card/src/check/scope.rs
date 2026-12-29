@@ -753,6 +753,7 @@ impl Scope<'_> {
             Condition::ActivationCostHasX => trigger::activation_cost_has_x(self.ability),
             Condition::RemovedLoyaltyAtLeast(_) => super::loyalty::removed(self.ability),
             Condition::ExploitedByThis => trigger::exploited_by_this(self.ability),
+            Condition::EnteredWithThisAbility => trigger::entered_with_this_ability(self.ability),
             Condition::FirstCountersThisTurn(o) => {
                 both(trigger::first_counters(self.ability, o), self.objects(o))
             }

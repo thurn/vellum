@@ -59,6 +59,9 @@ impl Amount {
             | Amount::UnlockedDoors(objects)
             | Amount::BushidoPoints(objects)
             | Amount::DamageTakenThisTurn(objects) => objects.needs_a_resolution(),
+            Amount::DamageTakenFromThisTurn { victim, by } => {
+                victim.needs_a_resolution() || by.needs_a_resolution()
+            }
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

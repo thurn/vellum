@@ -101,6 +101,9 @@ pub struct Entry<L: Layout = Small> {
     /// stays ([`vellum_card::Rewrite::EntersWithCountersAs`]). They fill from the front
     /// ([`Entry::gains`]).
     pub gained: [Option<Subtype>; GAINED],
+    /// The resolving ability putting this permanent onto the battlefield, kept only in a game
+    /// with [`Capability::ChecksEnteredWithAbility`].
+    pub put_by: Option<(crate::state::ObjectRef<L>, L::Card, u8)>,
 }
 
 /// The most different creature types that replacements give one entering permanent.
@@ -229,6 +232,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if entry.tribute == Tribute::Paid {
         s.remember(slot, Memo::TributePaid)?;
+    }
+    if let Some((source, card, ability)) = entry.put_by {
+        s.note_entered_with_ability(permanent.into(), source, card, ability)?;
     }
     Ok(())
 }

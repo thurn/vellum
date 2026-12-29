@@ -60,6 +60,7 @@ impl<L: Layout> Payload<L> {
             | Payload::RuleBy(..)
             | Payload::DamageToPlayer(..)
             | Payload::DamageBy(..)
+            | Payload::TurnFact(_)
             | Payload::SpellCast(_)
             | Payload::SpellResolved(_)
             | Payload::NextDraw(_)
@@ -134,6 +135,7 @@ impl<L: Layout> Relayout for Payload<L> {
                 },
                 number(amount),
             ),
+            Payload::TurnFact(fact) => Payload::TurnFact(fact.relayout()),
             Payload::CardAbility(grant) => Payload::CardAbility(grant),
             Payload::CardJumpStart => Payload::CardJumpStart,
             Payload::CastOncePerType(source, used) => Payload::CastOncePerType(

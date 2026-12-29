@@ -302,9 +302,7 @@ impl<L: Layout> Scene<'_, L> {
                 None if matches!(objects, Objects::Target(_)) => 0,
                 None => self.departed_this(|row| row.damage_taken.to_i64()),
             },
-            Amount::BushidoPoints(_) => {
-                unreachable!("only a static ability adds up a permanent's bushido")
-            }
+            Amount::BushidoPoints(_) => unreachable!("only a static ability adds up bushido"),
             // The card table leaves it to the layers, which read each permanent's own.
             Amount::AttacksThisTurn(_) => {
                 unreachable!("only a static ability counts a permanent's attacks")
@@ -313,6 +311,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::AsCast(amount) => self.amount_as_cast(amount),
             Amount::DamageDealtByThisToPlayerThisTurn(players) => self.dealt_by_this(players),
             Amount::DamageBySourceThisTurn(_) => self.dealt_by_this_in_all(),
+            Amount::DamageTakenFromThisTurn { victim, by } => self.damage_taken_from(victim, by),
             // The colors of mana spent to cast this spell, which it remembers on the stack
             // while it resolves; a copy remembers none, and an ability is no spell.
             // A permanent's enters trigger kept the number as it triggered (`trigger::entered`).

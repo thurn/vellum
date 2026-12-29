@@ -25,6 +25,7 @@ impl Condition {
             | Condition::ActivationCostHasX
             | Condition::RemovedLoyaltyAtLeast(_)
             | Condition::ExploitedByThis
+            | Condition::EnteredWithThisAbility
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::CycledThisNameAtLeast(_)

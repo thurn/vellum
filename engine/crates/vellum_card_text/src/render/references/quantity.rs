@@ -1,7 +1,7 @@
 //! An amount of something measured, with its unit: "3 life", "that much damage".
 
 use super::super::Ctx;
-use crate::effect::{Amount, Players, Span, Tally};
+use crate::effect::{Amount, Objects, Players, Span, Tally};
 use crate::mana::ManaColor;
 
 impl Ctx {
@@ -148,6 +148,7 @@ impl Ctx {
             | Amount::Counters(..)
             | Amount::AllCounters(_)
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
@@ -201,6 +202,20 @@ impl Ctx {
             | Amount::TimesKickedOf(_)
             | Amount::ManaSpent(_)) => format!("{unit} equal to {}", self.amount(other)),
         }
+    }
+
+    /// "The amount of damage dealt to [victim] this turn by sources [by] controlled".
+    pub(super) fn damage_taken_from(&mut self, victim: &'static Objects, by: Players) -> String {
+        let victim = match *victim {
+            Objects::This => self.name.clone(),
+            other => self.objects(other),
+        };
+        let who = match by {
+            Players::ThatPlayer => "they".to_owned(),
+            Players::You => "you".to_owned(),
+            other => self.player(other),
+        };
+        format!("the amount of damage dealt to {victim} this turn by sources {who} controlled")
     }
 }
 

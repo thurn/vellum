@@ -1682,15 +1682,13 @@
   },
   "Unstable Glyphbridge // Sandswirl Wanderglyph": {
     "reason": "wording",
-    "note": "\"All creatures except creatures chosen this way\" and \"all other creatures\" leave out the same creatures, and \"during their turn\" and \"while it's that player's turn\" are the same time.",
+    "note": "\"All creatures except creatures chosen this way\" and \"all other creatures\" leave out the same creatures.",
     "missing": [
       "chosen",
-      "during",
       "except"
     ],
     "extra": [
-      "other",
-      "while"
+      "other"
     ]
   },
   "Galvanize": {
@@ -20036,5 +20034,15 @@
       "named"
     ],
     "extra": []
+  },
+  "Kodama of the East Tree": {
+    "reason": "wording",
+    "note": "Both describe putting a permanent card from hand whose mana value is at most the entering permanent's mana value.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "most"
+    ]
   }
 }

@@ -552,6 +552,28 @@ pub(super) const fn exploited_by_this(ability: &Ability) -> Checked {
     }
 }
 
+/// "If it wasn't put onto the battlefield with this ability" asks about the entering permanent
+/// that made this ability trigger, so only an unbatched, non-delayed `TriggerEvent::Enters`
+/// ability asks it.
+pub(super) const fn entered_with_this_ability(ability: &Ability) -> Checked {
+    let each_entry = match ability.trigger() {
+        Some(trigger) => {
+            matches!(trigger.event, TriggerEvent::Enters)
+                && trigger.alternative.is_none()
+                && !trigger.batched
+                && !trigger.delayed
+        }
+        None => false,
+    };
+    if each_entry {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "Condition::EnteredWithThisAbility outside an ability that triggers as each permanent enters",
+        ))
+    }
+}
+
 /// What a delayed trigger may say of a value chosen by the resolution that made it. "With the
 /// chosen name" ([`crate::Trigger::with_the_chosen_name`]) is said only of a granted trigger on
 /// dealing damage. "Of that type" ([`crate::Trigger::of_the_chosen_type`]) is said only of a delayed trigger on casting a

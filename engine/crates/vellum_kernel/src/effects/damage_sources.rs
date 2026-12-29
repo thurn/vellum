@@ -178,6 +178,7 @@ impl<L: Layout> Effects<L> {
                     Payload::DamageSource(_)
                         | Payload::DamageToPlayer(..)
                         | Payload::DamageBy(..)
+                        | Payload::TurnFact(_)
                         | Payload::SpellCast(_)
                 )
             });
@@ -214,5 +215,149 @@ impl<L: Layout> Effects<L> {
             self.entries.push(entry)?;
         }
         Ok(())
+    }
+}
+
+/// A capability-gated turn fact stored in [`super::Effects`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TurnFact<L: Layout> {
+    /// `victim` was dealt this much damage this turn by sources the affected player controlled.
+    DamageTakenFrom(ObjectRef<L>, L::Count),
+    /// The affected permanent was put onto the battlefield this turn by this ability of `source`.
+    EnteredWithAbility(ObjectRef<L>, L::Card, u8),
+}
+
+impl<L: Layout> TurnFact<L> {
+    /// The object this fact names beside what it affects.
+    #[inline]
+    pub(super) fn named(self) -> ObjectRef<L> {
+        match self {
+            TurnFact::DamageTakenFrom(victim, _) | TurnFact::EnteredWithAbility(victim, ..) => {
+                victim
+            }
+        }
+    }
+
+    /// Moves the fact to layout `M`.
+    pub(super) fn relayout<M: Layout>(self) -> TurnFact<M> {
+        match self {
+            TurnFact::DamageTakenFrom(victim, amount) => TurnFact::DamageTakenFrom(
+                ObjectRef {
+                    slot: crate::relayout::slot(victim.slot),
+                    incarnation: victim.incarnation,
+                },
+                crate::relayout::number(amount),
+            ),
+            TurnFact::EnteredWithAbility(source, c, ability) => TurnFact::EnteredWithAbility(
+                ObjectRef {
+                    slot: crate::relayout::slot(source.slot),
+                    incarnation: source.incarnation,
+                },
+                crate::relayout::card(c),
+                ability,
+            ),
+        }
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// Adds `amount` to the damage that `victim` was dealt this turn by sources `by` controlled
+    /// at damage time ([`vellum_card::Amount::DamageTakenFromThisTurn`]). Outlives `victim`
+    /// leaving the battlefield and ends as the next turn begins.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room for a first entry, or the sum is past what `L`
+    /// counts.
+    pub fn note_damage_taken_from(
+        &mut self,
+        victim: ObjectRef<L>,
+        by: Seat,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        if self.effects.kinds.0 & Kinds::DAMAGE_SOURCE != 0 {
+            for e in self.effects.entries.as_mut_slice() {
+                if let Payload::TurnFact(TurnFact::DamageTakenFrom(damaged, dealt)) = &mut e.payload
+                    && *damaged == victim
+                    && e.affected == Affects::Player(by)
+                {
+                    *dealt = dealt.checked_add(amount).ok_or(Full::here())?;
+                    return Ok(());
+                }
+            }
+        }
+        self.start_effect(
+            self.card(victim.slot),
+            Continuous::TurnFact(
+                Affects::Player(by),
+                TurnFact::DamageTakenFrom(victim, amount),
+            ),
+            Duration::Indefinite,
+        )
+    }
+
+    /// How much damage `victim` was dealt this turn by sources `by` controlled at damage time
+    /// ([`vellum_card::Amount::DamageTakenFromThisTurn`]), also once `victim` has left.
+    #[inline]
+    pub fn damage_taken_from(&self, victim: ObjectRef<L>, by: Seat) -> L::Count {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .find_map(|e| {
+                if let Payload::TurnFact(TurnFact::DamageTakenFrom(damaged, dealt)) = e.payload
+                    && damaged == victim
+                    && e.affected == Affects::Player(by)
+                {
+                    Some(dealt)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
+
+    /// Notes that `entered` was put onto the battlefield by this particular ability of `source`
+    /// ([`vellum_card::Condition::EnteredWithThisAbility`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    pub fn note_entered_with_ability(
+        &mut self,
+        entered: ObjectRef<L>,
+        source: ObjectRef<L>,
+        card: L::Card,
+        ability: u8,
+    ) -> Result<(), Full> {
+        self.start_effect(
+            card,
+            Continuous::TurnFact(
+                Affects::Object {
+                    slot: entered.slot,
+                    incarnation: entered.incarnation,
+                },
+                TurnFact::EnteredWithAbility(source, card, ability),
+            ),
+            Duration::Indefinite,
+        )
+    }
+
+    /// Whether `entered` was put onto the battlefield by this particular ability of `source`
+    /// ([`vellum_card::Condition::EnteredWithThisAbility`]).
+    #[inline]
+    pub fn entered_with_ability(
+        &self,
+        entered: ObjectRef<L>,
+        source: ObjectRef<L>,
+        card: L::Card,
+        ability: u8,
+    ) -> bool {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter()).any(|e| {
+            e.affected
+                == Affects::Object {
+                    slot: entered.slot,
+                    incarnation: entered.incarnation,
+                }
+                && e.payload
+                    == Payload::TurnFact(TurnFact::EnteredWithAbility(source, card, ability))
+        })
     }
 }

@@ -53,6 +53,9 @@ impl Amount {
             | Amount::AllCounters(objects)
             | Amount::UnlockedDoors(objects)
             | Amount::DamageTakenThisTurn(objects) => objects.names_paid(),
+            Amount::DamageTakenFromThisTurn { victim, by } => {
+                victim.names_paid() || by.names_paid()
+            }
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

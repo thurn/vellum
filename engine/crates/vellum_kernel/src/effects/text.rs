@@ -259,6 +259,7 @@ impl<L: Layout> State<L> {
                 | Payload::DamageSource(_)
                 | Payload::DamageToPlayer(..)
                 | Payload::DamageBy(..)
+                | Payload::TurnFact(_)
                 | Payload::SpellCast(_)
                 | Payload::SpellResolved(_)
                 | Payload::CardAbility(..)

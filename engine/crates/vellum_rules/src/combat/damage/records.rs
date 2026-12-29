@@ -128,6 +128,27 @@ pub(super) fn note_dealt<L: Layout>(
     s.note_damage_by(source, each)
 }
 
+/// Adds `amount` to the damage the permanent in `slot` took this turn from sources controlled by
+/// `source`'s controller at the time the damage was dealt
+/// ([`vellum_card::Amount::DamageTakenFromThisTurn`]).
+#[cold]
+#[inline(never)]
+pub(super) fn note_damage_taken_from<L: Layout>(
+    s: &mut State<L>,
+    source: ObjectRef<L>,
+    slot: L::Slot,
+    amount: L::Count,
+) -> Result<(), Full> {
+    if amount.is_zero() {
+        return Ok(());
+    }
+    let Some(victim) = s.permanent_at(slot) else {
+        return Ok(());
+    };
+    let by = super::as_counters::source_controller(s, source);
+    s.note_damage_taken_from(victim.into(), by, amount)
+}
+
 /// What each token of the stack `source` dealt of the `amount` that all of them dealt: each is a
 /// source of its own. Any other source dealt all of it.
 fn each_source_dealt<L: Layout>(
@@ -176,6 +197,9 @@ pub(super) fn note_permanent<L: Layout>(
     }
     if !stacked && game.table.can(Capability::ReadsDamageTaken) {
         game.state.remember_damage_taken(slot, amount)?;
+    }
+    if !stacked && game.table.can(Capability::DamageTakenFrom) {
+        note_damage_taken_from(game.state, source, slot, amount)?;
     }
     if !stacked {
         note_damager(game, source, slot)?;

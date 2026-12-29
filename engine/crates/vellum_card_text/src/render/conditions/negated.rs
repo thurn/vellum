@@ -57,6 +57,9 @@ impl Ctx {
             }
             Condition::CameUnderControlThisTurn => self.came_under_control(false),
             Condition::ExploitedByThis => "it didn't exploit that creature".to_owned(),
+            Condition::EnteredWithThisAbility => {
+                "it wasn't put onto the battlefield with this ability".to_owned()
+            }
             Condition::Is(objects, filter) => self.is_not_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, false),
             Condition::FirstCountersThisTurn(_)

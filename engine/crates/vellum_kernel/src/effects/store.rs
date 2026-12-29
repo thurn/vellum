@@ -64,6 +64,8 @@ impl<L: Layout> Store<L> for Effects<L> {
             | Payload::DamageBy(source, _) = entry.payload
             {
                 Some(source)
+            } else if let Payload::TurnFact(fact) = entry.payload {
+                Some(fact.named())
             } else if let Payload::Damage(damage) = entry.payload {
                 if let Some(protected) = damage.protected() {
                     named.insert(protected.slot);
@@ -137,7 +139,8 @@ impl<L: Layout> Store<L> for Effects<L> {
                     fits_number::<M::Count>("creatures that dealt damage", creatures.to_i64())?;
                     fits_number::<M::Count>("damage dealt to a player", amount.to_i64())?;
                 }
-                Payload::DamageBy(_, amount) => {
+                Payload::DamageBy(_, amount)
+                | Payload::TurnFact(super::damage_sources::TurnFact::DamageTakenFrom(_, amount)) => {
                     fits_number::<M::Count>("damage dealt this turn", amount.to_i64())?;
                 }
                 Payload::Prevent(super::Shield {
@@ -166,6 +169,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::CardAbility(_)
                 | Payload::CardJumpStart
                 | Payload::CastOncePerType(..)
+                | Payload::TurnFact(super::damage_sources::TurnFact::EnteredWithAbility(..))
                 | Payload::Mana(_) => {}
             }
         }
@@ -577,6 +581,7 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
             | Payload::OneTime(_)
             | Payload::DamageSource(_)
             | Payload::DamageToPlayer(..)
+            | Payload::TurnFact(super::damage_sources::TurnFact::DamageTakenFrom(..))
             | Payload::SpellCast(_)
             | Payload::SpellResolved(_)
             | Payload::CastOncePerType(..)

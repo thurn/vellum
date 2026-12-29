@@ -409,6 +409,14 @@ pub enum Amount {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     DamageTakenThisTurn(&'static Objects),
+    /// "The amount of damage dealt to [victim] this turn by sources [by] controlled": actual
+    /// damage left after replacement and prevention, attributed to whoever controlled each source
+    /// as it dealt the damage, and kept once `victim` has left ([CR 608.2h]). Grothama,
+    /// All-Devouring.
+    DamageTakenFromThisTurn {
+        victim: &'static Objects,
+        by: Players,
+    },
     /// "[Damage this] has dealt this turn": total damage actually dealt by this identity this turn,
     /// to all recipients ([CR 120.1]): "An object that deals damage is the source of that damage."
     /// Prevented damage is none, and a permanent that returned is another source (see CR 400.7).

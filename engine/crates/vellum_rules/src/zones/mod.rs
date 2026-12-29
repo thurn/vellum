@@ -433,6 +433,14 @@ fn cards_onto_battlefield<L: Layout>(
     let to = Zone::Battlefield;
     // A card that a player chose from a shared graveyard enters under that player's control,
     // as theirs (see CR 110.2a).
+    let mut entry = entry;
+    if entry.put_by.is_none()
+        && table.can(crate::table::Capability::ChecksEnteredWithAbility)
+        && let Some(source) = run.resolution().entry.source()
+        && let Some(ability) = run.resolution().entry.ability()
+    {
+        entry.put_by = Some((source, run.resolution().entry.card(), ability.number()));
+    }
     let picks = core::mem::take(run.shared_picks());
     let game = run.game();
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);

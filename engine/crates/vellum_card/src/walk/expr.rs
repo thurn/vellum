@@ -406,6 +406,10 @@ impl Amount {
             | Amount::UnlockedDoors(objects)
             | Amount::BushidoPoints(objects)
             | Amount::DamageTakenThisTurn(objects) => objects.walk(visit),
+            Amount::DamageTakenFromThisTurn { victim, by } => {
+                victim.walk(visit);
+                by.walk(visit);
+            }
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
@@ -536,6 +540,7 @@ impl Condition {
             | Condition::ActivationCostHasX
             | Condition::RemovedLoyaltyAtLeast(_)
             | Condition::ExploitedByThis
+            | Condition::EnteredWithThisAbility
             | Condition::FirstOfTurn(_)
             | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::During { turn: None, .. } => {}

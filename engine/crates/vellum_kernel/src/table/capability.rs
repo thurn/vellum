@@ -355,4 +355,12 @@ with_first_capabilities! {
     /// A face has paradigm ([`vellum_card::Ability::paradigm`]), so successful spell resolutions
     /// record the controller and spell name ([`crate::State::note_spell_resolved`]).
     Paradigm = 357,
+    /// A card reads how much damage a permanent was dealt this turn by sources a player
+    /// controlled ([`Amount::DamageTakenFromThisTurn`]), so damage to permanents records
+    /// [`crate::effects::damage_sources::TurnFact::DamageTakenFrom`].
+    DamageTakenFrom = 358,
+    /// An enters trigger asks whether this particular ability put the entering permanent onto the
+    /// battlefield ([`Condition::EnteredWithThisAbility`]), so putting permanents onto the
+    /// battlefield records [`crate::effects::damage_sources::TurnFact::EnteredWithAbility`].
+    ChecksEnteredWithAbility = 359,
 }

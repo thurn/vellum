@@ -32,6 +32,7 @@ impl Condition {
                 | Condition::FirstTimeTappedThisTurn(_)
                 | Condition::FirstCountersOfKindThisTurn(..)
                 | Condition::EnteredOrCastFromYour(_)
+                | Condition::EnteredWithThisAbility
                 | Condition::ChoseOtherRingBearer
                 | Condition::ActivationCostHasX
                 | Condition::RemovedLoyaltyAtLeast(_)
@@ -46,6 +47,7 @@ impl Condition {
                         | Condition::FirstTimeTappedThisTurn(_)
                         | Condition::FirstCountersOfKindThisTurn(..)
                         | Condition::EnteredOrCastFromYour(_)
+                        | Condition::EnteredWithThisAbility
                         | Condition::ChoseOtherRingBearer
                         | Condition::ActivationCostHasX
                         | Condition::RemovedLoyaltyAtLeast(_)

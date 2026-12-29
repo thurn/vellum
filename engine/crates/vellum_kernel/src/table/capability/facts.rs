@@ -228,6 +228,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::BegunExtraTurnThisGame(_)) => Capability::BegunExtraTurn.bit(),
         Node::Condition(Condition::EchoDue) => Capability::Echo.bit(),
         Node::Condition(Condition::ExploitedByThis) => Capability::AsksExploited.bit(),
+        Node::Condition(Condition::EnteredWithThisAbility) => {
+            Capability::ChecksEnteredWithAbility.bit()
+        }
         Node::Condition(Condition::EnteredThisTurn(_)) | Node::Filter(Filter::EnteredThisTurn) => {
             Capability::EnteredThisTurn.bit()
         }
@@ -556,6 +559,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::DamageTakenThisTurn(_)) => {
             Capability::ReadsDamageTaken.bit() | Capability::ReadsSourceStats.bit()
         }
+        Node::Amount(Amount::DamageTakenFromThisTurn { .. }) => Capability::DamageTakenFrom.bit(),
         Node::Filter(Filter::ControlledByDealtCombatDamageBy { .. }) => {
             Capability::CombatDamageDealt.bit()
         }

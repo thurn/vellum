@@ -42,7 +42,7 @@ pub mod control;
 pub mod copy;
 mod cost;
 mod damage;
-mod damage_sources;
+pub mod damage_sources;
 pub mod enters_with;
 mod entry_choice;
 pub mod extra_turn;
@@ -201,6 +201,7 @@ pub enum Continuous<L: Layout = Small> {
     DamageToPlayer(Seat, ObjectRef<L>, L::Count, L::Count),
     /// Changes nothing: notes how much damage the object dealt this turn ([`State::note_damage_by`]).
     DamageBy(ObjectRef<L>, L::Count),
+    TurnFact(Affects<L>, damage_sources::TurnFact<L>),
     /// Names a spell cast this turn ([`State::note_spell_names`]) or first resolved this game.
     SpellCast(Seat, Copiable<L>),
     SpellResolved(Seat, Copiable<L>),
@@ -354,6 +355,7 @@ pub enum Payload<L: Layout = Small> {
     DamageToPlayer(ObjectRef<L>, L::Count, L::Count),
     /// Damage this object dealt this turn ([`Continuous::DamageBy`]).
     DamageBy(ObjectRef<L>, L::Count),
+    TurnFact(damage_sources::TurnFact<L>),
     SpellCast(Copiable<L>),
     SpellResolved(Copiable<L>),
     /// Replaces the affected player's next draw ([`Continuous::NextDraw`]).
@@ -720,6 +722,7 @@ impl<L: Layout> State<L> {
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
                 | Continuous::DamageBy(..)
+                | Continuous::TurnFact(..)
                 | Continuous::SpellCast(..)
                 | Continuous::SpellResolved(..)
                 | Continuous::CardAbility(..)

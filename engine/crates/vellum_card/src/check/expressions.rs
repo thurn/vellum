@@ -225,6 +225,7 @@ impl Scope<'_> {
             | Amount::TimesKickedOf(_)
             | Amount::CrewersThisTurn
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
@@ -582,6 +583,10 @@ impl Scope<'_> {
             | Amount::DamageTakenThisTurn(objects @ (Objects::This | Objects::Target(_))) => {
                 self.objects(objects)
             }
+            Amount::DamageTakenFromThisTurn {
+                victim: victim @ (Objects::This | Objects::Target(_)),
+                by,
+            } => both(self.objects(victim), self.players(by)),
             Amount::DividedBy { by: 0, .. } => Err(Malformed::ZeroDivisor),
             Amount::DividedBy { of: amount, .. }
             | Amount::Times(_, amount)
@@ -735,6 +740,9 @@ impl Scope<'_> {
             // that has left is illegal.
             Amount::DamageTakenThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::DamageTakenThisTurn of anything but Objects::This and a target",
+            )),
+            Amount::DamageTakenFromThisTurn { .. } => Err(Malformed::NotYet(
+                "Amount::DamageTakenFromThisTurn of anything but Objects::This and a target",
             )),
             Amount::DamageBySourceThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::DamageBySourceThisTurn of anything but Objects::This",

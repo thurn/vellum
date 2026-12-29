@@ -142,6 +142,22 @@ impl<L: Layout> Scene<'_, L> {
             Condition::ActivationCostHasX => self.triggering_cost_has_x(),
             // The exploit ability noted it on the trigger (`State::note_exploited`).
             Condition::ExploitedByThis => self.subject.info.by_own_exploit(),
+            // Noted on arrival (`arrive::arrive`), before enters triggers check their condition.
+            Condition::EnteredWithThisAbility => self
+                .subject
+                .info
+                .object
+                .filter(|&entered| self.s.is_current(entered))
+                .zip(self.subject.of.source)
+                .zip(self.subject.of.ability.face_ability())
+                .is_some_and(|((entered, source), ability)| {
+                    self.s.entered_with_ability(
+                        entered,
+                        source,
+                        self.subject.of.card,
+                        ability.number(),
+                    )
+                }),
             Condition::DealtDamageToPlayer => self.registers.player_damaged,
             Condition::PowerBecameThisWay(n) => self.power_became(n.into()),
             Condition::Paid(kind) => self.paid(kind),

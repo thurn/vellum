@@ -119,6 +119,9 @@ impl Ctx {
             Condition::UnattachedFrom(filter) => self.unattached_from(*filter, "was"),
             Condition::CameUnderControlThisTurn => self.came_under_control(true),
             Condition::ExploitedByThis => "it exploited that creature".to_owned(),
+            Condition::EnteredWithThisAbility => {
+                "it was put onto the battlefield with this ability".to_owned()
+            }
             Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
                 self.activation_colors(comparison, right)
             }

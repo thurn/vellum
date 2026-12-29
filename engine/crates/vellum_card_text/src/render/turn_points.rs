@@ -272,6 +272,12 @@ impl Ctx {
                 None => format!("{lead} during an opponent's turn"),
             });
         }
+        if condition == Condition::TurnOf(Players::ThatPlayer) {
+            return Some(match lead.strip_suffix(" each turn") {
+                Some(counted) => format!("{counted} during each of their turns"),
+                None => format!("{lead} during their turn"),
+            });
+        }
         if let Some(what) = self.controlled_on_their_turn(condition)
             && lead.contains("an opponent ")
         {

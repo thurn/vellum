@@ -418,6 +418,11 @@ pub enum Condition {
     ///
     /// [CR 702.110b]: https://yawgatog.com/resources/magic-rules/#R702110b
     ExploitedByThis,
+    /// "If it wasn't put onto the battlefield with this ability" (with [`Condition::Not`]): the
+    /// permanent whose entering triggered this ability was put onto the battlefield by this
+    /// particular ability of this source, not by another permanent with the same ability or any
+    /// other effect ([CR 603.4]). Kodama of the East Tree.
+    EnteredWithThisAbility,
     Not(&'static Condition),
     /// Every one of them: "if ... and ...".
     All(&'static [Condition]),
