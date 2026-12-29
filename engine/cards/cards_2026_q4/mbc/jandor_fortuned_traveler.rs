@@ -39,7 +39,10 @@ pub static CARD: CardDef = Printed::JandorFortunedTraveler
                 Filter::AnyOf(MOUNT_TYPES),
             ])),
             condition: None,
-            modifications: &[Modification::AddSubtype(Subtype::Mount), Modification::grant(0)],
+            modifications: &[
+                Modification::AddSubtype(Subtype::Mount),
+                Modification::grant(0),
+            ],
         }),
         Ability::triggered(&SADDLED_ATTACKS).effect(&sequence(&[
             modify(

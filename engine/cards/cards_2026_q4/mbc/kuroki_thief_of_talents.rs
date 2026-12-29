@@ -13,17 +13,19 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::KurokiThiefOfTalents
     .keywords(Keywords::MENACE)
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
-        .target(&TargetSpec::opponent())
-        .effect(&sequence(&[
-            may(target_player(), &draw(target_player(), 4)),
-            if_else(
-                if_you_do(),
-                &sequence(&[
-                    look_at(you(), hand_of(&target_player())),
-                    may_cast_free(you(), cards_in(Zone::Hand, &target_player(), Filter::Any)),
-                ]),
-                &add_counters(this(), CounterKind::PlusOne, 2),
-            ),
-        ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                may(target_player(), &draw(target_player(), 4)),
+                if_else(
+                    if_you_do(),
+                    &sequence(&[
+                        look_at(you(), hand_of(&target_player())),
+                        may_cast_free(you(), cards_in(Zone::Hand, &target_player(), Filter::Any)),
+                    ]),
+                    &add_counters(this(), CounterKind::PlusOne, 2),
+                ),
+            ])),
+    ])
     .card();

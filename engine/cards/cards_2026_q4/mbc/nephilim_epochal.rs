@@ -11,8 +11,10 @@
 
 use crate::prelude::*;
 
-const NEPHILIM_YOU_CONTROL: Filter =
-    Filter::All(&[Filter::Subtype(Subtype::Nephilim), Filter::Whose(&Players::You)]);
+const NEPHILIM_YOU_CONTROL: Filter = Filter::All(&[
+    Filter::Subtype(Subtype::Nephilim),
+    Filter::Whose(&Players::You),
+]);
 
 const OTHER_NEPHILIM: Amount = Amount::Count(&Objects::Other(&permanents(NEPHILIM_YOU_CONTROL)));
 

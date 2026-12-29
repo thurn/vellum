@@ -26,12 +26,14 @@ const FOOD_BONUS: Amount = Amount::Times(
 
 pub static CARD: CardDef = Printed::MeatsqueakHoardLord
     .abilities(&[
-        Ability::triggered(&const {
-            Trigger::of(
-                vellum_card::TriggerEvent::Dies,
-                vellum_card::Subject::Another(Filter::Types(Types::CREATURE)),
-            )
-        })
+        Ability::triggered(
+            &const {
+                Trigger::of(
+                    vellum_card::TriggerEvent::Dies,
+                    vellum_card::Subject::Another(Filter::Types(Types::CREATURE)),
+                )
+            },
+        )
         .triggers_once_each_turn()
         .effect(&create_tokens(you(), &FOOD, 1)),
         Ability::static_ability(&LayerSpec {

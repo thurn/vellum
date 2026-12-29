@@ -33,17 +33,20 @@ static CANT_ATTACK_YOU_NEXT_TURN: RuleChange = RuleChange {
 
 pub static CARD: CardDef = Printed::ZagorkaMotherOfSanctum
     .keywords(Keywords::TRAMPLE.union(Keywords::VIGILANCE))
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(
-        &for_each_player(
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&for_each_player(
             Players::EachPlayer,
             &sequence(&[
-                may(that_player(), &create_tapped_tokens(that_player(), &SANCTUM, 1)),
+                may(
+                    that_player(),
+                    &create_tapped_tokens(that_player(), &SANCTUM, 1),
+                ),
                 if_then(
                     if_you_do(),
                     &change_rule(&CANT_ATTACK_YOU_NEXT_TURN, Duration::DuringTheirNextTurn),
                 ),
             ]),
-        ),
-    )])
+        )),
+    ])
     .card()
     .creating(&[&SANCTUM]);
