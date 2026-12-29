@@ -12,13 +12,6 @@ was not found and fixed in the same session. Newest first.
   validate their mode metadata. The test in `commander_start.rs` checks that the
   custom format deals a 99-card library and a commander.
 
-- Rhino, Terrible Trampler asked how to divide its counters as the enters
-  trigger resolved. Its card definition used the effect for dividing counters
-  among untargeted permanents. It now uses `Amount::Divided`, which requires
-  shares when the trigger goes on the stack. The unequal-share scenario checks
-  that the player can announce two counters for one creature and one counter for
-  another before either receives counters.
-
 - Blade of the Sixth Pride returned when the owner of a phased-out Colossal
   Whale lost. The engine collected returns for every departing permanent,
   including those the effect could no longer see. It now ends the exile links
