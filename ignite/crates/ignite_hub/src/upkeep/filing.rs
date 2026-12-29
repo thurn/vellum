@@ -400,22 +400,38 @@ pub(super) fn file_with(
 /// Adds a new sighting to an open ticket as a comment, releasing the ticket if the report is
 /// released and adding the report's exploration family if the ticket lacks it.
 fn comment(
+    conn: &Connection,
     open: &Match,
     filing: &Filing,
     family_label: Option<&String>,
     author: Author,
     now: Timestamp,
-) -> Vec<Operation> {
+) -> Result<Vec<Operation>> {
     let release = filing.released && open.pending;
     let added_family = family_label.filter(|label| !open.labels.contains(label));
-    vec![
+    // A sweep can give the next tip's blocker a day-long wait. Shorten it only if the
+    // first blocking report would make the ticket claimable sooner.
+    let defer_until = if open.unclaimed
+        && filing.signature.category == "incomplete"
+        && filing.released
+        && !open.metadata.contains_key(BLOCKED_TIPS_KEY)
+        && let Some(Some(until)) = filing.fields.defer_until
+        && let Some(ticket) = tickets::load(conn, &open.id)?
+        && ticket.defer_until > Some(until)
+    {
+        Some(Some(until))
+    } else {
+        None
+    };
+    Ok(vec![
         Operation::Comment {
             id: open.id.clone(),
             text: filing.fields.body.clone().unwrap_or_default(),
         },
         Operation::Update {
             id: open.id.clone(),
-            set: (release || added_family.is_some()).then(|| TicketFields {
+            set: (release || added_family.is_some() || defer_until.is_some()).then(|| TicketFields {
+                defer_until,
                 status: release.then_some(Status::Open),
                 title: added_family.map(|_| "Investigate exploration findings".to_owned()),
                 ..TicketFields::default()
@@ -430,7 +446,7 @@ fn comment(
             // The fault is seen again, so any clear spell upkeep was timing ends.
             unset_meta: vec![CLEARED_SINCE_KEY.to_owned()],
         },
-    ]
+    ])
 }
 
 /// The open ticket with this signature, if there is one.

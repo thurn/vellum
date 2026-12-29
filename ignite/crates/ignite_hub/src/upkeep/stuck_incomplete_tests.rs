@@ -787,3 +787,6 @@ fn auto_cleared_legacy_pinned_build_failure_reopens_without_obsolete_pins() {
     );
     assert_eq!(host_reopened.needs_os, Some(Os::Macos));
 }
+
+#[path = "stuck_incomplete_sweep_tests.rs"]
+mod sweep;

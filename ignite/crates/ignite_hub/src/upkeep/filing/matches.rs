@@ -364,9 +364,11 @@ pub(super) fn reopen(
     } else {
         meta.insert(BLOCKED_TIPS_KEY.to_owned(), Value::from(blocked_tips));
     }
-    // A returning build failure can clear on the next tip again.
+    // A returning fault needs the same opportunity to clear as a new one.
     let defer_until = if filing.signature.category == BUILD_FAILED_CATEGORY {
         settle_until(filing, &mut meta, now).map(Some)
+    } else if filing.signature.category == "incomplete" {
+        filing.fields.defer_until
     } else {
         None
     };
