@@ -373,20 +373,13 @@ pub(super) fn object_rules<L: Layout>(
         let prior_subtypes =
             copy_subtypes.unwrap_or_else(|| t.subtypes().of(face.subtypes.read(&words)));
         if supertypes != face.supertypes || types != face.types || subtypes != prior_subtypes {
-            // When a permanent has every creature type (CR 702.73a, e.g. an animated Mutavault),
-            // omit the game's arbitrary numbered creature types rather than listing deck-specific
-            // ones.
-            let shown_subtypes = if subtypes.every_creature_type() {
-                subtypes.without_types(t.subtypes(), Types::CREATURE.union(Types::KINDRED))
-            } else {
-                subtypes
-            };
-            let shown = shown_subtypes.iter(t.subtypes()).filter(|&s| {
-                !(subtypes.every_nonbasic_land_type()
-                    && s.card_type().intersects(Types::LAND)
-                    && vellum_engine::card::BasicLandTypes::of_subtype(s).is_none())
-            });
-            let effective = effective_type_line(supertypes, types, shown);
+            // Omit arbitrary deck-numbered creature or nonbasic land subtypes when the permanent
+            // has all of them (CR 702.73a, CR 205.3i).
+            let effective = effective_type_line(
+                supertypes,
+                types,
+                super::changeling::shown_subtypes(t, obs, slot),
+            );
             type_line = (effective
                 != printed_type_line(type_line_face(t.def(card), object.face())))
             .then_some(effective);
@@ -401,8 +394,7 @@ pub(super) fn object_rules<L: Layout>(
             }
         }
     }
-    super::changeling::mark_every_nonbasic_land_type(t, obs, slot, &mut type_line);
-    super::changeling::mark_every_creature_type(t, obs, slot, &mut type_line);
+    super::changeling::mark_all_types(t, obs, slot, &mut type_line);
     if object.zone() == vellum_engine::Zone::Stack
         && t.can(vellum_engine::table::Capability::ModalSpells)
         && let Some(modes) = chosen_modes(t, obs, slot)

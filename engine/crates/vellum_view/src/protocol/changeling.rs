@@ -5,6 +5,38 @@ use vellum_engine::{GameTable, Layout, Observation, Zone};
 
 use super::rules_text::{printed_type_line, type_line_face};
 
+/// Marks "All nonbasic land types" and "(All)" on `type_line` when applicable.
+pub(super) fn mark_all_types<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    type_line: &mut Option<String>,
+) {
+    mark_every_nonbasic_land_type(t, obs, slot, type_line);
+    mark_every_creature_type(t, obs, slot, type_line);
+}
+
+/// The subtypes to show on a permanent's effective type line, omitting arbitrary deck-numbered
+/// creature or nonbasic land subtypes when the permanent has all of them.
+pub(super) fn shown_subtypes<'a, L: Layout>(
+    t: &'a GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> impl Iterator<Item = vellum_engine::card::Subtype> + 'a {
+    let subtypes = obs.derived(slot).subtypes;
+    let base = if subtypes.every_creature_type() {
+        subtypes.without_types(t.subtypes(), Types::CREATURE.union(Types::KINDRED))
+    } else {
+        subtypes
+    };
+    let every_nonbasic = subtypes.every_nonbasic_land_type();
+    base.iter(t.subtypes()).filter(move |&s| {
+        !(every_nonbasic
+            && s.card_type().intersects(Types::LAND)
+            && vellum_engine::card::BasicLandTypes::of_subtype(s).is_none())
+    })
+}
+
 /// Adds "(All)" to the type line of a face-up changeling in `slot`, after its printed subtype,
 /// as Arena does (`1y3mXeCC8tw 21:53`).
 ///

@@ -2,8 +2,7 @@
 //! control of that type, make them copies of the model until end of turn, and give them haste
 //! until end of turn.
 //!
-//! Implements: none. Combines catalog choice (see CR 608.2d), layer-1 copy effects (see CR
-//! 613.1a, CR 707.2), and layer-6 keyword grants (see CR 613.1f).
+//! Implements: none. Combines catalog choice, copy effects, and keyword grants.
 
 use vellum_card::{ChosenKind, Keywords, Objects, Types};
 use vellum_kernel::effects::LayerChange;

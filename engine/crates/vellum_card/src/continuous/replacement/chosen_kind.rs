@@ -64,7 +64,8 @@ pub enum ChosenKind {
     /// type." ([CR 205.3i](https://yawgatog.com/resources/magic-rules/#R2053i)): "Of that
     /// list, Forest, Island, Mountain, Plains, and Swamp are the basic land types."
     BasicLandType,
-    /// A nonbasic land type ([CR 205.3e], [CR 205.3i]): "Choose a nonbasic land type."
+    /// "Choose a nonbasic land type." A land subtype other than the five basic land types
+    /// (see [CR 205.3e], [CR 205.3i]).
     ///
     /// [CR 205.3e]: https://yawgatog.com/resources/magic-rules/#R2053e
     /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
@@ -108,17 +109,6 @@ impl ChosenKind {
     /// spell with {X} in its cost could match, and a longer list would only make the question
     /// harder to answer.
     pub const A_NUMBER: ChosenKind = ChosenKind::Number { min: 0, max: 20 };
-
-    /// Whether a value of this kind is a subtype (creature, planeswalker, or land type).
-    pub const fn is_subtype(self) -> bool {
-        matches!(
-            self,
-            ChosenKind::CreatureType
-                | ChosenKind::PlaneswalkerType
-                | ChosenKind::BasicLandType
-                | ChosenKind::NonbasicLandType
-        )
-    }
 
     /// The purpose the choice is asked with.
     pub const fn purpose(self) -> Purpose {

@@ -56,10 +56,6 @@ const BASIC_LAND_TYPE_COUNT: u8 = 5;
 /// How many nonbasic land types the pinned land-type catalog has (see [CR 205.3i]).
 ///
 /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "fewer than 255 land subtypes"
-)]
 pub const NONBASIC_LAND_TYPE_COUNT: u8 = {
     let mut count = 0u8;
     let mut i = 0;
