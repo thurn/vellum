@@ -687,7 +687,7 @@ pub(super) fn own_kinds<L: Layout>(
         Kinds::IfControlsColor(color) => {
             colors_you_control(s, t, s.controller(slot), &words()) & (1 << color.index())
         }
-        Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
+        Kinds::CommanderIdentity => s.commander_identity(t, s.controller(slot)),
         Kinds::ColorsOfMatchingInGraveyard(filter) => {
             s.graveyard_colors(t, s.controller(slot), *filter, &words())
         }

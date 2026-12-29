@@ -59,6 +59,11 @@ impl<L: Layout> Before<L> {
         if matches!(*s.pending(), Pending::Companion { chooser } if chooser == player) {
             game::companion::answer(s, t, sink, player, None)?;
         }
+        if let Pending::CommanderColor { slot } = *s.pending()
+            && s.controller(slot) == player
+        {
+            game::commander_color::answer(s, t, sink, slot, None)?;
+        }
         let asked = match *s.pending() {
             Pending::Casting(c) => Some(c.player),
             Pending::CompanionPayment { player, .. }
@@ -95,6 +100,7 @@ impl<L: Layout> Before<L> {
             | Pending::Returning(_)
             | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
+            | Pending::CommanderColor { .. }
             | Pending::ArrangePiles { .. }
             | Pending::PayingToAttack { .. }
             | Pending::PayingPartsToAttack { .. }
@@ -177,6 +183,7 @@ pub(super) fn settle<L: Layout>(
         | Pending::PlayOrDraw { .. }
         | Pending::Mulligans
         | Pending::Companion { .. }
+        | Pending::CommanderColor { .. }
         | Pending::KeepTapped { .. }
         | Pending::LimitUntap { .. }
         | Pending::UntapOfType { .. } => Ok(()),

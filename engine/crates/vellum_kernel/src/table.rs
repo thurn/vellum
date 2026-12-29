@@ -4,11 +4,11 @@
 //! Implements: none. Builds card and deck indexes for a game.
 
 use vellum_card::{
-    AbilityKind, CardDef, Colors, FaceIx, ManaRestriction, PlayerDesignation, Words, Zone, ZoneSet,
+    AbilityKind, CardDef, FaceIx, ManaRestriction, PlayerDesignation, Words, Zone, ZoneSet,
+    definition::Shape,
 };
 
-use vellum_card::definition::Shape;
-
+use crate::command_zone::CommanderColors;
 use crate::event::{EventKind, Listens, ReplacementKind, Replaces};
 use crate::format::Format;
 use crate::ids::{CardId, CardIx, LargeCardIx, Seat};
@@ -170,10 +170,10 @@ pub struct GameTable {
     sideboards: Vec<Vec<usize>>,
     /// Each seat's commander, as `decks` holds the decks: empty in a format without commanders.
     pub(crate) commanders: Vec<Vec<usize>>,
-    /// Each seat's commander's color identity, as a bit per color in [`vellum_card::Colors`]'
-    /// order, established before the game begins ([`GameTable::commander_identity`]): empty in
-    /// a format without commanders.
-    pub(crate) commander_identities: Vec<Colors>,
+    /// Each seat's commander's color identity as its deck was built, and the colors its owner may
+    /// choose for a commander that asks before the game begins
+    /// ([`GameTable::commander_identity`]): empty in a format without commanders.
+    pub(crate) commander_colors: CommanderColors,
     /// Per game index, the event kinds its triggered abilities listen to.
     listens: Vec<Listens>,
     /// Every kind any card of the game listens to.
@@ -562,7 +562,7 @@ impl GameTable {
             decks: indices,
             sideboards: outside,
             commanders,
-            commander_identities: Vec::new(),
+            commander_colors: CommanderColors::default(),
             listens: here.kinds,
             listens_any: listens_any | listens_granted,
             replaces,

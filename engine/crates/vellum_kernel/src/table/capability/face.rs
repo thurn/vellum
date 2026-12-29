@@ -371,6 +371,12 @@ impl Capability {
             if a.is_companion() {
                 found |= Capability::Companion.bit();
             }
+            if a.chooses_commander_color() {
+                // Its color is no part of its face, so filters read what it is where it is.
+                found |= Capability::ChoosesCommanderColor.bit()
+                    | Capability::DefinesColor.bit()
+                    | Capability::OtherZoneCharacteristics.bit();
+            }
             if a.trigger().is_some_and(|t| t.cancel_cost.is_some()) {
                 found |= Capability::CancelableDelayed.bit();
             }

@@ -1,6 +1,6 @@
 //! Commander deck validation.
 //!
-//! Implements: CR 702.124, CR 702.139a, CR 903.3, CR 903.3a, CR 903.5a, CR 903.5b, CR 903.5c, CR 903.5d.
+//! Implements: CR 702.124, CR 702.139a, CR 903.3, CR 903.3a, CR 903.4b, CR 903.5a, CR 903.5b, CR 903.5c, CR 903.5d.
 
 use std::collections::HashSet;
 
@@ -25,7 +25,26 @@ pub struct Deck<'a> {
 /// # Errors
 ///
 /// Returns every violation found, one message each.
+///
+/// A commander whose color its owner chooses counts as colorless here
+/// ([`validate_commander_with_color`]).
 pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
+    validate_commander_with_color(deck, None)
+}
+
+/// [`validate_commander`] of a deck whose commander is the color `chosen`, as Clara Oswald's owner
+/// chooses it: "If Clara Oswald is your commander, choose a color before the game begins." (see
+/// CR 903.4b: "that choice applies during deck construction and throughout the game ... That choice
+/// affects the commander's color identity.") A deck whose commanders ask for no color can't
+/// choose one.
+///
+/// # Errors
+///
+/// Returns every violation found, one message each.
+pub fn validate_commander_with_color(
+    deck: &Deck<'_>,
+    chosen: Option<Color>,
+) -> Result<(), Vec<String>> {
     let mut errors = Vec::new();
 
     let mut commanders = Vec::new();
@@ -69,7 +88,11 @@ pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
     let identity: ColorSet = commanders
         .iter()
         .flat_map(|commander| commander.color_identity().iter())
+        .chain(chosen)
         .collect();
+    if chosen.is_some() && !commanders.iter().any(chooses_color) {
+        errors.push("903.4b: no commander has its color chosen".to_owned());
+    }
     let mut extra_instant_sorcery_colors = ColorSet::EMPTY;
 
     for &(count, name) in deck.list {
@@ -127,6 +150,38 @@ pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
     } else {
         Err(errors)
     }
+}
+
+/// Whether the commander `card` says "choose a color before the game begins", after an ability word
+/// or flavor word if it has one.
+fn chooses_color(card: &Record) -> bool {
+    card.faces.iter().any(|face| {
+        face.oracle_text.as_deref().is_some_and(|text| {
+            text.contains(&format!(
+                "If {} is your commander, choose a color before the game begins.",
+                face.name
+            ))
+        })
+    })
+}
+
+/// The colors the owner of `deck` may choose for a commander that asks (see CR 903.4b): those
+/// that leave the deck legal. A deck that breaks a rule whichever color is chosen, as a deck made
+/// for a test does, may choose any that breaks the fewest. Empty for a deck whose commanders ask
+/// for no color.
+pub fn commander_color_choices(deck: &Deck<'_>) -> ColorSet {
+    let asks = |name: &&str| STORE.card(name).is_some_and(|card| chooses_color(&card));
+    if !deck.commanders.iter().any(asks) {
+        return ColorSet::EMPTY;
+    }
+    let broken = Color::ALL.map(|color| {
+        validate_commander_with_color(deck, Some(color)).map_or_else(|errors| errors.len(), |()| 0)
+    });
+    let fewest = broken.into_iter().min();
+    (Color::ALL.into_iter().zip(broken))
+        .filter(|&(_, count)| Some(count) == fewest)
+        .map(|(color, _)| color)
+        .collect()
 }
 
 /// Checks a non-exempt card against CR 903.5c (color identity) and CR 903.5d (basic land types),

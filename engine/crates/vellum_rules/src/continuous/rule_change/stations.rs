@@ -296,6 +296,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
         | Filter::DoubleFaced

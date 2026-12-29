@@ -125,6 +125,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
         | Filter::DoubleFaced

@@ -522,6 +522,14 @@ impl Scenario {
         self
     }
 
+    /// `player` chose `color` before the game began for the one of their commanders that asks for a
+    /// color, as Clara Oswald does (CR 903.4b).
+    #[must_use]
+    pub const fn commander_color(mut self, player: Seat, color: vellum_card::Colors) -> Scenario {
+        self.setup.players[self.seat(player)].commander_color = color;
+        self
+    }
+
     /// `player` has cast their one commander from the command zone `casts` times before the
     /// scenario begins, so the next cast costs {2} more for each (CR 903.8).
     #[must_use]

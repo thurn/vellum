@@ -328,6 +328,7 @@ impl Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
@@ -706,6 +707,7 @@ impl Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
             | Filter::DoubleFaced

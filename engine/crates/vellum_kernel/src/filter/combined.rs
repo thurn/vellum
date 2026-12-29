@@ -296,6 +296,9 @@ pub(super) fn combined<L: Layout>(
         Filter::HasUnearth => own_abilities::has_unearth(s, t, slot),
         Filter::HasLevelUp => own_abilities::has_level_up(s, t, slot),
         Filter::HasModular => own_abilities::has_modular(s, t, slot),
+        Filter::CommanderKeyword(keyword) => {
+            own_abilities::has_commander_keyword(s, t, slot, *keyword)
+        }
         Filter::CountersAtLeast(kind, n) => s.counters_of(slot, kind) >= n.into(),
         Filter::HasCycling => super::cycling::has_cycling(s, t, slot),
         Filter::HasMutate => has_casting_ability(s, t, slot, Face::has_mutate),

@@ -673,6 +673,9 @@ pub(crate) fn printed(
         Filter::HasCycling => vellum_kernel::filter::prints_cycling(face),
         Filter::HasLevelUp => vellum_kernel::filter::prints_level_up(face),
         Filter::HasModular => vellum_kernel::filter::prints_modular(face),
+        Filter::CommanderKeyword(keyword) => {
+            vellum_kernel::filter::prints_commander_keyword(face, *keyword)
+        }
         // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }
         | Filter::Greatest(..)

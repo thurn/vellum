@@ -511,7 +511,9 @@ pub mod decks {
         (2, names::SVYELUNITE_TEMPLE),
     ];
 
-    pub use crate::commander::{Deck, validate_commander};
+    pub use crate::commander::{
+        Deck, commander_color_choices, validate_commander, validate_commander_with_color,
+    };
     pub use crate::commander_decks::{
         COMMANDER_ADELINE, COMMANDER_GRISELBRAND, COMMANDER_REKI, COMMANDER_URZA,
     };

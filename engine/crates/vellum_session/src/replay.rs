@@ -520,6 +520,9 @@ impl ReplayFile {
                 })
             };
             let identities: Vec<Colors> = commanders.iter().map(|list| identity(list)).collect();
+            let choices = (decks.iter().zip(&commanders))
+                .map(|(deck, leaders)| commander_color_choices(deck, leaders))
+                .collect();
             GameTable::with_companions(
                 format,
                 cards,
@@ -528,6 +531,10 @@ impl ReplayFile {
                 &companions,
                 &identities,
             )
+            .map(|mut table| {
+                table.limit_commander_colors(choices);
+                table
+            })
         } else {
             GameTable::for_seats(
                 format,
@@ -683,12 +690,29 @@ fn color_identity(name: &str) -> Colors {
     let Some(record) = vellum_card_store::STORE.card(name) else {
         return Colors::NONE;
     };
-    let identity = record.color_identity();
+    engine_colors(record.color_identity())
+}
+
+/// The card store's `colors` as the engine has them.
+fn engine_colors(colors: vellum_card_store::ColorSet) -> Colors {
     vellum_card_store::Color::ALL
         .into_iter()
         .zip(Colors::EACH)
-        .filter(|&(color, _)| identity.contains(color))
+        .filter(|&(color, _)| colors.contains(color))
         .fold(Colors::NONE, |all, (_, colors)| all.union(colors))
+}
+
+/// The colors a seat may choose for a commander that asks for one, those that let it lead `deck`
+/// (CR 903.4b).
+fn commander_color_choices(deck: &[(u8, &'static str)], leaders: &[(u8, &'static str)]) -> Colors {
+    let leaders: Vec<&str> = leaders.iter().map(|&(_, name)| name).collect();
+    engine_colors(vellum_card_names::decks::commander_color_choices(
+        &vellum_card_names::decks::Deck {
+            commanders: &leaders,
+            list: deck,
+            companion: None,
+        },
+    ))
 }
 
 #[cfg(test)]

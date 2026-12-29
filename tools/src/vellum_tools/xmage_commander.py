@@ -112,7 +112,22 @@ def setup_lines(
         lines += [
             f"addCard(Zone.COMMAND, {who(seat)}, {quote(card)});" for card in command
         ]
+        if color := cast(str, p.get("commander_color", "")):
+            lines.append(commander_color_line(who(seat), color))
     return lines
+
+
+def commander_color_line(who: str, color: str) -> str:
+    """The command that makes the commander of `who` that asks for a color `color` (CR 903.4b).
+    XMage chooses it as the game starts (`GameCommanderImpl.handlePipers`), before its test API
+    adds the commanders, and records it as this does, on the color of the card."""
+    return (
+        f'runCode("choose the color of a commander", 1, PhaseStep.UPKEEP, playerA, '
+        f"(info, player, game) -> game.getCommandersIds({who}, "
+        "mage.constants.CommanderCardType.ANY, false).stream().map(game::getCard)"
+        ".filter(mage.abilities.common.CommanderChooseColorAbility::checkCard)"
+        f".forEach(card -> card.getColor(game).addColor(mage.ObjectColor.{color.upper()})));"
+    )
 
 
 def command_zone_answer(who: str, pick: Json) -> str:

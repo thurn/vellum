@@ -88,7 +88,7 @@ pub(crate) fn decision<L: Layout>(
 }
 
 /// Records `chooser`'s answer, then asks the next player who may reveal one, or once none is
-/// left deals the opening hands. A player who declines can't change their mind: no player
+/// left goes on to the commanders' colors and the opening hands. A player who declines can't change their mind: no player
 /// is asked twice.
 pub(crate) fn answer<L: Layout>(
     s: &mut State<L>,
@@ -108,7 +108,7 @@ pub(crate) fn answer<L: Layout>(
         Ok(())
     } else {
         s.settle_question();
-        start::deal(s, t, sink)
+        super::commander_color::ask_or_deal(s, t, sink)
     }
 }
 

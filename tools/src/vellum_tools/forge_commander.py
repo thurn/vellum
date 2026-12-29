@@ -29,7 +29,9 @@ class CommanderMark:
 def commander_setup(setup: JsonObject) -> JsonObject | None:
     """What GameState cannot say about a Commander game: how many times each seat has cast its
     commander (`casts`, by seat, which sets the tax of CR 903.8) and the combat damage dealt to
-    each player by each seat's commander (`damage`, as `[victim, commander, amount]`).
+    each player by each seat's commander (`damage`, as `[victim, commander, amount]`). `colors`,
+    there only when a seat chose one, is the color each seat chose for its commander before the
+    game began (CR 903.4b), empty for a seat that chose none.
     """
     if setup.get("format") != "Commander":
         return None
@@ -39,7 +41,11 @@ def commander_setup(setup: JsonObject) -> JsonObject | None:
         for victim, player in enumerate(players)
         for dealt in cast(list[JsonObject], player.get("commander_damage", []))
     ]
-    return {
+    extras: JsonObject = {
         "casts": [cast(int, p.get("commander_casts", 0)) for p in players],
         "damage": damage,
     }
+    colors = [cast(str, p.get("commander_color", "")) for p in players]
+    if any(colors):
+        extras["colors"] = colors
+    return extras

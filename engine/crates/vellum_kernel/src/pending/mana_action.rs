@@ -102,6 +102,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::Returning(_)
             | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
+            | Pending::CommanderColor { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }

@@ -28,6 +28,7 @@ pub(super) fn accepts_composed(
                     && face.keywords.contains(vellum_card::Keywords::CHANGELING))
         }
     };
+    let colors = || spelled.map_or_else(|| face.defined_colors(), |c| c.colors);
     let power =
         || (spelled.and_then(|c| c.power)).unwrap_or_else(|| face.power.map_or(0, i64::from));
     match filter {
@@ -43,13 +44,13 @@ pub(super) fn accepts_composed(
         Filter::Supertypes(asked) => supertypes.intersects(asked),
         Filter::Historic => Filter::is_historic(types, supertypes, || has(Subtype::Saga)),
         Filter::SubtypeWord(word) => has(word.read(words)),
-        Filter::ColorWords(colors) => face.defined_colors().intersects(colors.read(words)),
-        Filter::Colorless => face.defined_colors().is_empty(),
+        Filter::ColorWords(asked) => colors().intersects(asked.read(words)),
+        Filter::Colorless => colors().is_empty(),
         // X is the colors of the spell the filter is part of (see CR 702.78a).
-        Filter::SharesColorWithThis => u64::from(face.defined_colors().0) & x != 0,
-        Filter::Colored => !face.defined_colors().is_empty(),
-        Filter::Multicolored => face.defined_colors().is_multicolored(),
-        Filter::ColorCount(n) => face.defined_colors().0.count_ones() == u32::from(n),
+        Filter::SharesColorWithThis => u64::from(colors().0) & x != 0,
+        Filter::Colored => !colors().is_empty(),
+        Filter::Multicolored => colors().is_multicolored(),
+        Filter::ColorCount(n) => colors().0.count_ones() == u32::from(n),
         Filter::Not(filter) => !inner(*filter),
         Filter::All(filters) => filters.iter().all(|&filter| inner(filter)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| inner(filter)),
@@ -192,6 +193,7 @@ pub(super) fn accepts_composed(
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::Modal
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn

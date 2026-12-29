@@ -423,7 +423,7 @@ fn product_terms<L: Layout>(
             vellum_card::Kinds::IfExiledWithThis(color) => {
                 reference_exiled_colors(s, t, slot) & (1 << color.index())
             }
-            vellum_card::Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
+            vellum_card::Kinds::CommanderIdentity => s.commander_identity(t, s.controller(slot)),
             vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, s.controller(slot), *filter, words)
             }

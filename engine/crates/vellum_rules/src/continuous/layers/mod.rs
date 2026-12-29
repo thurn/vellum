@@ -509,7 +509,7 @@ fn list_off_faces<L: Layout>(
 ) -> Result<(), Full> {
     let mut listed = Ok(());
     if t.can(Capability::DefinesColor) {
-        listed = listed.and(color_definitions::list(s, list));
+        listed = listed.and(color_definitions::list(s, t, list));
     }
     if t.can(Capability::EmblemStatics) {
         listed = listed.and(emblems::list(s, t, list));

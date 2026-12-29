@@ -38,6 +38,9 @@ pub struct PlayerSetup {
     pub commanders: [Option<&'static str>; 2],
     /// The cards in this player's command zone at the start.
     pub command: &'static [&'static str],
+    /// The color this player chose before the game began for the one of their commanders that asks
+    /// for it (CR 903.4b), as Clara Oswald does.
+    pub commander_color: vellum_card::Colors,
     /// How many times this player has cast their one commander from the command zone before the
     /// scenario begins, which sets the commander tax (CR 903.8).
     pub commander_casts: u8,
@@ -93,6 +96,7 @@ impl PlayerSetup {
         library: FILLER_LIBRARY,
         commanders: [None; 2],
         command: &[],
+        commander_color: vellum_card::Colors::NONE,
         commander_casts: 0,
         commander_damage: [0; Seat::MAX],
         ring_level: 0,

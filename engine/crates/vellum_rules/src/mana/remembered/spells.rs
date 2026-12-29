@@ -161,6 +161,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
         | Filter::DoubleFaced
@@ -219,7 +220,7 @@ pub(super) fn spell_has_chosen(
             v.is_of(
                 t,
                 spelled.map_or(spell.types, |c| c.types),
-                spell.defined_colors(),
+                spelled.map_or_else(|| spell.defined_colors(), |c| c.colors),
                 spelled.map_or_else(|| t.face_subtypes(card, face), |c| c.subtypes),
             )
         }),
@@ -340,6 +341,7 @@ pub(super) fn spell_has_chosen(
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
         | Filter::DoubleFaced

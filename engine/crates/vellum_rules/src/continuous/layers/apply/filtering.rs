@@ -216,6 +216,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingAlone
         | Filter::HasWarp
@@ -520,6 +521,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::WithToxic => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
         }

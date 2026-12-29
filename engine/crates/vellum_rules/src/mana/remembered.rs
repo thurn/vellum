@@ -216,9 +216,14 @@ impl<L: Layout> Paying<L> {
         let marks = marks_read(t, card, face)
             | asked_about(s, t, (card, face), None)
             | counted_as_cast(s, t, (card, face), None);
+        // A commander's chosen color is not on its face (see CR 903.4b).
+        let colors = || {
+            (s.defined_commander_color(t, slot))
+                .unwrap_or_else(|| t.def(card).face(face).defined_colors())
+        };
         Paying {
             marks,
-            of_colors: OfColors::of(t, marks, &|| t.def(card).face(face).defined_colors()),
+            of_colors: OfColors::of(t, marks, &colors),
             from: Some(s.object(slot).zone()),
             symbols: with_x::printed_symbols(t, t.def(card).face(face)),
             spared,

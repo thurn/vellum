@@ -153,6 +153,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
             | Filter::DoubleFaced

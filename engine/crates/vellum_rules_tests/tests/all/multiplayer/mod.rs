@@ -3,6 +3,7 @@
 
 mod combat;
 mod commander;
+mod commander_color;
 mod commander_damage;
 mod commander_identity;
 mod leave;

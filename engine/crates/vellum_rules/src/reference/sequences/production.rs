@@ -114,7 +114,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                     Kinds::IfExiledWithThis(color) => {
                         reference_exiled_colors(s, t, slot) & (1 << color.index())
                     }
-                    Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
+                    Kinds::CommanderIdentity => s.commander_identity(t, s.controller(slot)),
                     Kinds::ColorsOfMatchingInGraveyard(filter) => {
                         let words = s.ability_words(t, slot, ability);
                         s.graveyard_colors(t, s.controller(slot), *filter, &words)

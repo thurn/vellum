@@ -109,7 +109,8 @@ pub(crate) fn add_product_instruction<L: Layout>(
             }
             vellum_card::Kinds::CommanderIdentity => {
                 let controller = run.resolution().entry.controller();
-                let bits = run.game().table.commander_identity(controller);
+                let game = run.game();
+                let bits = game.state.commander_identity(game.table, controller);
                 if bits == 0 {
                     continue;
                 }

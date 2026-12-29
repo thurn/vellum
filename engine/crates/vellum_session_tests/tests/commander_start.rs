@@ -150,3 +150,25 @@ fn mode_uses_the_commander_roles_even_when_starting_life_differs() {
     let commander = table.commander::<LargeCardIx>(Seat::P0).next().unwrap();
     assert_eq!(table.def(commander).name, URZA_LORD_HIGH_ARTIFICER);
 }
+
+/// Clara Oswald's owner may choose any color for her when their deck fits her Doctor's color
+/// identity, and only the one the deck needs when it has a card outside it (CR 903.4b).
+#[test]
+fn the_deck_limits_the_color_chosen_for_a_commander() {
+    use vellum_card::Colors;
+    use vellum_card_names::names::{CLARA_OSWALD, ISLAND, SWORDS_TO_PLOWSHARES, THE_SIXTH_DOCTOR};
+    let choices = |deck: &[(u8, &str)]| {
+        let mut game = start_commander("commander-urza", 1, "greedy", 7).unwrap();
+        game.decks[0] = deck.iter().map(|&(n, name)| (n, name.to_owned())).collect();
+        game.sideboards[0] = [CLARA_OSWALD, THE_SIXTH_DOCTOR]
+            .map(|name| (1, name.to_owned()))
+            .to_vec();
+        let (table, _) = ReplayFile::dealt(&game).setup(&CARDS).unwrap();
+        table.commander_color_choices(Seat::P0)
+    };
+    assert_eq!(choices(&[(98, ISLAND)]), Colors::ALL);
+    assert_eq!(
+        choices(&[(97, ISLAND), (1, SWORDS_TO_PLOWSHARES)]),
+        Colors::WHITE
+    );
+}

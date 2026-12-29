@@ -17524,5 +17524,80 @@
       "battlefield and each of the individual components are put into the ",
       "appropriate zone.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Clara Oswald",
+    "scenario": [
+      "a chosen color joins the other commander's in their owner's color ",
+      "identity"
+    ],
+    "reason": [
+      "Forge's Arcane Signet makes no mana of the color chosen for Clara ",
+      "Oswald, because the color identity it reads is the one printed on her ",
+      "card. XMage agrees with Vellum."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/player/Player.java",
+      "#getCommanderColorID"
+    ],
+    "cr": [
+      "CR 903.4b (https://yawgatog.com/resources/magic-rules/#R9034b): \"If a ",
+      "commander has a static ability that causes a player to choose its ",
+      "color before the game begins, that choice applies during deck ",
+      "construction and throughout the game, even as the commander changes ",
+      "zones. That choice affects the commander's color identity. The player ",
+      "reveals that choice as they put their commander into the command zone ",
+      "before the game begins. See rules 103.2c and 607.2p.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Clara Oswald",
+    "scenario": "a commander's chosen color is in its owner's color identity",
+    "reason": [
+      "Forge's Arcane Signet makes no mana of the color chosen for Clara ",
+      "Oswald, because the color identity it reads is the one printed on her ",
+      "card. XMage agrees with Vellum."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/player/Player.java",
+      "#getCommanderColorID"
+    ],
+    "cr": [
+      "CR 903.4b (https://yawgatog.com/resources/magic-rules/#R9034b): \"If a ",
+      "commander has a static ability that causes a player to choose its ",
+      "color before the game begins, that choice applies during deck ",
+      "construction and throughout the game, even as the commander changes ",
+      "zones. That choice affects the commander's color identity. The player ",
+      "reveals that choice as they put their commander into the command zone ",
+      "before the game begins. See rules 103.2c and 607.2p.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Clara Oswald",
+    "scenario": [
+      "a commander's chosen color makes it a red spell that Blue Elemental ",
+      "Blast counters"
+    ],
+    "reason": [
+      "Forge forgets the color chosen for Clara Oswald when she is cast, ",
+      "because the card it makes for each zone change does not keep a chosen ",
+      "color, so she is colorless on the stack and the battlefield. XMage ",
+      "agrees with Vellum."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardCopyService.java#copyCard"
+    ],
+    "cr": [
+      "CR 903.4b (https://yawgatog.com/resources/magic-rules/#R9034b): \"If a ",
+      "commander has a static ability that causes a player to choose its ",
+      "color before the game begins, that choice applies during deck ",
+      "construction and throughout the game, even as the commander changes ",
+      "zones. That choice affects the commander's color identity. The player ",
+      "reveals that choice as they put their commander into the command zone ",
+      "before the game begins. See rules 103.2c and 607.2p.\""
+    ]
   }
 ]

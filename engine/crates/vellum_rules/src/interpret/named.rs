@@ -532,6 +532,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
             | Filter::DoubleFaced

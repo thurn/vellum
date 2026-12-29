@@ -54,7 +54,8 @@ pub(super) fn colors<L: Layout>(
     let (game, resolution) = run.resolving();
     if from == Protection::OutsideCommanderIdentity {
         return Ok(Protections::from_colors(
-            game.table.colors_outside_commander_identity(you),
+            game.state
+                .colors_outside_commander_identity(game.table, you),
         ));
     }
     if matches!(from, Protection::From(Filter::Chosen(ChosenKind::CardType))) {

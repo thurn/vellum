@@ -268,7 +268,16 @@ fn has_a_chosen_type<L: Layout>(
     );
     rule_change::library_makers(s, t, player, id).any(|maker| {
         s.chosen_of(maker, vellum_card::ChosenKind::CreatureType)
-            .is_some_and(|value| value.is_of(t, types, face.defined_colors(), subtypes))
+            .is_some_and(|value| {
+                value.is_of(
+                    t,
+                    types,
+                    spelled
+                        .as_ref()
+                        .map_or_else(|| face.defined_colors(), |c| c.colors),
+                    subtypes,
+                )
+            })
     })
 }
 

@@ -67,6 +67,7 @@ fn replay_paused<'a, L: Layout>(
         | Pending::ManaType(_)
         | Pending::ManaPrice { .. }
         | Pending::Companion { .. }
+        | Pending::CommanderColor { .. }
         | Pending::CompanionPayment { .. }
         | Pending::CancelDelayedPayment { .. }
         | Pending::UnlockingDoor { .. }

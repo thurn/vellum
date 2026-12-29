@@ -119,6 +119,7 @@ impl<L: Layout> Relayout for Pending<L> {
                 x,
             },
             &Pending::Companion { chooser } => Pending::Companion { chooser },
+            &Pending::CommanderColor { slot: s } => Pending::CommanderColor { slot: slot(s) },
             &Pending::CompanionPayment { player, remaining } => {
                 Pending::CompanionPayment { player, remaining }
             }

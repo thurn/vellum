@@ -1,7 +1,9 @@
 //! The abilities that say which cards can be commanders: the keywords that let a card be one of two
 //! ([CR 702.124]), which are partner, partner with, choose a Background, Doctor's companion and
-//! friends forever, and "This card can be your commander." They work before a Commander game begins, where `vellum_card_names::decks::validate_commander` reads them from the Oracle
-//! text, so once a game is dealt they do nothing.
+//! friends forever, and "This card can be your commander." They work before a Commander game begins, where
+//! `vellum_card_names::decks::validate_commander` reads them from the Oracle text, so once a game
+//! is dealt they do nothing. The one exception is [`Ability::choose_commander_color`], whose
+//! chosen color the commander has for the whole game.
 //!
 //! [CR 702.124]: https://yawgatog.com/resources/magic-rules/#R702124
 
@@ -12,7 +14,7 @@ use super::{Ability, AbilityKind, OfKind};
 /// Which of the keywords of [CR 702.124] a card has, or that it can be a commander ([`Ability::commander_keyword`]).
 ///
 /// [CR 702.124]: https://yawgatog.com/resources/magic-rules/#R702124
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CommanderKeyword {
     /// "Partner" ([CR 702.124h]), as Akiri, Line-Slinger and Alena, Kessig Trapper have:
     /// "You may designate two legendary cards as your commander rather than one if each of
@@ -58,6 +60,9 @@ pub enum CommanderKeyword {
     /// [CR 101.1]: https://yawgatog.com/resources/magic-rules/#R1011
     /// [CR 903.5]: https://yawgatog.com/resources/magic-rules/#R9035
     Rulebreaker(Rulebreaker),
+    /// "If [this] is your commander, choose a color before the game begins. [This] is the chosen
+    /// color." ([`Ability::choose_commander_color`]).
+    ChosenColor,
 }
 
 /// Which deck-construction exception a `Rulebreaker — ...` ability grants ([CR 101.1],
@@ -67,7 +72,7 @@ pub enum CommanderKeyword {
 /// [CR 903.5a]: https://yawgatog.com/resources/magic-rules/#R9035a
 /// [CR 903.5c]: https://yawgatog.com/resources/magic-rules/#R9035c
 /// [CR 903.5d]: https://yawgatog.com/resources/magic-rules/#R9035d
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Rulebreaker {
     /// "A deck with this commander can have any land cards."
     AnyLands,
@@ -103,6 +108,28 @@ impl Ability {
             zones: ZoneSet::NONE,
             ..Ability::of(AbilityKind::Static)
         }
+    }
+
+    /// "If [this] is your commander, choose a color before the game begins. [This] is the chosen
+    /// color." ([CR 903.4b]): "that choice applies during deck construction and throughout the
+    /// game, even as the commander changes zones. That choice affects the commander's color
+    /// identity." The two sentences are linked ([CR 607.2p]): "The second ability refers only to
+    /// the choice made as a result of the first ability", so a copy of the commander, for which
+    /// nobody chose, is colorless. The rules ask its owner once the companions are revealed.
+    /// Clara Oswald.
+    ///
+    /// [CR 903.4b]: https://yawgatog.com/resources/magic-rules/#R9034b
+    /// [CR 607.2p]: https://yawgatog.com/resources/magic-rules/#R6072p
+    pub const fn choose_commander_color() -> Ability {
+        Ability::commander_keyword(CommanderKeyword::ChosenColor)
+    }
+
+    /// Whether this is [`Ability::choose_commander_color`].
+    pub const fn chooses_commander_color(&self) -> bool {
+        matches!(
+            self.commander_keyword_of(),
+            Some(CommanderKeyword::ChosenColor)
+        )
     }
 
     /// The commander keyword this ability is, if it is one ([`Ability::commander_keyword`]).
