@@ -60,6 +60,7 @@ pub mod scenarios {
                 .actions(&[
                     ME.casts(Card::ChaplainsBlessing),
                     Resolve,
+                    ME.passes(),
                     ME.done_attacking(),
                     advance_to(1, TurnStep::PostcombatMain),
                     Resolve,

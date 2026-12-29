@@ -50,7 +50,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Emeritus of Woe is prepared after two deaths")
-                .interaction(&[Card::GrizzlyBears, Card::Shock])
+                .interaction(&[Card::Shock])
                 .battlefield(
                     P0,
                     &[

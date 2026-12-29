@@ -65,7 +65,6 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Grave Researcher surveils a third creature card and is prepared")
-                .interaction(&[Card::GrizzlyBears])
                 .battlefield(P0, &[Card::GraveResearcherReanimate])
                 .graveyard(P0, &[Card::GrizzlyBears; 2])
                 .library(P0, &[Card::GrizzlyBears, Card::Swamp, Card::Swamp])

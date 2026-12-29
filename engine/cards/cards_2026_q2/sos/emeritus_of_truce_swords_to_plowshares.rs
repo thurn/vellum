@@ -62,7 +62,6 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Emeritus of Truce counts the Inkling its target creates")
-                .interaction(&[Card::GrizzlyBears])
                 .battlefield(P0, &[Card::Plains; 3])
                 .battlefield(P1, &[Card::GrizzlyBears])
                 .hand(P0, &[Card::EmeritusOfTruceSwordsToPlowshares])

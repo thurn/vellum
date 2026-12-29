@@ -41,7 +41,6 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Harmonized Trio taps itself and two other creatures")
-                .interaction(&[Card::GrizzlyBears])
                 .battlefield(
                     P0,
                     &[

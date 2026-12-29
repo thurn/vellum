@@ -55,7 +55,6 @@ pub mod scenarios {
                     ME.done_attacking(),
                     advance_to(2, TurnStep::Upkeep),
                     ME.has(Zone::Exile, "Venomous Words", 0),
-                    ME.done_attacking(),
                     advance_to(3, TurnStep::PrecombatMain),
                     Resolve,
                     ME.has(Zone::Exile, "Venomous Words", 1),
