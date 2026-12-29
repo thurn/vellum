@@ -2770,7 +2770,9 @@ The fields:
   `test_list_groups` until it served replays too, and that name still works).
   The command prints a JSON object such as
   `{"groups":["red","red-fox","blue"],"reserved":["fixtures"]}`. Together the
-  arrays must cover every group in the current tree. Each check name has only
+  arrays must cover every group in the current tree, because a comparison with
+  `staging` takes a check whose group is in neither as one the tree does not
+  have (see "A check the change adds" below). Each check name has only
   one colon. The ordinary list command must accept one or more names from
   `groups` as trailing arguments and return those groups' checks in full,
   including their digests and failures. The index and checks must depend only on
@@ -4101,6 +4103,17 @@ answers. In the 24 hours to 7:40 PM Pacific on 2026-12-23, landings spent about
 580 minutes building `staging` itself, three quarters of it in cloud containers.
 One landing built it at 18 commits for one test. So a landing asks the hub first
 (`POST /comparisons`, and `POST /cloud/v1/comparisons` for a cloud session):
+
+**A check the change adds** fails only with the change. Before a comparison
+builds or lists anything at `staging`, it asks the tree there which of the
+checks it has, using the listings that build no product: a family's
+`list_names`, or else its `list_groups`. A check that such a listing lacks is
+not listed, built or run, and the refusal says that it is new or renamed. So
+does a check that the listing made to run the others turns out not to name,
+unless the family's `list` has a `{stage}`, which may list only part of the
+family. A family that can answer neither way is compared as before. Without this,
+a landing that failed three scenarios of cards it added listed the whole family
+at `staging` to look for them, which took 2,432 CPU seconds.
 
 - **An open regression.** The check already fails on `staging` when it failed at
   the commit compared or an ancestor of it, and the regression's ticket is open

@@ -767,3 +767,64 @@ fn an_incomplete_family_at_an_older_base_rebases_onto_staging_and_lands() {
     assert_eq!(world.git.pushes().len(), 1);
     assert_eq!(world.gate.passes.lock().unwrap().len(), 2);
 }
+
+/// A world whose gate fails `unit:new`, a check of a card the ticket adds: the tip, where
+/// `b.txt` still holds `no card`, does not have it.
+fn adding_a_card() -> World {
+    let world = world_with_checks(vec![
+        ("unit:both", vec!["a.txt"]),
+        ("unit:new", vec!["b.txt"]),
+    ]);
+    world.git.land_other(&[("b.txt", "no card")]);
+    let absent = ("unit:new", "b.txt", "no card");
+    world.gate.absent_by.lock().unwrap().push(absent);
+    world
+        .gate
+        .failing
+        .lock()
+        .unwrap()
+        .insert("unit:new".to_owned());
+    world
+}
+
+/// Every check that a comparison ran in a landing tree.
+fn compared(world: &World) -> Vec<String> {
+    let runs = checks_runs(world);
+    runs.into_iter().flat_map(|(_, checks)| checks).collect()
+}
+
+#[test]
+fn a_failing_check_of_a_card_the_change_adds_refuses_without_running_the_tip() {
+    let world = adding_a_card();
+    world.hold("tree-01", "t.1", "local_a", &[("b.txt", "the card")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(
+        reply.text.contains("unit:new not at ") && reply.text.contains("new or renamed"),
+        "{}",
+        reply.text
+    );
+    assert!(compared(&world).is_empty(), "{:?}", compared(&world));
+    assert!(world.hub.hub.regressions().is_empty());
+}
+
+/// The existing check fails on the tip too, so it is compared and filed all the same.
+#[test]
+fn an_existing_check_beside_a_new_one_is_still_compared() {
+    let world = adding_a_card();
+    world.git.land_other(&[("a.txt", "broken")]);
+    let broken = ("unit:both", "a.txt", "broken");
+    world.gate.broken_by.lock().unwrap().push(broken);
+    world.hold("tree-01", "t.1", "local_a", &[("b.txt", "the card")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(reply.text.contains("unit:new not at "), "{}", reply.text);
+    assert_eq!(compared(&world), ["unit:both"]);
+    let regressions = world.hub.hub.regressions();
+    assert_eq!(regressions.len(), 1, "{regressions:?}");
+    assert_eq!(regressions[0].check.as_str(), "unit:both");
+}

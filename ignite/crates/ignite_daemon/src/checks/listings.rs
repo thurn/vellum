@@ -34,6 +34,7 @@ pub(super) use failures::tail;
 mod flight;
 mod history;
 mod scoped;
+mod lacking;
 mod selected;
 mod shared;
 mod sources;

@@ -16,6 +16,7 @@ pub(super) fn unfinished(check: &CheckName, reason: String) -> CheckVerdict {
     CheckVerdict {
         check: check.clone(),
         outcome: Outcome::Incomplete,
+        absent: false,
         failed_key: None,
         platform: None,
         inputs: Vec::new(),
@@ -24,6 +25,14 @@ pub(super) fn unfinished(check: &CheckName, reason: String) -> CheckVerdict {
         build_failed: false,
         seen_at: None,
         took_ms: 0,
+    }
+}
+
+/// The verdict for `check` when the tree it was to run in does not have it.
+pub(super) fn absent_from_tree(check: &CheckName) -> CheckVerdict {
+    CheckVerdict {
+        absent: true,
+        ..unfinished(check, "the tree does not have this check".to_owned())
     }
 }
 

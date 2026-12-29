@@ -503,7 +503,8 @@ def group_names(repo: Path) -> dict[str, list[str]]:
     """The groups a listing can be narrowed to, as `list_groups` of
     `ignite/checks/oracle.toml` reads them: each card's escaped name, as check names carry it,
     and the random scenarios'. The dump names a card of two faces by its front face or by both,
-    so each is listed under either. A name missing here makes Ignite list the whole family.
+    so each is listed under either. A name missing here makes Ignite take its checks for ones
+    the tree does not have, when a landing looks for them on `staging`.
     """
     cards = set(card_paths(repo))
     cards |= {card.partition(" // ")[0] for card in cards}

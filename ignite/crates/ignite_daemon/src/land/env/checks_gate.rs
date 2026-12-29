@@ -1,6 +1,6 @@
 //! [`LandGate`] implementation over the daemon's [`Checks`] runner.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -11,7 +11,9 @@ use ignite_core::protocol::hub::{CheckFix, IncompleteReason, RunStage, Verdict, 
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 
-use super::output::{build_failure_text, failure_text, family_fault, unfinished};
+use super::output::{
+    absent_from_tree, build_failure_text, failure_text, family_fault, unfinished,
+};
 use super::{CheckVerdict, GateTree, LandGate};
 use crate::checks::reach;
 use crate::checks::{
@@ -164,6 +166,15 @@ impl ChecksGate {
             };
         self.checks
             .reuse_discovery(options.ticket.as_ref(), &mut open);
+        // Named checks run by themselves are compared with `staging`, which may not have them
+        // yet. Those are not listed, built or run.
+        let comparison = reads.is_none() && both.is_none();
+        let mut absent = BTreeSet::new();
+        if comparison {
+            absent = runner.lacking(ctx, &open, &checks, options);
+        }
+        let mut checks = checks;
+        checks.retain(|check| !absent.contains(check));
         // A family the tree's manifests do not declare for this machine is left out, as
         // `run_family` leaves it.
         let whole: Vec<&str> = whole
@@ -189,6 +200,11 @@ impl ChecksGate {
         // Families that share no build go from their listing to their results on their own.
         let ran = runner.apart(&families, |families, run| {
             let mut prepared = runner.prepare_scoped(ctx, &open, families, &scopes, options, run);
+            let unlisted = if comparison {
+                runner.unlisted_by(&prepared, &checks)
+            } else {
+                BTreeSet::new()
+            };
             if let Some(sides) = both {
                 narrow(&runner, ctx, &open, sides, &mut prepared, &checks, &whole);
             }
@@ -206,17 +222,18 @@ impl ChecksGate {
                 .as_ref()
                 .is_some_and(|scope| obsolete(ctx, scope, &prepared))
             {
-                return (Vec::new(), 0);
+                return (Vec::new(), 0, unlisted);
             }
             let keyed_checks = keyed_inputs(&prepared);
             runner.run_prepared(ctx, &open, prepared, options, run);
             // The parts run at once, so each check is timed from their common start.
-            (keyed_checks, (started.seconds(ctx) * 1000.0) as u64)
+            (keyed_checks, (started.seconds(ctx) * 1000.0) as u64, unlisted)
         });
         let mut run = CheckRun::default();
         let mut keyed_checks = BTreeMap::new();
         let mut took = BTreeMap::new();
-        for ((keyed, took_ms), own) in ran {
+        for ((keyed, took_ms, unlisted), own) in ran {
+            absent.extend(unlisted);
             took.extend(own.outcomes.iter().map(|(c, _)| (c.clone(), took_ms)));
             keyed_checks.extend(keyed);
             run.absorb(own);
@@ -243,6 +260,7 @@ impl ChecksGate {
                 CheckVerdict {
                     check: check.clone(),
                     outcome: *outcome,
+                    absent: false,
                     failed_key: run
                         .failed_keys
                         .iter()
@@ -265,8 +283,9 @@ impl ChecksGate {
                 }
             })
             .collect();
+        verdicts.extend(absent.iter().map(absent_from_tree));
         for check in &checks {
-            if verdicts.iter().any(|verdict| verdict.check == *check) {
+            if absent.contains(check) || verdicts.iter().any(|verdict| verdict.check == *check) {
                 continue;
             }
             if let Some(reason) = family_fault(&run, check.family()) {

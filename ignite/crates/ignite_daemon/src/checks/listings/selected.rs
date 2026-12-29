@@ -587,12 +587,21 @@ fn stores_narrowed(tree: &OpenTree, name: &str, family: &Family, options: &RunOp
 /// that the adapter cannot list separately. A stale listing cannot tell us
 /// whether a new group shares a prefix with the one the author named.
 #[derive(serde::Deserialize)]
-struct Groups {
+pub(super) struct Groups {
     groups: Vec<String>,
     reserved: Vec<String>,
 }
 
 impl Groups {
+    /// Whether the tree certainly has no check named `check`: the name starts with a group that
+    /// the index neither holds nor leaves to the whole listing.
+    pub(super) fn lacks(&self, check: &ignite_core::ids::CheckName) -> bool {
+        let name = check.as_str().split_once(':').map_or("", |(_, name)| name);
+        name.split_once('/').is_some_and(|(group, _)| {
+            !(self.groups.iter().chain(&self.reserved)).any(|known| known == group)
+        })
+    }
+
     /// The groups `requested` names, or `None` when only the whole listing can tell. With
     /// `skip_absent`, a group named in full that the tree does not have is left out: a culprit
     /// search asks for a card's checks at commits from before the card, and a misspelled name

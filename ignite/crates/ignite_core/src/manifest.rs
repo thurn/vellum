@@ -246,7 +246,9 @@ pub struct Family {
     pub gate_list_paths: Vec<String>,
     /// For checks asked for by name, the command and arguments that enumerate the first
     /// path components of this family's checks. The list command accepts exact
-    /// groups as trailing arguments. Reserved groups require a full listing.
+    /// groups as trailing arguments. Reserved groups require a full listing. The groups
+    /// and reserved groups together must be complete: a check of `staging` in neither is
+    /// taken not to exist there.
     ///
     /// The key was `test_list_groups` while only `ignite test` used it.
     #[serde(

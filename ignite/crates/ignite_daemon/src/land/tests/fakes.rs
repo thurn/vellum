@@ -658,7 +658,10 @@ impl LandGate for CacheGate {
         if scope.obsolete(ctx) {
             return Vec::new();
         }
-        self.run_checks(ctx, tree, &named, options)
+        // A replay runs the change itself, so it says nothing of what `staging` lacks.
+        let mut verdicts = self.run_checks(ctx, tree, &named, options);
+        verdicts.retain(|verdict| !verdict.absent);
+        verdicts
     }
 
     fn replayed_gate_families(&self, _changed: &[String]) -> Vec<String> {

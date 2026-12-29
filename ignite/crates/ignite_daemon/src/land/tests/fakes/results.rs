@@ -87,7 +87,23 @@ impl CacheGate {
         let mut verdicts = Vec::new();
         let mut ran = Vec::new();
         for (name, paths) in &self.checks {
-            if !checks.iter().any(|c| c.as_str() == *name) || self.absent(ctx, &tree.path, name) {
+            if !checks.iter().any(|c| c.as_str() == *name) {
+                continue;
+            }
+            if self.absent(ctx, &tree.path, name) {
+                verdicts.push(CheckVerdict {
+                    check: CheckName::new(*name).unwrap(),
+                    outcome: Outcome::Incomplete,
+                    absent: true,
+                    failed_key: None,
+                    platform: None,
+                    inputs: Vec::new(),
+                    comparison_patterns: None,
+                    output: String::new(),
+                    build_failed: false,
+                    seen_at: None,
+                    took_ms: 0,
+                });
                 continue;
             }
             let key = key(ctx, &tree.path, name, paths);
@@ -96,6 +112,7 @@ impl CacheGate {
                 verdicts.push(CheckVerdict {
                     check: key.check.clone(),
                     outcome: Outcome::Incomplete,
+                    absent: false,
                     failed_key: None,
                     platform: None,
                     inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
@@ -126,6 +143,7 @@ impl CacheGate {
             verdicts.push(CheckVerdict {
                 check: key.check.clone(),
                 outcome,
+                absent: false,
                 failed_key: (outcome == Outcome::Fail).then_some(key),
                 platform: None,
                 inputs: paths.iter().map(|path| (*path).to_owned()).collect(),

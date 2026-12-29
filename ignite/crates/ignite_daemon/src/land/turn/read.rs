@@ -237,6 +237,7 @@ impl Turns {
             let verdict = CheckVerdict {
                 check: key.check.clone(),
                 outcome: Outcome::Pass,
+                absent: false,
                 failed_key: None,
                 platform: key.platform,
                 inputs: inputs.clone(),

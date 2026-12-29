@@ -152,6 +152,10 @@ impl Landing {
                     all_older = false;
                     format!("{check} passes on {staging} {at}: this change fails it")
                 }
+                (None, _) if verdict.is_some_and(|v| v.absent) => {
+                    all_older = false;
+                    format!("{check} is not on {staging} {at}: this change adds or renames it")
+                }
                 (None, _) => {
                     all_older = false;
                     format!("{check} gave no verdict on {staging} {at}")

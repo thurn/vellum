@@ -261,8 +261,9 @@ impl Landing {
                         let took = ctx.clock.now().seconds_since(compared_at);
                         let passes =
                             |v: &CheckVerdict| matches!(v.outcome, Outcome::Pass | Outcome::Flaky);
-                        if verdicts.iter().any(passes) {
-                            // The change breaks a check that passes without it.
+                        if verdicts.iter().any(|v| v.absent || passes(v)) {
+                            // The change breaks a check that passes without it, or adds one
+                            // that fails.
                             older = true;
                         } else if all_fail
                             && Self::set_aside(ctx, pass, &confirmed, &mut gated, took, excused)
@@ -498,7 +499,12 @@ pub(super) fn describe_unresolved(
 ) {
     let base = short(&pass.rebased.onto);
     let mut unresolved = Vec::new();
+    let mut added = Vec::new();
     for check in failed {
+        if verdicts.iter().any(|v| v.check == *check && v.absent) {
+            added.push(check.as_str());
+            continue;
+        }
         let outcome = verdicts
             .iter()
             .find(|v| v.check == *check)
@@ -521,6 +527,15 @@ pub(super) fn describe_unresolved(
                 unresolved.push(format!("{check} has no conclusive result at the base"));
             }
         }
+    }
+    if !added.is_empty() {
+        unresolved.insert(
+            0,
+            format!(
+                "{} not at {base}: new or renamed in this change, so the failure is this change's",
+                added.join(", ")
+            ),
+        );
     }
     gated
         .unfiled_regressions

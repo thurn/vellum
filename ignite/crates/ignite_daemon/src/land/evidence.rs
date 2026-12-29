@@ -111,6 +111,9 @@ pub(super) fn refuse(gated: &mut GateRun, failed: &[CheckName], compared: &Compa
         }
         let ran = compared.verdicts.iter().find(|v| v.check == *check);
         said.push(match ran {
+            Some(verdict) if verdict.absent => {
+                format!("{check} is new or renamed in this change, so its failure is its own")
+            }
             Some(verdict) if verdict.outcome == Outcome::Fail => {
                 format!("{check} fails on staging too")
             }

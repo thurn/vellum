@@ -236,6 +236,9 @@ pub trait LandTrees: Send + Sync {
 pub struct CheckVerdict {
     pub check: CheckName,
     pub outcome: Outcome,
+    /// The tree has no such check, so it was not run: the change being compared adds it or
+    /// renamed it. Only a run of named checks on `staging` says so.
+    pub absent: bool,
     /// The result key of a confirmed failure, including any reads learned during its run.
     pub failed_key: Option<ResultKey>,
     /// The operating system the check's result is keyed to, for a check that is not portable.

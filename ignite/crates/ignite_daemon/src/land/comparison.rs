@@ -692,6 +692,7 @@ pub(super) fn fails_by_regression(check: &CheckName) -> CheckVerdict {
     CheckVerdict {
         check: check.clone(),
         outcome: Outcome::Fail,
+        absent: false,
         failed_key: None,
         platform: None,
         inputs: Vec::new(),
@@ -723,6 +724,7 @@ fn from_shared(verdict: ComparedCheck) -> CheckVerdict {
     CheckVerdict {
         check: verdict.check,
         outcome: verdict.outcome,
+        absent: false,
         failed_key: verdict.failed_key,
         platform: verdict.platform,
         inputs: verdict.inputs,

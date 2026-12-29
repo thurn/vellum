@@ -87,14 +87,67 @@ fn a_whole_family_is_listed_whole_beside_a_check_run_by_name() {
     assert_eq!(world.launcher.commands("lister"), [vec!["lister"]]);
 }
 
-/// A name outside the family's groups may be new, so the whole family is searched for it.
+/// A landing compares the scenarios of a card it adds with `staging`, which has no such card.
+/// Looking for them listed the whole family there, after building the program the listing runs.
 #[test]
-fn a_check_in_no_known_group_is_looked_for_in_the_whole_listing() {
+fn a_check_in_no_group_of_the_tree_is_absent_and_nothing_is_listed() {
     let (world, _) = super::named::grouped();
-    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:green/play/a"}"#.into();
     let verdicts = recheck(&world, "unit:green/play/a");
-    assert_eq!(verdicts[0].outcome, Outcome::Pass);
-    assert_eq!(world.launcher.commands("lister"), [vec!["lister"]]);
+    assert_eq!(verdicts.len(), 1, "{verdicts:?}");
+    assert!(verdicts[0].absent, "{verdicts:?}");
+    assert!(world.launcher.commands("lister").is_empty());
+}
+
+#[test]
+fn beside_an_absent_check_only_the_others_groups_are_listed_and_run() {
+    let (world, _) = super::named::grouped();
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:red/play/a"}"#.into();
+    let gate = ChecksGate {
+        checks: world.checks.clone(),
+    };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    // The group exists for the second name, so only its listing can say the check does not.
+    let named = [
+        name("unit:green/play/a"),
+        name("unit:red/play/new"),
+        name("unit:red/play/a"),
+    ];
+    let verdicts = gate.run_checks(&world.ctx, &tree, &named, &options(false));
+    let found = |check: &str| {
+        let verdict = verdicts.iter().find(|v| v.check == name(check)).unwrap();
+        (verdict.absent, verdict.outcome)
+    };
+    assert_eq!(found("unit:red/play/a"), (false, Outcome::Pass));
+    assert_eq!(found("unit:red/play/new"), (true, Outcome::Incomplete));
+    assert_eq!(found("unit:green/play/a"), (true, Outcome::Incomplete));
+    assert_eq!(world.launcher.commands("lister"), [vec!["lister", "red"]]);
+}
+
+/// A family whose listing needs a build can still name its checks without one.
+#[test]
+fn a_check_the_names_listing_lacks_is_absent() {
+    let world = world(
+        r#"
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+inputs = ["src"]
+digest_inputs = ["src"]
+list = "lister"
+list_names = "lister names"
+run = "runner {checks}"
+"#,
+        &[],
+        FakeHistory::default(),
+    );
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:set/old"}"#.into();
+    let verdicts = recheck(&world, "unit:set/new");
+    assert!(verdicts[0].absent, "{verdicts:?}");
+    assert_eq!(world.launcher.commands("lister"), [vec!["lister", "names"]]);
 }
 
 /// Runs the named checks of the `rs` family on a replay that also changed the `cards` package.
@@ -154,10 +207,10 @@ fn a_test_run_by_name_builds_only_its_own_package() {
 #[test]
 fn a_test_in_no_listing_is_looked_for_in_every_changed_package() {
     let (outcomes, built, _) = recheck_packages(&[name("rs:core::a"), name("rs:core::new")]);
-    assert_eq!(outcomes, [Outcome::Pass]);
+    assert_eq!(outcomes, [Outcome::Pass, Outcome::Incomplete]);
     assert_eq!(built, [["core"]], "the changed cards package is not built");
 
     let (outcomes, built, _) = recheck_packages(&[name("rs:core::a"), name("rs:missing::new")]);
-    assert_eq!(outcomes, [Outcome::Pass]);
+    assert_eq!(outcomes, [Outcome::Pass, Outcome::Incomplete]);
     assert!(built.contains(&vec!["cards".to_owned()]), "{built:?}");
 }
