@@ -58,8 +58,11 @@ pub(super) fn fires_other<L: Layout>(
             leads,
             ..
         } => {
+            // See CR 706.2: "After considering all applicable modifiers, the final number is the
+            // result of the die roll." Each die kept is heard by itself.
             let heard = leads && matches!(classified, ClassifiedTrigger::RolledDice)
-                || matches!(classified, ClassifiedTrigger::RolledNatural(n) if n == natural);
+                || matches!(classified, ClassifiedTrigger::RolledNatural(n) if n == natural)
+                || matches!(classified, ClassifiedTrigger::RolledAtLeast(n) if result >= n);
             (heard && whose(player)).then(|| info(source, player, L::Count::from(result)))
         }
         // Once for each flip won or lost (see CR 705.2).

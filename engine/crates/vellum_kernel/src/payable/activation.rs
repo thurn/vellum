@@ -102,14 +102,15 @@ fn pays_unattach_from_source(a: &Ability) -> bool {
 
 /// Whether the engine keeps the mana spent to activate `a` for its effect to read
 /// ([`vellum_card::Amount::ActivationColorsSpent`],
+/// [`vellum_card::Amount::ActivationManaFrom`],
 /// [`vellum_card::Condition::ActivationSpentFrom`]). The ability's stack entry keeps it where it
 /// would keep the ability's X ([`crate::state::StackEntry::activation_spent`]), so nothing else
 /// about the ability may use that place, and it reads only one of the colors, what made the mana
 /// and the types it notes ([`vellum_card::KeywordEffect::NoteManaSpent`]).
 fn keeps_mana(a: &Ability) -> bool {
     let cost = a.cost();
-    let mut sources = false;
-    a.activation_sources(&mut |_| sources = true);
+    let (mut sources, mut one_source) = (None, true);
+    a.activation_sources(&mut |from| one_source &= *sources.get_or_insert(from) == from);
     // Each of these puts a number of its own in that place.
     let uses_x = |part: &CostPart| {
         matches!(
@@ -118,11 +119,15 @@ fn keeps_mana(a: &Ability) -> bool {
         ) || matches!(part, CostPart::Chosen(_, chosen)
             if matches!(chosen.measure, Measure::AtLeast(_)))
     };
+    // A count takes the whole place, so it is of one subtype and no condition reads it as marks.
+    if a.counts_activation_mana() && !(one_source && a.asks_no_activation_source()) {
+        return false;
+    }
     if cost.announces_x() || a.takes_x_from_cost() || cost.parts().iter().any(uses_x) {
         return false;
     }
     let reads = [
-        sources,
+        sources.is_some(),
         a.reads_activation_colors(),
         a.notes_activation_mana(),
     ];

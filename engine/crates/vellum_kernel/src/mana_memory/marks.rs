@@ -59,7 +59,7 @@ pub fn maker<L: Layout>(marks: u8, source: ObjectRef<L>) -> Option<ObjectRef<L>>
 /// What a card asks of the source of mana, which has a mark of its own: a subtype, "mana from a
 /// Cave" ([`Amount::ManaSpentFrom`]), or one of some card types, "mana from creatures"
 /// ([`Amount::ManaSpentFromType`]). A subtype is also what an activated ability asks of the mana spent
-/// on it ([`Condition::ActivationSpentFrom`]) and what a cost limits its mana to
+/// on it ([`Condition::ActivationSpentFrom`], [`Amount::ActivationManaFrom`]) and what a cost limits its mana to
 /// ([`vellum_card::CastingOption::AlternativeFrom`]), as a card type is
 /// ([`Ability::spend_only_mana_from`]). Or a snow permanent, whose mana {S} is
 /// ([`Amount::SnowManaSpent`], [`Condition::SpentSnowMana`], [`vellum_card::ManaCost::snow`]).
@@ -177,7 +177,9 @@ impl ManaMarks {
                 marks.place(ManaMark::Snow);
             }
             ability.walk(&mut |node| {
-                if let Node::Condition(Condition::ActivationSpentFrom(from)) = node {
+                if let Node::Condition(Condition::ActivationSpentFrom(from))
+                | Node::Amount(Amount::ActivationManaFrom(from)) = node
+                {
                     marks.place(ManaMark::Subtype(*from));
                 }
                 if let Node::Amount(Amount::Tally(_, vellum_card::Tally::SpellsPaidFrom(from), _))

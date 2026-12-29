@@ -104,6 +104,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent
+        | Amount::ActivationManaFrom(_)
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent
@@ -224,6 +225,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent
+        | Amount::ActivationManaFrom(_)
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent

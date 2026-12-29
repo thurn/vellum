@@ -352,7 +352,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::YouBecomeTargetOfSpellOrAbility
         | TriggerEvent::YouBecomeTargetOfSpell
         | TriggerEvent::PutOntoStack => on(event, Recipe::Crimes),
-        TriggerEvent::RolledDice | TriggerEvent::RolledNatural(_) => on(event, Recipe::RollDie),
+        TriggerEvent::RolledDice
+        | TriggerEvent::RolledNatural(_)
+        | TriggerEvent::RolledAtLeast(_) => on(event, Recipe::RollDie),
         TriggerEvent::WinsCoinFlip | TriggerEvent::LosesCoinFlip => on(event, Recipe::FlipCoins),
         TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => on(event, Recipe::RingTempts),
         // Each act of the set: a player's, a permanent's, or day and night changing.

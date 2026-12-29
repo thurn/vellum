@@ -155,6 +155,7 @@ impl TriggerEvent {
                     | Self::WinsCoinFlip
                     | Self::LosesCoinFlip
                     | Self::RolledNatural(_)
+                    | Self::RolledAtLeast(_)
                     // The attacking player, as in "Whenever a player attacks you, that player
                     // loses 1 life". A creature's `Attacks` is left out: the player it records
                     // is the one it attacks, and Oracle text never calls that player "that

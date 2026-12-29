@@ -527,6 +527,12 @@ impl Trigger {
         Trigger::of(TriggerEvent::RolledNatural(n), Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [whose] roll a [n] or higher", once for each die whose result is
+    /// ([`TriggerEvent::RolledAtLeast`]): Mr. House, President and CEO.
+    pub const fn rolled_at_least(whose: Players, n: u8) -> Trigger {
+        Trigger::of(TriggerEvent::RolledAtLeast(n), Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// "Whenever this creature blocks a [filter] creature", once for each such attacker
     /// ([`TriggerEvent::Blocks`]), as on Skystinger.
     pub const fn blocks_a(what: &'static Filter) -> Trigger {

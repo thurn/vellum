@@ -230,6 +230,11 @@ impl Ctx {
                 "{} for each color of mana spent to activate this ability",
                 super::super::words::with_article(singular)
             ),
+            Amount::ActivationManaFrom(from) => format!(
+                "{} for each {}",
+                super::super::words::with_article(singular),
+                super::super::dice::mana_from(from)
+            ),
             Amount::Distinct(crate::Quality::Color, objects) => format!(
                 "{} for each color among {}",
                 super::super::words::with_article(singular),

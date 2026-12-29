@@ -79,8 +79,9 @@ impl<L: Layout> StackEntry<L> {
     /// color spent ([`vellum_card::Amount::ActivationColorsSpent`]), for each type of mana spent
     /// ([`vellum_card::KeywordEffect::NoteManaSpent`]), or for each subtype of
     /// [`crate::GameTable::mana_marks`] that made some of it
-    /// ([`vellum_card::Condition::ActivationSpentFrom`]). The card table allows an ability only
-    /// one of the three, and only where nothing else uses the entry's X, which holds it.
+    /// ([`vellum_card::Condition::ActivationSpentFrom`]). An ability that counts the mana from a
+    /// subtype ([`vellum_card::Amount::ActivationManaFrom`]) keeps the count itself. The card
+    /// table allows an ability only one of the four, and only where nothing else uses the entry's X, which holds it.
     #[inline]
     pub fn activation_spent(&self) -> u8 {
         self.x.to_u8_saturating()
@@ -104,6 +105,21 @@ impl<L: Layout> State<L> {
             .last_mut()
             .expect("the ability being activated");
         entry.x = L::Count::from(entry.activation_spent() | spent);
+    }
+
+    /// Adds `n` to how much mana from the subtype it counts the ability being activated, the top of
+    /// the stack, keeps as spent on it ([`vellum_card::Amount::ActivationManaFrom`]).
+    #[cold]
+    #[inline(never)]
+    pub fn count_activation_spent(&mut self, n: u64) -> Result<(), Full> {
+        let entry = self
+            .stack
+            .as_mut_slice()
+            .last_mut()
+            .expect("the ability being activated");
+        let n = L::Count::try_from_u64(n).ok_or(Full::here())?;
+        entry.x = entry.x.checked_add(n).ok_or(Full::here())?;
+        Ok(())
     }
 
     /// Records that `amount` mana of the kind `color` was spent on the X of the ability being

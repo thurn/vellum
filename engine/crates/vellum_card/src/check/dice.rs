@@ -72,7 +72,7 @@ const fn rolls_nothing_again(effect: &Effect) -> bool {
 /// Whether a results table covers each result of a `sides`-sided die once, its rows in
 /// order ([`Malformed::DieTable`]). An empty table reads the result later, so it passes.
 ///
-/// A roll of several dice has tally rows alone, and no amount to subtract; a roll of one die
+/// A roll of several dice has tally rows alone, or none where only triggers read it, and no amount to subtract; a roll of one die
 /// has no tally row.
 pub(super) const fn die_table(roll: &crate::Roll) -> Result<(), Malformed> {
     let (sides, results) = (roll.sides, roll.results);
@@ -81,18 +81,16 @@ pub(super) const fn die_table(roll: &crate::Roll) -> Result<(), Malformed> {
     }
     let mut i = 0;
     while i < results.len() {
-        if results[i].each.is_some() != roll.dice.is_some() {
+        if results[i].is_tally() != roll.dice.is_some()
+            || (results[i].times.is_some() && results[i].high > sides)
+        {
             return Err(Malformed::DieTable);
         }
         i += 1;
     }
     if roll.dice.is_some() {
         // The kernel counts several dice by face (`vellum_kernel::chance::MOST_FACES`).
-        return if sides > 20
-            || results.is_empty()
-            || roll.subtract.is_some()
-            || !roll.zero_or_less.is_empty()
-        {
+        return if sides > 20 || roll.subtract.is_some() || !roll.zero_or_less.is_empty() {
             Err(Malformed::DieTable)
         } else {
             Ok(())

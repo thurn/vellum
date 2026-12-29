@@ -344,6 +344,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent
+        | Amount::ActivationManaFrom(_)
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent

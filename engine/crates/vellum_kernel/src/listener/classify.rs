@@ -331,6 +331,8 @@ pub enum ClassifiedTrigger {
     RolledDice,
     /// A player rolls a natural `n` ([`TriggerEvent::RolledNatural`]).
     RolledNatural(u8),
+    /// A player rolls a result of `n` or higher ([`TriggerEvent::RolledAtLeast`]).
+    RolledAtLeast(u8),
     /// A player wins a coin flip ([`TriggerEvent::WinsCoinFlip`]).
     FlipWon,
     /// A player loses a coin flip ([`TriggerEvent::LosesCoinFlip`]).
@@ -510,6 +512,7 @@ impl ClassifiedTrigger {
             TriggerEvent::WinsCoinFlip => Self::FlipWon,
             TriggerEvent::LosesCoinFlip => Self::FlipLost,
             TriggerEvent::RolledNatural(n) => Self::RolledNatural(n),
+            TriggerEvent::RolledAtLeast(n) => Self::RolledAtLeast(n),
             TriggerEvent::State(condition) => Self::State(condition),
             TriggerEvent::PermanentState { filter, condition } => {
                 Self::PermanentState { filter, condition }
@@ -726,7 +729,9 @@ impl ClassifiedTrigger {
             Self::UntappedInStep => EventKind::UntappedInStep,
             Self::Crime => EventKind::Crime,
             Self::RingTempted | Self::RingBearerChosen => EventKind::RingTempted,
-            Self::RolledDice | Self::RolledNatural(_) => EventKind::DieRolled,
+            Self::RolledDice | Self::RolledNatural(_) | Self::RolledAtLeast(_) => {
+                EventKind::DieRolled
+            }
             Self::FlipWon | Self::FlipLost => EventKind::FlipWon,
             Self::CastOrCopy => EventKind::SpellCopied,
             Self::PlaysFrom { .. } | Self::PlaysExiledWithThis => EventKind::Played,

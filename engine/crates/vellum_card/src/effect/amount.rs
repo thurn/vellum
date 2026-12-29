@@ -291,6 +291,14 @@ pub enum Amount {
     /// and not activated, so it reads 0. Only an ability with no X reads it, because the ability's
     /// stack entry keeps the colors where it would keep X. Paragon of Modernity.
     ActivationColorsSpent,
+    /// "Each mana from [a subtype] spent to activate this ability": how much of it permanents of
+    /// that subtype made, a Treasure sacrificed for its mana among them
+    /// ([`crate::Condition::ActivationSpentFrom`] asks whether any did). Unlike
+    /// [`Amount::ManaSpentFrom`], it is never what cast the permanent. A copy of the ability was
+    /// not activated, so it reads 0. Only an ability with no X that reads nothing else of its
+    /// activation's mana may have it, because the ability's stack entry keeps the number where it
+    /// would keep X. Mr. House, President and CEO.
+    ActivationManaFrom(crate::Subtype),
     /// "The number of colors of mana spent to cast [that spell]": [`Amount::ColorsSpent`] of the
     /// spell `Objects` names, so 0 is "no colored mana was spent to cast it". A copy was not cast
     /// and reads 0 (see CR 707.10); a triggering spell that has left the stack uses its last known

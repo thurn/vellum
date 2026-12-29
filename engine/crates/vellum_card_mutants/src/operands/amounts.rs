@@ -372,6 +372,21 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 ("mana from any source".to_owned(), Amount::ManaSpent(of)),
             ]
         }
+        // Neither another subtype nor a fixed number passes for the mana counted.
+        Amount::ActivationManaFrom(from) => {
+            let other = if from == Subtype::Clue {
+                Subtype::Treasure
+            } else {
+                Subtype::Clue
+            };
+            vec![
+                (
+                    format!("mana from {}", other.name()),
+                    Amount::ActivationManaFrom(other),
+                ),
+                ("one, not mana spent".to_owned(), Amount::Fixed(1)),
+            ]
+        }
         Amount::ManaSpentFromType { objects: of, from } => {
             let other = if from == Types::LAND {
                 Types::CREATURE
