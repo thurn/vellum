@@ -9,7 +9,7 @@ from . import manifest
 
 PATH = "data/modules.json"
 FIELDS = ("legacy_built_in", "core", "main_menu", "on_by_default", "switched_off")
-LEGACY_DESCRIPTORS = frozenset({"commander"})
+LEGACY_DESCRIPTORS: frozenset[str] = frozenset({"commander"})
 
 
 def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
