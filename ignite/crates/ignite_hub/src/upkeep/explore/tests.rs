@@ -375,6 +375,23 @@ fn nightly_dispatch_creates_one_bound_ticket_per_active_family_only_when_funded(
         let row = ticket(&db, &id);
         assert!(row.labels.contains(&"machine:cloud".to_owned()));
         assert!(row.body.contains("ignite audit --nightly"));
+        for instruction in [
+            "after about 75 minutes and says to continue",
+            "stops because the hub did not answer",
+            "run the same command again while it fits in the time left in your two-hour cloud turn",
+            "The allocation stays open until 6:00 AM Pacific.",
+            "If the next invocation would exceed your turn and you have new results",
+            "keep the audit instructions and update this same ticket's body with `ignite ticket update <ticket> --body-file <file>` before running `ignite release",
+            "cumulative charged and executed CPU seconds, batches with a result, failures, and the count and wall time of assignments that started with saved checks",
+            "Include the bounded timeout examples from the command summaries. Identify which invocations are already included in the totals.",
+            "The next worker runs the command with the same ticket ID and adds only new results.",
+            "On completion or expiry, close the ticket with the cumulative executed CPU, failures and any shortfall with its reason.",
+        ] {
+            assert!(
+                row.body.contains(instruction),
+                "missing instruction: {instruction}"
+            );
+        }
         assert!(row.body.contains(
             "In the closing note, add up the count and wall time of assignments that started with saved checks across all continuations."
         ));

@@ -391,6 +391,21 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
         } else {
             "exploration"
         };
+        let (continuation, closing) = if offer.cloud && !offer.matrix {
+            (
+                "If it stops after about 75 minutes and says to continue, or stops because the hub did not answer, run the same command again while it fits in the time left in your two-hour cloud turn. The allocation stays open until 6:00 AM Pacific.\n\n\
+                 If the next invocation would exceed your turn and you have new results, keep the audit instructions and update this same ticket's body with `ignite ticket update <ticket> --body-file <file>` before running `ignite release -m \"<note>\"`. \
+                 Record cumulative charged and executed CPU seconds, batches with a result, failures, and the count and wall time of assignments that started with saved checks. \
+                 Include the bounded timeout examples from the command summaries. Identify which invocations are already included in the totals. \
+                 The next worker runs the command with the same ticket ID and adds only new results. If you must release without new results, give the reason in the release note.",
+                "Keep the tree clean and make no code changes. On completion or expiry, close the ticket with the cumulative executed CPU, failures and any shortfall with its reason.",
+            )
+        } else {
+            (
+                "If it stops after about 75 minutes and says to continue, run the same command again until it finishes. If it stops because the hub did not answer, run it again too: the allocation stays open until 6:00 AM Pacific.",
+                "Keep the tree clean, make no code changes and close the ticket with the executed CPU, the failures and any shortfall with its reason.",
+            )
+        };
         let diagnostics = if offer.matrix {
             ""
         } else {
@@ -399,7 +414,7 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
         let fields = TicketFields {
             title: Some(format!("Run the nightly {family} {kind} for {}",offer.night)),
             body: Some(format!(
-                "Run `ignite audit --nightly <ticket>` with this ticket's own ID in its leased tree. It checks out verified commit {} (an exploration moves each batch to the newest promoted commit) and accounts for up to {:.0} CPU seconds. It prints one line per batch. If it stops after about 75 minutes and says to continue, run the same command again until it finishes. If it stops because the hub did not answer, run it again too: the allocation stays open until 6:00 AM Pacific. If it fails for another reason, record that reason. The hub files a ticket for any family left unverified. Keep the tree clean, make no code changes and close the ticket with the executed CPU, the failures and any shortfall with its reason.{diagnostics}",
+                "Run `ignite audit --nightly <ticket>` with this ticket's own ID in its leased tree. It checks out verified commit {} (an exploration moves each batch to the newest promoted commit) and accounts for up to {:.0} CPU seconds. It prints one line per batch. {continuation} If it fails for another reason, record that reason. The hub files a ticket for any family left unverified. {closing}{diagnostics}",
                 offer.commit,offer.cpu_s)),
             acceptance: Some("Record executed CPU time and any shortfall. An expired or disabled allocation runs no work.".into()),
             metadata: Some([("nightly_audit".to_owned(),serde_json::json!({"commit":offer.commit,"family":family,"night":offer.night}))].into()),
