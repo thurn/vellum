@@ -17,9 +17,7 @@ impl Ctx {
             && self.this != "this permanent"
             && self.this != "this token"
             && self.this.contains(" and ")
-            && self
-                .face
-                .is_none_or(|face| !face.name.contains(", "))
+            && self.face.is_none_or(|face| !face.name.contains(", "))
     }
 
     /// What happens to the object: "enters", "dies", "attacks", "deals combat damage to a player".
