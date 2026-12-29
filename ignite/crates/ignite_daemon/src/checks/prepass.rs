@@ -622,28 +622,34 @@ impl Checks {
         }
         let mut ran = CheckRun::default();
         checks.run_to_the_end(ctx, &open, planned, options, None, &mut ran);
-        let mut kept = CheckRun::default();
-        for (check, outcome) in ran.outcomes {
-            if outcome != ignite_core::protocol::Outcome::Incomplete {
-                kept.outcomes.push((check, outcome));
-            }
-        }
-        for failure in ran.failures {
-            if failure.outcome == ignite_core::protocol::Outcome::Fail
-                || (keep_build_failed
-                    && failure.outcome == ignite_core::protocol::Outcome::Incomplete
-                    && failure.reason
-                        == Some(ignite_core::protocol::hub::IncompleteReason::BuildFailed))
-            {
-                kept.failures.push(failure);
-            }
-        }
-        kept.passed_keys = ran.passed_keys;
-        kept.verified_inputs = ran.verified_inputs;
-        kept.from_cache = ran.from_cache;
-        kept.ran = ran.ran;
-        kept.wall_s = ran.wall_s;
-        kept.spent = ran.spent;
-        kept
+        keep_prepass_verdicts(ran, keep_build_failed)
     }
+}
+
+fn keep_prepass_verdicts(ran: CheckRun, keep_build_failed: bool) -> CheckRun {
+    use ignite_core::protocol::Outcome;
+    use ignite_core::protocol::hub::IncompleteReason;
+
+    let mut kept = CheckRun::default();
+    for (check, outcome) in ran.outcomes {
+        if outcome != Outcome::Incomplete {
+            kept.outcomes.push((check, outcome));
+        }
+    }
+    for failure in ran.failures {
+        if failure.outcome == Outcome::Fail
+            || (keep_build_failed
+                && failure.outcome == Outcome::Incomplete
+                && failure.reason == Some(IncompleteReason::BuildFailed))
+        {
+            kept.failures.push(failure);
+        }
+    }
+    kept.passed_keys = ran.passed_keys;
+    kept.verified_inputs = ran.verified_inputs;
+    kept.from_cache = ran.from_cache;
+    kept.ran = ran.ran;
+    kept.wall_s = ran.wall_s;
+    kept.spent = ran.spent;
+    kept
 }
