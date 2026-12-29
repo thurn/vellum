@@ -260,6 +260,18 @@ impl Ctx {
             &ChoiceEffect::OpponentAtRandom {
                 not_attacked_last_combat: spared,
             } => self.opponent_at_random(spared),
+            &ChoiceEffect::OtherOpponentAtRandom => {
+                "choose another one of your opponents at random".to_owned()
+            }
+            &ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
+                let amt = self.amount(amount);
+                let this = self.this_word();
+                if matches!(amount, Amount::Fixed(_)) {
+                    format!("{this} deals {amt} damage to a creature or player")
+                } else {
+                    format!("{this} deals damage equal to {amt} to a creature or player")
+                }
+            }
             &ChoiceEffect::DistributeControlToOpponents(objects) => self.dealt_control(objects),
             &ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
                 let kind = Kind::Permanent;

@@ -484,6 +484,25 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectPlayers, "any opponent".to_owned(), other);
             }
         }
+        ChoiceEffect::OtherOpponentAtRandom => {
+            add(
+                Kind::EffectPlayers,
+                "any opponent".to_owned(),
+                Effect::Choice(ChoiceEffect::OpponentAtRandom {
+                    not_attacked_last_combat: false,
+                }),
+            );
+        }
+        ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
+            for (label, next) in super::amounts(amount) {
+                add(
+                    Kind::Amount,
+                    label,
+                    Effect::Choice(ChoiceEffect::DealDamageToCreatureOrPlayer { amount: next }),
+                );
+            }
+            add(Kind::Keyword, "no damage".to_owned(), Effect::NOTHING);
+        }
         // The choice for other permanents.
         ChoiceEffect::ControlAtRandom(permanents) => {
             let random = |objects| Effect::Choice(ChoiceEffect::ControlAtRandom(objects));

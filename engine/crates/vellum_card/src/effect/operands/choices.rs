@@ -20,6 +20,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::FlipCoinsRange(_)
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::OpponentAtRandom { .. }
+        | ChoiceEffect::OtherOpponentAtRandom
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::FlipUntilLossOrStop { .. } => Operands::NONE,
         ChoiceEffect::ChooseForEachPlayer { players, among, .. }
@@ -31,6 +32,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         }
         ChoiceEffect::DistinctByOpponents(filter) => Operands::NONE.filter(Some(filter)),
         ChoiceEffect::EachMayChoosePermanent(filter) => Operands::NONE.filter(Some(filter)),
+        ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => Operands::NONE.amount(amount),
         c @ (ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::SacrificeByFilters { .. }
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. }

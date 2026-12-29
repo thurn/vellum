@@ -26,8 +26,8 @@ pub(crate) struct Sacrificed<L: Layout> {
     mana_value: i64,
     /// The total number of colors they had.
     colors: i64,
-    /// The card types each of them had.
-    types: Vec<Types>,
+    /// The card types and subtypes each of them had.
+    types: Vec<(Types, GameSubtypes)>,
     /// How many counters of each kind were on them, a row for each permanent and kind.
     counters: Vec<(CounterKind, i64)>,
 }
@@ -52,7 +52,8 @@ impl<L: Layout> Scene<'_, L> {
             }),
             colors: total(&|slot| i64::from(self.s.colors(self.t, slot).0.count_ones())),
             types: slots.fold(Vec::new(), |mut all, slot| {
-                all.push(self.s.types(self.t, slot));
+                let d = self.s.derived(slot);
+                all.push((d.types, d.subtypes));
                 all
             }),
             counters: slots.fold(Vec::new(), |mut all, slot| {
@@ -116,7 +117,7 @@ impl<L: Layout> Scene<'_, L> {
     /// the sacrifice (see CR 608.2h), or none when nothing was sacrificed.
     pub(in crate::interpret) fn sacrificed_types(&self) -> Types {
         (self.registers.sacrificed.as_ref()).map_or(Types::NONE, |kept| {
-            (kept.types.iter()).fold(Types::NONE, |all, &types| all.union(types))
+            (kept.types.iter()).fold(Types::NONE, |all, &(types, _)| all.union(types))
         })
     }
 
@@ -131,10 +132,18 @@ impl<L: Layout> Scene<'_, L> {
             return false;
         };
         if let Filter::Types(kind) = filter {
-            return kept.types.iter().all(|types| types.intersects(kind));
+            return kept.types.iter().all(|&(types, _)| types.intersects(kind));
         }
         if let Filter::Not(&Filter::Types(kind)) = filter {
-            return kept.types.iter().all(|types| !types.intersects(kind));
+            return kept.types.iter().all(|&(types, _)| !types.intersects(kind));
+        }
+        if let Filter::SubtypeWord(word) = filter {
+            let subtype = word.printed();
+            return !kept.types.is_empty()
+                && kept
+                    .types
+                    .iter()
+                    .all(|&(_, subtypes)| subtypes.contains(self.t.subtypes(), subtype));
         }
         !kept.objects.is_empty() && self.passing(kept.objects, filter) == kept.objects
     }

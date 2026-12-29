@@ -107,6 +107,22 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 );
             }
         }
+        KeywordEffect::ChangeLoyalty(delta) => {
+            for next in [delta.saturating_add(1), delta.saturating_sub(1)] {
+                if next != delta {
+                    add(
+                        Kind::Amount,
+                        format!("loyalty {next:+}"),
+                        Effect::Keyword(leak(KeywordEffect::ChangeLoyalty(next))),
+                    );
+                }
+            }
+            add(
+                Kind::Keyword,
+                "no loyalty change".to_owned(),
+                Effect::NOTHING,
+            );
+        }
         KeywordEffect::ExtraTurn(extra) => super::turn::extra_turn_with_rule(extra, add),
         KeywordEffect::Ante(ante) => super::ante::ante(*ante, add),
         KeywordEffect::IgnoreThis => {

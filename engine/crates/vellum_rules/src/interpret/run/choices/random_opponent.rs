@@ -46,3 +46,41 @@ pub(super) fn choose<L: Layout>(
     run.remember_chosen(value);
     Outcome::of(Bitboard::EMPTY, 1)
 }
+
+/// Chooses an opponent of the ability's controller other than the player the resolving source
+/// currently enchants, each as likely ([`vellum_card::ChoiceEffect::OtherOpponentAtRandom`]).
+/// Clears the remembered choice and returns [`Outcome::NOTHING`] when no other opponent exists
+/// (see [CR 609.3]).
+///
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+#[cold]
+#[inline(never)]
+pub(super) fn choose_other<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Full> {
+    let you = run.you();
+    let mut among = run.state().opponents_of(you);
+    if let Some(source) = run.scene().subject.of.source {
+        let enchanted = if run.state().is_current(source) {
+            run.state().object(source.slot).enchanted_player()
+        } else {
+            run.state()
+                .last_known(source)
+                .and_then(vellum_kernel::last_known::LastKnown::enchanted_player)
+        };
+        if let Some(enchanted) = enchanted {
+            among.remove(enchanted);
+        }
+    }
+    let Some(player) = crate::combat::damage::one_at_random(run, among)?
+        .in_seat_order()
+        .next()
+    else {
+        run.clear_chosen();
+        return Ok(Outcome::NOTHING);
+    };
+    let value = ChosenValue::Player(player);
+    run.game()
+        .sink
+        .note(Event::ValueChosen { player: you, value });
+    run.remember_chosen(value);
+    Outcome::of(Bitboard::EMPTY, 1)
+}

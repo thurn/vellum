@@ -119,6 +119,7 @@ mod destroyed_power;
 mod destroyed_reveals;
 mod detain_and_piles;
 pub mod devotion;
+mod die_and_loyalty;
 mod different_names_exiled;
 pub mod dilemmas;
 mod discard_counts;

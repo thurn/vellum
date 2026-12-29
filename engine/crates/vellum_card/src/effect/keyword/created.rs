@@ -86,6 +86,7 @@ impl KeywordEffect {
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::ChangeLoyalty(_)
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)

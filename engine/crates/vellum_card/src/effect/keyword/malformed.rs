@@ -90,7 +90,8 @@ impl KeywordEffect {
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
-            | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
+            | KeywordEffect::ExileAndCollectEvidence { .. }
+            | KeywordEffect::ChangeLoyalty(_) => Ok(()),
             KeywordEffect::CumulativeUpkeepAction(upkeep) => upkeep_limit(&upkeep.limit),
             KeywordEffect::WishUnrevealed { to, .. } => wished_to(*to),
             KeywordEffect::NextResolveToHand { spells, from, .. } => {

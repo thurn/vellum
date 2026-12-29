@@ -92,4 +92,31 @@ impl Ctx {
         clauses.push("each opponent attacking that player does the same".to_owned());
         Some(clauses)
     }
+
+    /// "Attach this Aura to another one of your opponents chosen at random."
+    pub(super) fn attach_to_other_random_opponent(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            rest @ ..,
+            Effect::Choice(ChoiceEffect::OtherOpponentAtRandom),
+            Effect::AttachToPlayer {
+                aura: Objects::This,
+                player: Players::Chosen,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = Vec::new();
+        for effect in rest {
+            clauses.extend(self.effect(effect));
+        }
+        clauses.push(format!(
+            "then attach {} to another one of your opponents chosen at random",
+            self.this
+        ));
+        Some(clauses)
+    }
 }

@@ -191,6 +191,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.keep_chosen(value);
     }
 
+    /// Clears this resolution's remembered choice when a choice instruction finds no legal option.
+    pub(crate) fn clear_chosen(&mut self) {
+        self.registers.chosen = None;
+    }
+
     /// The value this resolution chose last, for an instruction that chooses others in its own
     /// loop and then puts it back with [`Run::restore_chosen`].
     pub(crate) fn chosen_value(&self) -> Option<ChosenValue<L>> {

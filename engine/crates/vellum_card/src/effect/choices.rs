@@ -210,6 +210,13 @@ pub enum ChoiceEffect {
     ///
     /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
     OpponentAtRandom { not_attacked_last_combat: bool },
+    /// "Another one of your opponents chosen at random": an opponent of the ability's controller
+    /// other than the player the resolving source currently enchants, each as likely (see
+    /// [CR 609.3]). Sets [`Players::Chosen`]; with no other opponent, leaves it unset.
+    /// Maddening Hex.
+    ///
+    /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+    OtherOpponentAtRandom,
     /// "For each of those permanents, choose a different opponent. Each opponent gains control of
     /// the permanent for which they were chosen." The controller of the effect chooses an opponent
     /// for each permanent in turn, never one chosen before, and then the control changes happen
@@ -541,6 +548,14 @@ pub enum ChoiceEffect {
         chooser: Players,
         amount: Amount,
     },
+    /// "This deals [amount] damage to a creature or player" without targeting: as the instruction
+    /// resolves, its controller chooses any creature on the battlefield or any player
+    /// (see [CR 608.2d]), and the resolving source deals that much damage to them
+    /// (see [CR 120.3]). Comet, Stellar Pup.
+    ///
+    /// [CR 120.3]: https://yawgatog.com/resources/magic-rules/#R1203
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    DealDamageToCreatureOrPlayer { amount: Amount },
     /// "You may reveal X [filter] cards in your hand": the ability's controller chooses any
     /// number of matching cards in their hand (zero included) as the instruction is reached
     /// ([CR 608.2d], [CR 701.20a]), and reveals them all. The outcome is the revealed cards, so

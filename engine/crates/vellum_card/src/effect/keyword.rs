@@ -540,6 +540,11 @@ pub enum KeywordEffect {
     /// [`Amount::ThatMany`]. A permanent's own as it enters is
     /// [`crate::Rewrite::ChooseRandomNumber`]. Tibalt's Trickery.
     ChooseRandomNumber { min: u8, max: u8 },
+    /// "[+N]" or "[−N]" inside an effect rather than a loyalty cost: puts or removes that many
+    /// loyalty counters on the resolving source (see CR 606.4, CR 609.3). Negative changes
+    /// remove as many counters as the permanent has and count as done only on full removal.
+    /// Comet, Stellar Pup.
+    ChangeLoyalty(i8),
     /// An instruction about the ante zone ([`AnteEffect`]).
     Ante(&'static AnteEffect),
     /// An instruction each of some players carries out ([`super::PlayersEffect`]).
@@ -758,6 +763,7 @@ impl KeywordEffect {
             },
             KeywordEffect::Fabricate { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::ChangeLoyalty(_)
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
             | KeywordEffect::Recover

@@ -190,6 +190,10 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::OpponentAtRandom {
             not_attacked_last_combat: spared,
         } => Ok(random_opponent::choose(run, spared)?),
+        ChoiceEffect::OtherOpponentAtRandom => Ok(random_opponent::choose_other(run)?),
+        ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
+            crate::combat::damage::or_planeswalker::to_creature_or_player(run, amount)
+        }
         ChoiceEffect::FlipUntilLoss => Ok(crate::actions::coins::flip_until_loss(run)?),
         ChoiceEffect::FlipCoinEachPlayer { players } => {
             Ok(crate::actions::coins::flip_each_player(run, players)?)

@@ -737,6 +737,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     # "Target card other than a basic land card" is one that isn't a basic land card.
     (r"\bother than a basic land card\b", "that is not a basic land card"),
+    # "Roll a six-sided die" and "roll a d6" are the same instruction (CR 706.1a).
+    (r"\bsix-sided die\b", "d6"),
 ]
 PHRASES += card_offers.PHRASES + card_phrases.PHRASES
 

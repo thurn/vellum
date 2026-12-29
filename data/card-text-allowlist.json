@@ -19695,5 +19695,36 @@
     ],
     "extra": [],
     "order": "deal -> deal, deal"
+  },
+  "Comet, Stellar Pup": {
+    "reason": "wording",
+    "note": "The results table renders in standard range format and uses Governed::ExtraLoyaltyActivations(2) for the two additional loyalty activations on a 6.",
+    "missing": [
+      "2",
+      "more",
+      "time"
+    ],
+    "extra": [
+      "1",
+      "activated",
+      "control",
+      "none",
+      "planeswalker",
+      "though",
+      "twice"
+    ]
+  },
+  "Minsc & Boo, Timeless Heroes": {
+    "reason": "wording",
+    "note": "The planeswalker short name renders as Minsc and the reflexive trigger branches on whether the sacrificed creature was a Hamster before queuing the matching damage-and-draw or damage-only trigger.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "many",
+      "minsc",
+      "otherwise"
+    ],
+    "order": "create, sacrifice, deal, draw -> create, sacrifice, deal, draw, deal"
   }
 }

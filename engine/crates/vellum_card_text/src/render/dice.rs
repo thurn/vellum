@@ -216,4 +216,51 @@ impl Ctx {
         }
         text
     }
+
+    /// "Roll a dN. This deals damage to that player equal to the result." or
+    /// "Roll a dN. This creature gets +X/+0 until end of turn, where X is the result minus M."
+    pub(super) fn roll_die_followup(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [Effect::RollDie(roll), second, rest @ ..] = effects else {
+            return None;
+        };
+        if !roll.results.is_empty() || roll.dice.is_some() {
+            return None;
+        }
+        let followup = match *second {
+            Effect::DealDamage {
+                to,
+                amount: Amount::ThatMany,
+            } => {
+                let to = self.recipients(to);
+                format!("{} deals damage to {to} equal to the result", self.this)
+            }
+            Effect::Modify {
+                objects,
+                modifications:
+                    &[
+                        crate::Modification::ModifyPtBy {
+                            power: &Amount::Difference(&Amount::ThatMany, &Amount::Fixed(n)),
+                            toughness: &Amount::Fixed(0),
+                            signs: crate::PtSigns::Plus,
+                        },
+                    ],
+                duration: crate::Duration::EndOfTurn,
+            } => format!(
+                "{} gets +X/+0 until end of turn, where X is the result minus {n}",
+                self.objects(objects)
+            ),
+            _ => return None,
+        };
+        let mut clauses = vec![self.roll_die(*roll), followup];
+        if !rest.is_empty() {
+            if let Some(tail) = self.attach_to_other_random_opponent(rest) {
+                clauses.extend(tail);
+            } else {
+                for effect in rest {
+                    clauses.extend(self.effect(effect));
+                }
+            }
+        }
+        Some(clauses)
+    }
 }

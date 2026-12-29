@@ -68,3 +68,66 @@ pub(crate) fn instruction<L: Layout>(
     let among = (!among.is_empty()).then_some(among);
     Ok(deal_to(run, Some(to_players), among, None, amount)?)
 }
+
+/// [`ChoiceEffect::DealDamageToCreatureOrPlayer`](vellum_card::ChoiceEffect::DealDamageToCreatureOrPlayer):
+/// the ability's controller chooses a creature on the battlefield or a player as the instruction
+/// resolves (see CR 608.2d), without targeting, and the resolving source deals `amount` damage
+/// to that creature or player (see CR 120.3).
+#[cold]
+#[inline(never)]
+pub(crate) fn to_creature_or_player<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    amount: Amount,
+) -> Result<Outcome<L>, Stop> {
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    let amount = run.scene().amount(amount)?;
+    let you = run.you();
+    let s = run.state();
+    let table = run.scene().t;
+    let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for player in s.players_in_turn_order(s.players()) {
+        list.push(Opt::Player(player))?;
+    }
+    let creatures = s
+        .in_zone(Zone::Battlefield)
+        .filter(|slot| s.types(table, slot).intersects(Types::CREATURE));
+    let creatures = crate::engine::collapse(s, creatures);
+    crate::decision::Candidates::<L>::extend_options(&mut list, creatures, |out, slot| {
+        out.push(Opt::Object(slot))
+    })?;
+    let chosen = match list.len() {
+        0 => return Ok(Outcome::NOTHING),
+        1 => list.as_slice()[0],
+        _ => {
+            let prompt = vellum_card::Prompt::new(Purpose::Choose).most(1);
+            let d = Decision::options(you, DecisionKind::ChooseObject, list, prompt);
+            let (game, resolution) = run.resolving();
+            let answer = resolution.answer(game, &d)?;
+            d.candidates
+                .option(answer)
+                .expect("an answer among the options")
+        }
+    };
+    if let Opt::Object(slot) = chosen {
+        let game = run.game();
+        let slot = split_one(game.state, game.sink, slot)?;
+        Ok(deal_to(
+            run,
+            None,
+            Some(Bitboard::single(slot)),
+            None,
+            amount,
+        )?)
+    } else if let Opt::Player(player) = chosen {
+        Ok(deal_to(
+            run,
+            Some(PlayerSet::only(player)),
+            None,
+            None,
+            amount,
+        )?)
+    } else {
+        unreachable!("only players and creatures were offered")
+    }
+}

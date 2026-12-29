@@ -242,6 +242,13 @@ impl Ctx {
                 };
                 vec![format!("choose {numbers} at random")]
             }
+            KeywordEffect::ChangeLoyalty(delta) => {
+                if delta >= 0 {
+                    vec![format!("[+{delta}]")]
+                } else {
+                    vec![format!("[\u{2212}{}]", delta.unsigned_abs())]
+                }
+            }
             // The Oracle text leaves it to the rules of linked abilities.
             KeywordEffect::LinkExiled { .. } => Vec::new(),
             KeywordEffect::DigBothAndFight {

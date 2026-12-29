@@ -11,6 +11,7 @@ mod behold;
 mod blight;
 mod bolster;
 mod champion;
+mod change_loyalty;
 mod choose_sector;
 mod cipher;
 mod clash;
@@ -221,6 +222,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ChooseRandomNumber { min, max } => {
             Ok(random_number::instruction(run, min, max)?)
         }
+        KeywordEffect::ChangeLoyalty(delta) => Ok(change_loyalty::instruction(run, delta)?),
         KeywordEffect::ExtraTurn(extra) => {
             Ok(crate::continuous::turns::extra_turn_with_rule(run, extra)?)
         }

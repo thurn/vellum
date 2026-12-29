@@ -121,6 +121,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::AddOrRemoveCounterKind { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::OpponentAtRandom { .. }
+        | ChoiceEffect::OtherOpponentAtRandom
+        | ChoiceEffect::DealDamageToCreatureOrPlayer { .. }
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::FlipUntilAllHeads { .. }
