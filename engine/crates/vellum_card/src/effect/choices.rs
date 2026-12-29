@@ -812,52 +812,5 @@ pub enum ChoiceEffect {
     LookThenOffer { first: Filter, second: Filter },
 }
 
-impl ChoiceEffect {
-    /// Whether each player chooses a number that no other player learns until all have chosen.
-    #[must_use]
-    pub const fn asks_secret_numbers(&self) -> bool {
-        matches!(
-            self,
-            ChoiceEffect::EachPlayerSecretlyChoosesNumber
-                | ChoiceEffect::EachPlayerRevealsSecretNumber
-        )
-    }
-}
-
-/// Where a player's number stands among those that the players revealed
-/// ([`Players::WithNumber`]). When all of them are equal, that number is both the highest and the
-/// lowest.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum NumberRank {
-    /// "Each player who chose that number", after "the highest number".
-    Highest,
-    /// "Each player who didn't choose the lowest number".
-    NotLowest,
-}
-
-/// The parts of a [`ChoiceEffect::RevealUntilCapped`].
-#[derive(Clone, Copy, Debug)]
-pub struct RevealCapped {
-    pub player: Players,
-    pub filter: Filter,
-    /// The most cards revealed, read as the instruction applies (see CR 608.2h).
-    pub cards: Amount,
-    pub then: &'static super::Revealed,
-}
-
-/// How [`ChoiceEffect::RevealUntilMatches`] selects cards from the revealed set.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum RevealSelection {
-    /// Put every matching card onto the battlefield.
-    AllMatches,
-    /// Put any number of matching cards onto the battlefield.
-    AnyMatches,
-    /// For each color among these objects, optionally exile a card of that color from the
-    /// entire revealed set, once per color and never the same card twice.
-    OnePerColor(&'static Objects),
-}
-
-impl ChoiceEffect {
-    /// The most piles a [`ChoiceEffect::SeparatePermanentsRandom`] separates permanents into.
-    pub const MOST_PILES: usize = 3;
-}
+mod types;
+pub use types::{NumberRank, RevealCapped, RevealSelection};
