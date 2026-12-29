@@ -210,6 +210,43 @@ def test_no_fuzz_group_plays_more_seeds_than_it_reserved() -> None:
     assert max(games for _, games in adapter.FUZZ_TARGETS.values()) <= adapter.WIDTH
 
 
+def test_mixed_fuzz_checks_use_only_their_selected_harness(tmp_path: Path) -> None:
+    results = tmp_path / "results.jsonl"
+    checks = ["fuzz:session/42+3", "fuzz:games/40+8", "fuzz:relations/50+2"]
+    with patch.object(adapter, "cargo", return_value=(0, "")) as cargo:
+        adapter.run_fuzz(checks, tmp_path, results)
+
+    selected = [
+        ("session_fuzz", "fuzz::", "42", "3"),
+        ("search_fuzz", "games::", "40", "8"),
+        ("search_fuzz", "relations::", "50", "2"),
+    ]
+    for call, (harness, pattern, first, games) in zip(
+        cargo.call_args_list, selected, strict=True
+    ):
+        args, root, env = call.args
+        assert args[:3] == ["test", "--release", "--locked"]
+        assert args[args.index("--test") :] == [
+            "--test",
+            harness,
+            pattern,
+            "--",
+            "--nocapture",
+            "--include-ignored",
+        ]
+        assert root == tmp_path
+        assert env == {
+            "CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS": "true",
+            "CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS": "true",
+            "VELLUM_FUZZ_FIRST_SEED": first,
+            "VELLUM_FUZZ_GAMES": games,
+            "VELLUM_FUZZ_SECONDS": "200",
+        }
+    assert [json.loads(line) for line in results.read_text().splitlines()] == [
+        {"check": check, "outcome": "pass"} for check in checks
+    ]
+
+
 def test_session_fuzz_reports_before_cargo_finishes(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -126,8 +126,8 @@ inputs = [
 # used and yields one check per search at each of three starts spaced 200 seeds apart.
 # A check is named `fuzz:<target>/<first seed>+<games>`. The targets, ordered longest first,
 # are the session's games with every script checked, the keystone families' games, the games
-# that shrink to a few choices, the engine's games and the commander games (the five searches
-# of `just fuzz`).
+# that shrink to a few choices, the engine's games, the commander games and the relation cases
+# (the searches of `just fuzz`).
 [family.fuzz]
 stage = "nightly"
 cpu_minutes = 450.0
@@ -576,10 +576,11 @@ outputs = ["target", "engine/target/debug"]
 # 2.1 GB. This is that plus a quarter, rounded up.
 warm_gb = 3
 
-# The integration test binaries the fuzz runner selects, optimized with debug assertions and
-# overflow checks on. The `rust` and `allocations` families build their own test binaries.
+# Build both focused harnesses for the audit before its timed checks start. The runner uses
+# the same package and feature selection so Cargo can reuse the audit artifacts. Keep release
+# assertions and overflow checks on.
 [product.fuzz-tests]
-build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --no-run -p vellum_search -p vellum_session_tests --test all --test session"
+build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --no-run -p vellum_search -p vellum_session_tests --features vellum_search/nightly-fuzz,vellum_session_tests/nightly-fuzz --test search_fuzz --test session_fuzz"
 dir = "engine"
 inputs = [
   "engine/.cargo/config.toml",

@@ -10,6 +10,10 @@ autotests = false
 [lints]
 workspace = true
 
+[features]
+# Enables the smaller nightly test harness alongside the ordinary integration tests.
+nightly-fuzz = []
+
 [lib]
 test = false
 bench = false
@@ -35,6 +39,11 @@ path = "../vellum_save/src/lib.rs"
 [[test]]
 name = "session"
 path = "tests/main.rs"
+
+[[test]]
+name = "session_fuzz"
+path = "tests/nightly_fuzz.rs"
+required-features = ["nightly-fuzz"]
 
 [dev-dependencies]
 vellum_session = { path = "../vellum_session" }
