@@ -1,12 +1,14 @@
 //! The room while its game starts: seats hold still, and a failed start puts them back.
 
 use super::*;
+use vellum_protocol::{COMMANDER_FORMAT, RANDOM_DECK};
 
 const DECK: &str = "dimir-hogaak";
 
 /// A room of three with a ready guest (key 1) in seat 1, and seat 2 open.
 fn room() -> Room {
     let mut room = Room::open(
+        ModeFactory::default(),
         None,
         3,
         MatchOptions::default(),
@@ -53,6 +55,7 @@ fn a_failed_start_opens_the_seats_it_gave_to_the_ai() {
 #[test]
 fn a_room_opened_with_a_random_deck_starts_with_a_deck_of_its_format() {
     let mut room = Room::open(
+        ModeFactory::default(),
         None,
         2,
         MatchOptions::default(),
@@ -81,6 +84,7 @@ fn a_room_opened_with_a_random_deck_starts_with_a_deck_of_its_format() {
     }
     assert!(
         Room::open(
+            ModeFactory::default(),
             Some(COMMANDER_FORMAT),
             4,
             MatchOptions::default(),
@@ -99,7 +103,16 @@ const BEST_OF_THREE: MatchOptions = MatchOptions {
 
 #[test]
 fn best_of_three_room_deals_the_registered_main_decks_and_sideboards_for_ante() {
-    let mut room = Room::open(None, 2, BEST_OF_THREE, DECK, "Ada", "k".into()).unwrap();
+    let mut room = Room::open(
+        ModeFactory::default(),
+        None,
+        2,
+        BEST_OF_THREE,
+        DECK,
+        "Ada",
+        "k".into(),
+    )
+    .unwrap();
     assert_eq!(room.admit(Key([1; 32]), "Bo"), Ok(1));
     assert!(!room.add_seat(false));
     assert!(!room.add_seat(true));
@@ -134,14 +147,25 @@ fn best_of_three_room_refuses_an_incompatible_seat_count_or_format() {
         (Some(COMMANDER_FORMAT), 2, RANDOM_DECK),
         (None, 2, "forgetful-fish"),
     ] {
-        assert!(Room::open(format, seats, BEST_OF_THREE, deck, "Ada", "k".into()).is_err());
+        assert!(
+            Room::open(
+                ModeFactory::default(),
+                format,
+                seats,
+                BEST_OF_THREE,
+                deck,
+                "Ada",
+                "k".into()
+            )
+            .is_err()
+        );
     }
 
     let data = tempfile::tempdir().unwrap();
     let mut room = room();
     room.options = BEST_OF_THREE;
     room.write(data.path()).unwrap();
-    let mut restored = Room::read(data.path()).unwrap();
+    let mut restored = Room::read(data.path(), ModeFactory::default()).unwrap();
     assert_eq!(restored.admit(Key([1; 32]), "Bo"), Ok(1));
     assert!(restored.ready(1, true));
     let before = restored.clone();
@@ -158,15 +182,162 @@ fn best_of_three_room_refuses_an_incompatible_seat_count_or_format() {
 #[test]
 fn best_of_three_room_options_default_to_one_game_for_older_saves() {
     let data = tempfile::tempdir().unwrap();
-    let room = Room::open(None, 2, MatchOptions::default(), DECK, "Ada", "k".into()).unwrap();
+    let room = Room::open(
+        ModeFactory::default(),
+        None,
+        2,
+        MatchOptions::default(),
+        DECK,
+        "Ada",
+        "k".into(),
+    )
+    .unwrap();
     room.write(data.path()).unwrap();
     let json: serde_json::Value =
         serde_json::from_slice(&std::fs::read(Room::path(data.path())).unwrap()).unwrap();
     assert!(json.get("options").is_none());
 
-    let mut restored = Room::read(data.path()).unwrap();
+    let mut restored = Room::read(data.path(), ModeFactory::default()).unwrap();
     assert_eq!(restored.view(0).options, MatchOptions::default());
     let (opening, length) = restored.start(7).unwrap();
     assert_eq!(length, MatchLength::One);
     assert!(!opening.ante);
+}
+
+fn open(format: Option<&str>, seats: u8, deck: &str) -> Result<Room, String> {
+    Room::open(
+        ModeFactory::default(),
+        format,
+        seats,
+        MatchOptions::default(),
+        deck,
+        "Ada",
+        "host.key".into(),
+    )
+}
+
+#[test]
+fn shared_room_readies_without_a_guest_pick_and_deals_one_library() {
+    let mut room = open(None, 2, "forgetful-fish").unwrap();
+    assert_eq!(room.view(0).mode.unwrap().id, DANDAN);
+    assert!(!room.add_seat(false));
+    assert_eq!(room.admit(Key([1; 32]), "Bo"), Ok(1));
+    assert!(!room.pick_deck(1, "forgetful-fish"));
+    assert!(room.ready(1, true));
+    let (game, _) = room.start(3).unwrap();
+    assert_eq!(game.format, vellum_session::Format::SHARED_DECK);
+    assert_eq!(
+        game.decks,
+        [
+            vellum_cards::decks::owned(vellum_cards::decks::FORGETFUL_FISH),
+            Vec::new()
+        ]
+    );
+}
+
+#[test]
+fn commander_room_rotates_only_the_ai_seats_after_the_host() {
+    let commander = |count| open(Some(COMMANDER_FORMAT), count, "commander-urza");
+    assert!(commander(1).is_err());
+    assert!(commander(7).is_err());
+    let mut room = commander(2).unwrap();
+    for _ in 2..6 {
+        assert!(room.add_seat(false));
+    }
+    assert!(!room.add_seat(false));
+    assert!(room.set_agent(1, true));
+    assert_eq!(room.admit(Key([1; 32]), "Bo"), Ok(2));
+    assert!(!room.pick_deck(1, "commander-adeline"));
+    assert!(!room.pick_deck(2, DECK));
+    assert!(!room.ready(2, true));
+    assert!(room.pick_deck(2, "commander-adeline"));
+    assert!(room.ready(2, true));
+    let before = room.clone();
+    let (game, _) = room.start(2).unwrap();
+    assert_eq!(game.humans, [Seat::P0, Seat::P2]);
+    assert_eq!(
+        game.agents,
+        StartGame::others(6, &game.humans, vellum_search::CHAMPION)
+    );
+    for (at, key) in [
+        "commander-urza",
+        "commander-reki",
+        "commander-adeline",
+        "commander-griselbrand",
+        "commander-adeline",
+        "commander-urza",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let deck = vellum_cards::decks::named(key).unwrap();
+        assert_eq!(game.decks[at], vellum_cards::decks::owned(deck.list));
+        assert_eq!(game.sideboards[at], [(1, deck.commanders[0].to_owned())]);
+    }
+    room.unstart();
+    assert_eq!(room, before);
+}
+
+#[test]
+fn room_restores_installed_choices_by_id_and_checks_assignments_before_starting() {
+    use crate::session::Selection;
+    use vellum_module::{
+        AssignedDeck, Assignment, Deck, DeckList, DeckRole, Format, Mode, Modes, Play,
+    };
+
+    const MODE: Mode = Mode {
+        assign: Some(|input, _| {
+            assert_eq!(input.play, Play::Room);
+            assert!(!input.seats[1].human);
+            assert_eq!(input.seats[1].deck, None);
+            let key = input.seats[0].deck.unwrap();
+            Ok(input
+                .seats
+                .iter()
+                .map(|choice| Assignment {
+                    seat: choice.seat,
+                    deck: AssignedDeck::Offered(key.to_owned()),
+                })
+                .collect())
+        }),
+        ..Mode::new(
+            "local",
+            Format::CONSTRUCTED,
+            &[
+                Deck {
+                    key: "invalid",
+                    lists: &[],
+                },
+                Deck {
+                    key: "valid",
+                    lists: &[DeckList {
+                        role: DeckRole::Library,
+                        cards: vellum_cards::decks::DIMIR_HOGAAK,
+                    }],
+                },
+            ],
+        )
+    };
+    let modes = ModeFactory(|id| Selection::find(id, &Modes::new(&[MODE]).unwrap(), &[]));
+    let data = tempfile::tempdir().unwrap();
+    let room = Room::open(
+        modes,
+        Some("local"),
+        2,
+        MatchOptions::default(),
+        "invalid",
+        "Ada",
+        "host.key".into(),
+    )
+    .unwrap();
+    room.write(data.path()).unwrap();
+    assert!(Room::read(data.path(), ModeFactory::default()).is_none());
+    let mut restored = Room::read(data.path(), modes).unwrap();
+    assert_eq!(restored.format, "local");
+    assert_eq!(restored.seats[0].deck.as_deref(), Some("invalid"));
+    let before = restored.clone();
+    assert!(restored.start(1).is_none());
+    assert_eq!(restored, before);
+    assert!(restored.pick_deck(0, "valid"));
+    assert!(restored.start(1).is_some());
 }

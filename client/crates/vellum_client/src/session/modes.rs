@@ -47,6 +47,13 @@ impl ModeFactory {
         }
     }
 
+    pub(crate) fn room(
+        self,
+        selected: &vellum_protocol::SelectedMode,
+    ) -> Option<vellum_session::RoomMode> {
+        vellum_session::RoomMode::resolve(selected, self.by_id(&selected.id).rules)
+    }
+
     fn by_id(self, id: &str) -> Selection {
         if id == CONSTRUCTED_MODE {
             Selection::default()
