@@ -20219,5 +20219,13 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "End of the Hunt": {
+    "reason": "wording",
+    "note": "The renderer says the opponent chooses the creature or planeswalker and then exiles it, which is the same exile of one of their greatest permanents, chosen by them.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }
