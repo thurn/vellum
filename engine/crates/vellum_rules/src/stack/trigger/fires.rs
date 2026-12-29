@@ -225,6 +225,7 @@ pub(super) fn fires<L: Layout>(
             amount,
             excess,
             combat,
+            dealers,
         } => {
             let ClassifiedTrigger::Damage(kind) = classified else {
                 return Ok(None);
@@ -234,6 +235,7 @@ pub(super) fn fires<L: Layout>(
                 to,
                 amount,
                 combat,
+                dealers,
             };
             let mut info = damage::source_side(
                 s,
@@ -278,6 +280,7 @@ pub(super) fn fires<L: Layout>(
             to,
             amount,
             combat,
+            dealers,
         } => {
             use vellum_kernel::UnsignedNumber as _;
             let (taker, dealing) =
@@ -295,6 +298,7 @@ pub(super) fn fires<L: Layout>(
                 to,
                 amount,
                 combat,
+                dealers,
             };
             // "One of the chosen players": the two that the permanent remembers choosing.
             if trigger.whose == vellum_card::Players::OneOfChosen {

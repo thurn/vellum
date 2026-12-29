@@ -14,7 +14,7 @@ use crate::card::Stop;
 use crate::continuous;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
-use crate::layout::{Layout, UnsignedNumber as _};
+use crate::layout::Layout;
 use crate::replacement::event::Recipient;
 use crate::state::{Continuous, DamageEffectAt, State, Subject};
 use crate::table::GameTable;
@@ -86,12 +86,5 @@ pub(super) fn apply<L: Layout>(
     if let Recipient::Permanent(on) = p.to {
         counters.destroy(on);
     }
-    let sources = counters.sources();
-    if sources <= 1 {
-        return Ok(L::Count::default());
-    }
-    counters.of_stack(sources - 1);
-    let each = p.amount.to_u64().div_ceil(sources);
-    let left = p.amount.to_u64() - each.min(p.amount.to_u64());
-    <L::Count as vellum_kernel::Number>::try_from_u64(left).ok_or_else(Full::here)
+    Ok(p.amount - counters.of_one(p.amount)?)
 }

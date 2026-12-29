@@ -21,7 +21,7 @@
 //! a number, does this.
 
 use vellum_card::PlayerRules;
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::as_counters::{is_dealt_so, players_under};
 use super::excess::Excess;
@@ -34,6 +34,7 @@ use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Dealers;
 use crate::replacement::{self, Prevented};
 use crate::stack::trigger::damage::{AtOnce, SourceTotal};
 use crate::state::ObjectRef;
@@ -45,6 +46,8 @@ pub(crate) struct Row<L: Layout> {
     pub(crate) source: ObjectRef<L>,
     pub(crate) to: Recipient<L>,
     pub(crate) amount: L::Count,
+    /// Which tokens of the source's stack deal it.
+    pub(crate) dealers: Dealers<L>,
 }
 
 /// The damage of one time, replaced and not yet dealt.
@@ -55,6 +58,8 @@ pub(crate) struct Gathered<L: Layout> {
     /// were before the last damage was added.
     parted: Vec<Row<L>>,
     before_last: usize,
+    /// Which tokens deal the damage added last to what most of it is dealt to.
+    last: Dealers<L>,
     prevented: Prevented<L>,
     combat: bool,
 }
@@ -65,7 +70,7 @@ pub(crate) fn deal_replaced<L: Layout>(
     game: &mut Game<'_, L>,
     damage: &replacement::Damage<L>,
 ) -> Result<(), Full> {
-    let (source, to, amount) = (damage.source, damage.to, damage.amount);
+    let (source, to, amount) = (damage.source, damage.to, (damage.amount, damage.dealers));
     apply::<L, true>(game, source, to, amount, damage.combat, None, None).map(|_| ())
 }
 
@@ -91,6 +96,7 @@ impl<L: Layout> Gathered<L> {
                 rows: Vec::new(),
                 parted: Vec::new(),
                 before_last: 0,
+                last: Dealers::ONE,
                 prevented: Prevented::new(s),
                 combat,
             })
@@ -132,18 +138,27 @@ impl<L: Layout> Gathered<L> {
             together,
         )?;
         let (mut to, mut amount) = (replaced.to, replaced.amount);
-        self.keep(Row { source, to, amount })?;
+        let dealers = replaced.dealers;
+        self.last = dealers;
+        self.keep(Row {
+            source,
+            to,
+            amount,
+            dealers,
+        })?;
         self.before_last = self.parted.len();
         for part in self.prevented.take_parted() {
             let row = Row {
                 source: part.source,
                 to: part.to,
                 amount: part.amount,
+                dealers: part.dealers,
             };
             self.keep(row)?;
             self.parted.push(row);
             if amount.is_zero() {
                 to = row.to;
+                self.last = row.dealers;
             }
             amount = amount.checked_add(row.amount).ok_or_else(Full::here)?;
         }
@@ -158,6 +173,7 @@ impl<L: Layout> Gathered<L> {
         let mut rows = self.rows.iter_mut();
         if let Some(row) = rows.find(|row| row.source == new.source && row.to == new.to) {
             row.amount = row.amount.checked_add(new.amount).ok_or_else(Full::here)?;
+            row.dealers = row.dealers.joined(new.dealers, row.amount.to_u64());
         } else {
             self.rows.push(new);
         }
@@ -175,11 +191,11 @@ impl<L: Layout> Gathered<L> {
         let mut rest = dealt;
         for row in &self.parted[self.before_last..] {
             if row.to != to {
-                total.add(row.to, row.amount)?;
+                total.add(row.to, row.amount, row.dealers)?;
                 rest -= row.amount;
             }
         }
-        total.add(to, rest)
+        total.add(to, rest, self.last)
     }
 
     /// Notes the players and the permanents dealt part of some damage while the rest of it was
@@ -317,7 +333,7 @@ impl<L: Layout> Gathered<L> {
                 game,
                 row.source,
                 row.to,
-                row.amount,
+                (row.amount, row.dealers),
                 self.combat,
                 loss,
                 as_though,
@@ -384,7 +400,12 @@ impl<L: Layout> Gathered<L> {
         game: &mut Game<'_, L>,
         assigned: impl Iterator<Item = (ObjectRef<L>, Recipient<L>, L::Count, u64)>,
         keeps_lifelink: bool,
-        mut note: impl FnMut(ObjectRef<L>, Recipient<L>, L::Count, Option<Seat>) -> Result<(), Full>,
+        mut note: impl FnMut(
+            ObjectRef<L>,
+            Recipient<L>,
+            (L::Count, Dealers<L>),
+            Option<Seat>,
+        ) -> Result<(), Full>,
     ) -> Result<(), Full> {
         for (source, to, per_token, mult) in assigned {
             self.add(game, source, to, per_token, mult, true)?;
@@ -397,7 +418,7 @@ impl<L: Layout> Gathered<L> {
                     let life = row.amount.to_layout().ok_or_else(Full::here)?;
                     life::gain(game, controller, life)?;
                 }
-                note(row.source, row.to, row.amount, lifelink)
+                note(row.source, row.to, (row.amount, row.dealers), lifelink)
             },
         )
     }

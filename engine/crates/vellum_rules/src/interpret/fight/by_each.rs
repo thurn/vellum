@@ -14,7 +14,7 @@ use crate::combat::damage;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::Recipient;
+use crate::replacement::event::{Dealers, Recipient};
 use crate::stack::trigger::damage::SourceTotal;
 use crate::state::ObjectRef;
 
@@ -77,7 +77,7 @@ fn deal_each<L: Layout>(
         let (dealt, to) = if let Some(gathered) = &mut gathered {
             // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
             let (dealt, to) = gathered.add(game, source, intended, n, tokens, true)?;
-            let mut of_source = SourceTotal::of_tokens(source, tokens);
+            let mut of_source = SourceTotal::new(source);
             gathered.note_total(&mut of_source, to, dealt)?;
             totals.push(of_source);
             (dealt, to)
@@ -85,10 +85,11 @@ fn deal_each<L: Layout>(
             at_once.before(game.state, game.table, source, intended);
             let before = matches!(intended, Recipient::Permanent(p) if shielded.contains(p.slot));
             let together = prevented.as_mut();
-            let (dealt, to, shield) = if L::Multiplicity::SUPPORTED && tokens > 1 {
+            let ((dealt, to, shield), dealers) = if L::Multiplicity::SUPPORTED && tokens > 1 {
                 dealt_by_stack(game, source, intended, n, tokens, before, together)?
             } else {
-                damage::dealt(game, source, intended, n, false, before, together)?
+                let dealt = damage::dealt(game, source, intended, n, false, before, together)?;
+                (dealt, Dealers::ONE)
             };
             if let Recipient::Permanent(permanent) = intended
                 && shield
@@ -98,7 +99,7 @@ fn deal_each<L: Layout>(
             }
             let game = run.game();
             at_once.add(game.state, game.table, source, to, dealt)?;
-            deal_total(run, source, tokens, (to, dealt))?;
+            deal_total(run, source, dealers, (to, dealt))?;
             (dealt, to)
         };
         damage::note_player::<L>(&mut to_players, dealt, to);

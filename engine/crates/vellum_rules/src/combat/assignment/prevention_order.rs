@@ -21,7 +21,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::Damage;
 use crate::replacement::damage::{most_prevented_of_source, prevents_of_source};
-use crate::replacement::event::{Recipient, Sink};
+use crate::replacement::event::{Dealers, Recipient, Sink};
 use crate::state::State;
 use crate::table::GameTable;
 
@@ -55,6 +55,7 @@ pub(super) fn chosen<L: Layout>(
                 source: a.source,
                 to,
                 amount: a.amount,
+                dealers: Dealers::ONE,
                 combat: true,
                 preventable: true,
                 shielded: false,

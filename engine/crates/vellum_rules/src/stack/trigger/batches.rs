@@ -298,19 +298,32 @@ pub(super) fn for_each_token<L: Layout>(
 
 /// The share of `amount` that each token of a stack has in the event, which triggers once for
 /// each of them: of the damage that they deal, or of the life that they gain ("that much").
-/// `None` when the event is not one of a stack.
+/// `None` when the event is not one of a stack, or is all the damage dealt to one recipient, which
+/// `trigger` counts once.
 #[inline]
 pub(super) fn token_share<L: Layout>(
-    s: &State<L>,
+    trigger: &Trigger,
     e: &MatchedEvent<L>,
     amount: L::Count,
 ) -> Option<L::Count> {
-    if let MatchedEvent::Damage { source, amount, .. } = *e
-        && s.is_current(source)
+    let dealt = if let MatchedEvent::Damage {
+        amount, dealers, ..
+    } = *e
     {
-        let tokens = s.multiplicity(source.slot);
-        return (tokens > 1)
-            .then(|| (amount.to_u64() / tokens).max(1))
+        Some((amount, dealers))
+    } else if let MatchedEvent::DealtDamage {
+        amount, dealers, ..
+    } = *e
+        && !trigger.batched
+        && super::damage::counts_each_source(trigger)
+    {
+        Some((amount, dealers))
+    } else {
+        None
+    };
+    if let Some((amount, dealers)) = dealt {
+        return (dealers.tokens() > 1)
+            .then(|| dealers.each(amount.to_u64()))
             .and_then(L::Count::try_from_u64);
     }
     if let MatchedEvent::LifeGained { events, .. } = *e

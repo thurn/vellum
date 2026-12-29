@@ -13,7 +13,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Recipient, ReplacementKind};
+use crate::replacement::event::{Dealers, Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::stack::delayed_triggers::fire_on_prevention;
 use crate::state::{
@@ -22,10 +22,10 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 use vellum_card::AbilityIx;
-use vellum_kernel::UnsignedNumber as _;
 
 mod alike;
 mod destroy_next;
+mod divided;
 mod heals_prior;
 pub(crate) use heals_prior::heals_prior;
 pub(crate) mod lasting;
@@ -55,6 +55,8 @@ pub(crate) struct Damage<L: Layout> {
     pub source: ObjectRef<L>,
     pub to: Recipient<L>,
     pub amount: L::Count,
+    /// Which tokens of a stack deal `amount` together.
+    pub dealers: Dealers<L>,
     /// It is combat damage (see [CR 510.2]).
     ///
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
@@ -491,18 +493,10 @@ fn rewritten<L: Layout>(
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
             }
             Change::Plus(n) => {
-                // Each token of a stack that still deals damage deals N more.
-                let dealing = counters.sources().min(p.amount.to_u64());
-                let n = u64::from(n).checked_mul(dealing).ok_or_else(Full::here)?;
-                let n =
-                    <L::Count as vellum_kernel::Number>::try_from_u64(n).ok_or_else(Full::here)?;
+                let n = remaining::of_each::<L>(p.amount, n.into(), sources)?;
                 vellum_kernel::Number::checked_add(p.amount, n).ok_or(Full::here())?
             }
-            Change::Exactly(n) => {
-                let dealing = counters.sources().min(p.amount.to_u64());
-                let n = u64::from(n).checked_mul(dealing).ok_or_else(Full::here)?;
-                <L::Count as vellum_kernel::Number>::try_from_u64(n).ok_or_else(Full::here)?
-            }
+            Change::Exactly(n) => remaining::of_each::<L>(p.amount, n.into(), sources)?,
             Change::AtLeast(n) => <L::Count as vellum_kernel::Number>::try_from_i64(i64::from(n))
                 .ok_or_else(Full::here)?,
             Change::PreventForCounters { kind, prevents } => {
@@ -619,6 +613,7 @@ fn rewritten<L: Layout>(
                 left(prevents)
             }
         };
+        counters.redivide(c.change, amount, &mut p);
     }
     Ok(p)
 }
@@ -658,9 +653,7 @@ fn prevented_by_shield<L: Layout>(
                 )
         });
     let amount = if of_one {
-        counters.of_stack(sources - 1);
-        <L::Count as vellum_kernel::Number>::try_from_u64(p.amount.to_u64().div_ceil(sources))
-            .ok_or_else(Full::here)?
+        counters.of_one(p.amount)?
     } else {
         p.amount
     };

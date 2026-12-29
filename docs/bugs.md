@@ -13237,3 +13237,16 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules::replacement::damage::prevented::follow_ups` dealt it without
   calling `dealt_in_all`. It now does. Guard: the scenario "damage dealt by a
   prevention shield triggers Matoc" in the file of `Matoc, Lavamancer`.
+
+- With a stack of alike tokens in a `Large` game, one token that dealt damage by
+  its own ability triggered "whenever a source you control deals exactly 1
+  damage to you" (`Sahir, Visitor in Darkness`) once for every token of the
+  stack. Where a shield prevented 1 of the combat damage of three 2/2 tokens,
+  the rules read 5 / 3 = 1 damage for each, although two of them dealt exactly
+  2, so `Matoc, Lavamancer` missed its trigger. `Event::Damage` did not say
+  which tokens dealt the damage, and each trigger worked it out from the size of
+  the stack. The event now carries `Dealers`: how many tokens dealt the damage,
+  how much each did, and what was left for the last one. Prevention,
+  multiplication and redirection of damage keep it up to date. Guard:
+  `batched_triggers::uneven_damage` in `vellum_rules_tests` and the unit tests
+  of `vellum_rules::replacement::damage::divided`.

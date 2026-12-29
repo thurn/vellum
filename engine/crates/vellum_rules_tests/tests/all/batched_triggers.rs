@@ -65,6 +65,7 @@ mod events_apart;
 mod exact_damage;
 mod exchanges;
 mod totals;
+mod uneven_damage;
 mod zone_changes;
 
 static INSECT_TOKEN: CardDef = creature_card!("Test Insect Token", &[]);

@@ -106,12 +106,14 @@ impl<L: Layout> Relayout for Event<L> {
                 amount,
                 excess,
                 combat,
+                dealers,
             } => Event::Damage {
                 source: source.relayout(),
                 to: to.relayout(),
                 amount: number(*amount),
                 excess: number(*excess),
                 combat: *combat,
+                dealers: dealers.relayout(),
             },
             &Event::Draw { player, cards } => Event::Draw {
                 player,

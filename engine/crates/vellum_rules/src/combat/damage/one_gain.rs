@@ -14,7 +14,7 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::Prevented;
-use crate::replacement::event::{EventKind, ReplacementKind};
+use crate::replacement::event::{Dealers, EventKind, ReplacementKind};
 use crate::stack::trigger::damage::SourceTotal;
 use crate::state::ObjectRef;
 use crate::table::{Capability, GameTable};
@@ -171,13 +171,16 @@ impl<L: Layout> OneGain<L> {
         amount: L::Count,
         tokens: u64,
     ) -> Result<(L::Count, Recipient<L>), Full> {
+        let mut dealers = Dealers::ONE;
         let (dealt, to) = if let Some(gathered) = &mut self.gathered {
             gathered.add(game, source, to, amount, tokens, true)?
         } else if tokens > 1 {
             let together = self.prevented.as_deref_mut();
-            let (dealt, to, _, lifelink) = super::dealt_stacked::<L, false>(
+            let (gained, by) = super::dealt_stacked::<L, false>(
                 game, source, to, amount, tokens, false, false, together,
             )?;
+            let (dealt, to, _, lifelink) = gained;
+            dealers = by;
             self.keep_lifelink(lifelink, dealt)?;
             (dealt, to)
         } else if self.keeps {
@@ -188,7 +191,7 @@ impl<L: Layout> OneGain<L> {
             (dealt, to)
         };
         if self.totals {
-            self.add_total(source, to, dealt, tokens)?;
+            self.add_total(source, to, dealt, dealers)?;
         }
         Ok((dealt, to))
     }
@@ -212,12 +215,12 @@ impl<L: Layout> OneGain<L> {
             self.deal_keeping(game, source, to, amount, false)?
         };
         if self.totals {
-            self.add_total(source, to, dealt, 1)?;
+            self.add_total(source, to, dealt, Dealers::ONE)?;
         }
         Ok((dealt, to))
     }
 
-    /// Adds `dealt` damage, of `tokens` tokens of the source's stack, to what it dealt in all.
+    /// Adds `dealt` damage, of the tokens `dealers` of the source's stack, to what it dealt in all.
     #[cold]
     #[inline(never)]
     fn add_total(
@@ -225,12 +228,12 @@ impl<L: Layout> OneGain<L> {
         source: ObjectRef<L>,
         to: Recipient<L>,
         dealt: L::Count,
-        tokens: u64,
+        dealers: Dealers<L>,
     ) -> Result<(), Full> {
-        let total = (self.total).get_or_insert_with(|| SourceTotal::of_tokens(source, tokens));
+        let total = (self.total).get_or_insert_with(|| SourceTotal::new(source));
         match &self.gathered {
             Some(gathered) => gathered.note_total(total, to, dealt),
-            None => total.add(to, dealt),
+            None => total.add(to, dealt, dealers),
         }
     }
 

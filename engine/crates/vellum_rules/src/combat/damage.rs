@@ -20,7 +20,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::Prevented;
-use crate::replacement::event::Recipient;
+use crate::replacement::event::{Dealers, Recipient};
 use crate::state::{AttackTarget, CounterKind, ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use crate::{continuous::rule_change, replacement};
@@ -77,7 +77,7 @@ use records::{note_dealt_damage, note_permanent};
 /// ([`replacement::damage`]); damage they prevent is not dealt, and no lifelink comes of it.
 /// Returns how much was dealt, after them (see [CR 615.1]): prevention effects "apply to damage
 /// and modify how much damage, if any, is dealt", so "damage dealt this way" counts none
-/// that was prevented.
+/// that was prevented. Combat damage of a stack of tokens is that of all of them.
 ///
 /// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
 #[inline]
@@ -88,6 +88,9 @@ pub fn deal<L: Layout>(
     amount: L::Count,
     combat: bool,
 ) -> Result<L::Count, Full> {
+    if L::Multiplicity::SUPPORTED && combat && tokens_of(game.state(), source) > 1 {
+        return in_combat::deal_evenly(game, source, to, amount);
+    }
     dealt(game, source, to, amount, combat, false, None).map(|(amount, ..)| amount)
 }
 
@@ -141,6 +144,7 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
         source,
         to,
         amount,
+        dealers: Dealers::ONE,
         combat,
         preventable,
         shielded,
@@ -156,7 +160,9 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
     if amount.is_zero() {
         return Ok((L::Count::ZERO, to, shielded, None));
     }
-    let (amount, to, lifelink) = apply::<L, GAIN>(game, source, to, amount, combat, None, None)?;
+    let one = Dealers::ONE;
+    let (amount, to, lifelink) =
+        apply::<L, GAIN>(game, source, to, (amount, one), combat, None, None)?;
     Ok((amount, to, shielded, lifelink))
 }
 
@@ -169,7 +175,8 @@ pub(crate) type Dealt<L> = (<L as Layout>::Count, Recipient<L>, Option<Seat>);
 pub(crate) type Gained<L> = (<L as Layout>::Count, Recipient<L>, bool, Option<Seat>);
 
 /// Deals combat damage from a stacked token source (`mult > 1`) in `Large`, scaling per-token
-/// damage, modifiers, and lifelink by `mult` in O(1) without splitting the attacking stack.
+/// damage, modifiers, and lifelink by `mult` in O(1) without splitting the attacking stack. Returns
+/// which of the tokens dealt the damage too.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments, reason = "the parts of one damage event")]
@@ -182,23 +189,25 @@ pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
     combat: bool,
     shielded: bool,
     together: Option<&mut Prevented<L>>,
-) -> Result<Gained<L>, Full> {
+) -> Result<(Gained<L>, Dealers<L>), Full> {
     let replaced = replaced_stacked(
         game, source, to, per_token, mult, combat, true, shielded, together,
     )?;
     if replaced.amount.is_zero() {
-        return Ok((L::Count::ZERO, replaced.to, replaced.shielded, None));
+        let none = (L::Count::ZERO, replaced.to, replaced.shielded, None);
+        return Ok((none, Dealers::ONE));
     }
     let (amount, to, lifelink) = apply::<L, GAIN>(
         game,
         replaced.source,
         replaced.to,
-        replaced.amount,
+        (replaced.amount, replaced.dealers),
         replaced.combat,
         None,
         None,
     )?;
-    Ok((amount, to, replaced.shielded, lifelink))
+    let gained = (amount, to, replaced.shielded, lifelink);
+    Ok((gained, replaced.dealers))
 }
 
 /// The damage a stack of `mult` tokens deals once replacement and prevention effects applied to
@@ -228,6 +237,11 @@ fn replaced_stacked<L: Layout>(
         } else {
             per_token
         },
+        dealers: if whole {
+            Dealers::of(mult, per_token.to_u64())
+        } else {
+            Dealers::ONE
+        },
         combat,
         preventable,
         shielded,
@@ -243,7 +257,7 @@ fn replaced_stacked<L: Layout>(
     };
     if let Some(prevented) = &mut together {
         if whole {
-            prevented.of_stack(mult);
+            prevented.of_stack(proposal.dealers);
         } else {
             prevented.of_tokens(mult);
         }
@@ -256,6 +270,7 @@ fn replaced_stacked<L: Layout>(
         own.put(game)?;
     }
     if !whole && !replaced.amount.is_zero() {
+        replaced.dealers = Dealers::of(mult, replaced.amount.to_u64());
         replaced.amount = stacks::scale_damage::<L>(replaced.amount, mult);
     }
     Ok(replaced)
@@ -264,14 +279,15 @@ fn replaced_stacked<L: Layout>(
 /// Deals `amount` damage, already past its replacement and prevention effects, from `source`
 /// to `to`: what [`dealt`] and [`dealt_stacked`] both do once they know how much is dealt.
 /// Returns how much was dealt and to what, none to a permanent that has left the battlefield,
-/// and without `GAIN` the player its lifelink gives life to, which the caller gains.
+/// and without `GAIN` the player its lifelink gives life to, which the caller gains. `dealers` says
+/// which tokens of a stack deal it.
 #[inline]
 #[allow(clippy::too_many_lines, reason = "the steps of one damage event")]
 fn apply<L: Layout, const GAIN: bool>(
     game: &mut Game<'_, L>,
     source: ObjectRef<L>,
     to: Recipient<L>,
-    amount: L::Count,
+    (amount, dealers): (L::Count, Dealers<L>),
     combat: bool,
     combined_loss: Option<LifeLoss<L>>,
     as_though: Option<bool>,
@@ -366,6 +382,11 @@ fn apply<L: Layout, const GAIN: bool>(
             .to_u64()
             .saturating_sub(lethal.amount.saturating_mul(tokens));
         *excess = L::Count::try_from_u64(past).ok_or_else(Full::here)?;
+    }
+    if L::Multiplicity::SUPPORTED
+        && let vellum_kernel::event::Event::Damage { dealers: by, .. } = &mut e
+    {
+        *by = dealers;
     }
     excess_this_turn::Watched::dealt(watched, game, amount)?;
     if let Some(dealer) = by_color {

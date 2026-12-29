@@ -8,7 +8,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret;
 use crate::layout::Layout;
-use crate::replacement::event::Recipient;
+use crate::replacement::event::{Dealers, Recipient};
 use crate::replacement::event::{LossCause, Reason};
 use crate::resolution::Resolution;
 use crate::state::{ObjectRef, Zone, ZoneKey};
@@ -610,7 +610,7 @@ fn spell_deals<L: Layout>(
     game.state.set_dealing_at_once(together);
     let (dealt, to, _) = result?;
     let mut total = crate::stack::trigger::damage::SourceTotal::new(spell);
-    total.add(to, dealt)?;
+    total.add(to, dealt, Dealers::ONE)?;
     crate::combat::damage::dealt_in_all(game, &total)?;
     prevented.map_or(Ok(()), |prevented| prevented.put(game))
 }

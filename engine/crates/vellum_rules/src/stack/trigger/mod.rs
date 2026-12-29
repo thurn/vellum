@@ -291,6 +291,12 @@ pub fn match_event<L: Layout>(s: &mut State<L>, t: &GameTable, e: &Event<L>) -> 
     };
     let k = matched.kind();
     let heard = t.listens_anywhere();
+    // Tokens of a stack that each dealt another amount of damage are matched apart.
+    if L::Multiplicity::SUPPORTED
+        && let Some(parts) = damage::uneven(s, &matched)
+    {
+        return damage::match_apart(s, t, e, &parts);
+    }
     if heard.hears(k) {
         match_kind(s, t, &matched)?;
     }
@@ -642,7 +648,7 @@ pub(super) fn fire_matched<L: Layout>(
             batch: Default::default(),
         };
         if L::Multiplicity::SUPPORTED
-            && let Some(share) = batches::token_share(s, e, pending.info.amount)
+            && let Some(share) = batches::token_share(trigger, e, pending.info.amount)
         {
             pending.info.amount = share;
         }

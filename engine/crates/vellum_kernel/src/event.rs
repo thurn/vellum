@@ -16,6 +16,7 @@ use crate::layout::{Layout, Small};
 use crate::object::ObjectRef;
 use crate::stack::{StackEntry, TARGETS, Target};
 
+mod dealers;
 mod kinds;
 mod loss;
 mod matched;
@@ -23,6 +24,7 @@ mod played;
 mod recording;
 mod sink;
 pub use crate::knowledge::LookedAt;
+pub use dealers::Dealers;
 pub use kinds::{EventKind, Impact, Listens, Reason, ReplacementKind, Replaces};
 pub use loss::LossCause;
 pub use matched::MatchedEvent;
@@ -74,6 +76,7 @@ pub enum Event<L: Layout = Small> {
         amount: L::Count,
         excess: L::Count,
         combat: bool,
+        dealers: Dealers<L>,
     },
     Draw {
         player: Seat,
