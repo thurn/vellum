@@ -14,6 +14,12 @@ was not found and fixed in the same session. Newest first.
   affordable, including when only the base spell can be paid. The fix was
   [`d9a2df1cc5`](https://github.com/thurn/vellum/search?q=%22refresh%20repeatable%20spell%20costs%20after%20concessions%22&type=commits)
   before rebasing.
+- A spell could panic when casting it recorded mana from two different kinds of
+  sources. The memo store treated these counts as duplicates. It now compares
+  source marks, and `mana_spent_stays_separate_by_source_mark` checks that each
+  mark keeps its own total and that repeated payments add to that total. The
+  fixing commit before rebasing was
+  [`4f2c35c7cb`](https://github.com/thurn/vellum/search?q=%22key+mana+spent+memos+by+source+mark%22&type=commits).
 
 - A deck assignment for Commander with 35 starting life failed before the deal.
   The session validated saved mode metadata while reading the human seats for a
