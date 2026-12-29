@@ -13114,5 +13114,5 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules::stack::delayed_triggers::instruction` now skips creating the
   delayed trigger when `object` is `Objects::Target(_)`, `objects` and targeted
   players are empty, and the target spec is optional. Guard: `Depthshaker Titan`
-  generated scenario 114 ("change types with every permanent an enchantment
-  from hand") against XMage and Forge.
+  generated scenario 114 ("change types with every permanent an enchantment from
+  hand") against XMage and Forge.
