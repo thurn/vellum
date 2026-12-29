@@ -121,6 +121,8 @@ inputs = ["crate-closure", "Cargo.toml", ".config/nextest.toml"]
 # source rule requires it.
 [family.rust.package_inputs]
 vellum_cards = ["docs/sample-decks/**"]
+# `vellum_card_library` compiles this source, as `family.clippy.package_inputs` explains.
+vellum_card_checks = ["engine/crates/vellum_cards/src/library/**"]
 vellum_cli = ["docs/incidents/**", "data/blunders.json", "data/blunders/**", "docs/sample-decks/**"]
 
 # The doctests of each package whose library has any, which cargo-nextest does not run. They
@@ -297,6 +299,13 @@ inputs = [
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/workspace.py",
 ]
+
+# `vellum_card_library` compiles `vellum_cards/src/library` through a `#[path]` attribute, which
+# Cargo metadata does not show, so the crate closure of these two packages misses those files. A
+# result cached for them would outlive an edit to the library.
+[family.clippy.package_inputs]
+vellum_card_library = ["engine/crates/vellum_cards/src/library/**"]
+vellum_card_checks = ["engine/crates/vellum_cards/src/library/**"]
 
 # rustfmt over each package's Rust files, the card files included, which no crate root reaches.
 # One check per package, hashed over the package's directory alone.
