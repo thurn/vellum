@@ -326,7 +326,7 @@ impl Sessions {
         started: impl Fn(SessionId, Option<&Path>, bool) + Send + Sync + 'static,
     ) -> Self {
         self.with_match_started(move |session, replay, resumed, _| {
-            started(session, replay, resumed)
+            started(session, replay, resumed);
         })
     }
 
