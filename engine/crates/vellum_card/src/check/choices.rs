@@ -112,6 +112,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber
         | ChoiceEffect::EachPlayerRevealsSecretNumber
+        | ChoiceEffect::OpponentsBidForExiled { .. }
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::RemoveUpToAmong { .. }
         | ChoiceEffect::RemoveAnyKindsAmong { .. }

@@ -267,9 +267,36 @@ pub(super) fn match_delayed<L: Layout>(
             if trigger.batched {
                 batches::carry_discarded(s, t, trigger, &mut pending, e, None)?;
             }
+            // Snapshot the departing player's matching permanents before they leave the game
+            // (see CR 800.4a) so last-known information is recorded when they depart (see CR 608.2h).
+            if let &MatchedEvent::PlayerLost { player } = e
+                && !matches!(trigger.subject, Subject::A(Filter::Any))
+            {
+                let you = of.controller.seat();
+                let current_source = of.source.filter(|&r| s.is_current(r)).map(|r| r.slot);
+                let words =
+                    || current_source.map_or(crate::card::Words::NONE, |slot| s.words_of(slot));
+                let subject = MatchSubject {
+                    state: s,
+                    table: t,
+                    subject: &trigger.subject,
+                    source: current_source,
+                    controller: you,
+                };
+                let controlled: crate::bitboard::Bitboard<L::Slot> =
+                    (s.battlefield().iter().copied())
+                        .filter(|&slot| {
+                            s.controller(slot) == player
+                                && subject.matches(s.object_ref(slot), words)
+                        })
+                        .collect();
+                if !controlled.is_empty() {
+                    pending.info = s.carry_entrants(pending.info, controlled)?;
+                }
+            }
             fired = queue(s, t, pending, times)?;
         }
-        if fired && once {
+        if fired && (once || matches!(e, MatchedEvent::PlayerLost { .. })) {
             s.remove_delayed(i);
         } else {
             i += 1;
@@ -361,10 +388,16 @@ fn watching<L: Layout>(
         }
         | &MatchedEvent::Cast {
             controller: player, ..
-        }) = e
+        }
+        | &MatchedEvent::PlayerLost { player }) = e
         else {
             return None;
         };
+        if let Some(vellum_card::Duration::WhilePlayerHas(kind)) = trigger.until
+            && s.player_counters_of(player, kind).is_zero()
+        {
+            return None;
+        }
         return (player == carried.player()).then_some(Trigger {
             whose: Players::EachPlayer,
             ..*trigger

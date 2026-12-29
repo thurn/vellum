@@ -63,6 +63,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber
         | ChoiceEffect::EachPlayerRevealsSecretNumber
+        | ChoiceEffect::OpponentsBidForExiled { .. }
         | ChoiceEffect::RevealUntilCapped(_)
         | ChoiceEffect::RevealUntilMatches { .. }
         | ChoiceEffect::GreatestExiledTakesExtraTurn

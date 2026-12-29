@@ -593,6 +593,17 @@ impl Ctx {
                     .to_owned()
             }
             ChoiceEffect::EachPlayerRevealsSecretNumber => super::turns::revealing_numbers(),
+            ChoiceEffect::OpponentsBidForExiled { .. } => {
+                self.this_named.set(true);
+                let source = self.this_word();
+                format!(
+                    "each opponent secretly chooses a number 0 or greater. Then those numbers are \
+                     revealed. Choose an opponent with the highest number. {source} deals that \
+                     much damage to them, then they may cast a spell from among those cards \
+                     without paying its mana cost. You put a card from among them that wasn't \
+                     cast this way into your hand"
+                )
+            }
             ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => {
                 "choose land or nonland. An opponent guesses whether the top card of your \
                  library is the chosen kind. Reveal that card"

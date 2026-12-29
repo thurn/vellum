@@ -213,6 +213,21 @@ impl Ctx {
                 crate::Comparison::Equal,
                 crate::Amount::Fixed(n),
             ) => format!("{} with exactly {n} life", self.player(players)),
+            crate::Condition::Compare(
+                crate::Amount::PlayerCounters(Players::You, kind),
+                crate::Comparison::Equal,
+                crate::Amount::Fixed(0),
+            ) => {
+                let who = if self.trigger.is_some() && players == Players::EachPlayer {
+                    "a player".to_owned()
+                } else {
+                    self.player(players)
+                };
+                format!(
+                    "{who} who doesn't have {} counter",
+                    super::super::words::with_article(kind.name())
+                )
+            }
             // "Each other opponent", of an ability about an attack on that player or damage to them
             // (Shredder, Shadow Master).
             crate::Condition::Not(crate::Condition::IsPlayer(

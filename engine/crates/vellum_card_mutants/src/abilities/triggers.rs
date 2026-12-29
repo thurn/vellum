@@ -111,6 +111,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::WhileAttachedToIt(_)
         | Duration::UntilTurnedFaceDown
         | Duration::WhileAnyCarriedExiled
+        | Duration::WhilePlayerHas(_)
         | Duration::WhileSource(_) => return None,
     };
     Some((

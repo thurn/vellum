@@ -148,6 +148,12 @@ impl Ctx {
             Duration::WhileAnyCarriedExiled => {
                 "for as long as any of those cards remain exiled, ".to_owned()
             }
+            Duration::WhilePlayerHas(kind) => {
+                format!(
+                    "for as long as they have {} counter, ",
+                    super::words::with_article(kind.name())
+                )
+            }
             Duration::WhileSource(bound) => {
                 format!("{}, ", super::words::source_bound(bound, &self.this))
             }
@@ -658,6 +664,7 @@ impl Ctx {
             | Duration::WhileAffectedHas(_)
             | Duration::WhileAffectedTapped
             | Duration::WhileAnyCarriedExiled
+            | Duration::WhilePlayerHas(_)
             | Duration::WhileAffectedMatches(_)
             | Duration::WhileAttachedToIt(_) => {
                 (self.duration_prefix(duration), what, String::new())

@@ -571,7 +571,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         | vellum_card::Duration::DuringTheirNextTurn
         // So does "that combat", whose phase is found as the rule change starts (`that_combat`).
         | vellum_card::Duration::ThatCombat
-        | vellum_card::Duration::WhileAnyCarriedExiled => crate::interpret::no_primitive(&duration),
+        | vellum_card::Duration::WhileAnyCarriedExiled
+        | vellum_card::Duration::WhilePlayerHas(_) => crate::interpret::no_primitive(&duration),
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         // "Until you lose control of the spell or the permanent it becomes" (see CR 702.62a):
         // the state-based checks end it once someone else controls the object.

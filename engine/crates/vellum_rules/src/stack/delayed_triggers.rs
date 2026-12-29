@@ -386,6 +386,14 @@ pub(crate) fn grant<L: Layout>(
         for seat in run.in_turn_order(players) {
             let (game, resolution) = run.resolving();
             let of = source(resolution, ability);
+            if let Some(vellum_card::Duration::WhilePlayerHas(kind)) =
+                trigger::ability(game.table, &of)
+                    .trigger()
+                    .and_then(|t| t.until)
+                && game.state.player_counters_of(seat, kind).is_zero()
+            {
+                continue;
+            }
             game.state.delay_trigger_about(of, seat)?;
         }
         return Ok(Outcome::NOTHING);
@@ -420,7 +428,10 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
         let Some(until) = trigger::ability(t, &d.of).trigger().and_then(|t| t.until) else {
             return true;
         };
-        if until == vellum_card::Duration::WhileAnyCarriedExiled {
+        if matches!(
+            until,
+            vellum_card::Duration::WhileAnyCarriedExiled | vellum_card::Duration::WhilePlayerHas(_)
+        ) {
             return true;
         }
         let lasts = match until {
@@ -460,10 +471,28 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::WhileAffectedMatches(_)
             | vellum_card::Duration::UntilTurnedFaceDown
             | vellum_card::Duration::WhileAnyCarriedExiled
+            | vellum_card::Duration::WhilePlayerHas(_)
             | vellum_card::Duration::WhileAttachedToIt(_)
             | vellum_card::Duration::WhileSource(_)) => crate::interpret::no_primitive(&duration),
         };
         lasts != ended
+    });
+}
+
+/// Ends delayed abilities lasting "for as long as [that player] has a [kind] counter" once
+/// `player` has none of `kind` left (see CR 611.2b, CR 603.7b).
+#[cold]
+#[inline(never)]
+pub(crate) fn expire_without_player_counter<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    kind: vellum_card::CounterKind,
+) {
+    s.retain_delayed(|d| {
+        !(d.info.player() == player
+            && trigger::ability(t, &d.of).trigger().and_then(|tr| tr.until)
+                == Some(vellum_card::Duration::WhilePlayerHas(kind)))
     });
 }
 

@@ -116,7 +116,7 @@ pub(crate) fn leave<L: Layout>(
     // "When the chosen player loses the game": matched while that player is still in the game,
     // so a permanent that remembers choosing them still names them. A player who concedes loses
     // too (see CR 104.3a).
-    if t.listens_anywhere().hears(event::EventKind::PlayerLost) {
+    if t.listens_anywhere().hears(event::EventKind::PlayerLost) || !s.delayed().is_empty() {
         trigger::match_built(s, t, &MatchedEvent::PlayerLost { player })?;
     }
     s.forget_pass_of(player);

@@ -220,6 +220,9 @@ impl Ctx {
         if of == Objects::Carried && self.carries_entrants() {
             return Some(("of them".to_owned(), "it"));
         }
+        if let Some(each) = self.carried_of_losing_player(of) {
+            return Some(each);
+        }
         // "For each other nonland permanent you control, create a token that's a copy of that
         // permanent": one copy of each of a group, all at once.
         if matches!(of, Objects::Other(_)) && count == Amount::Fixed(1) {

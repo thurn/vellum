@@ -850,6 +850,8 @@ pub enum ChoiceEffect {
         token: &'static CardDef,
         count: Amount,
     },
+    /// Opponents secretly bid >= 0; chosen highest takes damage, may free-cast from `among`, you put uncast one in hand.
+    OpponentsBidForExiled { among: Objects },
 }
 
 mod types;

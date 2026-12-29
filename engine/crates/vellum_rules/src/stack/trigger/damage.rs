@@ -81,7 +81,28 @@ pub(super) fn source_side<L: Layout>(
     if !counts(dealing, combat) || !is_enough(s, event, dealt) {
         return None;
     }
-    let whose = |player: Seat| is_for(whose, player, you);
+    let whose = |player: Seat| {
+        if let vellum_card::Players::Who(
+            inner,
+            vellum_card::Condition::Compare(
+                vellum_card::Amount::PlayerCounters(vellum_card::Players::You, kind),
+                op,
+                vellum_card::Amount::Fixed(n),
+            ),
+        ) = *whose
+        {
+            is_for(inner, player, you)
+                && op.holds(
+                    i32::try_from(vellum_kernel::UnsignedNumber::to_u64(
+                        s.player_counters_of(player, *kind),
+                    ))
+                    .unwrap_or(i32::MAX),
+                    i32::from(*n),
+                )
+        } else {
+            is_for(whose, player, you)
+        }
+    };
     match (toward, to) {
         (Toward::Anything, _) => subject
             .matches_source(source, words)

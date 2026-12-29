@@ -69,6 +69,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::SeparatePermanentsRandom { .. }
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber
         | ChoiceEffect::EachPlayerRevealsSecretNumber
+        | ChoiceEffect::OpponentsBidForExiled { .. }
         | ChoiceEffect::ReturnOneOf { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }) => chosen::held(c),

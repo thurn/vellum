@@ -15,6 +15,7 @@ impl ChoiceEffect {
             self,
             ChoiceEffect::EachPlayerSecretlyChoosesNumber
                 | ChoiceEffect::EachPlayerRevealsSecretNumber
+                | ChoiceEffect::OpponentsBidForExiled { .. }
         )
     }
 }

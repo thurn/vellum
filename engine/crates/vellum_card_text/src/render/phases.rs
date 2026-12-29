@@ -187,6 +187,7 @@ impl Ctx {
     }
 
     /// [`Ctx::grant_trigger`] without the player it is about.
+    #[expect(clippy::too_many_lines, reason = "one arm per duration lead")]
     fn granted_trigger(&mut self, ability: AbilityIx) -> Vec<String> {
         let granted = self
             .face
@@ -277,6 +278,12 @@ impl Ctx {
             }
             (Some(Duration::WhileAnyCarriedExiled), _) => {
                 "for as long as any of those cards remain exiled".to_owned()
+            }
+            (Some(Duration::WhilePlayerHas(kind)), _) => {
+                format!(
+                    "for as long as they have {} counter",
+                    super::words::with_article(kind.name())
+                )
             }
             (Some(Duration::WhileAttachedToIt(attachment)), _) => {
                 super::while_attached::kept_by(*attachment, &self.this)

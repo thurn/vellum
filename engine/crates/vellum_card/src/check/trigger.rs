@@ -794,7 +794,9 @@ pub(super) const fn granted(
                             at_least: None,
                             ..
                         }
-                    ))
+                    )
+                    || (matches!(t.event, TriggerEvent::PlayerLoses)
+                        && matches!(t.until, Some(Duration::WhilePlayerHas(_)))))
                 // Nothing is remembered for it to watch: `Effect::Delay` does that.
                 && !watches_carried(t)
                 && !matches!(
@@ -820,6 +822,8 @@ pub(super) const fn granted(
                             | Duration::WhileAnyCarriedExiled
                     )
                 )
+                && (!matches!(t.until, Some(Duration::WhilePlayerHas(_)))
+                    || (about_a_player && matches!(t.event, TriggerEvent::PlayerLoses)))
         )
     {
         Ok(())

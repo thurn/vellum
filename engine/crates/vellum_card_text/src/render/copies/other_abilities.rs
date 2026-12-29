@@ -1,11 +1,48 @@
 //! Recognising a copy exception that retains every other printed ability of the face
 //! ("except it has [this]'s other abilities").
 
-use crate::effect::CopyChange;
+use crate::effect::{CopyChange, Objects};
+use crate::filter::Filter;
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 
 impl Ctx {
+    /// "For each artifact and creature they controlled, create a token that's a copy of it" on a
+    /// delayed [`crate::TriggerEvent::PlayerLoses`] trigger carrying those permanents.
+    pub(super) fn carried_of_losing_player(
+        &mut self,
+        of: Objects,
+    ) -> Option<(String, &'static str)> {
+        if of != Objects::Carried {
+            return None;
+        }
+        let trigger = self.trigger?;
+        if trigger.event != crate::TriggerEvent::PlayerLoses {
+            return None;
+        }
+        let crate::Subject::A(filter) = trigger.subject else {
+            return None;
+        };
+        if matches!(filter, Filter::Any) {
+            return None;
+        }
+        let each = if let Filter::AnyOf(parts) = filter {
+            let nouns: Vec<String> = parts
+                .iter()
+                .map(|part| self.noun(*part, Kind::Permanent).singular(Kind::Permanent))
+                .collect();
+            format!(
+                "{} they controlled",
+                super::super::words::list(&nouns, "and")
+            )
+        } else {
+            let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+            format!("{noun} they controlled")
+        };
+        Some((each, "it"))
+    }
+
     /// Whether `changes` is a list of [`CopyChange::Has`] entries that matches every printed
     /// ability of the current face other than the ability being rendered.
     pub(super) fn has_other_abilities(&self, changes: &[CopyChange]) -> bool {

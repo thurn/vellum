@@ -244,6 +244,7 @@ pub(super) fn modify_neighbours(
         | Duration::Indefinite
         | Duration::WhileControlled
         | Duration::WhileAnyCarriedExiled
+        | Duration::WhilePlayerHas(_)
         | Duration::ThatCombat
         | Duration::WhileAttached => &[],
     };

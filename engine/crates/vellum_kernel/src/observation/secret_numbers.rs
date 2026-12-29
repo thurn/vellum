@@ -29,20 +29,38 @@ pub(super) fn redraw<L: Layout>(
     rng: &mut SplitMix64,
 ) {
     let secret = |e: &Effect| matches!(e, Effect::Choice(choice) if choice.asks_secret_numbers());
-    let asks = (s.stack().last())
-        .and_then(|entry| entry.ability_in(t))
-        .is_some_and(|ability| {
-            let Behavior::Data(effect) = ability.body() else {
-                return false;
-            };
-            let leads = if let Effect::Sequence([first, ..]) = effect {
-                secret(first)
-            } else {
-                secret(effect)
-            };
-            debug_assert!(leads || !effect.any(&secret), "the choice comes first");
-            leads
-        });
+    let Some(entry) = s.stack().last() else {
+        return;
+    };
+    let mut opponents_only = false;
+    let asks = entry.ability_in(t).is_some_and(|ability| {
+        let Behavior::Data(effect) = ability.body() else {
+            return false;
+        };
+        let found = if let Effect::Sequence([first, ..]) = effect
+            && secret(first)
+        {
+            Some(first)
+        } else if let Effect::Sequence([Effect::Exile { .. }, second, ..]) = effect
+            && secret(second)
+        {
+            Some(second)
+        } else if secret(effect) {
+            Some(effect)
+        } else {
+            None
+        };
+        debug_assert!(
+            found.is_some() || !effect.any(&secret),
+            "the choice comes first"
+        );
+        if let Some(Effect::Choice(vellum_card::ChoiceEffect::OpponentsBidForExiled { .. })) = found
+        {
+            opponents_only = true;
+        }
+        found.is_some()
+    });
+    let controller = entry.controller();
     let Pending::Resolving(paused) = s.pending() else {
         return;
     };
@@ -51,16 +69,27 @@ pub(super) fn redraw<L: Layout>(
         return;
     }
     let (asked, offered) = (question.player, question.len() as u64);
-    let before: Vec<Seat> = (s.players_in_turn_order(s.players()))
+    let choosers = if opponents_only {
+        s.opponents_of(controller)
+    } else {
+        s.players()
+    };
+    let before: Vec<Seat> = (s.players_in_turn_order(choosers))
         .take_while(|&player| player != asked)
         .collect();
     let Pending::Resolving(paused) = &mut s.pending else {
         return;
     };
-    if paused.record.len() != before.len() {
+    let len = paused.record.len();
+    if opponents_only {
+        if len < before.len() {
+            return;
+        }
+    } else if len != before.len() {
         return;
     }
-    let numbers = paused.record.as_mut_slice();
+    let start = len - before.len();
+    let numbers = &mut paused.record.as_mut_slice()[start..];
     for (number, chooser) in numbers.iter_mut().zip(before) {
         if chooser != viewer
             && let most = rng.below(offered)

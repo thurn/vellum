@@ -134,7 +134,8 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
         // An amount is read as the instruction's operand is ([`crate::Effect::operands`]).
         [
-            CostPart::LifeFor(_)
+            CostPart::DiscardHand
+            | CostPart::LifeFor(_)
             | CostPart::GenericFor(_)
             | CostPart::PayCountersFor(..)
             | CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..))),

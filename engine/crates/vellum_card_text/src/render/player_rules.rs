@@ -428,6 +428,12 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::WhileAnyCarriedExiled) => {
             format!("for as long as any of those cards remain exiled, {clause}")
         }
+        Some(Duration::WhilePlayerHas(kind)) => {
+            format!(
+                "for as long as they have {} counter, {clause}",
+                super::words::with_article(kind.name())
+            )
+        }
         Some(Duration::WhileAttachedToIt(attachment)) => {
             let kept = super::while_attached::kept_by(*attachment, "this permanent");
             format!("{kept}, {clause}")

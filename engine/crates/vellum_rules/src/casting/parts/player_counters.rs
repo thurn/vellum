@@ -95,6 +95,9 @@ pub(crate) fn pay_player_counter_count<L: Layout>(
             s.count_by(t, Count::EnergyPaidOrLost, player, count)?;
         }
         let count = s.player_counters_of(player, kind);
+        if count.is_zero() && !s.delayed().is_empty() {
+            crate::stack::delayed_triggers::expire_without_player_counter(s, t, player, kind);
+        }
         sink.note(Event::PlayerCounters {
             player,
             kind,

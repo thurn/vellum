@@ -70,7 +70,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     }
     if let ChoiceEffect::CreateCopiesForControllers { of }
     | ChoiceEffect::CreateCopyOfOne { among: of }
-    | ChoiceEffect::VoteForOne { among: of } = choice
+    | ChoiceEffect::VoteForOne { among: of }
+    | ChoiceEffect::OpponentsBidForExiled { among: of } = choice
     {
         return Operands::of_objects(of);
     }

@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The turn module owns the order of simultaneous choices (see CR 101.4).
 
-use vellum_card::{Players, Prompt, Purpose};
+use vellum_card::{ChosenKind, Objects, Players, Prompt, Purpose};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -17,6 +17,9 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::replacement::event::Reason;
+use crate::state::{ObjectRef, Zone};
+use crate::zones;
 
 /// "Each player secretly chooses a number. Then those numbers are revealed. Each player with the
 /// highest number loses that much life." Zero through the highest life total of a player are
@@ -68,6 +71,97 @@ pub(super) fn reveal<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, 
     Ok(Outcome::of(Bitboard::EMPTY, u32::from(highest))?)
 }
 
+/// "Each opponent secretly chooses a number 0 or greater. Then those numbers are revealed. Choose
+/// an opponent with the highest number. [This] deals that much damage to them, then they may cast
+/// a spell from among [those cards] without paying its mana cost. You put a card from among them
+/// that wasn't cast this way into your hand."
+///
+/// Opponents choose in turn order from the active player (see CR 101.4), then all numbers are
+/// revealed at once. If multiple opponents tie for the highest number, the controller chooses one
+/// of them (see CR 608.2d). The exiled cards are tracked by [`ObjectRef`] so any card cast moves
+/// to the stack as a new object (see CR 400.7) and is excluded from the uncast remainder.
+#[cold]
+#[inline(never)]
+pub(super) fn opponents_bid_for_exiled<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let exiled: Vec<ObjectRef<L>> =
+        run.scene()
+            .objects(among)
+            .fold(Vec::new(), |mut list, slot| {
+                list.push(run.state().object_ref(slot));
+                list
+            });
+    let most = highest_life(run).saturating_add(1).max(LEAST_BOUND);
+    let chosen = choose_and_reveal_for(run, Players::EachOpponent, most)?;
+    if chosen.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let highest = chosen.iter().map(|&(_, number)| number).max().unwrap_or(0);
+    let mut tied = PlayerSet::NOBODY;
+    for &(player, number) in &chosen {
+        if number == highest {
+            tied.insert(player);
+        }
+    }
+    let winner = if let Some(sole) = tied.sole() {
+        sole
+    } else {
+        let about: Bitboard<L::Slot> = exiled
+            .iter()
+            .copied()
+            .filter(|&obj| run.state().is_current(obj))
+            .map(|obj| obj.slot)
+            .collect();
+        let (game, resolution) = run.resolving();
+        match choices::player(game, resolution, you, (ChosenKind::Opponent, tied), about)? {
+            Some(ChosenValue::Player(seat)) => seat,
+            _ => return Ok(Outcome::NOTHING),
+        }
+    };
+    if highest > 0 {
+        crate::combat::damage::to_players(run, PlayerSet::only(winner), L::Count::from(highest))?;
+    }
+    let available: Bitboard<L::Slot> = exiled
+        .iter()
+        .copied()
+        .filter(|&obj| {
+            run.state().is_current(obj) && run.state().object(obj.slot).zone() == Zone::Exile
+        })
+        .map(|obj| obj.slot)
+        .collect();
+    if !available.is_empty() {
+        let (game, resolution) = run.resolving();
+        crate::casting::start::offer_free(game, resolution, available, winner)?;
+    }
+    let remaining: Bitboard<L::Slot> = exiled
+        .iter()
+        .copied()
+        .filter(|&obj| {
+            run.state().is_current(obj) && run.state().object(obj.slot).zone() == Zone::Exile
+        })
+        .map(|obj| obj.slot)
+        .collect();
+    let moved = if remaining.is_empty() {
+        Bitboard::EMPTY
+    } else {
+        let (game, resolution) = run.resolving();
+        let card = choices::pick(
+            game,
+            resolution,
+            you,
+            remaining,
+            Prompt::new(Purpose::Choose),
+        )?;
+        let single = Bitboard::single(card);
+        zones::move_all_by(game, you, single, Zone::Hand, Reason::Effect)?;
+        single
+    };
+    Ok(Outcome::of(moved, u32::from(highest))?)
+}
+
 /// The least that the highest number offered by [`reveal`] may be, however low the life totals.
 const LEAST_BOUND: i64 = 20;
 
@@ -87,9 +181,17 @@ fn choose_and_reveal<L: Layout>(
     run: &mut Run<'_, '_, L>,
     most: i64,
 ) -> Result<Vec<(Seat, u8)>, Stop> {
+    choose_and_reveal_for(run, Players::EachPlayer, most)
+}
+
+fn choose_and_reveal_for<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    most: i64,
+) -> Result<Vec<(Seat, u8)>, Stop> {
     let most = u8::try_from(most).unwrap_or(u8::MAX);
     let mut chosen = Vec::new();
-    for player in run.in_turn_order(Players::EachPlayer) {
+    for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let numbers = (0..=most).map(L::Count::from);
         let prompt = Prompt::new(Purpose::ChooseNumber);

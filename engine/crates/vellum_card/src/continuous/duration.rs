@@ -223,6 +223,13 @@ pub enum Duration {
     ///
     /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
     WhileAnyCarriedExiled,
+    /// "For as long as they have a [kind] counter", of a delayed triggered ability about a player
+    /// ([`crate::Trigger::until`]): it lasts while that player has at least one counter of this
+    /// kind, and ends for good once they have none ([CR 611.2b], [CR 603.7b]). Miss Highwater.
+    ///
+    /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+    /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+    WhilePlayerHas(CounterKind),
     /// "Until your next upkeep": it ends as the next upkeep step of the ability's controller
     /// begins, before what triggers then ([CR 500.6]). One created during that upkeep lasts
     /// until the following one, and it lasts through the untap step. Erhnam Djinn.

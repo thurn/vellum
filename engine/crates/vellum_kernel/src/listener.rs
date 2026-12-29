@@ -251,6 +251,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // "An ability that targets a creature or player": the ability has no object, and its
         // targets are read from the stack.
         (About::Nothing, Subject::A(Filter::Targets { .. })) if kind == EventKind::Acted => Ok(()),
+        // "For each artifact and creature they controlled": a delayed trigger on a player losing
+        // snapshots their matching permanents before they leave the game (see CR 800.4a).
+        (About::Nothing, Subject::A(_)) if kind == EventKind::PlayerLost && trigger.delayed => {
+            Ok(())
+        }
         (About::Filtered | About::Nothing, Subject::This)
         | (About::This | About::Nothing, Subject::A(_) | Subject::Another(_))
         | (About::This | About::Filtered | About::Nothing, Subject::ThisOr(_))
@@ -328,6 +333,18 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "For as long as they have a [kind] counter, when they lose the game": the delayed-trigger
+        // store compares the departing player with the one the ability carries.
+        Players::ThatPlayer
+            if trigger.event == TriggerEvent::PlayerLoses
+                && trigger.delayed
+                && matches!(
+                    trigger.until,
+                    Some(vellum_card::Duration::WhilePlayerHas(_))
+                ) =>
+        {
+            Ok(())
+        }
         // "When the chosen player loses the game" or "At the beginning of the chosen player's
         // [step or phase]": the player a permanent remembers choosing.
         Players::Chosen
@@ -370,6 +387,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        Players::Who(
+            inner,
+            vellum_card::Condition::Compare(
+                vellum_card::Amount::PlayerCounters(vellum_card::Players::You, _),
+                _,
+                vellum_card::Amount::Fixed(_),
+            ),
+        ) if has_player && reads(inner) => Ok(()),
         ref players if has_player && reads(players) => Ok(()),
         Players::You
         | Players::EachOpponent

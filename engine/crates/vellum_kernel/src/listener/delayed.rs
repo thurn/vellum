@@ -73,6 +73,14 @@ pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<Event
         {
             Ok(None)
         }
+        EventKind::PlayerLost
+            if matches!(
+                trigger.until,
+                Some(vellum_card::Duration::WhilePlayerHas(_))
+            ) =>
+        {
+            Ok(None)
+        }
         EventKind::Enters
         | EventKind::Attack
         | EventKind::Block

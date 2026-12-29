@@ -84,6 +84,15 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     }
     found |= of_damage(ability) | super::targets::excess(ability);
     if let Some(trigger) = ability.trigger() {
+        if trigger.delayed
+            && trigger.event == vellum_card::TriggerEvent::PlayerLoses
+            && !matches!(
+                trigger.subject,
+                vellum_card::Subject::A(vellum_card::Filter::Any)
+            )
+        {
+            found |= Capability::CarriesEntrants.bit();
+        }
         // "Whenever you cast a spell or activate an ability" watches by its second event.
         for event in trigger.events() {
             found |= abilities_watched(event.event) | cast_facts(event) | draw_facts(event);

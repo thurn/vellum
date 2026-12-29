@@ -58,6 +58,10 @@ impl Ctx {
             }
             // "You may forage" (see CR 701.61a).
             [part] if part.is_forage() => (("forage", "forages"), String::new()),
+            [CostPart::DiscardHand] if cost.mana.is_zero() => (
+                ("discard", "discards"),
+                format!("{} hand", self.possessive(player)),
+            ),
             // "You may discard a card or pay {2}", its two ways in the card's order.
             [part] if cost.discard_or_mana().is_some() => {
                 let ways = self.cost_part(*part).unwrap_or_default();

@@ -96,6 +96,14 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::PayCounters(kind, count)] => {
             return may_pay_counters(run, player, kind, count, none);
         }
+        [CostPart::DiscardHand] if cost.mana.is_zero() => {
+            let yes =
+                choices::yes_no(game, resolution, player, Prompt::new(Purpose::MayPay), none)?;
+            if yes {
+                crate::mana::discard_hand(game.state, game.table, game.sink, player)?;
+            }
+            yes
+        }
         [CostPart::PayCountersFor(kind, amount)] => {
             return may_pay_counters_for(run, player, kind, *amount, none);
         }

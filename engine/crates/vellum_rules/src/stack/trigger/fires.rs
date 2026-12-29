@@ -64,9 +64,27 @@ pub(super) fn fires<L: Layout>(
         TriggerInfo::new(object, player, amount)
     };
     // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
+    // A trigger that restricts the player by counter count checks it as the event occurs (see CR 603.2).
     let whose = |player: Seat| {
         if trigger.whose == vellum_card::Players::Enchanted {
             this.and_then(|slot| s.object(slot).enchanted_player()) == Some(player)
+        } else if let vellum_card::Players::Who(
+            inner,
+            vellum_card::Condition::Compare(
+                vellum_card::Amount::PlayerCounters(vellum_card::Players::You, kind),
+                op,
+                vellum_card::Amount::Fixed(n),
+            ),
+        ) = trigger.whose
+        {
+            is_for(inner, player, you)
+                && op.holds(
+                    i32::try_from(vellum_kernel::UnsignedNumber::to_u64(
+                        s.player_counters_of(player, *kind),
+                    ))
+                    .unwrap_or(i32::MAX),
+                    i32::from(*n),
+                )
         } else {
             is_for(&trigger.whose, player, you)
         }

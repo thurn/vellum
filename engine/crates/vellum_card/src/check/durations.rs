@@ -158,14 +158,17 @@ impl Scope<'_> {
     /// player ([`Effect::ReplaceNextDraw`]) lasts for a time that turns alone end.
     #[allow(
         clippy::wildcard_enum_match_arm,
-        reason = "no other instruction permits a player to cast"
+        clippy::too_many_lines,
+        reason = "no other instruction permits a player to cast; one check per duration"
     )]
     pub(super) const fn followed(self, effect: &Effect) -> Checked {
         match lasting(effect) {
             // Only the copy replacements take it: the rules end only a copy effect.
             Some(Duration::UntilTurnedFaceDown) => Err(Malformed::Copy),
-            // It lasts while what a delayed ability carries is exiled.
-            Some(Duration::WhileAnyCarriedExiled) => Err(Malformed::Delayed),
+            // It lasts while what a delayed ability carries is exiled or while a player has a counter.
+            Some(Duration::WhileAnyCarriedExiled | Duration::WhilePlayerHas(_)) => {
+                Err(Malformed::Delayed)
+            }
             Some(Duration::WhileAffectedHas(_))
                 if !matches!(
                     effect,
