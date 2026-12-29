@@ -151,9 +151,13 @@ fn distinguish_sacrificable_lands(def: &CardDef, lands: &mut [&'static str]) {
                 )
             }))
         });
-    if !sacrifices {
-        return;
+    if sacrifices {
+        distinguish_lands(lands);
     }
+}
+
+/// Replace repeated basic lands with differently named lands that make the same color.
+pub(in crate::derive) fn distinguish_lands(lands: &mut [&'static str]) {
     let variants = [
         [
             names::PLAINS,

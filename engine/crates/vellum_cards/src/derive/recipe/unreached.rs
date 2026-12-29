@@ -3,7 +3,9 @@
 //! hybrid mana, permanents for a condition on casting it, a spell for it to answer, a spell that
 //! resolved this turn, two blocking creatures, a creature that was dealt damage this turn or
 //! dealt damage this turn, a blue instant to counter, a spell cast from a graveyard to counter,
-//! the nth spell cast in a turn to counter, a card in exile to target, and a card in hand to reveal for a cost.
+//! the nth spell cast in a turn to counter, a card in exile to target, and a card in hand to reveal
+//! for a cost. Some also provide a face-down target, a creature that damaged the player, or
+//! distinct permanents to draft from exile.
 //! Only a card with no scenario yet gets
 //! these, so no other card's scenario numbers move.
 
@@ -22,6 +24,8 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN, partners, printed, start};
 use crate::{CARDS, names, props};
 
+mod permanents;
+
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = stack::aimed::openings(def);
     out.extend(resolved_this_turn(def));
@@ -39,6 +43,9 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     out.extend(card_to_reveal(def));
     out.extend(after_early_turns(def));
     out.extend(after_entry(def));
+    out.extend(permanents::face_down_target(def));
+    out.extend(permanents::damaged_player_target(def));
+    out.extend(permanents::draft_exiled(def));
     out
 }
 
