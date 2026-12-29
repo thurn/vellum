@@ -6,13 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- The engine failed to detect that Throw on Captain America, First Avenger
-  reads the mana value of the Equipment unattached to pay its cost.
+- The engine failed to detect that Throw on Captain America, First Avenger reads
+  the mana value of the Equipment unattached to pay its cost.
   `Amount::names_paid` now checks the expression that computes the total for
   both chosen and even divisions. The registry test in
   `vellum_cards/tests/paid_targets.rs` checks that spells and activated
-  abilities that refer to an object used to pay their cost report that use.
-  The fix was
+  abilities that refer to an object used to pay their cost report that use. The
+  fix was
   [`64733db713`](https://github.com/thurn/vellum/search?q=%22detect+paid+objects+in+divided+totals%22&type=commits)
   before rebasing.
 
@@ -73,6 +73,7 @@ was not found and fixed in the same session. Newest first.
   `two_tokens_from_one_stack_convoke_beside_a_mana_creature` pays a white symbol
   and a generic mana with tokens from a stack of two or six, leaving the mana
   creature to pay the green symbol.
+
 - When `Slip Out the Back` phased out `Ledger Shredder` before its connive
   ability resolved, its controller skipped the draw and discard. The lookup for
   the last controller required a zone change, but phasing preserves the object's
