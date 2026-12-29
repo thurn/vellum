@@ -409,25 +409,24 @@ impl ReplayFile {
     /// How the recorded game was started.
     pub fn start(&self) -> Result<StartGame, SessionError> {
         self.check_mode()?;
-        let seat = |seat: u8| {
-            Seat::try_new(seat).ok_or_else(|| SessionError::BadReplay {
-                reason: Msg::error_replay_no_seat(i64::from(seat)),
-            })
-        };
         Ok(StartGame {
             seed: self.seed,
             format: self.format,
             decks: self.decks.clone(),
-            humans: (self.humans.iter())
-                .map(|&s| seat(s))
-                .collect::<Result<_, SessionError>>()?,
-            agents: (self.agents.iter())
-                .map(|(s, name)| Ok((seat(*s)?, name.clone())))
+            humans: self.human_seats()?,
+            agents: self
+                .agents
+                .iter()
+                .map(|(seat, name)| Ok((replay_seat(*seat)?, name.clone())))
                 .collect::<Result<_, SessionError>>()?,
             stops: self.stops,
             sideboards: self.sideboards.clone(),
             ante: self.ante,
         })
+    }
+
+    fn human_seats(&self) -> Result<Vec<Seat>, SessionError> {
+        self.humans.iter().copied().map(replay_seat).collect()
     }
 
     /// The seat at `side` of the views the game published, which are the local human's (or
@@ -485,7 +484,8 @@ impl ReplayFile {
 
     /// The game's table and its state before the first decision, as the session deals it: in
     /// [`Small`](vellum_engine::Small) when the decks fit it, else in
-    /// [`Large`](vellum_engine::Large) ([`Dealt`]).
+    /// [`Large`](vellum_engine::Large) ([`Dealt`]). A fresh deal can use in-memory rules.
+    /// [`Self::load`] and [`Self::start`] validate saved mode metadata before replay.
     pub fn setup(&self, cards: &'static CardTable) -> Result<(GameTable, Dealt), SessionError> {
         let lists = |lists: &[Vec<(u8, String)>]| {
             lists
@@ -543,7 +543,7 @@ impl ReplayFile {
         let profile = with_stops_for(
             vellum_engine::Profile::SMART,
             self.stops,
-            &self.start()?.humans,
+            &self.human_seats()?,
         );
         let state = perturb::new_game(&table, self.seed, profile)?;
         Ok((table, state))
@@ -572,6 +572,12 @@ impl ReplayFile {
     pub fn save(&self, path: &Path) -> Result<(), SessionError> {
         write_atomic(path, &self.to_bytes()?).map_err(SessionError::io(path))
     }
+}
+
+fn replay_seat(seat: u8) -> Result<Seat, SessionError> {
+    Seat::try_new(seat).ok_or_else(|| SessionError::BadReplay {
+        reason: Msg::error_replay_no_seat(i64::from(seat)),
+    })
 }
 
 /// Resolves each row to the same canonical identity used when dealing a replay.
