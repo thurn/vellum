@@ -2,6 +2,7 @@
 //! the invite being typed, and what the page offers to go back to.
 
 use kit_scene::Context;
+use vellum_protocol::MatchOptions;
 use vellum_protocol::multiplayer::LobbyOffer;
 
 use crate::links::PeerLink;
@@ -32,6 +33,8 @@ pub(super) struct Multiplayer {
     /// The connections to the other players' apps, which Developer Settings lists.
     pub(super) links: Vec<PeerLink>,
     watching_lobbies: bool,
+    /// The host's choices for the next Constructed room.
+    pub(super) options: MatchOptions,
     /// The join in progress, during which no other game can be joined or hosted.
     pub(super) connecting: Option<Connecting>,
     /// The name of the host of the game this app last joined, which Rejoin offers.
@@ -64,7 +67,9 @@ pub(super) fn handles(message: &Message) -> bool {
             | Message::Lobbies(_)
             | Message::Links(_)
             | Message::WatchLobbies(_)
-            | Message::Host(_)
+            | Message::Host(..)
+            | Message::HostMatchLength(_)
+            | Message::HostAnte
             | Message::Rejoin
             | Message::ResumeHosted
             | Message::CancelJoin
@@ -93,7 +98,7 @@ pub(super) fn update(
         message,
         Message::Join
             | Message::JoinLobby(_)
-            | Message::Host(_)
+            | Message::Host(..)
             | Message::Rejoin
             | Message::ResumeHosted
     );
@@ -150,7 +155,9 @@ pub(super) fn update(
                 name: state.multiplayer.name.clone(),
             });
         }
-        &Message::Host(format) => {
+        Message::HostMatchLength(length) => state.multiplayer.options.match_length = *length,
+        Message::HostAnte => state.multiplayer.options.ante = !state.multiplayer.options.ante,
+        &Message::Host(format, options) => {
             state.open = None;
             let deck = match format {
                 FormatPick::Commander => state.commander,
@@ -160,6 +167,7 @@ pub(super) fn update(
             context.command(Command::OpenRoom {
                 format,
                 seats: opening_seats(format),
+                options,
                 deck: deck.key().to_owned(),
                 name: state.multiplayer.name.clone(),
             });

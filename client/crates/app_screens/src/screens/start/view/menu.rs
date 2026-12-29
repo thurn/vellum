@@ -14,6 +14,7 @@ use kit_ui::element::{
 use kit_ui::widgets::amethyst::{self, Card, preferences};
 use kit_ui::widgets::{FieldState, hover_tip, icons};
 use vellum_messages::Msg;
+use vellum_protocol::{MatchLength, MatchOptions};
 
 use super::super::menu::{MenuAction, Page};
 use super::super::multiplayer::Connecting;
@@ -50,7 +51,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         Page::Format(_) => setup(card, state, input),
         Page::Draft => draft(card, input),
         Page::Multiplayer => multiplayer(card, state, input),
-        Page::HostGame => host_formats(card, input),
+        Page::HostGame => host_formats(card, state, input),
         Page::Room => {
             let (body, actions) = room::view(card, state, input);
             footer = actions;
@@ -246,6 +247,16 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
     // keyboard-sized window can reveal the active control in full. The space above Start
     // takes what the rows leave, which puts Start at the foot of the card.
     body.children(decks.into_iter().flatten())
+        .children((state.format == FormatPick::Constructed).then(|| {
+            match_setup(
+                card,
+                words,
+                state.match_options,
+                Message::MatchLength,
+                Message::Ante,
+            )
+            .child(preferences::rule())
+        }))
         .children(
             state
                 .commander_game()
@@ -258,6 +269,47 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         .child(row().grow(1.0).min_height(space::L))
         .children(back.map(|button| action(button).margin([0.0, 0.0, space::M, 0.0])))
         .child(action(start))
+}
+
+fn match_setup(
+    card: Card,
+    words: &Words,
+    options: MatchOptions,
+    choose: fn(MatchLength) -> Message,
+    ante: Message,
+) -> Element {
+    let choices = [MatchLength::One, MatchLength::BestOfThree].map(|length| {
+        option(
+            card,
+            &words.format(&match_label(length)),
+            options.match_length == length,
+        )
+        .on_press(choose(length))
+    });
+    column()
+        .shrink(0.0)
+        .child(row().gap(space::S).children(choices))
+        .child(card.preference_toggle(
+            &words.format(&Msg::screen_ante()),
+            options.ante,
+            None,
+            Action::new(ante),
+        ))
+        .child(
+            room::label(&words.format(&Msg::screen_ante_description())).margin([
+                0.0,
+                0.0,
+                space::S,
+                0.0,
+            ]),
+        )
+}
+
+fn match_label(length: MatchLength) -> Msg {
+    match length {
+        MatchLength::One => Msg::screen_best_of_one(),
+        MatchLength::BestOfThree => Msg::screen_best_of_three(),
+    }
 }
 
 fn option(card: Card, name: &str, selected: bool) -> Element {
@@ -512,10 +564,23 @@ fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
 
 /// Host game's format picker, laid out as Single player's: one button for each format, each
 /// opening a room of that format at once.
-fn host_formats(card: Card, input: &Inputs) -> Element {
+fn host_formats(card: Card, state: &State, input: &Inputs) -> Element {
+    let words = input.words;
     let picks = FormatPick::ALL.map(|pick| {
-        card.navigation(&input.words.format(&pick.title()))
-            .on_press(Message::Host(pick))
+        let button = card.navigation(&words.format(&pick.title()));
+        if pick == FormatPick::Constructed {
+            let options = state.multiplayer.options;
+            match_setup(
+                card,
+                words,
+                options,
+                Message::HostMatchLength,
+                Message::HostAnte,
+            )
+            .child(button.on_press(Message::Host(pick, options)))
+        } else {
+            button.on_press(Message::Host(pick, MatchOptions::default()))
+        }
     });
     card.body().gap(space::M).children(picks)
 }

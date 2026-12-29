@@ -301,10 +301,11 @@ impl Mounted for StartScreen {
             start::Command::OpenRoom {
                 format,
                 seats,
+                options,
                 deck,
                 name,
             } => SessionCommand::OpenRoom(OpenRoom {
-                options: vellum_protocol::MatchOptions::default(),
+                options,
                 format: (format == start::FormatPick::Commander)
                     .then(|| vellum_protocol::COMMANDER_FORMAT.to_owned()),
                 seats,

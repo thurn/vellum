@@ -37,7 +37,7 @@ impl Client {
         let form = self.features.start_form();
         let mut handoff = Map::new();
         handoff.insert("screen".to_owned(), json!(self.features.screen.name()));
-        let form = json!({
+        let mut saved_form = json!({
             "deck": form.deck,
             "opponentDeck": form.opponent_deck,
             "commander": form.commander,
@@ -49,7 +49,13 @@ impl Client {
             "fair": form.fair,
             "seed": form.seed,
         });
-        handoff.insert("start".to_owned(), form);
+        if !form.match_options.is_default() {
+            saved_form["matchOptions"] = json!(form.match_options);
+        }
+        if !form.host_options.is_default() {
+            saved_form["hostOptions"] = json!(form.host_options);
+        }
+        handoff.insert("start".to_owned(), saved_form);
         if let Some(name) = self.focused_name() {
             handoff.insert("focus".to_owned(), json!(name));
         }
@@ -134,6 +140,18 @@ impl Client {
         }
         if let Some(fair) = given.get("fair").and_then(Value::as_bool) {
             form.fair = fair;
+        }
+        if let Some(options) = given
+            .get("matchOptions")
+            .and_then(|value| serde_json::from_value(value.clone()).ok())
+        {
+            form.match_options = options;
+        }
+        if let Some(options) = given
+            .get("hostOptions")
+            .and_then(|value| serde_json::from_value(value.clone()).ok())
+        {
+            form.host_options = options;
         }
         if let Some(seed) = given.get("seed").and_then(Value::as_str) {
             seed.clone_into(&mut form.seed);

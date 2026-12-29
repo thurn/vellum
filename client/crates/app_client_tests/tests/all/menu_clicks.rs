@@ -8,15 +8,17 @@
 //! the moves and the release one at a time.
 
 use app_client::Input;
-use app_client::command::Request;
+use app_client::command::{Request, SessionCommand};
 use app_client::driver::{Duration, OPEN, Page, Recording};
 use app_client::settings::{RenderScale, Settings};
 use glam::Vec2;
 use kit_ui::input::{Button, Input as Device, Modifiers, Pointer, PointerKind, PointerPhase, Size};
 use vellum_messages::Msg;
-use vellum_protocol::AgentView;
-use vellum_protocol::ipc::{FixtureMessage, LIST_AGENTS};
+use vellum_protocol::ipc::{FixtureMessage, LIST_AGENTS, START_GAME};
 use vellum_protocol::protocol::Side;
+use vellum_protocol::{
+    AgentView, COMMANDER_FORMAT, MatchLength, MatchOptions, RANDOM_DECK, StartRequest,
+};
 
 const CONSTRUCTED: &str = "button \"Constructed\"";
 const SINGLE_PLAYER: &str = "button \"Single Player\"";
@@ -36,6 +38,8 @@ fn home() -> Page {
             event: OPEN.to_owned(),
             payload: "start".into(),
         },
+        FixtureMessage::response(START_GAME, &()),
+        FixtureMessage::response("open_room", &()),
     ];
     let mut page = Page::new(
         crate::test_data::data(),
@@ -220,5 +224,115 @@ fn clicking_a_resolution_choice_while_the_list_opens_selects_it() {
             Some(RenderScale::Percent70),
             "a click {after} ms after the list opened did nothing"
         );
+    }
+}
+
+const BEST_OF_ONE: &str = "button \"Best of 1\"";
+const BEST_OF_THREE: &str = "button \"Best of 3\"";
+const ANTE: &str = "toggle \"Ante\"";
+
+fn start_game(page: &mut Page) -> StartRequest {
+    page.press("button \"Start\"");
+    page.take_commands()
+        .into_iter()
+        .find_map(|command| match command {
+            SessionCommand::Start(request) => Some(request),
+            _ => None,
+        })
+        .expect("Start sends the selected solo setup")
+}
+
+#[test]
+fn best_of_three_solo_setup_survives_back_and_handoff() {
+    let mut page = single_player();
+    page.press(CONSTRUCTED);
+    page.still();
+    page.find("text \"Cards won or lost to ante change decks only for this match.\"");
+    page.press(BEST_OF_THREE);
+    page.press(ANTE);
+    page.press("button \"close\"");
+    page.still();
+    page.press(CONSTRUCTED);
+    page.still();
+    let saved = page.client_mut().handoff();
+
+    let mut restored = home();
+    restored.client_mut().apply_handoff(&saved);
+    restored.still();
+    let start = start_game(&mut restored);
+    assert_eq!(start.match_length, MatchLength::BestOfThree);
+    assert!(start.ante);
+    assert!(start.fair);
+    assert_eq!(start.deck, RANDOM_DECK);
+    assert_eq!(start.opponent_deck.as_deref(), Some(RANDOM_DECK));
+
+    page.press(BEST_OF_ONE);
+    page.press("toggle \"Fair deal\"");
+    let start = start_game(&mut page);
+    assert_eq!(start.match_length, MatchLength::One);
+    assert!(start.ante);
+    assert!(!start.fair);
+}
+
+#[test]
+fn best_of_three_solo_setup_stays_in_constructed() {
+    for (label, format) in [("Dandân", None), ("Commander", Some(COMMANDER_FORMAT))] {
+        let mut page = single_player();
+        page.press(CONSTRUCTED);
+        page.still();
+        page.press(BEST_OF_THREE);
+        page.press(ANTE);
+        page.press("button \"close\"");
+        page.still();
+        page.press(&format!("button \"{label}\""));
+        page.still();
+        assert!(page.try_find(BEST_OF_THREE).is_err());
+        assert!(page.try_find(ANTE).is_err());
+        let start = start_game(&mut page);
+        assert_eq!(start.format.as_deref(), format);
+        assert_eq!(start.match_length, MatchLength::One);
+        assert!(!start.ante);
+        assert!(start.fair);
+    }
+}
+
+#[test]
+fn best_of_three_host_setup_sends_options_only_for_constructed() {
+    for (label, options) in [
+        (
+            "Constructed",
+            MatchOptions {
+                match_length: MatchLength::BestOfThree,
+                ante: true,
+            },
+        ),
+        ("Dandân", MatchOptions::default()),
+        ("Commander", MatchOptions::default()),
+    ] {
+        let mut page = home();
+        page.press("button \"Multiplayer\"");
+        page.still();
+        page.press("button \"Host game\"");
+        page.still();
+        page.press(BEST_OF_THREE);
+        page.press(ANTE);
+        let saved = page.client_mut().handoff();
+        let mut restored = home();
+        restored.client_mut().apply_handoff(&saved);
+        restored.still();
+        restored.press(&format!("button \"{label}\""));
+        let commands = restored.take_commands();
+        let open = commands
+            .iter()
+            .find_map(|command| match command {
+                SessionCommand::OpenRoom(room) => Some(room),
+                _ => None,
+            })
+            .expect("the chosen format opens a room");
+        assert_eq!(open.options, options);
+        if label == "Constructed" {
+            assert_eq!(open.deck, RANDOM_DECK);
+            assert_eq!(open.seats, 2);
+        }
     }
 }

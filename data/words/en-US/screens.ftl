@@ -336,6 +336,16 @@ screen-fair-deal = Fair deal
 # Composed: the explanation opened by the Fair deal info button.
 screen-fair-deal-info = Vellum looks for a deal where each player has a similar chance to win.
 
+# Arena, 4NAmeM3Eoj4 10:40.
+screen-best-of-one = Best of 1
+screen-best-of-three = Best of 3
+
+# Composed: the optional ante setting in Constructed setup and its read-only values in a room.
+screen-ante = Ante
+screen-ante-description = Cards won or lost to ante change decks only for this match.
+screen-ante-on = Ante on
+screen-ante-off = Ante off
+
 # Composed: the format of fixed decklists between two players.
 screen-constructed = Constructed
 

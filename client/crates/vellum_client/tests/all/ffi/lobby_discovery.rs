@@ -126,7 +126,7 @@ fn best_of_three_room_reopens_in_the_installed_app_and_advertises_its_options() 
         match_length: MatchLength::BestOfThree,
         ante: true,
     };
-    // Create the room through OpenRoom while the setup screen has no match controls.
+    // Persist the room before opening the app so Continue exercises resume.
     let mut saved = host(data.path(), None);
     saved.open_with_options(2, options);
     saved.live.end();
@@ -221,6 +221,39 @@ fn best_of_three_layout_in_the_installed_guest() {
     app.click("Return to Sideboard");
     app.wait_for("the edited deck", |app| app.shows("Main deck 61/60"));
     app.close(dir.path());
+}
+
+#[test]
+fn best_of_three_host_setup_shows_fixed_options_to_installed_guest() {
+    let _hook = crate::write_failures::hook_lock();
+    let mesh = Arc::new(Mesh::default());
+    let host_dir = tempfile::tempdir().unwrap();
+    let guest_dir = tempfile::tempdir().unwrap();
+    let mut host = TestApp::start(mesh.connector(KEY_A, RELAY_A), host_dir.path());
+    host.wait_for("the Multiplayer button", |app| app.shows("Multiplayer"));
+    host.click("Multiplayer");
+    host.wait_for("the Host game button", |app| app.shows("Host game"));
+    host.click("Host game");
+    host.wait_for("the match controls", |app| app.shows("Best of 3"));
+    host.click("Best of 3");
+    host.click("Ante");
+    host.click("Constructed");
+    host.wait_for("the room invite", |app| app.shows("Copy invite link"));
+    assert!(host.shows("Best of 3"));
+    assert!(host.shows("Ante on"));
+    assert!(!host.shows("Add seat"));
+
+    let invite = host.copy_invite();
+    let mut guest = TestApp::start(mesh.connector(KEY_B, RELAY_B), guest_dir.path());
+    guest.open_invite(&invite);
+    guest.wait_for("the Join game button", |app| app.shows("Join game"));
+    guest.click("Join game");
+    guest.wait_for("the Ready toggle", |app| app.shows("Ready"));
+    assert!(guest.shows("Best of 3"));
+    assert!(guest.shows("Ante on"));
+
+    guest.close(guest_dir.path());
+    host.close(host_dir.path());
 }
 
 #[test]

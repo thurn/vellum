@@ -5622,6 +5622,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Constructed match setup and room settings",
+      "rule": "Single Player offers Best of 1 and Best of 3 beside the Constructed deck choices. Host game offers the same choices before opening a Constructed room. The labels come from 4NAmeM3Eoj4 10:40. Both use the existing option buttons and default to Best of 1. The Ante toggle is off by default, and its caption explains that any deck changes last only for the match. In a Constructed room, the host and guests see the fixed match length and ante setting above the seats before anyone readies."
+    },
+    {
+      "kind": "not-seen",
       "name": "Controller play",
       "rule": "Desktop hosts support game controllers using a snapping focus highlight rather than a stick-driven cursor. The d-pad and left stick move focus, the bottom face button confirms, the right face button cancels, the left face button inspects, the top face button triggers the primary action, the shoulders cycle groups, the right stick scrolls, the left trigger undoes, the right trigger holds full control while held, and Start opens Settings (in a game, the game menu that holds it). Button prompts use Xbox positional names in Settings' Input section and are not drawn on the table.",
       "arena": {
