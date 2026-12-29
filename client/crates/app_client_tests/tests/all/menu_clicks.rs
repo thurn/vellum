@@ -275,6 +275,22 @@ fn best_of_three_solo_setup_survives_back_and_handoff() {
 }
 
 #[test]
+fn best_of_three_solo_setup_restores_saved_defaults() {
+    let mut page = single_player();
+    page.press(CONSTRUCTED);
+    page.still();
+    let default_setup = page.client_mut().handoff();
+    page.press(BEST_OF_THREE);
+    page.press(ANTE);
+
+    page.client_mut().apply_handoff(&default_setup);
+    page.still();
+    let start = start_game(&mut page);
+    assert_eq!(start.match_length, MatchLength::One);
+    assert!(!start.ante);
+}
+
+#[test]
 fn best_of_three_solo_setup_stays_in_constructed() {
     for (label, format) in [("Dandân", None), ("Commander", Some(COMMANDER_FORMAT))] {
         let mut page = single_player();
