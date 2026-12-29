@@ -177,7 +177,14 @@ def test_fuzz_batches_never_overlap(
         starts.append(first)
         assert [target for target, _, _ in batch] == [
             target
-            for target in ("session", "families", "shrink", "games", "commander", "relations")
+            for target in (
+                "session",
+                "families",
+                "shrink",
+                "games",
+                "commander",
+                "relations",
+            )
             for _ in range(adapter.FUZZ_GROUPS)
         ]
         assert set(batch) == {
