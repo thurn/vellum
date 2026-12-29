@@ -807,6 +807,20 @@
       "after": 2
     },
     {
+      "name": "reveal-from-hand",
+      "board": "reveal-from-hand",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["prompt reveal-as-enters"],
+      "clicks": ["Dark Ritual", "Duress", "press confirm"]
+    },
+    {
+      "name": "reveal-from-hand-none",
+      "board": "reveal-from-hand",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["prompt reveal-as-enters"],
+      "clicks": ["press confirm"]
+    },
+    {
       "name": "choice-scry",
       "board": "choice-scry",
       "until": "first chooseUpTo decision for seat 0",

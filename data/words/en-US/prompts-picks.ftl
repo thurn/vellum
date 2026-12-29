@@ -898,6 +898,9 @@ prompt-amplify =
     .title = Amplify { $count }
     .subtitle = Choose cards to reveal
 
+# Arena: 5kkWu5BExSs 35:22, picking in hand over Submit 0. The effect names the cards.
+prompt-reveal-any = Reveal any number of { $what } in your hand.
+
 # Composed: no recording shows a mana ability that reveals cards. Built as amplify's pick of hand
 # cards is, titled with what to do.
 prompt-reveal-for-mana =

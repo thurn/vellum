@@ -789,7 +789,9 @@ purposes! {
     /// Cards in the hand to reveal as a permanent enters, for an ability other than amplify
     /// ([`EntryAction::RevealFromHand`](crate::EntryAction::RevealFromHand)): "As this enters, you
     /// may reveal any number of other artifact cards from your hand." One pick at a time, each card
-    /// picked leaving the list, the end offered first.
+    /// picked leaving the list, the end offered first. A resolving
+    /// [hand reveal](crate::ChoiceEffect::MayRevealAnyNumberFromHand) also names the filter
+    /// so the player can select all the cards together before submitting.
     RevealAsEnters = "reveal-as-enters" => Pick,
     /// Keep exactly [`Prompt::count`] permanents before the rest are sacrificed. One pick at a
     /// time, with [`Prompt::most`] still to pick. A player with no more than that many isn't asked.

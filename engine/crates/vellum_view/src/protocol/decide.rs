@@ -791,7 +791,7 @@ fn resolved_filter_what<L: Layout>(
                     | Purpose::SearchDifferentNames
                     | Purpose::SearchDifferentPowers
             );
-            if several && d.prompt.most > 1 {
+            if d.prompt.purpose == Purpose::RevealAsEnters || (several && d.prompt.most > 1) {
                 Some(render_card_filter_plural(filter, &words, x))
             } else {
                 Some(render_card_filter_with_x(filter, &words, x))
