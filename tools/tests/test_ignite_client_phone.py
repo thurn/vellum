@@ -112,17 +112,23 @@ def test_phone_clippy_inputs_leave_out_files_the_library_never_reads() -> None:
     from vellum_tools import paths
 
     text = (paths.REPO / "ignite/checks/client.toml").read_text(encoding="utf-8")
-    family = tomllib.loads(text)["family"][client_phone.FAMILY]
-    inputs = set(family["inputs"])
-    assert "crate-lib:vellum_app" in inputs
-    for unread in (
-        "data/client/conventions/**",
-        "data/client/corpus.txt",
-        "docs/sample-decks/**",
-    ):
-        assert unread not in inputs
-    # The card crates' build scripts generate code from these, so clippy reads them.
-    assert {"data/card-store.tsv", "data/catalogs.json"} <= inputs
+    manifest = tomllib.loads(text)
+    product = manifest["product"][client_phone.FAMILY]
+    family = manifest["family"][client_phone.FAMILY]
+    assert product["skips_test_modules"] is True
+    assert "crate-lib:vellum_app" in product["inputs"]
+    assert "crate-build:vellum_app" in family["inputs"]
+    for inputs in (set(product["inputs"]), set(family["inputs"])):
+        for unread in (
+            "data/client/*.json",
+            "data/client/fixtures.json",
+            "data/client/conventions/**",
+            "data/client/corpus.txt",
+            "docs/sample-decks/**",
+        ):
+            assert unread not in inputs
+        # The card crates' build scripts and `vellum_app` embed these, so clippy reads them.
+        assert {"data/card-store.tsv", "data/catalogs.json", "data/modules.json"} <= inputs
 
 
 def test_build_compiles_each_phone_it_can_and_never_fails(
@@ -275,7 +281,7 @@ def test_the_reuse_key_covers_every_family_input() -> None:
     text = (paths.REPO / "ignite/checks/client.toml").read_text(encoding="utf-8")
     family = tomllib.loads(text)["family"][client_phone.FAMILY]
     for entry in family["inputs"]:
-        if not entry.startswith("crate-lib:"):
+        if not entry.startswith(("crate-lib:", "crate-build:")):
             path = entry.removesuffix("/**")
             assert any(
                 path == key or path.startswith(f"{key}/")
@@ -320,3 +326,228 @@ def test_run_reuses_warnings_and_build_script_failures_identically(
     fail_line = json.loads(fail_results.read_text())
     assert fail_line["outcome"] == "fail"
     assert "failed to run custom build" in fail_line["message"]
+
+
+def _init_workspace_repo(root: Path) -> Path:
+    workspace = root / "client"
+    files = {
+        "Cargo.toml": "[workspace]\n",
+        "client/crates/vellum_app/Cargo.toml": '[package]\nname = "vellum_app"\n',
+        "client/crates/vellum_app/src/lib.rs": "pub fn app() {}\n",
+        "client/crates/ios_only/Cargo.toml": '[package]\nname = "ios_only"\n',
+        "client/crates/ios_only/src/lib.rs": "pub fn ios() {}\n",
+        "engine/crates/vellum_kernel/Cargo.toml": '[package]\nname = "vellum_kernel"\n',
+        "engine/crates/vellum_kernel/src/lib.rs": "pub fn kernel() {}\n",
+        "engine/crates/vellum_kernel/src/payable/tests.rs": "fn unit_test() {}\n",
+        "engine/crates/vellum_kernel/tests/integration.rs": "fn int_test() {}\n",
+        "engine/crates/vellum_rules_tests/Cargo.toml": '[package]\nname = "vellum_rules_tests"\n',
+        "engine/crates/vellum_rules_tests/src/lib.rs": "pub fn rules_test() {}\n",
+        "data/client/fixtures.json": "{}\n",
+        "tools/src/vellum_tools/cli.py": "def cli(): pass\n",
+    }
+    for rel, content in files.items():
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"], cwd=root, check=True
+    )
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=root, check=True)
+    return workspace
+
+
+def _fake_workspace_cargo(
+    monkeypatch: pytest.MonkeyPatch,
+    root: Path,
+    outputs: dict[str, str],
+    *,
+    tree_fail: bool = False,
+) -> list[list[str]]:
+    clippy_calls: list[list[str]] = []
+    meta: str = json.dumps(
+        {
+            "packages": [
+                {
+                    "name": "vellum_app",
+                    "manifest_path": str(root / "client/crates/vellum_app/Cargo.toml"),
+                },
+                {
+                    "name": "ios_only",
+                    "manifest_path": str(root / "client/crates/ios_only/Cargo.toml"),
+                },
+                {
+                    "name": "vellum_kernel",
+                    "manifest_path": str(
+                        root / "engine/crates/vellum_kernel/Cargo.toml"
+                    ),
+                },
+                {
+                    "name": "vellum_rules_tests",
+                    "manifest_path": str(
+                        root / "engine/crates/vellum_rules_tests/Cargo.toml"
+                    ),
+                },
+            ]
+        }
+    )
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        if cmd[:2] == ["cargo", "metadata"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout=meta, stderr="")
+        if cmd[:2] == ["cargo", "tree"]:
+            if tree_fail:
+                return subprocess.CompletedProcess(
+                    cmd, 101, stdout=str(), stderr=str("err")
+                )
+            target = cmd[cmd.index("--target") + 1]
+            pkgs = ["vellum_app v0.1.0", "vellum_kernel v0.1.0"]
+            if target == IOS.target:
+                pkgs.append("ios_only v0.1.0")
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout="\n".join(pkgs) + "\n", stderr=""
+            )
+        if cmd[:2] == ["cargo", "clippy"]:
+            clippy_calls.append(cmd)
+            target = cmd[cmd.index("--target") + 1]
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=outputs[target], stderr=""
+            )
+        return _REAL_RUN(cmd, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(client_phone.subprocess, "run", fake_run)
+    return clippy_calls
+
+
+def test_workspace_cache_ignores_unrelated_crates_tests_and_tools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _init_workspace_repo(tmp_path)
+    monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: tmp_path)
+    monkeypatch.setattr(android_sdk, "native_env", lambda _target: {"CC": "ndk"})
+    results_file = tmp_path / "results.jsonl"
+    monkeypatch.setenv(RESULTS_ENV, str(results_file))
+
+    outputs = {IOS.target: FINISHED, ANDROID.target: FINISHED}
+    calls = _fake_workspace_cargo(monkeypatch, tmp_path, outputs)
+
+    assert client_phone.main([client_phone.FAMILY, "build"]) == 0
+    assert len(calls) == 2
+
+    # Unrelated engine test crate, unit test module, integration test, fixture JSON, and tools
+    # all leave both phone diagnostic caches valid.
+    (tmp_path / "engine/crates/vellum_rules_tests/src/lib.rs").write_text(
+        "pub fn rules_test() { let _ = 1; }\n", encoding="utf-8"
+    )
+    (tmp_path / "engine/crates/vellum_kernel/src/payable/tests.rs").write_text(
+        "fn unit_test() { assert!(true); }\n", encoding="utf-8"
+    )
+    (tmp_path / "engine/crates/vellum_kernel/tests/integration.rs").write_text(
+        "fn int_test() { assert!(true); }\n", encoding="utf-8"
+    )
+    (tmp_path / "data/client/fixtures.json").write_text('{"a": 1}\n', encoding="utf-8")
+    (tmp_path / "tools/src/vellum_tools/cli.py").write_text(
+        "def cli(): return 1\n", encoding="utf-8"
+    )
+    assert client_phone.main([client_phone.FAMILY, "build"]) == 0
+    assert client_phone.main([client_phone.FAMILY, "run", IOS.check, ANDROID.check]) == 0
+    assert len(calls) == 2
+
+    # Editing an iOS-only dependency invalidates only iOS, keeping Android cached.
+    (tmp_path / "client/crates/ios_only/src/lib.rs").write_text(
+        "pub fn ios() { let _ = 2; }\n", encoding="utf-8"
+    )
+    assert client_phone.main([client_phone.FAMILY, "build"]) == 0
+    assert len(calls) == 3
+    assert calls[-1][calls[-1].index("--target") + 1] == IOS.target
+
+    # Editing a shared `vellum_app` library dependency invalidates both and surfaces warnings.
+    (tmp_path / "engine/crates/vellum_kernel/src/lib.rs").write_text(
+        "pub fn kernel() { let unused = 1; }\n", encoding="utf-8"
+    )
+    warn = "\n".join(
+        [warning("engine/crates/vellum_kernel/src/lib.rs", 1, "unused var"), FINISHED]
+    )
+    outputs[IOS.target] = warn
+    outputs[ANDROID.target] = warn
+    results_file.unlink()
+    assert client_phone.main([client_phone.FAMILY, "run", IOS.check, ANDROID.check]) == 1
+    assert len(calls) == 5
+    lines = [json.loads(line) for line in results_file.read_text().splitlines()]
+    assert [(line["check"], line["outcome"]) for line in lines] == [
+        (IOS.check, "fail"),
+        (ANDROID.check, "fail"),
+    ]
+
+
+def test_build_with_single_target_or_check_compiles_only_requested_phone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _init_repo(tmp_path)
+    monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: tmp_path)
+    monkeypatch.setattr(android_sdk, "native_env", lambda _target: {"CC": "ndk"})
+
+    calls = _fake_cargo(monkeypatch, FINISHED)
+    assert client_phone.main([client_phone.FAMILY, "build", IOS.target]) == 0
+    assert [c[c.index("--target") + 1] for c in calls] == [IOS.target]
+
+    assert client_phone.main([client_phone.FAMILY, "build", ANDROID.check]) == 0
+    assert [c[c.index("--target") + 1] for c in calls] == [IOS.target, ANDROID.target]
+
+    assert client_phone.main([client_phone.FAMILY, "build", "unknown-target"]) == 1
+
+
+def test_cargo_resolution_failure_disables_cache_reuse(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _init_workspace_repo(tmp_path)
+    monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: Path("/nonexistent"))
+    monkeypatch.setenv(RESULTS_ENV, str(tmp_path / "results.jsonl"))
+
+    outputs = {IOS.target: FINISHED, ANDROID.target: FINISHED}
+    calls = _fake_workspace_cargo(monkeypatch, tmp_path, outputs)
+    assert client_phone.main([client_phone.FAMILY, "build", IOS.target]) == 0
+    assert len(calls) == 1
+
+    calls_after = _fake_workspace_cargo(monkeypatch, tmp_path, outputs, tree_fail=True)
+    assert client_phone.main([client_phone.FAMILY, "run", IOS.check]) == 0
+    assert len(calls_after) == 1
+
+
+def test_android_cache_ignores_process_scoped_env_vars_in_native_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`android_sdk.native_env` copies `os.environ`, so process-scoped variables that differ
+    between `build` and `run` (`IGNITE_BUILD_KEY`, `IGNITE_RESULTS`, `PWD`) must not bust the
+    Android diagnostic cache, while compiler/linker changes still do."""
+    workspace = _init_repo(tmp_path)
+    monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: tmp_path)
+    suffix = ANDROID.target.replace("-", "_")
+    env_state = {
+        f"CC_{suffix}": "/ndk/clang",
+        "IGNITE_BUILD_KEY": "build-1",
+        "PWD": str(workspace),
+    }
+    monkeypatch.setattr(android_sdk, "native_env", lambda _target: dict(env_state))
+    results_file = tmp_path / "results.jsonl"
+    monkeypatch.setenv(RESULTS_ENV, str(results_file))
+
+    calls = _fake_cargo(monkeypatch, FINISHED)
+    assert client_phone.main([client_phone.FAMILY, "build", ANDROID.target]) == 0
+    assert len(calls) == 1
+
+    env_state.pop("IGNITE_BUILD_KEY")
+    env_state["IGNITE_RESULTS"] = str(results_file)
+    env_state["PWD"] = str(tmp_path)
+    assert client_phone.main([client_phone.FAMILY, "run", ANDROID.check]) == 0
+    assert len(calls) == 1
+
+    env_state[f"CC_{suffix}"] = "/ndk-new/clang"
+    assert client_phone.main([client_phone.FAMILY, "run", ANDROID.check]) == 0
+    assert len(calls) == 2

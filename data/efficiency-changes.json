@@ -5625,5 +5625,10 @@
     "label": "The cloud pack producer publishes a separate on-demand `cloud-ignite` pack (`ignite/target/debug` and `ignite/target/clippy`) mirrored to R2, and `ignite-integration-tests` compiles only `ignite_cli::integration` and `ignite_daemon`'s unit test binary via `gate_targets.py integration` instead of all ~60 workspace test binaries. Touching `ignite_core/src/lib.rs` dropped `ignite-integration-tests` from 299.49 CPU seconds (169.13 s wall) to 21.99 CPU seconds (47.83 s wall) on a warm tree while keeping identical 3,622-test discovery.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Phone Clippy (`client-phone-clippy`) now scopes its product and family inputs to `vellum_app`'s library build without unit test modules or non-embedded `data/client/*.json` files, resolves per-target `vellum_app` crate closures in `client_phone.py` instead of hashing all of `client/`, `engine/`, and `modules/`, hashes only build-relevant environment variables so `android_sdk.native_env` no longer busts the Android cache between `build` and `run`, and accepts target or check arguments on `build`. On a warm tree after an unrelated engine unit test edit (`engine/crates/vellum_kernel/src/payable/tests.rs`), `client-phone-clippy build` dropped from 5.48 CPU seconds (4.88 s wall, re-invoking Cargo for both targets; 966.17 CPU seconds / 200.23 s wall when rebuilding from stale units) to 2.43 CPU seconds (1.71 s wall, reusing cached diagnostics for both targets), 2.30 CPU seconds after an unrelated crate edit, and 1.13 CPU seconds (0.89 s wall) for a single-target build.",
+    "metric": "ci.cpu-per-run",
+    "expect": "down"
   }
 ]

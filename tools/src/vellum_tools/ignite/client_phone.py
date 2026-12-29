@@ -11,9 +11,10 @@ Each target's diagnostics are saved in the target directory, keyed by the conten
 compile nothing again.
 
 `python -m vellum_tools.ignite.client_phone client-phone-clippy list` prints the checks,
-`... build` compiles both targets for the `client-phone-clippy` product, so that a build tree
-receives the units from a donor tree, and
-`python -m vellum_tools.ignite.client_phone client-phone-clippy run <check>...` runs those named.
+`... build [target|check]...` compiles the requested targets (or both when none are named) for
+the `client-phone-clippy` product, so that a build tree receives the units from a donor tree,
+and `python -m vellum_tools.ignite.client_phone client-phone-clippy run <check>...` runs those
+named.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -63,20 +64,39 @@ TARGET_DIR = "target/phone-clippy"
 # Cached JSON diagnostics written inside `TARGET_DIR`, so a later `build()` or `run()` avoids
 # another `cargo clippy` invocation when the inputs, command and target environment are unchanged.
 DIAGNOSTICS_DIR = "ignite-diagnostics"
-DIAGNOSTICS_VERSION = 2
+DIAGNOSTICS_VERSION = 3
 MAX_STORED_STDERR = 64_000
-# Git pathspecs, relative to the repository, of everything a phone build of `vellum_app` can
-# read. They cover the family's `inputs` in ignite/checks/client.toml; the three source
-# directories stand for `crate-lib:vellum_app`, so some edits there rerun more than needed.
+NON_LIB_DIRS = ("tests", "benches", "examples")
+# Git pathspecs, relative to the repository, of the non-crate files a phone build of
+# `vellum_app` can read. They cover the family's non-crate `inputs` in ignite/checks/client.toml;
+# the crate inputs are resolved per target from Cargo's `vellum_app` library dependency closure
+# (excluding `tests/`, `benches/`, `examples/` and unit test modules under `src/`).
 KEY_PATHS = (
-    "client",
-    "engine",
-    "modules",
     "Cargo.toml",
     "Cargo.lock",
     "rust-toolchain.toml",
     ".cargo/config.toml",
-    "data/client/*.json",
+    "client/.cargo/config.toml",
+    "engine/clippy.toml",
+    "modules/clippy.toml",
+    "data/client/audit.json",
+    "data/client/badges.json",
+    "data/client/card.json",
+    "data/client/catch-up.json",
+    "data/client/flat.json",
+    "data/client/frame-rate.json",
+    "data/client/hud.json",
+    "data/client/input.json",
+    "data/client/light.json",
+    "data/client/lighting.json",
+    "data/client/notices.json",
+    "data/client/own.json",
+    "data/client/pointer.json",
+    "data/client/revealed.json",
+    "data/client/shown.json",
+    "data/client/slide.json",
+    "data/client/tier-probe.json",
+    "data/client/verbs.json",
     "data/client/effects",
     "data/client/profiles",
     "data/design-tokens.json",
@@ -87,6 +107,7 @@ KEY_PATHS = (
     "data/set-groups.json",
     "data/deck-printings.csv",
     "data/fonts.json",
+    "data/modules.json",
     "data/audio/manifest.json",
     "data/audio/loops.json",
     "data/save-breaks.json",
@@ -265,21 +286,154 @@ def _head() -> str:
     return (_git("rev-parse", "HEAD") or b"").decode().strip()
 
 
-def _cache_key(phone: Phone, env: Mapping[str, str]) -> str | None:
-    """Digest of the files of `KEY_PATHS` (the index, then working-tree changes), command flags,
-    and target environment. The commit is left out, so it does not change the key.
+def _is_test_module(parts: list[str]) -> bool:
+    """Match Ignite's `is_test_module` (`inputs_lib.rs`): `tests.rs`, `*_tests.rs`, or
+    anything under a `tests` directory below `src/`."""
+    return bool(parts) and (
+        parts[-1] == "tests.rs"
+        or parts[-1].endswith("_tests.rs")
+        or "tests" in parts[:-1]
+    )
 
-    Returns `None` if the workspace is not a readable git checkout, which disables reuse.
+
+def _is_ignored_package_path(rel_path: str, pkg_dirs: tuple[str, ...]) -> bool:
+    """Whether `rel_path` is a test, benchmark, example, or unit-test-module file inside one
+    of `pkg_dirs`, which `cargo clippy -p vellum_app --lib` never compiles."""
+    for pkg_dir in pkg_dirs:
+        prefix = f"{pkg_dir}/"
+        if rel_path.startswith(prefix):
+            below = rel_path[len(prefix) :].split("/")
+            if below[0] in NON_LIB_DIRS:
+                return True
+            if below[0] == "src" and _is_test_module(below[1:]):
+                return True
+            return False
+    return False
+
+
+def _target_package_dirs(root: Path, target: str) -> tuple[tuple[str, ...], bool] | None:
+    """Workspace package directories compiled by `vellum_app --lib` for `target`, and whether
+    to filter non-library/test-module files inside them.
+
+    Returns `None` if Cargo cannot resolve the workspace, disabling cache reuse so clippy runs
+    and reports the error. Falls back to top-level source directories when no `Cargo.toml`
+    exists (minimal git-only fixtures).
+    """
+    if not (root / "Cargo.toml").is_file():
+        return ("client", "engine", "modules"), False
+    resolved_root = root.resolve()
+    try:
+        meta = subprocess.run(
+            ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            check=False,
+        )
+        if meta.returncode != 0:
+            return None
+        packages = json.loads(meta.stdout).get("packages", [])
+        ws_dirs: dict[str, str] = {}
+        for pkg in packages:
+            manifest = Path(pkg["manifest_path"]).resolve()
+            if manifest.parent.is_relative_to(resolved_root):
+                ws_dirs[pkg["name"]] = manifest.parent.relative_to(
+                    resolved_root
+                ).as_posix()
+
+        tree = subprocess.run(
+            [
+                "cargo",
+                "tree",
+                "--locked",
+                "-p",
+                "vellum_app",
+                "--target",
+                target,
+                "--edges",
+                "normal,build",
+                "--prefix",
+                "none",
+                "--format",
+                "{p}",
+            ],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            check=False,
+        )
+        if tree.returncode != 0:
+            return None
+    except (OSError, json.JSONDecodeError, KeyError):
+        return None
+
+    dirs = sorted(
+        {
+            ws_dirs[name]
+            for line in tree.stdout.splitlines()
+            if line.strip() and (name := line.split()[0]) in ws_dirs
+        }
+    )
+    if not dirs:
+        return None
+    return tuple(dirs), True
+
+
+def _env_key_items(phone: Phone, env: Mapping[str, str]) -> list[tuple[str, str]]:
+    """Only the environment variables that affect Cargo/clippy compilation for `phone.target`.
+    `android_sdk.native_env` copies `os.environ`, so hashing all of `env` would include
+    process-scoped variables (`IGNITE_BUILD_KEY`, `IGNITE_RESULTS`, `IGNITE_CORES`, `PWD`, `_`)
+    and invalidate the Android cache between `build` and `run`."""
+    suffix = phone.target.replace("-", "_")
+    cargo_prefix = f"CARGO_TARGET_{suffix.upper()}_"
+    names = {
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "RUSTUP_TOOLCHAIN",
+        "CC",
+        "CXX",
+        "AR",
+        "CFLAGS",
+        "CXXFLAGS",
+        f"CC_{suffix}",
+        f"CXX_{suffix}",
+        f"AR_{suffix}",
+        f"CFLAGS_{suffix}",
+        f"CXXFLAGS_{suffix}",
+    }
+    relevant: dict[str, str] = {}
+    for source in (os.environ, env):
+        for key, value in source.items():
+            if key in names or key.startswith(cargo_prefix):
+                relevant[key] = value
+    return sorted(relevant.items())
+
+
+def _cache_key(phone: Phone, env: Mapping[str, str]) -> str | None:
+    """Digest of `KEY_PATHS` and the workspace crates compiled by `vellum_app --lib` for
+    `phone.target` (the index, then working-tree changes), command flags, and target
+    environment. The commit is left out, so it does not change the key.
+
+    Returns `None` if the workspace is not a readable git checkout or Cargo cannot resolve
+    the target's crate closure, which disables reuse.
     """
     root = client_paths.WORKSPACE.parent
-    index_entries = _git("ls-files", "-s", "-z", "--", *KEY_PATHS)
+    resolved = _target_package_dirs(root, phone.target)
+    if resolved is None:
+        return None
+    pkg_dirs, filter_non_lib = resolved
+    pathspecs = (*KEY_PATHS, *pkg_dirs)
+
+    index_entries = _git("ls-files", "-s", "-z", "--", *pathspecs)
     status = _git(
         "status",
         "--porcelain=v1",
         "-z",
         "-uall",
         "--",
-        *KEY_PATHS,
+        *pathspecs,
         f":(exclude)client/{TARGET_DIR}",
     )
     if index_entries is None or status is None:
@@ -287,12 +441,17 @@ def _cache_key(phone: Phone, env: Mapping[str, str]) -> str | None:
 
     digest = hashlib.sha256()
     digest.update(f"v{DIAGNOSTICS_VERSION}\0".encode())
-    digest.update(index_entries + b"\0")
+    for entry in index_entries.split(b"\0"):
+        if not entry:
+            continue
+        if filter_non_lib:
+            _, sep, path_part = entry.partition(b"\t")
+            if sep and _is_ignored_package_path(os.fsdecode(path_part), pkg_dirs):
+                continue
+        digest.update(entry + b"\0")
+    digest.update(b"\0")
     digest.update(json.dumps(command(phone)).encode() + b"\0")
-    digest.update(json.dumps(sorted(env.items())).encode() + b"\0")
-    for name in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTUP_TOOLCHAIN"):
-        value = os.environ.get(name)
-        digest.update(f"{name}={value or ''}\0".encode())
+    digest.update(json.dumps(_env_key_items(phone, env)).encode() + b"\0")
 
     entries = status.split(b"\0")
     index = 0
@@ -303,11 +462,27 @@ def _cache_key(phone: Phone, env: Mapping[str, str]) -> str | None:
             continue
         xy = entry[:2]
         path_bytes = entry[3:]
-        digest.update(xy + b"\0" + path_bytes + b"\0")
+        orig_bytes: bytes | None = None
         if xy[:1] in (b"R", b"C") and index < len(entries):
-            digest.update(entries[index] + b"\0")
+            orig_bytes = entries[index]
             index += 1
-        file_path = root / os.fsdecode(path_bytes)
+        rel_path = os.fsdecode(path_bytes)
+        path_ignored = filter_non_lib and _is_ignored_package_path(rel_path, pkg_dirs)
+        orig_ignored = (
+            orig_bytes is None
+            or (
+                filter_non_lib
+                and _is_ignored_package_path(os.fsdecode(orig_bytes), pkg_dirs)
+            )
+        )
+        if path_ignored and orig_ignored:
+            continue
+        digest.update(xy + b"\0" + path_bytes + b"\0")
+        if orig_bytes is not None:
+            digest.update(orig_bytes + b"\0")
+        if path_ignored:
+            continue
+        file_path = root / rel_path
         if file_path.is_symlink():
             digest.update(b"link\0" + os.fsencode(os.readlink(file_path)) + b"\0")
         elif file_path.is_file():
@@ -339,14 +514,9 @@ def _save_diagnostics(
     tmp.replace(path)
 
 
-def _load_diagnostics(
-    phone: Phone, env: Mapping[str, str]
-) -> tuple[str, int, str] | None:
+def _load_diagnostics(phone: Phone, key: str | None) -> tuple[str, int, str] | None:
     path = diagnostics_path(phone)
-    if not path.is_file():
-        return None
-    key = _cache_key(phone, env)
-    if key is None:
+    if not path.is_file() or key is None:
         return None
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
@@ -379,14 +549,14 @@ def diagnostics(phone: Phone, env: Mapping[str, str]) -> tuple[str, int, str]:
     """Cargo's output, status and stderr for `phone`: saved ones when the inputs match, and
     otherwise from a `cargo clippy` run, which is then saved. Says on stderr which it was.
     """
-    cached = _load_diagnostics(phone, env)
+    key = _cache_key(phone, env)
+    cached = _load_diagnostics(phone, key)
     if cached is not None:
         print(f"{phone.target}: inputs unchanged, reusing clippy", file=sys.stderr)
         return cached
     built = client_paths.WORKSPACE / TARGET_DIR / phone.target
     state = "warm" if built.is_dir() else "cold"
     print(f"{phone.target}: {state} clippy build", file=sys.stderr, flush=True)
-    key = _cache_key(phone, env)
     done = subprocess.run(
         command(phone),
         cwd=client_paths.WORKSPACE,
@@ -403,13 +573,32 @@ def diagnostics(phone: Phone, env: Mapping[str, str]) -> tuple[str, int, str]:
     return done.stdout, done.returncode, done.stderr
 
 
-def build() -> int:
-    """Compiles each target this machine can build, for the product that the family needs.
-    Clippy's verdict is the check's to report, so a lint or a failed build is not this step's
-    failure: the product keeps whatever units compiled and records each target's diagnostics
-    so `run()` can reuse them when the inputs match. A machine that cannot build a target
-    skips it, as `run` reports that as `cannot-run`."""
-    for phone in PHONES:
+def _select_phones(names: Sequence[str]) -> tuple[Phone, ...] | None:
+    """Resolve optional target or check names to `PHONES` entries, preserving order.
+    Empty `names` selects all phones. Returns `None` if any name is unknown."""
+    if not names:
+        return PHONES
+    wanted = set(names)
+    known = {phone.check for phone in PHONES} | {phone.target for phone in PHONES}
+    if not wanted <= known:
+        return None
+    return tuple(
+        phone for phone in PHONES if phone.check in wanted or phone.target in wanted
+    )
+
+
+def build(targets: Sequence[str] = ()) -> int:
+    """Compiles each requested target (or every target when none are named) this machine can
+    build, for the product that the family needs. Clippy's verdict is the check's to report,
+    so a lint or a failed build is not this step's failure: the product keeps whatever units
+    compiled and records each target's diagnostics so `run()` can reuse them when the inputs
+    match. A machine that cannot build a target skips it, as `run` reports that as
+    `cannot-run`."""
+    selected = _select_phones(targets)
+    if selected is None:
+        print(f"unknown phone target or check: {', '.join(targets)}", file=sys.stderr)
+        return 1
+    for phone in selected:
         env = environment(phone.target)
         if not isinstance(env, str):
             diagnostics(phone, env)
@@ -433,14 +622,15 @@ def main(args: list[str]) -> int:
         case [family, "list"] if family == FAMILY:
             listed(Listed(phone.check) for phone in PHONES)
             return 0
-        case [family, "build"] if family == FAMILY:
-            return build()
+        case [family, "build", *targets] if family == FAMILY:
+            return build(targets)
         case [family, "run", *checks] if family == FAMILY:
             failed = [run(phone) for phone in PHONES if phone.check in checks]
             return int(any(failed))
         case _:
             print(
-                f"usage: client_phone {FAMILY} list | {FAMILY} build | {FAMILY} run <check>...",
+                f"usage: client_phone {FAMILY} list | {FAMILY} build [target|check]... | "
+                f"{FAMILY} run <check>...",
                 file=sys.stderr,
             )
             return 1
