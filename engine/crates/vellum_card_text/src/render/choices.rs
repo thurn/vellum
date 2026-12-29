@@ -195,6 +195,7 @@ impl Ctx {
             | ChoiceEffect::FlipUntilLossOrStop { .. }
             | ChoiceEffect::VoteForOne { .. }
             | ChoiceEffect::LookThenOffer { .. }
+            | ChoiceEffect::TemptWithTokens { .. }
             | ChoiceEffect::SecretCreatureVote
             | ChoiceEffect::PutChosenCounterKind { .. }) => self.later_choice(c),
             c @ (ChoiceEffect::KeepAmountSacrificeRest { .. }

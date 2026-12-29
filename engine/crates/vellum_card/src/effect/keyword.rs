@@ -568,6 +568,11 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.116a]: https://yawgatog.com/resources/magic-rules/#R702116a
     Myriad,
+    /// Create a token for each creature and fight each pair (see CR 701.14).
+    FightPairedTokens {
+        token: &'static CardDef,
+        against: Objects,
+    },
     /// Mobilize's attack trigger instruction ([CR 702.181a]) when granted by another permanent
     /// (such as Infantry Shield) whose delayed end-step sacrifice is
     /// [`crate::MOBILIZE_SACRIFICE`]. Reads `count` on resolution using last known values if the
@@ -776,6 +781,7 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::Haunt => Operands::NONE,
+            KeywordEffect::FightPairedTokens { against, .. } => Operands::of_objects(against),
             KeywordEffect::Mobilize { count, .. } => Operands {
                 amount: Some(count),
                 ..Operands::NONE

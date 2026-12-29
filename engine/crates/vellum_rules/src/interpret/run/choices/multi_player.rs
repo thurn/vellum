@@ -1,10 +1,13 @@
 //! Choices made across several players as an instruction resolves:
-//! [`ChoiceEffect::DistinctByOpponents`], [`ChoiceEffect::EachChoosesOwn`], and
-//! [`ChoiceEffect::DiscardOrSacrifice`].
+//! [`ChoiceEffect::DistinctByOpponents`], [`ChoiceEffect::EachChoosesOwn`],
+//! [`ChoiceEffect::DiscardOrSacrifice`], and [`ChoiceEffect::TemptWithTokens`].
 //!
-//! Implements: none. APNAP choice order, discard, and sacrifice rules belong to their owning modules.
+//! Implements: none. APNAP choice order, discard, sacrifice, and token rules belong to their owning modules.
 
-use vellum_card::{Filter, Players, Prompt, Purpose};
+use vellum_card::{Amount, Arrival, CardDef, Filter, Players, Prompt, Purpose};
+use vellum_kernel::Number as _;
+
+use crate::PlayerSet;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -175,4 +178,56 @@ pub(super) fn discard_or_sacrifice<L: Layout>(
             .filter(|slot| run.state().object(slot).zone() == Zone::Graveyard);
         Ok(Outcome::acted_on(run.state(), in_graveyard))
     })
+}
+
+/// "Each opponent may create [count] [token] tokens. For each opponent who does, create [count]
+/// [token] tokens" (see CR 608.2c). Each opponent chooses in turn order starting with the next
+/// player after you (per Tempting offer rulings). Accepting opponents create their tokens
+/// simultaneously, then you create a separate batch for each acceptance (see CR 701.7a).
+#[cold]
+#[inline(never)]
+pub(super) fn tempt_with_tokens<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    token: &'static CardDef,
+    count: Amount,
+) -> Result<Outcome<L>, Stop> {
+    let n = run.scene().amount(count)?;
+    if n.is_zero() {
+        // Creating zero tokens does nothing (see CR 107.1c), so skip asking opponents.
+        return Ok(Outcome::NOTHING);
+    }
+    let you = run.you();
+    let opponents = run.state().opponents_of(you);
+    if opponents.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let first = run.state().next_player(you);
+    let mut accepted = Vec::new();
+    for opponent in run.state().players_in_turn_order_from(first, opponents) {
+        let (game, resolution) = run.resolving();
+        if choices::yes_no(
+            game,
+            resolution,
+            opponent,
+            Prompt::new(Purpose::May),
+            Bitboard::EMPTY,
+        )? {
+            accepted.push(PlayerSet::only(opponent));
+        }
+    }
+    if accepted.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut created = crate::zones::tokens::create_by_each(run, &accepted, token, count)?.objects;
+    for _ in 0..accepted.len() {
+        created |= crate::zones::tokens::create_instruction(
+            run,
+            Players::You,
+            token,
+            count,
+            Arrival::NONE,
+        )?
+        .objects;
+    }
+    Ok(Outcome::acted_on(run.state(), created))
 }

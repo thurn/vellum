@@ -73,6 +73,7 @@ impl KeywordEffect {
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad
+            | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::Mobilize { .. }
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)

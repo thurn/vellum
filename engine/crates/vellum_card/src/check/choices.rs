@@ -138,6 +138,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         | ChoiceEffect::LookThenOffer { .. }
+        | ChoiceEffect::TemptWithTokens { .. }
         | ChoiceEffect::PutCounterSacrificeRest { .. }
         | ChoiceEffect::BalanceToFewest
         | ChoiceEffect::KeepAmountSacrificeRest { .. }

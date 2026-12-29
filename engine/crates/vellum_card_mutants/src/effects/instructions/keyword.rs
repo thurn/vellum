@@ -143,6 +143,13 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             add(Kind::Keyword, "casts no copies".to_owned(), Effect::NOTHING);
         }
         KeywordEffect::Myriad => add(Kind::Keyword, "no myriad".to_owned(), Effect::NOTHING),
+        KeywordEffect::FightPairedTokens { .. } => {
+            add(
+                Kind::Keyword,
+                "no paired tokens".to_owned(),
+                Effect::NOTHING,
+            );
+        }
         KeywordEffect::Mobilize { .. } => {
             add(Kind::Keyword, "no mobilize".to_owned(), Effect::NOTHING);
         }

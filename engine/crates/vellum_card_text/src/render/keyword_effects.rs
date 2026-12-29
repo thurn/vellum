@@ -186,6 +186,9 @@ impl Ctx {
                     .to_owned(),
                 "exile the tokens at end of combat".to_owned(),
             ],
+            KeywordEffect::FightPairedTokens { token, against } => {
+                self.fight_paired_tokens(token, against)
+            }
             KeywordEffect::Mobilize { count, .. } => vec![format!(
                 "create {} tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at \
                  the beginning of the next end step",

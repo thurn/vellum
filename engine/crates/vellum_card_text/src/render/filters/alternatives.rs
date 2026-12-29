@@ -296,13 +296,7 @@ impl Ctx {
             noun.suffix("with a basic land type".to_owned());
             return true;
         }
-        // "Each other creature you control that's a token or a Rabbit".
-        if let [Filter::Token, Filter::SubtypeWord(word)] = filters {
-            let subtype = word.read(&self.words).name();
-            noun.numbered_suffix(
-                format!("that's a token or {}", with_article(subtype)),
-                format!("that are tokens or {}", plural(subtype)),
-            );
+        if self.add_token_or_subtype(noun, filters) {
             return true;
         }
         // "A card with flashback or disturb", "a creature card with eternalize or embalm".
@@ -339,6 +333,26 @@ impl Ctx {
         {
             let names: Vec<String> = each.into_iter().flatten().collect();
             noun.adjectives.push(list(&names, "or"));
+            return true;
+        }
+        false
+    }
+    /// "That's a token or a Rabbit" and "that are Zombies and/or tokens".
+    fn add_token_or_subtype(&self, noun: &mut Noun, filters: &[Filter]) -> bool {
+        if let [Filter::Token, Filter::SubtypeWord(word)] = filters {
+            let subtype = word.read(&self.words).name();
+            noun.numbered_suffix(
+                format!("that's a token or {}", with_article(subtype)),
+                format!("that are tokens or {}", plural(subtype)),
+            );
+            return true;
+        }
+        if let [Filter::SubtypeWord(word), Filter::Token] = filters {
+            let subtype = word.read(&self.words).name();
+            noun.numbered_suffix(
+                format!("that's {} and/or a token", with_article(subtype)),
+                format!("that are {} and/or tokens", plural(subtype)),
+            );
             return true;
         }
         false

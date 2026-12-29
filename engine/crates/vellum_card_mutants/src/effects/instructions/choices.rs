@@ -97,6 +97,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::BidLife
         | ChoiceEffect::RedistributeLifeTotals
         | ChoiceEffect::LookThenOffer { .. }
+        | ChoiceEffect::TemptWithTokens { .. }
         | ChoiceEffect::AlternateExileFromHand { .. }
         | ChoiceEffect::DistinctByOpponents(_)
         | ChoiceEffect::EachChoosesOwn { .. }

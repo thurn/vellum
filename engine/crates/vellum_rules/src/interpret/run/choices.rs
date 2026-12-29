@@ -334,6 +334,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::LookThenOffer { first, second } => {
             look_offer::instruction(run, first, second)
         }
+        ChoiceEffect::TemptWithTokens { token, count } => {
+            multi_player::tempt_with_tokens(run, token, count)
+        }
     }
 }
 

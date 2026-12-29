@@ -16,6 +16,7 @@ impl KeywordEffect {
             | KeywordEffect::Recruit { token, .. }
             | KeywordEffect::Fabricate { token, .. }
             | KeywordEffect::Endure { token, .. }
+            | KeywordEffect::FightPairedTokens { token, .. }
             | KeywordEffect::Mobilize { token, .. } => Some(token),
             KeywordEffect::EmpowerJace(_) => Some(&super::JACE_TOKEN),
             KeywordEffect::Bolster { .. }

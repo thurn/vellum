@@ -121,6 +121,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             also: Some(second),
             ..Operands::NONE
         },
+        ChoiceEffect::TemptWithTokens { count, .. } => Operands::NONE.amount(count),
         ChoiceEffect::PutEachKindAmong { among, onto } => Operands::of_objects(among).objects(onto),
         ChoiceEffect::MoveAnyNumber { from, to, .. }
         | ChoiceEffect::DistributeMovedCounters { from, to, .. }

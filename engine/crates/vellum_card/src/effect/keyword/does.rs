@@ -28,6 +28,7 @@ impl KeywordEffect {
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Myriad
+            | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::Mobilize { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
@@ -145,6 +146,7 @@ impl KeywordEffect {
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad
+            | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::Mobilize { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt

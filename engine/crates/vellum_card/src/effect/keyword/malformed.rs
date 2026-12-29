@@ -9,6 +9,7 @@ impl KeywordEffect {
     /// ([`crate::Malformed`]). Bolster, face-down exile, connive, recruit, learn, clash, populate,
     /// incubate, investigate and attached creation ask nothing more. The next spell is given one
     /// keyword that pays with objects, or costs less by a number the engine has a rule for.
+    #[allow(clippy::too_many_lines)] // One arm per KeywordEffect variant.
     pub const fn check(&self) -> Result<(), crate::Malformed> {
         match self {
             // A permanent has one controller.
@@ -63,6 +64,7 @@ impl KeywordEffect {
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad
+            | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::Mobilize { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt

@@ -97,7 +97,8 @@ impl KeywordEffect {
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::ChooseRandomNumber { .. }
-            | KeywordEffect::ChangeLoyalty(_) => false,
+            | KeywordEffect::ChangeLoyalty(_)
+            | KeywordEffect::FightPairedTokens { .. } => false,
         }
     }
 }

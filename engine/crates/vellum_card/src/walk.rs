@@ -243,6 +243,11 @@ impl CardDef {
                         for made in tokens {
                             (visit.borrow_mut())(made);
                         }
+                    } else if !emblems_only
+                        && let Effect::Choice(ChoiceEffect::TemptWithTokens { token, .. }) =
+                            *instruction
+                    {
+                        (visit.borrow_mut())(token);
                     }
                     false
                 });

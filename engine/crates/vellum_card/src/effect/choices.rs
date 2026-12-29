@@ -843,6 +843,11 @@ pub enum ChoiceEffect {
     LookThenOffer { first: Filter, second: Filter },
     /// Offer the countered card without mana cost only if the counter put it into exile.
     CastCounteredInExile,
+    /// Each opponent may accept the same token creation, then repeat it for you per acceptance ([CR 608.2c]).
+    TemptWithTokens {
+        token: &'static CardDef,
+        count: Amount,
+    },
 }
 
 mod types;

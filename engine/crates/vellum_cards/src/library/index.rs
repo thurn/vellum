@@ -444,6 +444,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     halved_and_legend_copies::BY_CARD,
     search_control::BY_CARD,
     each_may_choose_permanent::BY_CARD,
+    tokens_and_departures::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

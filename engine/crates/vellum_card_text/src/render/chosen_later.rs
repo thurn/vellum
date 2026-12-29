@@ -8,7 +8,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::list;
 use crate::characteristics::BasicLandTypes;
-use crate::effect::{Amount, ChoiceEffect, Effect, Objects};
+use crate::effect::{Amount, Arrival, ChoiceEffect, Effect, Objects};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -44,6 +44,12 @@ impl Ctx {
                     "look at the top card of your library. If it's {first}, you may put it onto \
                      the battlefield. If it's {second}, you may reveal it and put it into your \
                      hand. Otherwise, you may put it into your graveyard"
+                )
+            }
+            ChoiceEffect::TemptWithTokens { token, count } => {
+                let tokens = self.created_tokens(token, count, Arrival::NONE);
+                format!(
+                    "each opponent may create {tokens}. For each opponent who does, create {tokens}"
                 )
             }
             ChoiceEffect::SecretCreatureVote => Self::secret_creature_vote(),
@@ -93,5 +99,25 @@ impl Ctx {
             }
         }
         text
+    }
+
+    /// "For each [against], create [a token]. Each of those tokens fights a different one of those
+    /// creatures."
+    pub(super) fn fight_paired_tokens(
+        &mut self,
+        token: &'static crate::CardDef,
+        against: Objects,
+    ) -> Vec<String> {
+        let each = match against {
+            Objects::All { filter, .. } => self
+                .noun(filter, Kind::Permanent)
+                .singular_counted(Kind::Permanent),
+            _ => self.objects(against),
+        };
+        let made = self.tokens(token, crate::Amount::Fixed(1));
+        vec![format!(
+            "for each {each}, create {made}. Each of those tokens fights a different one of those \
+             creatures"
+        )]
     }
 }

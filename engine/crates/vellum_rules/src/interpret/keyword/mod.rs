@@ -23,6 +23,7 @@ mod empower_jace;
 mod endure;
 mod exploit;
 mod fabricate;
+mod fight_paired;
 mod gain_in_exile;
 mod gain_suspend;
 mod harness;
@@ -267,6 +268,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ReflectPrevented => Ok(reflect_prevented::instruction(run)?),
         KeywordEffect::Cipher => cipher::instruction(run),
         KeywordEffect::Myriad => myriad::instruction(run),
+        KeywordEffect::FightPairedTokens { token, against } => {
+            fight_paired::instruction(run, token, against)
+        }
         KeywordEffect::Mobilize { count, token } => mobilize::instruction(run, count, token),
         KeywordEffect::AuraSwap => aura_swap::instruction(run),
         KeywordEffect::Haunt => haunt::instruction(run),
