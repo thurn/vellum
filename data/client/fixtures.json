@@ -1647,7 +1647,7 @@
       "board": "choice-energy-payment",
       "until": "first mode decision for seat 0",
       "where": ["prompt pay-any-counters"],
-      "clicks": ["number 1", "number 2", "press confirm"]
+      "clicks": ["number 1", "number 0", "number 1", "number 2", "press confirm"]
     },
     {
       "name": "choice-loot",

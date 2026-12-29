@@ -1080,13 +1080,16 @@ restore the old behavior.
   table (nvFECVD1Sfg 56:10.0, nvFECVD1Sfg 56:11.5, 4_5h98ZoL50 1:09:30.0).
 - **Choosing an energy payment.** Choose amount of {E} to pay. appears across
   the table. The stepper has single steps and starts at Pay 0. Its buttons have
-  at least 40-point targets on phones. The confirm button shows the selected
-  amount. The other player sees the spell and energy feedback. Wrath of the
-  Skies asks for an energy payment under the spell as it resolves. Energy gained
-  from the spell reaches the badge before the payment. The paid energy streak
-  returns toward the spell before the affected permanents leave together. From
-  the other seat, the spell resolves with the energy badge visible (Ho50lkx10Zc
-  14:48.0, Ho50lkx10Zc 40:49.5, vh8OpGnYC1U 22:21.5).
+  at least 40-point targets on phones. Back resets a positive selection to Pay 0
+  without spending energy. Only Pay commits the amount shown. The other player
+  sees the spell and energy feedback. Wrath of the Skies asks for an energy
+  payment under the spell as it resolves. Energy gained from the spell reaches
+  the badge before the payment. The paid energy streak returns toward the spell
+  before the affected permanents leave together. Galvanic Discharge and its blue
+  target arrow stay visible while the player chooses. The opponent sees the
+  badge rise to three and fall to one as the target takes two damage
+  (Ho50lkx10Zc 14:48.0, Ho50lkx10Zc 40:49.5, vh8OpGnYC1U 22:21.5, bJQDi6NIrZA
+  20:47.0, krskVfn2v5Q 18:32.0).
 - **Choosing cards from two zones.** A search of a library and a graveyard
   together opens one browser headed "Choose Cards" over "Click a zone name on
   the left to view that zone. Choose a card by clicking it.", with a tab for
@@ -4571,11 +4574,11 @@ says what a player may do; an effect says what just happened, and is gone.
   Vellum: 600 ms, linear.
 - **energy.** Energy leaves a spell or ability on a curved streak and flashes at
   the player's badge as it lands. A payment reverses the direction. The streak
-  and flash use the colorless palette. Enhanced draws a procedural head at the
-  front of the streak and a procedural flash. Baseline uses the streak, sparks
-  and a soft flash. Drawn over its card. An electric blue streak curls between
-  the stack and a seat's lightning badge. It starts with a bright point and
-  scatters sparks in a flash at the destination (g_Oit-lEcs4 12:28.5,
+  and flash use the blue palette for both players. Enhanced draws a procedural
+  head at the front of the streak and a procedural flash. Baseline uses the
+  streak, sparks and a soft flash. Drawn over its card. An electric blue streak
+  curls between the stack and a seat's lightning badge. It starts with a bright
+  point and scatters sparks in a flash at the destination (g_Oit-lEcs4 12:28.5,
   2VW6ZzmS8U4 28:49.2, bJQDi6NIrZA 20:46.5). Vellum: 320 ms, linear.
 - **mana-hit.** As mana lands on the spell or ability it pays for, a white
   four-point flare with long side rays flashes over it, light and wisps in the

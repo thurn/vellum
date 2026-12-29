@@ -2337,9 +2337,9 @@
     {
       "kind": "settled",
       "name": "Choosing an energy payment",
-      "rule": "Choose amount of {E} to pay. appears across the table. The stepper has single steps and starts at Pay 0. Its buttons have at least 40-point targets on phones. The confirm button shows the selected amount. The other player sees the spell and energy feedback.",
+      "rule": "Choose amount of {E} to pay. appears across the table. The stepper has single steps and starts at Pay 0. Its buttons have at least 40-point targets on phones. Back resets a positive selection to Pay 0 without spending energy. Only Pay commits the amount shown. The other player sees the spell and energy feedback.",
       "arena": {
-        "does": "Wrath of the Skies asks for an energy payment under the spell as it resolves. Energy gained from the spell reaches the badge before the payment. The paid energy streak returns toward the spell before the affected permanents leave together. From the other seat, the spell resolves with the energy badge visible.",
+        "does": "Wrath of the Skies asks for an energy payment under the spell as it resolves. Energy gained from the spell reaches the badge before the payment. The paid energy streak returns toward the spell before the affected permanents leave together. Galvanic Discharge and its blue target arrow stay visible while the player chooses. The opponent sees the badge rise to three and fall to one as the target takes two damage.",
         "evidence": [
           {
             "recording": "Ho50lkx10Zc",
@@ -2352,6 +2352,14 @@
           {
             "recording": "vh8OpGnYC1U",
             "time": "22:21.5"
+          },
+          {
+            "recording": "bJQDi6NIrZA",
+            "time": "20:47.0"
+          },
+          {
+            "recording": "krskVfn2v5Q",
+            "time": "18:32.0"
           }
         ]
       }
@@ -8719,7 +8727,7 @@
     },
     {
       "name": "energy",
-      "shows": "Energy leaves a spell or ability on a curved streak and flashes at the player's badge as it lands. A payment reverses the direction. The streak and flash use the colorless palette. Enhanced draws a procedural head at the front of the streak and a procedural flash. Baseline uses the streak, sparks and a soft flash.",
+      "shows": "Energy leaves a spell or ability on a curved streak and flashes at the player's badge as it lands. A payment reverses the direction. The streak and flash use the blue palette for both players. Enhanced draws a procedural head at the front of the streak and a procedural flash. Baseline uses the streak, sparks and a soft flash.",
       "layer": "over",
       "arena": {
         "does": "An electric blue streak curls between the stack and a seat's lightning badge. It starts with a bright point and scatters sparks in a flash at the destination.",

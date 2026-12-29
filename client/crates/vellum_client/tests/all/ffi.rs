@@ -339,6 +339,33 @@ fn replay_config(data_dir: &CString) -> VellumConfig {
     }
 }
 
+/// A layout check cannot tell whether Back sends an answer. Replay the recorded changes
+/// through the host and check that the full balance is still available after Back.
+#[test]
+#[allow(unsafe_code)]
+fn back_resets_the_energy_payment_without_spending_it() {
+    let mut app = app::TestApp::replay(&folder("ffi-energy"), "choice-energy-payment");
+    app.wait_for("the energy gain", |app| app.can_press("Pay 0"));
+    assert!(app.shows("energy counter: 2"));
+    assert!(!app.can_press("Less"));
+    app.click("More");
+    app.wait_for("Pay 1", |app| app.can_press("Pay 1"));
+    // SAFETY: the test owns the live app on this thread until it drops.
+    unsafe { press(app.app, key_value(KeyCode::Escape)) };
+    app.wait_for("the original amount", |app| app.can_press("Pay 0"));
+    assert!(app.shows("energy counter: 2"));
+    for label in ["Pay 1", "Pay 2"] {
+        app.click("More");
+        app.wait_for(label, |app| app.can_press(label));
+    }
+    assert!(!app.can_press("More"));
+    app.click("Pay 2");
+    app.wait_for("the energy to be spent", |app| {
+        !app.shows("energy counter: 2")
+    });
+    assert!(!app.shows("Pay 2"));
+}
+
 #[test]
 #[allow(unsafe_code)]
 fn system_reduce_motion_reaches_the_frame_through_c() {

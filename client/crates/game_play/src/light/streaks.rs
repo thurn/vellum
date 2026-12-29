@@ -460,16 +460,15 @@ fn beside(
         })
 }
 
+/// The streak and the flash at its destination share the blue of the energy gain at
+/// `bJQDi6NIrZA` 20:46, regardless of the colors of the spell.
+pub(crate) const ENERGY_COLOR: SubjectColors = SubjectColors::BLUE;
+
 /// The tint of a streak of `stream`.
 fn tint(stream: Stream, scene: &Scene<'_>) -> [u8; 4] {
     match stream {
         Stream::Damage => color::DAMAGE,
-        Stream::Energy => scene
-            .table()
-            .data()
-            .effects
-            .palette()
-            .resolve(SubjectColors::NONE),
+        Stream::Energy => scene.table().data().effects.palette().resolve(ENERGY_COLOR),
         Stream::Mana { fire: true, .. } => color::FIRE,
         Stream::Mana { color: mana, .. } => match mana {
             Mana::White => color::STREAK_WHITE,

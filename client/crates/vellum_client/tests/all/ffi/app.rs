@@ -29,13 +29,27 @@ pub(super) struct TestApp {
 impl TestApp {
     pub(super) fn start(connector: Connector, dir: &Path) -> Self {
         connect_this_thread_with(connector);
+        Self::open(dir, None)
+    }
+
+    pub(super) fn replay(dir: &Path, name: &str) -> Self {
+        fixture::write(name, &dir.join(format!("{name}.json"))).expect("the recording writes");
+        let name = CString::new(name).expect("no NUL in recording name");
+        Self::open(dir, Some(&name))
+    }
+
+    fn open(dir: &Path, recording: Option<&CStr>) -> Self {
         let path = CString::new(dir.to_string_lossy().as_bytes()).expect("no NUL in data path");
         let (sender, woke) = channel::<u64>();
         let sender = Box::new(sender);
         let context = std::ptr::from_ref(&*sender).cast_mut().cast();
         let config = VellumConfig {
-            fixture: std::ptr::null(),
-            mode: VELLUM_MODE_COMPUTER,
+            fixture: recording.map_or(std::ptr::null(), CStr::as_ptr),
+            mode: if recording.is_some() {
+                VELLUM_MODE_MOBILE
+            } else {
+                VELLUM_MODE_COMPUTER
+            },
             native_text_entry: 1,
             wake: Some(woken),
             context,
@@ -52,9 +66,11 @@ impl TestApp {
             woke,
             _sender: sender,
         };
-        this.woke
-            .recv_timeout(WAIT)
-            .expect("the start screen's first view wakes the host");
+        if recording.is_none() {
+            this.woke
+                .recv_timeout(WAIT)
+                .expect("the start screen's first view wakes the host");
+        }
         // SAFETY: `app` is live on this thread.
         unsafe {
             assert_eq!(

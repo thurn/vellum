@@ -105,7 +105,7 @@ pub(super) fn carried_colors(act: &Act) -> Option<SubjectColors> {
             ..
         }
     ) {
-        return Some(SubjectColors::NONE);
+        return Some(crate::light::streaks::ENERGY_COLOR);
     }
     let Act::Streak {
         stream: Stream::Mana { color, .. },

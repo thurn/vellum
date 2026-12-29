@@ -54,7 +54,7 @@ use kit_ui::input::{
     Input as DeviceInput, Key, KeyCode, KeyPhase, Modifiers, Nav, NavEvent, NavPhase, PadDirection,
     PadEvent,
 };
-use vellum_protocol::prompt::{ButtonId, Click, Purpose};
+use vellum_protocol::prompt::{ButtonId, Click, Purpose, ShapeBody};
 
 use super::Client;
 
@@ -358,8 +358,8 @@ impl Client {
                 MenuAction::Back,
             ))));
         }
-        if let Some(button) = self.prompt_cancel_button() {
-            self.click(Click::Button { button });
+        if let Some(click) = self.prompt_cancel_click() {
+            self.click(click);
             return Some(KeyResponse::Handled);
         }
         // Nothing is left to close: on the game screen Escape opens the game menu, as Arena's
@@ -390,12 +390,15 @@ impl Client {
         })
     }
 
-    /// The button of the open prompt that the prompt words as its cancel, if it has one that
-    /// can be pressed: what a card opens when the player may play or activate it has one that
-    /// gives the choice up. A controller has no other way to leave such a prompt, since Escape
-    /// is a key only. It is not the cancel of a decision, which takes back an earlier answer.
-    fn prompt_cancel_button(&self) -> Option<ButtonId> {
+    /// Back edits the open prompt without taking back an earlier decision. During a counter
+    /// payment it restores Pay 0. Only pressing Pay commits the choice, even at zero.
+    fn prompt_cancel_click(&self) -> Option<Click> {
         let prompt = self.features.prompts.answerable_prompt()?;
+        if prompt.is(Purpose::PayAnyCounters)
+            && matches!(prompt.body, ShapeBody::Number { value: 1.., .. })
+        {
+            return Some(Click::Number { n: 0, on: None });
+        }
         // Other prompts word their decline as something else, such as the mulligan's.
         if !prompt.is(Purpose::Act) {
             return None;
@@ -406,7 +409,7 @@ impl Client {
                     && button.id == ButtonId::Decline
                     && button.label == prompt.words.cancel
             })
-            .map(|button| button.id)
+            .map(|button| Click::Button { button: button.id })
     }
 }
 
