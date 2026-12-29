@@ -5455,5 +5455,10 @@
     "label": "A landing retry on the same verified tree reuses the listing keys of candidate families such as fixture replays and allocation checks when finding the gate scope.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "Disk reclamation reuses the output size after a cleanup pass that changed nothing and rechecks free space after measuring an idle cache. A fixture with two incremental caches walks the output directory twice instead of five times and recovers the same bytes.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

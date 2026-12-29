@@ -80,6 +80,7 @@ impl Target {
 
     fn sweep(&self) -> Vec<String> {
         sweep_superseded(&self.0, &BTreeSet::new())
+            .0
             .iter()
             .map(|folder| name_of(folder))
             .collect()

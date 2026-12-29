@@ -36,6 +36,29 @@ pub(crate) use slots::set_slot_budget;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
+thread_local! {
+    static SIZE_SCANS: std::cell::RefCell<Option<Vec<PathBuf>>> = const { std::cell::RefCell::new(None) };
+}
+
+pub(super) fn record_size_scan(path: &Path) {
+    SIZE_SCANS.with_borrow_mut(|scans| {
+        if let Some(paths) = scans {
+            paths.push(path.to_owned());
+        }
+    });
+}
+
+pub(super) fn size_scans() -> Vec<PathBuf> {
+    SIZE_SCANS.with_borrow(|scans| scans.clone().unwrap())
+}
+
+pub(super) fn count_size_scans<T>(run: impl FnOnce() -> T) -> (T, Vec<PathBuf>) {
+    SIZE_SCANS.with_borrow_mut(|scans| *scans = Some(Vec::new()));
+    let result = run();
+    let scans = SIZE_SCANS.with_borrow_mut(|scans| scans.take().unwrap());
+    (result, scans)
+}
+
 /// A directory under the system temp directory, deleted when dropped.
 struct Scratch(PathBuf);
 

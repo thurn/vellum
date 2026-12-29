@@ -135,6 +135,10 @@ impl Trees {
                 cache.family
             ));
             let bytes = size(std::slice::from_ref(&output))?;
+            // Another command can free space while this cache is being measured.
+            if !may_discard() {
+                break;
+            }
             // A cold build can create the cache without ever unpacking a pack.
             if let Some(commit) = &commit {
                 defer_again(
