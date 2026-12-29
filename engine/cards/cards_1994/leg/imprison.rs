@@ -55,3 +55,181 @@ pub static CARD: CardDef = Printed::Imprison
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const IMPRISON: &str = Card::Imprison;
+    const SORCERER: &str = Card::ProdigalSorcerer;
+    const ELVES: &str = Card::LlanowarElves;
+    const DRAGON: &str = Card::ShivanDragon;
+    const WURM: &str = Card::CrawWurm;
+
+    /// P0 casts Imprison, with one Swamp left to pay {1}, on a creature P1 controls.
+    const ENCHANTS: Scenario = Scenario::setup()
+        .interaction(&[SORCERER, ELVES, DRAGON, WURM])
+        .hand(P0, &[IMPRISON]);
+
+    pub const SCENARIOS: &[Scenario] = &[
+        ENCHANTS
+            .titled("Paying counters an ability with {T} in its cost")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp])
+            .battlefield(P1, &[SORCERER])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(SORCERER),
+                Resolve,
+                ME.passes(),
+                THEM.activates(SORCERER, 0),
+                THEM.targets_player(ME),
+                Resolve,
+                ME.yes(),
+                stack(0),
+                ME.life(20),
+                ME.has(Zone::Battlefield, IMPRISON, 1),
+            ]),
+        ENCHANTS
+            .titled("Declining to pay destroys Imprison and leaves the ability alone")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp])
+            .battlefield(P1, &[SORCERER])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(SORCERER),
+                Resolve,
+                ME.passes(),
+                THEM.activates(SORCERER, 0),
+                THEM.targets_player(ME),
+                Resolve,
+                ME.no(),
+                ME.has(Zone::Graveyard, IMPRISON, 1),
+                Resolve,
+                ME.life(19),
+            ]),
+        ENCHANTS
+            .titled("Imprison's controller activating the enchanted creature triggers it too")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, SORCERER])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(SORCERER),
+                Resolve,
+                ME.activates(SORCERER, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.yes(),
+                stack(0),
+                THEM.life(20),
+            ]),
+        ENCHANTS
+            .titled("A controller who can't pay loses Imprison without being asked")
+            .battlefield(P0, &[Card::Swamp])
+            .battlefield(P1, &[SORCERER])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(SORCERER),
+                Resolve,
+                ME.passes(),
+                THEM.activates(SORCERER, 0),
+                THEM.targets_player(ME),
+                Resolve,
+                ME.has(Zone::Graveyard, IMPRISON, 1),
+                Resolve,
+                ME.life(19),
+            ]),
+        ENCHANTS
+            .titled("A mana ability with {T} does not trigger Imprison")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp])
+            .battlefield(P1, &[ELVES])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(ELVES),
+                Resolve,
+                ME.passes(),
+                THEM.activates(ELVES, 0),
+                stack(0),
+                ME.has(Zone::Battlefield, IMPRISON, 1),
+            ]),
+        ENCHANTS
+            .titled("An ability without {T} does not trigger Imprison")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp])
+            .battlefield(P1, &[DRAGON, Card::Mountain])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(DRAGON),
+                Resolve,
+                ME.passes(),
+                THEM.activates(DRAGON, 0),
+                stack(1),
+                Resolve,
+                stack(0),
+                ME.has(Zone::Battlefield, IMPRISON, 1),
+            ]),
+        ENCHANTS
+            .titled("Paying removes an attacking enchanted creature from combat")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, WURM])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(WURM),
+                Resolve,
+                ME.attacks_with(WURM),
+                Resolve,
+                ME.yes(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+                ME.has(Zone::Battlefield, IMPRISON, 1),
+            ]),
+        ENCHANTS
+            .titled("Paying taps a blocker and unblocks the attacker it alone blocked")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, WURM])
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.attacks_with(WURM),
+                THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+                THEM.chooses(DecisionKind::BlockTarget, WURM),
+                Resolve,
+                ME.yes(),
+                THEM.tapped(Prop::Vanilla, 1),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(14),
+            ]),
+        ENCHANTS
+            .titled("An attacker blocked by another creature too stays blocked")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, WURM])
+            .battlefield(P1, &[Prop::Vanilla, Prop::Flier])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.attacks_with(WURM),
+                THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+                THEM.chooses(DecisionKind::BlockTarget, WURM),
+                THEM.chooses(DecisionKind::Blocker, Prop::Flier),
+                THEM.chooses(DecisionKind::BlockTarget, WURM),
+                Resolve,
+                ME.yes(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+            ]),
+        ENCHANTS
+            .titled("Declining as the enchanted creature blocks leaves the combat alone")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, WURM])
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(IMPRISON),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.attacks_with(WURM),
+                THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+                THEM.chooses(DecisionKind::BlockTarget, WURM),
+                Resolve,
+                ME.no(),
+                ME.has(Zone::Graveyard, IMPRISON, 1),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ]),
+    ];
+}
