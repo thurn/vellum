@@ -1,5 +1,10 @@
 [
   {
+    "label": "The scheduled client corpus sweep reports each batch of cards so an interrupted turn preserves the results of the batches it finished.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Interface listings verify only card groups with generated recordings and reuse the exact inventory when a landing returns to its base.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

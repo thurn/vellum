@@ -68,6 +68,7 @@ _SWEEP_CHUNK = 16
 class Part:
     crate: str
     digest: str
+    cards: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -498,7 +499,7 @@ def unnamed_cards(listed: str, unrecorded: Iterable[str]) -> list[str]:
     ]
 
 
-def _chunks(cards: list[str]) -> list[list[str]]:
+def chunks(cards: list[str]) -> list[list[str]]:
     """Keep all seats and moments of a recording together, in native pack order."""
     if len(cards) <= _SWEEP_CHUNK:
         return [sorted(cards)]
@@ -507,13 +508,13 @@ def _chunks(cards: list[str]) -> list[list[str]]:
     def prefix(name: str) -> str:
         return slug(name) + "/"
 
-    chunks: list[list[str]] = [[]]
+    batches: list[list[str]] = [[]]
     for _, group in groupby(sorted(cards, key=prefix), prefix):
         names = list(group)
-        if chunks[-1] and len(chunks[-1]) + len(names) > _SWEEP_CHUNK:
-            chunks.append([])
-        chunks[-1].extend(names)
-    return chunks
+        if batches[-1] and len(batches[-1]) + len(names) > _SWEEP_CHUNK:
+            batches.append([])
+        batches[-1].extend(names)
+    return batches
 
 
 def _save(path: Path, body: str) -> None:
@@ -532,13 +533,13 @@ def _inspect_part(
     recorder: Path,
     kept: Path,
 ) -> Sweep:
-    chunks = _chunks(cards)
+    batches = chunks(cards)
     checkpoint: Path | None = None
     results: list[Sweep] = []
-    if len(chunks) > 1:
+    if len(batches) > 1:
         # The snapshot name covers the baseline pack, inspector and measurement inputs.
         # Keep one prefix per selection. The usual corpus-* eviction covers abandoned runs.
-        key = json.dumps([part.digest, signatures.name, chunks]).encode()
+        key = json.dumps([part.digest, signatures.name, batches]).encode()
         checkpoint = kept.with_name(
             f"corpus-progress-{hashlib.sha256(key).hexdigest()}.json"
         )
@@ -549,13 +550,13 @@ def _inspect_part(
         else:
             results = [Sweep(**row) for row in saved]
 
-    for chunk in chunks[len(results) :]:
+    for chunk in batches[len(results) :]:
         selected = pack.record(recorder, "--cards", *chunk)
         done = inspect(inspector, selected, "--against", str(signatures))
         results.append(Sweep(**json.loads(output(done, (0, 1)))))
-        if checkpoint is not None and len(results) < len(chunks):
+        if checkpoint is not None and len(results) < len(batches):
             _save(checkpoint, json.dumps([asdict(row) for row in results]))
-            progress.say(f"{part.crate}: {len(results)}/{len(chunks)} chunks")
+            progress.say(f"{part.crate}: {len(results)}/{len(batches)} chunks")
 
     # Native corpus --against checks each recording against the same fixed set of
     # signatures. It emits all measurement errors first, then runner::Test errors
@@ -601,17 +602,24 @@ def _older_than_sources(program: Path) -> bool:
 
 
 def sweep(
-    pending: Iterable[Part], inspector: Path, recorder: Path
+    pending: Iterable[Part],
+    inspector: Path,
+    recorder: Path,
+    *,
+    found: Cards | None = None,
 ) -> Iterable[tuple[Part, Sweep]]:
     """Yield each completed part, keeping its verdict for a resumed sweep of the same sources.
 
-    A part records its crate's audited cards and the drafts it samples (`sampled`). A result is
-    saved under the sources alone, because two checkouts of the same sources build different
-    bytes, so a program older than its sources stops the sweep before it saves one."""
+    A part records its selected cards, or its whole crate's audited cards and sampled drafts.
+    A result is saved under the sources alone, because two checkouts of the same sources build
+    different bytes, so a program older than its sources stops the sweep before it saves one.
+    """
     with tempfile.TemporaryDirectory(prefix="client-corpus-") as temp:
         signatures: Path | None = None
-        found: Cards | None = None
         for part in pending:
+            if part.cards == ():
+                yield part, Sweep([], [], 0)
+                continue
             kept = client_paths.cache() / f"corpus-{part.digest}.json"
             if found is None:
                 found = cards_by_crate()
@@ -630,9 +638,14 @@ def sweep(
                         )
                 # A whole sweep takes hours, and the cache is pruned hourly.
                 signatures = baseline(inspector, recorder, Path(temp), keep_local=True)
-            cards = found.audited.get(part.crate, []) + [
-                name for name in found.drafts.get(part.crate, []) if sampled(part, name)
-            ]
+            if part.cards is None:
+                cards = found.audited.get(part.crate, []) + [
+                    name
+                    for name in found.drafts.get(part.crate, [])
+                    if sampled(part, name)
+                ]
+            else:
+                cards = list(part.cards)
             result = _inspect_part(part, cards, signatures, inspector, recorder, kept)
             progress.say(f"{part.crate}: {result.tests} tests")
             yield part, without_drafts(result, drafted)

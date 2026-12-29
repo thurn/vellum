@@ -4,7 +4,7 @@ import argparse
 import json
 import os
 import subprocess
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from unittest.mock import patch
@@ -131,61 +131,102 @@ def test_sweep_fails_when_a_pack_has_an_unrepresented_signature(
     assert inspected == [baseline_pack, card_pack]
 
 
-def test_exploration_lists_one_check_per_crate(
+def test_exploration_lists_one_check_per_batch(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr(corpus, "crates", lambda: ["cards_a", "cards_b"])
+    found = corpus.Cards(
+        {"cards_a": ["Bear"], "cards_b": ["Cub"]}, {"cards_a": ["Draft"]}, {"draft"}
+    )
+    monkeypatch.setattr(corpus, "cards_by_crate", lambda: found)
+    monkeypatch.setattr(corpus, "_SWEEP_CHUNK", 1)
     monkeypatch.setattr(
         corpus, "parts", lambda names: [corpus.Part(n, f"hash-{n}") for n in names]
     )
     assert adapter.main(["client-corpus", "list"]) == 0
+    names = [
+        "client-corpus:cards_a/0001",
+        "client-corpus:cards_a/0002",
+        "client-corpus:cards_b/0001",
+    ]
     assert [json.loads(line) for line in capsys.readouterr().out.splitlines()] == [
-        {"check": "client-corpus:cards_a"},
-        {"check": "client-corpus:cards_b"},
+        {"check": name} for name in names
     ]
     assert adapter.main(["client-corpus", "next"]) == 0
-    assert [json.loads(line) for line in capsys.readouterr().out.splitlines()] == [
-        {"check": "client-corpus:cards_a", "digest": "hash-cards_a"},
-        {"check": "client-corpus:cards_b", "digest": "hash-cards_b"},
-    ]
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["check"] for row in rows] == names
+    assert len({row["digest"] for row in rows}) == len(names)
 
 
-def test_exploration_reports_each_requested_crate_as_it_finishes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_exploration_reports_each_requested_batch_as_it_finishes(
+    interrupted: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     results: Path = tmp_path / "results.jsonl"
     monkeypatch.setenv("IGNITE_RESULTS", str(results))
     monkeypatch.setattr(
         corpus, "parts", lambda names: [corpus.Part(n, f"hash-{n}") for n in names]
     )
-    first_result: dict[str, str] = {"check": "client-corpus:cards_b", "outcome": "pass"}
-    # `client-corpus-coverage` reports a missing signature, so it fails no crate of this sweep.
-    failed: corpus.Sweep = corpus.Sweep(
-        missing=["card/cast"], faults=["client:card/cast/you/1x1: overlap"], tests=2
+    monkeypatch.setattr(corpus, "_SWEEP_CHUNK", 1)
+    found = corpus.Cards(
+        {"cards_a": ["Bear", "Cub"]}, {"cards_a": ["Draft"]}, {"draft"}
     )
+    monkeypatch.setattr(corpus, "cards_by_crate", lambda _: found)
+    first_result = {"check": "client-corpus:cards_a/0002", "outcome": "pass"}
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    monkeypatch.setattr(corpus, "baseline", lambda *_, **__: tmp_path / "signatures")
 
-    def sweep(
-        pending: Iterable[corpus.Part], _inspector: Path, _recorder: Path
-    ) -> Iterable[tuple[corpus.Part, corpus.Sweep]]:
-        first, second = pending
-        assert [first.crate, second.crate] == ["cards_b", "cards_a"]
-        yield first, corpus.Sweep(missing=["card/bounced"], faults=[], tests=2)
-        assert [json.loads(line) for line in results.read_text().splitlines()] == [
-            first_result
-        ]
-        yield second, failed
+    recorded: list[tuple[str, ...]] = []
 
-    monkeypatch.setattr(corpus, "sweep", sweep)
-    checks = ["client-corpus:cards_b", "client-corpus:cards_a"]
+    def record(_binary: Path, switch: str, *names: str) -> Path:
+        assert switch == "--cards"
+        recorded.append(names)
+        return tmp_path / "pack"
+
+    def inspect(*_args: object) -> subprocess.CompletedProcess[str]:
+        faults: list[str] = []
+        if recorded[-1] == ("Bear",):
+            assert [json.loads(line) for line in results.read_text().splitlines()] == [
+                first_result
+            ]
+            if interrupted:
+                raise OSError("interrupted")
+            faults.append("client:card/cast/you/1x1: overlap")
+        # The landing gate reports missing signatures for this crate.
+        body = json.dumps({"missing": ["card/cast"], "faults": faults, "tests": 2})
+        return subprocess.CompletedProcess([], 1, body, "")
+
+    monkeypatch.setattr(pack, "record", record)
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    checks = ["client-corpus:cards_a/0002", "client-corpus:cards_a/0001"]
     assert adapter.main(["client-corpus", "run", *checks]) == 1
-    assert [json.loads(line) for line in results.read_text().splitlines()] == [
-        first_result,
-        {
-            "check": "client-corpus:cards_a",
-            "outcome": "fail",
-            "message": "1 interface or recording failure(s):\nclient:card/cast/you/1x1: overlap",
-        },
-    ]
+    assert recorded == [("Cub",), ("Bear",)]
+    expected = [first_result]
+    if not interrupted:
+        expected.append(
+            {
+                "check": checks[1],
+                "outcome": "fail",
+                "message": "1 interface or recording failure(s):\nclient:card/cast/you/1x1: overlap",
+            }
+        )
+    assert [json.loads(line) for line in results.read_text().splitlines()] == expected
+
+
+def test_exploration_skips_recording_an_unsampled_draft_batch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    check = "client-corpus:cards_a/0001"
+    monkeypatch.setattr(corpus, "parts", lambda _: [corpus.Part("cards_a", "digest")])
+    monkeypatch.setattr(
+        corpus,
+        "cards_by_crate",
+        lambda _: corpus.Cards({}, {"cards_a": ["Draft"]}, {"draft"}),
+    )
+    monkeypatch.setattr(corpus, "sampled", lambda *_: False)
+    with patch.object(pack, "record") as record:
+        assert client_corpus.main(["run", check], tmp_path) == 0
+        record.assert_not_called()
+    assert json.loads(capsys.readouterr().out) == {"check": check, "outcome": "pass"}
 
 
 def test_a_missing_signature_fails_the_sweep_only_where_nothing_else_reports_it(
@@ -849,11 +890,8 @@ def test_interrupted_sweep_reuses_only_matching_chunks(
     part: corpus.Part = corpus.Part("cards_a", "before")
     snapshot: Path = tmp_path / "corpus-signatures-first.bin"
     cache: Path = tmp_path / "resumed"
-    reports = tmp_path / "reports"
-    monkeypatch.setenv("IGNITE_RESULTS", str(reports))
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: cache)
     monkeypatch.setattr(corpus, "baseline", lambda *_, **__: snapshot)
-    monkeypatch.setattr(corpus, "parts", lambda _: [part])
     # Both digests sample the same draft, so only the digest changes on that retry.
     drafts = ["Z Draft 11"]
     found: corpus.Cards = corpus.Cards(
@@ -894,9 +932,8 @@ def test_interrupted_sweep_reuses_only_matching_chunks(
 
     monkeypatch.setattr(pack, "record", record)
     monkeypatch.setattr(corpus, "inspect", inspect)
-    args = ["run", "client-corpus:cards_a"]
-    assert client_corpus.main(args, tmp_path) == 1
-    assert not reports.exists()
+    with pytest.raises(ValueError, match="interrupted"):
+        list(corpus.sweep([part], tmp_path, tmp_path))
     assert not (cache / "corpus-before.json").exists()
     first, interrupted = inspected
     assert "bear-cub/cast" in first and "bear/cast" in interrupted
@@ -910,7 +947,7 @@ def test_interrupted_sweep_reuses_only_matching_chunks(
     interrupt = False
     recorded.clear()
     inspected.clear()
-    assert client_corpus.main(args, tmp_path) == 1
+    [(completed, resumed)] = corpus.sweep([part], tmp_path, tmp_path)
     if change == "none":
         assert inspected == [interrupted]
         assert recorded == [["Bear", "Z Draft 11"]]
@@ -920,15 +957,7 @@ def test_interrupted_sweep_reuses_only_matching_chunks(
         assert sorted(n for batch in recorded for n in batch) == sorted(
             audited + drafts
         )
-    [(completed, resumed)] = corpus.sweep([part], tmp_path, tmp_path)
     assert completed == part
-    assert [json.loads(line) for line in reports.read_text().splitlines()] == [
-        {
-            "check": args[1],
-            "outcome": "fail",
-            "message": client_corpus.verdict(part.crate, resumed),
-        }
-    ]
 
     # The original sweep made one sorted selection and one comparison.
     cache = tmp_path / "clean"
@@ -965,7 +994,11 @@ def test_a_program_older_than_its_sources_stops_the_sweep(
         list_sources(program, source)
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
     monkeypatch.setattr(corpus, "parts", lambda _: [corpus.Part("cards_a", "digest")])
-    monkeypatch.setattr(corpus, "cards_by_crate", lambda: corpus.Cards({}, {}, set()))
+    monkeypatch.setattr(
+        corpus,
+        "cards_by_crate",
+        lambda _: corpus.Cards({"cards_a": ["Bear"]}, {}, set()),
+    )
     monkeypatch.setattr(corpus, "baseline", lambda *_, **__: tmp_path / "signatures")
     monkeypatch.setattr(pack, "record", lambda *_: tmp_path / "pack")
     monkeypatch.setattr(
@@ -975,15 +1008,15 @@ def test_a_program_older_than_its_sources_stops_the_sweep(
             [], 0, json.dumps({"missing": [], "faults": [], "tests": 0}), ""
         ),
     )
-    run = ["run", "client-corpus:cards_a"]
+    run = ["run", "client-corpus:cards_a/0001"]
 
     assert client_corpus.main(run, tmp_path) == 1
     assert capsys.readouterr().err.splitlines() == [
         f"client-corpus: {exe(tmp_path / old).name} is older than the sources it is built "
         "from; run `ignite test client-corpus:cards_a`, which builds first"
     ]
-    assert not (tmp_path / "corpus-digest.json").exists()
+    assert not list(tmp_path.glob("corpus-*.json"))
 
     os.utime(exe(tmp_path / old), (3000, 3000))
     assert client_corpus.main(run, tmp_path) == 0
-    assert (tmp_path / "corpus-digest.json").exists()
+    assert len(list(tmp_path.glob("corpus-*.json"))) == 1

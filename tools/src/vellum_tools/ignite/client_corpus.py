@@ -1,10 +1,11 @@
-"""The `client-corpus` exploration adapter, with one resumable check per card crate."""
+"""The `client-corpus` exploration adapter, with one check per batch of cards."""
 
 from __future__ import annotations
 
-import json
+import hashlib
 import subprocess
 import sys
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
@@ -21,12 +22,11 @@ WITHOUT_COVERAGE: frozenset[str] = frozenset({"cards_2008"})
 
 
 def verdict(crate: str, sweep: corpus.Sweep) -> str:
-    """The failure the scheduled sweep reports for a crate, or "" when it passes.
+    """The failure the scheduled sweep reports for a batch, or "" when it passes.
 
     A signature missing from the corpus fails the crate's `client-corpus-coverage` check, so the
     sweep only prints it. The sweep has still replayed that recording and reports its interface
-    faults. A sweep must pass all of its crates on one commit, and cards land every hour, so on
-    December 23, 2026 a few missing names had kept it from passing for over a day.
+    faults.
     """
     if crate in WITHOUT_COVERAGE or not sweep.missing:
         return sweep.message()
@@ -37,32 +37,66 @@ def verdict(crate: str, sweep: corpus.Sweep) -> str:
     return replace(sweep, missing=[]).message()
 
 
+def _batches(found: corpus.Cards) -> Iterator[tuple[str, str, list[str]]]:
+    """Group the entire inventory so the check names stay put as the draft sample changes."""
+    for crate in sorted(found.audited.keys() | found.drafts.keys()):
+        cards = found.audited.get(crate, []) + found.drafts.get(crate, [])
+        for index, batch in enumerate(corpus.chunks(cards), 1):
+            yield f"{crate}/{index:04d}", crate, batch
+
+
+def _parts(found: corpus.Cards) -> dict[str, corpus.Part]:
+    crates = {
+        part.crate: part
+        for part in corpus.parts(found.audited.keys() | found.drafts.keys())
+    }
+    audited = {name for cards in found.audited.values() for name in cards}
+    parts: dict[str, corpus.Part] = {}
+    for check, crate, batch in _batches(found):
+        parent = crates[crate]
+        cards = tuple(
+            name for name in batch if name in audited or corpus.sampled(parent, name)
+        )
+        digest = hashlib.sha256(f"{parent.digest}\0{check}".encode()).hexdigest()
+        parts[check] = corpus.Part(crate, digest, cards)
+    return parts
+
+
 def main(arguments: list[str], debug: Path) -> int:
     match arguments:
         case ["list"]:
-            listed(Listed(f"{FAMILY}:{crate}") for crate in corpus.crates())
+            listed(
+                Listed(f"{FAMILY}:{name}")
+                for name, _, _ in _batches(corpus.cards_by_crate())
+            )
             return 0
         case ["next"]:
-            for part in corpus.parts(corpus.crates()):
-                print(
-                    json.dumps(
-                        {"check": f"{FAMILY}:{part.crate}", "digest": part.digest}
-                    ),
-                    flush=True,
-                )
+            listed(
+                Listed(f"{FAMILY}:{name}", digest=part.digest)
+                for name, part in _parts(corpus.cards_by_crate()).items()
+            )
             return 0
         case ["run", *checks]:
             failed = False
+            names = asked(FAMILY, checks)
             try:
-                parts = corpus.parts(asked(FAMILY, checks))
-                for part, sweep in corpus.sweep(
-                    parts, exe(debug / "client"), exe(debug / "record")
-                ):
+                found = corpus.cards_by_crate(
+                    {name.partition("/")[0] for name in names}
+                )
+                available = _parts(found)
+                for name in names:
+                    if name not in available:
+                        raise ValueError(f"unknown batch: {name}")
+                parts = (available[name] for name in names)
+                results = corpus.sweep(
+                    parts, exe(debug / "client"), exe(debug / "record"), found=found
+                )
+                for name, (part, sweep) in zip(names, results, strict=True):
                     message = verdict(part.crate, sweep)
                     report(
                         [
                             Result(
-                                f"{FAMILY}:{part.crate}",
+                                f"{FAMILY}:{name}",
                                 "fail" if message else "pass",
                                 message,
                             )

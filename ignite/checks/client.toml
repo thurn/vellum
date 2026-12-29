@@ -2137,24 +2137,23 @@ schedule_hours = 24
 legacy_stage = "gate"
 # The landing gate checks fixtures. The scheduled sweep lists every card crate.
 kind = "exploration"
-# The adapter reports one result per card crate as soon as its sweep finishes.
+# A crate can take longer than a native turn on a busy host. Report each batch of
+# cards so a turn can leave a result and the next turn can start after it.
 adapter = "jsonl"
 # The sweep uses the native client recorder and inspector.
 platforms = "any"
 # The sweep needs both native binaries and starts from the corpus pack made by `client`.
 needs = ["python-env", "client-headless"]
 # Both `record` and `client corpus` read `IGNITE_CORES_FILE` again as they run
-# (`runner::spread`). On one fixed core each of the 44 crates took about eight minutes, so a full
-# sweep needed over five hours of its host's turns in a day. In 55 seconds the replay ran 210
-# tests on one core and 1,246 on four.
+# (`runner::spread`). In 55 seconds the replay ran 210 tests on one core and 1,246 on four.
 grows = true
 # Listing needs the Python environment before either native binary is built.
 list_needs = ["python-env"]
-# List one check per card crate found in the checkout.
+# List the batches of cards in each crate. The names do not depend on the draft sample.
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-corpus list"
-# Each crate's digest changes when its cards or shared recording and interface inputs change.
+# Each batch's digest changes when the cards or shared recording and interface inputs change.
 next = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-corpus next"
-# Run the named crate sweeps, reusing results already saved for those digests.
+# Run the named batches, reusing results already saved for those digests.
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-corpus run {checks}"
 # The sweep uses the same native code and data as the interface checks, plus its own adapter.
 # The `client` product covers card definitions and `next` hashes them by crate.
