@@ -50,6 +50,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Emeritus of Woe is prepared after two deaths")
+                .interaction(&[Card::GrizzlyBears, Card::Shock])
                 .battlefield(
                     P0,
                     &[
@@ -67,6 +68,7 @@ pub mod scenarios {
                     ME.casts(Card::Shock),
                     ME.targets(Card::GrizzlyBears),
                     Resolve,
+                    ME.done_attacking(),
                     advance_to(1, TurnStep::End),
                     Resolve,
                     ME.has(Zone::Exile, "Demonic Tutor", 1),

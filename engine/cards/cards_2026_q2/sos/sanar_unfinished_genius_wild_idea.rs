@@ -47,6 +47,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Sanar makes a Treasure only after an instant")
+                .interaction(&[Card::Shock])
                 .battlefield(P0, &[Card::SanarUnfinishedGeniusWildIdea, Card::Mountain])
                 .hand(P0, &[Card::Shock])
                 .actions(&[

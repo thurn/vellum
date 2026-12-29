@@ -48,12 +48,12 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Kirol is prepared when a card leaves your graveyard")
+                .interaction(&[Card::GrizzlyBears, Card::RaiseDead])
                 .battlefield(P0, &[Card::KirolHistoryBuffPackAPunch, Card::Swamp])
                 .graveyard(P0, &[Card::GrizzlyBears])
                 .hand(P0, &[Card::RaiseDead])
                 .actions(&[
                     ME.casts(Card::RaiseDead),
-                    ME.targets(Card::GrizzlyBears),
                     Resolve,
                     Resolve,
                     ME.has(Zone::Exile, "Pack a Punch", 1),

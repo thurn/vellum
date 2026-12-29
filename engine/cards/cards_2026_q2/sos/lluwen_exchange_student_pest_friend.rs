@@ -44,5 +44,28 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Lluwen exiles a creature card only as a sorcery")
+            .interaction(&[Card::GrizzlyBears])
+            .battlefield(P0, &[Card::LluwenExchangeStudentPestFriend])
+            .graveyard(P0, &[Card::GrizzlyBears])
+            .library(P1, &[Card::Island; 2])
+            .actions(&[
+                ME.can_activate("Lluwen, Exchange Student", true),
+                ME.activates("Lluwen, Exchange Student", 1),
+                ME.has_cards(Zone::Graveyard, 0),
+                Resolve,
+                ME.has(Zone::Exile, "Pest Friend", 1),
+            ]),
+        Scenario::new("Lluwen cannot be activated in the upkeep")
+            .interaction(&[Card::GrizzlyBears])
+            .battlefield(P0, &[Card::LluwenExchangeStudentPestFriend])
+            .graveyard(P0, &[Card::GrizzlyBears])
+            .library(P1, &[Card::Island; 2])
+            .actions(&[
+                ME.done_attacking(),
+                advance_to(2, TurnStep::Upkeep),
+                ME.can_activate("Lluwen, Exchange Student", false),
+            ]),
+    ];
 }

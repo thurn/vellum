@@ -42,6 +42,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Abigale is prepared once by two creature spells")
+                .interaction(&[Card::GrizzlyBears])
                 .battlefield(
                     P0,
                     &[

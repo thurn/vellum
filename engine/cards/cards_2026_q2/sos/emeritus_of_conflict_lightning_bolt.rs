@@ -43,6 +43,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Emeritus of Conflict is prepared by the third spell")
+                .interaction(&[Card::Shock])
                 .battlefield(
                     P0,
                     &[

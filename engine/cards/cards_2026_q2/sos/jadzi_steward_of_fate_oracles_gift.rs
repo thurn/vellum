@@ -45,8 +45,22 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[Scenario::new("Oracle's Gift counts an existing Fractal")
-        .battlefield(P0, &[Card::Island; 9])
-        .battlefield(P0, &[Card::Forest; 3])
+        .interaction(&[Card::Biomathematician])
+        .battlefield(
+            P0,
+            &[
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+            ],
+        )
         .hand(
             P0,
             &[Card::Biomathematician, Card::JadziStewardOfFateOraclesGift],

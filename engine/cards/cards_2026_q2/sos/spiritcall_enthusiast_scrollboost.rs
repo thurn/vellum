@@ -49,6 +49,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Spiritcall Enthusiast is prepared once by two tokens")
+                .interaction(&[Card::RaiseTheAlarm])
                 .battlefield(
                     P0,
                     &[

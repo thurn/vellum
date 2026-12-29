@@ -47,7 +47,6 @@ pub mod scenarios {
             .battlefield(P0, &[Card::EncouragingAviatorJump])
             .actions(&[
                 ME.attacks_with("Encouraging Aviator"),
-                ME.done_attacking(),
                 Resolve,
                 ME.has(Zone::Exile, "Jump", 1),
             ])];

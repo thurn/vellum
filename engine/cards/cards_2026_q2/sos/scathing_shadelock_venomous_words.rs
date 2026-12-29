@@ -52,8 +52,10 @@ pub mod scenarios {
                 .library(P0, &[Card::Swamp; 2])
                 .library(P1, &[Card::Island; 2])
                 .actions(&[
+                    ME.done_attacking(),
                     advance_to(2, TurnStep::Upkeep),
                     ME.has(Zone::Exile, "Venomous Words", 0),
+                    ME.done_attacking(),
                     advance_to(3, TurnStep::PrecombatMain),
                     Resolve,
                     ME.has(Zone::Exile, "Venomous Words", 1),

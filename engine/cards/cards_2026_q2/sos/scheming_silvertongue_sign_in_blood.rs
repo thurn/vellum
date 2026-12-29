@@ -54,11 +54,13 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Scheming Silvertongue is prepared after gaining life")
+                .interaction(&[Card::ChaplainsBlessing])
                 .battlefield(P0, &[Card::SchemingSilvertongueSignInBlood, Card::Plains])
                 .hand(P0, &[Card::ChaplainsBlessing])
                 .actions(&[
                     ME.casts(Card::ChaplainsBlessing),
                     Resolve,
+                    ME.done_attacking(),
                     advance_to(1, TurnStep::PostcombatMain),
                     Resolve,
                     ME.has(Zone::Exile, "Sign in Blood", 1),
