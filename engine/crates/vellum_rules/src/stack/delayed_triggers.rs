@@ -175,16 +175,19 @@ pub(crate) fn instruction<L: Layout>(
         }
         _ => None,
     };
-    // Where that target is illegal by now there is nobody the ability could be about (see
-    // CR 608.2b: "Illegal targets, if any, won't be affected by parts of a resolving spell's effect
-    // for which they're illegal."), so none is created.
+    // Where that target is illegal by now or none was chosen for an optional target, there is
+    // nobody the ability could be about (see CR 608.2b: "Illegal targets, if any, won't be
+    // affected by parts of a resolving spell's effect for which they're illegal." and CR 603.7:
+    // "An effect may create a delayed triggered ability that can do something at a later
+    // time."), so none is created.
     let table = run.game().table;
     if to_player.is_none()
         && objects.is_empty()
         && let Some(Objects::Target(spec)) = object
+        && run.scene().players(Players::Target(spec)).is_empty()
         && (run.resolution().entry.ability_in(table))
             .and_then(|ability| ability.targets().get(spec.index()))
-            .is_some_and(|spec| spec.kind.permanent_or_player())
+            .is_some_and(|spec| spec.kind.permanent_or_player() || spec.optional)
     {
         return Ok(Outcome::NOTHING);
     }

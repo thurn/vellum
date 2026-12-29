@@ -13106,3 +13106,13 @@ was not found and fixed in the same session. Newest first.
   artifact copy. `copies.rs` now includes `Objects::Target(_)` when the target
   is in exile. Guard: the `Espers to Magicite` scenario "Espers to Magicite
   exiles opponent graveyard and creates a noncreature artifact copy".
+
+- `Effect::Delay` carrying an optional target (`Objects::Target(_)`) created a
+  delayed triggered ability even when zero targets were chosen, so
+  `Depthshaker Titan` put an empty sacrifice trigger on the stack at the next
+  end step when its enters ability resolved with zero targets.
+  `vellum_rules::stack::delayed_triggers::instruction` now skips creating the
+  delayed trigger when `object` is `Objects::Target(_)`, `objects` and targeted
+  players are empty, and the target spec is optional. Guard: `Depthshaker Titan`
+  generated scenario 114 ("change types with every permanent an enchantment
+  from hand") against XMage and Forge.
