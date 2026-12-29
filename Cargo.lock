@@ -8382,6 +8382,7 @@ dependencies = [
 name = "vellum_frames"
 version = "0.1.0"
 dependencies = [
+ "client_workspace_hack",
  "kit_ui",
  "serde_json",
  "vellum_inspect",

@@ -30,3 +30,7 @@ bench = false
 vellum_inspect = { path = "../vellum_inspect" }
 kit_ui.workspace = true
 serde_json = "1.0.154"
+
+[dev-dependencies]
+# Resolve shared dependencies with the workspace features when selecting this package alone.
+client_workspace_hack.workspace = true
