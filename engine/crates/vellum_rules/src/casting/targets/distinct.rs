@@ -303,7 +303,7 @@ pub(super) fn across_modes<L: Layout>(
     itself: Itself<L>,
     set: &mut TargetSet<L>,
 ) {
-    let (taken, start, len) = other_modes(s, modal, entry, spec);
+    let (taken, start, len) = other_modes(s, modal, entry, spec, usize::MAX);
     *set = set.minus(taken);
     let mut later = [(TargetSet::<L>::empty(), 0); MOST_LINKED];
     let specs = modal
@@ -337,6 +337,7 @@ fn other_modes<L: Layout>(
     modal: &Modal,
     entry: &StackEntry<L>,
     spec: SpecIx,
+    decided: usize,
 ) -> (TargetSet<L>, usize, usize) {
     let mut start = 0;
     let mut len = 0;
@@ -348,7 +349,7 @@ fn other_modes<L: Layout>(
         start += len;
     }
     let mut taken = TargetSet::empty();
-    for &target in entry.targets.iter() {
+    for &target in entry.targets.iter().take(decided) {
         if !(start..start + len).contains(&target.spec().index()) {
             taken.add(target);
         }
@@ -356,45 +357,70 @@ fn other_modes<L: Layout>(
     (taken, start, len)
 }
 
-/// Narrows `set`, the new targets the target at `place` of `entry` may have, for the spec at
-/// `spec`: as it is distinct, not what earlier specs of its ability or mode now have, and not
-/// what a later distinct spec of them now has, which must differ from it (see CR 115.7a, and
-/// see CR 707.10c, whose new targets "must be legal").
+/// Targets already fixed before `decided` that must differ from the choice at `place`.
+///
+/// For one instance of "target", the same target can't be chosen twice (see CR 115.3).
+/// "Another target" also excludes targets of linked specs and some modes require different
+/// targets. Changing one target reserves every other target. Choosing new targets reserves
+/// only the choices already made (see CR 115.7e).
 #[cold]
 #[inline(never)]
-pub(super) fn change<L: Layout>(
+pub(super) fn fixed<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
-    spec: SpecIx,
     place: TargetPlace,
-    set: &mut TargetSet<L>,
-) {
+    decided: usize,
+) -> TargetSet<L> {
+    let spec = entry.targets.as_slice()[place.index()].spec();
+    let mut taken = TargetSet::empty();
+    if decided == 0 || entry.targets.len() <= 1 {
+        return taken;
+    }
     if let Some(modal) = entry
         .ability_in(t)
         .and_then(vellum_card::Ability::modes)
         .filter(|modal| modal.choose.distinct_targets)
     {
-        *set = set.minus(other_modes(s, modal, entry, spec).0);
+        taken = other_modes(s, modal, entry, spec, decided).0;
     }
-    let Some((specs, start)) = group(s, t, entry, spec) else {
-        return;
-    };
-    let distinct = specs[spec.index() - start].distinct;
-    for (other, target) in placed(entry.targets.as_slice()) {
-        let at = target.spec().index();
-        if other == place || !(start..start + specs.len()).contains(&at) {
+    let group = group(s, t, entry, spec);
+    for (other, target) in placed(entry.targets.as_slice()).take(decided) {
+        if other == place {
             continue;
         }
-        if (at < spec.index() && distinct) || (at > spec.index() && specs[at - start].distinct) {
-            set.remove(target);
+        let at = target.spec().index();
+        if target.spec() == spec
+            || group.is_some_and(|(specs, start)| {
+                (start..start + specs.len()).contains(&at)
+                    && ((at < spec.index() && specs[spec.index() - start].distinct)
+                        || (at > spec.index() && specs[at - start].distinct))
+            })
+        {
+            taken.add(target);
         }
     }
+    taken
 }
 
 impl<L: Layout> TargetSet<L> {
-    fn empty() -> Self {
+    pub(super) fn empty() -> Self {
         Self::of_objects(Bitboard::EMPTY)
+    }
+
+    pub(crate) fn is_empty(self) -> bool {
+        self.objects.is_empty() && self.players.is_empty() && self.abilities == 0
+    }
+
+    pub(super) fn contains(self, target: Target<L>) -> bool {
+        if let Some(r) = target.as_object() {
+            self.objects.contains(r.slot)
+        } else if let Some(player) = target.as_player() {
+            self.players.contains(player)
+        } else {
+            matches!(target.as_ability(), Some(crate::state::AbilityTarget::At(place))
+                if place < 64 && self.abilities & (1 << place) != 0)
+        }
     }
 
     fn of_objects(objects: Bitboard<L::Slot>) -> Self {
@@ -441,7 +467,7 @@ impl<L: Layout> TargetSet<L> {
         }
     }
 
-    fn minus(self, other: Self) -> Self {
+    pub(super) fn minus(self, other: Self) -> Self {
         TargetSet {
             objects: self.objects & !other.objects,
             players: self
