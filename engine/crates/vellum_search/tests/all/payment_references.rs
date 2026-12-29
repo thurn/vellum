@@ -94,6 +94,25 @@ fn a_spawn_can_tap_then_sacrifice_for_one_payment() {
     run(&CARDS, &BOARD).unwrap();
 }
 
+/// Jaheira gives a Treasure an extra way to tap for mana. Its printed ability can still
+/// sacrifice it for the {W} that Savannah Lions costs.
+#[test]
+fn a_treasure_can_pay_white_with_jaheira_in_play() {
+    const TREASURE: &str = "Treasure Token";
+    const BOARD: Scenario = Scenario::new("A Treasure pays white under Jaheira")
+        .hand(P0, &[names::SAVANNAH_LIONS])
+        .library(P0, &[names::GOLD_PAN])
+        .battlefield(P0, &[names::JAHEIRA_FRIEND_OF_THE_FOREST])
+        .permanents(P0, &[Permanent::token(TREASURE)])
+        .actions(&[
+            ME.casts(names::SAVANNAH_LIONS),
+            Resolve,
+            ME.controls(names::SAVANNAH_LIONS, 1),
+            ME.controls(TREASURE, 0),
+        ]);
+    run(&CARDS, &BOARD).unwrap();
+}
+
 /// Morgue Toad's "Sacrifice this creature: Add {U}{R}." has no {T}, so a tapped Toad still pays
 /// for Lightning Greaves ({2}). The cached funds once looked for such an ability, whose product
 /// has several terms, only on permanents that can tap, and said the Greaves can't be paid for.
