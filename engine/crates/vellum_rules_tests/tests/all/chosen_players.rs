@@ -761,3 +761,455 @@ mod reveal_until_matches {
         );
     }
 }
+
+/// Focused tests for `ChoiceEffect::KeepSharingWithChosen`,
+/// `ChoiceEffect::SacrificeFromHitThenReveal`, and the Gathering Stone look-and-decline flow.
+mod combat_and_type_choices {
+    use super::*;
+    use vellum_card::effect::build::{
+        if_then, look_at, may, may_choose, put_into_graveyard, return_to_hand, reveal, sequence,
+        those, top_of_library, you,
+    };
+    use vellum_card::{ChoiceEffect, Condition, Filter, Subtype, Subtypes, Trigger};
+
+    static TYPELESS: CardDef = CardDef {
+        name: "Test Typeless",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(1),
+            toughness: Some(1),
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+
+    static ELF: CardDef = CardDef {
+        name: "Test Elf",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            subtypes: vellum_card::SubtypeWords::new(Subtypes::of(&[Subtype::Elf])),
+            keywords: vellum_card::Keywords::HASTE,
+            power: Some(2),
+            toughness: Some(2),
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+
+    static GOBLIN: CardDef = CardDef {
+        name: "Test Goblin",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            subtypes: vellum_card::SubtypeWords::new(Subtypes::of(&[Subtype::Goblin])),
+            keywords: vellum_card::Keywords::HASTE,
+            power: Some(2),
+            toughness: Some(2),
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+
+    static WINNOW_SPELL: CardDef = CardDef {
+        name: "Test Winnow",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::SORCERY,
+            abilities: &[
+                Ability::spell().effect(&Effect::Choice(ChoiceEffect::KeepSharingWithChosen))
+            ],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+
+    static LOOK_THEN_TAKE: Effect = sequence(&[
+        look_at(you(), top_of_library(&Players::You, 1)),
+        may_choose(
+            you(),
+            vellum_card::Objects::Matching(&those(), Filter::Chosen(ChosenKind::CreatureType)),
+            vellum_card::Prompt::new(Purpose::Look)
+                .most(1)
+                .places(vellum_card::Place::Hand, vellum_card::Place::None),
+        ),
+        reveal(those()),
+        return_to_hand(those()),
+        if_then(
+            Condition::Not(&Condition::Did),
+            &may(you(), &put_into_graveyard(top_of_library(&you(), 1))),
+        ),
+    ]);
+
+    static STONE: CardDef = CardDef {
+        name: "Test Stone",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::ARTIFACT,
+            abilities: &[
+                Ability::replacing(&Replacement::choose_as_enters(ChosenKind::CreatureType)),
+                Ability::triggered(&Trigger::ENTERS).effect(&LOOK_THEN_TAKE),
+            ],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+
+    static FURY: CardDef = CardDef {
+        name: "Test Fury",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::ENCHANTMENT,
+            abilities: &[Ability::triggered(&Trigger::combat_damage_batch(
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+                Players::EachPlayer,
+            ))
+            .effect(&Effect::Choice(ChoiceEffect::SacrificeFromHitThenReveal))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+
+    static TEST_CARDS: CardTable = CardTable::new(&[
+        &TYPELESS,
+        &ELF,
+        &GOBLIN,
+        &WINNOW_SPELL,
+        &STONE,
+        &FURY,
+        &LAND,
+    ]);
+
+    const TEST_DECK: &[(u8, &str)] = &[
+        (4, "Test Typeless"),
+        (4, "Test Elf"),
+        (4, "Test Goblin"),
+        (4, "Test Winnow"),
+        (4, "Test Stone"),
+        (4, "Test Fury"),
+        (16, "Test Plain Land"),
+    ];
+
+    fn setup(seats: usize) -> (GameTable, Game) {
+        let decks = vec![TEST_DECK; seats];
+        let sideboards: Vec<&[(u8, &str)]> = vec![&[]; seats];
+        let t =
+            GameTable::for_seats(Format::CONSTRUCTED, &TEST_CARDS, &decks, &sideboards).unwrap();
+        let mut s = Game::deal(&t, 7, Profile::EXACT).unwrap();
+        s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+        crate::facade::rederive(&mut s, &t).unwrap();
+        (t, s)
+    }
+
+    fn put_on(
+        t: &GameTable,
+        s: &mut Game,
+        owner: Seat,
+        name: &str,
+        zone: Zone,
+        place: Place,
+    ) -> Slot {
+        let slot = crate::fixture_slots(s.zone(ZoneKey::Of(owner, Zone::Library)))
+            .find(|&slot| s.definition_name(t, slot) == name)
+            .unwrap();
+        s.move_object(
+            &mut crate::facade::replacement::event::Sink::off(),
+            slot,
+            zone,
+            place,
+        )
+        .unwrap();
+        slot
+    }
+
+    fn pick_object(d: &Decision, slot: Slot) -> Choice {
+        (0..d.len() as u16)
+            .map(Choice)
+            .find(|&c| {
+                d.candidates.object(c) == Some(slot)
+                    || matches!(d.candidates.option(c), Some(Opt::Object(o)) if o == slot)
+            })
+            .unwrap_or_else(|| panic!("slot {slot:?} not offered in {d:?}"))
+    }
+
+    fn offered_objects(d: &Decision) -> Vec<Slot> {
+        (0..d.len() as u16)
+            .filter_map(|i| {
+                let c = Choice(i);
+                d.candidates
+                    .object(c)
+                    .or_else(|| match d.candidates.option(c) {
+                        Some(Opt::Object(o)) => Some(o),
+                        _ => None,
+                    })
+            })
+            .collect()
+    }
+
+    #[test]
+    fn winnowing_keeps_typeless_chosen_creature_and_sacrifices_rest() {
+        let (t, mut s) = setup(2);
+        let mut x = Scratch::recording();
+        let p0_typeless = put_on(
+            &t,
+            &mut s,
+            Seat::P0,
+            "Test Typeless",
+            Zone::Battlefield,
+            Place::Top,
+        );
+        let p0_elf = put_on(
+            &t,
+            &mut s,
+            Seat::P0,
+            "Test Elf",
+            Zone::Battlefield,
+            Place::Top,
+        );
+        let p1_elf1 = put_on(
+            &t,
+            &mut s,
+            Seat::P1,
+            "Test Elf",
+            Zone::Battlefield,
+            Place::Top,
+        );
+        let p1_elf2 = put_on(
+            &t,
+            &mut s,
+            Seat::P1,
+            "Test Elf",
+            Zone::Battlefield,
+            Place::Top,
+        );
+        let p1_goblin = put_on(
+            &t,
+            &mut s,
+            Seat::P1,
+            "Test Goblin",
+            Zone::Battlefield,
+            Place::Top,
+        );
+        let winnow = put_on(&t, &mut s, Seat::P0, "Test Winnow", Zone::Hand, Place::Top);
+        crate::facade::rederive(&mut s, &t).unwrap();
+
+        let d = cast_and_pass(&t, &mut s, &mut x, winnow);
+        assert_eq!(d.player, Seat::P0);
+        // Choose P0's typeless creature.
+        apply(
+            &mut s,
+            &t,
+            &mut x,
+            &mut Replay,
+            pick_object(&d, p0_typeless),
+        );
+        // Choose P1's first Elf.
+        let d = decide(&t, &mut s, &mut x);
+        assert_eq!(d.player, Seat::P0);
+        apply(&mut s, &t, &mut x, &mut Replay, pick_object(&d, p1_elf1));
+        pass(&t, &mut s, &mut x);
+
+        assert_eq!(s.object(p0_typeless).zone(), Zone::Battlefield);
+        assert_eq!(s.object(p0_elf).zone(), Zone::Graveyard);
+        assert_eq!(s.object(p1_elf1).zone(), Zone::Battlefield);
+        assert_eq!(s.object(p1_elf2).zone(), Zone::Battlefield);
+        assert_eq!(s.object(p1_goblin).zone(), Zone::Graveyard);
+    }
+
+    #[test]
+    fn gathering_stone_declining_matching_top_card_offers_graveyard_and_can_decline_both() {
+        let (t, mut s) = setup(2);
+        let mut x = Scratch::recording();
+        let top_elf = put_on(&t, &mut s, Seat::P0, "Test Elf", Zone::Library, Place::Top);
+        let stone = put_on(&t, &mut s, Seat::P0, "Test Stone", Zone::Hand, Place::Top);
+        crate::facade::rederive(&mut s, &t).unwrap();
+
+        let d = cast_and_pass(&t, &mut s, &mut x, stone);
+        assert_eq!(d.prompt.purpose, Purpose::CreatureType);
+        let elf_num = t
+            .subtypes()
+            .creature_types()
+            .find(|&(_, st)| st == Subtype::Elf)
+            .expect("Elf in game subtype catalog")
+            .0;
+        let elf_choice = (0..d.len() as u16)
+            .map(Choice)
+            .find(|&c| {
+                matches!(
+                    d.candidates.option(c),
+                    Some(Opt::Number(n))
+                        if ChosenValue::<Large>::of_number(ChosenKind::CreatureType, n as u8)
+                            == Some(ChosenValue::CreatureType(Some(elf_num)))
+                )
+            })
+            .expect("Elf creature type offered");
+        apply(&mut s, &t, &mut x, &mut Replay, elf_choice);
+
+        // Top card matches Elf: offer putting into hand (YesNo about top_elf). Decline it.
+        let d = pass(&t, &mut s, &mut x);
+        assert_eq!(d.prompt.purpose, Purpose::Look);
+        assert_eq!(d.about, crate::facade::Bitboard::single(top_elf));
+        let decline = index_of(&d, Opt::No)
+            .or_else(|| index_of(&d, Opt::Done))
+            .expect("decline hand offered");
+        apply(&mut s, &t, &mut x, &mut Replay, decline);
+
+        // Declining the match must still offer putting the card into the graveyard.
+        let d = decide(&t, &mut s, &mut x);
+        assert_ne!(
+            d.kind,
+            DecisionKind::Priority,
+            "graveyard choice should be offered"
+        );
+        let decline_gy = index_of(&d, Opt::No)
+            .or_else(|| index_of(&d, Opt::Done))
+            .expect("decline graveyard offered");
+        apply(&mut s, &t, &mut x, &mut Replay, decline_gy);
+        pass(&t, &mut s, &mut x);
+
+        assert_eq!(s.object(top_elf).zone(), Zone::Library);
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines, reason = "drives full 3-player combat")]
+    fn descendants_fury_groups_by_damaged_player_and_excludes_removed_attacker() {
+        let (t, mut s) = setup(3);
+        let mut x = Scratch::recording();
+        let fury = put_on(&t, &mut s, Seat::P0, "Test Fury", Zone::Hand, Place::Top);
+        let elf_a = put_on(
+            &t,
+            &mut s,
+            Seat::P0,
+            "Test Elf",
+            Zone::Battlefield,
+            Place::Top,
+        );
+        let elf_b = put_on(
+            &t,
+            &mut s,
+            Seat::P0,
+            "Test Elf",
+            Zone::Battlefield,
+            Place::Top,
+        );
+        let gob_c = put_on(
+            &t,
+            &mut s,
+            Seat::P0,
+            "Test Goblin",
+            Zone::Battlefield,
+            Place::Top,
+        );
+        let _lib_elf = put_on(
+            &t,
+            &mut s,
+            Seat::P0,
+            "Test Elf",
+            Zone::Library,
+            Place::Bottom,
+        );
+        crate::facade::rederive(&mut s, &t).unwrap();
+        cast_and_pass(&t, &mut s, &mut x, fury);
+        assert_eq!(
+            s.object(fury).zone(),
+            Zone::Battlefield,
+            "Fury must be on battlefield"
+        );
+        s.board().set_step(TurnStep::DeclareAttackers);
+        crate::facade::rederive(&mut s, &t).unwrap();
+
+        // Declare elf_a and elf_b attacking P1, gob_c attacking P2.
+        let mut declared = Vec::new();
+        let mut current = None;
+        let mut next_decision = loop {
+            let d = decide(&t, &mut s, &mut x);
+            match d.kind {
+                DecisionKind::Attacker => {
+                    let next_attacker = [elf_a, elf_b, gob_c]
+                        .into_iter()
+                        .find(|slot| !declared.contains(slot))
+                        .and_then(|slot| index_of(&d, Opt::attack(slot)).map(|c| (slot, c)));
+                    if let Some((slot, c)) = next_attacker {
+                        current = Some(slot);
+                        declared.push(slot);
+                        apply(&mut s, &t, &mut x, &mut Replay, c);
+                    } else {
+                        let done = index_of(&d, Opt::Done).expect("done attacking");
+                        apply(&mut s, &t, &mut x, &mut Replay, done);
+                    }
+                }
+                DecisionKind::AttackTarget => {
+                    let target = if current == Some(gob_c) {
+                        Seat::P2
+                    } else {
+                        Seat::P1
+                    };
+                    let pick = index_of(&d, Opt::AttackPlayer(target)).unwrap_or_else(|| Choice(0));
+                    apply(&mut s, &t, &mut x, &mut Replay, pick);
+                }
+                DecisionKind::Priority if s.stack().is_empty() => {
+                    let pass_c = index_of(&d, Opt::Pass).expect("pass priority");
+                    apply(&mut s, &t, &mut x, &mut Replay, pass_c);
+                }
+                _ => break d,
+            }
+        };
+        assert_eq!(declared.len(), 3, "all three attackers must be declared");
+
+        // Remove elf_a before P1's trigger resolves!
+        s.move_object(
+            &mut crate::facade::replacement::event::Sink::off(),
+            elf_a,
+            Zone::Graveyard,
+            Place::Top,
+        )
+        .unwrap();
+        crate::facade::rederive(&mut s, &t).unwrap();
+
+        // Resolve both triggers; each offers only the surviving attacker(s) for that player.
+        let mut seen_groups: Vec<Vec<Slot>> = Vec::new();
+        for i in 0..2 {
+            let d = if i == 0 {
+                next_decision.clone()
+            } else {
+                pass(&t, &mut s, &mut x)
+            };
+            let d = if d.prompt.purpose == Purpose::Sacrifice {
+                d
+            } else {
+                apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+                pass(&t, &mut s, &mut x)
+            };
+            assert_eq!(d.prompt.purpose, Purpose::Sacrifice, "got {d:?}");
+            let group = if d.kind == DecisionKind::YesNo {
+                crate::fixture_slots(d.about).collect()
+            } else {
+                offered_objects(&d)
+            };
+            seen_groups.push(group.clone());
+            // Decline the sacrifice to inspect both groups cleanly.
+            let decline = index_of(&d, Opt::No)
+                .or_else(|| index_of(&d, Opt::Done))
+                .expect("decline sacrifice offered");
+            apply(&mut s, &t, &mut x, &mut Replay, decline);
+            if i == 0 {
+                next_decision = pass(&t, &mut s, &mut x);
+            }
+        }
+        assert!(
+            seen_groups.contains(&vec![elf_b]),
+            "expected P1 group [elf_b], got {seen_groups:?}"
+        );
+        assert!(
+            seen_groups.contains(&vec![gob_c]),
+            "expected P2 group [gob_c], got {seen_groups:?}"
+        );
+    }
+}

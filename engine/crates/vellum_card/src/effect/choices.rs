@@ -791,6 +791,10 @@ pub enum ChoiceEffect {
     /// against the same game, then all chosen discards and sacrifices happen together (CR 101.4).
     /// The outcome is every card put into a graveyard this way. Eumidian Wastewaker.
     DiscardOrSacrifice { players: Players, with_you: bool },
+    /// Sacrifice one of the combat damage sources and reveal through a creature sharing a type with it.
+    SacrificeFromHitThenReveal,
+    /// The resolving controller chooses one creature for each player. Each player keeps that creature and those sharing a type with it.
+    KeepSharingWithChosen,
 }
 
 impl ChoiceEffect {

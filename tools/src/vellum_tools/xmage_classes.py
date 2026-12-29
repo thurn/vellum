@@ -134,6 +134,7 @@ def sacrifices_up_to_one(card: str) -> bool:
         )
         and uses(card, ".sacrifice(source, game)")
         and not uses(card, "chooseUse")
+        and not uses(card, "new DoIfCostPaid(")
     )
 
 

@@ -94,7 +94,9 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::AlternateExileFromHand { .. }
         | ChoiceEffect::DistinctByOpponents(_)
         | ChoiceEffect::EachChoosesOwn { .. }
-        | ChoiceEffect::DiscardOrSacrifice { .. } => {}
+        | ChoiceEffect::DiscardOrSacrifice { .. }
+        | ChoiceEffect::SacrificeFromHitThenReveal
+        | ChoiceEffect::KeepSharingWithChosen => {}
         ChoiceEffect::GuessChosenManaValue { player, over } => {
             for near in [over.saturating_sub(1), over.saturating_add(1)] {
                 if near != over {

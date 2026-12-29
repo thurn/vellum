@@ -138,6 +138,19 @@ impl Ctx {
                     format!("{who} each discard a card or sacrifice a permanent")
                 }
             }
+            ChoiceEffect::SacrificeFromHitThenReveal => {
+                "you may sacrifice one of them. If you do, reveal cards from the top of your \
+                 library until you reveal a creature card that shares a creature type with the \
+                 sacrificed creature. Put that card onto the battlefield and the rest on the \
+                 bottom of your library in a random order"
+                    .to_owned()
+            }
+            ChoiceEffect::KeepSharingWithChosen => {
+                "for each player, you choose a creature that player controls. Then each player \
+                 sacrifices all other creatures they control that don't share a creature type \
+                 with the chosen creature they control"
+                    .to_owned()
+            }
             _ => unreachable!("only the keeps, the exchange and the copies come here"),
         }
     }

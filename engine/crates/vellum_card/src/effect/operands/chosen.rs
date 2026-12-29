@@ -83,6 +83,13 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::CastWithinOrHand { card, ceiling } = choice {
         return Operands::of_objects(card).amount(ceiling);
     }
+    if let ChoiceEffect::SacrificeFromHitThenReveal = choice {
+        return Operands::of_objects(&Objects::Carried);
+    }
+    if let ChoiceEffect::KeepSharingWithChosen = choice {
+        return Operands::of_players(&Players::EachPlayer)
+            .filter(Some(&Filter::Types(crate::Types::CREATURE)));
+    }
     if let ChoiceEffect::PutChosenCounterKind { objects, count, .. } = choice {
         return Operands::of_objects(objects).amount(count);
     }
