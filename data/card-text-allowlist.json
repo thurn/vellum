@@ -20636,5 +20636,25 @@
       "enter"
     ],
     "extra": []
+  },
+  "Grindstone": {
+    "reason": "wording",
+    "note": "The renderer says \"two of those cards share a color\"; those cards are the two just milled, so it is the same test as \"were milled this way\".",
+    "missing": [
+      "milled",
+      "were"
+    ],
+    "extra": []
+  },
+  "Misfortune Teller": {
+    "reason": "wording",
+    "note": "The renderer names the card as the one exiled this way, and says \"otherwise\" as \"it isn't a creature or land card\", which is the case neither earlier sentence covers.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "exiled",
+      "not"
+    ]
   }
 }
