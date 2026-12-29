@@ -522,6 +522,12 @@ impl Ctx {
                     .to_owned()
             }
             ChoiceEffect::RevealUntilCapped(capped) => self.reveal_until_capped(*capped),
+            ChoiceEffect::RevealUntilMatches {
+                count,
+                filter,
+                take,
+                shuffle_rest,
+            } => self.reveal_until_matches(**count, **filter, *take, *shuffle_rest),
             ChoiceEffect::GreatestExiledTakesExtraTurn => GREATEST_EXILED.to_owned(),
             ChoiceEffect::EachPlayerChoosesCreatureType { .. }
             | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. } => {

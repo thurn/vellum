@@ -73,6 +73,18 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         ChoiceEffect::RevealUntilCapped(capped) => Operands::of_players(&capped.player)
             .filter(Some(&capped.filter))
             .amount(&capped.cards),
+        ChoiceEffect::RevealUntilMatches {
+            count,
+            filter,
+            take,
+            ..
+        } => {
+            let base = Operands::NONE.amount(count).filter(Some(filter));
+            match take {
+                crate::RevealSelection::OnePerColor(objects) => base.objects(objects),
+                crate::RevealSelection::AllMatches | crate::RevealSelection::AnyMatches => base,
+            }
+        }
         ChoiceEffect::FlipUntilAllHeads { with, .. } => Operands::of_players(with),
         ChoiceEffect::Vote { .. } => Operands::of_players(&Players::EachPlayer),
         ChoiceEffect::DraftExiled { .. } => Operands::of_objects(&Objects::ExiledThisWay),

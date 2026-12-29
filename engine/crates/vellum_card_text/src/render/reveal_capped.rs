@@ -4,7 +4,8 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::with_article;
-use crate::effect::{Amount, Players, RevealCapped};
+use crate::effect::{Amount, Players, RevealCapped, RevealSelection};
+use crate::filter::Filter;
 
 /// "Each player exiles the top card of their library ... until the tie is broken"
 /// ([`crate::ChoiceEffect::GreatestExiledTakesExtraTurn`]).
@@ -50,5 +51,52 @@ impl Ctx {
             "{reveal}. If {noun} is revealed this way, put it {found}. Put the rest of the \
              revealed cards into {graveyard} graveyard"
         )
+    }
+
+    /// Renders [`crate::ChoiceEffect::RevealUntilMatches`]:
+    /// - `AllMatches`: Kindred Summons
+    /// - `AnyMatches`: Aurora Awakener
+    /// - `OnePerColor`: Sanar, Innovative First-Year
+    pub(super) fn reveal_until_matches(
+        &mut self,
+        count: Amount,
+        filter: Filter,
+        take: RevealSelection,
+        shuffle_rest: bool,
+    ) -> String {
+        let kind = Kind::Card(None);
+        let plural = self.noun(filter, kind).plural(kind);
+        let where_x = self.amount(count);
+        let reveal = format!(
+            "reveal cards from the top of your library until you reveal X {plural}, \
+             where X is {where_x}"
+        );
+        match take {
+            RevealSelection::AllMatches => {
+                let rest = if shuffle_rest {
+                    "shuffle the rest of the revealed cards into your library"
+                } else {
+                    "put the rest of the revealed cards on the bottom of your library in a random order"
+                };
+                format!("{reveal}. Put those cards onto the battlefield, then {rest}")
+            }
+            RevealSelection::AnyMatches => {
+                let rest = if shuffle_rest {
+                    "shuffle the rest of the revealed cards into your library"
+                } else {
+                    "put the rest of the revealed cards on the bottom of your library in a random order"
+                };
+                format!(
+                    "{reveal}. Put any number of those {plural} onto the battlefield, then {rest}"
+                )
+            }
+            RevealSelection::OnePerColor(_) => {
+                let tail = if shuffle_rest { ". Then shuffle" } else { "" };
+                format!(
+                    "{reveal}. For each of those colors, you may exile a card of that color from \
+                     among the revealed cards{tail}"
+                )
+            }
+        }
     }
 }

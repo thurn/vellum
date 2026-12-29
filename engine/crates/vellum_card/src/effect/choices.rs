@@ -568,6 +568,14 @@ pub enum ChoiceEffect {
     /// revealed, whichever comes first", then moves them as [`super::Revealed`] says:
     /// [`super::build::reveal_until_at_most`]. Thought Dissector.
     RevealUntilCapped(RevealCapped),
+    /// Reveal until N matches or library exhaustion, retaining all revealed cards as one set.
+    /// Aurora Awakener, Kindred Summons, Sanar, Innovative First-Year.
+    RevealUntilMatches {
+        count: &'static Amount,
+        filter: &'static Filter,
+        take: RevealSelection,
+        shuffle_rest: bool,
+    },
     /// "Each player exiles the top card of their library. The player who exiled the card with the
     /// greatest mana value takes an extra turn after this one. If two or more players' cards are
     /// tied for greatest, the tied players repeat this process until the tie is broken." A player
@@ -786,6 +794,18 @@ pub struct RevealCapped {
     /// The most cards revealed, read as the instruction applies (see CR 608.2h).
     pub cards: Amount,
     pub then: &'static super::Revealed,
+}
+
+/// How [`ChoiceEffect::RevealUntilMatches`] selects cards from the revealed set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RevealSelection {
+    /// Put every matching card onto the battlefield.
+    AllMatches,
+    /// Put any number of matching cards onto the battlefield.
+    AnyMatches,
+    /// For each color among these objects, optionally exile a card of that color from the
+    /// entire revealed set, once per color and never the same card twice.
+    OnePerColor(&'static Objects),
 }
 
 impl ChoiceEffect {

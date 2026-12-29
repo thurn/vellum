@@ -13821,5 +13821,18 @@
     "scenario": "generated 111: cast from hand with exclusive partners",
     "failure": "Missing CHOICE def for turn 1, step END_TURN, PlayerA",
     "gap": "The generated scenario advances through the end step after Slumbering Walker enters with two -1/-1 counters, and XMage asks a yes/no choice for its end-step trigger that the exporter does not script."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aurora Awakener",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The Forge harness ends the scenario before consuming the scripted ChooseUpTo look pick (Island) for Aurora Awakener's RevealUntilMatches AnyMatches trigger. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sanar, Innovative First-Year",
+    "scenario": "generated 10: wait for a step twice on the battlefield",
+    "failure": "Missing CHOICE def for turn 3, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The XMage exporter does not emit the turn-3 PRECOMBAT_MAIN choice definition for Sanar, Innovative First-Year's OnePerColor reveal-until trigger. Forge plays the scenario."
   }
 ]

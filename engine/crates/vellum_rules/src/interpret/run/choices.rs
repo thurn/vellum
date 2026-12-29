@@ -35,6 +35,7 @@ mod own;
 mod piles;
 mod random_opponent;
 mod redistribute;
+mod reveal_matches;
 mod secret_numbers;
 mod tiebreak;
 mod vote;
@@ -149,6 +150,12 @@ pub(super) fn instruction<L: Layout>(
             kinds::land_or_nonland_until(run, LibraryOrder::Any)
         }
         ChoiceEffect::RevealUntilCapped(capped) => kinds::until_capped(run, capped),
+        ChoiceEffect::RevealUntilMatches {
+            count,
+            filter,
+            take,
+            shuffle_rest,
+        } => reveal_matches::instruction(run, count, filter, take, shuffle_rest),
         ChoiceEffect::GreatestExiledTakesExtraTurn => tiebreak::greatest_exiled(run),
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
             kinds::each_chooses_creature_type(run, among)

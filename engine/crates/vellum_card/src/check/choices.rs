@@ -171,6 +171,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Ok(())
             }
         }
+        ChoiceEffect::RevealUntilMatches { .. } => Ok(()),
         // One type has no order to choose.
         ChoiceEffect::SacrificeInChosenOrder { filters, .. } => orders_card_types(filters),
         // One filter is `Effect::SacrificeChosen`, and the walk reads two.

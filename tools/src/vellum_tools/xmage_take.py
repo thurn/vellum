@@ -339,8 +339,16 @@ def look_take(
         picks_target = source is not None and xmage_classes.uses(
             source, "RevealLibraryPickControllerEffect"
         )
+        chooses_directly = (
+            dig is None
+            and source is not None
+            and xmage_classes.uses(source, "player.choose(")
+        )
         chosen = not picks_target and (
-            shuffled or shown or exporter.cards.looks_twice(source or "")
+            shuffled
+            or shown
+            or chooses_directly
+            or exporter.cards.looks_twice(source or "")
         )
         exporter.look_take = (who, [], "setChoice" if chosen else "addTarget")
     if card is not None:

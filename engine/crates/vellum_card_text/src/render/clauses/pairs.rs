@@ -69,6 +69,34 @@ impl Ctx {
             .or_else(|| self.chosen_colors(effect, next))
             .or_else(|| self.pay_positive_counters(effect, next))
             .or_else(|| self.lowest_life_gains_control(effect, next))
+            .or_else(|| self.reveal_one_per_color_then_cast(effect, next))
+    }
+
+    /// "Reveal cards ... For each of those colors, you may exile a card of that color from among
+    /// the revealed cards. Then shuffle. You may cast the exiled cards this turn."
+    fn reveal_one_per_color_then_cast(&mut self, effect: &Effect, next: &Effect) -> Option<String> {
+        let (
+            Effect::Choice(ChoiceEffect::RevealUntilMatches {
+                count,
+                filter,
+                take: take @ crate::effect::RevealSelection::OnePerColor(_),
+                shuffle_rest,
+            }),
+            Effect::PermitCast {
+                player: Players::You,
+                cards: Objects::Those,
+                duration: crate::Duration::EndOfTurn,
+                terms,
+            },
+        ) = (effect, next)
+        else {
+            return None;
+        };
+        if *terms != crate::CastTerms::PLAIN {
+            return None;
+        }
+        let first = self.reveal_until_matches(**count, **filter, *take, *shuffle_rest);
+        Some(format!("{first}. You may cast the exiled cards this turn"))
     }
 
     /// "Target creature becomes the color or colors of your choice": the choice of the colors
