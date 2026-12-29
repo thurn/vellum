@@ -1866,9 +1866,12 @@ def _assert_setup_failed(
     assert f"worker_setup: last completed stage: {stage} (" in result.stderr
     assert "worker_setup: succeeded" not in result.stdout
     assert "Claim attempted" not in result.stdout
+    assert "https://fixture-token@example.test/vellum" not in (
+        result.stdout + result.stderr
+    )
 
 
-def _stub_staging_preflight(fixture: Fixture) -> None:
+def _stub_worker_fetch(fixture: Fixture) -> None:
     git = fixture.shims / "git"
     real_git = git.resolve()
     git.unlink()
@@ -1876,8 +1879,14 @@ def _stub_staging_preflight(fixture: Fixture) -> None:
         git,
         "#!/bin/sh\n"
         'if [ "$5" = fetch ] && [ "$8" = --dry-run ]; then\n'
-        '  [ "$GIT_TERMINAL_PROMPT" = 0 ] && [ -d "$IGNITE_CLOUD_DIR" ] || exit 2\n'
-        '  if [ "${FAKE_STAGING_REFUSED:-0}" = 1 ]; then\n'
+        '  [ "$GIT_TERMINAL_PROMPT" = 0 ] || exit 2\n'
+        '  case "${10}" in\n'
+        '    +refs/heads/staging:*) [ -d "$IGNITE_CLOUD_DIR" ] || exit 2; ref=staging ;;\n'
+        "    +refs/ignite/release:*) ref=release ;;\n"
+        "    *) exit 2 ;;\n"
+        "  esac\n"
+        f'  echo "$ref" >> "{fixture.root / "worker-fetch.log"}"\n'
+        '  if [ "${FAKE_FETCH_REFUSED:-}" = "$ref" ]; then\n'
         "    echo 'access denied to https://fixture-token@example.test/vellum' >&2\n"
         "    exit 128\n"
         "  fi\n"
@@ -1969,7 +1978,7 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
             VELLUM_CODEX_PUBLISHED_ENV=str(published_state / "env.sh"),
             VELLUM_CLOUD_CARGO_ALIAS=str(scratch / "ignite-cloud-cargo-home"),
         )
-        _stub_staging_preflight(fixture)
+        _stub_worker_fetch(fixture)
         if retry_setup:
             # Fail after Rust and just installed. Remove the just archive before
             # retrying to verify the worker reuses the tools it already installed.
@@ -1984,10 +1993,23 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
             match = re.search(r"^Worker directory: (.+)$", failed.stdout, re.MULTILINE)
             assert match is not None, failed.stdout
             env["VELLUM_CODEX_RETRY_DIR"] = match.group(1)
+            fetch_log = fixture.root / "worker-fetch.log"
+            fetch_log.unlink()
+            denied_release = _run_setup_before_claim(
+                published_mount, {**env, "FAKE_FETCH_REFUSED": "release"}
+            )
+            _assert_setup_failed(
+                denied_release, 128, "check-release-access", "scratch-checkout"
+            )
+            assert fetch_log.read_text().splitlines() == ["release"]
+            assert (
+                "cannot fetch refs/ignite/release from origin" in denied_release.stderr
+            )
+            assert "setup_codex:" not in denied_release.stdout
             uv.write_bytes(saved_uv)
             next(fixture.mirror.glob("just-*.tar.gz")).unlink()
             refused = _run_setup_before_claim(
-                published_mount, {**env, "FAKE_STAGING_REFUSED": "1"}
+                published_mount, {**env, "FAKE_FETCH_REFUSED": "staging"}
             )
             assert "setup_codex: completed environment-ready" in refused.stdout
             assert f"reusing image ignite {staging_commit}" in refused.stdout
@@ -2071,14 +2093,27 @@ def test_worker_setup_checks_staging_on_a_writable_published_checkout(
     fixture.git("branch", "staging")
     published = fixture.run()
     assert published.returncode == 0, published.stderr + published.stdout
-    _stub_staging_preflight(fixture)
+    _stub_worker_fetch(fixture)
     worker_env = fixture.state / "env.sh"
     env = fixture.env(VELLUM_CODEX_PUBLISHED_ENV=str(worker_env))
 
     refused = _run_setup_before_claim(
-        fixture.repo, {**env, "FAKE_STAGING_REFUSED": "1"}
+        fixture.repo, {**env, "FAKE_FETCH_REFUSED": "staging"}
     )
     _assert_staging_refused(refused, "none")
+
+    fetch_log = fixture.root / "worker-fetch.log"
+    assert fetch_log.read_text().splitlines() == ["staging"]
+    fetch_log.unlink()
+    release_refused = _run_setup_before_claim(
+        fixture.repo, {**env, "FAKE_FETCH_REFUSED": "release"}
+    )
+    _assert_setup_failed(release_refused, 128, "check-worker-readiness", "none")
+    assert (
+        release_refused.stderr.count("cannot fetch refs/ignite/release from origin")
+        == 1
+    )
+    assert fetch_log.read_text().splitlines() == ["staging", "release"]
 
     ready = _run_setup_before_claim(fixture.repo, env)
     _assert_setup_succeeded(ready)
