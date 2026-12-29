@@ -1,0 +1,255 @@
+//! A landing or repair recheck that fails on a cheap check still runs every other
+//! already-selected no-build pre-pass family so one refusal names all of them.
+
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use ignite_core::protocol::hub::RunStage;
+use ignite_core::protocol::{Class, Usage};
+use ignite_core::traits::{Builds as _, CommandSpec, Launcher, RunResult};
+use ignite_store::local::land_refusals;
+
+use super::super::super::env::{ChecksGate, GateTree, LandGate as _};
+use super::super::{Landing, Records, world};
+use crate::checks::{Excused, RunOptions};
+
+/// A minimal launcher that returns a fixed JSONL listing and fails the named checks.
+struct Scripted {
+    dir: PathBuf,
+    listing: &'static str,
+    failing: BTreeSet<&'static str>,
+    ran: Mutex<Vec<Vec<String>>>,
+    next: AtomicUsize,
+}
+
+impl Scripted {
+    fn new(dir: PathBuf, listing: &'static str, failing: &[&'static str]) -> Arc<Self> {
+        std::fs::create_dir_all(&dir).unwrap();
+        Arc::new(Self {
+            dir,
+            listing,
+            failing: failing.iter().copied().collect(),
+            ran: Mutex::default(),
+            next: AtomicUsize::new(0),
+        })
+    }
+
+    fn ran_check(&self, check: &str) -> bool {
+        self.ran
+            .lock()
+            .unwrap()
+            .iter()
+            .flatten()
+            .any(|arg| arg == check)
+    }
+}
+
+impl Launcher for Scripted {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        self.ran.lock().unwrap().push(spec.args.clone());
+        let out = self
+            .dir
+            .join(format!("out-{}.log", self.next.fetch_add(1, Ordering::Relaxed)));
+        let program = spec.args.first().map_or("", String::as_str);
+        if program == "lister" {
+            std::fs::write(&out, self.listing).unwrap();
+            return RunResult {
+                exit: Some(0),
+                output: out,
+                usage: Usage::default(),
+                hung: false,
+            };
+        }
+        let file = spec
+            .env
+            .iter()
+            .find(|(k, _)| k == crate::checks::adapters::RESULTS_ENV)
+            .map_or_else(|| out.clone(), |(_, v)| PathBuf::from(v));
+        let mut lines = String::new();
+        let mut exit = 0;
+        for check in spec.args.iter().skip(1) {
+            let outcome = if self.failing.contains(check.as_str()) {
+                exit = 1;
+                "fail"
+            } else {
+                "pass"
+            };
+            let _ = writeln!(
+                lines,
+                "{{\"check\":\"{check}\",\"outcome\":\"{outcome}\"}}"
+            );
+        }
+        std::fs::write(&file, lines).unwrap();
+        std::fs::write(&out, "").unwrap();
+        RunResult {
+            exit: Some(exit),
+            output: out,
+            usage: Usage::default(),
+            hung: false,
+        }
+    }
+}
+
+fn land_options() -> RunOptions {
+    RunOptions {
+        verb: "land".into(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        rerun: false,
+        ticket: Some("t.1".parse().unwrap()),
+        session: None,
+        reserve: None,
+    }
+}
+
+fn manifest_with_fast_and_early() -> &'static str {
+    "[product.deps]\nbuild = \"make deps\"\ninputs = [\"src\"]\noutputs = [\"deps\"]\n\
+     [family.style]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
+     always = true\ninputs = [\"src\"]\nlist = \"lister\"\nrun = \"runner {checks}\"\n\
+     [family.lint]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
+     always = true\nearly = true\ninputs = [\"src\"]\nlist = \"lister\"\nrun = \"runner {checks}\"\n\
+     [family.unit]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
+     always = true\nneeds = [\"deps\"]\ninputs = [\"src\"]\nlist = \"lister\"\nrun = \"runner {checks}\"\n"
+}
+
+const LISTING: &str = "{\"check\":\"style:a\"}\n{\"check\":\"lint:b\"}\n{\"check\":\"unit:c\"}\n";
+
+#[test]
+fn a_fast_prepass_failure_still_reports_early_no_build_failures_without_building() {
+    let (mut ctx, checks, git, _, builds) =
+        crate::checks::tests::tip_test_world(manifest_with_fast_and_early(), &["src/a.rs"], LISTING);
+    let launcher = Scripted::new(ctx.repo.join("out"), LISTING, &["style:a", "lint:b"]);
+    ctx.launcher = launcher;
+    std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
+    std::fs::write(ctx.repo.join("src/a.rs"), "broken").unwrap();
+    git.set_tree_id(&ctx.repo, "tree-1");
+
+    let gate = ChecksGate { checks };
+    let tree = GateTree {
+        tree: "tree-01".parse().unwrap(),
+        path: ctx.repo.clone(),
+    };
+    let gated = gate.run(&ctx, &tree, &land_options(), None, &Excused::new());
+
+    assert!(!gated.run.passed(), "{gated:?}");
+    let mut failed: Vec<&str> = gated
+        .run
+        .failures
+        .iter()
+        .map(|f| f.check.as_str())
+        .collect();
+    failed.sort_unstable();
+    assert_eq!(failed, ["lint:b", "style:a"], "{gated:?}");
+    assert!(
+        builds.requests().is_empty(),
+        "no build should start when cheap pre-pass checks fail: {:?}",
+        builds.requests()
+    );
+    assert!(
+        gated.run.unlisted.iter().any(|name| name == "unit"),
+        "{gated:?}"
+    );
+}
+
+#[test]
+fn a_failing_recheck_reports_other_no_build_prepass_failures_in_one_refusal() {
+    let (mut ctx, checks, git, hub, builds) =
+        crate::checks::tests::tip_test_world(manifest_with_fast_and_early(), &["src/a.rs"], LISTING);
+    ctx.config.land.recheck_failures_first = true;
+    hub.set_open_regressions(Vec::new());
+    let launcher = Scripted::new(
+        ctx.repo.join("out"),
+        LISTING,
+        &["style:a", "lint:b", "unit:c"],
+    );
+    ctx.launcher = launcher;
+    std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
+    std::fs::write(ctx.repo.join("src/a.rs"), "still broken").unwrap();
+    git.set_tree_id(&ctx.repo, "tree-2");
+    builds.ensure(&"tree-01".parse().unwrap(), "deps", &[]);
+
+    let world = world();
+    let db = Arc::new(Mutex::new(ignite_store::local::open_in_memory().unwrap()));
+    {
+        let conn = db.lock().unwrap();
+        land_refusals::record(&conn, "t.1", "unit:c", &"a".repeat(40), 0).unwrap();
+    }
+    let gate = Arc::new(ChecksGate { checks });
+    let clock = world.clock.clone();
+    let landing = Landing {
+        trees: world.trees.clone(),
+        gate,
+        records: Records::new(&world.records),
+        express: None,
+        format: None,
+        pause: Arc::new(move |seconds| clock.advance(seconds)),
+        emergency_db: Some(db),
+    };
+    let tree = GateTree {
+        tree: "tree-01".parse().unwrap(),
+        path: ctx.repo.clone(),
+    };
+    let head = "b".repeat(40).parse().unwrap();
+    let refused = landing
+        .recheck_first(&ctx, &tree, &head, &land_options(), &Excused::new())
+        .expect("recheck should refuse");
+
+    let mut failed: Vec<&str> = refused
+        .run
+        .failures
+        .iter()
+        .map(|f| f.check.as_str())
+        .collect();
+    failed.sort_unstable();
+    assert_eq!(failed, ["lint:b", "style:a", "unit:c"], "{refused:?}");
+}
+
+#[test]
+fn a_passing_recheck_skips_the_extra_cheap_prepass() {
+    let (mut ctx, checks, git, hub, builds) =
+        crate::checks::tests::tip_test_world(manifest_with_fast_and_early(), &["src/a.rs"], LISTING);
+    ctx.config.land.recheck_failures_first = true;
+    hub.set_open_regressions(Vec::new());
+    let launcher = Scripted::new(ctx.repo.join("out"), LISTING, &["style:a", "lint:b"]);
+    ctx.launcher = launcher.clone();
+    std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
+    std::fs::write(ctx.repo.join("src/a.rs"), "fixed").unwrap();
+    git.set_tree_id(&ctx.repo, "tree-2");
+    builds.ensure(&"tree-01".parse().unwrap(), "deps", &[]);
+
+    let world = world();
+    let db = Arc::new(Mutex::new(ignite_store::local::open_in_memory().unwrap()));
+    {
+        let conn = db.lock().unwrap();
+        land_refusals::record(&conn, "t.1", "unit:c", &"a".repeat(40), 0).unwrap();
+    }
+    let gate = Arc::new(ChecksGate { checks });
+    let clock = world.clock.clone();
+    let landing = Landing {
+        trees: world.trees.clone(),
+        gate,
+        records: Records::new(&world.records),
+        express: None,
+        format: None,
+        pause: Arc::new(move |seconds| clock.advance(seconds)),
+        emergency_db: Some(db),
+    };
+    let tree = GateTree {
+        tree: "tree-01".parse().unwrap(),
+        path: ctx.repo.clone(),
+    };
+    let head = "b".repeat(40).parse().unwrap();
+    assert!(
+        landing
+            .recheck_first(&ctx, &tree, &head, &land_options(), &Excused::new())
+            .is_none(),
+        "a passing recheck must hand straight off to the full gate"
+    );
+    assert!(
+        !launcher.ran_check("style:a") && !launcher.ran_check("lint:b"),
+        "passing recheck must not run extra cheap checks"
+    );
+}

@@ -192,7 +192,34 @@ impl Checks {
         let fast_done =
             match self.run_fast_prepass(ctx, tree, &fast, &rest, options, shared, None, run) {
                 Ok(done) => done,
-                Err(failed) => return PreparedGate::Failed(failed),
+                Err(mut failed) => {
+                    let priority_failed = !first.is_empty()
+                        && failed
+                            .run
+                            .failures
+                            .iter()
+                            .any(|failure| first.contains(&failure.check));
+                    let (fast_rest, slow_rest): (Vec<_>, Vec<_>) = rest
+                        .iter()
+                        .copied()
+                        .partition(|(_, family)| is_fast(family));
+                    if !priority_failed
+                        && !fast_rest.is_empty()
+                        && !tree.halted()
+                        && !crate::steps::stop_requested()
+                    {
+                        self.finish_fast_rest(
+                            ctx,
+                            tree,
+                            &fast_rest,
+                            &slow_rest,
+                            options,
+                            shared,
+                            &mut failed,
+                        );
+                    }
+                    return PreparedGate::Failed(failed);
+                }
             };
         tree.begin_named();
         match self.list_beside_lints(ctx, tree, &rest, options, cold, shared, run) {
@@ -412,5 +439,156 @@ impl Checks {
             .done
             .extend(run.outcomes.iter().map(|(c, _)| c.clone()));
         Ok(listed)
+    }
+
+    /// After `fast` failed, runs any remaining no-build always-set families in `fast_rest` (such
+    /// as `early = true` source or format rules that would otherwise run beside listing builds) so
+    /// one refusal reports every cheap failure without starting builds or slow listings.
+    #[allow(clippy::too_many_arguments)]
+    fn finish_fast_rest(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        fast_rest: &[(&str, &Family)],
+        slow_rest: &[(&str, &Family)],
+        options: &RunOptions,
+        shared: &PrepassContext<'_>,
+        failed: &mut GateRun,
+    ) {
+        let mut more = CheckRun::default();
+        let (more_run, more_finished, more_known) = match self.run_fast_prepass(
+            ctx, tree, fast_rest, slow_rest, options, shared, None, &mut more,
+        ) {
+            Ok(done) => (more, done.finished, Vec::new()),
+            Err(more_failed) => (
+                more_failed.run,
+                more_failed.finished,
+                more_failed.known_failing,
+            ),
+        };
+        let mut unlisted = std::mem::take(&mut failed.run.unlisted);
+        unlisted.retain(|name| !fast_rest.iter().any(|(fast, _)| *fast == name));
+        failed.run.absorb(more_run);
+        for name in failed.run.unlisted.drain(..) {
+            if !unlisted.contains(&name) {
+                unlisted.push(name);
+            }
+        }
+        failed.run.unlisted = unlisted;
+        failed.finished.extend(more_finished);
+        for known in more_known {
+            if !failed.known_failing.contains(&known) {
+                failed.known_failing.push(known);
+            }
+        }
+    }
+
+    /// Runs every no-build always-set pre-pass family whose checks are not in `already` or
+    /// `excused`, after a repair recheck has already failed. Only confirmed failures and passing
+    /// verdicts are returned, so a listing or infrastructure fault here cannot obscure the
+    /// recheck's own refusal.
+    pub(crate) fn run_fast_prepass_after_failure(
+        &self,
+        ctx: &Context,
+        tree: &ignite_core::ids::TreeId,
+        options: &RunOptions,
+        already: &[CheckName],
+        excused: &Excused,
+    ) -> CheckRun {
+        let Ok((checks, mut open)) = self.open_scoped(ctx, tree, options.manifest_stage(), None)
+        else {
+            return CheckRun::default();
+        };
+        if open.halted() || crate::steps::stop_requested() {
+            return CheckRun::default();
+        }
+        let Ok(worktree) = super::verbs::worktree_changes(&checks, ctx, &open) else {
+            return CheckRun::default();
+        };
+        let changes = GateChanges::from(worktree.as_ref());
+        changes.remove_deleted_paths(&mut open);
+        let families: Vec<_> = checks
+            .families()
+            .filter(|(_, family)| {
+                family.kind == ignite_core::manifest::Kind::Regression
+                    && !family.scheduled(&ctx.config)
+                    && family.gate_admits(changes.paths)
+            })
+            .collect();
+        let unbuilt = super::verbs::unbuilt(ctx, &open, families.iter().map(|(_, family)| *family));
+        let fast: Vec<_> = families
+            .into_iter()
+            .filter(|(_, family)| checks.is_fast_prepass(family, changes.paths, &unbuilt))
+            .collect();
+        if fast.is_empty() {
+            return CheckRun::default();
+        }
+        let mut run = CheckRun::default();
+        let catches = plan::GateCatches {
+            areas: Vec::new(),
+            records: Vec::new(),
+            recent: BTreeSet::new(),
+            closes: Vec::new(),
+            regressions: std::collections::BTreeMap::new(),
+            history: std::sync::Arc::default(),
+        };
+        let shared = PrepassContext {
+            changes: &changes,
+            prices: None,
+            catches: &catches,
+            unbuilt: &unbuilt,
+            excused,
+            scoped: &[],
+            carried: &[],
+        };
+        let Ok((prepared, hits)) =
+            checks.list_group(ctx, &open, &fast, options, &|_, _| false, &shared, &mut run)
+        else {
+            return CheckRun::default();
+        };
+        let already: BTreeSet<&CheckName> = already.iter().collect();
+        let mut fast_view = gate_view_of(
+            &checks,
+            ctx,
+            &open,
+            &prepared,
+            &hits,
+            &changes,
+            catches,
+            options.ticket.as_ref(),
+        );
+        let _ = landing_view(&mut fast_view, excused);
+        let fast_plan = fast_view.plan(&ctx.config.gate);
+        let mut fast_families = planned_families(prepared, hits, &fast_plan);
+        for (_, items) in &mut fast_families {
+            items.retain(|(keyed, _)| {
+                !already.contains(&keyed.listed.check)
+                    && !excused.contains_key(&keyed.listed.check)
+            });
+        }
+        fast_families.retain(|(_, items)| !items.is_empty());
+        if fast_families.is_empty() {
+            return CheckRun::default();
+        }
+        let mut ran = CheckRun::default();
+        checks.run_to_the_end(ctx, &open, fast_families, options, None, &mut ran);
+        let mut kept = CheckRun::default();
+        for (check, outcome) in ran.outcomes {
+            if outcome != ignite_core::protocol::Outcome::Incomplete {
+                kept.outcomes.push((check, outcome));
+            }
+        }
+        for failure in ran.failures {
+            if failure.outcome == ignite_core::protocol::Outcome::Fail {
+                kept.failures.push(failure);
+            }
+        }
+        kept.passed_keys = ran.passed_keys;
+        kept.verified_inputs = ran.verified_inputs;
+        kept.from_cache = ran.from_cache;
+        kept.ran = ran.ran;
+        kept.wall_s = ran.wall_s;
+        kept.spent = ran.spent;
+        kept
     }
 }

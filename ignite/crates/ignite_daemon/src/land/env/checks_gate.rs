@@ -393,6 +393,20 @@ impl LandGate for ChecksGate {
         })
     }
 
+    fn recheck_cheap_prepass(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        options: &RunOptions,
+        already: &[CheckName],
+        excused: &Excused,
+    ) -> CheckRun {
+        self.apart(ctx, tree, options, "recheck", || {
+            self.checks
+                .run_fast_prepass_after_failure(ctx, &tree.tree, options, already, excused)
+        })
+    }
+
     fn tip_unknown(&self, checks: &[CheckName], options: &RunOptions) {
         self.checks
             .cache()

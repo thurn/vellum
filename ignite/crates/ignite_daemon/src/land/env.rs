@@ -342,6 +342,19 @@ pub trait LandGate: Send + Sync {
     ) -> CheckRun {
         super::recheck_first::run_of(&self.run_checks(ctx, tree, checks, options))
     }
+    /// Runs any no-build always-set pre-pass families (such as source, format, or lint rules)
+    /// that were not in `already`, after a repair recheck has already failed, so one refusal
+    /// reports every cheap failure together without lengthening passing rechecks.
+    fn recheck_cheap_prepass(
+        &self,
+        _ctx: &Context,
+        _tree: &GateTree,
+        _options: &RunOptions,
+        _already: &[CheckName],
+        _excused: &Excused,
+    ) -> CheckRun {
+        CheckRun::default()
+    }
     /// [`LandGate::run_checks`] for `checks` and for every check of each of `families`, in one
     /// run; with `both`, only for the checks of `families` whose inputs both sides touch (see
     /// [`crate::land::both_sides`]) and, of a family that is not a build family, only those the

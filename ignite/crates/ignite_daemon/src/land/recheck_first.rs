@@ -203,9 +203,15 @@ impl Landing {
             checks.len()
         ));
         let started = ctx.clock.now();
-        let run = self.gate.recheck(ctx, tree, &checks, options);
+        let mut run = self.gate.recheck(ctx, tree, &checks, options);
         if !run.failures.iter().any(counts) {
             return None;
+        }
+        let cheap = self
+            .gate
+            .recheck_cheap_prepass(ctx, tree, options, &checks, excused);
+        if !cheap.outcomes.is_empty() || !cheap.failures.is_empty() {
+            run.absorb(cheap);
         }
         Some(GateRun {
             run,

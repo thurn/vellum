@@ -1,6 +1,8 @@
 //! A landing after a gate that refused the change for its own failures runs those checks alone
 //! first (see `land::recheck_first`).
 
+mod cheap_failures;
+
 use std::sync::{Arc, Mutex};
 
 use ignite_core::config::LandMode;
