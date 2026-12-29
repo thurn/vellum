@@ -2408,9 +2408,9 @@ if the player stopped before choosing all five.
 
 A scenario can start with a card exiled with a particular permanent (CR 607.2a).
 The exporters keep that link by object identity, including when the game starts
-with multiple copies of either card. XMage moves the aliased exile cards into the
-permanent's exile zone and seeds its imprint list. Forge sets GameState's exile
-links and imprint records by ID.
+with multiple copies of either card. XMage moves the aliased exile cards into
+the permanent's exile zone and seeds its imprint list. Forge sets GameState's
+exile links and imprint records by ID.
 
 `just oracle-setup` installs Maven with Homebrew if it is missing,
 shallow-clones XMage and Forge at pinned commits into `$VELLUM_CACHE/oracles`

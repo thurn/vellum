@@ -16172,15 +16172,19 @@
     "card": "Urianger Augurelt",
     "scenario": "Urianger Augurelt's reduction pays for a tax on the spell",
     "reason": [
-      "XMage reduces Sol Ring's printed {1} to an alternate cost of {0} before ",
-      "adding Thalia's {1} tax. Urianger's {2} reduction should apply to the ",
-      "total cost, so the spell should be castable for {0}."
+      "XMage reduces Sol Ring's printed {1} to an alternate cost of {0} ",
+      "before adding Thalia's {1} tax. Urianger's {2} reduction should apply ",
+      "to the total cost, so the spell should be castable for {0}."
     ],
-    "code": "Mage.Sets/src/mage/cards/u/UriangerAugurelt.java#UriangerAugureltPlayEffect.applies",
+    "code": [
+      "Mage.Sets/src/mage/cards/u/UriangerAugurelt.java",
+      "#UriangerAugureltPlayEffect.applies"
+    ],
     "cr": [
       "CR 601.2f (https://yawgatog.com/resources/magic-rules/#R6012f): \"The ",
       "total cost is the mana cost or alternative cost (as determined in rule ",
-      "601.2b), plus all additional costs and cost increases, and minus all cost reductions.\""
+      "601.2b), plus all additional costs and cost increases, and minus all ",
+      "cost reductions.\""
     ]
   }
 ]
