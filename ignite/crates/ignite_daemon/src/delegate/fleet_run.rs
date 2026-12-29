@@ -9,6 +9,7 @@
 //!    ticket's saved work, and checks it out in a worktree under the current build tree root.
 //! 2. It runs the command there under its own `ignite run`, with the session's class and hang
 //!    limit, so the command gets cores from the scheduler and is recorded like any other. The
+//!    fleet-side CLI waits on any pending handle from the local daemon. The
 //!    command is wrapped in `ignite internal relay-progress`, which copies the progress lines the
 //!    command writes to `IGNITE_PROGRESS_FILE` into a file this runner reads.
 //! 3. Every [`BEAT`] it sends the latest progress line to the hub, which is also how the hub
@@ -24,6 +25,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use ignite_core::config::Config;
+use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::delegation::{
     DelegationAsk, DelegationFile, DelegationJob, DelegationResult, FleetRun, MAX_OUTPUT_BYTES,
     MAX_RESULT_BYTES, MAX_RUN_FILES, RUN_DELEGATE, encode,
@@ -145,14 +147,20 @@ impl FleetRunner {
             }
         });
         let result = match outcome {
+            Ok(output) if output.exit == Some(i32::from(Exit::Running.code())) => (
+                DelegationResult::failed("the fleet CLI exited before its run finished"),
+                Vec::new(),
+            ),
             Ok(output) => {
                 let (files, contents, deleted, left_out) = kept(&tree, run, output.stdout.len());
-                let mut error = output.timed_out.then(|| {
-                    format!(
+                let mut error = match (output.timed_out, output.exit) {
+                    (true, _) => Some(format!(
                         "`ignite run` ran past its hang limit by {} minutes and was killed",
                         PAST_LIMIT.as_secs() / 60
-                    )
-                });
+                    )),
+                    (false, None) => Some("the fleet CLI exited without reporting a status".into()),
+                    _ => None,
+                };
                 if let Some(left_out) = left_out {
                     error = Some(error.map_or(left_out.clone(), |e| format!("{e}; {left_out}")));
                 }
@@ -177,8 +185,7 @@ impl FleetRunner {
     }
 }
 
-/// The command that runs `job` under this machine's own `ignite run`, its progress relayed to
-/// `relay`.
+/// The command that submits and follows `job` on this machine, with progress relayed to `relay`.
 pub fn command_for(
     job: &DelegationJob,
     run: &FleetRun,
@@ -188,7 +195,9 @@ pub fn command_for(
     let ignite = ignite.display().to_string();
     let mut command = vec![
         ignite.clone(),
-        "run".to_owned(),
+        "internal".to_owned(),
+        "fleet-run".to_owned(),
+        "--".to_owned(),
         "--class".to_owned(),
         run.class.clone(),
         "--ticket".to_owned(),

@@ -522,6 +522,12 @@ pub enum HubCommand {
 /// The subcommands of `ignite internal`, which Ignite runs on itself.
 #[derive(Debug, Subcommand)]
 pub enum InternalCommand {
+    /// Run a delegated command through the local daemon and follow its handle to completion.
+    FleetRun {
+        /// Arguments for the local `ignite run`, after `--`.
+        #[arg(last = true, required = true)]
+        args: Vec<String>,
+    },
     /// Run a command, copying the last line of the file `IGNITE_PROGRESS_FILE` names into
     /// `file` while it runs, so a fleet machine running a cloud session's long `ignite run` can
     /// send its progress to the session.

@@ -114,6 +114,8 @@ fn a_run_longer_than_the_container_holds_runs_on_the_fleet_and_its_files_come_ba
     )
     .expect("a 6-hour run goes to the fleet");
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("make ingest in 3 h: exit 0"));
+    assert_eq!(fleet.submitted.borrow().len(), 1);
     let request = fleet.submitted.borrow()[0].clone();
     assert_eq!(request.name, RUN_DELEGATE);
     assert_eq!(request.args, args("make ingest"));
@@ -155,11 +157,14 @@ fn a_run_under_the_container_limit_runs_here_as_before() {
 #[test]
 fn a_wait_stops_before_the_container_limit_and_names_the_handle() {
     let (clock, root) = (clock(), checkout("fleet-run-wait-again"));
-    let fleet = FakeFleet::new(&clock, usize::MAX);
+    let mut fleet = FakeFleet::new(&clock, (SESSION_WAIT_S / 20) as usize);
+    fleet.result.0.exit = Some(2);
+    fleet.result.0.stdout = "failed   count: exit 17".to_owned();
+    fleet.result.0.stderr = "count exceeded".to_owned();
     let reply = start(
         &fleet,
         &root,
-        &args("--class batch --hang-limit 8h -- make match"),
+        &args("--class batch --hang-limit 8h --keep cards -- make count"),
         &clock,
         &mut |_| {},
     )
@@ -172,6 +177,44 @@ fn a_wait_stops_before_the_container_limit_and_names_the_handle() {
     );
     let waited = *fleet.reads.borrow() as f64 * fleet.step;
     assert!(waited < CONTAINER_COMMAND_LIMIT_S as f64 && waited >= SESSION_WAIT_S as f64);
+    assert!(root.join("cards/gone.rs").exists());
+    assert!(!root.join("cards/new.rs").exists());
+
+    let reply = wait(&fleet, &root, "fleet-d1-1", &clock, &mut |_| {});
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(reply.text.contains("count: exit 17\ncount exceeded"));
+    assert_eq!(fleet.submitted.borrow().len(), 1);
+    assert_eq!(
+        std::fs::read(root.join("cards/new.rs")).unwrap(),
+        b"fn card() {}\n"
+    );
+    assert!(!root.join("cards/gone.rs").exists());
+}
+
+#[test]
+fn a_local_pending_reply_from_an_older_fleet_runner_ends_with_a_clear_failure() {
+    let (clock, root) = (clock(), checkout("fleet-run-local-handle"));
+    let mut fleet = FakeFleet::new(&clock, 0);
+    fleet.result.0.exit = Some(5);
+    fleet.result.0.stdout = "next     ignite wait R-12".to_owned();
+    let reply = start(
+        &fleet,
+        &root,
+        &args("--hang-limit 6h --keep cards -- make count"),
+        &clock,
+        &mut |_| {},
+    )
+    .unwrap();
+    assert_eq!(reply.exit, Exit::Usage);
+    assert!(
+        reply
+            .text
+            .contains("jarvis stopped waiting before the run finished")
+    );
+    assert!(!reply.text.contains("R-12"));
+    assert_eq!(fleet.submitted.borrow().len(), 1);
+    assert!(root.join("cards/gone.rs").exists());
+    assert!(!root.join("cards/new.rs").exists());
 }
 
 #[test]

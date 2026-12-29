@@ -211,6 +211,16 @@ fn finish(body: &[u8], tree: &Path) -> Reply {
         Ok(decoded) => decoded,
         Err(error) => return Reply::text(Exit::Usage, format!("failed   the result: {error}")),
     };
+    // An older fleet runner can report a local pending reply as if it were a finished run.
+    if result.exit == Some(i32::from(Exit::Running.code())) {
+        return Reply::text(
+            Exit::Usage,
+            format!(
+                "failed   the fleet machine {} stopped waiting before the run finished",
+                result.machine
+            ),
+        );
+    }
     let under = |path: &str| path.split('/').fold(tree.to_path_buf(), |p, s| p.join(s));
     for (file, content) in result.files.iter().zip(contents) {
         let path = under(&file.path);
@@ -230,20 +240,27 @@ fn finish(body: &[u8], tree: &Path) -> Reply {
         text.push('\n');
         text.push_str(result.stderr.trim_end());
     }
-    let _ = write!(
-        text,
-        "\nfleet    ran on {}; saved {} files and deleted {} under the kept paths",
-        result.machine,
-        result.files.len(),
-        result.deleted.len()
-    );
+    if !result.machine.is_empty() {
+        let _ = write!(
+            text,
+            "\nfleet    ran on {}; saved {} files and deleted {} under the kept paths",
+            result.machine,
+            result.files.len(),
+            result.deleted.len()
+        );
+    }
     if let Some(error) = &result.error {
         let _ = write!(text, "\nfailed   {error}");
     }
-    let exit = match (result.exit, &result.error) {
-        (Some(0), None) => Exit::Success,
-        (Some(code), _) if code == i32::from(Exit::CheckFailed.code()) => Exit::CheckFailed,
-        _ => Exit::Usage,
+    let exit = result
+        .exit
+        .and_then(|code| u8::try_from(code).ok())
+        .and_then(|code| Exit::try_from(code).ok())
+        .unwrap_or(Exit::Usage);
+    let exit = if exit == Exit::Success && result.error.is_some() {
+        Exit::Usage
+    } else {
+        exit
     };
     Reply::text(exit, text.trim_start().to_owned())
 }

@@ -7,6 +7,32 @@ fn the_definition_is_consistent() {
 }
 
 #[test]
+fn a_fleet_run_preserves_the_local_runs_arguments() {
+    let args = [
+        "--class",
+        "batch",
+        "--hang-limit",
+        "8h",
+        "--",
+        "count",
+        "--json",
+    ];
+    let cli = Cli::try_parse_from(
+        ["ignite", "internal", "fleet-run", "--"]
+            .into_iter()
+            .chain(args),
+    )
+    .unwrap();
+    let Command::Internal {
+        command: InternalCommand::FleetRun { args: parsed },
+    } = cli.command
+    else {
+        panic!("expected a fleet run");
+    };
+    assert_eq!(parsed, args);
+}
+
+#[test]
 fn help_lists_every_agent_verb() {
     let help = Cli::command().render_help().to_string();
     for verb in [

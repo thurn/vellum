@@ -25,6 +25,7 @@
 //!   daemon creates its own. Otherwise a missing socket means no daemon is installed or
 //!   running, which is answered at once.
 
+use std::fmt::Write as _;
 use std::io::ErrorKind;
 use std::time::{Duration, Instant};
 
@@ -64,8 +65,36 @@ pub trait Daemon {
 pub fn send(
     daemon: &mut dyn Daemon,
     req: &Request,
-    mut progress: Option<&mut dyn FnMut(&str)>,
+    progress: Option<&mut dyn FnMut(&str)>,
 ) -> Result<Reply, Cut> {
+    send_once(daemon, req, progress, true)
+}
+
+/// Submits a fleet run and keeps waiting on its handle on the owning machine.
+pub fn follow(daemon: &mut dyn Daemon, mut req: Request) -> Result<Reply, Cut> {
+    loop {
+        let reply = send_once(daemon, &req, None, false)?;
+        if reply.exit != Exit::Running {
+            return Ok(reply);
+        }
+        let Some(handle) = reply.handle else {
+            return Ok(Reply::text(
+                Exit::Usage,
+                "failed   the fleet machine's daemon reported a pending run without a handle",
+            ));
+        };
+        "wait".clone_into(&mut req.verb);
+        req.args = vec![handle.to_string()];
+    }
+}
+
+fn send_once(
+    daemon: &mut dyn Daemon,
+    req: &Request,
+    mut progress: Option<&mut dyn FnMut(&str)>,
+    show_next: bool,
+) -> Result<Reply, Cut> {
+    let deadline = daemon.elapsed() + Duration::from_secs(u64::from(req.wait_s));
     let cut = match exchange(daemon, req, reborrow(&mut progress)) {
         Ok(reply) => return Ok(reply),
         Err(cut) => cut,
@@ -83,11 +112,13 @@ pub fn send(
                 req,
                 &handle,
                 since,
+                deadline,
                 reborrow(&mut progress),
+                show_next,
             ));
         }
         if cut.sent && !REPEATABLE.contains(&req.verb.as_str()) {
-            return Ok(unknown_outcome(req, &cut));
+            return Ok(unknown_outcome(req, &cut, show_next));
         }
         if daemon.elapsed().saturating_sub(since) >= RETRY_FOR {
             return Err(cut);
@@ -151,11 +182,13 @@ fn reattach(
     req: &Request,
     handle: &Handle,
     mut since: Duration,
+    deadline: Duration,
     mut progress: Option<&mut dyn FnMut(&str)>,
+    show_next: bool,
 ) -> Reply {
     let mut pause = FIRST_PAUSE;
     loop {
-        let left = u64::from(req.wait_s).saturating_sub(daemon.elapsed().as_secs());
+        let left = deadline.saturating_sub(daemon.elapsed()).as_secs();
         let wait = Request {
             verb: "wait".to_owned(),
             args: vec![handle.to_string()],
@@ -173,16 +206,23 @@ fn reattach(
             pause = FIRST_PAUSE;
         }
         if daemon.elapsed().saturating_sub(since) >= RETRY_FOR {
-            return Reply::text(
+            let mut reply = Reply::text(
                 Exit::Usage,
                 format!(
                     "failed   the daemon has not answered for {} minutes since `ignite {}` ({handle}) \
-                     was cut off: {}\nnext     ignite wait {handle} once it answers; ignite doctor",
+                     was cut off: {}",
                     RETRY_FOR.as_secs() / 60,
                     req.verb,
                     cut.error
                 ),
             );
+            if show_next {
+                let _ = write!(
+                    reply.text,
+                    "\nnext     ignite wait {handle} once it answers; ignite doctor"
+                );
+            }
+            return reply;
         }
         daemon.pause(pause);
         pause = (pause * 2).min(MAX_PAUSE);
@@ -190,16 +230,22 @@ fn reattach(
 }
 
 /// The reply for a verb that does work and was cut off before the daemon named its handle.
-fn unknown_outcome(req: &Request, cut: &Cut) -> Reply {
-    Reply::text(
+fn unknown_outcome(req: &Request, cut: &Cut, show_next: bool) -> Reply {
+    let mut reply = Reply::text(
         Exit::Conflict,
         format!(
             "unknown  the connection to the daemon dropped ({}) before it named a handle for \
-             `ignite {}`, so whether it ran is unknown\nnext     ignite status lists the running \
-             commands; run it again if it is not there and did not finish",
+             `ignite {}`, so whether it ran is unknown",
             cut.error, req.verb
         ),
-    )
+    );
+    if show_next {
+        reply.text.push_str(
+            "\nnext     ignite status lists the running commands; run it again if it is not there \
+             and did not finish",
+        );
+    }
+    reply
 }
 
 /// The daemon behind the machine's socket.

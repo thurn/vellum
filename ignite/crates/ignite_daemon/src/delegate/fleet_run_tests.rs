@@ -28,7 +28,7 @@ fn the_command_runs_under_ignite_run_with_the_sessions_class_and_limit_and_relay
         Path::new("/bin/ignite"),
         Path::new("/s/d1-1.progress"),
     );
-    let expected = "/bin/ignite run --class batch --ticket T1.2 --hang-limit 21600 -- \
+    let expected = "/bin/ignite internal fleet-run -- --class batch --ticket T1.2 --hang-limit 21600 -- \
                     /bin/ignite internal relay-progress /s/d1-1.progress -- sh -c";
     assert_eq!(command[..command.len() - 1].join(" "), expected);
     assert_eq!(command.last().unwrap(), "make ingest");
@@ -115,8 +115,9 @@ mod execution {
         }
     }
 
-    #[test]
-    fn a_fleet_run_returns_its_artifact_and_cleans_up_under_the_configured_tree_root() {
+    const ARTIFACT: &str = "target/artifact.txt";
+
+    fn run_in_configured_tree(body: &str) -> (DelegationResult, Vec<Vec<u8>>, PathBuf) {
         let fixture = Fixture::new(0, 1);
         let root = fixture.repo.parent().unwrap();
         let state = root.join("state");
@@ -127,12 +128,14 @@ mod execution {
         let db = local::open(&db_path).unwrap();
         set_root(&db, &builds);
         let ignite = root.join("fake-ignite");
-        // Stand in for the scheduler and relay so the job can run without a daemon.
+        // Stand in for the fleet CLI and relay so the job can run without a daemon.
         fs::write(
             &ignite,
             r#"#!/bin/sh
 set -eu
-shift 8
+test "$1 $2 $3" = "internal fleet-run --"
+printf 'submitted\n' >> "$0.submissions"
+shift 10
 printf 'building\n' > "$4"
 shift 5
 exec "$@"
@@ -151,18 +154,15 @@ exec "$@"
             machine: "testbox".to_owned(),
             ignite,
         };
-        let artifact = "target/artifact.txt";
         let job = DelegationJob {
             id: "d1-1".to_owned(),
             name: RUN_DELEGATE.to_owned(),
-            args: ["sh", "-c", "mkdir target && pwd -P > target/artifact.txt"]
-                .map(str::to_owned)
-                .into(),
+            args: ["sh", "-ec", body].map(str::to_owned).into(),
             ticket: TicketId::new("T1.2").unwrap(),
             session: CloudSessionId::new("cse_aaaaaaaaaaaaaaaaaaaa").unwrap(),
             run: Some(FleetRun {
                 commit: fixture.tip(),
-                ..fleet_run(&[artifact])
+                ..fleet_run(&[ARTIFACT])
             }),
         };
         let hub = Hub {
@@ -173,15 +173,14 @@ exec "$@"
         };
 
         assert!(runner.round(&hub).unwrap());
+        assert_eq!(
+            fs::read_to_string(root.join("fake-ignite.submissions")).unwrap(),
+            "submitted\n"
+        );
         let sent = hub.sent.borrow();
         let (result, contents) = decode(&sent).unwrap();
-        assert_eq!(result.error, None);
-        assert_eq!(result.exit, Some(0), "{result:?}");
-        assert_eq!(result.files.len(), 1);
-        assert_eq!(result.files[0].path, artifact);
         let scratch = builds.join(".fleet-runs");
         let tree = scratch.join("d1-1");
-        assert_eq!(contents, [format!("{}\n", tree.display()).as_bytes()]);
         assert_eq!(runner.trees.root(), hub.next_root);
         assert!(fs::read_dir(&scratch).unwrap().next().is_none());
         assert!(
@@ -192,6 +191,51 @@ exec "$@"
         );
         assert!(!state.join("fleet-runs").exists());
         assert!(!state.join(".fleet-runs").exists());
+        (
+            result,
+            contents.into_iter().map(<[u8]>::to_vec).collect(),
+            tree,
+        )
+    }
+
+    #[test]
+    fn a_fleet_run_returns_its_artifact_and_cleans_up_under_the_configured_tree_root() {
+        let (result, contents, tree) =
+            run_in_configured_tree("mkdir target; pwd -P > target/artifact.txt");
+        assert_eq!(result.error, None);
+        assert_eq!(result.exit, Some(0), "{result:?}");
+        assert_eq!(result.files.len(), 1);
+        assert_eq!(result.files[0].path, ARTIFACT);
+        assert_eq!(contents, [format!("{}\n", tree.display()).as_bytes()]);
+    }
+
+    #[test]
+    fn a_completed_failed_count_returns_its_status_output_and_artifact() {
+        let (result, contents, _) = run_in_configured_tree(
+            "mkdir target; printf 'count data\n' > target/artifact.txt; \
+             printf 'failed   count: exit 17\n'; printf 'count exceeded\n' >&2; exit 2",
+        );
+        assert_eq!(result.error, None);
+        assert_eq!(result.exit, Some(2));
+        assert_eq!(result.stdout, "failed   count: exit 17\n");
+        assert_eq!(result.stderr, "count exceeded\n");
+        assert_eq!(result.files[0].path, ARTIFACT);
+        assert_eq!(contents, [b"count data\n"]);
+    }
+
+    #[test]
+    fn an_unexpected_pending_exit_reports_failure_without_publishing_partial_files() {
+        let (result, contents, _) = run_in_configured_tree(
+            "mkdir target; printf 'partial\n' > target/artifact.txt; \
+             printf 'next     ignite wait R-12\n'; exit 5",
+        );
+        assert_eq!(
+            result.error.as_deref(),
+            Some("the fleet CLI exited before its run finished")
+        );
+        assert!(result.stdout.is_empty());
+        assert!(result.files.is_empty());
+        assert!(contents.is_empty());
     }
 }
 

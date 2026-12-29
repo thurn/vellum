@@ -199,42 +199,43 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
         Command::Supervise { spec } => exit_reply(ignite_daemon::supervise::supervise(spec)),
         Command::RustcWrap(pass) => exit_reply(ignite_daemon::wrap::rustc_wrap(&pass.args)),
         Command::Runner(pass) => exit_reply(ignite_daemon::wrap::runner(&pass.args)),
-        Command::Internal {
-            command: InternalCommand::RelayProgress { file, command },
-        } => match ignite_daemon::delegate::fleet_run::relay(file, command) {
-            Ok(code) => std::process::exit(code),
-            Err(error) => Reply::text(Exit::Usage, format!("failed   {error}")),
-        },
-        Command::Internal {
-            command: InternalCommand::Selftest,
-        } => exit_reply(ignite_daemon::update::selftest::command(&current_dir())),
-        Command::Internal {
-            command: InternalCommand::Verb { handle, cloud },
-        } => exit_reply(ignite_daemon::verbproc::run(handle, &current_dir(), *cloud)),
-        Command::Internal {
-            command: InternalCommand::CloudDaemon { serve },
-        } => {
+        Command::Internal { command } => internal(command),
+        _ => to_daemon(cli, raw, verb),
+    }
+}
+
+fn internal(command: &InternalCommand) -> Reply {
+    match command {
+        InternalCommand::FleetRun { args } => client::follow_fleet_run(args, current_dir()),
+        InternalCommand::RelayProgress { file, command } => {
+            match ignite_daemon::delegate::fleet_run::relay(file, command) {
+                Ok(code) => std::process::exit(code),
+                Err(error) => Reply::text(Exit::Usage, format!("failed   {error}")),
+            }
+        }
+        InternalCommand::Selftest => {
+            exit_reply(ignite_daemon::update::selftest::command(&current_dir()))
+        }
+        InternalCommand::Verb { handle, cloud } => {
+            exit_reply(ignite_daemon::verbproc::run(handle, &current_dir(), *cloud))
+        }
+        InternalCommand::CloudDaemon { serve } => {
             if *serve {
                 cloud_daemon::serve(&current_dir())
             } else {
                 cloud_daemon::start(&current_dir())
             }
         }
-        Command::Internal {
-            command: InternalCommand::Restart,
-        } => restart(current_dir()),
-        Command::Internal {
-            command: InternalCommand::JusticiarTurn { lock, log, command },
-        } => exit_reply(ignite_daemon::monitor::justiciar::run_turn(
-            lock, log, command,
-        )),
-        Command::Internal {
-            command: InternalCommand::ProbeStorage { lock, root },
-        } => exit_reply(ignite_daemon::monitor::storage::run_probe(lock, root)),
-        Command::Internal {
-            command: InternalCommand::CliTurn { home, command },
-        } => exit_reply(ignite_daemon::clid::start::cli_turn(home, command)),
-        _ => to_daemon(cli, raw, verb),
+        InternalCommand::Restart => restart(current_dir()),
+        InternalCommand::JusticiarTurn { lock, log, command } => exit_reply(
+            ignite_daemon::monitor::justiciar::run_turn(lock, log, command),
+        ),
+        InternalCommand::ProbeStorage { lock, root } => {
+            exit_reply(ignite_daemon::monitor::storage::run_probe(lock, root))
+        }
+        InternalCommand::CliTurn { home, command } => {
+            exit_reply(ignite_daemon::clid::start::cli_turn(home, command))
+        }
     }
 }
 

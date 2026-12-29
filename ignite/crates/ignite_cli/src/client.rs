@@ -104,6 +104,29 @@ pub fn send_cloud(request: &Request, show_steps: bool) -> Reply {
     send_mode(request, show_steps, true)
 }
 
+/// Runs on behalf of the fleet daemon, using its local socket and keeping its handle local.
+pub fn follow_fleet_run(args: &[String], cwd: PathBuf) -> Reply {
+    let request = Request {
+        args: args.to_vec(),
+        ..request("run", &[], cwd, None)
+    };
+    let socket = ignite_daemon::server::default_socket();
+    let mut daemon = SocketDaemon {
+        socket: socket.to_string_lossy().into_owned(),
+        started: Instant::now(),
+        cloud: false,
+    };
+    crate::reattach::follow(&mut daemon, request).unwrap_or_else(|cut| {
+        Reply::text(
+            Exit::Unreachable,
+            format!(
+                "failed   the fleet machine's daemon did not answer: {}",
+                cut.error
+            ),
+        )
+    })
+}
+
 fn send_mode(request: &Request, show_steps: bool, cloud: bool) -> Reply {
     use std::io::Write as _;
     let mut open = true;

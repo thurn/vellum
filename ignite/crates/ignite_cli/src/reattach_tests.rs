@@ -102,6 +102,44 @@ fn passed() -> Reply {
 }
 
 #[test]
+fn a_fleet_run_follows_pending_replies_across_a_restart_without_resubmitting() {
+    let pending = ignite_daemon::server::still_running("run", &Handle::new("R-12").unwrap());
+    let failed = Reply::text(Exit::CheckFailed, "failed   count: exit 17\ncount exceeded");
+    let mut daemon = Scripted::new(vec![
+        Answer::Reply(pending.clone()),
+        Answer::Dropped(None),
+        Answer::Refused,
+        Answer::Reply(pending),
+        Answer::Reply(failed.clone()),
+    ]);
+    assert_eq!(follow(&mut daemon, request("run")).unwrap(), failed);
+    assert_eq!(
+        daemon.verbs(),
+        ["run", "wait R-12", "wait R-12", "wait R-12", "wait R-12"]
+    );
+}
+
+#[test]
+fn a_fleet_run_with_an_unknown_outcome_reports_failure_without_asking_for_a_retry() {
+    let mut daemon = Scripted::new(vec![Answer::Dropped(None)]);
+    let reply = follow(&mut daemon, request("run")).unwrap();
+    assert_eq!(reply.exit, Exit::Conflict);
+    assert!(reply.text.contains("whether it ran is unknown"));
+    assert!(!reply.text.contains("next"));
+    assert_eq!(daemon.verbs(), ["run"]);
+}
+
+#[test]
+fn a_fleet_run_reports_an_unrecoverable_restart_without_a_local_wait_instruction() {
+    let mut daemon = Scripted::new(vec![Answer::Dropped(Some("R-12"))]);
+    let reply = follow(&mut daemon, request("run")).unwrap();
+    assert_eq!(reply.exit, Exit::Usage);
+    assert!(reply.text.contains("the daemon has not answered"));
+    assert!(!reply.text.contains("ignite wait R-12"));
+    assert!(daemon.verbs()[1..].iter().all(|verb| verb == "wait R-12"));
+}
+
+#[test]
 fn a_command_cut_off_by_a_restart_waits_on_its_handle_and_prints_the_same_reply() {
     let mut daemon = Scripted::new(vec![
         Answer::Dropped(Some("T-12")),
