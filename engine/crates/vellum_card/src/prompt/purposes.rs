@@ -692,11 +692,6 @@ purposes! {
     ///
     /// [CR 205.3j]: https://yawgatog.com/resources/magic-rules/#R2053j
     PlaneswalkerType = "planeswalker-type" => Catalog,
-    /// "Choose a nonbasic land type." ([CR 205.3e], [CR 205.3i]).
-    ///
-    /// [CR 205.3e]: https://yawgatog.com/resources/magic-rules/#R2053e
-    /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
-    NonbasicLandType = "nonbasic-land-type" => Catalog,
     /// How many times to pay an optional repeated mana cost as an effect resolves
     /// ([`crate::Effect::MayPayUpTo`], [CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)).
     /// [`Prompt::cost`] is one payment's mana cost and [`Prompt::count`] is the cap `most`. An
@@ -844,4 +839,9 @@ purposes! {
     /// A source of damage ([CR 609.7a](https://yawgatog.com/resources/magic-rules/#R6097a)):
     /// "a permanent; a spell on the stack (including a permanent spell)".
     DamageSource = "damage-source" => Pick,
+    /// "Choose a nonbasic land type." ([CR 205.3e], [CR 205.3i]).
+    ///
+    /// [CR 205.3e]: https://yawgatog.com/resources/magic-rules/#R2053e
+    /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+    NonbasicLandType = "nonbasic-land-type" => Catalog,
 }
