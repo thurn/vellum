@@ -267,6 +267,7 @@ pub struct Game {
     /// The agent of each seat no human answers for, in seat order: each AI seat's, and the
     /// champion of each human seat that has been handed to it ([`Game::hand_to_agent`]).
     agents: Vec<SeatAgent>,
+    scripted_opening: Option<bool>,
     /// The search budget used when creating or reseeding agents.
     budget: Budget,
     /// The agents' latest decisions and their searches ([`crate::ai`]).
@@ -554,6 +555,7 @@ impl Game {
             handed: PlayerSet::NOBODY,
             session,
             agents,
+            scripted_opening: None,
             budget,
             moves: AgentMoves::default(),
             stand_in: None,
@@ -606,6 +608,24 @@ impl Game {
                 self.at = At::Stopped;
             }
             At::Agent(d) => {
+                let opening = self.scripted_opening.and_then(|concede| {
+                    d.candidates
+                        .options()
+                        .enumerate()
+                        .find_map(|(index, option)| match option {
+                            vellum_engine::Opt::Keep => Some((index, concede)),
+                            vellum_engine::Opt::Play => Some((index, false)),
+                            _ => None,
+                        })
+                });
+                if let Some((index, concede)) = opening {
+                    if concede {
+                        return self.concede_playing_seat(d.decider);
+                    }
+                    self.agent_decides(Choice::at(index));
+                    self.play_on(false);
+                    return Some(self.view());
+                }
                 let started = Instant::now();
                 let kind = d.kind.into();
                 let (c, candidates) = on_board!(&mut self.board, b => {
@@ -653,6 +673,10 @@ impl Game {
             }),
             _ => None,
         }
+    }
+
+    pub(crate) fn script_opening(&mut self, concede: bool) {
+        self.scripted_opening = Some(concede);
     }
 
     fn agent_decides(&mut self, c: Choice) {

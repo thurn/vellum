@@ -81,6 +81,7 @@ pub struct Sessions {
     seat_views: Mutex<Option<Arc<SeatEmit>>>,
     ids: SessionIds,
     sideboard_clock: Option<Arc<matches::Clock>>,
+    scripted_opening: Option<fn(u64) -> bool>,
     checkpoint: Option<Arc<matches::Checkpoint>>,
     /// Shared with each game thread, which holds it weakly, so that a game whose thread
     /// panicked can forget itself ([`Sessions::forget`]).
@@ -199,6 +200,7 @@ impl Sessions {
             seat_views: Mutex::default(),
             ids: SessionIds::default(),
             sideboard_clock: None,
+            scripted_opening: None,
             checkpoint: None,
             current: Arc::default(),
             stopped: None,
@@ -212,6 +214,14 @@ impl Sessions {
             shortcuts: &[],
             checks_engine: true,
         }
+    }
+
+    /// For installed session tests, have AI seats keep the opening hand or concede at
+    /// that decision if the script returns true for the deal's seed.
+    #[must_use]
+    pub fn with_scripted_opening(mut self, concedes: fn(u64) -> bool) -> Self {
+        self.scripted_opening = Some(concedes);
+        self
     }
 
     /// Starts games without the checks of itself that the engine makes at each step in a debug

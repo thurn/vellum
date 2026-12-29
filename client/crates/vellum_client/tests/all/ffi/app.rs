@@ -236,8 +236,20 @@ impl TestApp {
             .resolved
             .iter()
             .find(|e| visible.name(e.name) == destination)
-            .unwrap();
-        let from = self.point_in(pile, card);
+            .unwrap_or_else(|| panic!("no {destination:?} in {:?}", self.names()));
+        let source = visible
+            .resolved
+            .iter()
+            .position(|e| visible.name(e.name) == pile)
+            .expect("the source pile is visible") as u32;
+        let from = pressable(&visible)
+            .filter(|&index| {
+                visible.name(visible.resolved[index as usize].name) == card
+                    && kit_scene::hit::is_within(&visible, index, source)
+            })
+            .find_map(|index| press_point(&visible, index))
+            .unwrap_or_else(|| panic!("no reachable {card:?} in {pile:?}"));
+        let from = (from.x, from.y);
         let to = (target.corners[0] + target.corners[2]) * 0.5;
         let to = (to.x, to.y);
         for (phase, (x, y)) in [
@@ -254,7 +266,10 @@ impl TestApp {
                 assert!(self.shows("inspected copy"));
             }
             if phase == VELLUM_PHASE_MOVE {
-                assert!(self.shows("carried copy"));
+                assert!(
+                    self.shows("carried copy"),
+                    "did not pick up {card:?} from {pile:?}"
+                );
             }
         }
     }

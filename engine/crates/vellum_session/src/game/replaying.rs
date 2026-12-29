@@ -576,6 +576,12 @@ impl Game {
                 let seat = self.recorded_seat(seat)?;
                 self.give_back(seat)?;
             }
+            // A scripted AI may concede only at its own decision.
+            (At::Agent(decision), &Entry::Concede { seat })
+                if decision.decider.get() == seat && !self.humans.contains(&decision.decider) =>
+            {
+                self.concede_playing_seat(decision.decider);
+            }
             (At::Agent(_) | At::Human(..), &Entry::Concede { seat }) => {
                 let seat = self.recorded_seat(seat)?;
                 self.concede_as(seat);

@@ -248,6 +248,10 @@ impl Game {
             self.at = At::Stopped;
             return Some(self.view());
         }
+        self.concede_playing_seat(seat)
+    }
+
+    pub(super) fn concede_playing_seat(&mut self, seat: Seat) -> Option<PlayerView> {
         // A stopped game stands at the agent's decision it did not make, where a concession
         // is taken as at any agent decision: a session that closes stops its game, and the
         // human's concession still ends it.

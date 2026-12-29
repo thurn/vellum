@@ -118,6 +118,9 @@ impl Sessions {
         about["session"] = json!(session.0);
         let started = game.and_then(|(mut game, first)| {
             game.keep_shortcuts(self.shortcuts);
+            if let Some(script) = self.scripted_opening {
+                game.script_opening(script(game.replay().seed));
+            }
             if !self.checks_engine {
                 game.leave_engine_unchecked();
             }

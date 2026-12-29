@@ -513,6 +513,18 @@ impl Live {
         }
     }
 
+    /// Configure the AI's opening for an installed session test.
+    #[cfg(feature = "tools")]
+    #[must_use]
+    pub fn with_scripted_opening(self, concedes: fn(u64) -> bool) -> Self {
+        let sessions =
+            Arc::into_inner(self.sessions).expect("Live builder owns the sole Arc<Sessions>");
+        Self {
+            sessions: Arc::new(sessions.with_scripted_opening(concedes)),
+            ..self
+        }
+    }
+
     /// Returns a shared handle to the underlying [`Sessions`].
     #[must_use]
     pub fn sessions(&self) -> Arc<Sessions> {
