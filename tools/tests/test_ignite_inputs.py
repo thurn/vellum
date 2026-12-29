@@ -1092,21 +1092,29 @@ def test_module_gate_discovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     )
     for name in ("demo", "other"):
         sync.scaffold(directory, name, ("rules",))
-    git = modules.git
-    git(root, "init", "-q")
-    git(root, "add", ".")
-    git(
-        root,
-        "-c",
-        "user.name=Test",
-        "-c",
-        "user.email=test@example.invalid",
-        "commit",
-        "-qm",
-        "test: base",
-    )
-    monkeypatch.setenv("IGNITE_BASE", git(root, "rev-parse", "HEAD").strip())
+    modules.git(root, "init", "-q")
+
+    def commit(message: str) -> str:
+        modules.git(root, "add", ".")
+        modules.git(
+            root,
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "-qm",
+            message,
+        )
+        return modules.git(root, "rev-parse", "HEAD").strip()
+
+    base = commit("test: base")
+    (directory / "other/rules/src/lib.rs").write_text("// concurrent edit\n")
+    staging = commit("test: advance staging")
+    modules.git(root, "checkout", "--detach", base)
     (directory / "demo/rules/src/lib.rs").write_text("// edited\n")
+    commit("test: edit demo")
+    monkeypatch.setenv("IGNITE_BASE", staging)
     assert [c.check for c in modules.listing(root, "gate")] == [
         "module:boundary",
         "module:demo:rules:test",
