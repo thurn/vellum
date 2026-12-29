@@ -6,7 +6,7 @@
 //! Reveal the player you chose: Exile target creature that's attacking you if it's controlled by
 //! the chosen player. Activate only once.
 // End of the generated card header.
-// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
