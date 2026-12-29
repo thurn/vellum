@@ -206,6 +206,46 @@ fn a_cargo_run_waits_for_the_last_reader_before_replacing_its_binary() {
 }
 
 #[test]
+fn a_run_in_a_packed_checkout_uses_the_packs_cargo_home() {
+    let dir = temp_runs("pack-cargo-home");
+    let home = dir.join("cargo-alias");
+    fs::create_dir(&home).unwrap();
+    let launcher = Arc::new(FakeLauncher::default());
+    let mut ctx = context(Arc::clone(&launcher));
+    let tree = TreeId::new("tree-01").unwrap();
+
+    let checkout = dir.join("checkout");
+    fs::create_dir_all(checkout.join(".git")).unwrap();
+    let worktree = dir.join(tree.as_str());
+    fs::create_dir(&worktree).unwrap();
+    fs::write(worktree.join(".git"), "gitdir: elsewhere").unwrap();
+
+    let mut req = request(&["--", "cargo", "metadata"]);
+    for (root, registered) in [(checkout, None), (worktree, Some(tree))] {
+        ctx.tree = registered;
+        crate::trees::record_pack_cargo_home(&root, &home);
+        let subdir = root.join("subdir");
+        fs::create_dir(&subdir).unwrap();
+        for cwd in [root, subdir] {
+            req.cwd = cwd;
+            assert_eq!(run_verb(&ctx).run(&ctx, &req).exit, Exit::Success);
+        }
+    }
+    let cargo_home = ("CARGO_HOME".to_owned(), home.to_string_lossy().into_owned());
+    let runs = launcher.runs();
+    assert_eq!(runs.len(), 4);
+    for run in runs {
+        assert!(
+            run.env.contains(&cargo_home),
+            "{:?}: {:?}",
+            run.cwd,
+            run.env
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn the_last_line_of_the_progress_file_becomes_the_runs_step() {
     let dir = ignite_core::test_files::temp_dir()
         .join(format!("ignite-run-progress-{}", std::process::id()));

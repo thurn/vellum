@@ -19,7 +19,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::thread;
 use std::time::Duration;
 
-use ignite_core::ids::{Handle, TicketId};
+use ignite_core::ids::{Handle, TicketId, TreeId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::hub::Record;
 use ignite_core::protocol::{Class, Outcome};
@@ -309,6 +309,9 @@ impl Verb for RunVerb {
                 writer.tree.display().to_string(),
             ));
         }
+        env.extend(
+            checkout_root(ctx.tree.as_ref(), &req.cwd).and_then(crate::trees::pack_cargo_env),
+        );
         let spec = CommandSpec {
             args: args.command.clone(),
             cwd: req.cwd.clone(),
@@ -401,6 +404,18 @@ pub(crate) fn read_progress(path: &Path) -> Option<String> {
     Some(line.chars().take(PROGRESS_CHARS).collect())
 }
 
+fn registered_root<'a>(tree: Option<&TreeId>, cwd: &'a Path) -> Option<&'a Path> {
+    let tree = tree?;
+    cwd.ancestors().find(|dir| {
+        dir.file_name().is_some_and(|name| name == tree.as_str()) && dir.join(".git").is_file()
+    })
+}
+
+/// The pack records its Cargo home beside the checkout root, even for runs below that root.
+fn checkout_root<'a>(tree: Option<&TreeId>, cwd: &'a Path) -> Option<&'a Path> {
+    registered_root(tree, cwd).or_else(|| cwd.ancestors().find(|dir| dir.join(".git").exists()))
+}
+
 /// A hint naming `ignite test` of the express families, for a command run in the express
 /// commands' directory of a build tree. Such a command asks the scheduler for cores like any
 /// build, and on 2026-11-18 Ignite's own test build waited minutes for them behind other
@@ -411,12 +426,7 @@ fn express_hint(ctx: &Context, cwd: &Path) -> Option<String> {
     if express.families.is_empty() {
         return None;
     }
-    let registered = ctx.tree.as_ref().and_then(|tree| {
-        cwd.ancestors().find(|dir| {
-            dir.file_name().is_some_and(|name| name == tree.as_str()) && dir.join(".git").is_file()
-        })
-    });
-    let in_dir = if let Some(root) = registered {
+    let in_dir = if let Some(root) = registered_root(ctx.tree.as_ref(), cwd) {
         cwd.strip_prefix(root)
             .is_ok_and(|rest| rest.starts_with(&express.dir))
     } else {
