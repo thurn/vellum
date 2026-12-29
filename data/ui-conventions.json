@@ -5741,6 +5741,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Displaying the score in a best-of-three match",
+      "rule": "The HUD shows the game number and the score, with the viewer's wins first. The result shows the score and names the match victory or defeat when a player reaches two wins. A stopped match reports that play stopped."
+    },
+    {
+      "kind": "not-seen",
       "name": "Distributing counters",
       "rule": "Distributing counters uses the distribute-damage prompt. A number badge appears on each target, and the title reads “Distribute counters among …” over a Submit button."
     },

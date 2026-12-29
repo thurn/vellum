@@ -240,6 +240,7 @@ pub(super) struct Features {
     /// The key whose release ends the throw screen's speed meter.
     pub throw_charge_key: Option<kit_ui::input::KeyCode>,
     /// When the result's flare and emblem began (`game_hud::screens::game_over::fx`).
+    pub result_intro: super::result::Intro,
     pub result_fx: game_hud::screens::game_over::fx::ResultFx,
     /// The route of the open sheet, shared by the settings and bug report.
     pub sheet: Option<Sheet>,
@@ -317,6 +318,7 @@ impl Default for Features {
             prompts: prompts::router::Router::default(),
             layer_open: false,
             throw_charge_key: None,
+            result_intro: super::result::Intro::default(),
             result_fx: game_hud::screens::game_over::fx::ResultFx::default(),
             sheet: None,
             uninstall: None,

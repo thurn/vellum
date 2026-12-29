@@ -116,7 +116,10 @@ pub(super) fn game_over(state: &State, input: &Inputs) -> Element {
         }
         return left_screen(input);
     }
-    let title = result_title(outcome);
+    let title = heading(input, outcome);
+    if input.result_intro && input.editor.is_some() {
+        return result_screen(input, outcome, Vec::new());
+    }
     if state.aside {
         let label = if input.editor.is_some() {
             Msg::hud_game_over_return()
@@ -134,13 +137,29 @@ pub(super) fn game_over(state: &State, input: &Inputs) -> Element {
             .on_press(Message::Shown(false)),
         primary(&words.format(&Msg::hud_game_over_new_game())).on_press(Message::NewGame),
     ];
+    result_screen(input, outcome, buttons)
+}
+
+fn heading(input: &Inputs, outcome: Option<&OutcomeView>) -> Msg {
+    if input.left {
+        Msg::hud_game_over_defeat()
+    } else if input.match_finished && input.match_score.is_some_and(|score| score.you == 2) {
+        Msg::hud_opening_match_victory()
+    } else if input.match_finished && input.match_score.is_some_and(|score| score.opponent == 2) {
+        Msg::hud_opening_match_defeat()
+    } else {
+        result_title(outcome)
+    }
+}
+
+fn result_screen(input: &Inputs, outcome: Option<&OutcomeView>, buttons: Vec<Element>) -> Element {
     let mut screen = holder()
         .name("game over screen")
         .modal()
         // The web's dialog takes every press over the table, so the scrim does too.
         .child(backdrop(input.window.size).passes(false))
         .child(result(input, outcome))
-        .child(dock(input, buttons));
+        .children((!buttons.is_empty()).then(|| dock(input, buttons)));
     screen.style.filter = DIMMED.to_vec();
     screen.style.backdrop = true;
     screen.anchor = Some(Anchor::Point(Vec2::ZERO, Vec2::ZERO));
@@ -187,11 +206,7 @@ fn result(input: &Inputs, outcome: Option<&OutcomeView>) -> Element {
         ..REASON
     };
     let words = &input.words.0;
-    let title = words.format(&if input.left {
-        Msg::hud_game_over_defeat()
-    } else {
-        result_title(outcome)
-    });
+    let title = words.format(&heading(input, outcome));
     let mut heading = text(&title)
         .style(title_style)
         .color(color::TEXT)
@@ -227,6 +242,12 @@ fn result(input: &Inputs, outcome: Option<&OutcomeView>) -> Element {
                 .and_then(reason)
                 .map(|why| words.format(&why))
                 .into_iter()
+                .chain(input.match_score.map(|score| {
+                    words.format(&Msg::hud_opening_result_score(
+                        score.you.to_string(),
+                        score.opponent.to_string(),
+                    ))
+                }))
                 .chain(changed)
                 .map(|words| {
                     // Several names are longer than a phone is wide, so the line wraps.

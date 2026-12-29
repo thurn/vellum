@@ -601,6 +601,74 @@ fn undo_to_opening_hides_turn_banner() {
     );
 }
 
+#[test]
+fn best_of_three_result_opening_uses_the_play_or_draw_prompt_without_a_coin() {
+    use vellum_protocol::match_play::{MatchId, MatchPhase, MatchReadiness, MatchView, MatchWins};
+
+    let mut client = client();
+    let (mut update, _) = mulligan_update(1, &[]);
+    update.view.turn.starting = None;
+    update.view.turn.flip_winner = Some(Side::OPPONENT);
+    update.view.match_view = Some(MatchView {
+        match_id: MatchId(42),
+        game_number: 2,
+        wins: MatchWins {
+            you: 0,
+            opponent: 1,
+        },
+        phase: MatchPhase::Playing,
+        readiness: MatchReadiness {
+            you: false,
+            opponent: false,
+        },
+        last_result: None,
+        changes: vec![],
+        sideboard: None,
+        remaining_ms: None,
+    });
+    let Status::Deciding { decision } = &mut update.view.status else {
+        unreachable!("the opening has a decision");
+    };
+    let buttons = ["Play", "Draw"]
+        .into_iter()
+        .enumerate()
+        .map(|(index, label)| PromptButton {
+            id: ButtonId::Option {
+                index: u16::try_from(index).unwrap(),
+            },
+            label: Msg::literal(label),
+            caption: Msg::default(),
+            primary: index == 0,
+            enabled: true,
+            kind: ButtonKind::Other,
+        })
+        .collect();
+    decision.prompt = Box::new(testing::prompt(
+        Purpose::PlayOrDraw,
+        "Play or draw?",
+        buttons,
+        testing::one_pick(),
+    ));
+    client.handle(Input::Update(Box::new(update)));
+    let mut now = 0;
+    while now < 180 * TICK_NS {
+        now += TICK_NS;
+        let frame = client.frame(now);
+        let names = frame_names(frame);
+        // A coin in any frame would incorrectly present a flip won by the previous loser.
+        assert!(
+            !names
+                .iter()
+                .any(|name| name == game_hud::screens::opening::coin::NAME)
+        );
+        if find_button(frame, "Play").is_some() && find_button(frame, "Draw").is_some() {
+            assert!(names.iter().any(|name| name == "Play or draw?"));
+            return;
+        }
+    }
+    panic!("Play and Draw were never offered");
+}
+
 fn frame_names(frame: &Frame) -> Vec<String> {
     frame
         .resolved

@@ -2,7 +2,65 @@
 
 use super::Show;
 use super::features;
+use game_hud::screens::game_over::fx;
 use kit_frame::frame::FrameBuilder;
+use vellum_protocol::match_play::MatchPhase;
+use vellum_protocol::protocol::{OutcomeView, Status};
+
+/// The result between games holds the sideboard editor until the banner is finished.
+#[derive(Default)]
+pub(super) enum Intro {
+    #[default]
+    Before,
+    Showing {
+        until: u64,
+    },
+    Finished,
+}
+
+impl Intro {
+    pub(super) fn due(&self) -> Option<u64> {
+        match self {
+            Self::Showing { until } => Some(*until),
+            Self::Before | Self::Finished => None,
+        }
+    }
+}
+
+fn outcome(show: &Show) -> Option<&OutcomeView> {
+    let view = &show.shown().filter(|_| show.settled())?.view;
+    let Status::Over { outcome } = &view.status else {
+        return None;
+    };
+    Some(
+        view.match_view
+            .as_ref()
+            .filter(|game| game.phase != MatchPhase::Playing)
+            .and_then(|game| game.last_result.as_ref())
+            .unwrap_or(outcome),
+    )
+}
+
+pub(super) fn advance(show: &Show, features: &mut features::Features, now: u64) -> bool {
+    match features.result_intro {
+        Intro::Before if sideboarding(show) && fx::tint_of(outcome(show)).is_some() => {
+            features.result_intro = Intro::Showing {
+                until: now + fx::DURATION,
+            };
+        }
+        Intro::Showing { until } if now >= until || !sideboarding(show) => {
+            features.result_intro = Intro::Finished;
+        }
+        _ => return false,
+    }
+    true
+}
+
+fn sideboarding(show: &Show) -> bool {
+    show.shown()
+        .and_then(|update| update.view.match_view.as_ref())
+        .is_some_and(|game| game.phase == MatchPhase::Sideboarding)
+}
 
 /// Writes the flare and rings behind the game's result, when the table shows a game that has
 /// ended and its result is not put aside.
@@ -14,22 +72,12 @@ pub(super) fn write(
     builder: &mut FrameBuilder<'_>,
 ) {
     use kit_base::data::profiles::SlotName;
-    use vellum_protocol::protocol::Status;
     let profile = show.table().profile();
     // The result screen waits for the game-ending script, including the loser's dwell. Its
     // flare must wait with it, so that it neither covers the burst nor finishes before the title.
-    let outcome =
-        show.shown()
-            .filter(|_| show.settled())
-            .filter(|update| {
-                !update.view.match_view.as_ref().is_some_and(|m| {
-                    m.phase == vellum_protocol::match_play::MatchPhase::Sideboarding
-                })
-            })
-            .and_then(|update| match &update.view.status {
-                Status::Over { outcome } => Some(outcome),
-                _ => None,
-            });
+    let outcome = (!sideboarding(show) || features.result_intro.due().is_some())
+        .then(|| outcome(show))
+        .flatten();
     let Some(area) = profile.slot(SlotName::Result).map(|slot| slot.rect) else {
         return;
     };

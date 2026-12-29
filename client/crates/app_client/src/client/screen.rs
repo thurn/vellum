@@ -31,7 +31,7 @@ struct MountedViews {
 
 impl Client {
     /// A new screen or sheet invalidates the previous gesture and inspection.
-    fn clear_screen_input(&mut self) {
+    pub(super) fn clear_screen_input(&mut self) {
         self.cancel_gesture();
         self.routes.scrolling.cancel();
         self.routes.row_focus = None;

@@ -185,7 +185,16 @@ pub fn opening(input: &HudIn) -> Option<Element> {
     } else {
         0
     };
-    let title = title(view, starting, picking.is_some(), input.words);
+    let later_game = later_match_game(view);
+    let waiting_for_choice = later_game && starting.is_none();
+    let play_or_draw = prompt.filter(|prompt| prompt.is(Purpose::PlayOrDraw));
+    let title = if waiting_for_choice {
+        let message =
+            play_or_draw.map_or_else(Msg::hud_game_over_wait, |prompt| prompt.title.clone());
+        input.words.format(&message)
+    } else {
+        title(view, starting, picking.is_some(), input.words)
+    };
     let actions = if picking.is_some() {
         1
     } else {
@@ -205,7 +214,15 @@ pub fn opening(input: &HudIn) -> Option<Element> {
         .flat_map(|prompt| &prompt.buttons)
         .map(|button| (button, input.words.format(&button.label)))
         .collect();
-    let note = note(view, input.words);
+    let note = if waiting_for_choice && play_or_draw.is_none() {
+        Some(
+            input
+                .words
+                .format(&Msg::hud_opening_waiting_for_play_or_draw()),
+        )
+    } else {
+        note(view, input.words)
+    };
     // The indicator shows once both the view the table shows and the newest view say the
     // opponent is thinking, as `hud::banner` decides.
     let thinking = matches!(view.status, Status::Thinking)
@@ -216,7 +233,7 @@ pub fn opening(input: &HudIn) -> Option<Element> {
         &Presentation {
             view,
             starting,
-            coin: Some(starting == Some(Side::YOU) || choosing_first),
+            coin: (!later_game).then_some(starting == Some(Side::YOU) || choosing_first),
             title: &title,
             note: note.as_deref(),
             hand: &shown,
@@ -307,10 +324,19 @@ pub fn redealt(input: &HudIn) -> bool {
     shown(input) && opening_view(input).is_some_and(|view| view.players.you().mulligans > 0)
 }
 
+/// Whether the match uses the previous game's result to assign the opening choice.
+#[must_use]
+pub fn later_match_game(view: &PlayerView) -> bool {
+    view.match_view.as_ref().is_some_and(|m| m.game_number > 1)
+}
+
 /// Whether the coin rocks between the seats while the opponent chooses who starts.
 #[must_use]
 pub fn opponent_choosing(view: &PlayerView, spinning: bool) -> bool {
-    view.turn.starting.is_none() && view.turn.flip_winner == Some(Side::OPPONENT) && !spinning
+    !later_match_game(view)
+        && view.turn.starting.is_none()
+        && view.turn.flip_winner == Some(Side::OPPONENT)
+        && !spinning
 }
 
 /// Putting a mulligan card on the bottom uses the opening hand's slots.

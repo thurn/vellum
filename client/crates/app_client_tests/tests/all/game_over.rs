@@ -500,6 +500,53 @@ fn break_page(view: MatchView, compact: bool, expected: Option<DeckSplit>) -> Pa
 }
 
 #[test]
+fn best_of_three_result_shows_the_match_winner_at_two_wins() {
+    for (you, opponent, game, winner, title) in [
+        (2, 0, 2, Side::YOU, "Match Victory"),
+        (1, 2, 3, Side::OPPONENT, "Match Defeat"),
+    ] {
+        let outcome = win(winner, LossReason::Concede, None);
+        let mut update = over_update(outcome.clone());
+        update.view.match_view = Some(MatchView {
+            match_id: MatchId(42),
+            game_number: game,
+            wins: MatchWins { you, opponent },
+            phase: MatchPhase::Finished,
+            readiness: MatchReadiness {
+                you: false,
+                opponent: false,
+            },
+            last_result: Some(outcome),
+            changes: vec![],
+            sideboard: None,
+            remaining_ms: None,
+        });
+        for size in [
+            WINDOW,
+            Size {
+                width: 393.0,
+                height: 759.0,
+            },
+        ] {
+            let mut page = result_page(
+                &update,
+                Tier::Enhanced,
+                None,
+                kit_ui::input::Window {
+                    size,
+                    ..Default::default()
+                },
+            );
+            let text = texts(&mut page);
+            assert!(text.contains(title), "{text}");
+            assert!(text.contains(&format!("{you}–{opponent}")), "{text}");
+            assert!(text.contains("New Game"), "{text}");
+            assert!(!text.contains("sideboard editor"), "{text}");
+        }
+    }
+}
+
+#[test]
 fn best_of_three_layout_overflow_and_battlefield_return() {
     for compact in [false, true] {
         let mut view = editor_break(
