@@ -20682,5 +20682,14 @@
       "you"
     ],
     "extra": []
+  },
+  "Ambitious Augmenter": {
+    "reason": "wording",
+    "note": "\"If it had counters on it\" is true with one or more counters, which is what the card's \"one or more\" says.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
   }
 }
