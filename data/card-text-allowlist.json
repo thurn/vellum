@@ -19352,5 +19352,48 @@
       "among",
       "permanent"
     ]
+  },
+  "Animal Attendant": {
+    "reason": "wording",
+    "note": "\"If that mana is spent on a non-Human creature spell\" means the same as \"If that mana is spent to cast a non-Human creature spell\".",
+    "missing": [
+      "cast"
+    ],
+    "extra": []
+  },
+  "Zuko, Firebending Master": {
+    "reason": "wording",
+    "note": "\"The number of your experience counters\" means the same as \"the number of experience counters you have\".",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "your"
+    ]
+  },
+  "Avatar Roku, Firebender": {
+    "reason": "wording",
+    "note": "Six red mana symbols equal six {R}, and until end of combat no phase ends before combat ends.",
+    "missing": [
+      "6"
+    ],
+    "extra": [
+      "phase",
+      "{r}",
+      "{r}",
+      "{r}",
+      "{r}",
+      "{r}"
+    ]
+  },
+  "Fire Nation Turret": {
+    "reason": "wording",
+    "note": "50 charge counters means the same as fifty charge counters.",
+    "missing": [
+      "fifty"
+    ],
+    "extra": [
+      "50"
+    ]
   }
 }

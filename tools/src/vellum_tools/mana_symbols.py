@@ -542,6 +542,37 @@ _COUNTER_WORDS: dict[str, str] = {"PlusOne": "+1/+1", "MinusOne": "-1/-1"}
 NUMBER_WORDS: tuple[str, ...] = tuple(
     "zero one two three four five six seven eight nine ten eleven twelve".split()
 )
+_TEENS_WORDS: tuple[str, ...] = tuple(
+    "thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+)
+_TENS_WORDS: tuple[str, ...] = (
+    "",
+    "",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+)
+
+
+def count_word(count: int) -> str:
+    """Spell a count as Oracle text does, falling back to digits for 100 or more."""
+    if 0 <= count < len(NUMBER_WORDS):
+        return NUMBER_WORDS[count]
+    if 13 <= count <= 19:
+        return _TEENS_WORDS[count - 13]
+    if 20 <= count <= 99:
+        tens, ones = divmod(count, 10)
+        return (
+            _TENS_WORDS[tens]
+            if ones == 0
+            else f"{_TENS_WORDS[tens]}-{NUMBER_WORDS[ones]}"
+        )
+    return str(count)
 
 
 # The actions of a cost whose objects its payer chooses, written as their first word.
@@ -747,7 +778,7 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             count = cast(int, part["amount"])
             if count > 1:
                 return ", ".join(
-                    [*words, f"Put {NUMBER_WORDS[count]} {counter} counters"]
+                    [*words, f"Put {count_word(count)} {counter} counters"]
                 )
             article = "an" if counter[0] in "aeiou" else "a"
             return ", ".join([*words, f"Put {article} {counter} counter"])
@@ -767,7 +798,7 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             )
             # Or "Remove X", "Remove any number of" and "Remove all" of them.
             open_number = cast("str | None", part.get("counted"))
-            count = open_number or NUMBER_WORDS[cast(int, part["count"])]
+            count = open_number or count_word(cast(int, part["count"]))
             return ", ".join([*words, f"Remove {count} {counter}counters"])
         return None
     if not words and not parts and ability.get("kind") == "Activated":
