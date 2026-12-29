@@ -1772,6 +1772,9 @@
       "engine",
       "modules"
     ],
+    "tools/tests/test_source_scoping.py": [
+      "data/set-groups.json"
+    ],
     "tools/tests/test_specs.py": [
       "data/card-store.tsv"
     ],
