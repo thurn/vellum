@@ -61,7 +61,7 @@ use ignite_core::ids::Commit;
 use ignite_core::needs::NEEDS_PREFIX;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{ExplorationFind, Recheck};
-use ignite_core::protocol::tickets::{Dependency, TicketFields, TicketType};
+use ignite_core::protocol::tickets::{Dependency, Ticket, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
 use ignite_store::hub::audits::nightly;
@@ -364,6 +364,51 @@ fn route(conn: &Connection, family: &str) -> Result<(Vec<String>, Option<Os>)> {
     Ok((needs, route.platforms.only()))
 }
 
+pub(crate) const CLOUD_PIN: &str = "machine:cloud";
+
+fn nightly_route(conn: &Connection, family: &str) -> Result<(Vec<String>, Option<Os>)> {
+    let (mut needs, os) = route(conn, family)?;
+    needs.push(format!("check:{family}"));
+    Ok((needs, os))
+}
+
+/// A failed first turn used to strand the night on the cloud. Open it to the same
+/// workers as a night filed while the cloud was unavailable, including cloud retries.
+pub(crate) fn retry_route(
+    conn: &Connection,
+    ticket: &Ticket,
+    now: Timestamp,
+) -> Result<Option<(Vec<String>, Option<Os>)>> {
+    if ticket.created_by != super::schedules::SCHEDULE.actor
+        || !ticket.metadata.contains_key("nightly_audit")
+        || !ticket.labels.iter().any(|label| label == CLOUD_PIN)
+    {
+        return Ok(None);
+    }
+    let Some(family) = nightly::retry_family(conn, &ticket.id, now)? else {
+        return Ok(None);
+    };
+    // A pin added later or restored after removal belongs to the operator.
+    let history = ignite_store::hub::tickets::history(conn, ticket.id.as_str())?;
+    if history.is_empty()
+        || history
+            .iter()
+            .filter_map(|event| event.change.get("labels"))
+            .any(|pair| {
+                !pair[1]
+                    .as_array()
+                    .is_some_and(|labels| labels.iter().any(|label| label == CLOUD_PIN))
+            })
+    {
+        return Ok(None);
+    }
+    let (labels, os) = nightly_route(conn, &family)?;
+    if ticket.needs_os.is_some() && os.is_some() && ticket.needs_os != os {
+        return Ok(None);
+    }
+    Ok(Some((labels, os)))
+}
+
 #[cfg(test)]
 mod tests;
 
@@ -379,11 +424,9 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
     for offer in nightly::offers(conn, now, offset, &serial)? {
         let family = &offer.family;
         let (mut labels, needs_os) = if offer.cloud {
-            (vec!["machine:cloud".to_owned()], None)
+            (vec![CLOUD_PIN.to_owned()], None)
         } else {
-            let (mut needs, os) = route(conn, family)?;
-            needs.push(format!("check:{family}"));
-            (needs, os)
+            nightly_route(conn, family)?
         };
         labels.extend(["tier:light".to_owned(), "audit".to_owned()]);
         let kind = if offer.matrix {

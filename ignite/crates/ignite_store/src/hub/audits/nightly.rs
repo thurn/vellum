@@ -179,6 +179,35 @@ pub fn mark(conn: &Connection, offer: &Offer, ticket: &TicketId) -> Result<()> {
     Ok(())
 }
 
+/// A cloud worker can disappear with an assignment still open. Leave it for the next
+/// claim to abandon. Only an outcome (including a failure) proves a batch ran to a result.
+pub fn retry_family(
+    conn: &Connection,
+    ticket: &TicketId,
+    now: Timestamp,
+) -> Result<Option<String>> {
+    let row: Option<(String, String)> = conn
+        .query_row(
+            "SELECT family, expires FROM audit_nights AS n
+         WHERE ticket = ?1 AND matrix = 0 AND limit_s - spent_s >= 1
+           AND NOT EXISTS (SELECT 1 FROM audit_runs AS r
+                           WHERE r.ticket = n.ticket AND r.outcome IS NOT NULL)",
+            [ticket.as_str()],
+            |r| r.try_into(),
+        )
+        .optional()?;
+    let Some((family, expires)) = row else {
+        return Ok(None);
+    };
+    let remaining = parse::<Timestamp>("night expiry", &expires)?.seconds_since(now);
+    let config = policy(conn)?;
+    Ok(((1.0..=NIGHT_S).contains(&remaining)
+        && config.enabled()
+        && config.nightly_cloud_cpu_hours > 0.
+        && config.families().any(|name| name == &family))
+    .then_some(family))
+}
+
 /// Whether `ticket` is an unfinished nightly audit with less than its expected four-core run
 /// time plus one hour left before its night expires.
 pub fn is_urgent(conn: &Connection, ticket: &TicketId, now: Timestamp) -> Result<bool> {

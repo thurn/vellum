@@ -446,7 +446,12 @@ fn claimed_codex_release_does_not_trigger_preclaim_backoff() {
     add_codex(&mut conn, ignite_core::config::CODEX_CLIENT_VERSION);
     set_cloud_policy(&mut conn, false, 0, 1);
 
-    let solo = ticket(&mut conn, "solo engine work", &[], "engine/src/solo.rs");
+    let solo = ticket(
+        &mut conn,
+        "solo engine work",
+        &["machine:cloud"],
+        "engine/src/solo.rs",
+    );
     let reserved = ask_offering(&mut conn, &["codex"], at(1.0));
     assert_eq!(reserved["ticket"], solo.as_str(), "{reserved}");
     let code = reserved["code"].as_str().unwrap();
@@ -471,6 +476,18 @@ fn claimed_codex_release_does_not_trigger_preclaim_backoff() {
     let exchange_code = minted["code"].as_str().unwrap();
     let traded = hub::cloud_tokens::exchange(&mut conn, exchange_code, at(4.0)).unwrap();
     assert!(traded.is_some());
+    let worker = crate::routes::dispatch::CloudWorker {
+        ticket: solo.clone(),
+        session: THREAD.parse().unwrap(),
+        machine: format!("cloud-{THREAD}").parse().unwrap(),
+    };
+    let claim = crate::routes::dispatch::claim_for_cloud(
+        &mut conn,
+        &worker,
+        "checkout".parse().unwrap(),
+        at(5.0),
+    );
+    assert_eq!(claim.status, 200);
 
     let (status, _) = private_call(
         &mut conn,
@@ -479,6 +496,9 @@ fn claimed_codex_release_does_not_trigger_preclaim_backoff() {
         at(10.0),
     );
     assert_eq!(status, 200);
+
+    let row = hub::tickets::load(&conn, solo.as_str()).unwrap().unwrap();
+    assert!(row.labels.iter().any(|label| label == "machine:cloud"));
 
     // Because the session traded its code before releasing, it is not subject to pre-claim backoff.
     let next = ask_offering(&mut conn, &["codex"], at(20.0));

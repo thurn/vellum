@@ -48,7 +48,7 @@ use super::{
 };
 use super::{CLOUD_MACHINE, CLOUD_MACHINE_PREFIX};
 use crate::upkeep::freeze_holds::{self, Held};
-use crate::upkeep::{freeze, justiciar, last_holder, regressions};
+use crate::upkeep::{explore, freeze, justiciar, last_holder, regressions};
 
 /// The ticket's saved work was released after the daemon refused its landing.
 pub(super) const LANDING_RETRY: &str = "landing_retry";
@@ -310,6 +310,15 @@ fn keep_placeable(
     Ok(Some(note))
 }
 
+/// A cloud launch claims the ticket before the worker starts. Only its checkout
+/// records a tree, and only the launcher takes the ticket back from that worker.
+fn took_back_cloud_checkout(ticket: &Ticket, release: &Release) -> bool {
+    release.cause == ReleaseCause::TakenBack
+        && release.machine.as_str().starts_with(CLOUD_MACHINE_PREFIX)
+        && ticket.machine.as_ref() == Some(&release.machine)
+        && ticket.tree.is_some()
+}
+
 /// Returns the ticket to the queue with the saved work, any requested pin and any hold.
 fn release_update(
     conn: &Connection,
@@ -326,6 +335,15 @@ fn release_update(
     };
     let mut add_labels = Vec::new();
     let mut remove_labels = Vec::new();
+    if release.needs.is_none()
+        && took_back_cloud_checkout(ticket, release)
+        && let Some((labels, os)) =
+            explore::retry_route(conn, ticket, now).map_err(|e| store_failure(&e))?
+    {
+        remove_labels.push(explore::CLOUD_PIN.to_owned());
+        add_labels.extend(labels);
+        set.needs_os = os.map(Some);
+    }
     match release.needs.as_deref().map(str::trim) {
         None => {}
         Some("person") => add_labels.push("needs:person".to_owned()),
