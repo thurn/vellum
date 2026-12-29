@@ -224,7 +224,7 @@ impl Room {
     pub fn read(data: &Path, modes: ModeFactory) -> Option<Self> {
         let mut room = Self::metadata(data)?;
         if room.format == "sharedDeck" {
-            room.format = DANDAN.to_owned();
+            DANDAN.clone_into(&mut room.format);
         }
         let mode = modes.room(&selection(&room.format))?;
         if !mode.format().seats().contains(room.seats.len())
