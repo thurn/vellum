@@ -128,6 +128,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Without the total power of what died.
         | Event::DiesTotalingPower
         | Event::DealtExcessNoncombatDamage => Event::Dies,
+        // Putting into a graveyard instead of a library.
+        Event::PutIntoLibrary => Event::PutIntoGraveyard { from: None },
         // Blocking instead, attacking whether blocked or not, or attacking without another matcher.
         Event::Blocks { what: None }
         // Or attacking a player too.
@@ -243,6 +245,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::Cycles
         | Event::UntapsInUntapStep
         | Event::RevealFirstDraw
+        | Event::MillsBatch
         // Whoever or whatever caused the discard.
         | Event::DiscardedByOpponent => Event::Discards,
         // Damage to players alone.

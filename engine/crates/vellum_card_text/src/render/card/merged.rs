@@ -524,6 +524,38 @@ fn this_or_host_lead(ctx: &mut Ctx, first: &Trigger) -> String {
     format!("whenever {} or {host} {verb}", ctx.this)
 }
 
+/// Lead clause for two triggers with different events combined into one paragraph,
+/// stripping a repeated leading player phrase when both triggers share the same `whose` player.
+fn either_trigger_lead(
+    ctx: &mut Ctx,
+    first: &Trigger,
+    second: &Trigger,
+    ability: &Ability,
+) -> Option<String> {
+    let second_text = ctx.trigger_text(second);
+    let second_body = second_text.strip_prefix("whenever ")?;
+    let first_text = ctx.trigger_text(first);
+    let prefix = (first.whose == second.whose)
+        .then_some(match first.whose {
+            Players::You => Some("you "),
+            Players::EachOpponent => Some("an opponent "),
+            Players::EachPlayer => Some("a player "),
+            _ => None,
+        })
+        .flatten()
+        .filter(|p| first_text.starts_with(&format!("whenever {p}")));
+    let second_body = prefix
+        .and_then(|p| second_body.strip_prefix(p))
+        .unwrap_or(second_body);
+    let first_text = match first_text.strip_prefix("whenever ") {
+        Some(rest) if super::super::abilities::removes_its_source(ability.body()) => {
+            format!("when {rest}")
+        }
+        _ => first_text,
+    };
+    Some(format!("{first_text} or {second_body}"))
+}
+
 /// Two triggered abilities of the object with one effect.
 fn merged_triggers(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
     let (Some(first), Some(second)) = (before.trigger(), ability.trigger()) else {
@@ -595,16 +627,7 @@ fn merged_triggers(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option
     } else if this_or_host {
         this_or_host_lead(ctx, first)
     } else if either {
-        let second = ctx.trigger_text(second);
-        let second = second.strip_prefix("whenever ")?;
-        let first = ctx.trigger_text(first);
-        let first = match first.strip_prefix("whenever ") {
-            Some(rest) if super::super::abilities::removes_its_source(ability.body()) => {
-                format!("when {rest}")
-            }
-            _ => first,
-        };
-        format!("{first} or {second}")
+        either_trigger_lead(ctx, first, second, ability)?
     } else if same_other {
         format!("{} or {}", ctx.trigger_text(first), ctx.event_verb(second))
     } else {

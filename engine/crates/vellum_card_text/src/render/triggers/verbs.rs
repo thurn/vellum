@@ -243,6 +243,8 @@ impl Ctx {
             | TriggerEvent::CountersPutAnywhere
             | TriggerEvent::DestroyedByOpponentSpellOrAbility
             | TriggerEvent::PutIntoGraveyardByOpponent
+            | TriggerEvent::PutIntoLibrary
+            | TriggerEvent::MillsBatch
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::PermanentState { .. }
             | TriggerEvent::State(_) => String::new(),

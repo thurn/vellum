@@ -33,6 +33,16 @@ pub fn mill<L: Layout>(
     let clamped = u32::try_from(n.to_u64()).unwrap_or(u32::MAX).min(limit);
     let top = library::top(game.state, player, clamped);
     zones::move_all_by(game, player, top, Zone::Graveyard, Reason::Mill)?;
+    if game
+        .table
+        .listens_anywhere()
+        .hears(crate::replacement::event::EventKind::Acted)
+    {
+        let milled = top & !game.state.zone(ZoneKey::Of(player, Zone::Library));
+        if !milled.is_empty() {
+            crate::stack::trigger::mills_batch(game.state, game.table, player)?;
+        }
+    }
     Ok(top)
 }
 

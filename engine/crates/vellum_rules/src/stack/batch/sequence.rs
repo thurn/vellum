@@ -128,6 +128,7 @@ pub(super) fn resolve_sequence<L: Layout>(
                     || replaces.replaces(ReplacementKind::Move)
                     || replaces.replaces(ReplacementKind::Mill)
                     || t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
+                    || t.listens_anywhere().hears(EventKind::Acted)
                 {
                     return Ok(BatchOutcome::PeelOne);
                 }

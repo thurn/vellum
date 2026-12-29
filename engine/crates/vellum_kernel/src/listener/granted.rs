@@ -95,6 +95,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::BecomesRenowned
             | EventKind::Fights
             | EventKind::DestroyedByOpponent
+            | EventKind::PutIntoLibrary
             | EventKind::FinalSagaChapter
             | EventKind::State),
         )) => Some(kind),

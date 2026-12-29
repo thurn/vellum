@@ -393,6 +393,10 @@ pub enum MatchedEvent<L: Layout> {
     Fights {
         object: ObjectRef<L>,
     },
+    /// `player` milled at least one card in this instruction (see CR 701.17).
+    MillsBatch {
+        player: Seat,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -443,7 +447,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::DieRolled { .. } => EventKind::DieRolled,
             Self::CoinFlip { .. } => EventKind::FlipWon,
             Self::Copied { .. } => EventKind::SpellCopied,
-            Self::Acted { .. } => EventKind::Acted,
+            Self::Acted { .. } | Self::MillsBatch { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
             Self::ManaAbilityResolved { .. } => EventKind::ManaAbilityResolved,
             Self::Played { .. } => EventKind::Played,

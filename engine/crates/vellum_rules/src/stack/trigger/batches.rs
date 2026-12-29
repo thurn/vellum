@@ -71,6 +71,18 @@ pub(crate) fn discard_batch_of_one<L: Layout>(
     Ok(())
 }
 
+/// Matches `player` milling at least one card in a mill instruction against
+/// [`TriggerEvent::MillsBatch`] triggers. Callers gate this on `EventKind::Acted`.
+#[cold]
+#[inline(never)]
+pub(crate) fn mills_batch<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Result<(), Full> {
+    match_built(s, t, &MatchedEvent::MillsBatch { player })
+}
+
 /// The cards of `discarded`, which a player discarded together, that `subject` accepts: "one or
 /// more nonland cards". Each is read where the discard put it, as a card discarded by itself is.
 pub(super) fn discards_of<L: Layout>(

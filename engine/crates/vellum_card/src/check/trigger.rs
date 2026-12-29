@@ -208,6 +208,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
             TriggerEvent::UntapsInUntapStep
                 | TriggerEvent::DiesTotalingPower
                 | TriggerEvent::BecomeTargetOfActivatedAbility
+                | TriggerEvent::MillsBatch
         );
     }
     !trigger.delayed
@@ -225,6 +226,8 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::ReturnedToHand
                 | TriggerEvent::Sacrifices
                 | TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
+                | TriggerEvent::PutIntoLibrary
+                | TriggerEvent::MillsBatch
                 | TriggerEvent::LeavesGraveyard
                 | TriggerEvent::PutIntoExile { .. }
                 | TriggerEvent::PermanentOrCardPutIntoExile { .. }

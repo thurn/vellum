@@ -28,6 +28,20 @@ pub(super) fn match_moved<L: Layout>(
     trigger::match_batched_graveyard(s, t, &entering_graveyard, putters.unwrap_or_default())
 }
 
+/// Matches library arrival abilities against cards that moved into a library from another zone.
+#[cold]
+#[inline(never)]
+pub(super) fn match_put_into_library<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+) -> Result<(), Full> {
+    let entering_library = moves.iter().filter_map(|&(slot, from, dest, _, _)| {
+        (from != Zone::Library && dest == Zone::Library).then_some(slot)
+    });
+    trigger::zone_batch::match_put_into_library(s, t, &entering_library)
+}
+
 /// The zone-change event of `object`, in `slot`, moving from `from` to `to` in a batch moved
 /// for `reasons` to `place`.
 #[inline]

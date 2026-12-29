@@ -634,6 +634,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             putters.as_ref().map(Queue::as_slice),
         )?;
     }
+    if t.listens_anywhere().hears(EventKind::PutIntoLibrary) {
+        moved_triggers::match_put_into_library(s, t, moves.as_slice())?;
+    }
     if !arrived.is_empty() && t.can(Capability::BatchedEntries) {
         let entered = (moves.iter()).filter(|each| each.2 == Zone::Battlefield);
         trigger::match_batched_entering(s, t, &entered.map(|each| (each.0, each.1)))?;

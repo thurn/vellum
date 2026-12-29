@@ -126,6 +126,7 @@ fn numbers() {
         (EventKind::BecomesUnattached, 60),
         (EventKind::Fights, 61),
         (EventKind::DestroyedByOpponent, 62),
+        (EventKind::PutIntoLibrary, 63),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");

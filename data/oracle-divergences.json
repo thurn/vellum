@@ -16085,5 +16085,25 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dutiful Knowledge Seeker",
+    "scenario": "reordering a library with scry does not trigger",
+    "reason": [
+      "XMage checks only that the destination zone is LIBRARY without ",
+      "excluding LIBRARY as the origin zone, so scrying a card to the bottom ",
+      "of a library triggers PutIntoLibraryOneOrMoreTriggeredAbility."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/common/",
+      "PutIntoLibraryOneOrMoreTriggeredAbility.java#checkEvent"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

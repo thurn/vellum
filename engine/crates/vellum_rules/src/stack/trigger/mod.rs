@@ -77,7 +77,7 @@ pub(crate) use acts::{
     mana_ability_activated, permanent_acted, player_acted, player_acted_amount, player_acted_on,
     tapped_for_mount, tapped_for_teamwork,
 };
-pub(crate) use batches::{dealt_excess, discard_batch, discard_batch_of_one};
+pub(crate) use batches::{dealt_excess, discard_batch, discard_batch_of_one, mills_batch};
 pub(crate) use combat_batch::*;
 pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};

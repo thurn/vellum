@@ -443,7 +443,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::BecomesPlotted
         | TriggerEvent::PhasesIn
         | TriggerEvent::PutIntoGraveyardByOpponent
-        | TriggerEvent::DrawsChosenName
+        | TriggerEvent::PutIntoLibrary | TriggerEvent::MillsBatch | TriggerEvent::DrawsChosenName
         | TriggerEvent::TurnedFaceUp
         | TriggerEvent::Transforms
         | TriggerEvent::EntersOrTransformsInto

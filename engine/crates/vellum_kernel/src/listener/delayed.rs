@@ -100,6 +100,7 @@ pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<Event
         | EventKind::BecomesRenowned
         | EventKind::Fights
         | EventKind::DestroyedByOpponent
+        | EventKind::PutIntoLibrary
         | EventKind::PutIntoGraveyard
         | EventKind::LeavesGraveyard
         | EventKind::PutIntoExile

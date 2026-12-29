@@ -186,6 +186,7 @@ pub(super) fn counts_a_zone_change_once(trigger: &vellum_card::Trigger) -> bool 
             trigger.event,
             TriggerEvent::Discards
                 | TriggerEvent::DiscardedByOpponent
+                | TriggerEvent::MillsBatch
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::Taps
                 | TriggerEvent::DealtExcessNoncombatDamage

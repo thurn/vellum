@@ -255,6 +255,10 @@ vellum_card::bit_kinds! {
         /// into a graveyard by one. The rules match each by its trigger event, before the
         /// permanent moves, only in a game whose cards listen to it.
         DestroyedByOpponent = 62,
+        /// Cards put into a library from another zone (`vellum_card`'s
+        /// `TriggerEvent::PutIntoLibrary`): matched after the move, only in a game whose cards
+        /// listen to it.
+        PutIntoLibrary = 63,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

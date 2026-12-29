@@ -18,6 +18,7 @@ mod doors;
 mod double_faced;
 mod event;
 mod identity;
+mod library;
 mod mana;
 mod named;
 mod permanent_state;
@@ -329,22 +330,20 @@ pub enum TriggerEvent {
     Room(&'static Room),
     /// "When [subject] is put into [whose] graveyard from [zone]", or "from anywhere" when
     /// the zone is `None`. From the battlefield alone it looks back (see CR 603.10a).
-    /// Otherwise it matches after the move, as most triggers do ([CR 603.10]):
-    /// "Normally, objects that exist immediately after an event are checked to see if the
-    /// event matched any trigger conditions". The player is the graveyard's owner. A card
-    /// discarded into a graveyard is put into it too. Only a card matches after the move.
-    ///
-    /// [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
+    /// Otherwise it matches after the move, as most triggers do
+    /// ([CR 603.10](https://yawgatog.com/resources/magic-rules/#R60310)): "Normally, objects that
+    /// exist immediately after an event are checked to see if the event matched any trigger
+    /// conditions". The player is the graveyard's owner. A card discarded into a graveyard is put
+    /// into it too. Only a card matches after the move.
     PutIntoGraveyard { from: Option<Zone> },
     /// "Whenever [subject] is put into a graveyard from [zones]": as for
     /// [`TriggerEvent::PutIntoGraveyard`] (CR 603.10), with a set of origin zones.
     PutIntoGraveyardFrom(ZoneSet),
     /// "Whenever [subject] leaves [whose] graveyard", a card, for any zone: it looks back in
-    /// time ([CR 603.10a]): "Some zone-change triggers look back in time. These are ...
-    /// abilities that trigger when a card leaves a graveyard". So it is matched before the card
-    /// moves, against the card as it is in the graveyard. The player is the graveyard's owner.
-    ///
-    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    /// time ([CR 603.10a](https://yawgatog.com/resources/magic-rules/#R60310a)): "Some
+    /// zone-change triggers look back in time. These are ... abilities that trigger when a card
+    /// leaves a graveyard". So it is matched before the card moves, against the card as it is in
+    /// the graveyard. The player is the graveyard's owner.
     LeavesGraveyard,
     /// "When [subject] is put into [whose] hand from [whose] graveyard": as
     /// [`TriggerEvent::LeavesGraveyard`], of a card that goes to a hand, whatever puts it there
@@ -353,45 +352,39 @@ pub enum TriggerEvent {
     /// "Whenever one or more [subject] are put into exile from [zones]", cards that move there
     /// together from any of the zones. The player is the owner of the library or graveyard: "from
     /// your library and/or your graveyard", whoever exiles them. It looks back in time
-    /// ([CR 603.10a]): "Some zone-change triggers look back in time. These are
-    /// leaves-the-battlefield abilities, ... abilities that trigger when a card leaves a
-    /// graveyard", so it is matched before they move, and a permanent exiled among them sees
-    /// the others. The rule names no cards leaving a library, which are matched with the rest
-    /// because one event may take cards from both. A token is no card ([CR 111.6]), so exiling only tokens triggers nothing.
-    /// `check` accepts it only batched and from a library, a graveyard or the battlefield, or from
-    /// every zone at once ([`ZoneSet::NOT_EXILE`]), and for one player only without the battlefield. Ketramose, Laelia.
-    ///
-    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
-    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    /// ([CR 603.10a](https://yawgatog.com/resources/magic-rules/#R60310a)): "Some zone-change
+    /// triggers look back in time. These are leaves-the-battlefield abilities, ... abilities that
+    /// trigger when a card leaves a graveyard", so it is matched before they move, and a
+    /// permanent exiled among them sees the others. The rule names no cards leaving a library,
+    /// which are matched with the rest because one event may take cards from both. A token is no
+    /// card ([CR 111.6](https://yawgatog.com/resources/magic-rules/#R1116)), so exiling only
+    /// tokens triggers nothing. `check` accepts it only batched and from a library, a graveyard or
+    /// the battlefield, or from every zone at once ([`ZoneSet::NOT_EXILE`]), and for one player
+    /// only without the battlefield. Ketramose, Laelia.
     PutIntoExile { from: ZoneSet },
     /// "Whenever one or more [permanents] and/or [cards in a graveyard] are put into exile": as
     /// [`TriggerEvent::PutIntoExile`], but a token among them triggers it too, since a creature is
-    /// a creature whether or not a card represents it ([CR 111.1]): "Some effects put tokens onto
-    /// the battlefield. A token is a marker used to represent any permanent that isn't
-    /// represented by a card." Kaya, Spirits' Justice. From the battlefield alone it may be about each
-    /// permanent apart ([`Trigger::exiled_from_battlefield`]).
+    /// a creature whether or not a card represents it
+    /// ([CR 111.1](https://yawgatog.com/resources/magic-rules/#R1111)): "Some effects put tokens
+    /// onto the battlefield. A token is a marker used to represent any permanent that isn't
+    /// represented by a card." Kaya, Spirits' Justice. From the battlefield alone it may be about
+    /// each permanent apart ([`Trigger::exiled_from_battlefield`]).
     ///
     /// The effect of either event can name the cards of that batch, in exile, as
     /// [`Objects::Carried`], and no token is among those.
-    ///
-    /// [CR 111.1]: https://yawgatog.com/resources/magic-rules/#R1111
     PermanentOrCardPutIntoExile { from: ZoneSet },
     /// "When [subject] dies or is put into exile": it goes from the battlefield to a graveyard
     /// or to exile, and to no other zone. It is a leaves-the-battlefield ability, which looks
-    /// back in time ([CR 603.10a]): "Some zone-change triggers look back in time. These are
-    /// leaves-the-battlefield abilities". The object is the permanent and the player its
-    /// controller, as [`TriggerEvent::Leaves`] has them. Syr Vondam, Sunstar Exemplar's. A
-    /// delayed ability with it waits for the object it carries, as earthbend's does (see
-    /// CR 701.66a).
-    ///
-    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    /// back in time ([CR 603.10a](https://yawgatog.com/resources/magic-rules/#R60310a)): "Some
+    /// zone-change triggers look back in time. These are leaves-the-battlefield abilities". The
+    /// object is the permanent and the player its controller, as [`TriggerEvent::Leaves`] has
+    /// them. Syr Vondam, Sunstar Exemplar's. A delayed ability with it waits for the object it
+    /// carries, as earthbend's does (see CR 701.66a).
     DiesOrExiled,
     /// A permanent leaves the battlefield for any zone but a graveyard: "leaves the battlefield
-    /// without dying". [CR 700.4]: "The term dies means “is put into a graveyard from the
-    /// battlefield.”" It looks back in time (see [CR 603.10a]). It may be batched.
-    ///
-    /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
-    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    /// without dying". [CR 700.4](https://yawgatog.com/resources/magic-rules/#R7004): "The term
+    /// dies means “is put into a graveyard from the battlefield.”" It looks back in time (see
+    /// [CR 603.10a](https://yawgatog.com/resources/magic-rules/#R60310a)). It may be batched.
     LeavesWithoutDying,
     /// "When [subject] is returned to hand": a permanent, token or card, goes from the battlefield
     /// to its owner's hand, whoever's hand that is and for whatever reason, a cost among them. A
@@ -857,4 +850,8 @@ pub enum TriggerEvent {
         filter: &'static Filter,
         condition: &'static Condition,
     },
+    /// A card moved to a library from any zone.
+    PutIntoLibrary,
+    /// The subject player milled at least one card in this instruction.
+    MillsBatch,
 }

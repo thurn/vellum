@@ -216,6 +216,11 @@ pub enum ClassifiedTrigger {
     /// A spell or ability an opponent controls puts a permanent into a graveyard
     /// ([`TriggerEvent::PutIntoGraveyardByOpponent`]).
     PutIntoGraveyardByOpponent,
+    /// A card moved to a library from another zone ([`TriggerEvent::PutIntoLibrary`]).
+    PutIntoLibrary,
+    /// The subject player milled at least one card in this instruction
+    /// ([`TriggerEvent::MillsBatch`]).
+    MillsBatch,
     DesignationTaken(PlayerDesignation),
     /// [`TriggerEvent::CombatDamageBatch`], or with `battles`
     /// [`TriggerEvent::CombatDamageBatchOrBattle`].
@@ -509,6 +514,8 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::DestroyedByOpponentSpellOrAbility => Self::DestroyedByOpponent,
             TriggerEvent::PutIntoGraveyardByOpponent => Self::PutIntoGraveyardByOpponent,
+            TriggerEvent::PutIntoLibrary => Self::PutIntoLibrary,
+            TriggerEvent::MillsBatch => Self::MillsBatch,
             TriggerEvent::BecomesTarget => Self::Targeted(TargetedTrigger::BecomesTarget),
             TriggerEvent::BecomesTargetOfSpell => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpell)
@@ -694,6 +701,7 @@ impl ClassifiedTrigger {
             Self::DestroyedByOpponent | Self::PutIntoGraveyardByOpponent => {
                 EventKind::DestroyedByOpponent
             }
+            Self::PutIntoLibrary => EventKind::PutIntoLibrary,
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch { .. } | Self::CombatDamageToPlayersTogether => {
                 EventKind::CombatDamageBatch
@@ -734,7 +742,7 @@ impl ClassifiedTrigger {
             Self::Transformed => EventKind::Transformed,
             Self::DoorUnlocked { .. } => EventKind::DoorUnlocked,
             Self::Cycled => EventKind::Cycled,
-            Self::Acted(_) | Self::Expended(_) => EventKind::Acted,
+            Self::Acted(_) | Self::Expended(_) | Self::MillsBatch => EventKind::Acted,
             Self::TappedForMana => EventKind::TappedForMana,
             Self::ManaAbilityResolved => EventKind::ManaAbilityResolved,
             Self::ControlChanged { .. } => EventKind::ControlChanged,

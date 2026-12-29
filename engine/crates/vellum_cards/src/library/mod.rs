@@ -297,6 +297,7 @@ mod priced_by_targets;
 mod processing;
 mod proliferating;
 pub mod punisher;
+pub mod put_into_library_and_mill;
 mod radiation;
 mod random_and_saved_counts;
 mod random_returns;

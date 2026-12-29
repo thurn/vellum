@@ -329,6 +329,71 @@ pub(crate) fn match_batched_entering<L: Layout>(
     })
 }
 
+/// Matches each "cards are put into a library" listener against all non-token cards that entered
+/// a library from another zone in this simultaneous move event (see [CR 400.7], [CR 603.2c], and
+/// see [CR 700.1]). Reordering cards already in a library is excluded (`from != Zone::Library`). A
+/// batched listener fires once per simultaneous move event even when cards enter multiple
+/// libraries at once.
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+/// [CR 700.1]: https://yawgatog.com/resources/magic-rules/#R7001
+#[cold]
+#[inline(never)]
+pub(crate) fn match_put_into_library<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    moved: &(impl Iterator<Item = L::Slot> + Clone),
+) -> Result<(), Full> {
+    if moved.clone().next().is_none() {
+        return Ok(());
+    }
+    visit_kind(
+        s,
+        t,
+        EventKind::PutIntoLibrary,
+        &mut |s, trigger, of, words| {
+            let source = of.source.map(|source| source.slot);
+            let controller = of.controller.seat();
+            for slot in moved.clone() {
+                if s.object(slot).is_token() {
+                    continue;
+                }
+                let player = match s.object(slot).owner() {
+                    Some(owner) => {
+                        if !crate::filter::is_for(&trigger.whose, owner, controller) {
+                            continue;
+                        }
+                        owner
+                    }
+                    None if trigger.whose == crate::card::Players::EachPlayer => controller,
+                    None => continue,
+                };
+                let object = s.object_ref(slot);
+                let subject = MatchSubject {
+                    state: s,
+                    table: t,
+                    subject: &trigger.subject,
+                    source,
+                    controller,
+                };
+                if !subject.matches(object, || {
+                    words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
+                }) {
+                    continue;
+                }
+                let info = TriggerInfo::new(Some(object), player, L::Count::ZERO);
+                let triggered =
+                    queue_batched_zone_trigger(s, t, of, info, words, Caused::Otherwise)?;
+                if trigger.batched && triggered {
+                    break;
+                }
+            }
+            Ok(())
+        },
+    )
+}
+
 /// The mana spent to cast the permanents in `slots`, all together. One that was not cast, and a
 /// token, had none spent on it.
 fn mana_spent_on<L: Layout>(s: &State<L>, slots: Bitboard<L::Slot>) -> Result<L::Count, Full> {

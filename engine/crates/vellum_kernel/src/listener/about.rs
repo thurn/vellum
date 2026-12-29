@@ -109,6 +109,8 @@ pub(super) fn watched(
         | ClassifiedTrigger::UntappedInStep
         // The cards put into exile together, and whose library or graveyard they left.
         | ClassifiedTrigger::PutIntoExile { .. }
+        // The cards put into a library, and whose library they entered.
+        | ClassifiedTrigger::PutIntoLibrary
         // The land or the spell, and who played it.
         | ClassifiedTrigger::PlaysFrom { .. }
         // The card played, and who played it.
@@ -164,6 +166,7 @@ pub(super) fn watched(
         | ClassifiedTrigger::TurnedFaceUp => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
         ClassifiedTrigger::Expended(_)
+        | ClassifiedTrigger::MillsBatch
         | ClassifiedTrigger::Step(_)
         | ClassifiedTrigger::Draw(_)
         | ClassifiedTrigger::DesignationTaken(_)

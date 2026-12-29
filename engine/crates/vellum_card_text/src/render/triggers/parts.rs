@@ -373,6 +373,30 @@ impl Ctx {
         format!("exploits {creature}")
     }
 
+    /// "Whenever one or more cards are put into a library from anywhere"
+    /// ([`TriggerEvent::PutIntoLibrary`]).
+    pub(super) fn put_into_library_text(&mut self, trigger: &Trigger) -> String {
+        let library = if trigger.whose == Players::EachPlayer {
+            "a library".to_owned()
+        } else {
+            format!("{} library", self.zone_owner(trigger.whose))
+        };
+        if trigger.batched {
+            let cards = self
+                .batched_subject(trigger, Kind::Card(None))
+                .unwrap_or_else(|| "one or more cards".to_owned());
+            format!("whenever {cards} are put into {library} from anywhere")
+        } else {
+            let card = match trigger.subject {
+                Subject::A(filter) | Subject::Another(filter) => self
+                    .noun(filter, Kind::Card(None))
+                    .indefinite(Kind::Card(None)),
+                _ => "a card".to_owned(),
+            };
+            format!("whenever {card} is put into {library} from anywhere")
+        }
+    }
+
     /// "Whenever one or more cards are put into exile from graveyards and/or the battlefield"
     /// or "from your library and/or your graveyard" ([`TriggerEvent::PutIntoExile`]).
     pub(super) fn exile_trigger_text(&mut self, trigger: &Trigger, from: ZoneSet) -> String {

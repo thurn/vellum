@@ -803,6 +803,12 @@ pub(super) fn fires<L: Layout>(
                 .matches(object, words)
                 .then(|| info(Some(object), you, L::Count::ZERO))
         }
+        MatchedEvent::MillsBatch { player } => {
+            let ClassifiedTrigger::MillsBatch = classified else {
+                return Ok(None);
+            };
+            whose(player).then(|| info(None, player, L::Count::ZERO))
+        }
         MatchedEvent::FinalSagaChapter { saga, controller } => {
             let ClassifiedTrigger::FinalSagaChapter = classified else {
                 return Ok(None);

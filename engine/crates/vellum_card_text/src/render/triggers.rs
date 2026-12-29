@@ -443,6 +443,10 @@ impl Ctx {
             TriggerEvent::Discards | TriggerEvent::DiscardedByOpponent => {
                 self.discards_text(trigger, &player_verb("discard"))
             }
+            TriggerEvent::PutIntoLibrary => self.put_into_library_text(trigger),
+            TriggerEvent::MillsBatch => {
+                format!("whenever {} one or more cards", player_verb("mill"))
+            }
             TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::PutIntoGraveyardFrom(_)
             | TriggerEvent::ReturnedFromGraveyardToHand
@@ -606,6 +610,8 @@ impl Ctx {
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
             | TriggerEvent::PutIntoGraveyardByOpponent
+            | TriggerEvent::PutIntoLibrary
+            | TriggerEvent::MillsBatch
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysExiledWithThis
