@@ -2729,6 +2729,7 @@ def test_a_copys_new_target_answers_xmages_change_question(
         ("Painter's Servant", "[choice_skip]"),
         ("Cavern of Souls", "Kithkin"),
         ("Banner of Kinship", "Brushwagg"),
+        ("Metallic Mimic", "[choice_skip]"),
         ("Eclipsed Realms", "[choice_skip]"),
     ],
 )
