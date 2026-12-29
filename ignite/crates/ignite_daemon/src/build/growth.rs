@@ -192,6 +192,9 @@ impl State {
                 reservation.low_free = reservation.low_free.map(shifted);
             }
         }
+        if freed > 0 {
+            self.room_epoch = self.room_epoch.wrapping_add(1);
+        }
     }
 
     /// Ends `key`'s claim on the volume, returning the growth to remember when `built`.
@@ -257,7 +260,12 @@ impl BuildManager {
     pub(super) fn release_beside_builds(&self, volume: &Path, release: &mut dyn FnMut()) {
         let running: Vec<FlightKey> = lock(&self.state).reservations.keys().cloned().collect();
         if running.is_empty() {
-            return release();
+            release();
+            let mut state = lock(&self.state);
+            if !state.waiting_for_room.is_empty() {
+                state.room_epoch = state.room_epoch.wrapping_add(1);
+            }
+            return;
         }
         let before = self.probe().available(volume);
         release();

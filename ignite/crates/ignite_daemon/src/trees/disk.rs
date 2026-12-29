@@ -128,7 +128,11 @@ impl Trees {
         let mut released = 0;
         let mut fruitless = false;
         if trim {
-            released = self.reclaim_locked(tree, &dirs, needed, "the build")?;
+            let mut result = None;
+            self.releasing_outputs(&mut || {
+                result = Some(self.reclaim_locked(tree, &dirs, needed, "the build"));
+            });
+            released = result.transpose()?.unwrap_or_default();
             fruitless = released < needed;
         }
         let mut invalidated = false;
@@ -147,7 +151,9 @@ impl Trees {
                 self.invalidate_outputs(tree, &mut guard)?;
                 invalidated = true;
             }
-            remove_output(&dir)?;
+            let mut removed = Ok(());
+            self.releasing_outputs(&mut || removed = remove_output(&dir));
+            removed?;
             released = released.saturating_add(bytes);
             self.freed_beside_trim(tree, bytes);
             self.report_cleanup(format!(

@@ -97,6 +97,28 @@ impl BuildManager {
         );
     }
 
+    /// Reserves `bytes` at `start_free` for the build put in flight by [`Self::hold_other_build`].
+    #[cfg(test)]
+    pub(crate) fn reserve_other_build(&self, bytes: u64, start_free: u64) {
+        let mut state = super::lock(&self.state);
+        let key = state
+            .flights
+            .keys()
+            .find(|(request, _)| request.product == "held")
+            .expect("hold_other_build must be called first")
+            .clone();
+        state.reserve(
+            &key,
+            Estimate {
+                bytes,
+                measured: Some(bytes),
+            },
+            std::path::PathBuf::new(),
+            Some(start_free),
+            true,
+        );
+    }
+
     /// Ends the build that [`Self::hold_other_build`] put in flight.
     #[cfg(test)]
     pub(crate) fn end_other_build(&self) {
@@ -414,6 +436,7 @@ impl BuildManager {
         let held = self.held_for_fallback(own.filter(|_| warm));
         let mut waiting: Option<crate::steps::Waiting> = None;
         let mut cleaned = Cleanup::new(self.cleanup_retries(product, cleanup.map(|(t, _)| t)));
+        let mut reclaimed_beside = false;
         let result = loop {
             if stopped() {
                 break Err(Refusal::Failed(Error::Conflict(format!(
@@ -467,32 +490,33 @@ impl BuildManager {
                     ShortOutcome::Fail(err) => break Err(err),
                 }
             }
-            if let Some(own) = own
-                && state.waiting_for_room.insert(own.clone())
+            if !reclaimed_beside
+                && let Some((trees, requested)) = cleanup
+                && trees.config().checkout_only
+                && trees.config().checkout_headroom > 0
             {
-                state.room_epoch = state.room_epoch.wrapping_add(1);
+                reclaimed_beside = true;
+                drop(state);
+                let reclaimed = self.reclaim_beside_running(
+                    (trees, requested),
+                    tree,
+                    &root,
+                    own,
+                    (needed - free, estimate.bytes),
+                    stopped,
+                );
+                state = super::lock(&self.state);
+                if reclaimed > 0 || state.room_epoch != epoch {
+                    continue;
+                }
             }
-            let epoch = state.room_epoch;
-            let peers = state
-                .flights
-                .keys()
-                .filter(|key| Some(*key) != own && !state.waiting_for_room.contains(*key))
-                .map(|(request, _)| request.product.clone())
-                .collect::<BTreeSet<_>>();
-            drop(state);
-            let peers = peers.into_iter().collect::<Vec<_>>().join(", ");
-            update_disk_wait(
+            self.wait_for_peer_room(
+                state,
                 &mut waiting,
-                tree,
-                product,
-                (free, reserved),
-                estimate,
-                warm,
-                &peers,
+                (tree, product, own),
+                (free, reserved, estimate, warm),
+                stopped,
             );
-            pause_for_room(probe, stopped, &|| {
-                super::lock(&self.state).room_epoch != epoch
-            });
         };
         if result.is_err()
             && let Some(own) = own
@@ -500,6 +524,42 @@ impl BuildManager {
             super::lock(&self.state).waiting_for_room.remove(own);
         }
         result
+    }
+
+    fn wait_for_peer_room(
+        &self,
+        mut state: std::sync::MutexGuard<'_, super::State>,
+        waiting: &mut Option<crate::steps::Waiting>,
+        (tree, product, own): (&TreeId, &str, Option<&FlightKey>),
+        (free, reserved, estimate, warm): (u64, u64, Estimate, bool),
+        stopped: &dyn Fn() -> bool,
+    ) {
+        if let Some(own) = own
+            && state.waiting_for_room.insert(own.clone())
+        {
+            state.room_epoch = state.room_epoch.wrapping_add(1);
+        }
+        let epoch = state.room_epoch;
+        let peers = state
+            .flights
+            .keys()
+            .filter(|key| Some(*key) != own && !state.waiting_for_room.contains(*key))
+            .map(|(request, _)| request.product.clone())
+            .collect::<BTreeSet<_>>();
+        drop(state);
+        let peers = peers.into_iter().collect::<Vec<_>>().join(", ");
+        update_disk_wait(
+            waiting,
+            tree,
+            product,
+            (free, reserved),
+            estimate,
+            warm,
+            &peers,
+        );
+        pause_for_room(self.probe(), stopped, &|| {
+            super::lock(&self.state).room_epoch != epoch
+        });
     }
 
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]

@@ -66,6 +66,8 @@ impl TreeFacts for FakeTrees {
 
 struct ScratchRoom {
     lint_cache: PathBuf,
+    /// Free while the lint cache is still present.
+    before_reclaim: u64,
     /// Free once the lint cache is gone, which a test moves as other files come and go.
     remaining: AtomicU64,
     reader: Mutex<Option<File>>,
@@ -80,7 +82,7 @@ impl DiskRoom for ScratchRoom {
     fn available(&self, _: &Path) -> Option<u64> {
         self.clock.advance(1.0);
         Some(if self.lint_cache.exists() {
-            FREE
+            self.before_reclaim
         } else {
             self.remaining.load(Ordering::Relaxed)
         })
@@ -145,6 +147,7 @@ impl RebasingGate {
         });
         let room = Arc::new(ScratchRoom {
             lint_cache,
+            before_reclaim: FREE,
             remaining: remaining.into(),
             reader: Mutex::new(reader),
             reader_ends_after,
@@ -162,6 +165,15 @@ impl RebasingGate {
     fn run_checks<T>(
         &self,
         options: &RunOptions,
+        run: impl FnOnce(&Checks, &Context, &RunOptions) -> T,
+    ) -> T {
+        self.run_checks_with_builds(options, |_| {}, run)
+    }
+
+    fn run_checks_with_builds<T>(
+        &self,
+        options: &RunOptions,
+        setup_builds: impl FnOnce(&BuildManager),
         run: impl FnOnce(&Checks, &Context, &RunOptions) -> T,
     ) -> T {
         let world = &self.world;
@@ -187,6 +199,7 @@ impl RebasingGate {
         )]));
         builds.attach_trees(&self.build_tree.trees);
         builds.seed_growth("rust-tests", &[MEASURED, MEASURED]);
+        setup_builds(&builds);
         let ctx = Context {
             builds: Arc::new(builds),
             ..world.ctx.clone()
@@ -467,6 +480,38 @@ fn a_rebased_mixed_gate_records_the_final_space_when_the_cache_is_too_small() {
                 line.contains("3000000000 free bytes") && line.contains("0 reclaimable bytes")
             })
     );
+}
+
+#[test]
+fn a_cloud_landing_reclaims_an_idle_target_beside_a_running_build_without_disk_space_wait() {
+    let mut f = RebasingGate::with_headroom(12 * GB, false, None, 10 * GB);
+    // Above half headroom (5 GB) and above measured growth (4.7 GB), so prepare-time reclaim
+    // skips it, while admission still needs 5.875 GB + 4 GB reserved = 9.875 GB.
+    Arc::get_mut(&mut f.room).unwrap().before_reclaim = 7 * GB;
+    let options = RunOptions {
+        verb: "land".to_owned(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        ..options(false)
+    };
+    let run = f.run_checks_with_builds(
+        &options,
+        |builds| {
+            builds.hold_other_build();
+            builds.reserve_other_build(4 * GB, 7 * GB);
+        },
+        |checks, ctx, options| checks.run(ctx, &f.tree, &[name("rust:tests")], options),
+    );
+
+    assert_eq!(outcome(&run, "rust:tests"), Outcome::Pass);
+    assert!(!f.room.lint_cache.exists());
+    assert_eq!(
+        fs::read_to_string(f.build_tree.repo.join("target/debug/kept-test")).unwrap(),
+        "seeded tests",
+    );
+    assert_eq!(*f.room.paused.lock().unwrap(), Duration::ZERO);
+    let waits = f.waits();
+    assert!(!waits.contains_key("land:disk-space"), "{waits:?}");
 }
 
 #[cfg(unix)]

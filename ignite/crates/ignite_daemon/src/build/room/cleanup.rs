@@ -332,6 +332,85 @@ impl BuildManager {
         }
     }
 
+    /// Reclaims unused caches and idle configured outputs while another build is running in a
+    /// single-tree cloud checkout. Every step takes only the shared tree lock and skips outputs
+    /// or Cargo profiles held by running builds or checks, crediting freed bytes to running
+    /// builds' reservations so admission sees the new room immediately.
+    pub(super) fn reclaim_beside_running(
+        &self,
+        (trees, requested): (&Trees, &[String]),
+        tree: &TreeId,
+        path: &Path,
+        own: Option<&FlightKey>,
+        (deficit, estimate_bytes): (u64, u64),
+        stopped: &dyn Fn() -> bool,
+    ) -> u64 {
+        let short = || {
+            if stopped() {
+                return false;
+            }
+            let Some(free) = self.probe().available(path) else {
+                return false;
+            };
+            let reserved = lock(&self.state).reserved_by_others(own, free);
+            free < estimate_bytes.saturating_add(reserved)
+        };
+        let mut reclaimed = 0_u64;
+        if let Some(outputs) = own.and_then(|(request, _)| self.discard_first.get(&request.product))
+        {
+            let allowed = trees.room_candidates(outputs, requested, &self.other_outputs(tree, own));
+            for output in outputs.iter().filter(|output| allowed.contains(*output)) {
+                if !short() {
+                    return reclaimed;
+                }
+                match trees.discard_output(tree, output) {
+                    Ok(bytes) => reclaimed = reclaimed.saturating_add(bytes),
+                    Err(error) => {
+                        eprintln!("ignite: could not discard {output} in {tree}: {error}");
+                    }
+                }
+            }
+        }
+        if !short() {
+            return reclaimed;
+        }
+        match trees.reclaim_busy_caches(tree, deficit.saturating_sub(reclaimed)) {
+            Ok(bytes) => reclaimed = reclaimed.saturating_add(bytes),
+            Err(error) => {
+                eprintln!("ignite: could not trim unused caches in {tree}: {error}");
+            }
+        }
+        if !short() {
+            return reclaimed;
+        }
+        match trees.reclaim_outside_cache(tree, None, &short) {
+            Ok(cleanup) => reclaimed = reclaimed.saturating_add(cleanup.reclaimed),
+            Err(error) => {
+                eprintln!("ignite: could not reclaim outside caches in {tree}: {error}");
+            }
+        }
+        if !short() {
+            return reclaimed;
+        }
+        if let Some(outputs) = own.and_then(|(request, _)| self.room_outputs.get(&request.product))
+        {
+            let candidates =
+                trees.room_candidates(outputs, requested, &self.other_outputs(tree, own));
+            for output in candidates {
+                if !short() {
+                    break;
+                }
+                match trees.discard_output(tree, &output) {
+                    Ok(bytes) => reclaimed = reclaimed.saturating_add(bytes),
+                    Err(error) => {
+                        eprintln!("ignite: could not discard {output} in {tree}: {error}");
+                    }
+                }
+            }
+        }
+        reclaimed
+    }
+
     pub(super) fn reclaim(
         &self,
         (trees, requested): (&Trees, &[String]),

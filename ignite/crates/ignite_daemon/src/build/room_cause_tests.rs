@@ -224,3 +224,30 @@ fn a_warm_build_reserves_no_more_than_its_manifest_says_it_adds() {
         assert_eq!(room.pauses(), pauses, "{present} {warm_gb:?}");
     }
 }
+
+#[test]
+fn freeing_disk_space_wakes_a_waiting_build_immediately() {
+    let room = FakeRoom::new(&[Some(7 * GB)]);
+    let f = with_room("room-wake-on-reclaim", false, &room);
+    f.manager.seed_growth("tests", &[4 * GB, 4 * GB]);
+    f.manager.hold_other_build();
+    reserve_held(&f, 4 * GB, 7 * GB);
+
+    let waiting = spawn_ensure(&f, "tests");
+    while f.manager.waiting_for_room() == 0 {
+        thread::yield_now();
+    }
+    let before_pauses = room.pauses();
+    let volume = f.dir.clone();
+    // Freeing 3 GB credits the running build's reservation and bumps room_epoch, so the
+    // waiting build wakes on the next tick instead of sleeping a full RECHECK interval.
+    f.manager.release_beside_builds(&volume, &mut || {
+        room.set(&[Some(10 * GB)]);
+    });
+
+    assert!(matches!(waiting.join().unwrap(), BuildResult::Built { .. }));
+    assert!(
+        room.pauses() - before_pauses < pauses_per_reading(),
+        "woke only after a full RECHECK interval"
+    );
+}
