@@ -180,7 +180,7 @@ fn right_of(bounds: Rect, obstacles: impl IntoIterator<Item = Rect>, gap: f32) -
     rect(x, bounds.y, bounds.right() - x, bounds.height)
 }
 
-fn fit_label(slots: &PromptSlots, mut button: Element, width: f32) -> Element {
+pub(super) fn fit_label(slots: &PromptSlots, mut button: Element, width: f32) -> Element {
     button.style.width = Some(width);
     button.style.padding = [0.0, space::S, 0.0, space::S];
     button.style.fit_least = slots.text_points;
@@ -542,12 +542,35 @@ pub(super) fn fit_dock(
     dock: &mut Element,
     pass_on_width: f32,
 ) -> Rect {
-    if slot != 0 {
-        return placed;
-    }
-    let Some(scene) = slots.scene else {
+    let min_width = slots.metrics.button_min_width + pass_on_width;
+    let Some(width) = dock_width_beside_obstacles(slots, slot, placed, min_width) else {
         return placed;
     };
+    if let Some(button) = dock.children.first_mut() {
+        button.style.width = Some(width - pass_on_width);
+        button.style.fit = false;
+        button.style.text.size = slots.metrics.button_text * (2.0 / 3.0); // scene-literals: 3.0 gives the wrapped lines room in the button.
+        *button = std::mem::replace(button, holder()).line_clamp(2);
+    }
+    Rect {
+        x: placed.right() - width,
+        width,
+        ..placed
+    }
+}
+
+/// The narrower width of a dock in the viewer's strip when a zone pile or the viewer's
+/// controls take part of its room.
+pub(super) fn dock_width_beside_obstacles(
+    slots: &PromptSlots,
+    slot: usize,
+    placed: Rect,
+    min_width: f32,
+) -> Option<f32> {
+    if slot != 0 {
+        return None;
+    }
+    let scene = slots.scene?;
     let overlap = slots.metrics.overlap;
     let right = placed.right();
     let obstacle_right = scene
@@ -561,24 +584,7 @@ pub(super) fn fit_dock(
                 && rect.x + overlap < right
         })
         .map(Rect::right)
-        .fold(f32::NEG_INFINITY, f32::max);
-    if !obstacle_right.is_finite() {
-        return placed;
-    }
+        .reduce(f32::max)?;
     let width = right - obstacle_right - slots.metrics.gap;
-    let min_width = slots.metrics.button_min_width + pass_on_width;
-    if !(width >= min_width && width < placed.width) {
-        return placed;
-    }
-    if let Some(button) = dock.children.first_mut() {
-        button.style.width = Some(width - pass_on_width);
-        button.style.fit = false;
-        button.style.text.size = slots.metrics.button_text * (2.0 / 3.0); // scene-literals: 3.0 gives the wrapped lines room in the button.
-        *button = std::mem::replace(button, holder()).line_clamp(2);
-    }
-    Rect {
-        x: right - width,
-        width,
-        ..placed
-    }
+    (width >= min_width && width < placed.width).then_some(width)
 }
