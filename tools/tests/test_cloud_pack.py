@@ -304,7 +304,7 @@ def test_pack_keeps_shared_units_and_both_sets_of_binaries(
 def test_retry_keeps_the_recorder_linked_to_its_shared_unit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     unit = root / "target/debug/build/vellum_record/hash/out/record"
     recorder = root / "client/target/debug/record"
     boundary = root / "client/target/boundary/debug"
@@ -381,7 +381,7 @@ def test_a_pack_with_no_recorded_start_counts_from_its_upload(
     size: int,
     builds: bool,
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     root.mkdir()
     commit = "a" * 40
     listed: list[dict[str, Any]] = [
@@ -430,7 +430,7 @@ def test_the_hour_between_packs_counts_from_the_start_of_the_last_build(
     minutes_after_upload: int,
     builds: bool,
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     root.mkdir()
     clock: float = datetime.fromisoformat("2026-12-23T02:56:00Z").timestamp()
     tip: str = "a" * 40
@@ -471,7 +471,7 @@ def test_the_hour_between_packs_counts_from_the_start_of_the_last_build(
 def test_recent_target_pack_still_publishes_missing_artifacts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, have_ignite: bool
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     root.mkdir()
     (root / "ignite.toml").touch()
     commit: str = "a" * 40
@@ -519,7 +519,7 @@ def test_recent_target_pack_still_publishes_missing_artifacts(
 def test_run_builds_omits_client_target_when_no_client_build_is_declared(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     old_units = root / "engine/target/debug/deps"
     old_units.mkdir(parents=True)
     (old_units / "old.rlib").touch()
@@ -543,7 +543,7 @@ def test_run_builds_omits_client_target_when_no_client_build_is_declared(
 def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_product: str
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     (root / "engine/target").mkdir(parents=True)
     (root / "client/target").mkdir(parents=True)
     checks = root / "ignite/checks"
@@ -610,7 +610,7 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
 def test_a_failed_client_build_omits_only_that_product(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_product: str
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     checks = root / "ignite/checks"
     checks.mkdir(parents=True)
     git(root, "init", "-q")
@@ -664,7 +664,7 @@ def test_the_windows_cross_build_stays_out_of_the_pack(
     assert "client-windows-build" not in builds
     assert cloud_builds.unpacked_outputs(REPO) == ["client/target/windows-build"]
     # What an earlier producer built there is deleted, since `client/target` is packed whole.
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     checks = root / "ignite/checks"
     checks.mkdir(parents=True)
     (checks / "client.toml").write_text(
@@ -706,7 +706,7 @@ def test_a_new_toolchain_empties_the_packed_folders_once(
         same_toolchain.unlink()
     else:
         same_toolchain.write_text(recorded)
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     gate = tmp_path / cloud_pack.GATE_PACKED
     units: list[Path] = [
         root / "target/debug/deps",
@@ -739,7 +739,7 @@ def test_a_container_with_15_gb_free_can_take_the_pack_without_its_parts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A pack that needs 46.8 GB lists sizes that let a container leave out all but 11 GB."""
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     # In tenths of a gigabyte.
     built = {
         "target/debug": 102,
@@ -819,7 +819,7 @@ def test_the_engine_and_client_target_folders_are_packed() -> None:
 def test_failed_upload_retries_with_engine_and_count_gate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failures: int
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     root.mkdir()
     commit = "a" * 40
     packs: list[tuple[str, ...]] = []
@@ -2261,7 +2261,7 @@ def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an
 def test_upload_ignite_pack_writes_scoped_manifest_and_preserves_started(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     (root / "engine/crates/a").mkdir(parents=True)
     (root / "engine/crates/a/lib.rs").write_text("// engine\n")
     (root / "ignite/crates/ignite_core").mkdir(parents=True)
@@ -2319,9 +2319,10 @@ outputs = ["ignite/target/debug"]
     monkeypatch.setattr(cloud_pack, "pack", fake_pack)
     monkeypatch.setattr(cloud_pack, "upload", lambda name, *args: uploaded.append(name))
 
+    expected = cloud_pack.ignite_pack_name(commit)
     name = cloud_pack.upload_ignite_pack(root, commit, tmp_path / "cargo", 200.0)
-    assert name == cloud_pack.ignite_pack_name(commit)
-    assert uploaded == [name]
+    assert name == expected
+    assert uploaded == [expected]
     assert captured_manifest["outside"] == []
     assert dict(captured_manifest["parts"]) == {"ignite/target/clippy": 2}  # type: ignore[arg-type]
     timed_paths = {path for path, _ in captured_manifest["times"]}  # type: ignore[misc]
@@ -2329,7 +2330,7 @@ outputs = ["ignite/target/debug"]
     assert "engine/crates/a/lib.rs" not in timed_paths
     recorded = cloud_pack.pack_started(started_file)
     assert recorded[cloud_pack.pack_name("a" * 40)] == 100.0
-    assert recorded[name] == 200.0
+    assert recorded[expected] == 200.0
 
 
 def test_cloud_ignite_pack_is_configured_for_mirror_and_retention() -> None:
