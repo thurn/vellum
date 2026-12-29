@@ -1,4 +1,5 @@
-//! A creature type chosen in secret (`ChoiceEffect::ChooseSecretly`): only the player who chose it
+//! A creature type or an opponent chosen in secret (`ChoiceEffect::ChooseSecretly`,
+//! `ChoiceEffect::RememberOpponentSecretly`): only the player who chose it
 //! can read or reveal it, and nothing else about the game tells another player what it is.
 
 use vellum_card::{ChoiceEffect, ChosenKind, CostPart};
@@ -7,11 +8,11 @@ use crate::facade::bitboard::Bitboard;
 use crate::facade::card::{Ability, CardDef, Cost, Effect, Face, Subtype, Types};
 use crate::facade::continuous::layers;
 use crate::facade::ids::Seat;
-use crate::facade::replacement::event::Sink;
+use crate::facade::replacement::event::{self, Reason, Sink};
 use crate::facade::rng::SplitMix64;
 use crate::facade::scratch::Scratch;
-use crate::facade::state::TurnStep;
-use crate::facade::{CardTable, GameTable, Observation, Profile, State};
+use crate::facade::state::{TurnStep, Zone, ZoneKey};
+use crate::facade::{CardTable, GameTable, Large, Observation, Profile, State};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::format::Format;
 
@@ -114,5 +115,78 @@ fn two_secret_choices_are_never_offered_as_one() {
         }
         s.check_invariants(&t).unwrap();
         assert_eq!(vellum_kernel::decision::collapse(&s, both).count(), 2);
+    }
+}
+
+/// "When this enchantment enters, secretly choose an opponent." and "Reveal the player you chose:
+/// Draw a card."
+static SECRET_OPPONENT: CardDef = CardDef {
+    name: "Test Secret Opponent",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::spell().effect(&Effect::Choice(ChoiceEffect::RememberOpponentSecretly)),
+            Ability::activated(Cost::of_parts(&[CostPart::REVEAL_CHOSEN_OPPONENT]))
+                .effect(&vellum_card::prelude::draw(vellum_card::Players::You, 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static OPPONENT_CARDS: CardTable = CardTable::new(&[&SECRET_OPPONENT]);
+
+/// With three players, neither opponent learns which of them was chosen: a state dealt for either
+/// holds each of them at some time, and never the player who chose.
+#[test]
+fn only_the_player_who_chose_knows_a_secret_opponent() {
+    let deck: &[(u8, &str)] = &[(8, "Test Secret Opponent")];
+    let t = GameTable::for_seats(
+        Format::CONSTRUCTED,
+        &OPPONENT_CARDS,
+        &[deck; 3],
+        &[&[] as &[(u8, &str)]; 3],
+    )
+    .unwrap();
+    let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+    crate::facade::rederive(&mut s, &t).unwrap();
+    let slot = (crate::fixture_slots(s.zone(ZoneKey::Of(Seat::P0, Zone::Library))).next())
+        .expect("a card");
+    event::move_one(
+        &mut s,
+        &t,
+        &mut Sink::off(),
+        slot,
+        Zone::Battlefield,
+        Reason::Effect,
+    )
+    .unwrap();
+    crate::facade::rederive(&mut s, &t).unwrap();
+    for chosen in [Seat::P1, Seat::P2] {
+        // A later choice of the same permanent replaces the earlier one.
+        s.choose_secretly(slot, ChosenValue::Player(chosen), Seat::P0)
+            .unwrap();
+        assert_eq!(s.chosen(slot), None, "no public choice");
+        assert_eq!(s.secret_opponent(Seat::P0, slot), Some(chosen));
+        assert_eq!(s.secret_opponent(chosen, slot), None);
+        let mine = Observation::new(&s, Seat::P0);
+        assert_eq!(mine.secret_choice(slot), Some(ChosenValue::Player(chosen)));
+        assert_eq!(mine.memos(slot).iter().count(), 1);
+        let mut rng = SplitMix64::new(5);
+        for viewer in [Seat::P1, Seat::P2] {
+            let theirs = Observation::new(&s, viewer);
+            assert_eq!(theirs.secret_choice(slot), None);
+            assert_eq!(theirs.memos(slot).iter().count(), 0);
+            let mut dealt = [0; 3];
+            for _ in 0..32 {
+                let state = theirs.determinize(&t, &mut rng);
+                let drawn = state.secret_opponent(Seat::P0, slot).expect("a choice");
+                dealt[usize::from(drawn.get())] += 1;
+            }
+            assert!(dealt[0] == 0 && dealt[1] > 0 && dealt[2] > 0, "{dealt:?}");
+        }
     }
 }

@@ -118,7 +118,7 @@ impl<L: Layout> State<L> {
             {
                 // A player who has left is no longer anyone the ability could affect.
                 let opponents = self.opponents_of(by);
-                let drawn = rng.below(opponents.count().max(1) as u64);
+                let drawn = rng.below(u64::from(opponents.count().max(1)));
                 let drawn = usize::try_from(drawn).expect("an index");
                 if let Some(chosen) = opponents.in_seat_order().nth(drawn) {
                     self.memos.entries.as_mut_slice()[i].memo = Memo::SecretOpponent { chosen, by };

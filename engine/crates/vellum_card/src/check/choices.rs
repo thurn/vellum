@@ -379,10 +379,16 @@ const fn any_chooses_secretly(abilities: &[Ability], opponent: bool) -> bool {
 /// Whether `effect` is a secret choice of an opponent, or with `opponent` false of a creature type,
 /// or a sequence or an option with one in it.
 const fn chooses_secretly(effect: &Effect, opponent: bool) -> bool {
-    match effect {
-        Effect::Choice(ChoiceEffect::ChooseSecretly { .. }) if !opponent => return true,
-        Effect::Choice(ChoiceEffect::RememberOpponentSecretly) if opponent => return true,
-        _ => {}
+    let chosen = if opponent {
+        matches!(
+            effect,
+            Effect::Choice(ChoiceEffect::RememberOpponentSecretly)
+        )
+    } else {
+        matches!(effect, Effect::Choice(ChoiceEffect::ChooseSecretly { .. }))
+    };
+    if chosen {
+        return true;
     }
     match effect.branches() {
         Branches::Sequence(effects) | Branches::OneOf(effects) => {

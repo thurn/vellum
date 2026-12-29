@@ -207,14 +207,11 @@ impl super::Cost {
         let parts = self.parts();
         let mut i = 0;
         while i < parts.len() {
-            match parts[i] {
-                CostPart::This(CostAction::RevealChoice) => {
-                    return Some(crate::ChosenKind::CreatureType);
-                }
-                CostPart::This(CostAction::RevealChosenOpponent) => {
-                    return Some(crate::ChosenKind::Opponent);
-                }
-                _ => {}
+            if matches!(parts[i], CostPart::This(CostAction::RevealChoice)) {
+                return Some(crate::ChosenKind::CreatureType);
+            }
+            if matches!(parts[i], CostPart::This(CostAction::RevealChosenOpponent)) {
+                return Some(crate::ChosenKind::Opponent);
             }
             i += 1;
         }

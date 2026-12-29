@@ -6,8 +6,8 @@
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
 use vellum_card::{
-    ChoiceEffect, ChosenKind, CostAction, Filter, LibraryOrder, ManaCost, Objects, Players, Prompt,
-    Purpose, Subtype,
+    ChoiceEffect, ChosenKind, Filter, LibraryOrder, ManaCost, Objects, Players, Prompt, Purpose,
+    Subtype,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
