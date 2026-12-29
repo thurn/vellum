@@ -141,6 +141,7 @@ pub mod scenarios {
                 ME.pt(Prop::GreenWhiteCreature, 3, 3),
                 ME.passes(),
                 THEM.casts(Prop::FlashCreature),
+                stack(2),
                 Resolve,
                 stack(1),
                 THEM.controls(Prop::FlashCreature, 1),
