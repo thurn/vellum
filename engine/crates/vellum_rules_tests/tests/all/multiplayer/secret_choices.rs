@@ -54,8 +54,25 @@ static STANDOFF: CardDef = card(
         ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BALLOT, &STANDOFF]);
-const DECK: &Decklist = &[(56, LAND.name), (2, BALLOT.name), (2, STANDOFF.name)];
+/// "While voting, you may vote an additional time."
+static SPEAKER: CardDef = card(
+    "Test Speaker",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::MayVoteAgain,
+            when: When::AsUsual,
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &BALLOT, &STANDOFF, &SPEAKER]);
+const DECK: &Decklist = &[
+    (54, LAND.name),
+    (2, BALLOT.name),
+    (2, STANDOFF.name),
+    (2, SPEAKER.name),
+];
 
 struct Table {
     t: GameTable,
@@ -66,6 +83,11 @@ struct Table {
 impl Table {
     /// P0's first main phase, with the ability of `source` resolving and its first question open.
     fn asking(source: &str) -> Table {
+        Table::asking_with(source, &[])
+    }
+
+    /// [`Table::asking`] where each of `speakers` controls the Speaker.
+    fn asking_with(source: &str, speakers: &[Seat]) -> Table {
         let sideboards: [&Decklist; 3] = [&[]; 3];
         let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK; 3], &sideboards).unwrap();
         let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
@@ -75,6 +97,13 @@ impl Table {
             .find(|&slot| s.definition_name(&t, slot) == source)
             .unwrap();
         s.board().place(slot, Zone::Battlefield).unwrap();
+        for &speaker in speakers {
+            let library = s.zone(ZoneKey::Of(speaker, Zone::Library));
+            let slot = crate::fixture_slots(library)
+                .find(|&slot| s.definition_name(&t, slot) == SPEAKER.name)
+                .unwrap();
+            s.board().place(slot, Zone::Battlefield).unwrap();
+        }
         crate::facade::rederive(&mut s, &t).unwrap();
         let x = Scratch::recording();
         let mut g = Table { t, s, x };
@@ -173,6 +202,41 @@ fn votes_for_players_stay_secret_until_all_are_cast() {
     }
     assert_eq!(g.revealed(), seats);
     assert_eq!(g.life(), [25, 20, 18]);
+}
+
+/// CR 701.38d: the additional vote comes straight after the first and may be declined. A state
+/// dealt for another player hides both, and a choice that is no vote is made once.
+#[test]
+fn an_additional_vote_for_a_player_is_secret_and_optional() {
+    for again in [Some(Seat::P2), Some(Seat::P0), None] {
+        let mut g = Table::asking_with(BALLOT.name, &[Seat::P1]);
+        g.pick(Opt::Player(Seat::P1));
+        g.pick(Opt::Player(Seat::P2));
+        let d = g.decide();
+        assert_eq!(
+            (d.prompt.purpose, d.player),
+            (Purpose::ChoosePlayer, Seat::P1)
+        );
+        assert_eq!(d.len(), 3, "two players, or neither: {d:?}");
+        g.pick(again.map_or(Opt::Done, Opt::Player));
+        let answers = |viewer| {
+            let seen = g.dealt_answers(viewer);
+            seen.iter().map(BTreeSet::len).collect::<Vec<_>>()
+        };
+        assert_eq!(answers(Seat::P0), [1, 2, 3]);
+        assert_eq!(answers(Seat::P1), [2, 1, 1]);
+        assert_eq!(answers(Seat::P2), [2, 2, 3]);
+        g.pick(Opt::Player(Seat::P1));
+        let expected = match again {
+            Some(Seat::P2) => [20, 18, 18],
+            Some(_) => [25, 18, 19],
+            None => [20, 18, 19],
+        };
+        assert_eq!(g.life(), expected);
+    }
+    let mut g = Table::asking_with(STANDOFF.name, &[Seat::P1]);
+    g.pick(Opt::Number(0));
+    assert_eq!(g.decide().player, Seat::P2);
 }
 
 /// CR 101.4: each opponent chooses in turn order, and nobody learns a choice before the last is

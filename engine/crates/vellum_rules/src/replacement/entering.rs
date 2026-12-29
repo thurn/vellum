@@ -420,6 +420,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ReplaceWithTokens(_)
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne
+            | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

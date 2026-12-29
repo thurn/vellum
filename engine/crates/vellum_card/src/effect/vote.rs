@@ -1,4 +1,4 @@
-//! Votes ([`ChoiceEffect::Vote`]): how many options one may have, and how an instruction says it
+//! Votes ([`ChoiceEffect::Vote`], [`ChoiceEffect::SecretVote`]): how many options one may have, and how an instruction says it
 //! holds one. And votes for objects ([`ChoiceEffect::VoteForOne`]), and what players vote for or
 //! choose in secret ([`ChoiceEffect::asks_in_secret`]).
 
@@ -8,15 +8,16 @@ impl ChoiceEffect {
     /// The most options a [`ChoiceEffect::Vote`] has: a resolution keeps a tally for each.
     pub const MOST_VOTE_OPTIONS: usize = 4;
 
-    /// Whether players secretly vote ([`ChoiceEffect::SecretCreatureVote`],
-    /// [`ChoiceEffect::SecretPlayerVote`]) or secretly choose one of two words
+    /// Whether players secretly vote ([`ChoiceEffect::SecretVote`],
+    /// [`ChoiceEffect::SecretCreatureVote`], [`ChoiceEffect::SecretPlayerVote`]) or secretly choose one of two words
     /// ([`ChoiceEffect::SecretBinary`]), so no other player learns any answer until all are
     /// revealed together.
     #[must_use]
     pub const fn asks_in_secret(&self) -> bool {
         matches!(
             self,
-            ChoiceEffect::SecretCreatureVote
+            ChoiceEffect::SecretVote { .. }
+                | ChoiceEffect::SecretCreatureVote
                 | ChoiceEffect::SecretPlayerVote { .. }
                 | ChoiceEffect::SecretBinary { .. }
         )
@@ -55,6 +56,15 @@ impl Effect {
     /// [CR 701.38b]: https://yawgatog.com/resources/magic-rules/#R70138b
     pub const fn vote(options: &'static [&'static str], then: &'static Effect) -> Effect {
         Effect::Choice(ChoiceEffect::Vote { options, then })
+    }
+
+    /// "Each player secretly votes for [options], then those votes are revealed", then `then` with
+    /// the votes ([`ChoiceEffect::SecretVote`]). The players vote in the order of a public vote
+    /// ([`Effect::vote`]), and nobody learns another's vote until everyone has voted. It is the
+    /// first instruction of its ability, so that a state dealt for one player can hide the votes
+    /// of the others. Truth or Consequences.
+    pub const fn secret_vote(options: &'static [&'static str], then: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::SecretVote { options, then })
     }
 
     /// "Starting with you, each player votes for a [one of `among`]"
@@ -112,7 +122,10 @@ impl Effect {
 
     /// How many options this instruction has the players vote among, if it is a vote.
     pub(crate) const fn votes_among(&self) -> Option<usize> {
-        if let Effect::Choice(ChoiceEffect::Vote { options, .. }) = self {
+        if let Effect::Choice(
+            ChoiceEffect::Vote { options, .. } | ChoiceEffect::SecretVote { options, .. },
+        ) = self
+        {
             Some(options.len())
         } else {
             None

@@ -503,6 +503,7 @@ impl RuleChange {
                 "able to block only creatures in the same sector".to_owned()
             }
             (Governed::CycleCards, _) => "unable to cycle cards".to_owned(),
+            (Governed::MayVoteAgain, _) => "able to vote an additional time".to_owned(),
             (Governed::EchoCostZero, _) => "able to pay {0} for echo".to_owned(),
             (Governed::LandDuringCascade, _) => "able to put a land in as they cascade".to_owned(),
             (Governed::Ignored, _) => "ignoring the effect of a permanent".to_owned(),

@@ -58,6 +58,20 @@
 //!
 //! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
 //!
+//! # `MayVoteAgain`
+//!
+//! While voting, the players this is for may vote one more time for each permanent that says so.
+//! They cast every vote before the next player votes ([CR 701.38d]): "If an effect gives a player
+//! multiple votes, those votes all happen at the same time the player would otherwise have voted."
+//! Each vote may be for a different choice, and any but the first may be declined. It applies to
+//! public and secret votes, for words and for objects ([CR 701.38c]): "If the text of a spell or
+//! ability refers to “voting,” it refers only to an actual vote, not to any spell or ability that
+//! involves the players making choices or decisions without using the word “vote.”" Only a static
+//! ability says it. The Valeyard.
+//!
+//! [CR 701.38c]: https://yawgatog.com/resources/magic-rules/#R70138c
+//! [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
+//!
 //! # `GrantEvoke`
 //!
 //! Matching permanent spells gain evoke while cast from the specified zone, as "Elemental permanent

@@ -513,6 +513,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::ControlSearchAndExileFound
         | Governed::BlockSameSector
         | Governed::CycleCards
+        | Governed::MayVoteAgain
         | Governed::EchoCostZero
         | Governed::LandDuringCascade
         | Governed::Ignored

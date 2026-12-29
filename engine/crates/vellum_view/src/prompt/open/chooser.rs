@@ -128,9 +128,11 @@ pub(super) fn show_choices<L: Layout>(
     let purpose = d.prompt.purpose;
     if purpose == Purpose::OneOf {
         view.about.extend(crate::protocol::choice_source(t, obs));
-        if d.candidates.options().any(|o| o == Opt::Done) {
-            view.words.confirm = Msg::prompt_decline();
-        }
+    }
+    if matches!(purpose, Purpose::OneOf | Purpose::Vote)
+        && d.candidates.options().any(|o| o == Opt::Done)
+    {
+        view.words.confirm = Msg::prompt_decline();
     }
     let options: Vec<ModeOption> = (0..d.len())
         .filter_map(|i| {

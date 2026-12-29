@@ -80,6 +80,19 @@ static SECRET_BALLOT: CardDef = card(
         ]))])],
 );
 
+/// "While voting, you may vote an additional time."
+static SPEAKER: CardDef = card(
+    "Test Object Speaker",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::MayVoteAgain,
+            when: When::AsUsual,
+        })])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -88,9 +101,11 @@ static CARDS: CardTable = CardTable::new(&[
     &MUSTER,
     &SOLDIER,
     &SECRET_BALLOT,
+    &SPEAKER,
 ]);
 const DECK: &[(u8, &str)] = &[
-    (18, LAND.name),
+    (16, LAND.name),
+    (2, SPEAKER.name),
     (3, BEAR.name),
     (3, ELK.name),
     (2, JUDGE.name),
@@ -262,4 +277,48 @@ fn secret_vote_hides_earlier_selection_until_reveal() {
     g.pick(Opt::Done);
     assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
     assert_eq!(g.s.object(elk).zone(), Zone::Battlefield);
+}
+
+/// Whether the additional vote goes to the same creature, to another or to none, and in a secret
+/// vote too (see CR 701.38d).
+#[test]
+fn an_additional_vote_for_an_object_counts_with_the_first() {
+    for secret in [false, true] {
+        for again in [Some(true), Some(false), None] {
+            let mut g = game();
+            let name = if secret {
+                SECRET_BALLOT.name
+            } else {
+                JUDGE.name
+            };
+            let source = g.give(g.me, name, Zone::Battlefield);
+            g.give(g.me, SPEAKER.name, Zone::Battlefield);
+            let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+            let elk = g.give(g.them, ELK.name, Zone::Battlefield);
+            activate(&mut g, source);
+            let votes = |g: &mut Game, slot| {
+                if secret {
+                    g.pick(Opt::Object(slot));
+                } else {
+                    g.pick_object(slot);
+                }
+            };
+            votes(&mut g, bear);
+            assert_eq!(
+                (g.current().player, g.current().kind),
+                (g.me, DecisionKind::ChooseUpTo)
+            );
+            g.pick(again.map_or(Opt::Done, |same| Opt::Object(if same { bear } else { elk })));
+            assert_eq!(g.current().player, g.them);
+            votes(&mut g, elk);
+            let left = |slot| g.s.object(slot).zone() != Zone::Battlefield;
+            // Two against one, one against two, and one each.
+            let expected = match again {
+                Some(true) => (true, false),
+                Some(false) => (false, true),
+                None => (true, true),
+            };
+            assert_eq!((left(bear), left(elk)), expected, "{secret} {again:?}");
+        }
+    }
 }

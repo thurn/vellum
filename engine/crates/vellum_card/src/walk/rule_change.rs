@@ -345,6 +345,7 @@ impl crate::RuleChange {
             | Governed::UntapOnlyChosenType(_)
             | Governed::BlockSameSector
             | Governed::CycleCards
+            | Governed::MayVoteAgain
             | Governed::EchoCostZero
             | Governed::LandDuringCascade
             | Governed::CountedAsNamedBySpell { .. }

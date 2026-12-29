@@ -51,6 +51,7 @@ impl Count {
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne
+            | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
@@ -219,6 +220,7 @@ impl Ctx {
             | Replaced::Proliferate(_)
             | Replaced::Surveil(_)
             | Replaced::SearchLibrary(_)
+            | Replaced::VillainousChoice(_)
             | Replaced::RollDie(_)
             | Replaced::DamageToThis
             | Replaced::NoncombatDamageToThis => String::new(),

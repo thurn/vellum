@@ -214,6 +214,7 @@ impl Scope<'_> {
                 | Rewrite::EntersWithChoiceOfCounters(_)
                 | Rewrite::WinFlips
                 | Rewrite::FlipTwoIgnoreOne
+                | Rewrite::AdditionalVillainousChoice
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)

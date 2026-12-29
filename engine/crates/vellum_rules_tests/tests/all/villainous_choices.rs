@@ -48,6 +48,16 @@ static PLOTTER: CardDef = card(
             ))],
         )],
 );
+/// "If an opponent would face a villainous choice, they face that choice an additional time."
+static ENCORE: CardDef = card(
+    "Test Encore",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(
+            &Replacement::faces_villainous_choice_again(Players::EachOpponent),
+        )])],
+);
 /// "Discard a card."
 static DISCARD: CardDef = card(
     "Test Discard",
@@ -78,11 +88,13 @@ static FRACTURED: CardDef = card(
         .abilities(&[Ability::triggered(&Trigger::ENTERS).choosing(&ONE_OF_THREE)])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SCHEME, &PLOTTER, &DISCARD, &FRACTURED]);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &SCHEME, &PLOTTER, &ENCORE, &DISCARD, &FRACTURED]);
 const DECK: &[(u8, &str)] = &[
-    (30, LAND.name),
+    (26, LAND.name),
     (4, SCHEME.name),
     (4, PLOTTER.name),
+    (4, ENCORE.name),
     (4, DISCARD.name),
     (4, FRACTURED.name),
 ];
@@ -149,6 +161,46 @@ fn a_stolen_source_that_left_asks_the_opponent_of_its_last_controller() {
     g.pass_both();
     faces(&mut g, me, 1);
     assert_eq!(lives(&g), [18, 25]);
+}
+
+/// Each source adds one choice and none replaces the choices it added (see CR 614.5).
+#[test]
+fn each_source_makes_an_opponent_face_the_choice_once_more() {
+    for sources in 0..3 {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        for _ in 0..sources {
+            g.give(me, ENCORE.name, Zone::Battlefield);
+        }
+        casts(&mut g, me, SCHEME.name);
+        g.pick(Opt::Player(them));
+        g.pass_both();
+        for _ in 0..=sources {
+            faces(&mut g, them, 1);
+        }
+        assert_eq!(g.current().prompt.purpose, Purpose::Priority);
+        assert_eq!(lives(&g), [25 + 5 * sources, 18 - 2 * sources]);
+    }
+}
+
+#[test]
+fn a_player_faces_their_own_choice_once_and_an_opponents_source_repeats_it() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.give(me, ENCORE.name, Zone::Battlefield);
+    casts(&mut g, me, SCHEME.name);
+    g.pick(Opt::Player(me));
+    g.pass_both();
+    faces(&mut g, me, 1);
+    assert_eq!(lives(&g), [23, 20]);
+    // The source's controller matters, not the controller of what asks for the choice.
+    g.main(them);
+    casts(&mut g, them, SCHEME.name);
+    g.pick(Opt::Player(them));
+    g.pass_both();
+    faces(&mut g, them, 0);
+    faces(&mut g, them, 1);
+    assert_eq!(lives(&g), [23, 23]);
 }
 
 /// The life that `player`'s Fractured gains them, with the mode at `chosen` if they are asked.

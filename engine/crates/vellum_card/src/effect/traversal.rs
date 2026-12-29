@@ -68,9 +68,10 @@ impl Effect {
             Effect::Bring(super::Bring::ExileUntilCastOne { cast, .. }) => Branches::Within(cast),
             Effect::ForEachColor(body)
             | Effect::WithSavedCount(_, body)
-            | Effect::Choice(super::ChoiceEffect::Vote { then: body, .. }) => {
-                Branches::Within(body)
-            }
+            | Effect::Choice(
+                super::ChoiceEffect::Vote { then: body, .. }
+                | super::ChoiceEffect::SecretVote { then: body, .. },
+            ) => Branches::Within(body),
             Effect::Discover {
                 then: Some(then), ..
             } => Branches::Within(then),

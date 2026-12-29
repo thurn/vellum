@@ -171,6 +171,7 @@ impl Ability {
                 | Replaced::Surveil(players)
                 | Replaced::SearchLibrary(players)
                 | Replaced::CoinFlips { players, .. }
+                | Replaced::VillainousChoice(players)
                 | Replaced::RollDie(players),
             ) => {
                 players.walk(visit);
@@ -379,6 +380,7 @@ impl Ability {
                 | Rewrite::CreateInstead(_)
                 | Rewrite::WinFlips
                 | Rewrite::FlipTwoIgnoreOne
+                | Rewrite::AdditionalVillainousChoice
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)

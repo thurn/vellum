@@ -207,6 +207,7 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
         Replaced::Surveil(who) => changed(who, Replaced::Surveil),
         Replaced::SearchLibrary(who) => changed(who, Replaced::SearchLibrary),
         Replaced::RollDie(who) => changed(who, Replaced::RollDie),
+        Replaced::VillainousChoice(who) => changed(who, Replaced::VillainousChoice),
         Replaced::CoinFlips {
             players: who,
             first_each_turn,

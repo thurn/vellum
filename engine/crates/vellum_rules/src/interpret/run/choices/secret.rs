@@ -5,16 +5,18 @@
 
 use vellum_card::{ChosenKind, Effect, Filter, Objects, Players, Prompt, Purpose, Types, Zone};
 use vellum_kernel::chosen::ChosenValue;
-use vellum_kernel::decision::{Decision, DecisionKind};
+use vellum_kernel::decision::{Decision, DecisionKind, Opt};
 use vellum_kernel::event::Event;
 
-use super::vote;
+use super::vote::{self, Vote};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::resolution::Resolution;
 
 /// Has each player secretly vote for a player other than themselves, in turn order starting with
 /// the ability's controller, and then reveals all votes together (see [CR 701.38a] at
@@ -22,7 +24,8 @@ use crate::layout::Layout;
 /// that opponent as "that player", and `you` once for each vote the controller received.
 ///
 /// No event is noted until every player has voted. A vote with one player to vote for, as in a
-/// two-player game, is cast without asking. The outcome is that of the last instruction done.
+/// two-player game, is cast without asking. An additional vote may be declined, so it is always
+/// asked about. The outcome is that of the last instruction done.
 ///
 /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
 #[cold]
@@ -32,16 +35,17 @@ pub(super) fn player_vote<L: Layout>(
     opponent: &'static Effect,
     you: &'static Effect,
 ) -> Result<Outcome<L>, Stop> {
-    let Some(first) = vote::first_voter(run) else {
-        return Ok(Outcome::NOTHING);
-    };
     let everyone = run.state().players();
-    let voters: Vec<Seat> = (run.state().players_in_turn_order_from(first, everyone)).collect();
-    let mut cast: Vec<(Seat, Seat)> = Vec::with_capacity(voters.len());
-    for voter in voters {
+    let votes = vote::votes(run)?;
+    let mut cast: Vec<(Seat, Seat)> = Vec::with_capacity(votes.len());
+    for Vote { voter, again } in votes {
         let among = (ChosenKind::Player, everyone.without(voter));
         let (game, resolution) = run.resolving();
-        let chosen = choices::player(game, resolution, voter, among, Bitboard::EMPTY)?;
+        let chosen = if again {
+            player_or_decline(game, resolution, voter, among)?
+        } else {
+            choices::player(game, resolution, voter, among, Bitboard::EMPTY)?
+        };
         if let Some(ChosenValue::Player(voted_for)) = chosen {
             cast.push((voter, voted_for));
         }
@@ -65,6 +69,36 @@ pub(super) fn player_vote<L: Layout>(
         run.carry_out(you)?;
     }
     Ok(run.registers.outcome)
+}
+
+/// Asks `voter` for an additional vote for one of the players `among` names, or to decline it,
+/// `None`.
+fn player_or_decline<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    voter: Seat,
+    (kind, among): (ChosenKind, PlayerSet),
+) -> Result<Option<ChosenValue<L>>, Stop> {
+    let players = ChosenValue::<L>::players(game.state, voter, kind)
+        .filter(|&seat| among.contains(seat))
+        .map(Opt::Player);
+    let options: Vec<Opt<L>> = std::iter::once(Opt::Done).chain(players).collect();
+    let prompt = Prompt::new(Purpose::ChoosePlayer);
+    let kind = DecisionKind::ChooseUpTo;
+    let answer = choices::option(
+        game,
+        resolution,
+        voter,
+        kind,
+        options,
+        prompt,
+        Bitboard::EMPTY,
+    )?;
+    Ok(if let Opt::Player(seat) = answer {
+        Some(ChosenValue::Player(seat))
+    } else {
+        None
+    })
 }
 
 /// Has each opponent secretly choose one of the two words `options`, in turn order from the active
@@ -124,9 +158,6 @@ pub(super) fn binary<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
-    let Some(first) = vote::first_voter(run) else {
-        return Ok(Outcome::NOTHING);
-    };
     let creatures = Filter::Types(Types::CREATURE);
     let candidates = run.scene().objects(Objects::All {
         zone: Zone::Battlefield,
@@ -136,20 +167,15 @@ pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outco
         return Ok(Outcome::NOTHING);
     }
     let mut chosen: Vec<L::Slot> = Vec::new();
-    let mut voter = first;
-    loop {
+    for Vote { voter, .. } in vote::votes(run)? {
         let (game, resolution) = run.resolving();
         let list = choices::pick_or_end_options(game, candidates)?;
         let prompt = Prompt::new(Purpose::Choose).most(1);
         let d = Decision::options(voter, DecisionKind::ChooseUpTo, list, prompt);
         let answer =
             resolution.described_by(creatures, |resolution| resolution.answer(game, &d))?;
-        if let Some(vellum_kernel::decision::Opt::Object(slot)) = d.candidates.option(answer) {
+        if let Some(Opt::Object(slot)) = d.candidates.option(answer) {
             chosen.push(slot);
-        }
-        voter = run.state().next_player(voter);
-        if voter == first {
-            break;
         }
     }
     if chosen.is_empty() {

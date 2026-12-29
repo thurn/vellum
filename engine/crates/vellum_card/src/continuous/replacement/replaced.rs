@@ -218,6 +218,9 @@ pub enum Replaced {
     ThisUntapsInUntapStep,
     /// `players` rolling one or more dice ([`Replacement::roll_die_advantage`], CR 706.6).
     RollDie(Players),
+    /// One of these players facing a villainous choice
+    /// ([`Replacement::faces_villainous_choice_again`]), "you" being the permanent's controller.
+    VillainousChoice(Players),
     /// One or more tokens with any of these subtypes that would be created under the control of
     /// the permanent's controller ([`Replacement::tokens_become_one_of_each`]).
     TokensOfSubtypes(&'static [Subtype]),

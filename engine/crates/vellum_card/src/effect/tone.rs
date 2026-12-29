@@ -416,6 +416,7 @@ impl Effect {
             | Effect::WithSavedCount(_, effect)
             | Effect::Choice(
                 crate::ChoiceEffect::Vote { then: effect, .. }
+                | crate::ChoiceEffect::SecretVote { then: effect, .. }
                 | crate::ChoiceEffect::ExilePiles { then: effect, .. },
             )
             | Effect::ReplaceNextDraw {
@@ -668,6 +669,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::ControlSearchAndExileFound
         | Governed::BlockSameSector
         | Governed::CycleCards
+        | Governed::MayVoteAgain
         | Governed::EchoCostZero
         | Governed::LandDuringCascade
         | Governed::Ignored

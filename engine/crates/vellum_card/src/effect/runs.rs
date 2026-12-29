@@ -181,13 +181,17 @@ impl Ability {
     }
 
     /// The options of the vote it holds as it resolves
-    /// ([`ChoiceEffect::Vote`](super::ChoiceEffect::Vote)), if it holds one. The definition check
+    /// ([`ChoiceEffect::Vote`](super::ChoiceEffect::Vote),
+    /// [`ChoiceEffect::SecretVote`](super::ChoiceEffect::SecretVote)), if it holds one. The definition check
     /// allows an ability one.
     pub fn vote_options(&self) -> Option<&'static [&'static str]> {
         let found = std::cell::Cell::new(None);
         for effect in self.data_effects() {
             effect.any(&|instruction| {
-                if let Effect::Choice(ChoiceEffect::Vote { options, .. }) = *instruction {
+                if let Effect::Choice(
+                    ChoiceEffect::Vote { options, .. } | ChoiceEffect::SecretVote { options, .. },
+                ) = *instruction
+                {
                     found.set(Some(options));
                 }
                 found.get().is_some()
@@ -212,14 +216,18 @@ impl Ability {
         found.get()
     }
 
-    /// Whether it has the players secretly vote for one another as it resolves
-    /// ([`ChoiceEffect::SecretPlayerVote`](super::ChoiceEffect::SecretPlayerVote)).
-    pub fn votes_for_players(&self) -> bool {
+    /// Whether the players vote in secret as it resolves ([`ChoiceEffect::asks_in_secret`]), for
+    /// words, creatures or players. A secret choice that is no vote doesn't count.
+    pub fn votes_in_secret(&self) -> bool {
         self.data_effects().any(|effect| {
             effect.any(&|instruction| {
                 matches!(
                     instruction,
-                    Effect::Choice(ChoiceEffect::SecretPlayerVote { .. })
+                    Effect::Choice(
+                        ChoiceEffect::SecretVote { .. }
+                            | ChoiceEffect::SecretCreatureVote
+                            | ChoiceEffect::SecretPlayerVote { .. }
+                    )
                 )
             })
         })

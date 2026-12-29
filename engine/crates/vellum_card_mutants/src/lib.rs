@@ -31,7 +31,9 @@ use std::collections::BTreeMap;
 use std::fmt::Debug;
 
 use vellum_card::definition::Shape;
-use vellum_card::{Ability, AbilityKind, Behavior, CardDef, Effect, Face, Node, Objects};
+use vellum_card::{
+    Ability, AbilityKind, Behavior, CardDef, ChoiceEffect, Effect, Face, Node, Objects,
+};
 
 mod abilities;
 mod continuous;
@@ -366,6 +368,20 @@ pub fn making(def: &'static CardDef, k: usize, made: &'static CardDef) -> &'stat
     })
 }
 
+/// A vote with what `inner` makes of the instructions that read its votes, if it changes them.
+fn rewrite_after_vote(
+    choice: ChoiceEffect,
+    inner: &impl Fn(&'static Effect) -> Option<&'static Effect>,
+) -> Option<Effect> {
+    match choice {
+        ChoiceEffect::Vote { options, then } => inner(then).map(|then| Effect::vote(options, then)),
+        ChoiceEffect::SecretVote { options, then } => {
+            inner(then).map(|then| Effect::secret_vote(options, then))
+        }
+        _ => None,
+    }
+}
+
 /// Replaces matching instructions, copying only the branches that contain them.
 fn rewrite(
     effect: &'static Effect,
@@ -440,8 +456,7 @@ fn rewrite(
             lasting,
         }),
         Effect::ForEachColor(body) => inner(body).map(Effect::ForEachColor),
-        Effect::Choice(vellum_card::ChoiceEffect::Vote { options, then }) => inner(then)
-            .map(|then| Effect::Choice(vellum_card::ChoiceEffect::Vote { options, then })),
+        Effect::Choice(choice) => rewrite_after_vote(choice, &inner),
         Effect::WithSavedCount(count, body) => {
             inner(body).map(|body| Effect::WithSavedCount(count, body))
         }

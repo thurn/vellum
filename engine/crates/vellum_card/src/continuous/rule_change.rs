@@ -613,6 +613,8 @@ pub enum Governed {
     CycleCards,
     /// "You may pay {0} rather than pay the echo cost for permanents you control." ([rules](keyword_docs#echocostzero)).
     EchoCostZero,
+    /// "While voting, you may vote an additional time." ([rules](keyword_docs#mayvoteagain)).
+    MayVoteAgain,
     /// "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped." ([rules](land_docs#landduringcascade)).
     LandDuringCascade,
     /// "Effects from spells named [name] count it as a card named [name]." ([rules](graveyard_docs#countedasnamedbyspell)).

@@ -2,16 +2,20 @@
 //! player that [`vellum_card::ChoiceEffect::OneOfBy`] names, chooses one as the spell or ability
 //! resolves.
 //!
-//! Implements: CR 701.55a, CR 701.55b
+//! Implements: CR 701.55a, CR 701.55b, CR 701.55c
 
-use vellum_card::{Effect, Players, Prompt, Purpose};
+use vellum_card::{Ability, Effect, Players, Prompt, Purpose, Replaced, Replacement, Rewrite};
 
 use crate::bitboard::Bitboard;
 use crate::card::Flow;
+use crate::continuous::layers;
 use crate::decision::{DecisionKind, Opt};
+use crate::filter::is_for;
 use crate::ids::Seat;
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
+use crate::replacement::event::ReplacementKind;
+use crate::replacement::replacements;
 use vellum_kernel::UnsignedNumber as _;
 
 /// Which instructions a player is offered.
@@ -41,12 +45,52 @@ pub(super) fn by<L: Layout>(
     let Some(chooser) = run.chooser(player) else {
         return Ok(());
     };
-    let offer = if villainous {
-        Offer::Every
-    } else {
-        Offer::Possible
+    if !villainous {
+        return instruction(run, chooser, effects, Offer::Possible);
+    }
+    // What the instructions before the choice did, which every time it is faced reads.
+    let before = run.outcome();
+    let more = additional_choices(run, chooser)?;
+    instruction(run, chooser, effects, Offer::Every)?;
+    for _ in 0..more {
+        run.set_outcome(before);
+        instruction(run, chooser, effects, Offer::Every)?;
+    }
+    Ok(())
+}
+
+/// How many more times than once `player` faces the villainous choice they are about to face
+/// ([CR 701.55c]): "A replacement effect may replace an instruction to face a villainous choice with
+/// an instruction to face that choice some number of additional times. In that case, the entire
+/// process described in rule 701.55a is performed for that player the appropriate number of times
+/// one at a time." Each such ability adds one (see CR 614.5), read once before the first choice, so
+/// a source that the first choice removes still adds its own. One test in a game with no such card.
+///
+/// [CR 701.55c]: https://yawgatog.com/resources/magic-rules/#R70155c
+fn additional_choices<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+) -> Result<u32, crate::fixed::Full> {
+    let game = run.game();
+    if !(game.table.replaces_any()).replaces(ReplacementKind::VillainousChoice) {
+        return Ok(0);
+    }
+    layers::refresh(game.state, game.table, game.sink)?;
+    let s = game.state();
+    let pick = |slot, _: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::VillainousChoice(players),
+            rewrite: Rewrite::AdditionalVillainousChoice,
+        } if is_for(&players, player, s.controller(slot)) => Some(()),
+        _ => None,
     };
-    instruction(run, chooser, effects, offer)
+    let mut more = 0_u32;
+    let kind = ReplacementKind::VillainousChoice;
+    for (_, _, ability, ()) in replacements(s, game.table, kind, pick) {
+        more = more.saturating_add(1);
+        crate::coverage::hit(ability);
+    }
+    Ok(more)
 }
 
 /// Has `chooser` choose one of `effects` and carries it out (see [CR 608.2d]): "The player

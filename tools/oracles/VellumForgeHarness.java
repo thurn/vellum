@@ -1188,6 +1188,35 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * How many of the `most` additional votes that `player` may cast the script casts. Forge
+         * asks for the number before the player's first vote, and Vellum asks after it whether to
+         * cast or decline each, so an answer that declines one is taken out of the script.
+         */
+        int additionalVotes(Player player, int most) {
+            int asked = 0;
+            int cast = 0;
+            for (int i = next; i < steps.size() && asked <= most; i++) {
+                JsonObject step = steps.get(i);
+                if (op(step).equals("assert")) {
+                    continue;
+                }
+                if (!isAnswerFor(step, player, "vote") && !isAnswerFor(step, player, "choose")
+                        && !isAnswerFor(step, player, "choose-player")) {
+                    break;
+                }
+                JsonObject pick = step.getAsJsonObject("pick");
+                boolean declines = pick.has("pick") && "Done".equals(pick.get("pick").getAsString());
+                if (asked > 0 && declines) {
+                    steps.remove(i--);
+                } else if (asked > 0) {
+                    cast++;
+                }
+                asked++;
+            }
+            return cast;
+        }
+
+        /**
          * Brings `player`'s answer for `purpose` ahead of the other player's answer for it, for
          * two choices that Vellum asks in turn order (CR 101.4) and Forge in another, such as a
          * clash, where Forge asks the player who clashed first.
@@ -6218,6 +6247,9 @@ public final class VellumForgeHarness {
 
         @Override
         public int chooseNumber(SpellAbility sa, String title, int min, int max, Map<String, Object> params) {
+            if (sa != null && sa.getApi() == ApiType.Vote) {
+                return run.additionalVotes(player, max);
+            }
             if (movesSome(sa)) {
                 int amount = moved((CounterType) params.get("CounterType"));
                 if (amount < min || amount > max) {

@@ -540,6 +540,7 @@ impl RuleKind {
                 | Governed::ControlSearchAndExileFound
                 | Governed::BlockSameSector
                 | Governed::CycleCards
+                | Governed::MayVoteAgain
                 | Governed::EchoCostZero
                 | Governed::LandDuringCascade
                 | Governed::Ignored,

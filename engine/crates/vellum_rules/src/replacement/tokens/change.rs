@@ -109,6 +109,7 @@ impl Change {
             | Rewrite::EntersUntapped
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne
+            | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

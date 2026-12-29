@@ -224,6 +224,13 @@ pub(super) fn effect_neighbours(
                 Rc::new(move |then| Effect::Choice(ChoiceEffect::Vote { options, then })),
             );
         }
+        Effect::Choice(ChoiceEffect::SecretVote { options, then }) => {
+            child(
+                then,
+                format!("{at}, after the vote"),
+                Rc::new(move |then| Effect::Choice(ChoiceEffect::SecretVote { options, then })),
+            );
+        }
         Effect::ForEachColor(body) => {
             child(
                 body,
@@ -576,7 +583,9 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         | Effect::ForEachTarget { effect, .. }
         | Effect::ForEachColor(effect)
         | Effect::WithSavedCount(_, effect)
-        | Effect::Choice(ChoiceEffect::Vote { then: effect, .. })
+        | Effect::Choice(
+            ChoiceEffect::Vote { then: effect, .. } | ChoiceEffect::SecretVote { then: effect, .. },
+        )
         | Effect::ReplaceNextDraw {
             instead: effect, ..
         }

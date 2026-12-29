@@ -31,6 +31,7 @@ mod spell;
 mod spell_cap;
 mod targeting;
 mod unchecked;
+mod votes;
 pub(crate) use number::number;
 use permanents::of_permanents;
 pub use set::{RuleId, Rules};

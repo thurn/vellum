@@ -429,6 +429,10 @@ impl Ctx {
                     "{who} may pay {{0}} rather than pay the echo cost for permanents {who} control"
                 );
             }
+            // "While voting, you may vote an additional time."
+            Governed::MayVoteAgain => {
+                return format!("while voting, {who} may vote an additional time");
+            }
             Governed::LandDuringCascade => return super::bring::land_during_cascade(&who),
             // "You can't play lands."
             Governed::PlayLands => {

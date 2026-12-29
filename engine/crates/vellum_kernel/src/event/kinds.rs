@@ -481,6 +481,8 @@ vellum_card::bit_kinds! {
         /// `Replaced::Mill`), so that the player milling may have to choose whether that or an
         /// addition applies first. Each such card also has [`ReplacementKind::Mill`].
         MillTimes,
+        /// A player facing a villainous choice (`vellum_card`'s `Replaced::VillainousChoice`).
+        VillainousChoice,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

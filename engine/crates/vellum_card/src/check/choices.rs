@@ -169,7 +169,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::KeepSharingWithChosen => Ok(()),
         ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),
         // One option has nothing to vote between, and a tally is kept for each.
-        ChoiceEffect::Vote { options, .. } => {
+        ChoiceEffect::Vote { options, .. } | ChoiceEffect::SecretVote { options, .. } => {
             if options.len() > 1 && options.len() <= ChoiceEffect::MOST_VOTE_OPTIONS {
                 Ok(())
             } else {

@@ -220,7 +220,7 @@ impl Mode {
         let end = match purpose {
             Purpose::Modes => Some(Candidate::Pass),
             Purpose::RemoveCounterKind => Some(Candidate::Done),
-            Purpose::OneOf if !words.confirm.is_empty() => Some(Candidate::Done),
+            Purpose::OneOf | Purpose::Vote if !words.confirm.is_empty() => Some(Candidate::Done),
             _ => None,
         };
         let pass = end.as_ref().and_then(|end| {

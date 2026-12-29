@@ -73,6 +73,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::UnlockCosts(_)
         | Governed::MorphCost(_)
         | Governed::CycleCards
+        | Governed::MayVoteAgain
         | Governed::EchoCostZero
         | Governed::LandDuringCascade
         | Governed::AlternativeCost { .. }

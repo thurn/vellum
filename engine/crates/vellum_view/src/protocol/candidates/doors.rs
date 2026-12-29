@@ -105,7 +105,10 @@ pub(crate) fn choice_label<L: Layout>(
                 None => Msg::prompt_candidate_previous_object(number),
             })
         }
-        Opt::Done if d.prompt.purpose == Purpose::OneOf => Some(Msg::prompt_decline()),
+        // Declining an optional instruction or an additional vote.
+        Opt::Done if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {
+            Some(Msg::prompt_decline())
+        }
         Opt::Number(place) if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {
             let place = vellum_engine::UnsignedNumber::to_u8_saturating(place);
             if returned_either_face(t, obs).is_some() {
@@ -173,9 +176,9 @@ pub(crate) fn choice_source<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -
 }
 
 /// The instruction at `place` of the [`vellum_card::Effect::OneOf`], or the option at `place` of
-/// the [`vellum_card::ChoiceEffect::ModifyOneOf`], [`vellum_card::ChoiceEffect::Vote`] or
-/// [`vellum_card::ChoiceEffect::SecretBinary`], that the resolving spell or ability asks about, as
-/// its card says it.
+/// the [`vellum_card::ChoiceEffect::ModifyOneOf`], the vote ([`vellum_card::Ability::vote_options`])
+/// or the [`vellum_card::ChoiceEffect::SecretBinary`], that the resolving spell or ability asks
+/// about, as its card says it.
 fn instruction<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u8) -> Option<String> {
     let entry = obs.resolving_entry()?;
     let ability = entry.ability_in(t)?;
