@@ -273,3 +273,23 @@ fn queue_click(
     }
     click
 }
+
+#[test]
+fn best_of_three_score_ignores_stops_and_stalls() {
+    use vellum_engine::{Outcome, StallReason};
+    use vellum_protocol::match_play::{MatchId, MatchPhase};
+    use vellum_session::{MatchState, ReplayFile, Seat};
+
+    let game = SessionId(4);
+    let mut state = MatchState::new(MatchId(1), game, start(42)).unwrap();
+    let mut replay = ReplayFile::dealt(&state.opening);
+    replay.chooser = Some(1);
+    assert!(!state.score(game, None, &replay));
+    assert!(!state.score(game, Some(Outcome::Stalled(StallReason::Turns)), &replay));
+    assert!(!state.score(game, Some(Outcome::Win(Seat::P2)), &replay));
+    assert_eq!(state.phase, MatchPhase::Playing);
+    assert!(state.results.is_empty());
+    assert_eq!(state.wins, [0, 0]);
+    assert!(state.score(game, Some(Outcome::Win(Seat::P0)), &replay));
+    assert_eq!(state.wins, [1, 0]);
+}

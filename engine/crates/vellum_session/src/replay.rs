@@ -69,7 +69,7 @@ pub struct ReplayFile {
     pub agents: Vec<(u8, String)>,
     /// The priority stops each human seat began the game with.
     pub stops: StopsSetting,
-    /// Who won the coin flip and chose to play or draw
+    /// Who chose to play or draw, whether by coin flip or a previous game
     /// ([CR 103.1](https://yawgatog.com/resources/magic-rules/#R1031)), since version 3.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chooser: Option<u8>,
