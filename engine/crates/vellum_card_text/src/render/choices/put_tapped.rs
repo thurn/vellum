@@ -3,9 +3,9 @@
 use crate::effect::Players;
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
+use crate::render::Ctx;
 use crate::render::filters::Kind;
 use crate::render::words::{list, with_article};
-use crate::render::Ctx;
 
 impl Ctx {
     /// "You may put a land card from your hand or graveyard onto the battlefield tapped"
