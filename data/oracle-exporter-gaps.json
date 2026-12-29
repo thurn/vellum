@@ -14235,5 +14235,23 @@
     "card": "Petrified Hamlet",
     "scenario": "the named land gains a colorless mana ability",
     "gap": "The Forge harness reports \"Forge did not play\" for Spatial Contortion, whose {C} has to come from the colorless ability the named Islands gain. XMage plays the scenario. Forge's card script grants the same ability, so the fault is likely in how the harness pays, which nobody has traced."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pox Plague",
+    "scenario": "Pox Plague rounds each of three players' halves down",
+    "gap": "XMage asks each player for the permanents to sacrifice through a TargetSacrifice prompt that the harness does not script, so it stops with a missing TARGET definition. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pox Plague",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks each player for the permanents to sacrifice through a TargetSacrifice prompt that the harness does not script, so it stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pox Plague",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge asks for the permanents to sacrifice through a prompt that the harness does not script, so Forge's AI chooses them, the scripted answers go unused and the game runs until a player loses."
   }
 ]

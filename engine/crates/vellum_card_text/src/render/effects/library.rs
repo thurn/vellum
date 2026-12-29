@@ -190,7 +190,10 @@ impl Ctx {
             Effect::Surveil { player, count } => {
                 self.done_this_way = Some("put into your graveyard");
                 let clause = self.clause(player, ("surveil", "surveils"), |c| c.number_or_x(count));
+                // "Surveil 2, then draw a card." has no room for the reminder.
+                let reminds = !self.then_follows();
                 vec![match (player, count) {
+                    _ if !reminds => clause,
                     (Players::You, Amount::Fixed(1)) => format!(
                         "{clause}. (Look at the top card of your library. You may put it into your graveyard.)"
                     ),

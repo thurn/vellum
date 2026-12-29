@@ -17041,5 +17041,38 @@
       "battle, the excess damage dealt to that permanent is the greatest of ",
       "the calculated amounts for each of the card types it has.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Fractalize",
+    "scenario": [
+      "Fractalize turns an animated land into a Fractal until end of turn"
+    ],
+    "reason": [
+      "Forge removes creature types, and with them the all-creature-types ",
+      "flag, only when the permanent already has a subtype, so an animated ",
+      "Mutavault, which has none, keeps every creature type after Fractalize ",
+      "sets it to Fractal."
+    ],
+    "code": [
+      "forge-core/src/main/java/forge/card/CardChangedType.java#applyChanges"
+    ],
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
   }
 ]

@@ -26,7 +26,8 @@ pub(super) fn becomes_one_thing(modifications: &[Modification]) -> bool {
 }
 
 /// Whether an effect changes a creature's type and its base power and toughness and leaves its
-/// card types alone: "becomes a Citizen with base power and toughness 1/1".
+/// card types alone: "becomes a Citizen with base power and toughness 1/1", or with new colors
+/// "becomes a green and blue Fractal with base power and toughness each equal to X plus 1".
 pub(super) fn becomes_a_subtype(modifications: &[Modification]) -> bool {
     let any = |part: fn(&Modification) -> bool| modifications.iter().any(part);
     any(|m| matches!(m, Modification::SetSubtypeWord(_)))
@@ -35,6 +36,7 @@ pub(super) fn becomes_a_subtype(modifications: &[Modification]) -> bool {
             !matches!(
                 m,
                 Modification::SetSubtypeWord(_)
+                    | Modification::SetColorWords(_)
                     | Modification::SetBasePt(..)
                     | Modification::AddKeywords(_)
             )

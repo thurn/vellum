@@ -97,8 +97,12 @@ pub(in crate::render) fn creatures_of_those(objects: Objects) -> bool {
 pub(super) fn on_each_of(objects: Objects, mut said: Vec<String>) -> Vec<String> {
     if objects == Objects::Those {
         for clause in &mut said {
-            if let Some(before) = clause.strip_suffix(" on them") {
-                *clause = format!("{before} on each of them");
+            // A card that records its word for them wraps that word in marks.
+            let plain = super::super::named::unmarked(clause);
+            if plain.ends_with(" on them")
+                && let Some((before, them)) = clause.rsplit_once(" on ")
+            {
+                *clause = format!("{before} on each of {them}");
             } else {
                 *clause = clause.replace(" on them for every ", " on each of them for every ");
             }

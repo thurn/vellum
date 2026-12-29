@@ -20325,5 +20325,13 @@
       "another",
       "neither"
     ]
+  },
+  "Planar Engineering": {
+    "reason": "wording",
+    "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for four cards and for up to four are the same.",
+    "missing": [],
+    "extra": [
+      "up"
+    ]
   }
 }
