@@ -74,7 +74,10 @@ pub mod scenarios {
                 THEM.pt(Prop::Flier, 5, 2),
                 THEM.pt(Prop::FlashCreature, 3, 2),
             ]),
+        // The token needs a card of the setup that creates it.
         Scenario::new("a token of the chosen color does not keep Jihad")
+            .interaction(&[Card::FeastOrFamine])
+            .graveyard(P1, &[Card::FeastOrFamine])
             .battlefield(
                 P0,
                 &[Card::Plains, Card::Plains, Card::Plains, Prop::GreenWhiteCreature],
@@ -133,7 +136,6 @@ pub mod scenarios {
                 ME.chooses_color(Colors::BLACK),
                 ME.pt(Prop::GreenWhiteCreature, 5, 4),
                 ME.casts(Prop::Removal),
-                ME.targets(Prop::FlashCreature),
                 Resolve,
                 stack(1),
                 ME.pt(Prop::GreenWhiteCreature, 3, 3),
