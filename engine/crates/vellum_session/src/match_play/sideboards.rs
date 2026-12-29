@@ -13,6 +13,7 @@ use crate::replay::resolve_list;
 use crate::{ReplayFile, Seat, SessionError, StartGame};
 
 /// The pools and dealable fallbacks for both seats at one sideboard break.
+#[derive(Clone, Debug)]
 pub struct MatchSideboards {
     cards: &'static CardTable,
     replay: ReplayFile,
@@ -30,14 +31,19 @@ impl MatchSideboards {
         if opening.format != Format::CONSTRUCTED || opening.decks.len() != 2 {
             return Err(SideboardError::Unavailable);
         }
+        let drafts = canonical_drafts(cards, drafts)?;
+        Self::from_canonical(cards, opening, &drafts)
+    }
+
+    pub(super) fn from_canonical(
+        cards: &'static CardTable,
+        opening: &StartGame,
+        drafts: &[DeckSplit; 2],
+    ) -> Result<Self, SideboardError> {
         let rules = opening.format.rules();
         let min_main = rules.minimum_deck.ok_or(SideboardError::Unavailable)?;
         let make_pool = |draft: &DeckSplit| {
-            let canonical = DeckSplit {
-                main: canonical_counts(cards, &draft.main)?,
-                sideboard: canonical_counts(cards, &draft.sideboard)?,
-            };
-            SideboardPool::new(&canonical, min_main, u16::from(rules.maximum_sideboard))
+            SideboardPool::new(draft, min_main, u16::from(rules.maximum_sideboard))
         };
         let pools = [make_pool(&drafts[0])?, make_pool(&drafts[1])?];
         let fallback = |index: usize| {
@@ -137,6 +143,19 @@ fn preferred_basic(
         .max_by_key(|&(index, score)| (score, Reverse(index)))
         .expect("there are five basic lands");
     Ok(MATCH_BASICS[index])
+}
+
+pub(super) fn canonical_drafts(
+    cards: &CardTable,
+    drafts: &[DeckSplit; 2],
+) -> Result<[DeckSplit; 2], SideboardError> {
+    let canonical = |draft: &DeckSplit| -> Result<_, SideboardError> {
+        Ok(DeckSplit {
+            main: canonical_counts(cards, &draft.main)?,
+            sideboard: canonical_counts(cards, &draft.sideboard)?,
+        })
+    };
+    Ok([canonical(&drafts[0])?, canonical(&drafts[1])?])
 }
 
 fn canonical_counts(

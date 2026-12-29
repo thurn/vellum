@@ -3,15 +3,16 @@
 use vellum_engine::Outcome;
 use vellum_protocol::match_play::{DeckSplit, MatchId, MatchPhase};
 
-use super::MatchState;
+use super::{MatchState, OwnershipTransfer, SettledPools};
 use crate::{ReplayFile, Seat, SessionId, StartGame};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameResult {
     pub game: SessionId,
     pub seed: u64,
     pub chooser: Seat,
     pub outcome: Outcome,
+    pub transfers: Vec<OwnershipTransfer>,
 }
 
 impl MatchState {
@@ -32,6 +33,7 @@ impl MatchState {
             phase: MatchPhase::Playing,
             wins: [0; 2],
             results: Vec::new(),
+            settled: None,
             committed,
             submitted: [None, None],
         })
@@ -63,48 +65,68 @@ impl MatchState {
         }
     }
 
-    /// Accepts a terminal result once. A stopped worker without an outcome supplies None.
+    /// Scores a result without a board. For a live game use [`Self::finish_game`] instead
+    /// so the score and the ownership changes are recorded together.
     pub fn score(
         &mut self,
         game: SessionId,
         outcome: Option<Outcome>,
         replay: &ReplayFile,
     ) -> bool {
+        let Some(result) = self.result(game, outcome, replay) else {
+            return false;
+        };
+        self.record(result, None);
+        true
+    }
+
+    pub(super) fn result(
+        &self,
+        game: SessionId,
+        outcome: Option<Outcome>,
+        replay: &ReplayFile,
+    ) -> Option<GameResult> {
         if self.phase != MatchPhase::Playing || game != self.game || replay.seed != self.game_seed()
         {
-            return false;
+            return None;
         }
         let Some(chooser @ (Seat::P0 | Seat::P1)) = replay.chooser.and_then(Seat::try_new) else {
-            return false;
+            return None;
         };
         if self
             .next_chooser()
             .is_some_and(|expected| expected != chooser)
         {
-            return false;
+            return None;
         }
-        let Some(outcome) = outcome else { return false };
-        let finished = match outcome {
-            Outcome::Win(winner @ (Seat::P0 | Seat::P1)) => {
-                let wins = &mut self.wins[winner.index()];
-                *wins += 1;
-                *wins == 2
-            }
-            Outcome::Draw => false,
-            Outcome::Stalled(_) | Outcome::Win(_) => return false,
-        };
-        self.results.push(GameResult {
+        let outcome = outcome?;
+        if !matches!(outcome, Outcome::Win(Seat::P0 | Seat::P1) | Outcome::Draw) {
+            return None;
+        }
+        Some(GameResult {
             game,
             seed: replay.seed,
             chooser,
             outcome,
-        });
-        self.phase = if finished {
+            transfers: Vec::new(),
+        })
+    }
+
+    pub(super) fn phase_after(&self, outcome: Outcome) -> MatchPhase {
+        if matches!(outcome, Outcome::Win(seat) if self.wins[seat.index()] == 1) {
             MatchPhase::Finished
         } else {
             MatchPhase::Sideboarding
-        };
-        true
+        }
+    }
+
+    pub(super) fn record(&mut self, result: GameResult, settled: Option<SettledPools>) {
+        self.phase = self.phase_after(result.outcome);
+        self.settled = settled;
+        if let Outcome::Win(winner) = result.outcome {
+            self.wins[winner.index()] += 1;
+        }
+        self.results.push(result);
     }
 
     /// Commits both validated lists for the new session. Session IDs increase on allocation.

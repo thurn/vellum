@@ -190,3 +190,207 @@ fn a_target_among_anted_cards_says_whose_each_one_is() {
     };
     assert_eq!(tray, &[yours, theirs]);
 }
+
+mod best_of_three {
+    use super::*;
+    use vellum_engine::{Outcome, Zone};
+    use vellum_protocol::match_play::{
+        CardCounts, MatchChange, MatchId, MatchPhase, SideboardError,
+    };
+    use vellum_session::{MatchState, perturb::Dealt};
+
+    fn pile(n: u8, name: &str) -> CardCounts {
+        vec![(n, name.to_owned())]
+    }
+
+    fn registered() -> StartGame {
+        StartGame {
+            decks: vec![pile(60, FOREST), pile(60, SWAMP)],
+            sideboards: vec![vec![], pile(15, MOUNTAIN)],
+            ..for_ante(5)
+        }
+    }
+
+    #[test]
+    fn ownership_ante_win_opens_sixteen_and_keeps_the_automatic_split_separate() {
+        let start = registered();
+        let mut state = MatchState::new(MatchId(3), SESSION, start.clone()).unwrap();
+        let (mut game, _) = played(&start);
+        assert!(!state.finish_game(&game).unwrap());
+        let lost = game.concede().unwrap();
+        assert_eq!(lost.settlement.len(), 1);
+        assert_eq!(lost.settlement[0].name, FOREST);
+        assert!(state.finish_game(&game).unwrap());
+        assert!(!state.finish_game(&game).unwrap());
+        assert_eq!(state.results.len(), 1);
+        assert_eq!(state.wins, [0, 1]);
+        assert_eq!(state.opening, start);
+        assert_eq!(state.committed[0].main, pile(60, FOREST));
+        assert_eq!(state.committed[1].sideboard, pile(15, MOUNTAIN));
+
+        let result = &state.results[0];
+        for seat in [P0, P1] {
+            let view = game.view_for(seat);
+            let transfer = &view.settlement[0];
+            assert_eq!(
+                result.changes_for(seat),
+                [MatchChange::OwnershipTransfer {
+                    name: FOREST.into(),
+                    from: transfer.from,
+                    to: transfer.to,
+                }]
+            );
+        }
+        let settled = state.settled.as_ref().unwrap();
+        assert_eq!(settled.game, SESSION);
+        let plans = settled.sideboards.as_ref().unwrap();
+        let [loser, winner] = &settled.drafts;
+        assert_eq!(loser.main, pile(59, FOREST));
+        assert!(loser.sideboard.is_empty());
+        assert_eq!(winner.main, pile(60, SWAMP));
+        assert_eq!(
+            winner.sideboard,
+            [(15, MOUNTAIN.into()), (1, FOREST.into())]
+        );
+        let preview = plans.pool(P1).unwrap().preview(&winner.main, &[]).unwrap();
+        assert_eq!(preview.sideboard_count, 16);
+        assert_eq!(
+            preview.error,
+            Some(SideboardError::SideboardTooLarge { maximum: 15 })
+        );
+        let won = plans.fallback(P1).unwrap();
+        assert_eq!(won.split.sideboard, pile(15, MOUNTAIN));
+        assert_eq!(won.split.main, [(1, FOREST.into()), (60, SWAMP.into())]);
+        let short = plans.fallback(P0).unwrap();
+        assert_eq!(short.basic_additions.iter().map(|row| row.0).sum::<u8>(), 1);
+        assert_eq!(
+            plans
+                .validate(
+                    P0,
+                    &short.split.main,
+                    &short.basic_additions,
+                    Some(&won.split)
+                )
+                .unwrap(),
+            *short
+        );
+
+        // The next game uses the locked lists, including the match-only basic.
+        state.submitted = [Some(short.split.clone()), Some(won.split.clone())];
+        let next = SessionId(2);
+        assert!(state.advance(SESSION, next));
+        assert!(!state.finish_game(&game).unwrap());
+        let mut replay = ReplayFile::dealt(&start);
+        replay.seed = state.game_seed();
+        replay.chooser = Some(P0.get());
+        replay.decks = state.committed.iter().map(|s| s.main.clone()).collect();
+        replay.sideboards = state
+            .committed
+            .iter()
+            .map(|s| s.sideboard.clone())
+            .collect();
+        let (table, Dealt::Large(mut board)) = replay.setup(&CARDS).unwrap() else {
+            panic!("ante uses Large")
+        };
+        let card = board.library(P0)[0];
+        let name = board.definition_name(&table, card);
+        board.board().place(card, Zone::Ante).unwrap();
+        board.end_game(Outcome::Win(P1));
+        assert!(state.finish_board(next, &replay, &table, &board).unwrap());
+        assert_eq!(state.phase, MatchPhase::Finished);
+        assert_eq!(state.results[1].transfers[0].name, name);
+        let final_pools = state.settled.unwrap();
+        assert_eq!(final_pools.game, next);
+        assert!(final_pools.sideboards.is_none());
+        assert_eq!(final_pools.drafts[1].main, state.committed[1].main);
+        assert_eq!(
+            final_pools.drafts[1].sideboard.last(),
+            Some(&(1, name.to_owned()))
+        );
+    }
+
+    #[test]
+    fn ownership_draw_keeps_opposing_copies_and_only_permanent_changes() {
+        let start = StartGame {
+            decks: vec![pile(60, FOREST); 2],
+            sideboards: vec![pile(1, FOREST), pile(2, MOUNTAIN)],
+            ..for_ante(5)
+        };
+        let (game, _) = played(&start);
+        let table = game.table();
+        let mut board = game.large().unwrap().clone();
+        let first = board.library(P0)[0];
+        let second = board.library(P0)[1];
+        let other = board.library(P1)[0];
+        let controlled = board.library(P1)[1];
+        board.board().place(controlled, Zone::Battlefield).unwrap();
+        board.board().set_controller(controlled, P0);
+        for index in 0..2 {
+            let wished = board
+                .prepare_sideboard_card(table, P1, index)
+                .unwrap()
+                .unwrap();
+            board.board().place(wished, Zone::Hand).unwrap();
+            if index == 0 {
+                board.set_card_owner(wished, P0).unwrap();
+            }
+        }
+        board.set_card_owner(first, P1).unwrap();
+        board.set_card_owner(second, P1).unwrap();
+        board.set_card_owner(other, P0).unwrap();
+        board.end_game(Outcome::Draw);
+        let mut state = MatchState::new(MatchId(4), SESSION, start).unwrap();
+        assert!(
+            state
+                .finish_board(SESSION, game.replay(), table, &board)
+                .unwrap()
+        );
+        assert!(
+            !state
+                .finish_board(SESSION, game.replay(), table, &board)
+                .unwrap()
+        );
+        assert_eq!(state.wins, [0, 0]);
+        let transfers = &state.results[0].transfers;
+        assert_eq!(transfers.len(), 4);
+        assert_eq!(
+            transfers
+                .iter()
+                .filter(|t| t.from == P0.get() && t.name == FOREST)
+                .count(),
+            2
+        );
+        let [a, b] = &state.settled.as_ref().unwrap().drafts;
+        assert_eq!(a.main, pile(58, FOREST));
+        assert_eq!(a.sideboard, [(2, FOREST.into()), (1, MOUNTAIN.into())]);
+        assert_eq!(b.main, pile(59, FOREST));
+        assert_eq!(b.sideboard, [(1, MOUNTAIN.into()), (2, FOREST.into())]);
+    }
+
+    #[test]
+    fn ownership_missing_outgoing_copy_cannot_be_paid_with_an_incoming_one() {
+        let start = StartGame {
+            decks: vec![pile(60, FOREST); 2],
+            ..registered()
+        };
+        let (game, _) = played(&start);
+        let mut board = game.large().unwrap().clone();
+        let a = board.library(P0)[0];
+        let b = board.library(P1)[0];
+        board.set_card_owner(a, P1).unwrap();
+        board.set_card_owner(b, P0).unwrap();
+        board.end_game(Outcome::Draw);
+        let mut state = MatchState::new(MatchId(5), SESSION, start).unwrap();
+        state.committed[1].main = pile(60, SWAMP);
+        assert_eq!(
+            state.finish_board(SESSION, game.replay(), game.table(), &board),
+            Err(SideboardError::OutsidePool {
+                name: FOREST.into()
+            })
+        );
+        assert_eq!(state.phase, MatchPhase::Playing);
+        assert!(state.results.is_empty());
+        assert!(state.settled.is_none());
+        assert_eq!(state.committed[0].main, pile(60, FOREST));
+    }
+}

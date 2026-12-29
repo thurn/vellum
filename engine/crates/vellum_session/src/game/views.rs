@@ -16,6 +16,18 @@ use crate::script::Subject;
 
 use super::{At, Boards, Game, Open, on_board};
 
+impl crate::MatchState {
+    /// Scores the finished game and settles both pools while its table is still available.
+    pub fn finish_game(
+        &mut self,
+        game: &Game,
+    ) -> Result<bool, vellum_protocol::match_play::SideboardError> {
+        on_board!(&game.board, b => self.finish_board(
+            game.session(), game.replay(), &game.table, &b.state,
+        ))
+    }
+}
+
 impl Game {
     /// The human's view now, with the engine's events since the previous view. A view in a
     /// paused resolution shows its body done up to its question (§7.3), so it reports the
