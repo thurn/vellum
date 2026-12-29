@@ -8,7 +8,6 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use serde_json::json;
 use vellum_engine::{CardTable, Seat};
-use vellum_messages::Msg;
 use vellum_search::Budget;
 
 use crate::ai::{self, AgentMove, AgentMoves};
@@ -33,7 +32,7 @@ mod shortcuts;
 mod status;
 
 pub use control::{AbandonOutcome, PauseError, PauseGuard};
-pub use deck_choice::{start_commander, start_game, start_match, start_table};
+pub use deck_choice::{start_commander, start_game, start_match};
 pub use inspect::{InspectSnapshot, InspectState, SnapshotPhase, inspect_replay_file};
 pub use resume::{Resumed, check_resume, newest_save};
 pub use rewind::Rewound;
@@ -44,44 +43,7 @@ pub use status::{OpenDecisionSummary, SessionStatus, ThreadState};
 use crate::{
     GameUpdate, HandOver, Prepared, SessionError, SessionIds, StartGame, StartRequest, journal,
 };
-use control::{build_commit, clock_seed, now};
-
-/// The game the UI's request starts: the decks it names against the agent it names, in each
-/// of the opponents' seats, the human in seat 0 under the smart stops.
-///
-/// A Commander request (`StartRequest::format`) seats the human with `deck` and the other
-/// Commander decks of `DECKS` in the AI seats ([`start_commander`]). A format the deck is not
-/// built for is refused.
-fn requested_game(request: &StartRequest) -> Result<StartGame, SessionError> {
-    let opponent = crate::ai::opponent(request);
-    if let Some(format) = &request.format
-        && !(vellum_protocol::DECKS.iter())
-            .any(|choice| choice.key == request.deck && choice.format == Some(format.as_str()))
-    {
-        return Err(SessionError::Deck {
-            reason: Msg::error_cause(format!("no {format} deck is named {:?}", request.deck)),
-        });
-    }
-    let seed = request.seed.map_or_else(clock_seed, u64::from);
-    let start = if request.format.as_deref() == Some(vellum_protocol::COMMANDER_FORMAT) {
-        // The default of 3 opponents is the start screen's; a request naming none is a duel.
-        start_commander(
-            &request.deck,
-            request.opponents.unwrap_or(1),
-            &opponent,
-            seed,
-        )
-    } else {
-        start_table(
-            &request.deck,
-            request.opponent_deck.as_deref(),
-            request.opponents.unwrap_or(1),
-            &opponent,
-            seed,
-        )
-    }?;
-    deck_choice::for_ante(start, request.ante)
-}
+use control::{build_commit, now};
 
 type Emit = dyn Fn(GameUpdate) + Send + Sync;
 
@@ -349,10 +311,31 @@ impl Sessions {
     /// A fair deal is searched for before the game in progress is replaced, which takes up to
     /// about 6 s on the Mac.
     pub fn start(&self, request: &StartRequest) -> Result<SessionId, SessionError> {
+        self.start_request(request, None)
+    }
+
+    /// Start a solo game with the selected mode. Rooms resolve their seat choices with
+    /// [`StartGame::resolve_mode`] and pass the result to [`Self::start_game`].
+    pub fn start_mode(
+        &self,
+        request: &StartRequest,
+        mode: &vellum_module::Mode,
+    ) -> Result<SessionId, SessionError> {
+        self.start_request(request, Some(mode))
+    }
+
+    fn start_request(
+        &self,
+        request: &StartRequest,
+        mode: Option<&vellum_module::Mode>,
+    ) -> Result<SessionId, SessionError> {
         if request.match_length == MatchLength::BestOfThree {
             return Err(Self::match_unavailable());
         }
-        let mut start = requested_game(request)?;
+        let mut start = match mode {
+            Some(mode) => StartGame::assigned_request(self.cards, mode, request)?,
+            None => deck_choice::requested_game(request)?,
+        };
         if request.fair {
             start.seed = fair::fair_seed(self.cards, &start, Fairness::THIS_DEVICE)?;
         }
@@ -527,14 +510,6 @@ impl Sessions {
         mut about: serde_json::Value,
     ) -> Result<SessionId, SessionError> {
         let mut current = self.lock();
-        // Stop the old game before the new one can emit.
-        if let Some((old, _)) = &current.game {
-            journal::info("session", "game replaced", json!({ "session": old.0 }));
-        }
-        current.retire();
-        current.replay = None;
-        current.moves = None;
-        current.forgotten = None;
         let session = self.ids.allocate();
         about["session"] = json!(session.0);
         let started = game(session).and_then(|(mut game, first)| {
@@ -560,6 +535,14 @@ impl Sessions {
                 return Err(e);
             }
         };
+        // Keep the old game until setup succeeds, then stop it before the new one can emit.
+        if let Some((old, _)) = &current.game {
+            journal::info("session", "game replaced", json!({ "session": old.0 }));
+        }
+        current.retire();
+        current.replay = None;
+        current.moves = None;
+        current.forgotten = None;
         journal::info("session", "game started", about);
         let moves = game.agent_moves();
         if let Some(on_moves) = self.on_moves.clone() {

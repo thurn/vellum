@@ -446,7 +446,7 @@ impl ReplayFile {
         let decks = lists(&self.decks)?;
         let sideboards = lists(&self.sideboards)?;
         let format = self.format;
-        let built = if format == Format::COMMANDER {
+        let built = if format.decks().contains(&vellum_module::DeckRole::Commander) {
             // A Commander game's sideboard lists hold each seat's one or two commanders first (CR
             // 903.3), and then its companion if it has one (CR 702.139a). No card that a partner
             // ability allows as the second commander has a companion ability.

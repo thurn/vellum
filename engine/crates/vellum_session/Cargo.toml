@@ -38,6 +38,8 @@ vellum_view = { path = "../vellum_view" }
 vellum_save = { path = "../vellum_save" }
 # The wire types this crate builds and re-exports at the same paths.
 vellum_protocol = { path = "../vellum_protocol" }
+# Mode descriptors and assignment callbacks replace per-format deck selection.
+vellum_module = { path = "../vellum_module" }
 # Shared console command grammar, registry, and reply types for Game command runners.
 vellum_console = { path = "../vellum_console" }
 vellum_search = { path = "../vellum_search" }

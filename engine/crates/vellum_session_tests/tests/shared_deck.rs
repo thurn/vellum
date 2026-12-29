@@ -411,3 +411,47 @@ fn free_mulligan_button_and_revealed_hand_showcase() {
         "P0 should see all 7 of P1's free-mulligan cards in one showcase beat even when P1 declares second"
     );
 }
+
+#[test]
+fn mode_assigns_the_shared_library_once_and_fits_small() {
+    use vellum_card_names::decks::FORGETFUL_FISH;
+    use vellum_module::{Deck, DeckList, DeckRole, Format, Mode, Play, Seat, SeatChoice};
+    use vellum_protocol::{DANDAN_MODE, SelectedMode};
+    use vellum_session::{StartGame, perturb::Dealt, start_game};
+
+    let mode = Mode::new(
+        DANDAN_MODE,
+        Format::SHARED_DECK,
+        &[Deck {
+            key: "forgetful-fish",
+            lists: &[DeckList {
+                role: DeckRole::SharedLibrary,
+                cards: FORGETFUL_FISH,
+            }],
+        }],
+    );
+    let selected = SelectedMode {
+        id: DANDAN_MODE.into(),
+        options: std::collections::BTreeMap::new(),
+        module: None,
+    };
+    let seats = [
+        SeatChoice {
+            seat: Seat::P0,
+            human: true,
+            deck: Some("forgetful-fish"),
+        },
+        SeatChoice {
+            seat: Seat::new(1),
+            human: false,
+            deck: None,
+        },
+    ];
+    let start =
+        StartGame::resolve_mode(&CARDS, &mode, &selected, Play::Room, &seats, 7, "greedy").unwrap();
+    assert_eq!(start, start_game("forgetful-fish", "greedy", 7).unwrap());
+    assert!(matches!(
+        ReplayFile::dealt(&start).setup(&CARDS).unwrap().1,
+        Dealt::Small(_)
+    ));
+}
