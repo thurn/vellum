@@ -1,11 +1,13 @@
 //! Grants that lend the cores their commands leave idle, the outside load measured against
 //! what Ignite's commands use, and memory pressure.
 
+use ignite_core::capacity::Floor;
 use ignite_core::ids::TreeId;
 use ignite_core::protocol::Class;
+use ignite_core::traits::Reserve;
 
 use super::{T0, ask, at, limits};
-use crate::sched::{Beside, GrantRequest, LEND_WINDOW_SECONDS, Ledger};
+use crate::sched::{Beside, GrantRequest, LEND_WINDOW_SECONDS, Ledger, Limits, Step};
 
 /// A landing's build, whose grant grows to the `cores` it asked for.
 fn growing(cores: u32) -> GrantRequest {
@@ -396,4 +398,55 @@ fn a_memory_blocked_batch_does_not_keep_lent_cores_from_a_build() {
     );
     assert!(matches!(lent.blocked.as_slice(), [(id, Blocker::Memory { .. })] if *id == batch));
     assert_eq!(ledger.status().committed, 24);
+}
+
+/// Multivac's shared pool is five cores, so one command holds at most three, with three more kept
+/// for tip builds. A landing's Clippy held those three shared cores and its listing waited for it
+/// to end beside the three idle reserve cores, for up to 14 minutes. Now the listing starts on
+/// them, takes none of the two free shared cores, and gives them back when a tip build asks.
+#[test]
+fn a_landings_listing_borrows_the_idle_reserve_beside_its_lint_check() {
+    let part = |lint, request| GrantRequest {
+        beside: Some(Beside {
+            tree: TreeId::new("tree-01").unwrap(),
+            lint,
+        }),
+        ..request
+    };
+    let tip_build = GrantRequest {
+        reserve: Some(Reserve::TipBuild),
+        ..ask(Class::Tip, 3)
+    };
+    let mut ledger = Ledger::new(Limits {
+        cores: 5,
+        reserved: 5,
+        tip_build: 3,
+        floor: Floor::default(),
+        ..limits()
+    });
+    ledger.begin_express(None, T0);
+    let lint = ledger.enqueue(part(true, ask(Class::Land, 3)), T0);
+    assert_eq!(ledger.step(T0).granted[0].id, lint);
+
+    // While a tip build is active the landing keeps to what one command may hold.
+    let first = ledger.enqueue(tip_build.clone(), at(1.0));
+    let listing = ledger.enqueue(part(false, growing(3)), at(1.0));
+    let sizes = |step: &Step| -> Vec<(u64, u32)> {
+        step.granted.iter().map(|g| (g.id, g.cores)).collect()
+    };
+    assert_eq!(sizes(&ledger.step(at(1.0))), [(first, 3)]);
+
+    ledger.release(first);
+    assert_eq!(sizes(&ledger.step(at(2.0))), [(listing, 3)]);
+    let status = ledger.status();
+    assert_eq!((status.granted, status.agent_borrowed), (3, 3));
+    let other = ledger.enqueue(ask(Class::Land, 2), at(3.0));
+    assert_eq!(sizes(&ledger.step(at(3.0))), [(other, 2)]);
+
+    let second = ledger.enqueue(tip_build, at(4.0));
+    let step = ledger.step(at(4.0));
+    assert_eq!(sizes(&step), [(second, 3)]);
+    assert_eq!(step.resized, [(listing, 1)]);
+    assert_eq!(ledger.status().agent_borrowed, 0);
+    assert!(step.stop.is_empty());
 }

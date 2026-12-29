@@ -182,11 +182,12 @@ impl Ledger {
         &self,
         waiter: &Waiter,
         trees: &BTreeSet<TreeId>,
+        loan_room: u32,
     ) -> Option<Blocker> {
         if self.draining && waiter.request.class == Class::Idle {
             return Some(Blocker::IdlePolicy);
         }
-        if self.waits_for_own(waiter, trees) {
+        if self.waits_for_own(waiter, trees, loan_room) {
             return Some(Blocker::OwnLint);
         }
         if let Some(resource) = waiter.request.resources.iter().find_map(|name| {
@@ -239,18 +240,25 @@ impl Ledger {
         for id in order {
             let index = super::index_of(&self.waiting, id);
             let waiter = &self.waiting[index];
-            if let Some(blocker) = self.non_core_blocker(waiter, &trees) {
+            let lendable = if self.can_borrow(waiter) {
+                *loan_room
+            } else {
+                0
+            };
+            if let Some(blocker) = self.non_core_blocker(waiter, &trees, lendable) {
                 step.blocked.push((id, blocker));
                 continue;
             }
             let reserved = from_reserve.get(&id).copied().unwrap_or(0);
-            let want = self.want_of(waiter).saturating_sub(reserved);
-            let shared = want.min(*usable);
-            let borrowed = if self.can_borrow(waiter) {
-                (want - shared).min(*loan_room)
-            } else {
-                0
-            };
+            // A landing whose lint checks run beside its listing takes no more shared cores than
+            // one command may hold, and the rest of what it wants only on loan.
+            let own_room = self.room_beside(&waiter.request).unwrap_or(u32::MAX);
+            let want = self
+                .most_of(waiter)
+                .min(own_room.saturating_add(lendable).max(1))
+                .saturating_sub(reserved);
+            let shared = want.min(*usable).min(own_room);
+            let borrowed = (want - shared).min(lendable);
             let cores = shared + borrowed;
             if cores + reserved == 0 && !pressed && self.starts_past_pool(waiter, now) {
                 let waiter = self.waiting.remove(index);
@@ -497,7 +505,7 @@ impl Ledger {
                 blocked.push((waiter.id, Blocker::IdlePolicy));
                 continue;
             }
-            if self.waits_for_own(waiter, &trees) {
+            if self.waits_for_own(waiter, &trees, 0) {
                 blocked.push((waiter.id, Blocker::OwnLint));
                 continue;
             }

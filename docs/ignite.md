@@ -2026,8 +2026,13 @@ Rules for cores:
   between 6:00 and 7:00 PM.
 
 - While a landing's gate runs lint checks beside its listing, the commands and
-  builds of both together hold at most what one command may hold. A listing
-  command starts or grows only when no lint check of that landing waits or is
+  builds of both together hold at most what one command may hold of the shared
+  cores. Idle reserve cores that they borrow come on top, and a tip build takes
+  those back at once. They used to count too, so on multivac, where one command
+  may hold three cores, a landing's Clippy kept its own listing waiting beside
+  three idle reserve cores. In the six hours to 12:39 PM Pacific on December 29,
+  2026, landings on multivac and jarvis waited 34 minutes for their own other
+  part, by this limit or the order below. A listing command starts or grows only when no lint check of that landing waits or is
   short of cores, and until then each listing build gives one core back each
   second, down to its last. Once the lint checks are done, the listing is
   scheduled as any other work. Commands that a restarted daemon takes over are
@@ -4716,8 +4721,8 @@ without it runs every selected check after check failures:
   first, so one refusal names every lint failure. A fault that the listing finds
   ends the lint checks and refuses the landing at once, with the lint failures
   known by then. An early check that passed does not run again in that gate.
-  Until the lint checks are done, the two parts together hold no more cores than
-  one command may, and the lint checks get theirs first (see
+  Until the lint checks are done, the two parts together hold no more shared
+  cores than one command may, and the lint checks get theirs first (see
   [Cores, memory and shared resources](#cores-memory-and-shared-resources)). The
   `took` line calls that time `linting`, and what the listing takes after it
   `listing`. In the 48 hours to 10:40 PM Pacific on December 24, 2026, 26 of the

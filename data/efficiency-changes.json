@@ -5640,5 +5640,10 @@
     "label": "Split the rules library's hand-written scenarios (`engine/crates/vellum_cards/src/library`, 591 files, ~159k lines of static `Scenario` data) out of `vellum_card_checks` into `vellum_card_library` compiled at `opt-level = 0`. On a cold `engine-scenario` rebuild, `vellum_card_checks` dropped from 129.02 s (46.67 s frontend + 82.35 s codegen, 84 MB rlib / 50 MB rmeta) to 74.42 s (15.77 s frontend + 58.65 s codegen, 11 MB rlib / 2.2 MB rmeta), while `vellum_card_library` built in 34.79 s (32.79 s frontend + 2.00 s codegen), cutting combined compile time from 129.02 s to 109.21 s (-15.4%) and skipping `vellum_card_library` completely on `vellum_card_text`, `vellum_card_mutants`, `vellum_kernel` and generator edits. On a warm `library/mana.rs` edit, total build dropped from 7.17 s to 6.87 s and the `vellum_scenario` link dropped from 1.27 s to 0.67 s (-47%), with `vellum_scenario sources` still running in 6.64 s wall / 14.42 s user (27,666 lines).",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose lint checks run beside its listing may start its other part on idle tip and express reserve cores. The limit of one command's cores for both parts now counts only shared cores. In the six hours to 12:39 PM Pacific on December 29, 2026, landings on multivac and jarvis waited 34 minutes for their own other part, by that limit or because lint checks go first.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

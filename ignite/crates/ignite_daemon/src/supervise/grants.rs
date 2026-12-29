@@ -181,9 +181,33 @@ impl Run {
 
 #[cfg(test)]
 mod tests {
-    use super::{GrantFile, SpecFile};
+    use std::sync::Arc;
+
+    use super::{GrantFile, SpecFile, read_cores};
+    use crate::sched::{Beside, GrantRequest, Limits, Scheduler};
+    use ignite_core::capacity::Floor;
+    use ignite_core::fakes::FakeClock;
+    use ignite_core::ids::TreeId;
     use ignite_core::protocol::Class;
+    use ignite_core::time::Timestamp;
     use ignite_core::traits::Reserve;
+    use ignite_os::hostcpu::HostCpu;
+
+    struct IdleHost;
+
+    impl HostCpu for IdleHost {
+        fn cores(&self) -> u32 {
+            8
+        }
+
+        fn busy(&self) -> std::io::Result<f64> {
+            Ok(0.0)
+        }
+
+        fn free_memory_mb(&self) -> std::io::Result<u64> {
+            Ok(64_000)
+        }
+    }
 
     /// A `spec.json` as a daemon wrote it before grants had a reserve. A restarted daemon takes
     /// over commands an older release started, so it must still read their files.
@@ -217,5 +241,81 @@ mod tests {
         let text = serde_json::to_string(&reserved).unwrap();
         assert!(text.contains(r#""reserve":"tip-build""#), "{text}");
         assert_eq!(serde_json::from_str::<GrantFile>(&text).unwrap(), reserved);
+    }
+
+    /// A landing's Clippy holds all the shared cores one command may, so its listing build runs on
+    /// the idle tip reserve. The jobserver follows the build's cores file, which must show the loan
+    /// taken back by the time a tip build has its grant.
+    #[test]
+    fn a_landings_borrowed_cores_leave_its_cores_file_when_a_tip_build_starts() {
+        let dir = ignite_core::test_files::temp_dir()
+            .join(format!("landing-loan-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join(super::CORES);
+        let limits = Limits {
+            cores: 5,
+            reserved: 3,
+            tip_build: 3,
+            floor: Floor::default(),
+            one_session: false,
+            resources: std::collections::BTreeMap::new(),
+        };
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let scheduler = Scheduler::new(limits, clock, Arc::new(IdleHost));
+        let ask = |class| GrantRequest {
+            class,
+            cores: 3,
+            resources: Vec::new(),
+            memory_mb: None,
+            shrinks: false,
+            grows: false,
+            cores_file: None,
+            reserve: None,
+            priority_ticket: None,
+            urgency: None,
+            run: false,
+            beside: None,
+        };
+        let part = |lint| {
+            Some(Beside {
+                tree: TreeId::new("tree-01").unwrap(),
+                lint,
+            })
+        };
+        let lint = GrantRequest {
+            beside: part(true),
+            ..ask(Class::Land)
+        };
+        let listing = GrantRequest {
+            beside: part(false),
+            shrinks: true,
+            cores_file: Some(file.clone()),
+            ..ask(Class::Land)
+        };
+        let tip_build = GrantRequest {
+            reserve: Some(Reserve::TipBuild),
+            ..ask(Class::Tip)
+        };
+
+        let lint = scheduler.try_acquire(&lint).unwrap();
+        let first = scheduler.try_acquire(&tip_build).unwrap();
+        assert!(
+            scheduler.try_acquire(&listing).is_none(),
+            "a tip build has the reserve"
+        );
+        scheduler.release(&first);
+
+        let listing = scheduler.try_acquire(&listing).unwrap();
+        assert_eq!(read_cores(&file), Some(3));
+        assert_eq!(scheduler.status().agent_borrowed, 3);
+
+        let second = scheduler.try_acquire(&tip_build).unwrap();
+        assert_eq!(second.cores, 3);
+        assert_eq!(read_cores(&file), Some(1));
+        assert_eq!(scheduler.status().agent_borrowed, 0);
+        for grant in [&lint, &listing, &second] {
+            scheduler.release(grant);
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

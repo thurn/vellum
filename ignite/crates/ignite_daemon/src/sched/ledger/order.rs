@@ -105,7 +105,7 @@ impl Ledger {
             let index = super::index_of(&self.waiting, id);
             let waiter = &self.waiting[index];
             // An earlier start in this step may have taken the memory or resource it needs.
-            if self.non_core_blocker(waiter, &BTreeSet::new()).is_some() {
+            if self.non_core_blocker(waiter, &BTreeSet::new(), 0).is_some() {
                 continue;
             }
             if idle == 0 || !self.round_starts_past_pool(waiter, now) {
@@ -195,11 +195,16 @@ impl Ledger {
 
     /// The cores `waiter` would take with nothing else waiting.
     pub(super) fn want_of(&self, waiter: &Waiter) -> u32 {
+        self.most_of(waiter)
+            .min(self.room_beside(&waiter.request).unwrap_or(u32::MAX).max(1))
+    }
+
+    /// The cores `waiter` asked for, capped at what one command may hold.
+    pub(super) fn most_of(&self, waiter: &Waiter) -> u32 {
         waiter
             .request
             .cores
             .clamp(1, self.limits.max_for(&waiter.request))
-            .min(self.room_beside(&waiter.request).unwrap_or(u32::MAX).max(1))
     }
 
     pub(super) fn record_core_waits(&mut self, waiting_for_cores: &BTreeSet<u64>, now: Timestamp) {

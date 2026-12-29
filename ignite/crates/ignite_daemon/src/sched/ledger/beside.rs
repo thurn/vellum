@@ -5,7 +5,13 @@
 //! landing must not take cores from other work by that. While a lint check of a landing holds a
 //! grant or waits for one:
 //!
-//! - The landing's lint and listing commands together hold at most what one command may hold.
+//! - The landing's lint and listing commands together hold at most what one command may hold of
+//!   the shared cores. Idle reserve cores lent to them ([`Ledger::agent_loan_room`]) come on top,
+//!   because they take no shared core from other work and a tip build takes them back at once.
+//!   They used to count too, so on a machine where one command may hold three cores, a landing's
+//!   Clippy kept its own listing waiting beside three idle reserve cores. In the six hours to
+//!   12:39 PM Pacific on December 29, 2026, landings on the two machines that waited longest spent
+//!   34 minutes waiting for their own other part, by this rule or the next one.
 //! - The lint goes first. No listing command starts or grows while a lint check waits or is short
 //!   of its cores, and each listing build gives one core back on each step until it has one left.
 //! - The landing starts at most one command and grows at most one in a step, so each decision
@@ -26,12 +32,12 @@ fn lint_of(beside: Option<&Beside>, tree: &TreeId) -> bool {
 }
 
 impl Ledger {
-    /// The cores held by both parts of the landing in `tree`.
+    /// The cores held by both parts of the landing in `tree`, less those lent from idle reserves.
     fn held_beside(&self, tree: &TreeId) -> u32 {
         self.held
             .values()
             .filter(|h| h.beside.as_ref().is_some_and(|b| b.tree == *tree))
-            .map(|h| h.cores)
+            .map(|h| h.cores.saturating_sub(h.agent_lent))
             .sum()
     }
 
@@ -68,8 +74,8 @@ impl Ledger {
             })
     }
 
-    /// The cores left to the landing of `request` while its lint checks run beside its listing;
-    /// `None` for any other request.
+    /// The shared cores left to the landing of `request` while its lint checks run beside its
+    /// listing; `None` for any other request.
     pub(super) fn room_beside(&self, request: &GrantRequest) -> Option<u32> {
         let tree = &request.beside.as_ref()?.tree;
         (self.lint_waits(tree) || self.lint_runs(tree)).then(|| {
@@ -79,13 +85,19 @@ impl Ledger {
     }
 
     /// Whether `waiter` starts nothing in this step for its own landing's sake. `starting` holds
-    /// the landings that already start a command in it.
-    pub(super) fn waits_for_own(&self, waiter: &Waiter, starting: &BTreeSet<TreeId>) -> bool {
+    /// the landings that already start a command in it, and `loan_room` is the idle reserve cores
+    /// it may borrow, on which it can start when its landing holds all it may of the shared ones.
+    pub(super) fn waits_for_own(
+        &self,
+        waiter: &Waiter,
+        starting: &BTreeSet<TreeId>,
+        loan_room: u32,
+    ) -> bool {
         let Some(beside) = &waiter.request.beside else {
             return false;
         };
         self.room_beside(&waiter.request).is_some_and(|room| {
-            room == 0
+            room + loan_room == 0
                 || starting.contains(&beside.tree)
                 || !beside.lint && self.lint_waits(&beside.tree)
         })
