@@ -64,8 +64,8 @@ pub use ability::{
     ETERNALIZED, EachTurnAmong, EachTurnCast, EachTurnSays, ExtraModes, GIVEN_MADNESS_CAST,
     GIVEN_MIRACLE_CAST, GRANTED_ENCORE_FOR_MANA_VALUE, GRANTED_ENCORE_IX, GraveyardCopy,
     GraveyardPlay, Limit, MADNESS_CAST, MOBILIZE_SACRIFICE, MYRIAD_EXILE, Modal, Mode, ModeCount,
-    ModePicks, OpeningHand, SUSPECTED_KEYWORDS, SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP, Says,
-    Timing,
+    ModePicks, OpeningHand, Rulebreaker, SUSPECTED_KEYWORDS, SUSPEND_CAST, SUSPEND_MOST,
+    SUSPEND_UPKEEP, Says, Timing,
 };
 pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,
@@ -219,12 +219,12 @@ pub mod prelude {
         PickLimit, Place, PlayerDesignation, PlayerRules, Players, PreventSide, Prevention, Prompt,
         Protection, PtSigns, Purpose, PutOnto, PutTo, Quality, Recipients, RedirectedAmount,
         Reference, ReferenceNoun, Replacement, RevealCapped, RevealSelection, Revealed, Rewrite,
-        Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer,
-        ShortcutDef, ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens,
-        Span, SparedAuras, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes,
-        Supertypes, Taken, Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord,
-        TextWords, TimeOfDay, Trigger, TriggerCause, TriggerEvent, TriggerSources, TurnDeed,
-        TurnPhase, TurnPoint, TurnStep, TwoColorMana, Types, UpkeepAction, UpkeepLimit, When,
-        Wording, Zone, ZoneMoves, ZoneSet, card, card_with_shape, mana,
+        Room, RuleChange, Rulebreaker, SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative,
+        ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep,
+        SizedTokens, Span, SparedAuras, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype,
+        Subtypes, Supertypes, Taken, Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term,
+        TextWord, TextWords, TimeOfDay, Trigger, TriggerCause, TriggerEvent, TriggerSources,
+        TurnDeed, TurnPhase, TurnPoint, TurnStep, TwoColorMana, Types, UpkeepAction, UpkeepLimit,
+        When, Wording, Zone, ZoneMoves, ZoneSet, card, card_with_shape, mana,
     };
 }

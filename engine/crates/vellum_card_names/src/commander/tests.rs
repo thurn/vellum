@@ -255,3 +255,178 @@ fn a_card_that_says_so_may_be_in_a_deck_up_to_nine_times() {
     assert_eq!(with(9), Ok(()));
     assert_eq!(rules(with(10)), ["903.5b"]);
 }
+
+/// A 100-card deck led by `commander`, filled out with `filler`.
+fn rulebreaker_deck(commander: &str, rest: &[(u8, &str)], filler: &str) -> Result<(), Vec<String>> {
+    let others: u8 = rest.iter().map(|&(n, _)| n).sum();
+    let mut list = rest.to_vec();
+    list.push((99 - others, filler));
+    validate_commander(&Deck {
+        commanders: &[commander],
+        list: &list,
+        companion: None,
+    })
+}
+
+#[test]
+fn rulebreaker_any_lands_exempts_lands_only() {
+    let commander = "Grizzlegom, Hurloon Hero";
+    assert_eq!(
+        rulebreaker_deck(
+            commander,
+            &[(1, "Hallowed Fountain"), (1, names::PLAINS)],
+            names::FOREST
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        rules(rulebreaker_deck(
+            commander,
+            &[(1, names::COUNTERSPELL)],
+            names::FOREST
+        )),
+        ["903.5c"]
+    );
+}
+
+#[test]
+fn rulebreaker_creatures_mv_7_or_greater_and_basic_lands() {
+    let commander = "Maular, the Next Evolution";
+    assert_eq!(
+        rulebreaker_deck(
+            commander,
+            &[(1, "Griselbrand"), (1, names::SWAMP)],
+            names::FOREST
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        rules(rulebreaker_deck(
+            commander,
+            &[(1, "Consecrated Sphinx")],
+            names::FOREST
+        )),
+        ["903.5c"]
+    );
+}
+
+#[test]
+fn rulebreaker_subtype_and_basic_lands() {
+    // Angel (white commander with black Angel and Swamp).
+    assert_eq!(
+        rulebreaker_deck(
+            "Seluma, Light of Aysen",
+            &[(1, "Desolation Angel"), (1, names::SWAMP)],
+            names::PLAINS
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        rules(rulebreaker_deck(
+            "Seluma, Light of Aysen",
+            &[(1, "Consecrated Sphinx")],
+            names::PLAINS
+        )),
+        ["903.5c"]
+    );
+
+    // Aura (red planeswalker commander with white Aura and Plains).
+    assert_eq!(
+        rulebreaker_deck(
+            "The Unluckiest Planeswalker",
+            &[(1, "Pacifism"), (1, names::PLAINS)],
+            names::MOUNTAIN
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        rules(rulebreaker_deck(
+            "The Unluckiest Planeswalker",
+            &[(1, "Consecrated Sphinx")],
+            names::MOUNTAIN
+        )),
+        ["903.5c"]
+    );
+
+    // Phyrexian (black commander with white Phyrexian and Plains).
+    assert_eq!(
+        rulebreaker_deck(
+            "Valko Indorian",
+            &[(1, "Elesh Norn, Grand Cenobite"), (1, names::PLAINS)],
+            names::SWAMP
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        rules(rulebreaker_deck(
+            "Valko Indorian",
+            &[(1, "Consecrated Sphinx")],
+            names::SWAMP
+        )),
+        ["903.5c"]
+    );
+}
+
+#[test]
+fn rulebreaker_artifact_creatures_equipment_and_basic_lands() {
+    let commander = "The Everforger";
+    assert_eq!(
+        rulebreaker_deck(
+            commander,
+            &[(1, "Baleful Strix"), (1, "Embercleave"), (1, names::ISLAND),],
+            "Wastes"
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        rules(rulebreaker_deck(
+            commander,
+            &[(1, "The Great Henge")],
+            "Wastes"
+        )),
+        ["903.5c"]
+    );
+}
+
+#[test]
+fn rulebreaker_instant_sorcery_one_extra_color_and_basic_lands() {
+    let commander = "Tolabow, Loch Rascal";
+    assert_eq!(
+        rulebreaker_deck(
+            commander,
+            &[(1, "Lightning Bolt"), (1, names::MOUNTAIN)],
+            names::ISLAND
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        rules(rulebreaker_deck(
+            commander,
+            &[(1, "Lightning Bolt"), (1, names::SWORDS_TO_PLOWSHARES)],
+            names::ISLAND
+        )),
+        ["903.5c"]
+    );
+    assert_eq!(
+        rules(rulebreaker_deck(
+            commander,
+            &[(1, names::SAVANNAH_LIONS)],
+            names::ISLAND
+        )),
+        ["903.5c"]
+    );
+}
+
+#[test]
+fn rulebreaker_no_maximum_deck_size() {
+    let commander = "Whtz, the Bibliophile";
+    let deck_of_size = |lands: u8| {
+        validate_commander(&Deck {
+            commanders: &[commander],
+            list: &[(lands, names::PLAINS)],
+            companion: None,
+        })
+    };
+    assert_eq!(deck_of_size(199), Ok(()));
+    assert_eq!(rules(deck_of_size(98)), ["903.5a"]);
+}

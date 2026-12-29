@@ -7,7 +7,9 @@ use crate::effect::build::{
     draw, each_opponent, for_each_player, may, sequence, target_player, you,
 };
 use crate::phrases::{partner_with_search, partner_with_trigger};
-use crate::{Ability, CardDef, CommanderKeyword, Effect, Face, Trigger, Types, mana};
+use crate::{
+    Ability, CardDef, CommanderKeyword, Effect, Face, Rulebreaker, Subtype, Trigger, Types, mana,
+};
 
 const fn creature(abilities: &'static [Ability]) -> Face {
     Face {
@@ -65,6 +67,45 @@ fn each_commander_keyword_renders_its_oracle_line() {
     assert_eq!(
         line(CommanderKeyword::PartnerVariant("Character select")),
         "Partner\u{2014}Character select"
+    );
+    assert_eq!(
+        line(CommanderKeyword::Rulebreaker(Rulebreaker::AnyLands)),
+        "Rulebreaker \u{2014} A deck with this commander can have any land cards."
+    );
+    assert_eq!(
+        line(CommanderKeyword::Rulebreaker(
+            Rulebreaker::CreaturesMvAtLeastAndBasicLands(7)
+        )),
+        "Rulebreaker \u{2014} A deck with this commander can have creature cards with mana value \
+         7 or greater of any color identity and any basic land cards."
+    );
+    assert_eq!(
+        line(CommanderKeyword::Rulebreaker(
+            Rulebreaker::SubtypeAndBasicLands(Subtype::Angel)
+        )),
+        "Rulebreaker \u{2014} A deck with this commander can have Angel cards of any color \
+         identity and any basic land cards."
+    );
+    assert_eq!(
+        line(CommanderKeyword::Rulebreaker(
+            Rulebreaker::ArtifactCreaturesAndEquipmentAndBasicLands
+        )),
+        "Rulebreaker \u{2014} A deck with this commander can have artifact creature and Equipment \
+         cards of any color identity and any basic land cards."
+    );
+    assert_eq!(
+        line(CommanderKeyword::Rulebreaker(
+            Rulebreaker::InstantSorceryOneExtraColorAndBasicLands
+        )),
+        "Rulebreaker \u{2014} If this permanent is your commander, the color identity of instant \
+         and sorcery cards in your deck can include one color of your choice not in your \
+         commander's color identity, and your deck can have any basic land cards."
+    );
+    assert_eq!(
+        line(CommanderKeyword::Rulebreaker(
+            Rulebreaker::NoMaximumDeckSize
+        )),
+        "Rulebreaker \u{2014} A deck with this commander has no maximum deck size."
     );
 }
 

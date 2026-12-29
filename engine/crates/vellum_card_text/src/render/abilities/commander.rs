@@ -4,7 +4,7 @@
 //! [CR 702.124]: https://yawgatog.com/resources/magic-rules/#R702124
 
 use super::{Ability, Ctx};
-use crate::ability::CommanderKeyword;
+use crate::ability::{CommanderKeyword, Rulebreaker};
 
 impl Ctx {
     /// "Partner", "Partner—Character select", "Partner with Rory Williams (When this creature
@@ -24,6 +24,12 @@ impl Ctx {
                     "{} can be your commander.",
                     self.this
                 )));
+            }
+            CommanderKeyword::Rulebreaker(rule) => {
+                return Some(format!(
+                    "Rulebreaker \u{2014} {}",
+                    rulebreaker_text(rule, &self.this)
+                ));
             }
             CommanderKeyword::PartnerWith(name) => (
                 format!("Partner with {name}"),
@@ -64,6 +70,34 @@ pub(crate) fn says_the_next(ability: &Ability) -> bool {
         Some(CommanderKeyword::PartnerWith(_))
     ) || ability.is_soulbond()
         || ability.is_champion()
+}
+
+fn rulebreaker_text(rule: Rulebreaker, this: &str) -> String {
+    match rule {
+        Rulebreaker::AnyLands => "A deck with this commander can have any land cards.".to_owned(),
+        Rulebreaker::CreaturesMvAtLeastAndBasicLands(mv) => format!(
+            "A deck with this commander can have creature cards with mana value {mv} or greater \
+             of any color identity and any basic land cards."
+        ),
+        Rulebreaker::SubtypeAndBasicLands(subtype) => format!(
+            "A deck with this commander can have {} cards of any color identity and any basic \
+             land cards.",
+            subtype.name()
+        ),
+        Rulebreaker::ArtifactCreaturesAndEquipmentAndBasicLands => {
+            "A deck with this commander can have artifact creature and Equipment cards of any \
+             color identity and any basic land cards."
+                .to_owned()
+        }
+        Rulebreaker::InstantSorceryOneExtraColorAndBasicLands => format!(
+            "If {this} is your commander, the color identity of instant and sorcery cards in your \
+             deck can include one color of your choice not in your commander's color identity, \
+             and your deck can have any basic land cards."
+        ),
+        Rulebreaker::NoMaximumDeckSize => {
+            "A deck with this commander has no maximum deck size.".to_owned()
+        }
+    }
 }
 
 /// The name partner with's reminder text calls the other card by: its first word, as "Rory"

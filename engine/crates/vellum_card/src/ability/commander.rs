@@ -52,6 +52,40 @@ pub enum CommanderKeyword {
     ///
     /// [CR 903.3a]: https://yawgatog.com/resources/magic-rules/#R9033a
     CanBeYourCommander,
+    /// "Rulebreaker — ...", a deck-construction exception that functions before the game begins
+    /// ([CR 101.1], [CR 903.5]).
+    ///
+    /// [CR 101.1]: https://yawgatog.com/resources/magic-rules/#R1011
+    /// [CR 903.5]: https://yawgatog.com/resources/magic-rules/#R9035
+    Rulebreaker(Rulebreaker),
+}
+
+/// Which deck-construction exception a `Rulebreaker — ...` ability grants ([CR 101.1],
+/// [CR 903.5a], [CR 903.5c], [CR 903.5d]).
+///
+/// [CR 101.1]: https://yawgatog.com/resources/magic-rules/#R1011
+/// [CR 903.5a]: https://yawgatog.com/resources/magic-rules/#R9035a
+/// [CR 903.5c]: https://yawgatog.com/resources/magic-rules/#R9035c
+/// [CR 903.5d]: https://yawgatog.com/resources/magic-rules/#R9035d
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rulebreaker {
+    /// "A deck with this commander can have any land cards."
+    AnyLands,
+    /// "A deck with this commander can have creature cards with mana value N or greater of any
+    /// color identity and any basic land cards."
+    CreaturesMvAtLeastAndBasicLands(u8),
+    /// "A deck with this commander can have [subtype] cards of any color identity and any basic
+    /// land cards."
+    SubtypeAndBasicLands(crate::Subtype),
+    /// "A deck with this commander can have artifact creature and Equipment cards of any color
+    /// identity and any basic land cards."
+    ArtifactCreaturesAndEquipmentAndBasicLands,
+    /// "If [this] is your commander, the color identity of instant and sorcery cards in your deck
+    /// can include one color of your choice not in your commander's color identity, and your deck
+    /// can have any basic land cards."
+    InstantSorceryOneExtraColorAndBasicLands,
+    /// "A deck with this commander has no maximum deck size."
+    NoMaximumDeckSize,
 }
 
 impl Ability {
