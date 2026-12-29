@@ -9384,6 +9384,22 @@
       ]
     }
   ],
+  "Invoke Prejudice": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "712571174461",
+      "scenario": [
+        "The second opponent among three players must pay"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "9dceb3d87c44",
+      "scenario": [
+        "A creature spell is countered when you control no creatures"
+      ]
+    }
+  ],
   "Irreverent Gremlin": [
     {
       "published_at": "2024-09-20",
