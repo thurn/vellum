@@ -162,7 +162,7 @@ pub(crate) fn selectable_targets<L: Layout>(
 }
 
 /// The replacements for the target at `at`, and whether it can be kept, as an effect chooses
-/// new targets. Only earlier choices bind distinctness: [CR 115.7e] says "only the final set of
+/// new targets. Only earlier choices bind distinctness (see [CR 115.7e]): "only the final set of
 /// targets is evaluated to determine whether the change is legal." The caller checks that each
 /// option leaves a way to finish the remaining choices.
 ///
