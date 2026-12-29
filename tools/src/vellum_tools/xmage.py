@@ -617,7 +617,7 @@ class Exporter:
         xmage_assert.leave_stack_unscripted(self)
         turn, step = self.last
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
-        if ORDER[step] in ("PrecombatMain", "EndOfCombat") or (
+        if ORDER[step] == "EndOfCombat" or (
             ORDER[step] != "Untap"
             and later
             and xmage_guards.targeted_trigger_at(

@@ -1183,7 +1183,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             boolean named = next != null && effectsMap.values().stream().anyMatch(text -> text.startsWith(next));
             if (effectsMap.size() > 1 && !named) {
                 List<String> keys = new ArrayList<>(effectsMap.keySet());
-                long sources = keys.stream().map(key -> objectsMap.get(key).getName()).distinct().count();
+                long sources = keys.stream()
+                        .map(key -> {
+                            MageObject source = objectsMap.get(key);
+                            return source == null ? key : source.getName();
+                        })
+                        .distinct().count();
                 if (sources == 1 || effectsMap.values().stream().allMatch(
                         text -> text.endsWith(" enters tapped.") || text.endsWith(" enter tapped."))) {
                     return 0;
@@ -1210,7 +1215,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 if ("Yes".equals(next) || "No".equals(next)) {
                     for (int i = 0; i < keys.size(); i++) {
                         MageObject source = objectsMap.get(keys.get(i));
-                        boolean graveyard = game.getState().getZone(source.getId()) == Zone.GRAVEYARD;
+                        boolean graveyard = source != null && game.getState().getZone(source.getId()) == Zone.GRAVEYARD;
                         if (graveyard == "Yes".equals(next)) {
                             if (!graveyard) {
                                 choices.remove(0);

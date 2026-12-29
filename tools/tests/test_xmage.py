@@ -257,7 +257,7 @@ def test_the_setups_active_player_is_player_a_on_turn_1() -> None:
         "assertManaPool(playerB, ManaType.COLORLESS, 3));"
     )
     assert mana in lines
-    assert lines[-2:] == ["setStopAt(2, PhaseStep.PRECOMBAT_MAIN);", "execute();"]
+    assert lines[-2:] == ["setStopAt(2, PhaseStep.BEGIN_COMBAT);", "execute();"]
 
 
 @pytest.mark.parametrize(
