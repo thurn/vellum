@@ -92,6 +92,10 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         }
         ChoiceEffect::FlipUntilAllHeads { with, .. } => Operands::of_players(with),
         ChoiceEffect::Vote { .. } => Operands::of_players(&Players::EachPlayer),
+        ChoiceEffect::SecretCreatureVote => {
+            static CREATURE: crate::Filter = crate::Filter::Types(crate::Types::CREATURE);
+            Operands::of_players(&Players::EachPlayer).filter(Some(&CREATURE))
+        }
         ChoiceEffect::DraftExiled { .. } => Operands::of_objects(&Objects::ExiledThisWay),
         ChoiceEffect::ChoosePermanentColorForMana(players)
         | ChoiceEffect::FlipCoinEachPlayer { players }

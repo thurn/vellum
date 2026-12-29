@@ -532,6 +532,20 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             };
             add(Kind::EffectObjects, "chosen by you alone".to_owned(), each);
         }
+        // Up to one creature that the controller alone chooses.
+        ChoiceEffect::SecretCreatureVote => {
+            let each = Effect::Choose {
+                player: Players::You,
+                among: vellum_card::Objects::All {
+                    zone: vellum_card::Zone::Battlefield,
+                    filter: vellum_card::Filter::Types(vellum_card::Types::CREATURE),
+                },
+                prompt: Prompt::new(Purpose::Choose).most(1),
+                optional: true,
+                hidden: false,
+            };
+            add(Kind::EffectObjects, "chosen by you alone".to_owned(), each);
+        }
         ChoiceEffect::ExilePiles { down, up, then } => {
             if down > 0 {
                 let fewer = Effect::Choice(ChoiceEffect::ExilePiles {

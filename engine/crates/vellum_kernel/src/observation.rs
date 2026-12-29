@@ -517,6 +517,9 @@ impl<'a, L: Layout> Observation<'a, L> {
         if t.can(Capability::SecretNumbers) {
             secret_numbers::redraw(s, t, self.viewer, rng);
         }
+        if t.can(Capability::SecretVotes) {
+            secret_numbers::redraw_secret_votes(s, t, self.viewer, rng);
+        }
         s.reseed(rng.next_u64());
         if let (Some(outer), Some(dealt)) = (self.root.outer.get(), s.outer.get_mut()) {
             Observation::new(outer, self.viewer).redeal(t, rng, show_hands, dealt);

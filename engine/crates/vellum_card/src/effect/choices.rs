@@ -684,6 +684,10 @@ pub enum ChoiceEffect {
     ///
     /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
     VoteForOne { among: Objects },
+    /// "Each player secretly votes for up to one creature, then those votes are revealed"
+    /// ([CR 701.38a](https://yawgatog.com/resources/magic-rules/#R70138a)). Outcome is each
+    /// creature with the most votes or tied for most votes, or nothing if none got votes.
+    SecretCreatureVote,
     /// "Redistribute any number of players' life totals": as the instruction is reached
     /// ([CR 608.2d]), the ability's controller chooses for each player whose life total that
     /// player gets, each total going to one player, and then every total changes at once. A

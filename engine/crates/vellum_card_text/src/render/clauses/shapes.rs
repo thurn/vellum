@@ -38,6 +38,7 @@ impl Ctx {
             .or_else(|| self.chosen_player_until_their_turn(effects))
             .or_else(|| self.sector_of_your_choice(effects))
             .or_else(|| self.most_voted_exiled(effects))
+            .or_else(|| self.secret_creature_vote_result(effects))
             .or_else(|| self.remove_counters_then_draw_and_lose_life(effects))
     }
 

@@ -6253,8 +6253,15 @@ public final class VellumForgeHarness {
         public Object vote(SpellAbility sa, String prompt, List<Object> options,
                 ListMultimap<Object, Player> votes, Player forPlayer, boolean optional) {
             // "Each player votes for a nonland permanent you don't control" (its purpose "choose"): the
-            // permanent by its name, and one that has a vote before its twin.
+            // permanent by its name, and one that has a vote before its twin. Or abstention ("Done")
+            // when the vote is optional ("up to one creature").
             JsonObject object = run.takeFollowingFor(player, "choose");
+            if (object != null && object.has("pick") && "Done".equals(object.get("pick").getAsString())) {
+                if (!optional) {
+                    throw new StepFailed("abstained from a mandatory vote among " + options);
+                }
+                return null;
+            }
             if (object != null && object.has("card")) {
                 String name = object.get("card").getAsString();
                 return java.util.stream.Stream.concat(votes.keySet().stream(), options.stream())

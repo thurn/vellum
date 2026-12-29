@@ -38,6 +38,42 @@ impl Ctx {
         )
     }
 
+    /// "Each player secretly votes for up to one creature, then those votes are revealed".
+    pub(super) fn secret_creature_vote() -> String {
+        "each player secretly votes for up to one creature, then those votes are revealed"
+            .to_owned()
+    }
+
+    /// "Each player secretly votes for up to one creature, then those votes are revealed. If no
+    /// creature got votes, [then]. Otherwise, destroy each creature with the most votes or tied
+    /// for most votes."
+    pub(super) fn secret_creature_vote_result(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let &[
+            Effect::Choice(ChoiceEffect::SecretCreatureVote),
+            Effect::If {
+                condition: crate::Condition::Not(&crate::Condition::Did),
+                then,
+                otherwise:
+                    Some(Effect::Destroy {
+                        objects: Objects::Those,
+                        regeneration: crate::Regeneration::Allowed,
+                    }),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        Some(vec![
+            Self::secret_creature_vote(),
+            format!("if no creature got votes, {}", self.effect(then).join(". ")),
+            "otherwise, destroy each creature with the most votes or tied for most votes"
+                .to_owned(),
+        ])
+    }
+
     /// "Starting with you, each player votes for [an object]. Exile each permanent with the most
     /// votes or tied for most votes."
     pub(super) fn most_voted_exiled(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

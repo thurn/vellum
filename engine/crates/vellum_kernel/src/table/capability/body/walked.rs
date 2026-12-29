@@ -171,6 +171,9 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         if matches!(instruction, Effect::Choice(choice) if choice.asks_secret_numbers()) {
             walked.set(walked.get() | Capability::SecretNumbers.bit());
         }
+        if matches!(instruction, Effect::Choice(choice) if choice.asks_secret_creature_vote()) {
+            walked.set(walked.get() | Capability::SecretVotes.bit());
+        }
         if let Effect::Bring(vellum_card::Bring::SizedTokensOfChosen(_)) = instruction {
             // The token's color and type are read from what the source chose (see CR 608.2h).
             walked.set(walked.get() | Capability::ReadsChosen.bit());

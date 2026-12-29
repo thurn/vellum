@@ -46,6 +46,7 @@ impl Ctx {
                      hand. Otherwise, you may put it into your graveyard"
                 )
             }
+            ChoiceEffect::SecretCreatureVote => Self::secret_creature_vote(),
             ChoiceEffect::FlipUntilLossOrStop { rewards } => self.flip_or_stop(rewards),
             ChoiceEffect::PutChosenCounterKind {
                 objects,

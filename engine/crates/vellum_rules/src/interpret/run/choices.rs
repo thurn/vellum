@@ -320,6 +320,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::BidLife => bid::life(run),
         ChoiceEffect::Vote { options, then } => vote::instruction(run, options, then),
         ChoiceEffect::VoteForOne { among } => vote::for_one(run, among),
+        ChoiceEffect::SecretCreatureVote => vote::secret_creature(run),
         ChoiceEffect::RedistributeLifeTotals => redistribute::life_totals(run),
         ChoiceEffect::AlternateExileFromHand { player } => alternate::exile_from_hand(run, player),
         ChoiceEffect::LookThenOffer { first, second } => {

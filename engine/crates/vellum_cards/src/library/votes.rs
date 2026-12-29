@@ -3,13 +3,15 @@
 //!
 //! [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
 
+use vellum_card::CounterKind;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, P2, Scenario};
-use vellum_scenario_types::{Player, Resolve};
+use vellum_scenario_types::{Permanent, Player, Resolve, advance_to};
 
 use crate::names;
 
 const JUDGMENT: &str = names::COUNCILS_JUDGMENT;
+const VAULT_11: &str = names::VAULT_11_VOTERS_DILEMMA;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const HILL_GIANT: &str = names::HILL_GIANT;
 const ORNITHOPTER: &str = names::ORNITHOPTER;
@@ -86,7 +88,58 @@ const FOR_PERMANENTS: &[Scenario] = &[
         ]),
 ];
 
+/// "Each player secretly votes for up to one creature, then those votes are revealed. If no
+/// creature got votes, each player draws a card. Otherwise, destroy each creature with the most
+/// votes or tied for most votes."
+const SECRET_CREATURE: &[Scenario] = &[
+    Scenario::new("Vault 11 destroys only the creature with two secret votes of three players")
+        .seats(3)
+        .permanents(
+            P0,
+            &[Permanent::new(VAULT_11).counters(CounterKind::Lore, 1)],
+        )
+        .battlefield(P1, &[BEARS, HILL_GIANT])
+        .battlefield(P2, &[ORNITHOPTER])
+        .library(P0, &[names::PLAINS; 3])
+        .at(1, P0, TurnStep::Upkeep)
+        .actions(&[
+            advance_to(1, TurnStep::PrecombatMain),
+            Resolve,
+            Player(P0).picks_up_to(HILL_GIANT),
+            Player(P1).picks_up_to(ORNITHOPTER),
+            Player(P2).picks_up_to(HILL_GIANT),
+            Player(P1).has(Zone::Graveyard, HILL_GIANT, 1),
+            Player(P1).controls(BEARS, 1),
+            Player(P2).controls(ORNITHOPTER, 1),
+        ]),
+    Scenario::new("Vault 11 has every player draw when all three abstain")
+        .seats(3)
+        .permanents(
+            P0,
+            &[Permanent::new(VAULT_11).counters(CounterKind::Lore, 1)],
+        )
+        .battlefield(P1, &[BEARS])
+        .library(P0, &[names::PLAINS; 3])
+        .library(P1, &[names::SWAMP; 3])
+        .library(P2, &[names::FOREST; 3])
+        .at(1, P0, TurnStep::Upkeep)
+        .actions(&[
+            advance_to(1, TurnStep::PrecombatMain),
+            Resolve,
+            Player(P0).done_picking(),
+            Player(P1).done_picking(),
+            Player(P2).done_picking(),
+            Player(P1).controls(BEARS, 1),
+            Player(P0).has_cards(Zone::Hand, 2),
+            Player(P1).has_cards(Zone::Hand, 1),
+            Player(P2).has_cards(Zone::Hand, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the ability, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(TEMPEST, THREE_VOTERS), (JUDGMENT, FOR_PERMANENTS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (TEMPEST, THREE_VOTERS),
+    (JUDGMENT, FOR_PERMANENTS),
+    (VAULT_11, SECRET_CREATURE),
+];

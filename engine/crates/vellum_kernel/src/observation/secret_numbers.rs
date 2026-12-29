@@ -71,3 +71,77 @@ pub(super) fn redraw<L: Layout>(
         }
     }
 }
+
+/// While a resolution waits for one player's secret creature vote
+/// ([`vellum_card::ChoiceEffect::SecretCreatureVote`]), replaces each recorded vote of a player
+/// other than `viewer` with one drawn uniformly from `rng` among the offered options (abstention
+/// or any candidate creature), so the dealt state reveals nothing of earlier votes.
+#[cold]
+#[inline(never)]
+pub(super) fn redraw_secret_votes<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    viewer: Seat,
+    rng: &mut SplitMix64,
+) {
+    let secret =
+        |e: &Effect| matches!(e, Effect::Choice(choice) if choice.asks_secret_creature_vote());
+    let Some(entry) = s.stack().last() else {
+        return;
+    };
+    let asks = entry.ability_in(t).is_some_and(|ability| {
+        let Behavior::Data(effect) = ability.body() else {
+            return false;
+        };
+        let leads = if let Effect::Sequence([first, ..]) = effect {
+            secret(first)
+        } else {
+            secret(effect)
+        };
+        debug_assert!(leads || !effect.any(&secret), "the vote comes first");
+        leads
+    });
+    let controller = entry.controller();
+    let Pending::Resolving(paused) = s.pending() else {
+        return;
+    };
+    let question = &paused.question;
+    if !asks
+        || question.prompt.purpose != Purpose::Choose
+        || question.kind != crate::decision::DecisionKind::ChooseUpTo
+    {
+        return;
+    }
+    let (asked, offered) = (question.player, question.len() as u64);
+    if offered == 0 {
+        return;
+    }
+    let first = if s.players().contains(controller) {
+        controller
+    } else {
+        s.next_player(controller)
+    };
+    let mut before = Vec::new();
+    let mut voter = first;
+    while voter != asked {
+        before.push(voter);
+        voter = s.next_player(voter);
+        if voter == first {
+            break;
+        }
+    }
+    let Pending::Resolving(paused) = &mut s.pending else {
+        return;
+    };
+    if paused.record.len() != before.len() {
+        return;
+    }
+    for (choice, voter) in paused.record.as_mut_slice().iter_mut().zip(before) {
+        if voter != viewer
+            && let Ok(drawn) = usize::try_from(rng.below(offered))
+            && let Ok(drawn) = L::Index::try_from(drawn)
+        {
+            *choice = drawn;
+        }
+    }
+}

@@ -62,13 +62,40 @@ static MUSTER: CardDef = card(
 )
 .creating(&[&SOLDIER]);
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &ELK, &JUDGE, &MUSTER, &SOLDIER]);
+/// "{0}: Each player secretly votes for up to one creature, then those votes are revealed. If no
+/// creature got votes, each player draws a card. Otherwise, destroy each creature with the most
+/// votes or tied for most votes."
+static SECRET_BALLOT: CardDef = card(
+    "Test Secret Ballot",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            Effect::secret_creature_vote(),
+            if_else(
+                Condition::Not(&Condition::Did),
+                &draw(each_player(), 1),
+                &destroy(those()),
+            ),
+        ]))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &BEAR,
+    &ELK,
+    &JUDGE,
+    &MUSTER,
+    &SOLDIER,
+    &SECRET_BALLOT,
+]);
 const DECK: &[(u8, &str)] = &[
-    (20, LAND.name),
+    (18, LAND.name),
     (3, BEAR.name),
     (3, ELK.name),
     (2, JUDGE.name),
     (2, MUSTER.name),
+    (2, SECRET_BALLOT.name),
 ];
 
 fn game() -> Game {
@@ -155,4 +182,84 @@ fn nobody_votes_where_there_is_nothing_to_vote_for() {
     activate(&mut g, judge);
     assert_eq!(g.current().kind, DecisionKind::Priority);
     assert_eq!(g.s.object(mine).zone(), Zone::Battlefield);
+}
+
+#[test]
+fn secret_vote_destroys_ties_and_draws_only_when_nobody_votes() {
+    // Tied 1-1 vote destroys both creatures together and nobody draws.
+    let mut g = game();
+    let ballot = g.give(g.me, SECRET_BALLOT.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let elk = g.give(g.them, ELK.name, Zone::Battlefield);
+    let hand_before = (g.s.hand_size(g.me), g.s.hand_size(g.them));
+    activate(&mut g, ballot);
+    let first = g.current();
+    assert_eq!(
+        (first.kind, first.player, first.prompt.purpose),
+        (DecisionKind::ChooseUpTo, g.me, Purpose::Choose)
+    );
+    assert_eq!(first.candidates.option(Choice(0)), Some(Opt::Done));
+    g.pick(Opt::Object(bear));
+    let second = g.current();
+    assert_eq!(
+        (second.kind, second.player, second.prompt.purpose),
+        (DecisionKind::ChooseUpTo, g.them, Purpose::Choose)
+    );
+    g.pick(Opt::Object(elk));
+    assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(elk).zone(), Zone::Graveyard);
+    assert_eq!((g.s.hand_size(g.me), g.s.hand_size(g.them)), hand_before);
+
+    // Both players abstain (Submit 0 / Opt::Done): nothing destroyed, each player draws one.
+    let mut g = game();
+    let ballot = g.give(g.me, SECRET_BALLOT.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let hand_before = (g.s.hand_size(g.me), g.s.hand_size(g.them));
+    activate(&mut g, ballot);
+    g.pick(Opt::Done);
+    g.pick(Opt::Done);
+    assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
+    assert_eq!(g.s.hand_size(g.me), hand_before.0 + 1);
+    assert_eq!(g.s.hand_size(g.them), hand_before.1 + 1);
+}
+
+#[test]
+fn secret_vote_with_no_creatures_draws_without_asking() {
+    let mut g = game();
+    let ballot = g.give(g.me, SECRET_BALLOT.name, Zone::Battlefield);
+    let hand_before = (g.s.hand_size(g.me), g.s.hand_size(g.them));
+    activate(&mut g, ballot);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert_eq!(g.s.hand_size(g.me), hand_before.0 + 1);
+    assert_eq!(g.s.hand_size(g.them), hand_before.1 + 1);
+}
+
+#[test]
+fn secret_vote_hides_earlier_selection_until_reveal() {
+    let mut g = game();
+    let ballot = g.give(g.me, SECRET_BALLOT.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let elk = g.give(g.them, ELK.name, Zone::Battlefield);
+    activate(&mut g, ballot);
+    // First player votes for bear; second player has not voted yet.
+    g.pick(Opt::Object(bear));
+    assert_eq!(g.current().player, g.them);
+    // Determinizing for the second player redraws the first player's recorded vote across seeds.
+    let observation = vellum_kernel::Observation::new(&g.s, g.them);
+    let mut rng = vellum_kernel::rng::SplitMix64::new(17);
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..40 {
+        let world = observation.determinize(&g.t, &mut rng);
+        if let vellum_kernel::state::Pending::Resolving(paused) = world.pending() {
+            seen.insert(paused.record.as_slice()[0]);
+        }
+    }
+    assert!(
+        seen.len() > 1,
+        "determinizing for the second voter must hide the first vote: {seen:?}"
+    );
+    // After the second player abstains, bear is destroyed and elk survives.
+    g.pick(Opt::Done);
+    assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(elk).zone(), Zone::Battlefield);
 }
