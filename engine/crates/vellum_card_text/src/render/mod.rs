@@ -356,9 +356,6 @@ struct Ctx {
     /// Whether the controller put cards from their own hand onto the battlefield, so that a
     /// delayed return of them is to "your hand": a card is only in its owner's hand (CR 400.3).
     put_from_your_hand: bool,
-    /// Whether the instruction before drew cards for "you", so a follow-up condition can say
-    /// "if you draw N or more cards this way".
-    drew_this_way: bool,
     /// What the instruction before did to the cards it acted on, when a condition after it
     /// may say "[a card] was [done] this way" of them: "milled".
     done_this_way: Option<&'static str>,
@@ -666,7 +663,6 @@ impl Ctx {
             carried_the_tokens: false,
             put_from_hand: None,
             put_from_your_hand: false,
-            drew_this_way: false,
             done_this_way: None,
             asked_as_it_was: false,
             milled_theirs: false,
@@ -749,7 +745,6 @@ impl Ctx {
         self.amassed = false;
         self.exiled_one = false;
         self.linked_this_way = false;
-        self.drew_this_way = false;
         self.done_this_way = None;
         self.milled_theirs = false;
         self.said_buried = false;

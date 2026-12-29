@@ -324,28 +324,6 @@ impl<L: Layout> Scene<'_, L> {
             .map_or(0, |spell| spell.mana_spent.to_i64())
     }
 
-    /// The number of colors of mana spent to cast the spell(s) `objects` names: for a triggering
-    /// spell that has left the stack, read from the row kept as it left (see [CR 608.2h]): "if
-    /// it's no longer in that zone ... the effect uses the object's last known information."
-    ///
-    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-    #[cold]
-    #[inline(never)]
-    pub(super) fn colors_spent_of(&self, objects: Objects) -> i64 {
-        if objects == Objects::TriggeredOn && self.triggered_on().is_none() {
-            return (self.subject.info.object)
-                .and_then(|object| self.s.departed_spell(object))
-                .map_or(0, |spell| {
-                    i64::from(spell.colors_and_gift.colors_spent().count_ones())
-                });
-        }
-        self.total(
-            objects,
-            |scene, slot| scene.s.colors_spent(slot).count_ones().into(),
-            |_| 0,
-        )
-    }
-
     /// The mana cost of the one permanent `objects` names, or of what that was as it left the
     /// battlefield (see CR 608.2h). None for a permanent without one, such as a land or most tokens
     /// (see CR 202.1b).

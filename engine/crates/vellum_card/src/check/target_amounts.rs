@@ -33,10 +33,7 @@ impl Scope<'_> {
     /// - "With mana value less than or equal to the amount of life you lost this turn" or
     ///   "the amount of life you gained this turn": the controller's turn tally.
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
-        if matches!(
-            amount,
-            Amount::ManaSpent(Objects::This) | Amount::ColorsSpent
-        ) {
+        if matches!(amount, Amount::ManaSpent(Objects::This)) {
             self.ability.triggers_as_this_enters()
         } else if matches!(
             amount,

@@ -9,7 +9,7 @@ use crate::prompt::forced;
 pub(crate) fn counts_colors<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     matches!(s.pending(), vellum_engine::state::Pending::Casting(_))
         && s.stack().last().is_some_and(|entry| {
-            entry.spell().is_some() && t.remembers_colors_spent(entry.card(), entry.face())
+            entry.spell().is_some() && t.facts(entry.card(), entry.face()).reads_colors_spent()
         })
 }
 

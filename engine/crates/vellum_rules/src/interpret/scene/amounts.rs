@@ -109,7 +109,7 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The total of `of` over the objects `objects` names, the targets the effect has moved
     /// among them (CR 608.2h).
-    pub(super) fn total(
+    fn total(
         &self,
         objects: Objects,
         of: impl Fn(&Self, L::Slot) -> i64,
@@ -324,7 +324,11 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 None => 0,
             },
-            Amount::ColorsSpentOf(objects) => self.colors_spent_of(objects),
+            Amount::ColorsSpentOf(objects) => self.total(
+                objects,
+                |scene, slot| scene.s.colors_spent(slot).count_ones().into(),
+                |_| 0,
+            ),
             // The colors the ability's entry keeps where it would keep its X, a bit each
             // (`StackEntry::activation_spent`).
             Amount::ActivationColorsSpent => self.x.to_i64().count_ones().into(),

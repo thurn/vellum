@@ -300,12 +300,6 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {
             Capability::ColorsSpent.bit()
         }
-        // What was spent on a spell countered in response is kept as it leaves (see CR 608.2h).
-        Node::Amount(Amount::ColorsSpentOf(Objects::TriggeredOn)) => {
-            Capability::ColorsSpent.bit()
-                | Capability::ColorsSpentOnAnySpell.bit()
-                | Capability::ReadsDepartedTriggeringSpell.bit()
-        }
         Node::Amount(Amount::ColorsSpentOf(_)) => {
             Capability::ColorsSpent.bit() | Capability::ColorsSpentOnAnySpell.bit()
         }

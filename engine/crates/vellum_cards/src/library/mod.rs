@@ -81,7 +81,6 @@ mod completed_dungeons;
 mod constrained_choices;
 pub mod continuous;
 pub mod control_changes;
-mod converge_triggers;
 mod copied_counters;
 mod copied_from_exile;
 pub mod copies;

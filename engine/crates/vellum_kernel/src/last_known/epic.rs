@@ -47,7 +47,7 @@ impl<L: Layout> State<L> {
             copiable: self.copiable(slot).with_addition(without)?,
             damage_shares,
             announced: Announced::of(modes, self.chosen(slot)),
-            colors_and_gift: ColorsAndGift::of(vellum_card::Colors::NONE, self.gift_to(slot), 0),
+            colors_and_gift: ColorsAndGift::of(vellum_card::Colors::NONE, self.gift_to(slot)),
             ..DepartedSpell::default()
         };
         self.departed_spells.push(row)

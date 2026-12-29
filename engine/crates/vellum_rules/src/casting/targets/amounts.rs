@@ -34,10 +34,9 @@ pub(super) fn compared<L: Layout>(
     source: Option<ObjectRef<L>>,
     triggered_on: Option<ObjectRef<L>>,
 ) -> Option<u64> {
-    if let Amount::ManaSpent(Objects::This) | Amount::ColorsSpent = amount {
-        // "Where X is the amount of mana spent to cast this creature" or "the number of colors of
-        // mana spent to cast this creature": the trigger carries it as its X
-        // ([`crate::stack::trigger`]).
+    if let Amount::ManaSpent(Objects::This) = amount {
+        // "Where X is the amount of mana spent to cast this creature": the trigger carries it as
+        // its X ([`crate::stack::trigger`]).
         Some(x)
     } else if let Amount::ManaValue(Objects::TriggeredOn | Objects::Carried) = amount {
         // "With lesser mana value" or "than that spell": the one object a reflexive or delayed
