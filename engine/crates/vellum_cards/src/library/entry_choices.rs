@@ -23,7 +23,6 @@ const TRAVELER: &str = names::DOOMED_TRAVELER;
 const RITES: &str = names::VILLAGE_RITES;
 const FODDER: &str = names::DRAGON_FODDER;
 const GOBLIN: &str = "Goblin Token";
-#[cfg(test)]
 const COUNTERPART: &str = names::CACKLING_COUNTERPART;
 const RIPPLE: &str = names::REALITY_RIPPLE;
 const STALKER: &str = names::INVISIBLE_STALKER;
@@ -253,8 +252,7 @@ const COPIES: &[Scenario] = &[
 
 /// An enchanted token copy keeps only its own copy effect as it dies. It is no oracle's: a script
 /// cannot say which of two creatures with one name is sacrificed, and `XMage` takes the token first.
-#[cfg(test)]
-pub(crate) const TOKEN_COPY_DIES: Scenario = ALTERED
+pub const TOKEN_COPY_DIES: Scenario = ALTERED
     .titled("A token copy that Metamorphic Alteration changed dies once")
     .interaction(&[COUNTERPART, RITES])
     .battlefield(

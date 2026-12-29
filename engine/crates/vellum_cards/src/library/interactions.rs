@@ -43,7 +43,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BALL, &[OTHER_OPPONENT]),
 ];
 
-pub(crate) const HALL: Scenario =
+pub const HALL: Scenario =
     Scenario::new("Hall of Triumph chooses a color after both Show and Tell selections")
         .interaction(&[HALL_OF_TRIUMPH])
         .hand(P0, &[SHOW_AND_TELL, FOREST, MOUNTAIN])

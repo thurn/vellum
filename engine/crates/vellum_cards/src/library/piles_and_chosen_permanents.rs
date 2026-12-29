@@ -22,7 +22,6 @@ const CHALICE: &str = names::EVERFLOWING_CHALICE;
 const ELITE: &str = names::ENCLAVE_ELITE;
 const UNSUMMON: &str = names::UNSUMMON;
 const CONTROL_MAGIC: &str = names::CONTROL_MAGIC;
-#[cfg(test)]
 const EDICT: &str = names::CRUEL_EDICT;
 const GROWTH: &str = names::BATTLEGROWTH;
 /// A 2/2.
@@ -139,8 +138,7 @@ const STOLEN: Scenario = DEMON
 
 /// The other: the chosen creature is not sacrificed while another player controls it. `XMage` and
 /// Forge both sacrifice it, so neither plays this.
-#[cfg(test)]
-pub(crate) const STOLEN_AND_LEFT_ALONE: Scenario = DEMON
+pub const STOLEN_AND_LEFT_ALONE: Scenario = DEMON
     .titled("Tyrannical Pitlord's chosen creature is not sacrificed under another player's control")
     .interaction(&[EDICT, CONTROL_MAGIC])
     .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, BEARS])

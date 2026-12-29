@@ -211,7 +211,7 @@ mod haunt;
 mod hone_counters;
 mod index;
 pub mod instructions;
-pub(crate) mod interactions;
+pub mod interactions;
 mod investigations;
 mod kept_and_restricted;
 mod kept_creatures;

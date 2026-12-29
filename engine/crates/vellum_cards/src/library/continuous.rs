@@ -349,8 +349,7 @@ pub const ABILITIES_IN_TIMESTAMP_ORDER: &[Scenario] =
 /// P0 casts Wild Nacatl, and in response Crystal Spray makes the Nacatl spell's "Mountain"
 /// read "Island". As a permanent it keeps the change, so P0's Islands give it +1/+1, until the
 /// cleanup step ends the change. It entered this turn, so P0 has no attack to declare.
-#[cfg(test)]
-pub(crate) const TEXT_CHANGE_ON_PERMANENT_SPELL: Scenario =
+pub const TEXT_CHANGE_ON_PERMANENT_SPELL: Scenario =
     Scenario::new("a spell's text change goes on with its permanent")
         .interaction(&[names::CRYSTAL_SPRAY, names::WILD_NACATL])
         .battlefield(
@@ -374,8 +373,7 @@ pub(crate) const TEXT_CHANGE_ON_PERMANENT_SPELL: Scenario =
 
 /// Deathmark already targeted the white creature. Changing its text to "blue"
 /// makes that target illegal even though there is a blue creature it could target now.
-#[cfg(test)]
-pub(crate) const TEXT_CHANGE_INVALIDATES_TARGET: Scenario =
+pub const TEXT_CHANGE_INVALIDATES_TARGET: Scenario =
     Scenario::new("Crystal Spray makes a spell's chosen target illegal")
         .interaction(&[names::DEATHMARK])
         .at(2, P1, TurnStep::PrecombatMain)

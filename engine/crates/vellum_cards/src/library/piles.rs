@@ -70,8 +70,7 @@ pub const WAVES: &[Scenario] = &[
 /// battlefield and there is no legal object or player for it to enchant, the Aura remains in its
 /// current zone, unless that zone is the stack." It was revealed and not put onto the
 /// battlefield, so Genesis Wave puts it into the graveyard with the rest.
-#[cfg(test)]
-pub(crate) const WAVE_AURA: Scenario = FORESTS
+pub const WAVE_AURA: Scenario = FORESTS
     .titled("Genesis Wave puts an Aura that can enchant nothing into the graveyard")
     .hand(P0, &[WAVE])
     .library(P0, &[names::PACIFISM, SPELL, names::ISLAND, GIANT])
