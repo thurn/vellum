@@ -17678,5 +17678,84 @@
       "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
       "Activated Abilities.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Champions of Minas Tirith",
+    "scenario": [
+      "a player who declines to pay Champions of Minas Tirith can't attack you"
+    ],
+    "reason": [
+      "XMage's payment is made with its optional flag false, so the opponent ",
+      "pays whenever they can and is never asked, though the card says they ",
+      "may pay."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/c/ChampionsOfMinasTirith.java",
+      "#ChampionsOfMinasTirithDoIfCostPaid"
+    ],
+    "cr": [
+      "CR 118.12 (https://yawgatog.com/resources/magic-rules/#R11812): \"Some ",
+      "spells, activated abilities, and triggered abilities read, '[Do ",
+      "something]. If [a player] [does, doesn't, or can't], [effect].' Or '[A ",
+      "player] may [do something]. If [that player] [does, doesn't, or ",
+      "can't], [effect].' The action [do something] is a cost, paid when the ",
+      "spell or ability resolves. The 'If [a player] [does, doesn't, or ",
+      "can't]' clause checks whether the player chose to pay an optional cost ",
+      "or started to pay a mandatory cost, regardless of what events actually ",
+      "occurred.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Champions of Minas Tirith",
+    "scenario": [
+      "a player who pays for each card in hand attacks past Champions of ",
+      "Minas Tirith"
+    ],
+    "reason": [
+      "XMage's payment is made with its optional flag false, so the opponent ",
+      "pays whenever they can and is never asked, though the card says they ",
+      "may pay."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/c/ChampionsOfMinasTirith.java",
+      "#ChampionsOfMinasTirithDoIfCostPaid"
+    ],
+    "cr": [
+      "CR 118.12 (https://yawgatog.com/resources/magic-rules/#R11812): \"Some ",
+      "spells, activated abilities, and triggered abilities read, '[Do ",
+      "something]. If [a player] [does, doesn't, or can't], [effect].' Or '[A ",
+      "player] may [do something]. If [that player] [does, doesn't, or ",
+      "can't], [effect].' The action [do something] is a cost, paid when the ",
+      "spell or ability resolves. The 'If [a player] [does, doesn't, or ",
+      "can't]' clause checks whether the player chose to pay an optional cost ",
+      "or started to pay a mandatory cost, regardless of what events actually ",
+      "occurred.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Teyo, Geometric Tactician",
+    "scenario": [
+      "a second choice for the same Teyo turns its first effect around too"
+    ],
+    "reason": [
+      "Forge copies the direction to each effect as it begins, so the first ",
+      "effect keeps the direction chosen before and not the last one chosen. ",
+      "The two then disagree, and no creature can attack."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/EffectEffect.java",
+      "#resolve"
+    ],
+    "cr": [
+      "CR 607.2d (https://yawgatog.com/resources/magic-rules/#R6072d): \"If ",
+      "an object has an ability printed on it that causes a player to 'choose ",
+      "a [value]' and an ability printed on it that refers to 'the chosen ",
+      "[value],' 'the last chosen [value],' or similar, those abilities are ",
+      "linked. The second ability refers only to a choice made as a result of ",
+      "the first ability.\""
+    ]
   }
 ]

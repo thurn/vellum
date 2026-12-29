@@ -119,6 +119,36 @@ impl Ctx {
     }
 }
 
+impl Ctx {
+    /// "Choose left or right. Until your next turn, each player may attack only the nearest opponent
+    /// in the last chosen direction and planeswalkers controlled by that opponent.": the two ways a
+    /// [`Governed::AttackNearest`] can go, for the same players and the same time.
+    pub(super) fn chosen_direction(&mut self, options: &[Effect]) -> Option<Vec<String>> {
+        let mut ways = Vec::with_capacity(options.len());
+        let mut said = None;
+        for option in options {
+            let Effect::ChangeRule { rule, duration } = *option else {
+                return None;
+            };
+            let Governed::AttackNearest(direction) = rule.what else {
+                return None;
+            };
+            if *said.get_or_insert((rule.players, duration)) != (rule.players, duration) {
+                return None;
+            }
+            ways.push(direction.word().to_owned());
+        }
+        let (players, duration) = said?;
+        let who = self.player(players);
+        let only = super::rules::combat::nearest_only(&who, "in the last chosen direction");
+        let suffix = super::words::duration_suffix(duration, &self.this);
+        Some(vec![
+            format!("choose {}", list(&ways, "or")),
+            format!("{only}{suffix}"),
+        ])
+    }
+}
+
 /// The step or phase that `effect` has `player` skip for the rest of the turn: "draw step".
 fn skipped_this_turn(effect: &Effect, player: Players) -> Option<&'static str> {
     if let Effect::ChangeRule {
@@ -152,6 +182,12 @@ pub fn render_instruction(
     if ability.has_villainous_choice() {
         ctx.that_player = Some("they");
         return super::abilities::sentences(&[list(&ctx.villainous_option(effect), "and")]);
+    }
+    // "Choose left or right": the card names each direction alone.
+    if let Effect::ChangeRule { rule, .. } = *effect
+        && let Governed::AttackNearest(direction) = rule.what
+    {
+        return super::abilities::sentences(&[direction.word().to_owned()]);
     }
     // The card names what is skipped alone: "chooses draw step, main phase, or combat phase".
     if let Effect::ChangeRule { rule, .. } = *effect

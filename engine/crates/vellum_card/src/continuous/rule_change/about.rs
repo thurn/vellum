@@ -333,6 +333,8 @@ impl Governed {
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::AttackCostWithPlaneswalkersBy(_)
             | Governed::AttackTaxPerCounter
+            | Governed::WalkerAttackTax(_)
+            | Governed::AttackNearest(_)
             | Governed::AttackHighestLifeOpponent
             | Governed::BlockCost(_)
             | Governed::ChooseBlocks(_)
@@ -388,6 +390,7 @@ impl Governed {
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::CantAttackMatchingPlaneswalkers { .. }
             | Governed::PlayerBeAttacked
+            | Governed::AttackPlayer(_)
             | Governed::PlayFromExile { .. }
             | Governed::CastFromExile { .. }
             | Governed::PlayFromExileOnceEachTurn { .. }

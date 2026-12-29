@@ -308,6 +308,29 @@
 //! player pay it ([CR 508.1d]). Made with [`When::AsUsual`] for "you" by a static ability of a
 //! permanent, and two of them each ask for the whole cost. Nils, Discipline Enforcer.
 //!
+//! # `WalkerAttackTax`
+//!
+//! "Creatures can't attack planeswalkers you control unless their controller pays {1} for each
+//! creature they control that's attacking a planeswalker you control": a cost of that much generic
+//! mana for each creature that attacks a planeswalker of the player it applies to ([CR 508.1h]).
+//! Attacking the player or a battle they protect costs nothing, so a creature that must attack
+//! still has to where it can attack one of those, and no requirement makes a player pay
+//! ([CR 508.1d]). Each permanent that says it adds its cost, for the player who controls that
+//! permanent as attackers are declared. Made with [`When::AsUsual`] for "you" by a static ability of
+//! a permanent. Onakke Oathkeeper.
+//!
+//! # `AttackNearest`
+//!
+//! "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers
+//! controlled by that opponent": a restriction on each creature of the players it applies to
+//! ([CR 508.1c]). The nearest opponent is found from the seat of the attacking player as attackers
+//! are declared, among the players still in the game, so another player takes the place of one who
+//! left. A battle is neither that opponent nor a planeswalker, so it can't be attacked. A creature put
+//! onto the battlefield attacking ignores it ([CR 508.4c]), and it says nothing of whom spells or
+//! abilities may target. Two restrictions that name different opponents leave nobody to attack.
+//! Several effects of one permanent all follow the direction chosen last, "the last chosen
+//! direction". Made with [`When::AsUsual`]. Teyo, Geometric Tactician.
+//!
 //! # `AttackCostPart`
 //!
 //! "This creature can't attack unless you return an enchantment you control to its owner's
@@ -508,6 +531,13 @@
 //! "Until your next turn, creatures can't attack you.": no creature can be declared attacking the
 //! player this applies to (see CR 508.1c). Their planeswalkers and the battles they protect may
 //! still be attacked. Made with [`When::Never`] for "you". Chronomantic Escape.
+//!
+//! # `AttackPlayer`
+//!
+//! "You can't attack that player this turn.": no creature of the players it applies to can be declared
+//! attacking the one player it names, who is found once, as the effect begins (see CR 508.1c). That
+//! player's planeswalkers and the battles they protect may still be attacked, and other players'
+//! creatures may attack them. Started by a resolving effect with [`When::Never`]. Call for Aid.
 //!
 //! [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
 //! [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065

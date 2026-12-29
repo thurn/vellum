@@ -658,6 +658,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BeAttackedWithPlaneswalkers
         | Governed::CantAttackMatchingPlaneswalkers { .. }
         | Governed::PlayerBeAttacked
+        | Governed::AttackPlayer(_)
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::StationsWithPowerTimes { .. }
@@ -757,6 +758,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackTaxPerCounter
+        | Governed::WalkerAttackTax(_)
+        | Governed::AttackNearest(_)
         | Governed::AttackHighestLifeOpponent
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)

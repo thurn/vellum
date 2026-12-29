@@ -32,6 +32,10 @@ COUNTER_COST: re.Pattern[str] = re.compile(
     r"unless its controller pays",
     re.I,
 )
+# "Creatures can't attack planeswalkers you control unless ...": attacking you is free.
+WALKER_COST: re.Pattern[str] = re.compile(
+    r"can't attack planeswalkers you control unless their controller pays", re.I
+)
 WHILE_UNTAPPED: re.Pattern[str] = re.compile(
     r"as long as this creature is untapped, creatures can't attack", re.I
 )
@@ -69,6 +73,9 @@ def attack_costs(
         cost = ATTACK_COST.search(text)
         if cost is None and counters:
             cost = COUNTER_COST.search(text)
+        if planeswalker and WALKER_COST.search(text):
+            count += 1
+            continue
         if cost is None or (planeswalker and cost.group(1) is None):
             continue
         if permanent.get("tapped") and WHILE_UNTAPPED.search(text):

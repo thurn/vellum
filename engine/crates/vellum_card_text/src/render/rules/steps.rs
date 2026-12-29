@@ -244,6 +244,10 @@ fn targets(ctx: &Ctx, objects: crate::effect::Objects) -> &'static str {
 /// "[This token] can't be sacrificed", or "you can't sacrifice [permanents]" of those you control,
 /// since only a permanent's controller sacrifices it.
 pub(super) fn cant_be_sacrificed(ctx: &mut Ctx, objects: crate::effect::Objects) -> String {
+    // Of what an effect has just acted on, its controller alone is stopped.
+    if objects == crate::effect::Objects::Those {
+        return "you can't sacrifice those creatures".to_owned();
+    }
     let what = ctx.group(objects);
     if let Some(yours) = what.strip_suffix(" you control") {
         format!("you can't sacrifice {yours}")

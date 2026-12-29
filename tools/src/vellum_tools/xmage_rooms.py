@@ -61,6 +61,12 @@ def answered(
             return True
         if offer is None or offer["count"] != 2 or n > 1:
             raise Unsupported("a choice among more than two effects")
+        if source and xmage_classes.uses(
+            source, "PlayerCanOnlyAttackInDirectionRestrictionEffect.choiceEffect("
+        ):
+            # "Choose left or right" is a named choice (`ModeChoice`), left the first.
+            exporter.emit(f'setChoice({who}, "{"left" if n == 0 else "right"}");')
+            return True
         if source and any(
             xmage_classes.uses(source, labels)
             for labels in (

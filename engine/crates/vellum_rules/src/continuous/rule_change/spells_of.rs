@@ -47,6 +47,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BeAttackedWithPlaneswalkers
         | Governed::CantAttackMatchingPlaneswalkers { .. }
         | Governed::PlayerBeAttacked
+        | Governed::AttackPlayer(_)
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::StationsWithPowerTimes { .. }
@@ -176,6 +177,8 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackTaxPerCounter
+        | Governed::WalkerAttackTax(_)
+        | Governed::AttackNearest(_)
         | Governed::AttackHighestLifeOpponent
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)

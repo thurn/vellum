@@ -5233,6 +5233,14 @@ public final class VellumForgeHarness {
                 }
                 return parity.get("name").getAsString().equals("Odd");
             }
+            // "Choose left or right": Vellum's choice of one of two effects, left the first.
+            if (kind == BinaryChoiceType.LeftOrRight) {
+                JsonObject direction = run.takeFollowingFor(player, "one-of");
+                if (direction == null) {
+                    throw new StepFailed("p" + run.seat(player) + " chooses left or right where Vellum did not");
+                }
+                return direction.get("n").getAsInt() == 0;
+            }
             // "Tap or untap target permanent": Vellum untaps a tapped target and taps another.
             if (kind == BinaryChoiceType.TapOrUntap && sa.getTargetCard() != null) {
                 // Forge has no way to decline a "you may tap or untap" as it resolves, so a

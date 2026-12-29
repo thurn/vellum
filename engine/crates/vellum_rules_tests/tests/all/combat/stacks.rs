@@ -314,6 +314,8 @@ static TABLE: CardTable = CardTable::new(&[
     &gains::BONUS,
     &all_block::KRAKEN,
     &owing::PROWLER,
+    &owing::CLOISTER,
+    &owing::ABBOT,
 ]);
 
 const DECK: &Decklist = &[
@@ -335,6 +337,8 @@ const DECK: &Decklist = &[
     (1, all_but::WARD_GIVER.name),
     (4, "Kraken"),
     (4, "Prowler"),
+    (1, owing::CLOISTER.name),
+    (1, owing::ABBOT.name),
 ];
 
 struct LargeGame {

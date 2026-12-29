@@ -171,7 +171,8 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 /// ([`Governed::PlayFromHandOf`]), the cards its source exiled, played for less mana
 /// ([`Governed::PlayExiledWithThisForLess`]), the player who chooses which creatures attack or how they block
 /// ([`Governed::ChooseAttackers`], [`Governed::ChooseBlocks`]), the player whose creatures can't
-/// attack some planeswalkers ([`Governed::CantAttackMatchingPlaneswalkers`]), a lower cost for the next spell a player casts
+/// attack some planeswalkers ([`Governed::CantAttackMatchingPlaneswalkers`]), the player whom others can't
+/// attack ([`Governed::AttackPlayer`]), the permanents a player can't sacrifice, a lower cost for the next spell a player casts
 /// ([`SpellCost::is_of_the_next_spell`]), or hexproof ignored for the permanents a filter accepts
 /// ([`Governed::IgnoreOpponentHexproofFor`]), which the rules read without a permanent that says it.
 const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
@@ -188,6 +189,8 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::ChooseBlocks(_)
             | Governed::ChooseAttackers(_)
             | Governed::CantAttackMatchingPlaneswalkers { .. }
+            | Governed::AttackPlayer(_)
+            | Governed::BeSacrificed(Objects::Those)
             | Governed::CantBeTargetedByOpponents(Objects::Target(_))
             | Governed::SpellCosts {
                 change: SpellCost::NextLessBy(_)
@@ -257,7 +260,14 @@ fn number_for(
     }
     match (is_static, of_players) {
         // The declaration of attackers reads this cost of the permanents that say it alone.
-        (false, _) if matches!(rule.what, Governed::AttackTaxPerCounter) => Err(Unchecked::Rule),
+        (false, _)
+            if matches!(
+                rule.what,
+                Governed::AttackTaxPerCounter | Governed::WalkerAttackTax(_)
+            ) =>
+        {
+            Err(Unchecked::Rule)
+        }
         // A static ability has no spell it triggered on, and keeps no number.
         (true, _)
             if matches!(
@@ -491,22 +501,32 @@ fn number_for(
         }
         // "Each of those creatures can't attack you or planeswalkers you control for as long as it
         // has a vow counter on it": the declaration of attackers reads the player the entry keeps.
-        // Or "creatures they control can't attack you this turn", which that player keeps.
+        // Or "creatures they control can't attack you this turn", which that player keeps, as they do
+        // "you can't attack that player this turn" and the nearest opponent they may attack.
         (false, false) if matches!(kind, RuleKind::CantAttackYou) => {
             if matches!(
                 rule.what,
-                Governed::AttackYouOrYourPlaneswalkers(_) | Governed::AttackYouOrYourPermanents(_)
-            ) || matches!(
-                (rule.what, rule.players),
-                (
-                    Governed::AttackYou(Objects::All { .. }),
-                    vellum_card::Players::ThatPlayer
+                Governed::AttackPlayer(_)
+                    | Governed::AttackNearest(_)
+                    | Governed::AttackYouOrYourPermanents(_)
+            ) || matches!(rule.what, Governed::AttackYouOrYourPlaneswalkers(objects)
+                if objects != Objects::AttachedTo)
+                || matches!(
+                    (rule.what, rule.players),
+                    (
+                        Governed::AttackYou(Objects::All { .. }),
+                        vellum_card::Players::ThatPlayer
+                    )
                 )
-            ) {
+            {
                 Ok(Replaces::NONE)
             } else {
                 Err(Unchecked::Rule)
             }
+        }
+        // "You can't sacrifice those creatures this turn.": an entry on each, with who can't.
+        (false, false) if matches!(rule.what, Governed::BeSacrificed(Objects::Those)) => {
+            Ok(Replaces::NONE)
         }
         // "Target creature can't block this turn.", "this creature can't block this combat.": of the
         // creature the effect targeted or acted on, or of the ability's own source, never of what

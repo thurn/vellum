@@ -157,6 +157,10 @@ impl<L: Layout> AttackCosts<L> {
             if controls_planeswalker(s, t, player) {
                 let cost = planeswalker_attack_cost(s, t, player)?;
                 walker |= cost.is_zero();
+                // A cost may name planeswalkers alone.
+                if cost.mana_value() > dearest.mana_value() {
+                    dearest = cost;
+                }
                 costs.push_bounded(cost);
                 richest(cost, attack_life_symbols(s, t, player, true)?);
             }
@@ -672,10 +676,13 @@ fn total_with<L: Layout>(
 }
 
 /// Whether the creature in `slot` costs mana of its own to attack with, for itself or for its
-/// counters, so that the declaration of attackers never offers a whole stack of such tokens.
+/// counters, or may owe mana wherever it attacks because it is barred from what is free. The
+/// declaration of attackers prices one of a stack of such tokens and never offers the whole stack.
 pub(super) fn attacks_one_by_one<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     combat_cost_on(s, t, slot).map_or(true, |cost| !cost.is_zero())
         || super::attackable::owes_for_counters(s, t, slot)
+        || (!t.rules_of(RuleKind::AttackCost).is_empty()
+            && !super::attackable::barred(s, t, slot).is_empty())
 }
 
 /// Two totals of costs to attack together. [`Full`] if a fixed layout can't count the sum.

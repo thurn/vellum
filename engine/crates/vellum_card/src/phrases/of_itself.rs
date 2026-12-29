@@ -28,6 +28,14 @@ pub const CANT_BE_SACRIFICED: RuleChange = RuleChange {
     when: When::Never,
 };
 
+/// "Equipped creature ... can't be sacrificed." ([`Governed::BeSacrificed`]): Assault Suit's, a static
+/// ability of the Equipment, whoever controls the creature.
+pub const ATTACHED_CANT_BE_SACRIFICED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::BeSacrificed(Objects::AttachedTo),
+    when: When::Never,
+};
+
 /// "You can't sacrifice [permanents].": a ban on sacrificing the permanents on the battlefield that
 /// `yours` accepts ([`Governed::BeSacrificed`]), which must say that you control them
 /// (`Filter::Whose(&Players::You)`), because only its controller sacrifices a permanent. A static

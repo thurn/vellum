@@ -40,6 +40,7 @@ pub(crate) mod crowded;
 pub mod damage;
 pub(super) mod defenders;
 mod departed;
+pub(crate) mod direction;
 mod evasion;
 mod finish;
 mod prune;

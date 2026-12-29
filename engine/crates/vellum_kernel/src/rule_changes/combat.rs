@@ -414,7 +414,19 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
-        | Governed::AttackTaxPerCounter => for_controller(rule, RuleKind::AttackCost),
+        | Governed::AttackTaxPerCounter
+        | Governed::WalkerAttackTax(_) => for_controller(rule, RuleKind::AttackCost),
+        // Of the creatures of the players it is for, as each player's attackers are declared.
+        Governed::AttackNearest(_) => {
+            if matches!(
+                rule.players,
+                Players::You | Players::EachOpponent | Players::EachPlayer
+            ) {
+                Ok(RuleKind::CantAttackYou)
+            } else {
+                Err(Unchecked::Players)
+            }
+        }
         // Of the creature with the ability, and of the opponents of its controller who have the
         // most life as attackers are declared.
         Governed::AttackHighestLifeOpponent => {
@@ -653,6 +665,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BeAttackedWithPlaneswalkers
         | Governed::CantAttackMatchingPlaneswalkers { .. }
         | Governed::PlayerBeAttacked
+        | Governed::AttackPlayer(_)
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::StationsWithPowerTimes { .. }

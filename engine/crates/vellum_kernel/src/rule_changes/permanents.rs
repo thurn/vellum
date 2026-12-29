@@ -71,8 +71,9 @@ fn of_transforming(permanents: Objects) -> Result<RuleKind, Unchecked> {
     }
 }
 
-/// The kind of "can't be sacrificed": of the permanent that says it, or of those on the battlefield
-/// a filter accepts, read for the controller of the one that says it ("You can't sacrifice Treasure
+/// The kind of "can't be sacrificed": of the permanent that says it, of the one that is attached to
+/// ("Equipped creature ... can't be sacrificed"), of those an effect has just acted on ("You can't
+/// sacrifice those creatures this turn"), or of those on the battlefield a filter accepts, read for the controller of the one that says it ("You can't sacrifice Treasure
 /// tokens").
 fn of_sacrificing(permanents: Objects) -> Result<RuleKind, Unchecked> {
     if let Objects::All {
@@ -85,7 +86,10 @@ fn of_sacrificing(permanents: Objects) -> Result<RuleKind, Unchecked> {
         } else {
             Err(Unchecked::Filter)
         }
-    } else if permanents == Objects::This {
+    } else if matches!(
+        permanents,
+        Objects::This | Objects::AttachedTo | Objects::Those
+    ) {
         Ok(RuleKind::CantBeSacrificed)
     } else {
         Err(Unchecked::Rule)

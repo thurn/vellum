@@ -739,6 +739,7 @@ impl Ctx {
     /// "[Do this] or [do that]", but for the choice of which two counters go on at once.
     pub(super) fn one_of_instructions(&mut self, options: &'static [Effect]) -> Vec<String> {
         self.counter_and_one_of_counters(options)
+            .or_else(|| self.chosen_direction(options))
             .unwrap_or_else(|| self.either_instruction(options))
     }
 

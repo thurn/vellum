@@ -108,6 +108,7 @@ impl RuleChange {
                 format!("without some creatures attacking their {subtype:?} planeswalkers")
             }
             (Governed::PlayerBeAttacked, _) => "without being attacked".to_owned(),
+            (Governed::AttackPlayer(_), _) => "without attacking one player".to_owned(),
             (Governed::SpellXAtMost(_), _) => "with spells whose X is limited".to_owned(),
             (Governed::CountedAsNamedBySpell { .. }, _) => {
                 "with a card that some spells count under another name".to_owned()
@@ -412,6 +413,8 @@ impl RuleChange {
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
                 | Governed::AttackTaxPerCounter
+                | Governed::WalkerAttackTax(_)
+                | Governed::AttackNearest(_)
                 | Governed::AttackHighestLifeOpponent
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)

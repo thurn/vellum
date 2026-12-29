@@ -12,8 +12,8 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
-/// Whether an ability of the permanent in `slot`, or of one whose filter accepts it, says that it
-/// can't be sacrificed (see
+/// Whether an ability of the permanent in `slot`, of one attached to it or of one whose filter
+/// accepts it, or an effect that has resolved, says that it can't be sacrificed (see
 /// [CR 101.2]): "When a rule or effect allows or directs something to happen, and another effect
 /// states that it can't happen, the "can't" effect takes precedence." So no effect sacrifices
 /// it or offers it for a sacrifice, and a cost that sacrifices it can't be paid. One test while
@@ -40,12 +40,24 @@ fn kept<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -
         }
     }
     says_of_itself(s, t, slot, of_itself)
+        || kept_from_its_controller(s, slot, of_kind)
+        || crate::continuous::combat_rules::attached_ban(s, t, slot, of_kind)
         || (of_others
             && s.object(slot).on_battlefield()
             && makers(s, t, RuleKind::CantBeSacrificed).any(|(maker, id, you)| {
                 matches!(t.rule(id).what, Governed::BeSacrificed(Objects::All { filter, .. })
                     if filter.matches(s, t, slot, you, &s.words_of(maker)))
             }))
+}
+
+/// Whether a resolved effect keeps the controller of the permanent in `slot` from sacrificing it:
+/// "You can't sacrifice those creatures this turn." Its entry on the permanent has the seat of that
+/// "you", and only a permanent's controller sacrifices it, so another player who gains control of it
+/// may (see CR 701.21a).
+fn kept_from_its_controller<L: Layout>(s: &State<L>, slot: L::Slot, of_kind: Rules) -> bool {
+    s.object(slot).on_battlefield()
+        && s.object_rule_numbers(s.object_ref(slot), of_kind)
+            .any(|seat| usize::try_from(seat).is_ok_and(|seat| seat == s.controller(slot).index()))
 }
 
 /// The restriction on positive life payments, and on the sacrifices [`cant_sacrifice_to_pay`]

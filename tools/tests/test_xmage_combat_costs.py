@@ -32,6 +32,16 @@ def test_a_planeswalker_costs_only_what_names_it() -> None:
     assert attack_costs(ORACLE, field, planeswalker=True) == 1
 
 
+def test_a_cost_of_planeswalkers_alone_leaves_the_player_free() -> None:
+    oracle = {
+        "Keeper": "Creatures can't attack planeswalkers you control unless their controller "
+        "pays {1} for each creature they control that's attacking a planeswalker you control."
+    }
+    field: list[Json] = [{"card": "Keeper", "tapped": True}, {"card": "Keeper"}]
+    assert attack_costs(oracle, field, planeswalker=False) == 0
+    assert attack_costs(oracle, field, planeswalker=True) == 2
+
+
 def test_a_tapped_angel_costs_nothing() -> None:
     field: list[Json] = [
         {"card": "Angel", "tapped": True},

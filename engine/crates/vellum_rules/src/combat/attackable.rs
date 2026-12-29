@@ -17,6 +17,11 @@
 //! they control can't attack you this turn." ([`vellum_card::Governed::AttackYou`]), which is
 //! started on the player whose creatures those are.
 //!
+//! "You can't attack that player this turn." ([`vellum_card::Governed::AttackPlayer`]) is started on
+//! the player whose creatures can't attack, and names the other. "Each player may attack only the
+//! nearest opponent in the last chosen direction and planeswalkers controlled by that opponent."
+//! ([`vellum_card::Governed::AttackNearest`]) bars everyone else, and every battle ([`direction`]).
+//!
 //! The other is a restriction of the creature's own that asks about the defending player, as
 //! "This creature can't attack unless defending player controls an Island." does. With more
 //! than one defending player it is read for each (see CR 508.5, see CR 802.2a), and a player
@@ -43,7 +48,7 @@
 use vellum_card::{Governed, Objects, Types};
 
 use super::unattackable::{cant_be_attacked, declared_targets, keep_room, limits_possible};
-use super::{attack_cost, battles, crowded};
+use super::{attack_cost, battles, crowded, direction};
 use crate::PlayerSet;
 use crate::continuous::{combat_rules, rule_change};
 use crate::decision::{OPTIONS, Opt};
@@ -83,7 +88,17 @@ impl Barred {
     /// Whether nothing is barred.
     #[inline]
     pub(crate) fn is_empty(self) -> bool {
-        self.unattackable().is_empty() && !self.players_only
+        self.unattackable().is_empty() && self.protectors.is_empty() && !self.players_only
+    }
+
+    /// Whether each player it bars is barred with their planeswalkers, and nothing else is.
+    fn bars_players_whole(self) -> bool {
+        !self.players_only
+            && self.alone.is_empty()
+            && self
+                .protectors
+                .in_seat_order()
+                .all(|p| self.players.contains(p))
     }
 
     /// Whether a planeswalker controlled by `controller` is barred.
@@ -174,6 +189,7 @@ pub(crate) fn barred_by_permanents<L: Layout>(
         barred.alone = barring.alone;
         barred_by_effects(s, t, slot, of_kind, &mut barred);
         barred_by_effects_on_controller(s, t, slot, of_kind, &mut barred);
+        direction::bar_all_but_nearest(s, t, slot, of_kind, &mut barred);
     }
     let protecting = t.rules_of(RuleKind::PlayerCantBeAttacked);
     if !protecting.is_empty() {
@@ -238,7 +254,9 @@ fn seated<L: Layout>(s: &State<L>, seat: u32) -> Option<Seat> {
 /// Adds to `barred` those whom resolved effects on the controller of the creature in `slot` keep
 /// it from attacking: `AttackYou` bars the player alone in `barred.alone`, while
 /// `AttackYouOrYourPlaneswalkers` also bars planeswalkers they control in `barred.players`, and
-/// `AttackYouOrYourPermanents` the battles they control too, in `barred.controllers`. It is read of whoever controls the creature now (see CR 611.2c).
+/// `AttackYouOrYourPermanents` the battles they control too, in `barred.controllers`. `AttackPlayer`
+/// bars the player it names in `barred.alone`. It is read of whoever controls the creature now (see
+/// CR 611.2c).
 #[cold]
 #[inline(never)]
 fn barred_by_effects_on_controller<L: Layout>(
@@ -267,6 +285,11 @@ fn barred_by_effects_on_controller<L: Layout>(
         {
             barred.players.insert(you);
             barred.controllers.insert(you);
+        } else if let Governed::AttackPlayer(_) = t.rule(id).what
+            && let Some(attacked) = seat.checked_sub(1).and_then(|seat| seated(s, seat))
+        {
+            // The entry keeps one more than the seat of the player who can't be attacked.
+            barred.alone.insert(attacked);
         }
     }
 }
@@ -404,9 +427,9 @@ fn targets_of<L: Layout>(
 /// Whether the creature in `slot` owes a cost of its own wherever it attacks: for itself, for its
 /// counters ([`vellum_card::Governed::AttackTaxPerCounter`]), or because it is barred from some
 /// player and each target it has left costs something, a planeswalker that a cost names among them.
-/// With one defending player the last is false: a creature barred from that player has at most a
-/// battle left, which costs nothing to attack, or their planeswalkers, which cost no more than the
-/// player does.
+/// With one defending player the last is false of a creature barred from that player and their
+/// planeswalkers alike: it has at most a battle left, which costs nothing to attack. One that is
+/// barred from the player alone, or from battles, is asked about each target it has left.
 pub(super) fn always_pays<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -420,7 +443,7 @@ pub(super) fn always_pays<L: Layout>(
     if owes_no_tax
         && (barred.is_empty()
             || t.rules_of(RuleKind::AttackCost).is_empty()
-            || (!barred.players_only && s.defending_players().count() < 2))
+            || (barred.bars_players_whole() && s.defending_players().count() < 2))
     {
         return Ok(false);
     }
