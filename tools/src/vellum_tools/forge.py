@@ -9,13 +9,12 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
 from .player_designations import DESIGNATIONS
 from .additional_costs import add_cost_picks
-from . import card_store, oracle_names
+from . import oracle_names
 from .casting_facts import without_graveyard_way
 from .payment_mana import made_by
 from .forge_payment import (
@@ -50,7 +49,7 @@ from .forge_positions import (
 )
 from .moved_counters import add_moved, replays_move
 from .oracle_choices import forge_color_sets, forge_purpose
-from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
+from .oracle_counters import FORGE_ENUM_COUNTERS, require_counter
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices, refuse_random_piles
 from .keyword_bits import CHOSEN_KEYWORDS
@@ -66,7 +65,6 @@ from .card_facts import (
     Unsupported,
     SYMBOLS,
     named_cards,
-    UNLOCKED_DOORS,
 )
 from .forge_abilities import (
     ability_selector as ability_selector,
@@ -75,24 +73,24 @@ from .forge_abilities import (
     plot_selector,
 )
 from .distribution import add_shares, replays_share
-from .oracle_tokens import token_script
 from .forge_casting import (
     cast_cost,
     casting_option,
-    melded,
-    placed_face,
     refuse_sacrifice_x_cast,
     resolves,
     splices_onto_cast,
 )
-from .forge_ante import ante_setup, listed
-from .forge_commander import CommanderMark, commander_setup
+from .forge_ante import ante_setup
+from .forge_commander import commander_setup
+from .forge_setup import (
+    COUNTERS,
+    card_faces as card_faces,
+    permanent_text as permanent_text,
+    state_text,
+)
 from .trigger_facts import forge_trigger_pick
 
 JsonObject = dict[str, object]
-
-# Vellum's CounterKind variants as Forge's counter names.
-COUNTERS: Mapping[str, str] = forge_counters()
 
 # Vellum's Zone variants as Forge's ZoneType names.
 ZONES: Mapping[str, str] = {
@@ -112,156 +110,6 @@ COLORS: Mapping[str, str] = {
 
 # Forge asks its own questions.
 UNCHECKED_ASSERTS: frozenset[str] = frozenset({"Decision"})
-
-
-@dataclass(frozen=True)
-class Card:
-    loyalty: int | None
-    oracle: str
-    land: bool
-    defense: int | None = None
-    mana_cost: str = ""
-
-
-def card_faces(store: Path, names: Iterable[str]) -> dict[str, Card]:
-    """Every face name of the cards in `names` and of their tokens in the card store with what a
-    GameState line needs, its printed loyalty, which GameState does not supply on its own, and
-    its Oracle text and mana cost, from which Forge builds its description of an ability.
-    """
-    faces: dict[str, Card] = {}
-    found, tokens = card_store.named(store, names)
-    for record in [*found, *tokens]:
-        for face in cast(list[JsonObject], record["faces"]):
-            loyalty = face.get("loyalty")
-            defense = face.get("defense")
-            # A loyalty of X is that of the spell, so a permanent placed without
-            # counters has none.
-            faces[cast(str, face["name"])] = Card(
-                int(cast(str, loyalty)) if loyalty not in (None, "X") else None,
-                cast(str, face.get("oracle_text", "")),
-                "Land" in str(face.get("type_line", "")).split("—", 1)[0].split(),
-                int(cast(str, defense)) if defense is not None else None,
-                cast(str, face.get("mana_cost", "")),
-            )
-    return faces
-
-
-def face_name(card: str, face: int, faces: Mapping[str, Card], store: Path) -> str:
-    """The name of face `face` of the card named `card`."""
-    if face == 0:
-        return card
-    with card_store.Store(store) as cards_store:
-        record = cards_store.card(card)
-    if record is not None:
-        names = [cast(str, f["name"]) for f in cast(list[JsonObject], record["faces"])]
-        if names[0] == card and face < len(names):
-            return names[face]
-    raise Unsupported(f"no face {face} of {card}")
-
-
-def state_text(
-    setup: JsonObject, faces: Mapping[str, Card], store: Path, cards: Cards
-) -> str:
-    """The scenario's setup as a GameState text: one `key=value` line each."""
-    cards.refuse_unplaceable_setup(setup)
-    players = cast(list[JsonObject], setup["players"])
-    lines = [
-        f"turn={setup['turn']}",
-        f"activeplayer=p{setup['active']}",
-        f"activephase={PHASES[cast(str, setup['step'])]}",
-        # Every permanent has been under its controller's control since their turn began.
-        "removesummoningsickness=true",
-    ]
-    for seat, player in enumerate(players):
-        lines.append(f"p{seat}life={player['life']}")
-        if player.get("speed"):
-            # GameState gives a player with speed the speed's inherent ability as it loads.
-            lines.append(f"p{seat}speed={player['speed']}")
-        counters = []
-        for entry in cast(list[JsonObject], player.get("counters", [])):
-            kind = COUNTERS.get(cast(str, entry["kind"]))
-            if kind is None:
-                raise Unsupported(f"starting {entry['kind']} counters on a player")
-            if kind != "RAD":  # The harness gives these after loading (`rad_setup`).
-                counters.append(f"{kind}={entry['count']}")
-        if counters:
-            lines.append(f"p{seat}counters={','.join(counters)}")
-        marker = CommanderMark(cast(list[str], player.get("commanders", [])))
-        command = cast(list[str], player.get("command", []))
-        if command:
-            # A commander that starts in the command zone is one Forge's GameState marks.
-            printed = ";".join(marker.mark(cards.printed_name(n), n) for n in command)
-            lines.append(f"p{seat}command={printed}")
-        for zone in ("hand", "graveyard", "exile", "library"):
-            # GameState lists every zone top first, as the dump does.
-            names = listed(player, zone)
-            printed = ";".join(marker.mark(cards.printed_name(n), n) for n in names)
-            lines.append(f"p{seat}{zone}={printed}")
-        sideboard = cast(list[str], player.get("sideboard", []))
-        if sideboard:
-            printed = ";".join(cards.printed_name(name) for name in sideboard)
-            lines.append(f"p{seat}sideboard={printed}")
-        permanents = []
-        for permanent in cast(list[JsonObject], player["battlefield"]):
-            text = (
-                room_text(permanent)
-                if cards.shapes.get(cast(str, permanent["card"])) == "Room"
-                else permanent_text(permanent, faces, store, cards.faces)
-            )
-            text += melded(cards, cast(str, permanent["card"]))
-            permanents.append(marker.mark(text, cast(str, permanent["card"])))
-        lines.append(f"p{seat}battlefield={';'.join(permanents)}")
-    return "\n".join(lines)
-
-
-def room_text(permanent: JsonObject) -> str:
-    """A Room's GameState entry, which names each door that it has unlocked."""
-    parts = [cast(str, permanent["card"]), "NoETBTrigs"]
-    if permanent["tapped"]:
-        parts.append("Tapped")
-    if permanent["counters"] is not None:
-        raise Unsupported(f"{permanent['card']} starting with counters")
-    for unlocked, state in zip(
-        UNLOCKED_DOORS[placed_face(permanent)], ("LeftSplit", "RightSplit")
-    ):
-        if unlocked:
-            parts.append(f"UnlockedRoom:{state}")
-    return "|".join(parts)
-
-
-def permanent_text(
-    permanent: JsonObject,
-    faces: Mapping[str, Card],
-    store: Path,
-    named: Iterable[str] = (),
-) -> str:
-    card = cast(str, permanent["card"])
-    if permanent.get("token") and (script := token_script(store, card, named)):
-        index, placed = 0, f"T:{script}"
-    else:
-        index, placed = placed_face(permanent), card
-    # These permanents start on the battlefield. Forge's NoETBTrigs setup path
-    # places them there without an origin zone, bypassing entry replacements.
-    parts = [placed, "NoETBTrigs"]
-    if permanent["tapped"]:
-        parts.append("Tapped")
-    if index:
-        parts.append("Transformed")
-    counters = cast(JsonObject | None, permanent["counters"])
-    up = faces.get(face_name(card, index, faces, store))
-    if counters is not None:
-        kind = require_counter(
-            COUNTERS, cast(str, counters["kind"]), "Forge", "on a permanent"
-        )
-        parts.append(f"Counters:{kind}={counters['count']}")
-    elif up is not None and up.loyalty is not None:
-        # GameState sets a permanent's counters to the listed ones, none if there are none:
-        # a planeswalker needs its printed loyalty spelled out.
-        parts.append(f"Counters:LOYALTY={up.loyalty}")
-    elif up is not None and up.defense is not None:
-        # Likewise a battle needs its printed defense (CR 310.4b).
-        parts.append(f"Counters:DEFENSE={up.defense}")
-    return "|".join(parts)
 
 
 def exiles_as_it_enters(cards: Cards, stack: list[JsonObject]) -> bool:

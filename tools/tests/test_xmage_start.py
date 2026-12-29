@@ -4,7 +4,7 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import xmage_start
+from vellum_tools import xmage_java, xmage_start
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.xmage_java import Json
 
@@ -139,3 +139,33 @@ def test_a_land_that_taps_for_the_chosen_color_is_given_one() -> None:
     wall = "As this creature enters, choose a color."
     assert xmage_start.setup_choice(land, "[choice_skip]") == "White"
     assert xmage_start.setup_choice(wall, "[choice_skip]") == "[choice_skip]"
+
+
+def test_linked_exile_uses_the_source_alias_and_separate_card_aliases() -> None:
+    permanent: Json = {
+        "card": "Artifact",
+        "face": 0,
+        "counters": None,
+        "tapped": False,
+        "exiled_with": ["Forest", "Forest"],
+    }
+    commands = xmage_java.battlefield_card(
+        xmage_java.Faces({}, {}, {}, {}, {}),
+        Cards({}, {}),
+        "playerB",
+        permanent,
+        "PrecombatMain",
+        2,
+    )
+    assert (
+        'addCard(Zone.BATTLEFIELD, playerB, "Artifact@vellum_link_playerB_2", 1, false);'
+        in commands
+    )
+    assert (
+        '    var sourceId = playerB.getAliasByName("vellum_link_playerB_2");'
+        in commands
+    )
+    assert [line for line in commands if line.startswith("addCard(Zone.EXILED")] == [
+        'addCard(Zone.EXILED, playerB, "Forest@vellum_link_playerB_2_exiled_0");',
+        'addCard(Zone.EXILED, playerB, "Forest@vellum_link_playerB_2_exiled_1");',
+    ]

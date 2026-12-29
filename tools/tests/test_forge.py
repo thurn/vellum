@@ -90,6 +90,23 @@ def test_setup_is_a_game_state_with_loyalty_spelled_out() -> None:
     assert state["p0hand"] == ""
 
 
+def test_linked_exile_distinguishes_permanents_and_plain_exile() -> None:
+    entry = dumped()[0]
+    setup = cast(Json, entry["setup"])
+    players = cast(list[Json], setup["players"])
+    players[0]["exile"] = ["Forest"]
+    for player in players:
+        permanent = cast(list[Json], player["battlefield"])[0]
+        permanent["exiled_with"] = ["Forest"]
+    [scenario], skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    state = lines(scenario["state"])
+    assert state["p0battlefield"].split(";")[0].endswith("|Id:1|Imprinting:2")
+    assert state["p1battlefield"].split(";")[0].endswith("|Id:3|Imprinting:4")
+    assert state["p0exile"] == "Forest|Id:2|ExiledWith:1;Forest"
+    assert state["p1exile"] == "Forest|Id:4|ExiledWith:3"
+
+
 def test_a_game_for_ante_says_which_cards_start_in_the_ante_zone() -> None:
     entry = dumped()[0]
     setup = cast(Json, entry["setup"])

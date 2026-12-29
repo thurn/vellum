@@ -1874,6 +1874,9 @@
     "tools/tests/test_xmage_rooms.py": [
       "data/oracle-token-names.json"
     ],
+    "tools/tests/test_xmage_start.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_xmage_states.py": [
       "data/oracle-token-names.json",
       "tools/oracles/SnapshotMatcher.java"

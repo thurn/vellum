@@ -516,6 +516,7 @@ def setup_cards(entry: Json) -> Iterable[str]:
         yield from cast(list[str], setup.get("command", []))
         for permanent in cast(list[Json], setup["battlefield"]):
             yield cast(str, permanent["card"])
+            yield from cast(list[str], permanent.get("exiled_with", []))
 
 
 def battlefield_card(
@@ -532,6 +533,12 @@ def battlefield_card(
 
     lines: list[str] = []
     card = cast(str, permanent["card"])
+    linked = cast(list[str], permanent.get("exiled_with", []))
+    if linked:
+        if cards.shapes.get(card) == "Room" or permanent.get("token"):
+            raise Unsupported("linked exile on a Room or token in XMage setup")
+        source_alias = source_alias or f"vellum_link_{who}_{index}"
+        lines.extend(xmage_start.linked_exile(who, source_alias, linked, cards))
     if cards.shapes.get(card) == "Room":
         return room_card(who, java_string(card), permanent, STEPS[start])
     if permanent.get("token") and (made := xmage_token(card, cards.faces)):
@@ -556,6 +563,10 @@ def battlefield_card(
         # Vellum's setup makes no choice of form, so the creature is 0/0 and state-based
         # actions put it into the graveyard before the scenario's first action (CR 704.5f).
         # XMage's `addCard` would ask for a form and keep the creature.
+        if linked:
+            raise Unsupported(
+                "linked exile on a permanent XMage places in the graveyard"
+            )
         return [f"addCard(Zone.GRAVEYARD, {who}, {quoted});"]
     # XMage plays turn 1 from its untap step, which untaps player A's permanents.
     retap = permanent["tapped"] and who == "playerA" and start != "Untap"
@@ -573,6 +584,7 @@ def battlefield_card(
         count = cast(int, counters["count"]) if counters is not None else 0
         added = java_string(f"{name}@{source_alias}") if source_alias else quoted
         return [
+            *lines,
             f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, false);",
             f"stunAtStart({who}, PhaseStep.{STEPS[start]}, {quoted}, {count});",
         ]
@@ -620,8 +632,10 @@ def battlefield_card(
         lines.append(
             f"sickAtStart(playerA, {who}, PhaseStep.{STEPS[start]}, {quoted});"
         )
-    if cards.instruction(card, "ExileLinked") and xmage_classes.uses(
-        name, "new SearchTheCityTriggeredAbility()"
+    if (
+        not linked
+        and cards.instruction(card, "ExileLinked")
+        and xmage_classes.uses(name, "new SearchTheCityTriggeredAbility()")
     ):
         # A setup permanent never ran its enters trigger. XMage's play trigger
         # still expects this permanent's linked exile zone to exist.

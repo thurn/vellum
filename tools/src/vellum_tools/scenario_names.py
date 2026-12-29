@@ -37,8 +37,7 @@ def named_cards(entries: Iterable[Json]) -> list[str]:
         ):
             for zone in SETUP_ZONES:
                 names.update(cast(list[str], setup.get(zone, [])))
-            names.update(
-                cast(str, permanent["card"])
-                for permanent in cast(list[Json], setup.get("battlefield", []))
-            )
+            for permanent in cast(list[Json], setup.get("battlefield", [])):
+                names.add(cast(str, permanent["card"]))
+                names.update(cast(list[str], permanent.get("exiled_with", [])))
     return sorted(names)

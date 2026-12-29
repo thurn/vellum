@@ -697,102 +697,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Knowledge Pool",
-    "scenario": "Only the first Pool to resolve offers its own cards",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Knowledge Pool",
-    "scenario": "A countered spell gives the Pool no cast to offer",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Knowledge Pool",
-    "scenario": "A free cast still pays its mandatory additional cost",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Knowledge Pool",
-    "scenario": "A free cast can still be kicked",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Knowledge Pool",
-    "scenario": "When the Storm resolves first the Pool has nothing to exile",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Knowledge Pool",
-    "scenario": "Imprint takes three cards and the caster can use an opponent's card",
-    "gap": "XMage asks for a separate card choice after accepting the cast offer. The exporter only queues acceptance for this offer."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Knowledge Pool",
-    "scenario": "The offer follows an exile that the layers read",
-    "gap": "XMage asks for a separate card choice after accepting the cast offer. The exporter only queues acceptance for this offer."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Knowledge Pool",
-    "scenario": "An exiled spell can be cast on a later trigger",
-    "gap": "XMage asks whether to cast when no other card can be cast. Vellum omits that choice, so the exporter has no answer to send."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Knowledge Pool",
-    "scenario": "A spell cast with flashback bypasses the Pool",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "forge",
-    "card": "Knowledge Pool",
-    "scenario": "Only the first Pool to resolve offers its own cards",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "forge",
-    "card": "Knowledge Pool",
-    "scenario": "A countered spell gives the Pool no cast to offer",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "forge",
-    "card": "Knowledge Pool",
-    "scenario": "A free cast still pays its mandatory additional cost",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "forge",
-    "card": "Knowledge Pool",
-    "scenario": "A free cast can still be kicked",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "forge",
-    "card": "Knowledge Pool",
-    "scenario": "When the Storm resolves first the Pool has nothing to exile",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Possibility Storm",
-    "scenario": "The Storm still finds a match after the Pool exiles the spell",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "forge",
-    "card": "Possibility Storm",
-    "scenario": "The Storm still finds a match after the Pool exiles the spell",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and a specific permanent."
-  },
-  {
-    "oracle": "xmage",
     "card": "Delver of Secrets",
     "scenario": "transforming keeps the counter and Aura",
     "gap": "the scenario starts after Delver's upkeep on turn one, which XMage still plays and asks about"
@@ -1851,7 +1755,7 @@
     "oracle": "xmage",
     "card": "Agatha's Soul Cauldron",
     "scenario": "A 1/1 creature pays seven life to draw seven cards",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and the Cauldron, and it has no way to activate an ability that the Cauldron lends to a creature."
+    "gap": "XMage applies Adaptive Shimmerer's entry replacement during setup and cannot give it fewer than its three printed +1/+1 counters."
   },
   {
     "oracle": "forge",
@@ -1863,7 +1767,7 @@
     "oracle": "xmage",
     "card": "Agatha's Soul Cauldron",
     "scenario": "A borrower levels up without gaining the level abilities",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and the Cauldron, and it has no way to activate an ability that the Cauldron lends to a creature."
+    "gap": "The XMage exporter cannot identify the exiled card whose activated ability the Cauldron lends to Wetland Sambar."
   },
   {
     "oracle": "forge",
@@ -1875,7 +1779,7 @@
     "oracle": "xmage",
     "card": "Agatha's Soul Cauldron",
     "scenario": "A borrower taps to protect itself from a red spell",
-    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and the Cauldron, and it has no way to activate an ability that the Cauldron lends to a creature."
+    "gap": "The XMage exporter cannot identify the exiled card whose activated ability the Cauldron lends to Wetland Sambar."
   },
   {
     "oracle": "forge",
@@ -2309,18 +2213,6 @@
     "card": "Iroh, Grand Lotus",
     "scenario": "A Lesson card is cast from the graveyard for one mana, then exiled",
     "gap": "Forge's harness finds the flashback spell of a card an effect gave flashback and cannot play it, so the exporter refuses every such cast."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Koh, the Face Stealer",
-    "scenario": "Koh activates the chosen card's ability as its own",
-    "gap": "The scenario starts with a card exiled with a permanent, and activates an ability lent to that permanent. The exporters can set up neither the link nor the lent ability."
-  },
-  {
-    "oracle": "forge",
-    "card": "Koh, the Face Stealer",
-    "scenario": "Koh activates the chosen card's ability as its own",
-    "gap": "The scenario starts with a card exiled with a permanent, and activates an ability lent to that permanent. The exporters can set up neither the link nor the lent ability."
   },
   {
     "oracle": "xmage",
@@ -14651,5 +14543,39 @@
     "card": "Lady Loki, Agent of Chaos",
     "scenario": "generated 49: test the spell filter with a single cast on the battlefield",
     "gap": "Forge's SVar Y evaluates Z=Remembered$CardManaCost as 0 (confirmed by XMage in generated 48 and 51), and XMage cannot back a divergence entry here because the generated scenario picks Shahrazad, which XMage does not support."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spellweaver Helix",
+    "scenario": "Spellweaver Helix copies the other card, once",
+    "failure": "Player PlayerA must have 0 actions but found 54",
+    "gap": "The XMage replay stops with scripted actions pending when it tries to cast the copy offered by the Helix."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eye of the Storm",
+    "scenario": "A second Eye of the Storm copies its own cards once the spell is gone",
+    "failure": "Life amounts are not equal for player PlayerB expected:<17> but was:<20>",
+    "gap": "The XMage exporter sends Vellum's cast offer answers as one sequence, but XMage asks separately about which exiled card to copy and whether to cast each copy. The replay misses the Lightning Bolt copy."
+  },
+  {
+    "oracle": "forge",
+    "card": "Eye of the Storm",
+    "scenario": "A second Eye of the Storm copies its own cards once the spell is gone",
+    "gap": "The Forge harness does not consume the scripted decision to decline the remaining copy, and the game ends with that decision pending."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jacob Hauken, Inspector",
+    "scenario": "Hauken's Insight casts one spell for nothing on each of your turns",
+    "failure": "XMage did not offer Cast without paying its mana cost",
+    "gap": "The XMage script expects a free-cast option for the card placed in the transformed permanent's exile zone. The test player cannot find that option."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Steward of the Harvest",
+    "scenario": "Returning the Steward ends the loan but not an activated ability",
+    "failure": "Player PlayerA must have 0 actions but found 57",
+    "gap": "The XMage replay leaves scripted actions pending in the fixture that activates the lent Strip Mine ability and returns the Steward with that ability on the stack."
   }
 ]

@@ -735,13 +735,11 @@ class Cards:
                     yield choose
 
     def refuse_unplaceable_setup(self, setup: Json) -> None:
-        """The oracle setup formats cannot flip cards, reveal companions or link exiled cards."""
+        """The oracle setup formats cannot flip cards or reveal companions."""
         for player in cast(list[Json], setup["players"]):
             if player.get("companion"):
                 raise Unsupported("a companion revealed before the game")
             for permanent in cast(list[Json], player["battlefield"]):
-                if permanent.get("exiled_with"):
-                    raise Unsupported("cards exiled with a permanent in setup")
                 card = cast(str, permanent["card"])
                 if self.shapes.get(card) == "Flip" and setup_face(permanent):
                     raise Unsupported("a flip card that starts flipped")
