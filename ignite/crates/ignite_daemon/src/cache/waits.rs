@@ -1,7 +1,7 @@
 //! The wait and disk records attached to a finished command.
 
 use super::{Record, ResultCache};
-use crate::steps::uncovered::{EXPRESS_COMMAND, SHORTEST_S, STEP};
+use crate::steps::uncovered::{EXPRESS_COMMAND, SHORTEST_S, STEP, express_category};
 use crate::steps::waited::{FinishedVerb, between_passes};
 
 impl ResultCache {
@@ -151,6 +151,9 @@ impl ResultCache {
             };
             if cause == EXPRESS_COMMAND {
                 EXPRESS_COMMAND.clone_into(&mut row.verb);
+                if let Some(category) = express_category(&wait.what) {
+                    row.family = Some(format!("{verb}:{cause}:{category}"));
+                }
             }
             records.push(row);
         }

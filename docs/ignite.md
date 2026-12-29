@@ -5073,6 +5073,16 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
   those two also shared files under `ignite/` and would have rerun anyway). A
   merge of two Markdown edits that a later lost race brings in is not formatted
   again; tip verification's lint family reports one that came out wrong.
+- When the whole tree misses, the lane compares the current snapshot with up
+  to four recent full passes from the same working tree and configuration
+  within the hour. That bounds the Git comparisons on a miss while letting a
+  worker try another edit and then return to tested code with a documentation
+  change. Only differences in `inert` files outside the build inputs qualify.
+  The lane still checks formatting, and reuse never extends the build pass.
+- The hub's `express-command` records distinguish formatting, Clippy, the
+  nextest build and test execution in the family field. The build includes
+  discovery until the lane sees the nextest run ID in the log. The lane polls
+  every 100 ms. If the banner is missing, the time stays with the build.
 - Each command that `formatting` lists is also remembered on its own for an
   hour, so a retry that changed something else does not run it again. The entry
   names the files the formatter reads, including its configuration, and a

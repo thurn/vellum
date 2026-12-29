@@ -63,6 +63,23 @@ pub fn passed_at(
         .optional()?)
 }
 
+/// Recent full passes in this working tree, newest first. Limit the number of
+/// Git comparisons a build miss can cost, even in a busy tree.
+pub fn recent_heads(
+    conn: &Connection,
+    tree_path: &str,
+    config: &str,
+    since: &str,
+) -> Result<Vec<String>> {
+    let mut statement = conn.prepare(
+        "SELECT head FROM express_passes \
+         WHERE tree_path = ?1 AND config = ?2 AND at >= ?3 AND head IS NOT NULL \
+         ORDER BY at DESC, rowid DESC LIMIT 4",
+    )?;
+    let rows = statement.query_map(params![tree_path, config, since], |row| row.get(0))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
 /// The newest pass of the commands described by `config` in the working tree at `tree_path`,
 /// if one was recorded with its place at or after `since`.
 pub fn last_in(

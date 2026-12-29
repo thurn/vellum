@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "After testing another edit, an express retry that restores previously tested code with only documentation changes reuses its build and runs the outstanding formatting checks.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Successive candidates comparing against the same calibrated base collect a stored base count from the verifier guest once.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

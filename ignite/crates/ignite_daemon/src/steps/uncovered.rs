@@ -24,10 +24,44 @@ pub(crate) const INTERRUPTED: &str = "interrupted";
 pub(crate) const EXPRESS_COMMAND: &str = "express-command";
 const EXPRESS_PREFIX: &str = "running express command ";
 
-/// Shows the command only while it runs. Admission, locking and output publication
-/// happen outside this step.
+/// Keep the category in the step that travels from the verb process to the daemon.
+/// The full command remains available for diagnostics.
 pub(crate) fn express_command(command: &str, cores: u32) -> super::During {
-    super::during(format!("{EXPRESS_PREFIX}`{command}` on {cores} cores"))
+    let category = if nextest_run(command) {
+        "nextest-build"
+    } else if command.split_whitespace().any(|word| word == "clippy") {
+        "clippy"
+    } else if command
+        .split_whitespace()
+        .any(|word| matches!(word, "fmt" | "mdformat"))
+    {
+        "format"
+    } else {
+        "other"
+    };
+    super::during(express_step(category, command, cores))
+}
+
+pub(crate) fn nextest_run(command: &str) -> bool {
+    command
+        .split_whitespace()
+        .take(3)
+        .eq(["cargo", "nextest", "run"])
+}
+
+/// The original command guard restores the previous step when the process exits.
+pub(crate) fn nextest_started(command: &str, cores: u32) {
+    super::step(express_step("nextest-run", command, cores));
+}
+
+fn express_step(category: &str, command: &str, cores: u32) -> String {
+    format!("{EXPRESS_PREFIX}[{category}] `{command}` on {cores} cores")
+}
+
+/// Older checkpoints hold the command without a category.
+pub(crate) fn express_category(step: &str) -> Option<&str> {
+    let rest = step.strip_prefix(EXPRESS_PREFIX)?.strip_prefix('[')?;
+    Some(rest.split_once("] ")?.0)
 }
 
 pub(super) fn step_cause(step: &str) -> &'static str {

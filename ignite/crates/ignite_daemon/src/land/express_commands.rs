@@ -1,7 +1,7 @@
 //! Run the express commands in the caller's own build tree.
 
 use std::fs::{self, File, OpenOptions};
-use std::io::Write;
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Instant;
@@ -152,7 +152,7 @@ impl MachineExpress {
         // Read back through this handle, not the path: a log moved away meanwhile, as a seed
         // once swapped a whole target directory, still holds what the command wrote.
         let written = File::open(log).map_err(|e| format!("cannot open {}: {e}", log.display()))?;
-        let cores = cores.to_string();
+        let count = cores.to_string();
         let mut process = Command::new(program);
         process
             .args(words)
@@ -173,18 +173,28 @@ impl MachineExpress {
             "NEXTEST_TEST_THREADS",
             "IGNITE_CORES",
         ] {
-            process.env(name, &cores);
+            process.env(name, &count);
         }
         let native = ignite_os::Native;
         let mut group = native
             .spawn_group(&mut process)
             .map_err(|e| format!("cannot start `{command}`: {e}"))?;
+        // Observe the existing nextest process rather than paying for a separate
+        // Cargo invocation. The failure tail seeks back to the same start offset.
+        let mut reader = BufReader::new(&written);
+        let mut compiling =
+            steps::uncovered::nextest_run(command) && reader.seek(SeekFrom::Start(start)).is_ok();
+        let mut line = Vec::new();
         let began = Instant::now();
         let status = loop {
             match group.child.try_wait() {
                 Ok(Some(status)) => break status,
                 Ok(None) => {}
                 Err(error) => return Err(format!("cannot wait for `{command}`: {error}")),
+            }
+            if compiling && tests_started(&mut reader, &mut line) {
+                steps::uncovered::nextest_started(command, cores);
+                compiling = false;
             }
             let why = if steps::stop_requested() {
                 Some("the run was stopped".to_owned())
@@ -205,5 +215,43 @@ impl MachineExpress {
         } else {
             Err(tail(written, start))
         }
+    }
+}
+
+/// Nextest prints its run ID after compiling and listing tests, even with
+/// `--cargo-quiet`. A poll can end partway through a line. An unreadable log
+/// affects only the timing breakdown, never the command's result.
+fn tests_started(reader: &mut impl BufRead, line: &mut Vec<u8>) -> bool {
+    // Bound the work before checking for cancellation, even if a noisy compiler
+    // writes continuously or leaves a long diagnostic without a newline.
+    let mut reader = reader.take(1024 * 1024);
+    while let Ok(n) = reader.read_until(b'\n', line) {
+        if n == 0 || !line.ends_with(b"\n") {
+            line.truncate(256);
+            break;
+        }
+        if line.trim_ascii_start().starts_with(b"Nextest run ID ") {
+            return true;
+        }
+        line.clear();
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nextest_banner_can_cross_two_polls() {
+        let mut line = Vec::new();
+        assert!(!tests_started(
+            &mut &b"compiler output\n Nextest ru"[..],
+            &mut line
+        ));
+        assert!(tests_started(
+            &mut &b"n ID abc with nextest profile: express\n"[..],
+            &mut line
+        ));
     }
 }

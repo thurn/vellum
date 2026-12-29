@@ -84,15 +84,26 @@ impl PassMemory {
         if express.inert.is_empty() || express.non_build_commands.is_empty() {
             return false;
         }
-        let Some(last) = self.last_in(tree, section) else {
-            return false;
+        // Testing another edit between a pass and a formatting-only retry can
+        // leave the matching pass behind the most recent one. Release the database
+        // lock before comparing commits, including snapshots of uncommitted edits.
+        let since = self.clock.now().plus_seconds(-REMEMBER_S).to_string();
+        let heads = {
+            let db = self.db.lock().unwrap_or_else(PoisonError::into_inner);
+            express_passes::recent_heads(&db, &tree.to_string_lossy(), section, &since)
+                .unwrap_or_default()
         };
         let dir = express.dir.trim_matches('/');
-        ignite_git::changed::between(tree, &last.head, head).is_ok_and(|files| {
-            files
-                .iter()
-                .all(|file| express.is_inert(file) && !is_build_input(file, dir))
-        })
+        heads
+            .into_iter()
+            .filter_map(|s| Commit::new(s).ok())
+            .any(|earlier| {
+                ignite_git::changed::between(tree, &earlier, head).is_ok_and(|files| {
+                    files
+                        .iter()
+                        .all(|file| express.is_inert(file) && !is_build_input(file, dir))
+                })
+            })
     }
 
     /// The last pass of the section with digest `section` remembered within the hour for the

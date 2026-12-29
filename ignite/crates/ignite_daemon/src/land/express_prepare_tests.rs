@@ -238,3 +238,57 @@ fn a_repair_sequence_prepares_the_build_outputs_once_per_run_that_builds() {
     assert_eq!(attempt(3, None), [Prepare, Passed]);
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn a_formatting_edit_can_reuse_an_older_build_but_never_a_failure() {
+    let format = "git hash-object notes.md";
+    let compiler = "git compile";
+    let (root, mut lane, _) = lane("older-build", &[format, compiler]);
+    // Git runs aliases from the repository root. Count even a launch that fails.
+    git(
+        &lane.repo,
+        &[
+            "config",
+            "alias.compile",
+            "!echo launch >>tool/target/launches && git diff --no-index --exit-code tool/lib.txt tool/expected",
+        ],
+    );
+    let clock = Arc::new(ignite_core::fakes::FakeClock::new(
+        ignite_core::time::Timestamp::parse("2026-12-28T08:00:00Z").unwrap(),
+    ));
+    remembering(&mut lane, &clock);
+    let mut express = section(&lane);
+    express.non_build_commands = vec![format.to_owned()];
+    express.inert = vec!["tool/notes.md".to_owned()];
+    let tool = lane.repo.join("tool");
+    let launches = || {
+        fs::read_to_string(tool.join("target/launches"))
+            .unwrap()
+            .lines()
+            .count()
+    };
+    let run = |source: &str, expected: &str, notes: &str| {
+        clock.advance(1.0);
+        fs::write(tool.join("lib.txt"), source).unwrap();
+        fs::write(tool.join("expected"), expected).unwrap();
+        fs::write(tool.join("notes.md"), notes).unwrap();
+        lane.run_in(&lane.repo, &express, &own())
+    };
+
+    assert!(run("one", "one", "draft").passed());
+    assert_eq!(launches(), 1);
+    assert!(run("two", "two", "draft").passed());
+    assert_eq!(launches(), 2);
+    for notes in ["draft", "edited"] {
+        let failed = run("bad", "two", notes);
+        assert_eq!(failed.failure.unwrap().0, compiler);
+    }
+    assert_eq!(launches(), 4);
+    let restored = run("one", "one", "edited");
+    assert!(restored.passed(), "{restored:?}");
+    assert_eq!(launches(), 4);
+    assert_eq!(restored.reused_builds, 1);
+    assert_eq!(restored.ran.len(), 1);
+    assert_eq!(restored.ran[0].0, format);
+    fs::remove_dir_all(root).unwrap();
+}
