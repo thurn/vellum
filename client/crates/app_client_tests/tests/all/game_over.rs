@@ -28,7 +28,7 @@ fn over(outcome: OutcomeView) -> Page {
 /// The same, drawn in `tier`.
 fn over_in(outcome: OutcomeView, tier: Tier) -> Page {
     result_page(
-        over_update(outcome),
+        &over_update(outcome),
         tier,
         None,
         kit_ui::input::Window {
@@ -39,12 +39,12 @@ fn over_in(outcome: OutcomeView, tier: Tier) -> Page {
 }
 
 fn result_page(
-    update: GameUpdate,
+    update: &GameUpdate,
     tier: Tier,
     response: Option<FixtureMessage>,
     window: kit_ui::input::Window,
 ) -> Page {
-    let mut messages = vec![FixtureMessage::game_update(&update)];
+    let mut messages = vec![FixtureMessage::game_update(update)];
     messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
     messages.extend(response);
     let mut page = Page::in_window(
@@ -465,7 +465,7 @@ fn break_page(view: MatchView, compact: bool, expected: Option<DeckSplit>) -> Pa
     let mut update = over_update(win(Side::YOU, LossReason::Life, None));
     update.view.match_view = Some(view);
     result_page(
-        update,
+        &update,
         Tier::Enhanced,
         response,
         kit_ui::input::Window {
@@ -497,7 +497,7 @@ fn best_of_three_layout_overflow_and_battlefield_return() {
             },
             0,
         );
-        view.remaining_ms = Some(127000);
+        view.remaining_ms = Some(127_000);
         view.changes.push(
             vellum_protocol::match_play::MatchChange::OwnershipTransfer {
                 name: "Serra Angel".into(),
