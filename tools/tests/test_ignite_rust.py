@@ -1278,7 +1278,7 @@ def test_module_commands_follow_locked_inputs(
         sync.scaffold(directory, name, ("rules",))
     (root / "data").mkdir()
     (root / "data/modules.json").write_text(
-        '{"core":["commander"],"main_menu":[],"on_by_default":[],"switched_off":[]}'
+        '{"legacy_built_in":["commander"],"core":["commander"],"main_menu":[],"on_by_default":[],"switched_off":[]}'
     )
     items = manifest.discover(directory)
     inside = "vellum_module_commander_rules"
