@@ -93,6 +93,32 @@ fn a_token_uses_its_own_frame_while_its_printing_loads() {
     assert_eq!(faces.listed_board_of(&object, name).1, Some(2));
 }
 
+/// The inspector prints a permanent's size beside its printed one when they differ. No layout
+/// check reads that line, and tokens that share a name differ in printed size.
+#[test]
+fn a_token_s_printed_size_is_its_own_printing_s_not_its_name_s() {
+    use vellum_card_records::{record, token_printing_key};
+    use vellum_protocol::protocol::{ObjectId, ObjectView, Side, ZoneName};
+
+    let name = "Insect Token";
+    let makers = [(name, "Overlord of the Mistmoors")];
+    let makers = TokenMakers::new(&makers);
+    let green = record(name, true, TokenMakers::new(&[(name, "Scute Swarm")])).unwrap();
+    let key = token_printing_key(name, &green.scryfall_id);
+    let list = FaceList::from_records(&card_records_among([name, &key], makers));
+    let mut object = ObjectView::card(
+        ObjectId(1),
+        name,
+        ZoneName::Battlefield,
+        Side::YOU,
+        Side::YOU,
+    );
+    object.token = true;
+    assert_eq!(list.printed_stats(&object, name), Some([2, 1]));
+    object.token_printing = Some(key.into_boxed_str());
+    assert_eq!(list.printed_stats(&object, name), Some([1, 1]));
+}
+
 /// A layout check cannot distinguish two pictures in the same rectangle. The printing
 /// key stays the same even after the token turns over.
 #[test]
