@@ -2837,21 +2837,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             String subtypes, String keywords, boolean allCreatureTypes, int damage,
             UUID host, Integer power, Integer toughness) {
         String name = permanent.getName();
-        Assert.assertEquals("colors of " + name, snapshotNames(colors),
-                new HashSet<>(colorNames(permanent.getColor(currentGame))));
-        Assert.assertEquals("types of " + name, snapshotNames(types),
-                permanent.getCardType(currentGame).stream().map(Enum::name).collect(Collectors.toSet()));
-        Assert.assertEquals("has every creature type: " + name, allCreatureTypes,
-                permanent.isAllCreatureTypes(currentGame));
-        Set<String> expectedSubtypes = snapshotNames(subtypes);
-        Assert.assertEquals("subtypes of " + name, expectedSubtypes,
-                permanent.getSubtype(currentGame).stream()
-                        .filter(subtype -> !allCreatureTypes || !SubType.getCreatureTypes().contains(subtype))
-                        .map(SubType::toString)
-                        // "Kithkin" is this harness's stand-in for Vellum's "Another creature type",
-                        // which has no bit in Vellum's game subtype set.
-                        .filter(subtype -> expectedSubtypes.contains("Kithkin") || !subtype.equals("Kithkin"))
-                        .collect(Collectors.toSet()));
+        assertCharacteristics(permanent, currentGame, name, colors, types, subtypes, allCreatureTypes);
         Set<String> actualKeywords = SNAPSHOT_KEYWORDS.entrySet().stream()
                 .filter(entry -> permanent.getAbilities(currentGame).stream().anyMatch(entry.getValue()::isInstance))
                 .map(Map.Entry::getKey).collect(Collectors.toSet());
@@ -2878,9 +2864,32 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         Assert.assertEquals("keywords of " + name, snapshotNames(keywords), actualKeywords);
         Assert.assertEquals("damage marked on " + name, damage, permanent.getDamage());
         Assert.assertEquals("attachment on " + name, host, permanent.getAttachedTo());
+        assertPowerToughness(permanent, name, power, toughness);
+    }
+
+    private static void assertCharacteristics(MageObject object, Game game, String name,
+            String colors, String types, String subtypes, boolean allCreatureTypes) {
+        Assert.assertEquals("colors of " + name, snapshotNames(colors),
+                new HashSet<>(colorNames(object.getColor(game))));
+        Assert.assertEquals("types of " + name, snapshotNames(types),
+                object.getCardType(game).stream().map(Enum::name).collect(Collectors.toSet()));
+        Assert.assertEquals("has every creature type: " + name, allCreatureTypes,
+                object.isAllCreatureTypes(game));
+        Set<String> expectedSubtypes = snapshotNames(subtypes);
+        Assert.assertEquals("subtypes of " + name, expectedSubtypes,
+                object.getSubtype(game).stream()
+                        .filter(subtype -> !allCreatureTypes || !SubType.getCreatureTypes().contains(subtype))
+                        .map(SubType::toString)
+                        // "Kithkin" is this harness's stand-in for Vellum's "Another creature type",
+                        // which has no bit in Vellum's game subtype set.
+                        .filter(subtype -> expectedSubtypes.contains("Kithkin") || !subtype.equals("Kithkin"))
+                        .collect(Collectors.toSet()));
+    }
+
+    private static void assertPowerToughness(MageObject object, String name, Integer power, Integer toughness) {
         if (power != null) {
-            Assert.assertEquals("power of " + name, power.intValue(), permanent.getPower().getValue());
-            Assert.assertEquals("toughness of " + name, toughness.intValue(), permanent.getToughness().getValue());
+            Assert.assertEquals("power of " + name, power.intValue(), object.getPower().getValue());
+            Assert.assertEquals("toughness of " + name, toughness.intValue(), object.getToughness().getValue());
         }
     }
 
@@ -2891,6 +2900,23 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         Assert.assertTrue("controller of " + name + " on the stack", item.isControlledBy(controller.getId()));
         MageObject source = item instanceof Spell ? item : item.getStackAbility().getSourceObject(currentGame);
         Assert.assertEquals("name at stack depth " + depth, name, source == null ? null : source.getName());
+    }
+
+    protected void assertSpellState(int depth, String colors, String types, String subtypes,
+            boolean allCreatureTypes, int manaValue, Integer power, Integer toughness) {
+        StackObject item = currentGame.getStack().stream().skip(depth).findFirst()
+                .orElseThrow(() -> new AssertionError("empty stack at depth " + depth + ": expected a spell"));
+        if (!(item instanceof Spell spell)) {
+            throw new AssertionError("expected a spell at stack depth " + depth + ", found " + item.getName());
+        }
+        boolean faceDown = spell.isFaceDown(currentGame);
+        String name = (faceDown ? "face-down spell" : spell.getName()) + " at stack depth " + depth;
+        // XMage's face-down view supplies the 2/2 body and hides the printed characteristics.
+        MageObject characteristics = faceDown ? spell.getSpellAbility().getCharacteristics(currentGame) : spell;
+        assertCharacteristics(characteristics, faceDown ? null : currentGame, name,
+                colors, types, subtypes, allCreatureTypes);
+        Assert.assertEquals("mana value of " + name, manaValue, spell.getManaValue());
+        assertPowerToughness(characteristics, name, power, toughness);
     }
 
     protected void assertPool(Player player, int... amounts) {

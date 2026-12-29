@@ -1,4 +1,4 @@
-"""The complete state of each permanent (`PermanentState`), as XMage assertions."""
+"""The characteristics of permanents and spells, as XMage assertions."""
 
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ def joint_assertion(joint: Sequence[Json], player: Player) -> str:
         quoted = "null" if name is None else java_string(cast(str, name))
         expected.append(
             f"new ExpectedPermanent({player(ref['player'])}, {quoted}, {ref['index']}, "
-            f"{place}, {_state_arguments(state, host)})"
+            f"{place}, {_permanent_arguments(state, host)})"
         )
     return f"assertPermanentStates({', '.join(expected)})"
 
@@ -107,7 +107,7 @@ def permanent_assertion(a: Json, player: Player) -> str:
     state = cast(Json, a["state"])
     return (
         f"assertPermanentState((mage.game.permanent.Permanent) {obj}, "
-        f"{_state_arguments(state, _host(state, player))})"
+        f"{_permanent_arguments(state, _host(state, player))})"
     )
 
 
@@ -122,16 +122,32 @@ def _host(state: Json, player: Player) -> str:
     return "null"
 
 
-def _state_arguments(state: Json, host: str) -> str:
-    """The arguments of `assertPermanentState` after the permanent."""
-    arrays = [
+def spell_assertion(a: Json) -> str:
+    """The characteristics of the spell at `depth`, counting from the top."""
+    state = cast(Json, a["state"])
+    characteristics, all_creature_types, power_toughness = _state_arguments(state)
+    return (
+        f"assertSpellState({a['depth']}, {characteristics}, {all_creature_types}, "
+        f"{state['mana_value']}, {power_toughness})"
+    )
+
+
+def _permanent_arguments(state: Json, host: str) -> str:
+    characteristics, all_creature_types, power_toughness = _state_arguments(state)
+    keywords = java_string("|".join(cast(list[str], state["keywords"])))
+    return (
+        f"{characteristics}, {keywords}, {all_creature_types}, "
+        f"{state['damage']}, {host}, {power_toughness}"
+    )
+
+
+def _state_arguments(state: Json) -> tuple[str, str, str]:
+    """The arguments for colors, types and subtypes, the all-types flag, and power/toughness."""
+    characteristics = ", ".join(
         java_string("|".join(cast(list[str], state[field])))
-        for field in ("colors", "types", "subtypes", "keywords")
-    ]
+        for field in ("colors", "types", "subtypes")
+    )
     all_creature_types = str(state["all_creature_types"]).lower()
     pt = state["pt"]
     power_toughness = ", ".join(map(str, cast(list[int], pt))) if pt else "null, null"
-    return (
-        f"{', '.join(arrays)}, {all_creature_types}, "
-        f"{state['damage']}, {host}, {power_toughness}"
-    )
+    return characteristics, all_creature_types, power_toughness

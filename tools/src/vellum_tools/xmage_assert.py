@@ -18,9 +18,6 @@ if TYPE_CHECKING:
 def check(exporter: Exporter, assertion: Json, p: Position) -> None:
     """Queues `assertion` to run at `p`, or records why XMage cannot check it there."""
     what = cast(str, assertion["assert"])
-    if what == "SpellState":
-        exporter.export.skipped.append("SpellState: no XMage harness check yet")
-        return
     if what == "Decision":
         exporter.export.skipped.append("Decision: Vellum's decision surface")
         return
@@ -48,6 +45,8 @@ def check(exporter: Exporter, assertion: Json, p: Position) -> None:
         code = xmage_states.state_assertion(exporter, assertion)
         if code is None:
             return
+    elif what == "SpellState":
+        code = xmage_states.spell_assertion(assertion)
     else:
         code = assertion_code(assertion, exporter.player, exporter.cards)
     who = exporter.retargeted or exporter.player(p.decider)

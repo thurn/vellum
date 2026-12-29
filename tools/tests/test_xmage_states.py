@@ -1,4 +1,4 @@
-"""The check of several permanents that share a name, in whatever order XMage holds them."""
+"""XMage assertions for permanents that share a name and for spells on the stack."""
 
 import subprocess
 from pathlib import Path
@@ -6,10 +6,12 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
-from vellum_tools import oracle_runner, oracles, system
+from vellum_tools import oracle_runner, oracles, system, xmage_assert
 from vellum_tools.card_facts import Json
 from vellum_tools.xmage import Exporter
+from vellum_tools.xmage_java import Export, Faces
 from vellum_tools.xmage_states import state_assertion
+from vellum_tools.xmage_trace import Position
 
 WURM = "Phyrexian Wurm Token"
 
@@ -110,6 +112,61 @@ def test_a_permanent_alone_with_its_name_is_looked_up_by_index(
 ) -> None:
     codes = exported(actions)
     assert codes and all(c.startswith("assertPermanentState(") for c in codes)
+
+
+def test_spell_characteristics_are_checked_at_priority_by_stack_depth() -> None:
+    position = Position.of(
+        {
+            "turn": 3,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "Priority",
+            "stack": [
+                {"name": "Grizzly Bears", "spell": True, "controller": 0},
+                {"name": "Burn Together", "spell": True, "controller": 1},
+            ],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    result = Export("Grizzly Bears", "a response to a creature", "response")
+    exporter = Exporter(
+        {
+            "setup": {"turn": 3, "step": "PrecombatMain", "active": 0, "players": []},
+            "actions": [],
+        },
+        Faces({}, {}, {}, {}, {}),
+        result,
+    )
+    for depth, colors, types, subtypes, mana_value, pt in (
+        (0, ["Red"], ["SORCERY"], [], 1, None),
+        (1, ["Green"], ["CREATURE"], ["Bear"], 2, [2, 2]),
+    ):
+        xmage_assert.check(
+            exporter,
+            {
+                "assert": "SpellState",
+                "depth": depth,
+                "state": {
+                    "colors": colors,
+                    "types": types,
+                    "subtypes": subtypes,
+                    "all_creature_types": False,
+                    "mana_value": mana_value,
+                    "pt": pt,
+                },
+            },
+            position,
+        )
+    assert not result.skipped
+    assert result.body == [
+        "waitStack(1, PhaseStep.PRECOMBAT_MAIN, playerA, 2, 0);",
+        'runCode("SpellState", 1, PhaseStep.PRECOMBAT_MAIN, playerA, (info, player, game) -> '
+        'assertSpellState(0, "Red", "SORCERY", "", false, 1, null, null));',
+        'runCode("SpellState", 1, PhaseStep.PRECOMBAT_MAIN, playerA, (info, player, game) -> '
+        'assertSpellState(1, "Green", "CREATURE", "Bear", false, 2, 2, 2));',
+    ]
 
 
 # Each case gives the expected and the actual permanents as `state` or `state@host`, where the
