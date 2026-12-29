@@ -210,9 +210,11 @@ def linked_exile(
                 continue
             source = next(ids)
             cards = [next(ids) for _ in linked]
-            # GameState supports both its direct exile backlink and a permanent's imprint list.
+            # GameState supports its direct exile backlink, imprint list, and remembered list.
             imprinted = ",".join(map(str, cards))
-            sources[index] = f"|Id:{source}|Imprinting:{imprinted}"
+            sources[index] = (
+                f"|Id:{source}|Imprinting:{imprinted}|RememberedCards:{imprinted}"
+            )
             exiled.extend(
                 (name, f"|Id:{card}|ExiledWith:{source}")
                 for name, card in zip(linked, cards, strict=True)

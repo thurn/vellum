@@ -101,8 +101,16 @@ def test_linked_exile_distinguishes_permanents_and_plain_exile() -> None:
     [scenario], skipped = forge.export([entry], card_store.STORE)
     assert skipped == []
     state = lines(scenario["state"])
-    assert state["p0battlefield"].split(";")[0].endswith("|Id:1|Imprinting:2")
-    assert state["p1battlefield"].split(";")[0].endswith("|Id:3|Imprinting:4")
+    assert (
+        state["p0battlefield"]
+        .split(";")[0]
+        .endswith("|Id:1|Imprinting:2|RememberedCards:2")
+    )
+    assert (
+        state["p1battlefield"]
+        .split(";")[0]
+        .endswith("|Id:3|Imprinting:4|RememberedCards:4")
+    )
     assert state["p0exile"] == "Forest|Id:2|ExiledWith:1;Forest"
     assert state["p1exile"] == "Forest|Id:4|ExiledWith:3"
 

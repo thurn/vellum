@@ -315,15 +315,48 @@ def decline_start_triggers(
     ]
 
 
-def linked_exile(who: str, source: str, linked: list[str], cards: Cards) -> list[str]:
+def linked_exile(
+    who: str,
+    source: str,
+    linked: list[str],
+    cards: Cards,
+    card_name: str = "",
+) -> list[str]:
     """Seed XMage's linked exile zone and the permanent's record of imprinted cards."""
+    from . import xmage_classes
+
     aliases = [f"{source}_exiled_{index}" for index in range(len(linked))]
+    joined = ", ".join(map(java_string, aliases))
+    zone_offset = 0
+    main_card = False
+    if card_name and xmage_classes.uses(
+        card_name, "permanent.getMainCard().getZoneChangeCounter(game) - 1"
+    ):
+        zone_offset = -1
+        main_card = True
+    elif card_name and xmage_classes.uses(
+        card_name, "CardUtil.getExileZoneId(game, source, -2)"
+    ):
+        zone_offset = -2
+    save_state = bool(
+        card_name
+        and xmage_classes.uses(
+            card_name,
+            "game.getState().setValue(source.getSourceId().toString(), exileId)",
+        )
+    )
+    if zone_offset or main_card or save_state:
+        call = (
+            f"linkExileAtStartWith({who}, {java_string(source)}, {zone_offset}, "
+            f"{'true' if main_card else 'false'}, {'true' if save_state else 'false'}, "
+            f"{joined});"
+        )
+    else:
+        call = f"linkExileAtStart({who}, {java_string(source)}, {joined});"
     return [
         *(
             f"addCard(Zone.EXILED, {who}, {java_string(f'{cards.printed_name(name)}@{alias}')});"
             for name, alias in zip(linked, aliases, strict=True)
         ),
-        f"linkExileAtStart({who}, {java_string(source)}, "
-        + ", ".join(map(java_string, aliases))
-        + ");",
+        call,
     ]

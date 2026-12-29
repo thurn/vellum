@@ -540,7 +540,9 @@ def battlefield_card(
         if cards.shapes.get(card) == "Room" or permanent.get("token"):
             raise Unsupported("linked exile on a Room or token in XMage setup")
         source_alias = source_alias or f"vellum_link_{who}_{index}"
-        lines.extend(xmage_start.linked_exile(who, source_alias, linked, cards))
+        lines.extend(
+            xmage_start.linked_exile(who, source_alias, linked, cards, card)
+        )
     if cards.shapes.get(card) == "Room":
         return room_card(who, java_string(card), permanent, STEPS[start])
     if permanent.get("token") and (made := xmage_token(card, cards.faces)):

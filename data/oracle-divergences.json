@@ -16460,5 +16460,57 @@
       "spent to cast that spell is greater than this creature's power or this ",
       "creature's toughness, put a +1/+1 counter on this creature.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dawnhand Dissident",
+    "scenario": [
+      "Two counters in all don't pay for a spell exiled with Dawnhand ",
+      "Dissident"
+    ],
+    "reason": [
+      "XMage's DawnhandDissidentEffect.applies grants the cast permission ",
+      "without checking whether the player controls creatures with at least ",
+      "three counters in all to pay the additional cost."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/d/DawnhandDissident.java",
+      "#DawnhandDissidentEffect.applies"
+    ],
+    "cr": [
+      "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A ",
+      "player can't pay a cost without having the necessary resources to pay ",
+      "it fully. For example, a player with only 1 life can't pay a cost of 2 ",
+      "life, and a permanent that's already tapped can't be tapped to pay a ",
+      "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
+      "Activated Abilities.'\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Hedonist's Trove",
+    "scenario": [
+      "A player who takes the permanent casts a spell its last controller ",
+      "could not"
+    ],
+    "reason": [
+      "Forge tracks MayPlayLimit on the StaticAbility itself rather than per ",
+      "controller, so a player who takes control of Hedonist's Trove in the ",
+      "same turn cannot cast a spell after the previous controller cast one."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/staticability/",
+      "StaticAbilityContinuous.java#932"
+    ],
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability.\""
+    ]
   }
 ]

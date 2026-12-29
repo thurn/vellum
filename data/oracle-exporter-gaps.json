@@ -14043,5 +14043,29 @@
     "card": "Aminatou, Veil Piercer",
     "scenario": "Aminatou miracle works on an opponent's turn",
     "gap": "Forge never asks the scripted yes or no to reveal an enchantment drawn under Aminatou's reduced-cost miracle grant, so its game runs to the end before that step. XMage does not implement Aminatou, Veil Piercer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Azor's Gateway",
+    "scenario": "A fifth mana value gains 5 life and transforms Azor's Gateway",
+    "gap": "XMage asks which card to exile from the hand in a way the exporter writes no CHOICE command for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Azor's Gateway",
+    "scenario": "A repeated mana value does not count toward Azor's Gateway's five",
+    "gap": "XMage asks which card to exile from the hand in a way the exporter writes no CHOICE command for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Living Lore",
+    "scenario": "A creature that left and came back is not sacrificed for its earlier ability",
+    "gap": "When Living Lore re-enters after Flicker of Fate with Shock in the graveyard, XMage prompts for TargetCardInYourGraveyard (from 1 to 1) and the exporter queues a skip command instead of choosing Shock."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Yggdrasil, Rebirth Engine",
+    "scenario": "generated 24: activate ability 2 and on to the next upkeep on the battlefield with two exiled creatures",
+    "gap": "YggdrasilRebirthEngine.java calls player.chooseTarget on the linked exile zone, and the exporter writes no TARGET command for it."
   }
 ]

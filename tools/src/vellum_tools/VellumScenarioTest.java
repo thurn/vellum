@@ -365,6 +365,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private final Map<String, Map.Entry<CounterType, Integer>> startingCounters = new HashMap<>();
         /** Setup exiled card aliases linked to each aliased setup permanent before turn 1 SBAs. */
         private final Map<String, String[]> startingLinkedExile = new HashMap<>();
+        /** Optional exile-zone key adjustments for {@link #startingLinkedExile} entries. */
+        private final Map<String, int[]> startingLinkedExileOptions = new HashMap<>();
 
         /** XMage's own player, asked what the script leaves to XMage. */
         private final TestComputerPlayer computer;
@@ -1765,9 +1767,20 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private void linkStartingExile(Game game) {
             for (Map.Entry<String, String[]> setup : startingLinkedExile.entrySet()) {
                 Permanent permanent = setupPermanent(setup.getKey(), game);
+                int[] opts = startingLinkedExileOptions.get(setup.getKey());
+                int offset = opts != null ? opts[0] : 0;
+                boolean mainCard = opts != null && opts[1] != 0;
+                boolean saveState = opts != null && opts[2] != 0;
                 var exile = game.getExile();
-                var zoneId = CardUtil.getExileZoneId(game, permanent.getId(), permanent.getZoneChangeCounter(game));
+                var keyId = mainCard ? permanent.getMainCard().getId() : permanent.getId();
+                var zcc = (mainCard
+                        ? permanent.getMainCard().getZoneChangeCounter(game)
+                        : permanent.getZoneChangeCounter(game)) + offset;
+                var zoneId = CardUtil.getExileZoneId(game, keyId, zcc);
                 var zone = exile.createZone(zoneId, permanent.getIdName());
+                if (saveState) {
+                    game.getState().setValue(permanent.getId().toString(), zoneId);
+                }
                 for (String alias : setup.getValue()) {
                     UUID cardId = getAliasByName(alias);
                     exile.moveToAnotherZone(game.getCard(cardId), game, zone);
@@ -1775,6 +1788,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
             }
             startingLinkedExile.clear();
+            startingLinkedExileOptions.clear();
         }
 
         @Override
@@ -2555,6 +2569,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     /** Seeds XMage's linked exile zone and imprint list before turn 1 state-based actions. */
     protected void linkExileAtStart(TestPlayer player, String source, String... aliases) {
         ((VellumTestPlayer) player).startingLinkedExile.put(source, aliases);
+    }
+
+    /** Seeds XMage's linked exile zone with an adjusted zone key or state value before turn 1 SBAs. */
+    protected void linkExileAtStartWith(
+            TestPlayer player,
+            String source,
+            int zoneOffset,
+            boolean mainCard,
+            boolean saveState,
+            String... aliases) {
+        VellumTestPlayer p = (VellumTestPlayer) player;
+        p.startingLinkedExile.put(source, aliases);
+        p.startingLinkedExileOptions.put(source, new int[]{zoneOffset, mainCard ? 1 : 0, saveState ? 1 : 0});
     }
 
     /** Sets how many turns `player` has begun, which XMage only counts up from its first turn. */
