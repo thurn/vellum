@@ -4028,7 +4028,8 @@ recordings do not show them.
   library. The revealed cards are shown to every player. Those with the spell's
   name are then offered one after another in the usual offer to cast a card, and
   the rest go to the bottom of the library through "Order Cards".
-- **Words: what a card's text would say.** Arena words many prompts from the
+- **Words: what a card's text would say.** A cost that exiles what the player
+  beholds asks "Behold {what} and exile it." Arena words many prompts from the
   text of the card that asks, which a prompt's record does not carry. A look, a
   search or an optional search whose cards a filter of the asking spell or
   ability chose names one of them as the card does, as Arena does: "Search for

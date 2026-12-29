@@ -79,9 +79,8 @@ pub(super) enum Limit {
     /// takes a kind of its own.
     /// With how many objects it stands for, more than one for a stack of tokens.
     Kinds(Vec<(ObjectId, u16, usize)>),
-    /// How many counters of the kind a cost removes, or of every kind, each permanent has: how
-    /// often it may be picked, one counter each time.
-    Counters(Vec<(Subject, usize)>),
+    /// How often each object may be picked, once per counter removed or token beheld.
+    Repeats(Vec<(Subject, usize)>),
     /// The mana value the picks must come to exactly, and that of each.
     Total(i64, Vec<Valued>),
 }
@@ -151,13 +150,25 @@ impl Limit {
                     .map(|(id, slot)| (card(id), s.power(table.t, slot).to_i64()))
                     .collect(),
             ),
+            // The engine splits one token from its stack per pick (see CR 701.4a).
+            Purpose::Behold if d.prompt.most > 1 => Self::Repeats(
+                cards
+                    .map(|(id, slot)| {
+                        let count = s.multiplicity(slot).min(u64::from(d.prompt.most));
+                        (
+                            card(id),
+                            usize::try_from(count).expect("at most the prompt limit"),
+                        )
+                    })
+                    .collect(),
+            ),
             Purpose::RemoveCountersAmong => {
                 let Some((CostAction::RemoveCounter(kind), ..)) =
                     vellum_engine::chosen_cost_being_paid(s, table.t)
                 else {
                     return Self::None;
                 };
-                Self::Counters(
+                Self::Repeats(
                     cards
                         .map(|(id, slot)| {
                             let has = match kind {
@@ -271,10 +282,10 @@ impl Limit {
         )
     }
 
-    /// How many picks `eligible` permits in all: one of each object, or one for each counter.
+    /// How many picks `eligible` permits in all: one per object, token or counter.
     pub(super) fn picks(&self, eligible: &[Subject]) -> usize {
         match self {
-            Self::Counters(has) => has.iter().map(|&(_, n)| n).sum(),
+            Self::Repeats(has) => has.iter().fold(0, |all, &(_, n)| all.saturating_add(n)),
             Self::None
             | Self::AnyNumber
             | Self::Power(..)
@@ -308,7 +319,7 @@ impl Limit {
                 card(id) == on && times(picked, id) < count && kind_is_left(kinds, picked, mask)
             });
         }
-        let Self::Counters(has) = self else {
+        let Self::Repeats(has) = self else {
             return false;
         };
         let times = picked.iter().filter(|&&p| p == on).count();
@@ -589,6 +600,17 @@ mod tests {
         let made = [card(ObjectId(1)), card(ObjectId(3))];
         assert_eq!(limit.makes_total(&made), Some(true));
         assert_eq!(limit.makes_total(&made[..1]), Some(false));
+    }
+
+    #[test]
+    fn beholding_a_stack_allows_one_pick_per_token() {
+        let stack = card(ObjectId(1));
+        let hand = card(ObjectId(2));
+        let limit = Limit::Repeats(vec![(stack, 2), (hand, 1)]);
+        assert_eq!(limit.picks(&[stack, hand]), 3);
+        assert!(limit.again(&[stack], stack));
+        assert!(!limit.again(&[stack, stack], stack));
+        assert!(!limit.again(&[hand], hand));
     }
 
     /// A stack of tokens is picked once for each token the total takes.

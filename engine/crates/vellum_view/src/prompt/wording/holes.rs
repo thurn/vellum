@@ -66,6 +66,8 @@ pub enum Does {
     ReturnPermanent,
     /// A permanent becomes a copy of the object that the ability has a player choose.
     CopyChosen,
+    /// The spell exiles the object its caster beholds as part of the same payment.
+    BeholdAndExile,
     PlayCard,
     /// The ability discovers, so the card it offers goes to the hand when it is not cast.
     Discover,

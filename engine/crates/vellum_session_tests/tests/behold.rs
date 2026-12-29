@@ -1,17 +1,17 @@
-//! Beholding a Dragon as a spell is cast, and the side a Siege takes as it enters, as the player
-//! is asked and as both players see them.
+//! Beholding objects as a spell is cast and choosing a side as a Siege enters, as both players see them.
 
 use crate::common::{english, views};
-use crate::play::{Casts, Play};
+use crate::play::{Casts, Play, card};
 use vellum_cards::names::{
-    CAUSTIC_EXHALE, DRAGON_HATCHLING, FOREST, GRIZZLY_BEARS, HOLLOWMURK_SIEGE, ISLAND,
-    LIGHTNING_BOLT, MOUNTAIN, OSSEOUS_EXHALE, PLAINS, SHIVAN_DRAGON, SWAMP, WILD_UNRAVELING,
+    CAUSTIC_EXHALE, CELESTIAL_REUNION, CHAMPIONS_OF_THE_PERFECT, DRAGON_HATCHLING, ELVISH_WARRIOR,
+    FOREST, GRIZZLY_BEARS, HOLLOWMURK_SIEGE, ISLAND, LIGHTNING_BOLT, LLANOWAR_ELVES, MOUNTAIN,
+    OSSEOUS_EXHALE, PLAINS, SHIVAN_DRAGON, SWAMP, WILD_UNRAVELING,
 };
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::{Choice, Decision, DecisionKind, Layout, Observation, Opt, TurnStep};
 use vellum_protocol::prompt::{ButtonId, Purpose, ShapeBody};
-use vellum_protocol::protocol::{PaidCost, Side, StackItem, ZoneName};
-use vellum_protocol::script::Act;
+use vellum_protocol::protocol::{PaidCost, Side, StackItem, Status, ZoneName};
+use vellum_protocol::script::{Act, Mark};
 use vellum_scenario::prelude::{P0, P1, Resolve, Scenario};
 use vellum_scenario::{Action, Pick};
 use vellum_search::{Agent, AgentDecision};
@@ -486,4 +486,181 @@ fn cancelling_a_reveal_cost_keeps_both_matching_cards_hidden() {
     play.view = play.game.cancel().unwrap();
     assert!(play.view.stack.is_empty());
     assert_eq!(hidden(&mut play), 3);
+}
+
+#[test]
+fn the_only_elf_in_hand_still_waits_for_confirmation_and_can_be_cancelled() {
+    let board = Scenario::new("A single Elf card to exile")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[CHAMPIONS_OF_THE_PERFECT, ELVISH_WARRIOR])
+        .battlefield(P0, &[FOREST; 4])
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::scenario(&board);
+    let spell = play.named(CHAMPIONS_OF_THE_PERFECT, ZoneName::Hand, Side::YOU)[0];
+    let elf = play.named(ELVISH_WARRIOR, ZoneName::Hand, Side::YOU)[0];
+    play.on(spell);
+    assert_eq!(asked(&play).1, ["Cancel", "Submit 0"]);
+    assert!(play.on(elf).is_some());
+    assert_eq!(asked(&play).1, ["Cancel", "Submit 1"]);
+    play.view = play.game.cancel().unwrap();
+    assert!(play.view.stack.is_empty());
+    assert_eq!(play.named(ELVISH_WARRIOR, ZoneName::Hand, Side::YOU), [elf]);
+    assert!(
+        !play
+            .game
+            .opponent_view()
+            .objects
+            .iter()
+            .any(|o| o.name.as_deref() == Some(ELVISH_WARRIOR))
+    );
+}
+
+/// A hand pick stays private even after its outline turns gold. Only Submit pays the cost.
+#[test]
+fn behold_and_exile_names_the_payment_and_links_only_the_confirmed_elf() {
+    let board = Scenario::new("Exile an Elf from hand or from play")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[CHAMPIONS_OF_THE_PERFECT, ELVISH_WARRIOR, FOREST])
+        .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, LLANOWAR_ELVES])
+        .battlefield(P1, &[LLANOWAR_ELVES])
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::scenario(&board);
+    let spell = play.named(CHAMPIONS_OF_THE_PERFECT, ZoneName::Hand, Side::YOU)[0];
+    let hand = play.named(ELVISH_WARRIOR, ZoneName::Hand, Side::YOU)[0];
+    let field = play.named(LLANOWAR_ELVES, ZoneName::Battlefield, Side::YOU)[0];
+    play.on(spell);
+    let prompt = &play.decision().prompt;
+    assert_eq!(english(&prompt.title), "Behold an Elf and exile it.");
+    assert_eq!(
+        play.named(CHAMPIONS_OF_THE_PERFECT, ZoneName::Stack, Side::YOU),
+        [spell]
+    );
+    assert!(matches!(&prompt.body, ShapeBody::Pick { tray, .. } if tray.is_empty()));
+    assert_eq!(prompt.marks.len(), 2);
+    for slot in [hand, field] {
+        assert!(
+            prompt
+                .marks
+                .iter()
+                .any(|m| m.on == card(slot) && m.mark == Mark::Eligible)
+        );
+    }
+    assert!(play.on(hand).is_some());
+    assert!(
+        play.decision()
+            .prompt
+            .marks
+            .iter()
+            .any(|m| m.on == card(hand) && m.mark == Mark::Selected)
+    );
+    assert_eq!(asked(&play).1, ["Cancel", "Submit 1"]);
+    let observer = play.game.opponent_view();
+    assert!(!matches!(observer.status, Status::Deciding { .. }));
+    assert!(
+        !observer
+            .objects
+            .iter()
+            .any(|o| o.name.as_deref() == Some(ELVISH_WARRIOR))
+    );
+    play.view = play.game.cancel().unwrap();
+    assert!(play.view.stack.is_empty());
+    assert_eq!(
+        play.named(ELVISH_WARRIOR, ZoneName::Hand, Side::YOU),
+        [hand]
+    );
+    play.on(spell);
+    play.on(hand);
+    play.press(ButtonId::Confirm);
+    for view in [&play.view, &play.game.opponent_view()] {
+        assert!(
+            view.objects
+                .iter()
+                .any(|o| o.name.as_deref() == Some(ELVISH_WARRIOR)
+                    && o.zone == ZoneName::Exile
+                    && o.exiled_with == Some(spell))
+        );
+    }
+    assert_eq!(
+        play.named(LLANOWAR_ELVES, ZoneName::Battlefield, Side::YOU),
+        [field]
+    );
+}
+
+/// Naming Elf rules out the Bears. A single submission covers both zones.
+#[test]
+fn behold_two_confirms_both_objects_before_revealing_either() {
+    use vellum_session::prompt::Click;
+    let board = Scenario::new("Behold two Elves")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[CELESTIAL_REUNION, ELVISH_WARRIOR, GRIZZLY_BEARS])
+        .battlefield(P0, &[FOREST, FOREST, FOREST, LLANOWAR_ELVES, GRIZZLY_BEARS])
+        .library(P0, &[ELVISH_WARRIOR, FOREST, FOREST])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::scenario(&board);
+    let spell = play.named(CELESTIAL_REUNION, ZoneName::Hand, Side::YOU)[0];
+    let hand = play.named(ELVISH_WARRIOR, ZoneName::Hand, Side::YOU)[0];
+    let field = play.named(LLANOWAR_ELVES, ZoneName::Battlefield, Side::YOU)[0];
+    play.on(spell);
+    press(&mut play, "Behold");
+    play.click(Click::Number { n: 2, on: None });
+    play.press(ButtonId::Confirm);
+    let prompt = &play.decision().prompt;
+    assert!(prompt.is(Purpose::CreatureType), "{}", play.prompt());
+    assert!(
+        prompt
+            .buttons
+            .iter()
+            .any(|b| b.id == ButtonId::Cancel && b.enabled)
+    );
+    let ShapeBody::Catalog { entries, .. } = &prompt.body else {
+        panic!("expected the type list, got {}", play.prompt());
+    };
+    assert_eq!(entries.len(), 2);
+    let elf = entries
+        .iter()
+        .position(|name| english(name) == "Elf")
+        .unwrap();
+    play.click(Click::Entry {
+        index: u16::try_from(elf).unwrap(),
+    });
+    play.press(ButtonId::Confirm);
+    let prompt = &play.decision().prompt;
+    assert!(prompt.is(Purpose::Behold), "{}", play.prompt());
+    assert!(
+        matches!(&prompt.body, ShapeBody::Pick { tray, least: 2, most: 2, .. } if tray.is_empty())
+    );
+    assert_eq!(prompt.marks.len(), 2);
+    play.on(hand);
+    assert!(
+        play.decision()
+            .prompt
+            .buttons
+            .iter()
+            .any(|b| b.id == ButtonId::Confirm && !b.enabled)
+    );
+    play.on(field);
+    assert_eq!(asked(&play).1, ["Cancel", "Submit 2"]);
+    assert!(
+        !play
+            .game
+            .opponent_view()
+            .objects
+            .iter()
+            .any(|o| o.name.as_deref() == Some(ELVISH_WARRIOR))
+    );
+    play.press(ButtonId::Confirm);
+    assert!(
+        !play.decision().prompt.is(Purpose::Behold),
+        "{}",
+        play.prompt()
+    );
+    assert!(
+        play.game
+            .opponent_view()
+            .objects
+            .iter()
+            .any(|o| o.zone == ZoneName::Hand && o.name.as_deref() == Some(ELVISH_WARRIOR))
+    );
 }

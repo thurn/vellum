@@ -284,7 +284,10 @@ impl Holes<'_> {
             // Arena: `g_Oit-lEcs4` 12:08.0 and 20:49.0.
             Purpose::Behold => Said::picks(named(
                 what,
-                |what| Msg::prompt_behold_title(what),
+                |what| match self.does {
+                    Does::BeholdAndExile => Msg::prompt_behold_exile(what),
+                    _ => Msg::prompt_behold_title(what),
+                },
                 Msg::prompt_behold_unnamed(),
             )),
             Purpose::Blight => Said::picks(Msg::prompt_blight_title(i64::from(self.count))),

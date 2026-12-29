@@ -219,9 +219,10 @@ prompt-blight =
     .title = Blight { $count }
 
 # Arena: g_Oit-lEcs4 12:08.0, 20:49.0 ("Behold a Merfolk."). `$what` is the quality ("a Dragon").
-# `.unnamed` is composed.
+# `.unnamed` is composed. `.exile` follows the printed cost when the same payment exiles the pick.
 prompt-behold =
     .title = Behold { $what }.
+    .exile = Behold { $what } and exile it.
     .unnamed = Behold a card or permanent.
 # Arena: SsXhLYvN2gk 21:09.5, 38:44.5 ("Behold a Dragon?", the question of a cost that may be
 # paid). A face camera covers its buttons there, so they are composed as Arena words other

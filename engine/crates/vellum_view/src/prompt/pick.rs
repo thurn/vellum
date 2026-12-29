@@ -90,10 +90,11 @@ impl Pick {
                 PartName::Count | PartName::Pick,
             ) => Some(Pick::Objects(Box::new(Objects::targets(table, decision)))),
             (Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget, _) => None,
-            // Permanents and cards in hand, each picked where it lies.
-            (Purpose::SacrificeOrDiscard, PartName::Pick) => Some(Pick::Objects(Box::new(
-                Objects::on_table(table, purpose, decision),
-            ))),
+            // Both zones share one pick even when the first or only candidate is in hand.
+            // The table pick keeps Cancel available while the caster chooses what to behold.
+            (Purpose::SacrificeOrDiscard | Purpose::Behold, PartName::Pick) => Some(Pick::Objects(
+                Box::new(Objects::on_table(table, purpose, decision)),
+            )),
             // The same avatars as targets, but the player can change their choice before
             // Submit 1 (jD7VqaT8VC8 16:33.25, RwKoGGUmw2k 32:17.67). This is not targeting.
             (Purpose::ChoosePlayer, _) => {

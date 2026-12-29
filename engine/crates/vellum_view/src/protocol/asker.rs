@@ -20,6 +20,9 @@ pub(super) fn decision_does<L: Layout>(
     resolving: Option<&StackEntry<L>>,
 ) -> Does {
     match d.prompt.purpose {
+        Purpose::Behold if vellum_engine::exiles_what_is_beheld(obs.shown(), t) => {
+            Does::BeholdAndExile
+        }
         Purpose::ChoosePlayer
             if !d
                 .candidates

@@ -34,6 +34,8 @@ pub struct Catalog {
     about: Vec<ObjectId>,
     /// The confirm button's words, `{picked}` still to fill.
     confirm: Msg,
+    /// A creature type chosen while casting can still be cancelled before payment.
+    cancel: Option<Msg>,
 }
 
 impl Catalog {
@@ -92,6 +94,8 @@ impl Catalog {
                 _ => Vec::new(),
             },
             confirm: decision.prompt.words.confirm.clone(),
+            cancel: (purpose == Purpose::CreatureType && decision.cancellable)
+                .then(|| decision.prompt.words.cancel.clone()),
         })
     }
 
@@ -134,6 +138,10 @@ impl Catalog {
     pub fn show(&self, view: &mut PromptView) {
         view.marks.clear();
         view.buttons.clear();
+        if let Some(label) = &self.cancel {
+            view.buttons
+                .push(labelled(ButtonId::Cancel, label.clone(), true, false));
+        }
         if !self.answers_at_a_press() {
             let chosen = self.chosen.is_some();
             let label = counted(&self.confirm, usize::from(chosen), 0);
