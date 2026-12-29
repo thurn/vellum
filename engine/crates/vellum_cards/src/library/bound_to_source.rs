@@ -83,7 +83,6 @@ const REVEALED: &[Scenario] = &[
             ME.can_activate(LEONIN, false),
             ME.casts(CLOUDSHIFT),
             Resolve,
-            Resolve,
             ME.activates(LEONIN, 1),
             Resolve,
             THEM.has(Zone::Exile, BEAR, 1),
