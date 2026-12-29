@@ -36,17 +36,22 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
     let host = room.you == 0;
     let dealing = state.dealing();
     let gathering = room.state == RoomState::Gathering || dealing;
+    let mut settings = (gathering && !matches!(room.format.as_str(), DANDAN | COMMANDER_FORMAT))
+        .then(|| {
+            let ante = if room.options.ante {
+                Msg::screen_ante_on()
+            } else {
+                Msg::screen_ante_off()
+            };
+            card.form_pair(
+                label(&words.format(&super::match_label(room.options.match_length))),
+                label(&words.format(&ante)),
+            )
+        });
     let mut body = card.body().gap(space::L);
-    if gathering && !matches!(room.format.as_str(), DANDAN | COMMANDER_FORMAT) {
-        let ante = if room.options.ante {
-            Msg::screen_ante_on()
-        } else {
-            Msg::screen_ante_off()
-        };
-        body = body.child(card.form_pair(
-            label(&words.format(&super::match_label(room.options.match_length))),
-            label(&words.format(&ante)),
-        ));
+    // Guests see the settings before reaching Ready. The host's roster stays at the top.
+    if !host {
+        body = body.children(settings.take());
     }
     let open = room
         .seats
@@ -69,6 +74,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
         };
         body = body.child(panel.name(SEAT_NAMES.get(index).copied().unwrap_or("seat")));
     }
+    body = body.children(settings);
     if gathering && host {
         let range = seat_range(room);
         if range.start() != range.end() {
