@@ -28,7 +28,7 @@ pub(super) fn arrange_library<L: Layout>(
     for k in &side.known {
         let i = rest
             .iter()
-            .position(|&slot| s.definition_name(t, slot) == k.card)
+            .position(|&slot| s.entry_name(t, slot) == k.card)
             .ok_or_else(|| format!("player {}'s library has no {}", p.get(), k.card))?;
         let slot = rest.swap_remove(i);
         let at = order
@@ -87,6 +87,6 @@ pub(super) fn from_library<L: Layout>(
     s.library(player)
         .iter()
         .copied()
-        .find(|&slot| s.definition_name(t, slot) == name)
+        .find(|&slot| s.entry_name(t, slot) == name)
         .ok_or_else(|| format!("player {}'s deck has no {name} left", player.get()))
 }

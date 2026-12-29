@@ -315,7 +315,7 @@ impl EditEntry {
                     return Err(EditError::NoSuchCard);
                 }
                 EditAction::Create {
-                    card: table.def(card).name.to_owned(),
+                    card: table.entry_name(card).to_owned(),
                     zone: zone.into(),
                     owner: owner.get(),
                 }

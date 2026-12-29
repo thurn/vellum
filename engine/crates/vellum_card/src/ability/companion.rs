@@ -100,12 +100,47 @@ impl Ability {
         matches!(self.of_kind, OfKind::OnlyForAnte)
     }
 
+    /// "As you create your deck, circle [count] of the colors below." ([CR 207.5]): "To circle a
+    /// color, the player circles (or otherwise clearly indicates) that color’s symbol. The mana
+    /// symbol of each circled color is considered part of that card’s printed rules text (see rule
+    /// 613.1) and affects that card’s color identity (see rule 903.4)."
+    ///
+    /// It works in no zone. The decklist's entry says which colors were marked
+    /// ([`crate::DeckEntry`]), so two copies in one deck may differ, and [`crate::Term::deck_colors`]
+    /// makes mana of them. A card whose entry marks none has none. Cryptic Spires.
+    ///
+    /// # Panics
+    ///
+    /// Unless `count` is one to five.
+    ///
+    /// [CR 207.5]: https://yawgatog.com/resources/magic-rules/#R2075
+    pub const fn deck_colors(count: u8) -> Ability {
+        assert!(1 <= count && count <= 5, "there are five colors to mark");
+        Ability {
+            of_kind: OfKind::DeckColors(count),
+            zones: ZoneSet::NONE,
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// How many colors [`Ability::deck_colors`] has its player mark.
+    pub const fn deck_colors_marked(&self) -> Option<u8> {
+        if let OfKind::DeckColors(count) = self.of_kind {
+            Some(count)
+        } else {
+            None
+        }
+    }
+
     /// Whether the ability says only what a deck may hold, which nothing reads once a game has
     /// begun.
     pub const fn is_about_decks(&self) -> bool {
         matches!(
             self.of_kind,
-            OfKind::AnyNumberInDeck | OfKind::UpToInDeck(_) | OfKind::OnlyForAnte
+            OfKind::AnyNumberInDeck
+                | OfKind::UpToInDeck(_)
+                | OfKind::OnlyForAnte
+                | OfKind::DeckColors(_)
         )
     }
 
@@ -163,6 +198,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::None
             | OfKind::CostLessBy(_)

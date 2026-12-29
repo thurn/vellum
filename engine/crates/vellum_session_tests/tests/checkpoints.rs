@@ -169,6 +169,60 @@ fn every_board_rebuilds_as_it_was() {
     assert!(rebuilt >= 10, "{rebuilt}");
 }
 
+/// A deck of basic lands and Cryptic Spires with two different pairs of colors circled.
+fn circled(seed: u64) -> StartGame {
+    use vellum_cards::names::{FOREST, GRIZZLY_BEARS};
+    let deck: &Decklist = &[
+        (12, "Cryptic Spires [WU]"),
+        (12, "Cryptic Spires [BG]"),
+        (12, FOREST),
+        (24, GRIZZLY_BEARS),
+    ];
+    StartGame {
+        decks: vec![owned(deck); 2],
+        ..control(seed)
+    }
+}
+
+/// A save names each marked card by its decklist entry, so a rebuilt board and the game's log
+/// give every copy the colors its player circled (CR 207.5).
+#[test]
+fn a_board_with_circled_colors_rebuilds_as_it_was() {
+    let (game, _) = played_from(&circled(3));
+    let boards = rebuild_each_board(&game);
+    let saved = serde_json::to_string(&boards).unwrap();
+    for entry in ["Cryptic Spires [WU]", "Cryptic Spires [BG]"] {
+        assert!(saved.contains(entry), "no board holds {entry}");
+    }
+    let file: ReplayFile = serde_json::from_slice(&game.replay().to_bytes().unwrap()).unwrap();
+    assert_eq!(file.decks, circled(3).decks);
+}
+
+/// A player inspecting a land that they know sees the colors circled on it.
+#[test]
+fn a_view_shows_the_circled_colors() {
+    let (_, view) = played_from(&circled(3));
+    let shown: std::collections::BTreeSet<&str> = (view.objects.iter())
+        .filter(|o| o.name.as_deref() == Some("Cryptic Spires"))
+        .map(|o| o.chosen.as_deref().unwrap_or("nothing"))
+        .collect();
+    assert!(!shown.is_empty(), "the game played no Cryptic Spires");
+    assert!(
+        (shown.iter()).all(|&said| said == "White and Blue" || said == "Black and Green"),
+        "{shown:?}"
+    );
+}
+
+#[test]
+fn a_deck_with_an_unmarked_cryptic_spires_starts_no_game() {
+    let mut start = circled(3);
+    start.decks[1][0].1 = "Cryptic Spires".to_owned();
+    assert!(matches!(
+        Game::new(&CARDS, &start, SESSION).err(),
+        Some(SessionError::Deck { .. })
+    ));
+}
+
 /// In the shared-deck format both sides of a board list the one library and graveyard. A
 /// rebuild that placed the graveyard once for each side took its cards out of the library
 /// twice, and one that ordered the library before the second side's exile was placed found

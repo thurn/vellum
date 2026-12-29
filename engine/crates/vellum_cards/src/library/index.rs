@@ -138,6 +138,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     damage_and_life::BY_CARD,
     damage_at_once::BY_CARD,
     damage_life_floors::BY_CARD,
+    deck_colors::BY_CARD,
     delayed_triggers::BY_CARD,
     owners_choice::BY_CARD,
     departed_values::BY_CARD,

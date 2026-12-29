@@ -398,6 +398,7 @@ impl Game {
     ) -> Result<Game, SessionError> {
         let replay = ReplayFile::dealt(start);
         let (table, state) = replay.setup(cards)?;
+        crate::replay::refuse_unmarked(&table)?;
         // Each agent draws from its own stream, apart from the game's: the seed's stream gives
         // one value to each AI seat in seat order, so the agent of a game of two draws from
         // the stream's first.

@@ -291,7 +291,7 @@ impl Entry {
         match outcome {
             Random::Reveal { owner, card } => Entry::Reveal {
                 player: owner.get(),
-                card: t.def(card).name.to_owned(),
+                card: t.entry_name(card).to_owned(),
             },
             Random::SubgameStarter(seat) => Entry::SubgameStarter(seat.get()),
             Random::Flip { player, won } => Entry::Flip {
@@ -300,7 +300,7 @@ impl Entry {
             },
             Random::Pick { owner, card } => Entry::Pick {
                 player: owner.get(),
-                card: t.def(card).name.to_owned(),
+                card: t.entry_name(card).to_owned(),
             },
             Random::Throw { player, release } => Entry::Throw {
                 player: player.get(),
@@ -353,7 +353,7 @@ impl Entry {
                 t.deck(deck_owner)
                     .chain(t.sideboard(owner))
                     .chain(others)
-                    .find(|&c: &LargeCardIx| t.def(c).name == card)
+                    .find(|&c: &LargeCardIx| t.entry_name(c) == card)
                     .ok_or_else(|| SessionError::BadReplay {
                         reason: Msg::error_replay_no_card(i64::from(owner.get()), card, verb),
                     })
@@ -596,10 +596,24 @@ pub(crate) fn resolve_list(
         .map(|(count, name)| {
             cards
                 .get(name)
-                .map(|def| (*count, def.name))
+                .map(|def| {
+                    let marks = vellum_card::DeckEntry::read(name).colors;
+                    (*count, vellum_card::marked_entry(def.name, marks))
+                })
                 .ok_or_else(|| SessionError::UnknownCard { name: name.clone() })
         })
         .collect()
+}
+
+/// Refuses to begin a game with an unfinished deck, in which a card that asks its player to mark
+/// colors on it has none (CR 207.5).
+pub(crate) fn refuse_unmarked(table: &GameTable) -> Result<(), SessionError> {
+    match table.unmarked_card() {
+        Some(card) => Err(SessionError::Deck {
+            reason: Msg::error_cause(format!("{card} has no marked colors")),
+        }),
+        None => Ok(()),
+    }
 }
 
 /// What a session says of a table it could not build.
@@ -623,6 +637,9 @@ fn table_error(error: TableError) -> SessionError {
                 "seat {}'s card after its commander has no companion ability",
                 player.get()
             )),
+        },
+        TableError::DeckColors { card } => SessionError::Deck {
+            reason: Msg::error_cause(format!("{card} has the wrong number of marked colors")),
         },
         TableError::Commander { player, count } => SessionError::Deck {
             reason: Msg::error_cause(format!("seat {} has {count} commanders", player.get())),

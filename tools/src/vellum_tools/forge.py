@@ -89,6 +89,7 @@ from .forge_casting import (
 )
 from .forge_ante import ante_setup
 from .forge_commander import commander_setup
+from .forge_deck_colors import deck_colors_setup
 from .forge_setup import (
     COUNTERS,
     card_faces as card_faces,
@@ -708,6 +709,8 @@ def export(
                 scenario["commander"] = commander
             if (ante := ante_setup(setup, described.printed_name)) is not None:
                 scenario["ante"] = ante
+            if marked := deck_colors_setup(setup, described.printed_name):
+                scenario["deck_colors"] = marked
             if (ring := ring_setup(setup)) is not None:
                 # GameState has no line for the Ring: the harness sets it after loading.
                 scenario["ring"] = ring

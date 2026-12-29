@@ -650,7 +650,7 @@ fn to_value(value: &impl Serialize) -> serde_json::Value {
 
 /// The name of the card in `slot`.
 fn name<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> String {
-    nameless::saved_name(t.def(s.card_really_is(slot))).to_owned()
+    nameless::saved_name(t, s.card_really_is(slot)).to_owned()
 }
 
 /// The zones a spell can be cast from, by whose names a checkpoint records one
@@ -763,7 +763,7 @@ fn permanent<L: Layout>(
         token: o.is_token(),
         excepts: Exception::of(t, s, slot),
         copy_of: (!o.is_token() && o.flags().has(Flag::Copy))
-            .then(|| nameless::saved_name(t.def(s.definition(slot).record(t).0)).to_owned()),
+            .then(|| nameless::saved_name(t, s.definition(slot).record(t).0).to_owned()),
         tapped: o.is_tapped(),
         sick: o.is_summoning_sick(),
         counters: Counter::on(s, slot),

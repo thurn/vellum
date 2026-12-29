@@ -342,7 +342,7 @@ fn card_name<L: Layout>(p: &Policy<'_, L>) -> u8 {
     } else {
         owners.sole().unwrap_or(p.me)
     };
-    let number = |card: L::Card| ChosenValue::<L>::Name(Some(card)).number();
+    let number = |card: L::Card| ChosenValue::<L>::Name(Some(p.t.name_index(card))).number();
     for seat in [owner, p.me] {
         if let Some(&top) = obs.library(seat).last()
             && obs.knows(top)
@@ -406,7 +406,7 @@ fn hand_name<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
     {
         let deck = || p.t.deck::<L::Card>(opponent);
         for card in deck().filter(|&card| p.values.get(card).library_win_on_entry) {
-            let name = ChosenValue::<L>::Name(Some(card)).number();
+            let name = ChosenValue::<L>::Name(Some(p.t.name_index(card))).number();
             if !offered().any(|n| n == name) && !offers_later(d, name) {
                 continue;
             }
@@ -430,7 +430,7 @@ fn hand_name<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
     let known = L::Slot::all()
         .filter(|&slot| hand.contains(slot) && p.obs.knows(slot))
         .filter_map(|slot| p.obs.card(slot))
-        .map(|card| ChosenValue::<L>::Name(Some(card)).number());
+        .map(|card| ChosenValue::<L>::Name(Some(p.t.name_index(card))).number());
     let mut later = false;
     for name in known {
         if name != ANOTHER && offered().any(|n| n == name) {

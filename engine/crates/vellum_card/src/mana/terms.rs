@@ -68,6 +68,20 @@ static DIFFERENT_LEFT: [[Term; 1]; 4] = [
 ];
 
 impl Term {
+    /// `amount` mana of any one of the colors marked on this card as its player built their deck
+    /// ([`crate::Ability::deck_colors`]), as "Add one mana of either of the circled colors." says.
+    /// The marks are copied with the card's text ([CR 707.2]). A permanent given only this
+    /// ability has no marks, so it makes no mana (see CR 106.5). Cryptic Spires.
+    ///
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    pub const fn deck_colors(amount: u8) -> Term {
+        Term {
+            kinds: Kinds::DeckColors,
+            amount: Amount::Fixed(amount),
+            uniform: amount > 1,
+        }
+    }
+
     /// `amount` mana, each of a different color, as "Add two mana of different colors." says
     /// ([`Kinds::DifferentColors`]).
     ///

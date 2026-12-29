@@ -1,6 +1,7 @@
 //! Per-object subviews: hand costs, combat roles, counters, and whether it stays tapped.
 
-use vellum_card::{Amount, Designation, FaceIx, Limit, Node, Players, Sector};
+use vellum_card::{Amount, Colors, Designation, FaceIx, Limit, Node, Players, Sector};
+use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{
     AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
 };
@@ -11,6 +12,20 @@ use super::super::{
     Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId, SectorView,
     StationView,
 };
+
+/// The colors circled on the card in `slot`, or on the card it is a copy of, as its player built
+/// their deck ([CR 207.5]). The inspector lists them as it does a color chosen as a permanent
+/// entered.
+///
+/// [CR 207.5]: https://yawgatog.com/resources/magic-rules/#R2075
+pub(super) fn circled<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<ChosenValue<L>> {
+    let colors = obs.shown().deck_colors(t, slot);
+    (colors != Colors::NONE).then_some(ChosenValue::Color(colors))
+}
 
 /// What the card in `slot` would cost its caster now, when that differs from its printed cost:
 /// a card in the viewer's own hand, or one in exile that the viewer may cast. An opponent of

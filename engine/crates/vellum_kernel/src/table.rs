@@ -28,6 +28,7 @@ mod ante;
 mod capability;
 mod cards;
 mod counted_mana;
+mod deck_colors;
 mod dungeons;
 mod face_facts;
 mod goals;
@@ -87,6 +88,8 @@ pub enum TableError {
     /// A Commander seat's companion list holds a card without a companion ability: it would be
     /// a sideboard, which Commander games do not use (see CR 903.5f).
     NotCompanion { player: Seat },
+    /// An entry marks colors on a card that does not ask for as many.
+    DeckColors { card: &'static str },
     /// A card of the game, or a token or emblem one makes, has a triggered ability the engine
     /// has no code to match ([`listener::listens_to`]): it would never trigger, so no game
     /// is played with it.
@@ -164,6 +167,8 @@ pub struct GameTable {
     format: Format,
     cards: &'static CardTable,
     defs: Vec<&'static CardDef>,
+    /// The colors marked on its cards ([`GameTable::marked_colors`]).
+    deck_colors: deck_colors::DeckColors,
     /// Each seat's deck as game indices, in decklist order: one list for each seat.
     decks: Vec<Vec<usize>>,
     /// Each seat's sideboard, as `decks` holds the decks.
@@ -359,7 +364,9 @@ impl GameTable {
         extra: &[&'static CardDef],
     ) -> Result<Self, TableError> {
         let mut defs = Vec::new();
-        let (indices, outside, commanders) = gather_lists(format, cards, lists, &mut defs)?;
+        let mut deck_colors = deck_colors::DeckColors::default();
+        let (indices, outside, commanders) =
+            gather_lists(format, cards, lists, (&mut defs, &mut deck_colors))?;
         gather_extra(&mut defs, cards, extra);
         let last = defs.len() - 1;
         let subtypes =
@@ -559,6 +566,7 @@ impl GameTable {
             format,
             cards,
             defs,
+            deck_colors,
             decks: indices,
             sideboards: outside,
             commanders,
@@ -702,14 +710,6 @@ impl GameTable {
         self.defs
             .iter()
             .position(|d| std::ptr::eq(*d, def))
-            .map(C::from_index)
-    }
-
-    /// The game index of the card or token called `name`, if the game can contain it.
-    pub fn index_named<C: CardId>(&self, name: &str) -> Option<C> {
-        self.defs
-            .iter()
-            .position(|d| d.name == name)
             .map(C::from_index)
     }
 

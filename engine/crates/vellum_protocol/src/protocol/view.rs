@@ -544,6 +544,7 @@ pub struct ObjectRecord {
     /// On the battlefield: the value it chose as it entered, by name ("Red", "Goblin",
     /// "Counterspell", "Another card")
     /// ([CR 614.12a](https://yawgatog.com/resources/magic-rules/#R61412a)).
+    /// In any zone, the colors circled on a card the viewer knows ("White and Blue").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen: Option<String>,
     /// The chosen value names a player, so the inspector can label it without guessing

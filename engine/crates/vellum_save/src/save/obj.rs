@@ -122,6 +122,14 @@ pub struct Obj {
     /// designations: replay takes an object whatever they are.
     #[serde(default, rename = "beforeV14", skip_serializing_if = "is_false")]
     pub before_v14: bool,
+    /// The colors its player marked on it as they built the deck, a bit each in the rules'
+    /// order ([CR 207.5]), or those of the card it is a copy of: two copies of the card with
+    /// different marks make different mana. A save older than the field had no such card, so the
+    /// field needs no format version.
+    ///
+    /// [CR 207.5]: https://yawgatog.com/resources/magic-rules/#R2075
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub marked_colors: u8,
 }
 
 /// A designation of a permanent, as a save names it ([`Obj::designations`]).
@@ -238,6 +246,7 @@ impl Obj {
                 Vec::new()
             },
             before_v14: false,
+            marked_colors: if hidden { 0 } else { s.deck_colors(t, slot).0 },
         }
     }
 

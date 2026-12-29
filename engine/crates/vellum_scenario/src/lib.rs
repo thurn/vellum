@@ -27,6 +27,10 @@ mod shrink;
 // Keep each test at its original path so existing check names and failure
 // histories still identify the same behavior.
 #[cfg(test)]
+mod json {
+    mod tests;
+}
+#[cfg(test)]
 mod run {
     mod layouts {
         mod tests;

@@ -139,6 +139,15 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 debug_assert!(bits & (1 << chosen.index()) != 0);
                 chosen
             }
+            vellum_card::Kinds::DeckColors => {
+                let g = run.game();
+                let bits = source.map_or(0, |source| g.state.deck_colors_of(g.table, source).0);
+                if bits == 0 {
+                    continue;
+                }
+                debug_assert!(bits & (1 << chosen.index()) != 0);
+                chosen
+            }
             vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 let controller = run.resolution().entry.controller();
                 let words = run.scene().words();

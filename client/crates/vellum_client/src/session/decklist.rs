@@ -38,7 +38,9 @@ pub(super) fn decklist_records_including(
         }
     };
     for (_, name) in decks.iter().flatten() {
-        names.insert(name.clone());
+        // An entry with marked colors has the record of the card it marks.
+        let name = (vellum_cards::CARDS.get(name)).map_or(name.as_str(), |card| card.name);
+        names.insert(name.to_owned());
         tokens_of(name, &mut names);
     }
     // A dungeon is never in a decklist: a card ventures into it from outside the game, and its

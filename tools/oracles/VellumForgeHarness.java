@@ -15,6 +15,7 @@ import forge.ai.LobbyPlayerAi;
 import forge.ai.PlayerControllerAi;
 import forge.StaticData;
 import forge.card.CardType;
+import forge.card.ColorSet;
 import forge.card.CardStateName;
 import forge.card.ICardFace;
 import forge.deck.Deck;
@@ -598,6 +599,35 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * Marks the colors that a player circled on a card as they built their deck (CR 207.5),
+         * which a decklist of Forge's says and its GameState does not.
+         */
+        void applyDeckColors() {
+            if (!scenario.has("deck_colors")) {
+                return;
+            }
+            for (JsonElement element : scenario.getAsJsonArray("deck_colors")) {
+                JsonObject entry = element.getAsJsonObject();
+                ZoneType zone = ZoneType.smartValueOf(entry.get("zone").getAsString());
+                String name = entry.get("card").getAsString();
+                List<String> colors = new ArrayList<>();
+                entry.getAsJsonArray("colors").forEach(color -> colors.add(color.getAsString()));
+                int place = entry.get("place").getAsInt();
+                Card marked = null;
+                for (Card card : player(entry).getCardsIn(zone)) {
+                    if (card.getName().equals(name) && place-- == 0) {
+                        marked = card;
+                        break;
+                    }
+                }
+                if (marked == null) {
+                    throw new Unsupported("no " + name + " in the " + zone + " to mark");
+                }
+                marked.setMarkedColors(ColorSet.fromNames(colors));
+            }
+        }
+
+        /**
          * GameState checks state-based actions before the replacement effects of the permanents
          * it loads apply, so a setup creature with toughness 0 goes to its owner's graveyard
          * where Samurai of the Pale Curtain would exile it.
@@ -690,6 +720,7 @@ public final class VellumForgeHarness {
                 Setup setup = new Setup();
                 setup.parse(state);
                 setup.apply(game);
+                applyDeckColors();
                 returnUnattachedAuras();
                 game.getAction().checkStateEffects(true);
                 refuseReplacedSetupDeath();

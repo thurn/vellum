@@ -636,6 +636,7 @@ fn eval_activation<L: Layout>(
             kinds @ (vellum_card::Kinds::Fixed(_)
             | vellum_card::Kinds::ColorsOfExiledWithThis
             | vellum_card::Kinds::ColorsOfThis
+            | vellum_card::Kinds::DeckColors
             | vellum_card::Kinds::IfExiledWithThis(_)
             | vellum_card::Kinds::IfControlsColor(_)
             | vellum_card::Kinds::CommanderIdentity

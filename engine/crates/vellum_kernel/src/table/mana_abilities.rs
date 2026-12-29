@@ -67,6 +67,7 @@ pub fn has_dynamic_kinds(a: &Ability) -> bool {
                     | vellum_card::Kinds::ColorsCouldProduce(_)
                     | vellum_card::Kinds::ColorsOfExiledWithThis
                     | vellum_card::Kinds::ColorsOfThis
+                    | vellum_card::Kinds::DeckColors
                     | vellum_card::Kinds::CommanderIdentity
                     | vellum_card::Kinds::Chosen
                     | vellum_card::Kinds::LastNoted

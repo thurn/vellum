@@ -689,6 +689,9 @@ impl Ctx {
             crate::mana::Kinds::DifferentColors => {
                 return format!("{} mana of different colors", count(self));
             }
+            crate::mana::Kinds::DeckColors => {
+                return format!("{} mana of either of the circled colors", count(self));
+            }
             crate::mana::Kinds::Chosen => return super::chosen::mana(&count(self)),
             crate::mana::Kinds::LastNoted => {
                 return format!("{} mana of {}'s last noted type", count(self), self.this);

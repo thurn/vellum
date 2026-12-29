@@ -7,18 +7,22 @@ use std::ops::RangeInclusive;
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    CardDef, Colors, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_LAND_CARDS,
-    FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx,
+    CardDef, Colors, DeckEntry, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY,
+    FACE_DOWN_LAND_CARDS, FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx,
 };
 
 use crate::command_zone::COMMANDERS;
 use crate::format::{DeckRole, Format, ZoneRule};
 use crate::ids::{CardId, Seat};
 
+use super::deck_colors::DeckColors;
 use super::{CardTable, Decklist, GameTable, TableError};
 
 /// One list of game indices for each seat.
 type Indices = Vec<Vec<usize>>;
+
+/// The definitions the lists have named so far, by game index, and the colors marked on them.
+type Found<'a> = (&'a mut Vec<&'static CardDef>, &'a mut DeckColors);
 
 /// The lists a table is built from, one entry per seat in each. `decks` has an entry for every
 /// seat, and the others may stop short: a seat past the end of one has an empty list there.
@@ -224,7 +228,7 @@ pub(super) fn gather_lists<'a>(
     format: Format,
     cards: &'static CardTable,
     lists: Lists<'a>,
-    defs: &mut Vec<&'static CardDef>,
+    (defs, deck_colors): Found<'_>,
 ) -> Result<(Indices, Indices, Indices), TableError> {
     let decks = lists.decks;
     let seats = decks.len();
@@ -274,11 +278,11 @@ pub(super) fn gather_lists<'a>(
                 if format.maximum_sideboard() == 0 {
                     sideboard_fits()?;
                 }
-                indices = gather_role(cards, decks, defs)?;
+                indices = gather_role(cards, decks, (&mut *defs, &mut *deck_colors))?;
             }
             DeckRole::Sideboard => {
                 sideboard_fits()?;
-                outside = gather_role(cards, &sideboards, defs)?;
+                outside = gather_role(cards, &sideboards, (&mut *defs, &mut *deck_colors))?;
             }
             DeckRole::SharedLibrary => {
                 let later: usize = decks[1..].iter().map(|list| count(list)).sum();
@@ -286,15 +290,15 @@ pub(super) fn gather_lists<'a>(
                     return Err(TableError::SecondDeck { count: later });
                 }
                 sideboard_fits()?;
-                indices = gather_role(cards, decks, defs)?;
+                indices = gather_role(cards, decks, (&mut *defs, &mut *deck_colors))?;
             }
             DeckRole::Commander => {
                 commanders_hold(1..=COMMANDERS)?;
-                leaders = gather_role(cards, &commanders, defs)?;
+                leaders = gather_role(cards, &commanders, (&mut *defs, &mut *deck_colors))?;
             }
             DeckRole::Companion => {
                 sideboard_fits()?;
-                outside = gather_role(cards, &sideboards, defs)?;
+                outside = gather_role(cards, &sideboards, (&mut *defs, &mut *deck_colors))?;
                 for (player, list) in Seat::ALL.into_iter().zip(&outside) {
                     let companion = |&i: &usize| {
                         let abilities = defs[i].front().abilities;
@@ -314,18 +318,13 @@ pub(super) fn gather_lists<'a>(
 fn gather_role(
     cards: &'static CardTable,
     lists: &[&Decklist],
-    defs: &mut Vec<&'static CardDef>,
+    (defs, deck_colors): Found<'_>,
 ) -> Result<Indices, TableError> {
     let mut indices: Indices = vec![Vec::new(); lists.len()];
     for (seat, list) in indices.iter_mut().zip(lists) {
         for &(count, name) in *list {
             let def = cards.get(name).ok_or(TableError::UnknownCard(name))?;
-            let index = if let Some(i) = defs.iter().position(|d| std::ptr::eq(*d, def)) {
-                i
-            } else {
-                defs.push(def);
-                defs.len() - 1
-            };
+            let index = deck_colors.index(defs, def, DeckEntry::read(name).colors)?;
             seat.extend(std::iter::repeat_n(index, usize::from(count)));
         }
     }

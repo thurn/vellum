@@ -496,6 +496,25 @@ fn break_page(view: MatchView, compact: bool, expected: Option<DeckSplit>) -> Pa
     page
 }
 
+/// A deck's row for a card with colors marked on it (CR 207.5) says them after its name, and the
+/// editor shows that card's face as it does an unmarked card's.
+#[test]
+fn best_of_three_editor_shows_the_face_of_a_card_with_marked_colors() {
+    let tree = |row: &str| {
+        let split = DeckSplit {
+            main: vec![(60, "Island".into())],
+            sideboard: vec![(1, row.into())],
+        };
+        break_page(*editor_break(split, 0), false, None).tree()
+    };
+    let (plain, marked) = (
+        tree("Jace, the Mind Sculptor"),
+        tree("Jace, the Mind Sculptor [WU]"),
+    );
+    assert!(marked.contains("[WU]"), "{marked}");
+    assert_eq!(marked.replace(" [WU]", ""), plain);
+}
+
 #[test]
 fn best_of_three_result_stories_show_the_score_and_open_new_game() {
     for (you, opponent, game, winner, title) in [

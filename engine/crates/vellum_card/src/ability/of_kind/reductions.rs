@@ -116,6 +116,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(..)
