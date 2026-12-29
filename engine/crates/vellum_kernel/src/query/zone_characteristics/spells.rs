@@ -22,10 +22,12 @@ impl<L: Layout> State<L> {
                         if on != crate::effects::Permanents::One(spell) {
                             return None;
                         }
-                        let color = match change {
-                            LayerChange::SetColors(set) => LayerChange::SetColors(set),
-                            LayerChange::AddColors(add) => LayerChange::AddColors(add),
-                            _ => return None,
+                        let color = if let LayerChange::SetColors(set) = change {
+                            LayerChange::SetColors(set)
+                        } else if let LayerChange::AddColors(add) = change {
+                            LayerChange::AddColors(add)
+                        } else {
+                            return None;
                         };
                         Some((effect.timestamp, color))
                     })
