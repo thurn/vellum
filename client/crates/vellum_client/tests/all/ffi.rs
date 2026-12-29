@@ -521,10 +521,11 @@ fn a_second_client_started_with_the_first_ones_handoff_hands_off_the_same_form()
     let read: serde_json::Value = serde_json::from_slice(&handed).expect("the handoff is JSON");
     assert_eq!(
         read["start"],
-        // The given form had no opponent deck, format or opponent count, so the handoff names
-        // the defaults: a "random" opponent deck, the Constructed format, three Commander
-        // opponents and the first Commander deck.
-        serde_json::json!({"deck": "dimir-hogaak", "effort": 40, "fair": false, "seed": "1234", "opponentDeck": "random", "format": "constructed", "commanderGame": false, "opponents": 3, "commander": "commander-adeline"}),
+        // The given form had no opponent deck, format, opponent count or match options, so the
+        // handoff names the defaults: a "random" opponent deck, the Constructed format, three
+        // Commander opponents, the first Commander deck, and empty `matchOptions` / `hostOptions`
+        // objects (written explicitly so restoring defaults clears any edited options).
+        serde_json::json!({"deck": "dimir-hogaak", "effort": 40, "fair": false, "seed": "1234", "opponentDeck": "random", "format": "constructed", "commanderGame": false, "opponents": 3, "commander": "commander-adeline", "matchOptions": {}, "hostOptions": {}}),
         "the first app took the given form over"
     );
     assert_eq!(read["tier"], "baseline", "the feed's tier is added");
