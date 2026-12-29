@@ -3,7 +3,7 @@
 use vellum_engine::event::{Event, Recipient, Tagged};
 use vellum_engine::{
     Large, Layout, Observation, Outcome, Relayout, Scratch, Seat, SlotId as _, Zone, observe,
-    paused_events,
+    observe_with_resolving, paused_events,
 };
 
 use crate::preview;
@@ -201,13 +201,6 @@ impl Game {
     }
 
     pub(super) fn draw_for(&mut self, viewer: Seat) -> PlayerView {
-        // A paused resolution's entry is still on top of the committed stack; the position
-        // replayed to its question has taken it off.
-        let mut committed = self.board.stack();
-        let resolving = self.board.resolving().then(|| committed.pop()).flatten();
-        // Its place among the stack's entries, which it keeps until its resolution ends
-        // (`StackIx`).
-        let place = resolving.as_ref().map(|_| committed.len());
         let reviewing = self.reviewing();
         let cancellable = self.cancellable();
         let halted = self.halted_seat();
@@ -219,7 +212,12 @@ impl Game {
                 At::Agent(d) | At::Human(_, Open::Decision(d)) => Some(d.relayout()),
                 _ => None,
             };
-            let resolving = resolving.as_ref().map(Relayout::relayout);
+            // The preview can peel a spell copy before asking. The remaining batch keeps its
+            // slot, so use the peeled copy's entry and position from the same replay.
+            let (obs, resolving) =
+                observe_with_resolving(&b.state, &self.table, &mut b.scratch, viewer);
+            let place = resolving.as_ref().map(|(place, _)| *place);
+            let resolving = resolving.map(|(_, entry)| entry);
             let events: Vec<Event<_>> = self.events.iter().map(|e| e.event.relayout()).collect();
             let asked = decision.as_ref().filter(|d| d.decider == viewer);
             let moment = match (&self.at, asked) {
@@ -252,7 +250,6 @@ impl Game {
             };
             // Rooted at the committed state, whose paused resolution says which cards hidden
             // picks have picked (`ObjectView::hidden_pick`).
-            let obs = observe(&b.state, &self.table, &mut b.scratch, viewer);
             let shown = obs.shown();
             let mut view = b.drawings.view(viewer, |before| {
                 let (t, said) = (&self.table, &self.said);

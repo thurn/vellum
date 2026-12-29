@@ -37,7 +37,7 @@ mod special_actions;
 pub use crate::decision::interchangeable;
 pub(crate) use crate::decision::{collapse, collapse_in_order};
 pub use each::apply_each;
-pub use paused::{observe, paused_events, view};
+pub use paused::{observe, observe_with_resolving, paused_events, view};
 pub use questions::decision;
 use questions::perform_machine;
 pub use questions::refusal;

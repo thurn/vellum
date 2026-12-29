@@ -2,8 +2,8 @@
 //! alone: the row lists the copies by their targets, and the button puts them on the stack.
 
 use vellum_cards::names::{
-    FOREST, GIANT_GROWTH, GRIZZLY_BEARS, LIGHTNING_BOLT, LLANOWAR_ELVES, MOTHER_OF_RUNES, MOUNTAIN,
-    PLAINS, RADIATE, ZADA_HEDRON_GRINDER,
+    FLUSTERSTORM, FOREST, GIANT_GROWTH, GRIZZLY_BEARS, ISLAND, LIGHTNING_BOLT, LLANOWAR_ELVES,
+    MOTHER_OF_RUNES, MOUNTAIN, PLAINS, RADIATE, ZADA_HEDRON_GRINDER,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
@@ -11,7 +11,7 @@ use vellum_scenario::{P0, P1, Scenario};
 use vellum_session::StopsSetting;
 use vellum_session::prompt::{ButtonId, Click};
 use vellum_session::protocol::{Candidate, ObjectId, Side, StackItem, TargetRef, ZoneName};
-use vellum_session::script::Subject;
+use vellum_session::script::{Follow, Subject};
 
 use crate::play::Play;
 
@@ -233,4 +233,72 @@ fn copies_for_players_have_a_place_in_the_order() {
     assert_eq!(aims[1], TargetRef::Object { slot: elves });
     assert!(matches!(aims[2], TargetRef::Player { .. }), "{aims:?}");
     assert_eq!(aims[3], TargetRef::Object { slot: bears });
+}
+
+/// Two storm copies share a batch until the first copy asks for its own payment.
+#[test]
+fn a_paused_spell_copy_has_its_own_slot_in_both_views() {
+    const STORM: Scenario = Scenario::new("Flusterstorm copies ask for payment")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[LIGHTNING_BOLT, LIGHTNING_BOLT, FLUSTERSTORM])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, ISLAND, ISLAND])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+
+    let mut play = Play::large(&STORM);
+    play.view = play.game.set_stops(FULL_CONTROL).unwrap();
+    for _ in 0..2 {
+        let bolt = play.named(LIGHTNING_BOLT, ZoneName::Hand, Side::YOU)[0];
+        play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == bolt));
+        play.choose(|c| {
+            *c == Candidate::Player {
+                player: Side::OPPONENT,
+            }
+        });
+    }
+    let bolt = play.named(LIGHTNING_BOLT, ZoneName::Stack, Side::YOU)[0];
+    let storm = play.named(FLUSTERSTORM, ZoneName::Hand, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == storm));
+    play.choose(|c| *c == Candidate::Object { slot: bolt });
+
+    let mut follower = Follow::default();
+    follower.play(&play.game.opponent_view()).unwrap();
+    let opponent = loop {
+        if play.decision().prompt.is(Purpose::Retarget) {
+            let keep = play.decision().candidates[0].option.clone();
+            play.choose(|c| *c == keep);
+        } else {
+            assert!(play.decision().prompt.is(Purpose::Priority));
+            play.choose(|c| *c == Candidate::Pass);
+        }
+        let view = play.game.opponent_view();
+        follower.play(&view).unwrap();
+        if play.decision().prompt.is(Purpose::UnlessPays) {
+            break view;
+        }
+    };
+    let script = opponent.script.as_ref().expect("the opponent's script");
+    assert!(script.reset.is_none());
+
+    let copies = |view: &vellum_session::PlayerView| {
+        view.stack_with_resolving()
+            .filter_map(|item| match item {
+                StackItem::Spell {
+                    slot,
+                    count,
+                    targets,
+                    ..
+                } if *slot != storm && targets.as_slice() == [TargetRef::Object { slot: bolt }] => {
+                    Some((*slot, *count))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let watched = copies(&opponent);
+    assert_eq!(copies(&play.view), watched);
+    let [(waiting, 1), (resolving, 1)] = watched.as_slice() else {
+        panic!("expected one waiting copy and one resolving copy: {watched:?}");
+    };
+    assert_ne!(waiting, resolving);
 }

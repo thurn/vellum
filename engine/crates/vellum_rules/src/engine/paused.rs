@@ -10,7 +10,7 @@ use crate::observation::Observation;
 use crate::replacement::event::Tagged;
 use crate::scratch::Scratch;
 use crate::stack::resolve;
-use crate::state::{Pending, State};
+use crate::state::{Pending, StackEntry, State};
 use crate::table::GameTable;
 use crate::turn::paused_step;
 
@@ -18,7 +18,7 @@ use crate::turn::paused_step;
 /// a resolution or a step's turn-based actions are paused (§7.3): the committed state is then
 /// the one before they began, so they are replayed into scratch up to their question.
 pub fn view<'a, L: Layout>(s: &'a State<L>, t: &GameTable, x: &'a mut Scratch<L>) -> &'a State<L> {
-    replay_paused(s, t, x, None).unwrap_or(s)
+    replay_paused(s, t, x, None, None).unwrap_or(s)
 }
 
 /// The events a paused resolution's body executes on its way to its question (§7.3), which
@@ -27,7 +27,7 @@ pub fn view<'a, L: Layout>(s: &'a State<L>, t: &GameTable, x: &'a mut Scratch<L>
 /// They are executed again, and emitted with their tags, once the answers let the body finish.
 pub fn paused_events<L: Layout>(s: &State<L>, t: &GameTable, x: &mut Scratch<L>) -> Vec<Tagged<L>> {
     let mut seen = Vec::new();
-    let _ = replay_paused(s, t, x, Some(&mut seen));
+    let _ = replay_paused(s, t, x, Some(&mut seen), None);
     seen
 }
 
@@ -37,9 +37,10 @@ fn replay_paused<'a, L: Layout>(
     t: &GameTable,
     x: &'a mut Scratch<L>,
     seen: Option<&mut Vec<Tagged<L>>>,
+    resolving: Option<&mut Option<(usize, StackEntry<L>)>>,
 ) -> Option<&'a State<L>> {
     match s.pending() {
-        Pending::Resolving(_) => resolve::replay_to_question(s, t, x, seen).ok(),
+        Pending::Resolving(_) => resolve::replay_to_question(s, t, x, seen, resolving).ok(),
         Pending::ManaAction(action) => mana_action::replay(s, t, x, action, seen).ok(),
         Pending::StepActions(_)
         | Pending::TurnStart(_)
@@ -98,4 +99,20 @@ pub fn observe<'a, L: Layout>(
     viewer: Seat,
 ) -> Observation<'a, L> {
     Observation::paused(view(s, t, x), s, viewer)
+}
+
+/// The observed position and the entry that paused at a question, with its stack position
+/// when resolution began. A batch can leave copies on the stack while one resolves.
+pub fn observe_with_resolving<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &GameTable,
+    x: &'a mut Scratch<L>,
+    viewer: Seat,
+) -> (Observation<'a, L>, Option<(usize, StackEntry<L>)>) {
+    let mut resolving = None;
+    let shown = replay_paused(s, t, x, None, Some(&mut resolving)).unwrap_or_else(|| {
+        resolving = None;
+        s
+    });
+    (Observation::paused(shown, s, viewer), resolving)
 }

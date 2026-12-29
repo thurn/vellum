@@ -407,6 +407,7 @@ pub(crate) fn replay_to_question<'a, L: Layout>(
     t: &GameTable,
     x: &'a mut Scratch<L>,
     seen: Option<&mut Vec<Tagged<L>>>,
+    resolving: Option<&mut Option<(usize, StackEntry<L>)>>,
 ) -> Result<&'a State<L>, Full> {
     let Pending::Resolving(r) = s.pending().clone() else {
         unreachable!("a paused resolution");
@@ -421,7 +422,7 @@ pub(crate) fn replay_to_question<'a, L: Layout>(
         random: r.random,
         open: true,
     };
-    let paused = run(spare, t, sink, None, open, ability);
+    let paused = run_answered(spare, t, sink, None, open, ability, resolving);
     unwind(spare, sink, payment);
     // Discard per-question flags set during the preview replay so they do not leak into the
     // next `next` call sharing this scratch.
@@ -461,7 +462,7 @@ fn run<L: Layout>(
     ability: Option<&'static Ability>,
 ) -> Result<Option<Decision<L>>, Full> {
     if answered.open || !answered.record.is_empty() {
-        return run_answered(s, t, sink, answers, answered, ability);
+        return run_answered(s, t, sink, answers, answered, ability, None);
     }
     let (entry, shares, popped) = batch::pop_or_peel(s, t, sink, ability)?;
     sink.enter_resolution(|| s.stack().len() - usize::from(!popped));
@@ -477,11 +478,16 @@ fn run_answered<L: Layout>(
     answers: Option<&mut dyn Answers<L>>,
     answered: Run<'_, L>,
     ability: Option<&'static Ability>,
+    resolving: Option<&mut Option<(usize, StackEntry<L>)>>,
 ) -> Result<Option<Decision<L>>, Full> {
     sink.asking
         .begin_replaying(answered.record, answered.random, answered.open)?;
     let (entry, shares, popped) = batch::pop_or_peel(s, t, sink, ability)?;
-    sink.enter_resolution(|| s.stack().len() - usize::from(!popped));
+    let place = s.stack().len() - usize::from(!popped);
+    if let Some(resolving) = resolving {
+        *resolving = Some((place, entry.clone()));
+    }
+    sink.enter_resolution(|| place);
     let scopes = sink.save_scopes();
     let ran = body(s, t, sink, answers, entry, ability, shares, popped);
     let stopped = sink.asking.end();
