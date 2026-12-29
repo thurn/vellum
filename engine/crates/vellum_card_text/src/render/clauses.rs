@@ -131,6 +131,7 @@ impl Ctx {
             return clauses;
         }
         let cast_trigger = self.trigger.is_some_and(|trigger| trigger.event.is_cast());
+        let original = condition;
         let did = matches!(condition, Condition::Did);
         let or_else = super::words::or_else(condition);
         // After a clause about another player, the outcome of a condition about a card says
@@ -221,7 +222,7 @@ impl Ctx {
         let saved_target = named_target.map(|target| self.named_condition_target.replace(target));
         let saved_do = std::mem::replace(&mut self.after_if_you_do, did);
         let mut clauses = self.effect(then);
-        Self::those_also_gain(previous, then, &mut clauses);
+        Self::those_also_gain(original, previous, then, &mut clauses);
         self.after_if_you_do = saved_do;
         if let Some(saved_target) = saved_target {
             self.named_condition_target = saved_target;
