@@ -1788,7 +1788,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
          */
         private static void recordInWatchers(Permanent permanent, Card card, Game game) {
             for (Ability ability : permanent.getAbilities(game)) {
-                for (Watcher watcher : ability.getWatchers()) {
+                for (mage.watchers.Watcher watcher : ability.getWatchers()) {
                     try {
                         java.lang.reflect.Method add = watcher.getClass().getDeclaredMethod(
                                 "addCard", mage.MageObjectReference.class, Card.class, Game.class);
