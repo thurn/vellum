@@ -25,6 +25,8 @@
 //!
 //! Implements: CR 800.4
 
+use vellum_kernel::reference::Exile;
+
 use crate::bitboard::Bitboard;
 use crate::casting;
 use crate::continuous::layers;
@@ -33,7 +35,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Entry, Event, LossCause, MatchedEvent, Reason, Sink};
 use crate::stack::trigger;
-use crate::state::{StackEntry, State, Zone, ZoneKey};
+use crate::state::{ObjectMarks, StackEntry, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 mod question;
@@ -153,7 +155,24 @@ pub(crate) fn leave<L: Layout>(
     // permanents owned by a player who leaves the game also leave the game."
     //
     // [CR 702.26k]: https://yawgatog.com/resources/magic-rules/#R70226k
-    owned |= (s.phased_out()).filter(|slot| s.object(slot).owner() == Some(player));
+    let phased = (s.phased_out()).filter(|slot| s.object(slot).owner() == Some(player));
+    // The return effect (see CR 610.3) cannot see such a source leave. See [CR 702.26b]:
+    // "a phased-out permanent is treated as though it does not exist." End the wait
+    // before the batch collects cards to return from exile.
+    //
+    // [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
+    for source in phased.sorted(|slot| slot) {
+        for slot in s.exiled_until(source).sorted(|slot| slot) {
+            if let Some(card) = s.card_in(s.object_ref(slot), Exile) {
+                s.end_exiled_until(card);
+                s.unmark(
+                    slot,
+                    ObjectMarks::RETURNS_TO_HAND.union(ObjectMarks::RETURNS_TO_GRAVEYARD),
+                );
+            }
+        }
+    }
+    owned |= phased;
     event::move_batch(
         s,
         t,
