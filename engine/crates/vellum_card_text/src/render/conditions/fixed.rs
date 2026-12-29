@@ -188,6 +188,18 @@ impl Ctx {
                     "instant and/or sorcery cards",
                     1,
                 );
+                if !(n == 2 && comparison == Comparison::AtLeast)
+                    && matches!(
+                        objects,
+                        Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            players: Players::You,
+                            filter: Filter::Types(types),
+                        } if *types == crate::Types::INSTANT.union(crate::Types::SORCERY)
+                    )
+                {
+                    return Some(format!("you have {many} {things}"));
+                }
                 are_blocking(&many, *objects, &things)
                     .or_else(|| Some(format!("there are {many} {things}")))
             }

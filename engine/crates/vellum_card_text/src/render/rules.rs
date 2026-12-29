@@ -6,7 +6,7 @@ mod bans;
 mod cast_from;
 mod clauses;
 mod combat;
-mod costs;
+pub(in crate::render) mod costs;
 mod equip;
 mod joined;
 mod life_once;

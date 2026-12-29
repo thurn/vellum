@@ -574,6 +574,27 @@ impl Ability {
         matches!(self.of_kind, OfKind::Affinity)
     }
 
+    /// Undaunted ([CR 702.125a]): "Undaunted is a static ability that functions while the spell
+    /// with undaunted is on the stack. Undaunted means “This spell costs {1} less to cast for
+    /// each opponent you have.”" The count of opponents reads only active opponents still in the
+    /// game (CR 102.1).
+    ///
+    /// [CR 702.125a]: https://yawgatog.com/resources/magic-rules/#R702125a
+    pub const fn undaunted() -> Ability {
+        static UNDAUNTED: RuleChange = RuleChange::costs_less_for_each(&Amount::PlayerCount(
+            crate::effect::Players::EachOpponent,
+        ));
+        Ability {
+            of_kind: OfKind::Undaunted,
+            ..Ability::rule_change(&UNDAUNTED).on_the_stack()
+        }
+    }
+
+    /// Whether this ability is undaunted ([`Ability::undaunted`]).
+    pub const fn is_undaunted(&self) -> bool {
+        matches!(self.of_kind, OfKind::Undaunted)
+    }
+
     /// What an affinity's permanents are, "artifacts" of "Affinity for artifacts": the filter
     /// of the permanents its rule counts, without "you control".
     pub const fn affinity_quality(rule: &RuleChange) -> Option<&'static Filter> {

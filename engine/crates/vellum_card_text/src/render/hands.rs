@@ -394,11 +394,25 @@ impl Ctx {
             ) => (Players::You, filter, true, Some(maximum)),
             _ => return None,
         };
+        let milled_one = matches!(
+            previous,
+            Some(Effect::Mill {
+                count: Amount::Fixed(1),
+                ..
+            })
+        );
         self.may |= optional;
         let kind = Kind::of_matching(Objects::Those);
         let clause = self.clause(player, ("put", "puts"), |c| {
             let noun = c.noun(filter, kind);
             let (cards, source) = match maximum {
+                None if milled_one => {
+                    return format!(
+                        "{} milled this way into {} hand",
+                        noun.indefinite(kind),
+                        c.possessive(player)
+                    );
+                }
                 None => (noun.indefinite(kind), "them"),
                 Some(maximum) => {
                     let picked = if maximum == 1 {

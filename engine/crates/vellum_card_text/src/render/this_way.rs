@@ -236,6 +236,11 @@ impl Ctx {
         if let Objects::All {
             zone: Zone::Battlefield,
             filter,
+        }
+        | Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            filter,
+            ..
         } = objects
         {
             let noun = self.noun(filter, Kind::Permanent);
@@ -356,6 +361,11 @@ impl Ctx {
         if let Objects::All {
             zone: Zone::Battlefield,
             filter,
+        }
+        | Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            filter,
+            ..
         } = objects
         {
             let word = if matches!(filter, Filter::AnyOf(_)) {

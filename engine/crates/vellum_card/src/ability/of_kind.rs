@@ -62,6 +62,7 @@ impl OfKind {
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound
@@ -145,6 +146,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound
@@ -266,6 +268,7 @@ impl Ability {
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound
@@ -358,6 +361,7 @@ impl Ability {
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound
@@ -431,6 +435,7 @@ impl Ability {
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound
@@ -556,6 +561,7 @@ impl Ability {
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound
@@ -605,6 +611,7 @@ impl Ability {
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound
@@ -659,6 +666,7 @@ impl Ability {
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound
@@ -713,6 +721,7 @@ impl Ability {
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound

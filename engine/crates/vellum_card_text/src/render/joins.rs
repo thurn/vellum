@@ -393,6 +393,9 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
     if let (Effect::Exile(_), Effect::PutOntoBattlefield(onto)) = (before, after) {
         return onto.objects == Objects::Those;
     }
+    if super::Ctx::draws_for_each_other_spell_cast(before, after) {
+        return true;
+    }
     if draws_for_each_discard(before, after) {
         return false;
     }

@@ -582,7 +582,7 @@ impl Ctx {
                 };
                 vec![format!("{draw} that many cards")]
             }
-            _ => self.effect_after(previous, effect),
+            _ => self.follow_previous(previous, effect).unwrap_or_else(|| self.effect_after(previous, effect)),
         }
     }
 

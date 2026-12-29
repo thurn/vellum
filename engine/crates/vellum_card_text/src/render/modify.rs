@@ -11,7 +11,7 @@ use super::words::{
     types, with_article,
 };
 use crate::characteristics::Types;
-use crate::continuous::{Duration, Modification, PtSigns};
+use crate::continuous::{Duration, Modification};
 use crate::effect::Amount;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -26,6 +26,7 @@ mod gained;
 
 use becoming::{becomes_a_subtype, becomes_one_thing, grants_only, part_of_becoming};
 use each::becomes_a_frog;
+use animated::animated_artifact_phrase;
 use gained::{add_card_types, gained, gained_words};
 pub(super) use gained::{hexproof_from_color, join_loss};
 
@@ -138,32 +139,11 @@ impl Ctx {
     /// subject once ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)).
     #[allow(clippy::too_many_lines)] // One pass over the parts of one sentence.
     pub(super) fn modify(&mut self, objects: Objects, modifications: &[Modification]) -> String {
-        // A group gaining keywords and a bonus based on its own size names the group twice.
-        if let [
-            Modification::AddKeywords(gained),
-            Modification::ModifyPtBy {
-                power,
-                toughness,
-                signs: PtSigns::Plus,
-            },
-        ] = modifications
-            && power == toughness
-            && let Amount::Count(counted) = **power
-            && objects == *counted
-            && matches!(
-                objects,
-                Objects::All {
-                    zone: Zone::Battlefield,
-                    ..
-                }
-            )
-        {
-            let group = self.counted_objects(objects);
-            let gained = list(&keywords(*gained), "and");
-            self.plural = true;
-            return format!(
-                "{group} gain {gained} and get +X/+X, where X is the number of {group}"
-            );
+        if let Some(text) = self.discarded_this_way_pt(objects, modifications) {
+            return text;
+        }
+        if let Some(text) = self.keywords_and_own_size(objects, modifications) {
+            return text;
         }
         if doubled::doubles_power(objects, modifications) {
             return format!("double the power of {}", self.objects(objects));
@@ -225,6 +205,8 @@ impl Ctx {
         let mut said = 0;
         let all_colors = self.all_five_color_protections(modifications);
         let mut said_all_colors = false;
+        let mut folded_subtypes = false;
+        let added_subtypes = self.animated_artifact_subtypes(animated, modifications);
         // "It becomes a 3/2 Human Faerie Rogue and gains double strike".
         let joined = self
             .joined_creature_types(modifications)
@@ -235,10 +217,18 @@ impl Ctx {
             }
             if let Some(base) = animated {
                 if let Modification::AddTypes(_) = modification {
+                    if let Some(phrase) = animated_artifact_phrase(base, &added_subtypes, plural) {
+                        predicates.push(phrase);
+                        folded_subtypes = true;
+                        continue;
+                    }
                     predicates.push(self.becomes_artifact_creature_of(objects, base, plural));
                     continue;
                 }
                 if let Modification::SetBasePt(..) = modification {
+                    continue;
+                }
+                if folded_subtypes && matches!(modification, Modification::AddSubtypeWord(_)) {
                     continue;
                 }
             }

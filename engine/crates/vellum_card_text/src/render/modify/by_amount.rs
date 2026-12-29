@@ -381,6 +381,72 @@ impl Ctx {
         }
         Some(format!("one {}", self.one_of_counted(objects)))
     }
+
+    /// "For each card discarded this way, creatures you control get +1/+0".
+    pub(in crate::render::modify) fn discarded_this_way_pt(
+        &mut self,
+        objects: Objects,
+        modifications: &[crate::continuous::Modification],
+    ) -> Option<String> {
+        let [
+            crate::continuous::Modification::ModifyPtBy {
+                power: Amount::DiscardedThisWayBy(players),
+                toughness: Amount::Fixed(0),
+                signs: PtSigns::Plus,
+            },
+        ] = modifications
+        else {
+            return None;
+        };
+        let who = self.modified_objects(objects);
+        let plural = self.is_plural(objects);
+        let get = if plural { "get" } else { "gets" };
+        let discarded = if *players == Players::You {
+            "discarded this way".to_owned()
+        } else {
+            format!("{} discarded this way", self.player(*players))
+        };
+        self.plural = plural;
+        Some(format!("for each card {discarded}, {who} {get} +1/+0"))
+    }
+
+    /// A group gaining keywords and a bonus based on its own size names the group twice.
+    pub(in crate::render::modify) fn keywords_and_own_size(
+        &mut self,
+        objects: Objects,
+        modifications: &[crate::continuous::Modification],
+    ) -> Option<String> {
+        let [
+            crate::continuous::Modification::AddKeywords(gained),
+            crate::continuous::Modification::ModifyPtBy {
+                power,
+                toughness,
+                signs: PtSigns::Plus,
+            },
+        ] = modifications
+        else {
+            return None;
+        };
+        if power == toughness
+            && let Amount::Count(counted) = **power
+            && objects == *counted
+            && matches!(
+                objects,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                }
+            )
+        {
+            let group = self.counted_objects(objects);
+            let gained = super::super::words::list(&super::super::words::keywords(*gained), "and");
+            self.plural = true;
+            return Some(format!(
+                "{group} gain {gained} and get +X/+X, where X is the number of {group}"
+            ));
+        }
+        None
+    }
 }
 
 /// When one of power and toughness counts objects and the other doesn't change: how much each

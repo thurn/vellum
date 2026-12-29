@@ -9,7 +9,7 @@ use crate::continuous::{Governed, RuleChange, SpellCost, When};
 use crate::effect::{Amount, Effect, Players};
 use crate::filter::Filter;
 
-mod affinity;
+pub(in crate::render) mod affinity;
 mod less;
 
 impl Ctx {

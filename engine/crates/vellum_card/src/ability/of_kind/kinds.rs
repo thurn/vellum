@@ -51,6 +51,9 @@ pub(in crate::ability) enum OfKind {
     /// Static abilities: the affinity keyword, whose rule change is the ability's own
     /// ([`Ability::affinity`]).
     Affinity,
+    /// Static abilities: the undaunted keyword, whose rule change reduces the spell's cost by
+    /// {1} for each opponent ([`Ability::undaunted`]).
+    Undaunted,
     /// Companion, a keyword ability that works outside the game: what every card of its
     /// owner's starting deck must be ([`Ability::companion`]).
     Companion(&'static super::super::companion::DeckCondition),

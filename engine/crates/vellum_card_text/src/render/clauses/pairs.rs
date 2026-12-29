@@ -100,6 +100,93 @@ impl Ctx {
         Some(format!("{first}. You may cast the exiled cards this turn"))
     }
 
+    /// Renders a single step that refers to the instruction immediately before it.
+    pub(super) fn follow_previous(
+        &mut self,
+        previous: Option<&Effect>,
+        effect: &Effect,
+    ) -> Option<Vec<String>> {
+        if let (
+            Some(Effect::LookAt { cards: looked, .. }),
+            Effect::MayCast {
+                player,
+                card,
+                terms,
+                free_below,
+                ..
+            },
+        ) = (previous, effect)
+            && looked == card
+            && matches!(looked, Objects::InZoneOf { zone: Zone::Hand, .. })
+        {
+            let mut clauses = self.cast_offer(*player, *card, **terms, *free_below);
+            if let Some(first) = clauses.first_mut() {
+                let owner = self.possessive(match *looked {
+                    Objects::InZoneOf { players, .. } => *players,
+                    _ => Players::ThatPlayer,
+                });
+                let from_hand = format!("from {owner} hand");
+                *first = first.replacen(&from_hand, "from among those cards", 1);
+            }
+            return Some(clauses);
+        }
+        if let (
+            Some(before),
+            Effect::Draw {
+                player: Players::You,
+                count:
+                    Amount::Difference(
+                        Amount::Tally(
+                            Players::You,
+                            crate::Tally::SpellsCastMatching(filter),
+                            crate::Span::ThisTurn,
+                        ),
+                        Amount::Fixed(1),
+                    ),
+            },
+        ) = (previous, effect)
+            && Self::draws_for_each_other_spell_cast(before, effect)
+        {
+            let spell = self
+                .noun(**filter, Kind::Spell)
+                .singular(Kind::Spell);
+            let spell = if spell == "instant or sorcery spell" {
+                "instant and sorcery spell".to_owned()
+            } else {
+                spell.replace(" and/or ", " and ")
+            };
+            return Some(vec![format!(
+                "draw a card for each other {spell} you've cast this turn"
+            )]);
+        }
+        None
+    }
+
+    /// "Draw a card, then draw a card for each other instant and sorcery spell you've cast this
+    /// turn."
+    pub(in crate::render) fn draws_for_each_other_spell_cast(before: &Effect, after: &Effect) -> bool {
+        matches!(
+            (before, after),
+            (
+                Effect::Draw {
+                    player: Players::You,
+                    count: Amount::Fixed(1),
+                },
+                Effect::Draw {
+                    player: Players::You,
+                    count: Amount::Difference(
+                        Amount::Tally(
+                            Players::You,
+                            crate::Tally::SpellsCastMatching(_),
+                            crate::Span::ThisTurn
+                        ),
+                        Amount::Fixed(1),
+                    ),
+                }
+            )
+        )
+    }
+
     /// "Target creature becomes the color or colors of your choice": the choice of the colors
     /// and the instruction that gives them are one sentence.
     fn chosen_colors(&mut self, effect: &Effect, next: &Effect) -> Option<String> {

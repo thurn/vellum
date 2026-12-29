@@ -371,6 +371,23 @@ impl Ctx {
         Some((text, is_land && !said_after))
     }
 
+    pub(in crate::render::modify) fn animated_artifact_subtypes(
+        &self,
+        animated: Option<(Amount, Amount)>,
+        modifications: &[Modification],
+    ) -> Vec<String> {
+        if !matches!(animated, Some((Amount::Fixed(_), Amount::Fixed(_)))) {
+            return Vec::new();
+        }
+        modifications
+            .iter()
+            .filter_map(|m| match m {
+                Modification::AddSubtypeWord(word) => Some(word.read(&self.words).name().to_owned()),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// Whether the granted ability at `ix` sets its own permanent's base power and toughness.
     fn grants_a_size(&self, ix: crate::GrantIx) -> bool {
         (self.face.and_then(|face| face.grants.get(ix.index())))
@@ -432,4 +449,23 @@ fn requires_land(filter: Filter) -> bool {
         Filter::AnyOf(parts) => !parts.is_empty() && parts.iter().copied().all(requires_land),
         _ => false,
     }
+}
+
+pub(in crate::render::modify) fn animated_artifact_phrase(
+    base: (Amount, Amount),
+    added_subtypes: &[String],
+    plural: bool,
+) -> Option<String> {
+    let (Amount::Fixed(p), Amount::Fixed(t)) = base else {
+        return None;
+    };
+    if added_subtypes.is_empty() {
+        return None;
+    }
+    let subtypes = added_subtypes.join(" ");
+    Some(if plural {
+        format!("become {p}/{t} {subtypes} artifact creatures in addition to their other types")
+    } else {
+        format!("becomes a {p}/{t} {subtypes} artifact creature in addition to its other types")
+    })
 }

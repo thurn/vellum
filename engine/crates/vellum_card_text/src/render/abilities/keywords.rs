@@ -77,6 +77,10 @@ impl Ctx {
         {
             return Some(self.affinity(rule, quality, reminder));
         }
+        if let Some(line) = super::super::rules::costs::affinity::undaunted_line(ability, reminder)
+        {
+            return Some(line);
+        }
         if ability.is_cumulative_upkeep() {
             return Some(self.cumulative_upkeep(ability, reminder));
         }

@@ -45,3 +45,18 @@ impl Ctx {
             .plural(Kind::Permanent)
     }
 }
+
+/// Undaunted's whole ability, with reminder text when requested.
+pub(in crate::render) fn undaunted_line(
+    ability: &crate::ability::Ability,
+    reminder: bool,
+) -> Option<String> {
+    if !ability.is_undaunted() {
+        return None;
+    }
+    Some(if reminder {
+        "Undaunted (This spell costs {1} less to cast for each opponent.)".to_owned()
+    } else {
+        "Undaunted".to_owned()
+    })
+}

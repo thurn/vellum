@@ -101,6 +101,7 @@ impl Ability {
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
+            | OfKind::Undaunted
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
             | OfKind::Daybound
