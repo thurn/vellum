@@ -109,6 +109,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::CommanderCasts(_)
+            | Amount::GreatestCommanderManaValue(_)
             | Amount::IdentityColors(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn

@@ -88,6 +88,7 @@ impl Ctx {
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::IdentityColors(_)
+            | Amount::GreatestCommanderManaValue(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

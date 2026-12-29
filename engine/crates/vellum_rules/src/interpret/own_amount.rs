@@ -163,6 +163,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::CommanderCasts(_)
+        | Amount::GreatestCommanderManaValue(_)
         | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn

@@ -319,6 +319,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::CommanderCasts(_)
+        | Amount::GreatestCommanderManaValue(_)
         | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn

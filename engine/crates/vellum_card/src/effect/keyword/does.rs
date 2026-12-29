@@ -27,6 +27,7 @@ impl KeywordEffect {
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Myriad
+            | KeywordEffect::Mobilize { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::EmpowerJace(_)
@@ -138,6 +139,7 @@ impl KeywordEffect {
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad
+            | KeywordEffect::Mobilize { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)

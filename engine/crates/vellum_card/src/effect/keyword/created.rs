@@ -15,7 +15,8 @@ impl KeywordEffect {
             | KeywordEffect::CreateAttached { token, .. }
             | KeywordEffect::Recruit { token, .. }
             | KeywordEffect::Fabricate { token, .. }
-            | KeywordEffect::Endure { token, .. } => Some(token),
+            | KeywordEffect::Endure { token, .. }
+            | KeywordEffect::Mobilize { token, .. } => Some(token),
             KeywordEffect::EmpowerJace(_) => Some(&super::JACE_TOKEN),
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }

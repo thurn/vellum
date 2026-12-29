@@ -110,6 +110,7 @@ impl Ability {
                 instruction,
                 Effect::CreateCopies { of: Objects::This, .. }
                     | Effect::Keyword(crate::effect::KeywordEffect::Myriad)
+                    | Effect::Keyword(crate::effect::KeywordEffect::Mobilize { .. })
             )
         }))
     }

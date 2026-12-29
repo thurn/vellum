@@ -3,7 +3,7 @@
 use super::Ctx;
 use crate::ability::{Ability, Behavior};
 use crate::characteristics::{Colors, Keywords, Subtype, Subtypes, Types};
-use crate::effect::{Amount, Arrival, Attacking, Defenders, Effect, Objects, Players};
+use crate::effect::{Amount, Arrival, Attacking, Defenders, Effect, KeywordEffect, Objects, Players};
 use crate::ids::TurnStep;
 use crate::trigger::{Trigger, TriggerEvent};
 use crate::words::SubtypeWords;
@@ -16,7 +16,7 @@ pub fn mobilize_trigger_label(face: &Face, index: AbilityIx) -> Option<String> {
     let count = if trigger.delayed {
         face.abilities.iter().find_map(|source| {
             let (count, sacrifice, _) = mobilize_parts(source, Some(face))?;
-            (sacrifice == index).then_some(count)
+            (sacrifice == Some(index)).then_some(count)
         })
     } else {
         mobilize_parts(ability, Some(face)).map(|(count, _, _)| count)
@@ -40,31 +40,34 @@ fn printed_count(count: Amount) -> String {
 fn mobilize_parts(
     ability: &Ability,
     face: Option<&Face>,
-) -> Option<(Amount, AbilityIx, &'static CardDef)> {
-    let Behavior::Data(Effect::Sequence(
-        [
-            Effect::CreateTokens {
-                player: Players::You,
-                token,
-                count,
-                arrival:
-                    Arrival {
-                        tapped: true,
-                        attacking: Some(Attacking::Players(Defenders::EachOpponent)),
-                        counters: [],
-                        attached_to: None,
-                    },
-            },
-            Effect::Delay {
-                ability: sacrifice,
-                carrying: None,
-                object: Some(Objects::Those),
-                player: None,
-            },
-        ],
-    )) = ability.body()
-    else {
-        return None;
+) -> Option<(Amount, Option<AbilityIx>, &'static CardDef)> {
+    let (count, sacrifice, token) = match ability.body() {
+        Behavior::Data(Effect::Sequence(
+            [
+                Effect::CreateTokens {
+                    player: Players::You,
+                    token,
+                    count,
+                    arrival:
+                        Arrival {
+                            tapped: true,
+                            attacking: Some(Attacking::Players(Defenders::EachOpponent)),
+                            counters: [],
+                            attached_to: None,
+                        },
+                },
+                Effect::Delay {
+                    ability: sacrifice,
+                    carrying: None,
+                    object: Some(Objects::Those),
+                    player: None,
+                },
+            ],
+        )) => (*count, Some(*sacrifice), *token),
+        Behavior::Data(Effect::Keyword(KeywordEffect::Mobilize { count, token })) => {
+            (*count, None, *token)
+        }
+        _ => return None,
     };
     let warrior = token.faces.first()?;
     if !ability.trigger()?.is_this(TriggerEvent::Attacks)
@@ -78,7 +81,7 @@ fn mobilize_parts(
     {
         return None;
     }
-    if let Some(face) = face {
+    if let (Some(face), Some(sacrifice)) = (face, sacrifice) {
         let delayed = face.abilities.get(sacrifice.index())?;
         if !matches!(
             delayed.trigger(),
@@ -96,7 +99,7 @@ fn mobilize_parts(
             return None;
         }
     }
-    Some((*count, *sacrifice, token))
+    Some((count, sacrifice, token))
 }
 
 impl Ctx {

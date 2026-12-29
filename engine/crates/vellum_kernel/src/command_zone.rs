@@ -576,6 +576,10 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn note_returning(&mut self, slot: L::Slot, returning: bool) {
+        // A commander moving between any two zones (such as being cast onto the stack with X > 0
+        // or leaving the stack) may change its current mana value for static abilities that read
+        // commanders across zones (`Amount::GreatestCommanderManaValue`).
+        self.flags.derived_dirty = true;
         if let Some(c) = self.command.get_mut() {
             if returning {
                 c.returning.insert(slot);

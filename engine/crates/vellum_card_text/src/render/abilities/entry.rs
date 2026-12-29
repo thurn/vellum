@@ -108,6 +108,7 @@ impl Ctx {
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad
+            | KeywordEffect::Mobilize { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)

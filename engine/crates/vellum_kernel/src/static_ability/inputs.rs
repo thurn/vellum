@@ -350,6 +350,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::CommanderCasts(_)
+            | Amount::GreatestCommanderManaValue(_)
             | Amount::IdentityColors(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
@@ -518,6 +519,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::CommanderCasts(_)
+        | Amount::GreatestCommanderManaValue(_)
         | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn

@@ -112,6 +112,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::Party(vellum_card::Players::You)
         | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
         | Amount::CommanderCasts(vellum_card::Players::You)
+        | Amount::GreatestCommanderManaValue(vellum_card::Players::You)
         // No layer changes the counters a player has, and a change of them marks the results stale
         // ([`Inputs::PLAYER_COUNTERS`]): "+1/+1 for each poison counter your opponents have".
         | Amount::PlayerCounters(vellum_card::Players::You | vellum_card::Players::EachOpponent, _)
@@ -247,6 +248,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::CommanderCasts(_)
+        | Amount::GreatestCommanderManaValue(_)
         | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn

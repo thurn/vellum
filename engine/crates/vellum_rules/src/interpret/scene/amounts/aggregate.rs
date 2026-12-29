@@ -69,6 +69,23 @@ impl<L: Layout> Scene<'_, L> {
         super::color_count(colors)
     }
 
+    /// "The greatest mana value among your commanders" (see CR 903.3): the largest current mana
+    /// value among the commanders `players` own in any zone, both partners included, and even
+    /// while another player controls one. Zero if they have no commander.
+    pub(super) fn greatest_commander_mana_value(&self, players: Players) -> i64 {
+        let greatest = self
+            .players(players)
+            .in_seat_order()
+            .map(|player| {
+                self.s
+                    .commanders_of(player)
+                    .fold(0u64, |best, slot| best.max(self.s.mana_value(self.t, slot)))
+            })
+            .max()
+            .unwrap_or(0);
+        i64::try_from(greatest).unwrap_or(i64::MAX)
+    }
+
     /// "The greatest [stat] among [objects]" ([`vellum_card::Amount::Greatest`]): the largest
     /// of the objects' current values, and 0 with no object. A negative power is read as it is
     /// and becomes 0 only where the amount sizes an effect (see CR 107.1b): "If a calculation

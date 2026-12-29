@@ -345,6 +345,16 @@ impl Scope<'_> {
                         Objects::All { zone: Zone::Battlefield, .. }
                             | Objects::Other(Objects::All { zone: Zone::Battlefield, .. })
                     ) => self.amount(amount),
+                Rewrite::EntersWithCounters(_, amount @ Amount::Toughness(objects))
+                    if matches!(replacement.replaces, Replaced::ThisEnters)
+                        && matches!(
+                            objects,
+                            Objects::All { zone: Zone::Battlefield, .. }
+                                | Objects::Other(Objects::All { zone: Zone::Battlefield, .. })
+                        ) =>
+                {
+                    self.amount(amount)
+                }
                 // "Two +1/+1 counters on it for each time it was kicked".
                 Rewrite::EntersWithCounters(
                     _,

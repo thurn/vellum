@@ -27,6 +27,7 @@ impl KeywordEffect {
             | KeywordEffect::Exploit
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad
+            | KeywordEffect::Mobilize { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::ChooseSector

@@ -546,6 +546,16 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.116a]: https://yawgatog.com/resources/magic-rules/#R702116a
     Myriad,
+    /// Mobilize's attack trigger instruction ([CR 702.181a]) when granted by another permanent
+    /// (such as Infantry Shield) whose delayed end-step sacrifice is
+    /// [`crate::MOBILIZE_SACRIFICE`]. Reads `count` on resolution using last known values if the
+    /// creature has left the battlefield.
+    ///
+    /// [CR 702.181a]: https://yawgatog.com/resources/magic-rules/#R702181a
+    Mobilize {
+        count: Amount,
+        token: &'static CardDef,
+    },
     /// Aura swap's instruction ([CR 702.65a]): "You may exchange this permanent with an Aura card
     /// in your hand." The Aura card enters attached to what this permanent was attached to as this
     /// permanent returns to its owner's hand. "If either half of the exchange can’t be completed,
@@ -731,6 +741,10 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::Haunt => Operands::NONE,
+            KeywordEffect::Mobilize { count, .. } => Operands {
+                amount: Some(count),
+                ..Operands::NONE
+            },
             KeywordEffect::ChooseSector => Operands {
                 players: Some(&Players::You),
                 ..Operands::NONE

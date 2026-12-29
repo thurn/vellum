@@ -364,6 +364,15 @@ pub(super) fn defined<L: Layout>(
         Amount::CommanderCasts(crate::card::Players::You) => {
             usize::try_from(s.commander_casts(by.you)).unwrap_or(usize::MAX)
         }
+        // "The greatest mana value among your commanders" (see CR 903.3): every commander the
+        // player owns in any zone, including one another player controls, using its current
+        // mana value (such as after becoming a copy on the battlefield).
+        Amount::GreatestCommanderManaValue(crate::card::Players::You) => {
+            let greatest = s
+                .commanders_of(by.you)
+                .fold(0u64, |best, slot| best.max(s.mana_value(t, slot)));
+            usize::try_from(greatest).unwrap_or(usize::MAX)
+        }
         // "For each +1/+1 counter on this Equipment": the counters on the permanent with the
         // ability, which no layer changes.
         Amount::Counters(Objects::This, kind) => {
@@ -458,6 +467,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::CommanderCasts(_)
+        | Amount::GreatestCommanderManaValue(_)
         | Amount::IdentityColors(_)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore

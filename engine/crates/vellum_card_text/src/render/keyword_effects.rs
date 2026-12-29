@@ -175,6 +175,11 @@ impl Ctx {
                     .to_owned(),
                 "exile the tokens at end of combat".to_owned(),
             ],
+            KeywordEffect::Mobilize { count, .. } => vec![format!(
+                "create {} tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at \
+                 the beginning of the next end step",
+                self.amount(count)
+            )],
             KeywordEffect::Cipher => vec!["cipher".to_owned()],
             KeywordEffect::AuraSwap => vec![format!(
                 "you may exchange {} with an Aura card in your hand",

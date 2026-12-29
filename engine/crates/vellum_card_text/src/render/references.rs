@@ -820,6 +820,10 @@ impl Ctx {
             Amount::CommanderCasts(players) => {
                 format!("the number of times {}", self.has_cast_commander(players))
             }
+            Amount::GreatestCommanderManaValue(players) => format!(
+                "the greatest mana value among {} commanders",
+                self.possessive(players)
+            ),
             Amount::CastsOfCommander(_) => {
                 "the number of times it's been cast from the command zone this game".to_owned()
             }

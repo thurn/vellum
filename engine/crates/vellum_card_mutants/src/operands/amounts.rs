@@ -509,6 +509,14 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             out.push(("one, not casts".to_owned(), Amount::Fixed(1)));
             out
         }
+        Amount::GreatestCommanderManaValue(who) => {
+            let mut out: Neighbours<Amount> = chooser(who)
+                .into_iter()
+                .map(|(name, who)| (name, Amount::GreatestCommanderManaValue(who)))
+                .collect();
+            out.push(("one, not commander mana value".to_owned(), Amount::Fixed(1)));
+            out
+        }
         // Each cast of the player's commanders, not of this one alone.
         Amount::CastsOfCommander(_) => vec![(
             "of either commander".to_owned(),

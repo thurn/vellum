@@ -53,6 +53,7 @@ impl TriggeredAbility {
     const MYRIAD_EXILE: u8 = 121;
     const GIVEN_STORM: u8 = 120;
     const GIVEN_MIRACLE: u8 = 119;
+    const MOBILIZE_SACRIFICE: u8 = 118;
 
     /// The delayed triggered ability that returns the card of a spell an effect exiled as it
     /// resolved (see CR 603.7). It is [`vellum_card::Ability::exiled_spell_return`], whatever the
@@ -132,6 +133,19 @@ impl TriggeredAbility {
     #[inline]
     pub const fn is_myriad_exile(self) -> bool {
         self.0 == Self::MYRIAD_EXILE
+    }
+
+    /// The delayed triggered ability a granted mobilize ability creates (see CR 702.181a):
+    /// "Sacrifice them at the beginning of the next end step." It is
+    /// [`vellum_card::MOBILIZE_SACRIFICE`], whatever the card that had mobilize.
+    pub const fn mobilize_sacrifice() -> TriggeredAbility {
+        TriggeredAbility(Self::MOBILIZE_SACRIFICE)
+    }
+
+    /// Whether this is [`TriggeredAbility::mobilize_sacrifice`].
+    #[inline]
+    pub const fn is_mobilize_sacrifice(self) -> bool {
+        self.0 == Self::MOBILIZE_SACRIFICE
     }
 
     /// The triggered ability of a spell that an effect gave storm as it was cast (see CR 702.40a).
@@ -223,6 +237,9 @@ impl TriggeredAbility {
         }
         if self.is_myriad_exile() {
             return &vellum_card::MYRIAD_EXILE;
+        }
+        if self.is_mobilize_sacrifice() {
+            return &vellum_card::MOBILIZE_SACRIFICE;
         }
         if self.is_given_storm() {
             return const { &vellum_card::Ability::storm() };

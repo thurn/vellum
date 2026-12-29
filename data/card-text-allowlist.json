@@ -19129,5 +19129,34 @@
     "extra": [
       "among"
     ]
+  },
+  "E. Honda, Sumo Champion": {
+    "reason": "wording",
+    "note": "The renderer writes \"as long as it's your turn\" instead of \"During your turn\", \"100\" instead of \"one hundred\", and \"+0/+1 for each card in your hand\" instead of \"+0/+X ... where X is the number of cards in your hand\". All three say the same rule.",
+    "missing": [
+      "1",
+      "during"
+    ],
+    "extra": [
+      "100",
+      "long"
+    ]
+  },
+  "Endless Atlas": {
+    "reason": "wording",
+    "note": "The renderer adds \"as one another\" after \"with the same name\", which means the same requirement that three lands share a name.",
+    "missing": [],
+    "extra": [
+      "1",
+      "another"
+    ]
+  },
+  "Towering Titan": {
+    "reason": "wording",
+    "note": "The renderer writes \"a number of +1/+1 counters equal to each other creature you control's toughness on it\" instead of \"X +1/+1 counters on it, where X is the total toughness of other creatures you control\".",
+    "missing": [
+      "total"
+    ],
+    "extra": []
   }
 }

@@ -77,6 +77,7 @@ impl Amount {
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::CommanderCasts(players)
+            | Amount::GreatestCommanderManaValue(players)
             | Amount::IdentityColors(players)
             | Amount::Tally(players, ..)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)

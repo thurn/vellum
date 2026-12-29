@@ -492,6 +492,7 @@ impl<L: Layout> State<L> {
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::CommanderCasts(_)
+            | Amount::GreatestCommanderManaValue(_)
             | Amount::IdentityColors(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

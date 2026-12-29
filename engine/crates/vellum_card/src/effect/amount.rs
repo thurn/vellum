@@ -506,6 +506,12 @@ pub enum Amount {
     /// [CR 903.4]: https://yawgatog.com/resources/magic-rules/#R9034
     /// [CR 903.4f]: https://yawgatog.com/resources/magic-rules/#R9034f
     IdentityColors(Players),
+    /// "The greatest mana value among your commanders" ([CR 903.3]): the largest current mana
+    /// value among the commanders those players own in any zone, both partners included, and even
+    /// while another player controls one. Zero if they have no commander. Tangleweave Armor.
+    ///
+    /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
+    GreatestCommanderManaValue(Players),
     /// "The number of [tally] [players] [span]", summed over the players: how much of
     /// something happened this turn, last turn or this game for each of them. Silversmote
     /// Ghoul's "you gained 3 or more life this turn", Afflicted Deserter's "no spells were cast

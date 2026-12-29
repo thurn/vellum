@@ -433,6 +433,7 @@ impl Amount {
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::CommanderCasts(players)
+            | Amount::GreatestCommanderManaValue(players)
             | Amount::IdentityColors(players)
             | Amount::Party(players) => players.walk(visit),
             Amount::Tally(players, tally, _) => {

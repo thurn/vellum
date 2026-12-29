@@ -33,6 +33,7 @@ mod keep_in_hand;
 mod learn;
 mod link_exiled;
 mod lose_mana;
+mod mobilize;
 mod move_blocker;
 mod myriad;
 pub(crate) mod next_spell;
@@ -239,6 +240,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ReflectPrevented => Ok(reflect_prevented::instruction(run)?),
         KeywordEffect::Cipher => cipher::instruction(run),
         KeywordEffect::Myriad => myriad::instruction(run),
+        KeywordEffect::Mobilize { count, token } => mobilize::instruction(run, count, token),
         KeywordEffect::AuraSwap => aura_swap::instruction(run),
         KeywordEffect::Haunt => haunt::instruction(run),
         KeywordEffect::DiscardSharingNames { player, filter } => {

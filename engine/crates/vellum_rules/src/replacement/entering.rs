@@ -292,6 +292,16 @@ pub(super) fn entering<L: Layout>(
                 | Amount::Distinct(..)
                 // A life total below zero counts as none (see CR 107.1b).
                 | Amount::Life(_)
+                | Amount::Toughness(
+                    Objects::All {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    }
+                    | Objects::Other(Objects::All {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    }),
+                )
                 | Amount::Counters(Objects::All { .. }, _)
                 | Amount::Count(
                     Objects::All {

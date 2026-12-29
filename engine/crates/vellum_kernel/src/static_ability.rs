@@ -316,6 +316,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
                     | Amount::UnspentManaOf(..)
                     | Amount::CompletedDungeonsDistinct(_)
                     | Amount::CommanderCasts(_)
+                    | Amount::GreatestCommanderManaValue(_)
                     | Amount::PlayerCounters(..)
                     | Amount::PlayersWho(..)
             )

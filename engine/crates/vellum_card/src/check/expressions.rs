@@ -594,6 +594,7 @@ impl Scope<'_> {
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::CommanderCasts(players)
+            | Amount::GreatestCommanderManaValue(players)
             | Amount::IdentityColors(players)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Party(players) => self.players(players),

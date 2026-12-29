@@ -50,6 +50,12 @@ pub static MYRIAD_EXILE: Ability =
     Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next())
         .effect(&exile(Objects::Carried));
 
+/// The delayed triggered ability that a granted mobilize ability creates (see CR 702.181a):
+/// "Sacrifice them at the beginning of the next end step." Named with
+/// `vellum_kernel::state::TriggeredAbility::mobilize_sacrifice` so an Equipment or Aura granting
+/// mobilize does not require the equipped creature's face to list the delayed trigger.
+pub static MOBILIZE_SACRIFICE: Ability = Ability::mobilize_sacrifice();
+
 /// The largest ability index [`Ability::decayed`] accepts for its delayed end-of-combat
 /// sacrifice.
 pub const DECAYED_MOST: u8 = 7;
