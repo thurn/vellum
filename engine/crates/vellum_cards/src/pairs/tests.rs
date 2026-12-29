@@ -59,7 +59,7 @@ fn red_protection_can_draw_a_red_adventure_and_cast_that_face() {
         if let Some(script) = play(
             SplitMix64::new(1),
             &setup,
-            Some(&|actions| pair.first(actions)),
+            Script::Pair(&|actions| pair.first(actions)),
         ) {
             assert!(partner.casts(script.actions[0]));
             cast = true;
