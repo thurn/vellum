@@ -326,10 +326,16 @@ def gate_command(root: Path) -> list[str]:
 
 
 def ensure_pack_cargo_home(
-    link: Path = PACK_CARGO_HOME,
+    link: Path | None = None,
     fallback: Path | None = FALLBACK_PACK_CARGO_HOME,
 ) -> Path:
-    """Give packed builds a portable Cargo source path without moving the registry."""
+    """Give packed builds a portable Cargo source path without moving the registry.
+
+    Without `link`, `VELLUM_CLOUD_CARGO_ALIAS` names it, as in the cloud shell scripts, and
+    [`PACK_CARGO_HOME`] otherwise. A test that runs this script sets the variable: the
+    machine's own link may be in use by a running build."""
+    if link is None:
+        link = Path(os.environ.get("VELLUM_CLOUD_CARGO_ALIAS") or PACK_CARGO_HOME)
     home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo").resolve()
     if link == home:
         return link

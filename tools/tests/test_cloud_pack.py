@@ -778,6 +778,13 @@ def test_a_container_with_15_gb_free_can_take_the_pack_without_its_parts(
 
 
 @pytest.fixture(autouse=True)
+def own_cargo_alias(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keeps a test, and any script it starts, from repointing the machine's own Cargo home
+    link to a temporary folder, which breaks a running pack build."""
+    monkeypatch.setenv("VELLUM_CLOUD_CARGO_ALIAS", str(tmp_path / "cargo-alias"))
+
+
+@pytest.fixture(autouse=True)
 def no_upload_retries(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests that count uploads see one run per call unless they ask for retries."""
     monkeypatch.setattr(cloud_pack, "UPLOAD_ATTEMPTS", 1)
@@ -1495,6 +1502,8 @@ def test_a_new_staging_commit_that_changes_the_script_runs_the_new_script(
     assert done.returncode == 0, done.stdout + done.stderr
     assert done.stdout.count("NEW SCRIPT RUNS") == 1
     assert "the hub has" in done.stdout
+    # The hub lacks the `cloud-ignite` pack, so the run linked a Cargo home: the test's own.
+    assert (tmp_path / "cargo-alias").resolve() == (home / ".cargo").resolve()
 
 
 def test_clearing_incremental_keeps_the_rest_of_the_target(tmp_path: Path) -> None:
