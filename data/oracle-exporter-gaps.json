@@ -14385,5 +14385,11 @@
     "card": "Silverquill, the Disputant",
     "scenario": "a printed and a given casualty are paid for separately and copy twice",
     "gap": "The harness answers one keyword cost for each cast, and this cast pays for casualty twice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mr. Foxglove",
+    "scenario": "Mr. Foxglove with no card to draw lets only its controller put a creature",
+    "gap": "XMage asks for the creature card with player.choose after its yes/no question, and the exporter queues the pick as a target, which XMage's test player leaves unused."
   }
 ]

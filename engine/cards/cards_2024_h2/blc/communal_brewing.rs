@@ -42,3 +42,41 @@ pub static CARD: CardDef = Printed::CommunalBrewing
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Quantum Riddler's replacement has the opponent draw two cards, and both count.
+        Scenario::new("Communal Brewing counts both cards of a draw Quantum Riddler increases")
+            .interaction(&[Card::QuantumRiddler])
+            .hand(P0, &[Card::CommunalBrewing])
+            .battlefield(P0, &[Card::Forest; 3])
+            .battlefield(P1, &[Card::QuantumRiddler])
+            .library(P1, &[Card::Island; 3])
+            .actions(&[
+                ME.casts(Card::CommunalBrewing),
+                Resolve,
+                ME.target_count(1),
+                Resolve,
+                THEM.has_cards(Zone::Hand, 2),
+                ME.counters(Card::CommunalBrewing, CounterKind::Ingredient, 3),
+            ]),
+        Scenario::new("A creature cast enters with a +1/+1 counter for each ingredient counter")
+            .hand(P0, &[Card::CommunalBrewing, Card::GrizzlyBears])
+            .battlefield(P0, &[Card::Forest; 5])
+            .actions(&[
+                ME.casts(Card::CommunalBrewing),
+                Resolve,
+                ME.target_count(0),
+                Resolve,
+                ME.counters(Card::CommunalBrewing, CounterKind::Ingredient, 1),
+                ME.casts(Card::GrizzlyBears),
+                Resolve,
+                Resolve,
+                ME.counters(Card::GrizzlyBears, CounterKind::PlusOne, 1),
+                ME.counters(Card::CommunalBrewing, CounterKind::Ingredient, 1),
+            ]),
+    ];
+}

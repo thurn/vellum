@@ -14,6 +14,12 @@ was not found and fixed in the same session. Newest first.
   keeps the object of a trigger that names what a cost took (`Objects::Paid`),
   whichever ability that is. The scenario "Aradesh gains double strike after the
   enlisted creature has died" checks the bonus.
+- An instruction to draw whose draws a replacement changed counted no card as
+  drawn, so "if you didn't draw cards this way" held after drawing and "for each
+  card drawn this way" counted none. One list of cards served both as the count
+  and as the cards a later instruction may reveal. Guard: the instruction now
+  keeps the number apart from the revealable cards, and scenarios of
+  `Mr. Foxglove` and `Communal Brewing` against `Quantum Riddler` check it.
 
 - A permanent with both an unrestricted and a restricted tap-for-mana ability of
   the same color (`Tablet of Discovery`, which taps for `{R}` or for restricted

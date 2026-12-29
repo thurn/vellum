@@ -78,13 +78,54 @@ pub fn draw<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: L::Count) ->
     draw_instruction(game, player, cards, None, None)
 }
 
+/// What an instruction to draw drew, for the instructions after it.
+struct Drawn<L: Layout> {
+    /// The cards a later instruction may name as "the card drawn": none a replacement supplied.
+    cards: Bitboard<L::Slot>,
+    /// How many cards the instructed players drew, as modified.
+    number: u64,
+}
+
+impl<L: Layout> Drawn<L> {
+    const NOTHING: Drawn<L> = Drawn {
+        cards: Bitboard::EMPTY,
+        number: 0,
+    };
+
+    fn outcome(self) -> Result<Outcome<L>, Full> {
+        let number = L::Count::try_from_u64(self.number).ok_or(Full::here())?;
+        Ok(Outcome::of_count(self.cards, number))
+    }
+}
+
 /// Carry the cycled card for a cycling ability (see CR 702.29a).
-/// Record only the cards this instruction drew. A replacement may add cards to the hand
-/// even though the original draw never occurred (see [CR 614.6]): "If an event is replaced,
-/// it never happens." A subsequent instruction to reveal the drawn card cannot reveal those.
+///
+/// The number recorded is that of every card `player` draws while the instruction is carried
+/// out, those of a replacement among them: the modified event is what happens (see [CR 614.6]):
+/// "If an event is replaced, it never happens. A modified event occurs instead". The cards
+/// recorded are only those the instruction drew itself, unmodified, so that a later instruction
+/// to reveal the drawn card cannot reveal one a replacement supplied.
 ///
 /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
 fn draw_instruction<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: L::Count,
+    cycled: Option<replacement::CycledDraw<L>>,
+    record: Option<&mut Drawn<L>>,
+) -> Result<(), Full> {
+    let Some(record) = record else {
+        return modified_draws(game, player, cards, cycled, None);
+    };
+    let before = game.sink.drawn_tally[player.index()];
+    modified_draws(game, player, cards, cycled, Some(&mut record.cards))?;
+    record.number += game.sink.drawn_tally[player.index()].wrapping_sub(before);
+    Ok(())
+}
+
+/// [`draw_instruction`]'s draws, after any replacement of their number.
+#[inline]
+fn modified_draws<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     cards: L::Count,
@@ -195,6 +236,8 @@ fn draw_cards<L: Layout>(
                     cards.insert(slot);
                 }
                 drawn += 1;
+                let tally = &mut game.sink.drawn_tally[player.index()];
+                *tally = tally.wrapping_add(1);
                 game.sink.note(Event::DrawCard { slot });
                 if remembers {
                     s.remember_drawn(slot)?;
@@ -523,7 +566,7 @@ pub(crate) fn instruction<L: Layout>(
     count: Amount,
 ) -> Result<Outcome<L>, Full> {
     let count = run.scene().amount(count)?;
-    let mut drawn = Bitboard::EMPTY;
+    let mut drawn = Drawn::NOTHING;
     let drawers = run.in_turn_order(players);
     if run.game().table.format().simultaneous_draws() != SimultaneousDraws::Together
         && drawers.clone().nth(1).is_some()
@@ -549,7 +592,7 @@ pub(crate) fn instruction<L: Layout>(
             break;
         }
     }
-    Ok(Outcome::acted_on(run.state(), drawn))
+    drawn.outcome()
 }
 
 /// [`Effect::DrawUpTo`](vellum_card::Effect::DrawUpTo): "you draw up to four cards". Each of
@@ -565,7 +608,7 @@ pub(crate) fn up_to_instruction<L: Layout>(
     players: Players,
     max: u8,
 ) -> Result<Outcome<L>, Stop> {
-    let mut drawn = Bitboard::EMPTY;
+    let mut drawn = Drawn::NOTHING;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let numbers = (0..=max).rev().map(L::Count::from);
@@ -577,7 +620,7 @@ pub(crate) fn up_to_instruction<L: Layout>(
             break;
         }
     }
-    Ok(Outcome::acted_on(run.state(), drawn))
+    Ok(drawn.outcome()?)
 }
 
 /// The card whose cycling ability is resolving, if `entry` is one (see CR 702.29a).
@@ -639,7 +682,7 @@ fn deal_alternately<L: Layout, const REWRITE: bool>(
     drawers: &(impl Iterator<Item = Seat> + Clone),
     count: L::Count,
 ) -> Result<Outcome<L>, Full> {
-    let mut drawn = Bitboard::EMPTY;
+    let mut drawn = Drawn::NOTHING;
     let mut plans = [const { None }; Seat::MAX];
     let mut rounds = count.to_u64();
     if REWRITE {
@@ -668,6 +711,7 @@ fn deal_alternately<L: Layout, const REWRITE: bool>(
     for round in 0..rounds {
         for player in drawers.clone() {
             let game = run.game();
+            let before = game.sink.drawn_tally[player.index()];
             if REWRITE {
                 let plan = plans[player.index()]
                     .as_ref()
@@ -676,16 +720,17 @@ fn deal_alternately<L: Layout, const REWRITE: bool>(
                     continue;
                 }
                 plan.with_applied(game, |game| {
-                    let record = (!plan.rewritten()).then_some(&mut drawn);
+                    let record = (!plan.rewritten()).then_some(&mut drawn.cards);
                     draw_cards(game, player, 1, None, record)
                 })?;
             } else {
-                draw_cards(game, player, 1, None, Some(&mut drawn))?;
+                draw_cards(game, player, 1, None, Some(&mut drawn.cards))?;
             }
+            drawn.number += game.sink.drawn_tally[player.index()].wrapping_sub(before);
             if game.state.outcome().is_some() {
-                return Ok(Outcome::acted_on(game.state, drawn));
+                return drawn.outcome();
             }
         }
     }
-    Ok(Outcome::acted_on(run.state(), drawn))
+    drawn.outcome()
 }
