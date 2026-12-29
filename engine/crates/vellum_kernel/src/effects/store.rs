@@ -192,25 +192,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 }
                 Affects::Player(player) => {
                     check(
-                        matches!(
-                            e.payload,
-                            Payload::Rule(_)
-                                | Payload::RuleBy(..)
-                                | Payload::RuleWith(..)
-                                | Payload::RuleWords(..)
-                                | Payload::Prevent(_)
-                                | Payload::Control(..)
-                                | Payload::ExtraTurn(..)
-                                | Payload::InPhase(..)
-                                | Payload::Damage(_)
-                                | Payload::Replacing(_)
-                                | Payload::ReplacingAbout(..)
-                                | Payload::NextDraw(_)
-                                | Payload::OneTime(_)
-                                | Payload::DamageSource(_)
-                                | Payload::DamageToPlayer(..)
-                                | Payload::SpellCast(_) | Payload::SpellResolved(_)
-                        ),
+                        is_player_payload(e.payload),
                         "an effect on a player of a kind that only an object or the game has",
                         Some(At::Player(player)),
                     )?;
@@ -574,4 +556,28 @@ impl<L: Layout> State<L> {
     pub(crate) fn has_layer_effects(&self) -> bool {
         self.effects.kinds.0 & Kinds::LAYER != 0
     }
+}
+
+/// Whether `payload` may appear on [`Affects::Player`].
+fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
+    matches!(
+        payload,
+        Payload::Rule(_)
+            | Payload::RuleBy(..)
+            | Payload::RuleWith(..)
+            | Payload::RuleWords(..)
+            | Payload::Prevent(_)
+            | Payload::Control(..)
+            | Payload::ExtraTurn(..)
+            | Payload::InPhase(..)
+            | Payload::Damage(_)
+            | Payload::Replacing(_)
+            | Payload::ReplacingAbout(..)
+            | Payload::NextDraw(_)
+            | Payload::OneTime(_)
+            | Payload::DamageSource(_)
+            | Payload::DamageToPlayer(..)
+            | Payload::SpellCast(_)
+            | Payload::SpellResolved(_)
+    )
 }
