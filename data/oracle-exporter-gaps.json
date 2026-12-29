@@ -14169,5 +14169,29 @@
     "card": "They Came from the Pipes",
     "scenario": "generated 1: cast from hand",
     "gap": "Vellum asks the order of the two draw triggers. The exporter answers with the rules text of the source's enters ability, which XMage never asks for, so the unused choice fails the scenario. Forge plays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Metamorphosis Fanatic",
+    "scenario": "generated 12: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "forge",
+    "card": "Metamorphosis Fanatic",
+    "scenario": "generated 13: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "forge",
+    "card": "Redress Fate",
+    "scenario": "generated 3: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "forge",
+    "card": "Redress Fate",
+    "scenario": "generated 4: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
   }
 ]

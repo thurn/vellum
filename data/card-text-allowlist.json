@@ -20144,5 +20144,60 @@
     "extra": [
       "may"
     ]
+  },
+  "Titania, Nature's Force": {
+    "reason": "wording",
+    "note": "A Forest is always a land (CR 205.3i), so playing Forests and playing Forest land cards are the same permission.",
+    "missing": [],
+    "extra": [
+      "land"
+    ]
+  },
+  "Fortune Teller's Talent": {
+    "reason": "wording",
+    "note": "Playing cards from the top of your library is playing that top card, and the zones other than the hand are what \"anywhere other than your hand\" names.",
+    "missing": [
+      "anywhere",
+      "hand",
+      "other"
+    ],
+    "extra": [
+      "command",
+      "exile",
+      "game",
+      "graveyard",
+      "outside",
+      "zone"
+    ],
+    "order": "play -> play, exile"
+  },
+  "Swarmyard Massacre": {
+    "reason": "wording",
+    "note": "A creature that is a non-Insect, non-Rat, non-Spider and non-Squirrel creature is one that isn't an Insect, Rat, Spider or Squirrel.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "non-insect",
+      "non-rat",
+      "non-spider",
+      "non-squirrel"
+    ]
+  },
+  "Curator Beastie": {
+    "reason": "wording",
+    "note": "Curator Beastie is green and its replacement affects a group, so it never applies to Curator Beastie itself (CR 614.12); \"each other colorless creature\" covers the same entries.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
+  },
+  "Persistent Constrictor": {
+    "reason": "wording",
+    "note": "\"That player\" is the opponent whose upkeep it is, and the counter goes on a creature that player controls, placed by the ability's controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }
