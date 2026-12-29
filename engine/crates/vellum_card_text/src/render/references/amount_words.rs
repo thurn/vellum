@@ -102,6 +102,7 @@ impl Ctx {
                     .to_owned()
             }
             Amount::ChosenNumber => "the chosen number".to_owned(),
+            Amount::TwoToTheX => "2ˣ".to_owned(),
             Amount::TimesReplicated => "the number of times its replicate cost was paid".to_owned(),
             Amount::CrewersThisTurn => "the number of creatures that crewed it this turn".into(),
             Amount::DamageTakenThisTurn(Objects::This) => {

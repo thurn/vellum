@@ -118,6 +118,14 @@ impl KeywordEffect {
                 to: Some(to),
                 ..Operands::NONE
             },
+            KeywordEffect::MoveCounters {
+                from, to, count, ..
+            } => Operands {
+                objects: Some(from),
+                to: Some(to),
+                amount: Some(count),
+                ..Operands::NONE
+            },
             KeywordEffect::DigBothAndFight { opponent, .. } => Operands {
                 players: Some(opponent),
                 ..Operands::NONE

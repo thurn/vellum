@@ -240,8 +240,12 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(kind, Amount::X) => {
                 entry.enters_with(kind, entry.x)?;
             }
-            // "Twice X +1/+1 counters".
-            Rewrite::EntersWithCounters(kind, &amount @ Amount::Times(_, Amount::X)) => {
+            // "Twice X +1/+1 counters", "a number of stun counters equal to three minus X".
+            Rewrite::EntersWithCounters(
+                kind,
+                &amount @ (Amount::Times(_, Amount::X)
+                | Amount::Difference(Amount::Fixed(_), Amount::X)),
+            ) => {
                 entry.enters_with(kind, as_enters::multiple::<L>(amount, entry.x)?)?;
             }
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => {

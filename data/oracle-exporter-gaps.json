@@ -14367,5 +14367,11 @@
     "card": "The Madcap Jester",
     "scenario": "each of two opponents exiles a card, and you play both with any mana",
     "gap": "XMage lacks the card, so no divergence can be confirmed. Forge's card script triggers the ability once for all the cards of one effect (ChangesZoneAll), and a comment in it says that it should trigger once for each opponent (CR 603.2c), so it offers no order for the two triggers that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tester of the Tangential",
+    "scenario": "The counters stay where their recipient was removed in response",
+    "gap": "The exporter only has a cast wait until no spell is on the stack, so XMage casts Lightning Bolt in response to the ability that offers the payment of {X}, before the reflexive ability has a target. The scripted target is then left unused."
   }
 ]

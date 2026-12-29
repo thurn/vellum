@@ -239,6 +239,9 @@ impl<L: Layout> Scene<'_, L> {
                 self.x.to_i64()
             }
             Amount::X => vellum_kernel::Number::to_i64(self.x_value()),
+            Amount::TwoToTheX => {
+                rounding::two_to_the(vellum_kernel::UnsignedNumber::to_u64(self.x_value()))
+            }
             // See CR 608.2d, see CR 614.12a: this resolution's chosen number, else the source's.
             Amount::ChosenNumber => {
                 let kept = self.registers.number;

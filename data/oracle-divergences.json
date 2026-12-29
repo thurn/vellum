@@ -17433,5 +17433,52 @@
       "'until end of turn'). If no duration is stated, it lasts until the end ",
       "of the game.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Tester of the Tangential",
+    "scenario": [
+      "No counters arrive where Tester of the Tangential left in response"
+    ],
+    "reason": [
+      "It checks that the creature receiving the counters is still the one ",
+      "targeted, but never that the source is still on the battlefield, so it ",
+      "moves the counters the departed source last had."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/CountersMoveEffect",
+      ".java#resolve"
+    ],
+    "cr": [
+      "CR 122.5 (https://yawgatog.com/resources/magic-rules/#R1225): \"If an ",
+      "effect says to 'move' a counter, it means to remove that counter from ",
+      "the object it's currently on and put it onto a second object. If ",
+      "either of these actions isn't possible, it's not possible to move a ",
+      "counter, and no counter is removed from or put onto anything. This may ",
+      "occur if the first and second objects are the same object; if the ",
+      "first object doesn't have the appropriate kind of counter on it; if ",
+      "the second object can't have counters put onto it; or if either object ",
+      "is no longer in the correct zone.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tester of the Tangential",
+    "scenario": [
+      "Tester of the Tangential has only three counters to move for an X of 4"
+    ],
+    "reason": [
+      "It returns without moving anything when the source has fewer counters ",
+      "than the amount, instead of moving as many as there are."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/counter/",
+      "MoveCountersFromSourceToTargetEffect.java#apply"
+    ],
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]

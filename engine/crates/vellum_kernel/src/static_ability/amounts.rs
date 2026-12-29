@@ -262,6 +262,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::SacrificedForSpell
+        | Amount::TwoToTheX
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

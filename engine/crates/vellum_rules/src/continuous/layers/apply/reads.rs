@@ -255,6 +255,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
+            | Amount::TwoToTheX
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)

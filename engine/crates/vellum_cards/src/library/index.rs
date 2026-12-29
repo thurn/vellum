@@ -439,6 +439,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     triggers::BY_CARD,
     turn::BY_CARD,
     turn_damage_and_discards::BY_CARD,
+    x_computations::BY_CARD,
     x_costs::BY_CARD,
     x_counters::BY_CARD,
     zone_triggers::BY_CARD,

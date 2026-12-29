@@ -30,6 +30,7 @@ impl Ctx {
         match amount {
             Amount::Fixed(n) => format!("{n} {unit}"),
             Amount::X | Amount::TriggeringX => format!("X {unit}"),
+            Amount::TwoToTheX => format!("2ˣ {unit}"),
             Amount::Plus(n, &Amount::X) if n > 0 => format!("X plus {n} {unit}"),
             Amount::Times(2, &Amount::X) => format!("twice X {unit}"),
             Amount::Times(3, &Amount::X) => format!("three times X {unit}"),

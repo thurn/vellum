@@ -75,6 +75,13 @@ impl Ctx {
                 "{this} enters with a number of {singular}s on it equal to {added} plus {count}"
             );
         }
+        // "A number of stun counters on it equal to three minus X".
+        if let Amount::Difference(&Amount::Fixed(from), &Amount::X) = n {
+            let from = number(from);
+            return format!(
+                "{this} enters with a number of {singular}s on it equal to {from} minus X"
+            );
+        }
         // Investigator's Journal's "the greatest number of creatures a player controls": each
         // player counts their own, so the count's "you" is that player.
         if let Amount::Most(

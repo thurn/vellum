@@ -451,6 +451,15 @@ pub enum KeywordEffect {
         to: Objects,
         kind: CounterKind,
     },
+    /// "Move [count] [kind] counters from [from] onto [to]", one permanent each, or as many as
+    /// [from] has where it has fewer (see CR 122.5, CR 609.3). Tester of the Tangential moves
+    /// the X it paid ([`super::build::move_paid_counters`]).
+    MoveCounters {
+        from: Objects,
+        to: Objects,
+        kind: CounterKind,
+        count: super::Amount,
+    },
     /// "The next spell [player] casts this turn can't be countered": a mark on the player until
     /// end of turn, which the next spell they cast takes with it as it becomes cast
     /// ([CR 601.2i]), so that the spell is under [`crate::CANT_BE_COUNTERED`]. A copy of a spell

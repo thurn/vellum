@@ -1,17 +1,20 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
+mod given;
 mod players;
 
-use vellum_card::prelude::{may, onto_battlefield_under, put_onto_battlefield};
+use vellum_card::prelude::{onto_battlefield_under, put_onto_battlefield};
 use vellum_card::{
-    Amount, CardDef, Effect, Filter, KeywordEffect, Keywords, NextTime, Objects, Players, Zone,
+    Amount, CardDef, Effect, Filter, KeywordEffect, NextTime, Objects, Players, Zone,
 };
 
-use super::super::super::operands::{
-    amounts, chooser, objects_in, player_count, players, single_in,
-};
+use super::super::super::operands::{amounts, objects_in, player_count, players, single_in};
 use super::super::super::targets::{Scope, filters_in};
 use super::super::super::{Kind, leak};
+use given::{
+    clash, copied, evidence, exile_face_down, exiles_face_down, next_spell, next_spell_cost,
+    protection, status, suspend,
+};
 
 #[allow(clippy::too_many_lines, reason = "one arm per keyword instruction")]
 pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -213,6 +216,25 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 },
                 add,
             );
+        }
+        KeywordEffect::MoveCounters {
+            from,
+            to,
+            kind,
+            count,
+        } => {
+            let moving = |from, to, count| {
+                Effect::Keyword(leak(KeywordEffect::MoveCounters {
+                    from,
+                    to,
+                    kind,
+                    count,
+                }))
+            };
+            super::counters::moved(from, to, &|from, to| moving(from, to, count), add);
+            for (name, count) in amounts(count) {
+                add(Kind::Amount, name, moving(from, to, count));
+            }
         }
         KeywordEffect::CopyKeywordCounters { from, to, keywords } => {
             copied(from, to, keywords, add);
@@ -665,189 +687,5 @@ fn endure(
     }
     for (name, objects) in objects_in(objects, &|objects| endure(objects, count)) {
         add(Kind::EffectObjects, name, endure(objects, count));
-    }
-}
-
-/// A copy of keyword counters that goes the other way, or that leaves out one of the keywords.
-fn copied(
-    from: Objects,
-    to: Objects,
-    keywords: Keywords,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    let copy = |from, to, keywords| {
-        Effect::Keyword(leak(KeywordEffect::CopyKeywordCounters {
-            from,
-            to,
-            keywords,
-        }))
-    };
-    add(
-        Kind::EffectObjects,
-        "from and to swapped".to_owned(),
-        copy(to, from, keywords),
-    );
-    for kind in KeywordEffect::copied_counters(keywords) {
-        add(
-            Kind::Keyword,
-            format!("no {} counter", kind.name()),
-            copy(from, to, keywords.minus(kind.keywords())),
-        );
-    }
-}
-
-/// The neighbours of a keyword action that gives permanents a status: other permanents.
-fn status(
-    objects: Objects,
-    become_it: fn(Objects) -> KeywordEffect,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    let effect = |objects| Effect::Keyword(leak(become_it(objects)));
-    for (name, objects) in objects_in(objects, &effect) {
-        add(Kind::EffectObjects, name, effect(objects));
-    }
-}
-
-fn clash(
-    effect: &'static KeywordEffect,
-    opponent: Players,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    add(
-        Kind::Keyword,
-        "may clash".to_owned(),
-        may(Players::You, leak(Effect::Keyword(effect))),
-    );
-    for (name, opponent) in chooser(opponent) {
-        let changed = KeywordEffect::Clash { opponent };
-        add(Kind::EffectPlayers, name, Effect::Keyword(leak(changed)));
-    }
-}
-
-/// The neighbours of each way to exile cards face down: linked to nothing for one linked to its
-/// source, and seen by other players for one that some may look at.
-fn exiles_face_down(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
-    if let KeywordEffect::ExileFaceDown(which) = *effect {
-        exile_face_down(which, KeywordEffect::ExileFaceDown, Effect::Exile, add);
-    } else if let KeywordEffect::ExileFaceDownLinked(which) = *effect {
-        add(
-            Kind::Keyword,
-            "not linked".to_owned(),
-            Effect::Keyword(leak(KeywordEffect::ExileFaceDown(which))),
-        );
-        let down = KeywordEffect::ExileFaceDownLinked;
-        exile_face_down(which, down, Effect::ExileLinked, add);
-    } else if let KeywordEffect::ExileFaceDownSeenBy { cards, viewer } = *effect {
-        let down = |cards| KeywordEffect::ExileFaceDownSeenBy { cards, viewer };
-        exile_face_down(cards, down, Effect::Exile, add);
-        let seen_by = |viewer| KeywordEffect::ExileFaceDownSeenBy { cards, viewer };
-        other_players(viewer, seen_by, add);
-    } else if let KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } = *effect {
-        for (name, changed) in [
-            (
-                "not linked",
-                KeywordEffect::ExileFaceDownSeenBy { cards, viewer },
-            ),
-            ("seen by no one", KeywordEffect::ExileFaceDownLinked(cards)),
-        ] {
-            add(
-                Kind::Keyword,
-                name.to_owned(),
-                Effect::Keyword(leak(changed)),
-            );
-        }
-        let down = |cards| KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer };
-        exile_face_down(cards, down, Effect::ExileLinked, add);
-        let seen_by = |viewer| KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer };
-        other_players(viewer, seen_by, add);
-    }
-}
-
-/// The neighbours of an exile face down are the same exile face up, and of other cards.
-fn exile_face_down(
-    which: Objects,
-    down: impl Fn(Objects) -> KeywordEffect,
-    up: fn(Objects) -> Effect,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    add(Kind::Keyword, "exile face up".to_owned(), up(which));
-    let down = |o| Effect::Keyword(leak(down(o)));
-    for (name, objects) in objects_in(which, &down) {
-        add(Kind::EffectObjects, name, down(objects));
-    }
-}
-
-/// No offer at all, another player's offer of X, or the amount on each side of a fixed one.
-fn evidence(effect: &KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
-    add(Kind::Keyword, "no evidence".to_owned(), Effect::NOTHING);
-    match *effect {
-        KeywordEffect::CollectEvidenceX(player) => {
-            other_players(player, KeywordEffect::CollectEvidenceX, add);
-        }
-        KeywordEffect::ExileAndCollectEvidence { card, n } => {
-            for n in [n.wrapping_sub(1), n.saturating_add(1)] {
-                let changed = KeywordEffect::ExileAndCollectEvidence { card, n };
-                add(
-                    Kind::Amount,
-                    format!("evidence {n}"),
-                    Effect::Keyword(leak(changed)),
-                );
-            }
-        }
-        _ => unreachable!("only the offers to collect evidence come here"),
-    }
-}
-
-fn suspend(objects: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
-    add(Kind::Keyword, "no suspend".to_owned(), Effect::NOTHING);
-    status(objects, KeywordEffect::GainSuspend, add);
-}
-
-fn protection(player: Players, add: &mut impl FnMut(Kind, String, Effect)) {
-    add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
-    other_players(player, KeywordEffect::NextSpellCantBeCountered, add);
-}
-
-/// The next spell costs what any other does, another player's next spell costs less, and the next
-/// spell costs one more or one less than the card says.
-fn next_spell_cost(player: Players, less: u8, add: &mut impl FnMut(Kind, String, Effect)) {
-    add(
-        Kind::Keyword,
-        "next spell costs as any other".to_owned(),
-        Effect::NOTHING,
-    );
-    let costs = |player| KeywordEffect::NextSpellCostsLess(player, less);
-    other_players(player, costs, add);
-    for other in [less - 1, less + 1] {
-        let changed = KeywordEffect::NextSpellCostsLess(player, other);
-        if changed.check().is_ok() {
-            add(
-                Kind::Keyword,
-                format!("next spell costs {{{other}}} less"),
-                Effect::Keyword(leak(changed)),
-            );
-        }
-    }
-}
-
-/// The next spell given nothing, other players' next spells, and the other keywords that pay
-/// with objects.
-fn next_spell(player: Players, keyword: Keywords, add: &mut impl FnMut(Kind, String, Effect)) {
-    add(
-        Kind::Keyword,
-        "next spell is as any other".to_owned(),
-        Effect::NOTHING,
-    );
-    let given = |player| KeywordEffect::NextSpellHas(player, keyword);
-    other_players(player, given, add);
-    for (name, other) in [
-        ("delve", Keywords::DELVE),
-        ("convoke", Keywords::CONVOKE),
-        ("improvise", Keywords::IMPROVISE),
-    ] {
-        if other != keyword {
-            let changed = Effect::Keyword(leak(KeywordEffect::NextSpellHas(player, other)));
-            add(Kind::Keyword, format!("next spell has {name}"), changed);
-        }
     }
 }

@@ -36,6 +36,12 @@ pub enum Amount {
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     /// [CR 107.3f]: https://yawgatog.com/resources/magic-rules/#R1073f
     X,
+    /// "2ˣ": two raised to the power of [`Amount::X`], which is one where X is 0
+    /// ([CR 107.3a]). Walking it visits [`Amount::X`] too, because it reads the same X.
+    /// Mathemagics.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    TwoToTheX,
     /// "That many", "that much": how many or how much the instruction before did (the
     /// [module](crate::effect) says which instruction that is): the cards it drew or
     /// discarded, the life gained or lost, the counters put or removed, the objects it moved.

@@ -54,6 +54,8 @@ impl Ctx {
             }
             // "If X is 6 or more", "while its power is 4 or greater".
             Amount::X if comparison == Comparison::AtLeast => Some(format!("X is {n} or more")),
+            // "If X is 2 or less, it enters tapped."
+            Amount::X if comparison == Comparison::AtMost => Some(format!("X is {n} or less")),
             // Of several creatures, what they have together.
             Amount::Power(objects) | Amount::Toughness(objects)
                 if comparison == Comparison::AtLeast && matches!(objects, Objects::All { .. }) =>
@@ -453,6 +455,7 @@ impl Ctx {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
+            | Amount::TwoToTheX
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)

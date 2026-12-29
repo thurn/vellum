@@ -232,6 +232,24 @@ impl Ctx {
         vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
     }
 
+    /// "Move X +1/+1 counters from this creature onto another target creature".
+    pub(in crate::render) fn move_counters(
+        &mut self,
+        from: crate::Objects,
+        to: crate::Objects,
+        kind: crate::CounterKind,
+        count: crate::Amount,
+    ) -> Vec<String> {
+        let counter = format!("{} counter", kind.name());
+        let counters = self.count_of(count, &counter, &format!("{counter}s"));
+        let rest = format!(
+            "{counters} from {} onto {}",
+            self.objects(from),
+            self.objects(to)
+        );
+        vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
+    }
+
     /// "If that creature has haste and this creature doesn't, put a haste counter on this
     /// creature. Do the same for flying, first strike, and vigilance."
     pub(in crate::render) fn copy_keyword_counters(

@@ -7,7 +7,7 @@
 //!
 //! Implements: none. Moves counters as its parent module does (see CR 122.5).
 
-use vellum_card::{Objects, Players};
+use vellum_card::{Amount, Objects, Players};
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -174,6 +174,30 @@ pub(crate) fn all_of_kind<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     transfer(run, source, onto, &[(kind, there)])
+}
+
+/// [`KeywordEffect::MoveCounters`](vellum_card::KeywordEffect::MoveCounters): "Move [count]
+/// [kind] counters from [from] onto [to]", with no choice. If `from` has fewer, all of them move
+/// (see CR 609.3). If either permanent is gone, or `to` can't receive `kind` counters, none is
+/// removed (see CR 122.5). The outcome is the permanent given the counters, and how many moved.
+#[cold]
+#[inline(never)]
+pub(crate) fn up_to<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+    kind: CounterKind,
+    count: Amount,
+) -> Result<Outcome<L>, Full> {
+    let Some((source, onto)) = ends(run, from, to) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let count = run.scene().amount(count)?.to_u64();
+    let moving = count.min(any::on(run.state(), source.slot(), Some(kind)));
+    if moving == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    transfer(run, source, onto, &[(kind, moving)])
 }
 
 /// [`ChoiceEffect::MoveAnyNumber`](vellum_card::ChoiceEffect::MoveAnyNumber): "Move any number

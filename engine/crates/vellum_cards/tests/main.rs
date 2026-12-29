@@ -28,6 +28,7 @@ mod million_tokens;
 mod one_of_several_events;
 mod outlet_while_resolving;
 mod paid_targets;
+mod powers_of_two;
 mod prompts;
 mod real_decks;
 mod reflected_damage;

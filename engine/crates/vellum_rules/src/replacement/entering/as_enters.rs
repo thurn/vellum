@@ -21,9 +21,14 @@ use crate::state::State;
 use crate::table::GameTable;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-/// The value of `amount`, a number or a multiple of it, where `counted` is that number for the
+/// The value of `amount`, a number, a multiple of it or a fixed number less it, where `counted` is that number for the
 /// permanent entering, which does not remember it yet: how many times it was kicked, or its X.
+/// A difference below zero is zero (see CR 107.1b).
 pub(super) fn multiple<L: Layout>(amount: Amount, counted: L::Count) -> Result<L::Count, Full> {
+    if let Amount::Difference(&Amount::Fixed(from), _) = amount {
+        let left = u64::from(from).saturating_sub(counted.to_u64());
+        return L::Count::try_from_u64(left).ok_or_else(Full::here);
+    }
     let each = if let Amount::Times(each, _) = amount {
         each
     } else {

@@ -357,6 +357,8 @@ impl Amount {
     pub fn walk(&self, visit: Visit) {
         visit(Node::Amount(self));
         match self {
+            // Whatever asks whether an ability reads X finds the X in the exponent.
+            Amount::TwoToTheX => Amount::X.walk(visit),
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany

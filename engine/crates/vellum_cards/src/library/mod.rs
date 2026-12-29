@@ -446,6 +446,7 @@ pub mod watch_clauses;
 mod watched_events;
 pub mod watched_player;
 mod winning_and_losing;
+mod x_computations;
 pub mod x_costs;
 mod x_counters;
 pub mod you_tap;

@@ -251,6 +251,7 @@ impl Scope<'_> {
             | Amount::SnowManaSpent
             | Amount::UpkeepManaSpent(_)
             | Amount::X
+            | Amount::TwoToTheX
             | Amount::ChosenNumber
                 if self.casting() =>
             {
@@ -298,6 +299,7 @@ impl Scope<'_> {
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::CrewersThisTurn
             | Amount::X
+            | Amount::TwoToTheX
             | Amount::ChosenNumber
             | Amount::ThatMany
             | Amount::CountersPaid
