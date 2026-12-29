@@ -14,7 +14,7 @@
 use crate::prelude::*;
 
 static ACTIVATES: Trigger = Trigger::of(
-    TriggerEvent::Acts(Acts::of(Act::ActivatesAbility)),
+    TriggerEvent::Acts(Acts::of(vellum_card::Act::ActivatesAbility)),
     vellum_card::Subject::AttachedTo,
 );
 
