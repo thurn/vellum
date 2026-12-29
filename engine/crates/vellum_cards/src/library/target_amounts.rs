@@ -8,7 +8,7 @@ use vellum_card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, stack};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
@@ -20,6 +20,7 @@ const BOLT: &str = names::LIGHTNING_BOLT;
 const EMERGENCE: &str = names::SQUIRMING_EMERGENCE;
 const RENEWAL: &str = names::FOUL_RENEWAL;
 const PROFANER: &str = names::PROFANER_OF_THE_DEAD;
+const BETOR: &str = names::BETOR_ANCESTORS_VOICE;
 const OOZE: &str = names::SCAVENGING_OOZE;
 /// Toughness 1.
 const ELVES: &str = names::LLANOWAR_ELVES;
@@ -374,6 +375,44 @@ const EXPLOITED: &[Scenario] = &[
         ]),
 ];
 
+/// Life lost by the ability's controller this turn bounds the graveyard target's mana value;
+/// life lost by an opponent does not count.
+const LIFE_LOST: &[Scenario] = &[
+    Scenario::new("Betor returns a creature card with mana value at most the life you lost")
+        .interaction(&[BOLT, ANGEL])
+        .hand(P0, &[BOLT])
+        .battlefield(P0, &[names::MOUNTAIN])
+        .permanents(P0, &[Permanent::new(BETOR).tapped()])
+        .graveyard(P0, &[BEARS, ANGEL])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets_player(ME),
+            Resolve,
+            ME.life(17),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.passes(),
+            ME.target_count(1),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.has(Zone::Graveyard, ANGEL, 1),
+        ]),
+    Scenario::new("Betor ignores life lost by an opponent when bounding its graveyard target")
+        .interaction(&[BOLT])
+        .hand(P0, &[BOLT])
+        .battlefield(P0, &[names::MOUNTAIN])
+        .permanents(P0, &[Permanent::new(BETOR).tapped()])
+        .graveyard(P0, &[BEARS])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(17),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -384,4 +423,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (EMERGENCE, PERMANENT_CARDS),
     (RENEWAL, RETURNED),
     (PROFANER, EXPLOITED),
+    (BETOR, LIFE_LOST),
 ];

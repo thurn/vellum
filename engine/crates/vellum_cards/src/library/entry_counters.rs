@@ -17,6 +17,7 @@ use crate::{names, props};
 const FIELD: &str = names::QUARANTINE_FIELD;
 const KIORA: &str = names::KIORA_MASTER_OF_THE_DEPTHS;
 const NIXILIS: &str = names::OB_NIXILIS_REIGNITED;
+const SEEKERS: &str = names::REALM_SEEKERS;
 
 const DISENCHANT: &str = names::DISENCHANT;
 const HEXMAGE: &str = names::VAMPIRE_HEXMAGE;
@@ -348,8 +349,31 @@ const REIGNITED: &[Scenario] = &[
         ]),
 ];
 
+const ALL_HANDS: &[Scenario] = &[
+    Scenario::new("Realm Seekers enters with counters equal to cards in all players' hands")
+        .battlefield(P0, &[FOREST; 6])
+        .hand(P0, &[SEEKERS, FOREST, FOREST])
+        .hand(P1, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(SEEKERS),
+            Resolve,
+            ME.controls(SEEKERS, 1),
+            ME.counters(SEEKERS, CounterKind::PlusOne, 5),
+        ]),
+    Scenario::new("Realm Seekers enters with no counters and dies when all hands are empty")
+        .battlefield(P0, &[FOREST; 6])
+        .hand(P0, &[SEEKERS])
+        .actions(&[
+            ME.casts(SEEKERS),
+            Resolve,
+            ME.controls(SEEKERS, 0),
+            ME.has(Zone::Graveyard, SEEKERS, 1),
+        ]),
+];
+
 pub(super) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FIELD, TARGETS_COUNTED),
     (KIORA, DEPTHS),
     (NIXILIS, REIGNITED),
+    (SEEKERS, ALL_HANDS),
 ];

@@ -2,7 +2,7 @@
 //! ([`crate::StatValue::Amount`]): those the rules read as targets are chosen and as the ability
 //! resolves (`vellum_rules`' `casting::targets::amounts`).
 
-use crate::effect::{Amount, Comparison, Objects, Players};
+use crate::effect::{Amount, Comparison, Objects, Players, Span, Tally};
 use crate::filter::{Filter, StatValue};
 use crate::ids::Zone;
 use crate::mana::Kinds;
@@ -30,6 +30,8 @@ impl Scope<'_> {
     ///   ability.
     /// - "With mana value less than or equal to the number of counters among permanents you
     ///   control": the counters of every kind on the permanents that pass the filter.
+    /// - "With mana value less than or equal to the amount of life you lost this turn": the
+    ///   controller's turn tally.
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
         if matches!(amount, Amount::ManaSpent(Objects::This)) {
             self.ability.triggers_as_this_enters()
@@ -40,7 +42,11 @@ impl Scope<'_> {
                 | Amount::Counters(Objects::TriggeredOn, _)
         ) {
             self.objects(&Objects::TriggeredOn).is_ok()
-        } else if matches!(amount, Amount::Life(Players::You)) {
+        } else if matches!(
+            amount,
+            Amount::Life(Players::You)
+                | Amount::Tally(Players::You, Tally::LifeLost, Span::ThisTurn)
+        ) {
             true
         } else if matches!(
             amount,

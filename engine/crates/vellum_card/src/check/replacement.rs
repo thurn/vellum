@@ -88,7 +88,7 @@ impl Scope<'_> {
                             ..
                         }
                         | Objects::InZoneOf {
-                            zone: Zone::Graveyard,
+                            zone: Zone::Graveyard | Zone::Hand,
                             ..
                         },
                     )

@@ -75,6 +75,10 @@ pub(super) fn compared<L: Layout>(
         // targets are chosen and again on resolution (see CR 608.2b). A negative total goes
         // through as its two's complement, which the filter reads back as signed.
         Some(s.player(you).life().to_i64().cast_unsigned())
+    } else if let Amount::Tally(Players::You, tally, span) = *amount {
+        // "The amount of life you lost this turn", of the ability's controller, read as targets
+        // are chosen and again on resolution (see CR 608.2b).
+        u64::try_from(s.tallied(t, tally, span, you)).ok()
     } else if let Amount::Counters(Objects::This, kind) = *amount {
         // "With mana value equal to the number of coin counters on this artifact".
         let this = source?;

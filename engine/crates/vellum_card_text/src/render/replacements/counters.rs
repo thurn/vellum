@@ -103,6 +103,19 @@ impl Ctx {
                 counted.name()
             );
         }
+        // Realm Seekers' "X +1/+1 counters on it, where X is the total number of cards in all
+        // players' hands".
+        if let Amount::Count(Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: Players::EachPlayer,
+            filter: Filter::Any,
+        }) = n
+        {
+            return format!(
+                "{this} enters with X {singular}s on it, where X is {}",
+                self.amount(n)
+            );
+        }
         // Undergrowth Scavenger's "equal to the number of creature cards in all graveyards".
         if let Amount::Count(Objects::InZoneOf {
             zone: Zone::Graveyard,

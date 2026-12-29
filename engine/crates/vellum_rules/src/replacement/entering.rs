@@ -313,7 +313,7 @@ pub(super) fn entering<L: Layout>(
                         ..
                     })
                     | Objects::InZoneOf {
-                        zone: vellum_card::Zone::Graveyard,
+                        zone: vellum_card::Zone::Graveyard | vellum_card::Zone::Hand,
                         ..
                     },
                 )),
