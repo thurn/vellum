@@ -20341,5 +20341,58 @@
       "your"
     ],
     "extra": []
+  },
+  "Rendmaw, Creaking Nest": {
+    "reason": "wording",
+    "note": "\"A card with two or more card types\" is written as a choice of one card type and another, which the renderer lists type by type, and the two triggers it prints as one with \"or\".",
+    "missing": [
+      "2",
+      "least",
+      "type"
+    ],
+    "extra": [
+      "artifact",
+      "battle",
+      "enchantment",
+      "instant",
+      "kindred",
+      "land",
+      "planeswalker",
+      "sorcery"
+    ]
+  },
+  "Demonic Covenant": {
+    "reason": "wording",
+    "note": "Two cards share all their card types exactly when two were milled and no card type is on only one of them, which the renderer lists type by type; \"you attack a player with Demons\" is \"Demons you control attack a player\".",
+    "missing": [
+      "control",
+      "milled",
+      "share",
+      "type",
+      "were"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "among",
+      "artifact",
+      "battle",
+      "enchantment",
+      "exactly",
+      "instant",
+      "kindred",
+      "land",
+      "not",
+      "planeswalker",
+      "sorcery",
+      "true"
+    ]
   }
 }

@@ -14295,5 +14295,11 @@
     "card": "The Unluckiest Planeswalker",
     "scenario": "Mana kept until your next turn makes no Gremlin",
     "gap": "XMage has no class for the card, so no divergence can be confirmed. Forge makes the Gremlin on a later turn, because AbilityManaPart.addTriggersWhenSpent registers the trigger as the mana is spent and nothing checks that it is still the turn the mana was added, where the card says \"this turn\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scurry of Squirrels",
+    "scenario": "Two instances of myriad each attack the other opponent",
+    "gap": "Three combat damage triggers are put on the stack together, each scripted to target the same stand-in creature, and XMage ends with one counter on it, not three. The cause in the harness was not determined."
   }
 ]
