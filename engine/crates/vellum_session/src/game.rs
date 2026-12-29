@@ -454,6 +454,8 @@ impl Game {
             legacy_waterbend_mana: false,
             seed: 0,
             format: vellum_engine::Format::CONSTRUCTED,
+            mode_id: vellum_protocol::CONSTRUCTED_MODE.to_owned(),
+            modules: Vec::new(),
             decks: Vec::new(),
             sideboards: Vec::new(),
             humans: vec![human.get()],

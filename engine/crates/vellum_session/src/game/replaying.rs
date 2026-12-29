@@ -167,12 +167,14 @@ impl Game {
         // The stalls the record reported are not reported again as the replay passes them.
         game.replay.stalls.clone_from(&file.stalls);
         game.replay.carried_chooser = file.carried_chooser;
+        game.replay.mode_id.clone_from(&file.mode_id);
+        game.replay.modules.clone_from(&file.modules);
+        game.replay.setup.clone_from(&file.setup);
         let Some(from) = &file.from else {
             for step in &file.setup {
                 game.setup_step(step)
                     .map_err(|reason| SessionError::BadReplay { reason })?;
             }
-            game.replay.setup.clone_from(&file.setup);
             if let Some(chooser) = file.chooser.filter(|_| file.format_version >= 3) {
                 let chooser = Seat::try_new(chooser)
                     .filter(|seat| seat.index() < file.decks.len())

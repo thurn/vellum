@@ -31,7 +31,8 @@ fn old_checkpoints_use_the_corrected_emblem_name() {
     expected["formatVersion"] = 22.into();
     expected["log"][0]["checkpoint"]["players"][0]["emblems"][0] =
         "Rowan, Scholar of Sparks Emblem".into();
-    let migrated = vellum_session::migrate::upgrade(old, &CARDS, &vellum_session::migrate::CHAIN);
+    let migrated =
+        vellum_session::migrate::upgrade(old, &CARDS, &vellum_session::migrate::CHAIN[..21]);
     assert_eq!(migrated.unwrap(), expected);
 }
 

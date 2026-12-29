@@ -106,7 +106,36 @@ impl Setup for Position<'_> {
     }
 }
 
+impl SetupStep {
+    pub(crate) fn checked_seat(&self, seats: usize) -> Result<Seat, Msg> {
+        let player = match *self {
+            SetupStep::Place { player, .. }
+            | SetupStep::Enter { player, .. }
+            | SetupStep::Shuffle { player }
+            | SetupStep::Answer { player, .. } => player,
+        };
+        let seat = Seat::try_new(player)
+            .filter(|s| s.index() < seats)
+            .ok_or_else(|| invalid("invalid setup seat"))?;
+        if let SetupStep::Answer {
+            index, candidates, ..
+        } = *self
+            && (usize::from(index) >= candidates || !valid_count(candidates))
+        {
+            return Err(invalid("invalid setup candidate"));
+        }
+        Ok(seat)
+    }
+}
+
 impl Game {
+    pub(crate) fn select_mode(
+        &mut self,
+        selected: &vellum_protocol::SelectedMode,
+    ) -> Result<(), SessionError> {
+        self.replay.select_mode(selected)
+    }
+
     pub(crate) fn prepare_position(
         &mut self,
         input: SetupInput<'_>,
@@ -126,24 +155,9 @@ impl Game {
     }
 
     pub(super) fn setup_step(&mut self, step: &SetupStep) -> Result<(), Msg> {
-        let player = match *step {
-            SetupStep::Place { player, .. }
-            | SetupStep::Enter { player, .. }
-            | SetupStep::Shuffle { player }
-            | SetupStep::Answer { player, .. } => player,
-        };
-        let seat = Seat::try_new(player)
-            .filter(|s| s.index() < self.seat_count())
-            .ok_or_else(|| invalid("invalid setup seat"))?;
-        if let SetupStep::Answer {
-            index, candidates, ..
-        } = *step
-        {
-            return if usize::from(index) < candidates && valid_count(candidates) {
-                Ok(())
-            } else {
-                Err(invalid("invalid setup candidate"))
-            };
+        let seat = step.checked_seat(self.seat_count())?;
+        if matches!(step, SetupStep::Answer { .. }) {
+            return Ok(());
         }
         let error = |e: EditError| Msg::error_cause(e.to_string());
         if let Boards::Small(b) = &mut self.board {

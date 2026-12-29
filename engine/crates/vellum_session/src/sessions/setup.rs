@@ -24,8 +24,9 @@ impl Sessions {
         mode: &Mode,
         answer: &mut dyn FnMut(Seat, &Msg, &[Msg]) -> Choice,
     ) -> Result<SessionId, SessionError> {
-        with_deal(self.cards, request, mode, |start, input| {
+        with_deal(self.cards, request, mode, |start, input, selected| {
             self.start_seeded(&start, request.match_length, None, None, |game| {
+                game.select_mode(selected)?;
                 if let Some(prepare) = mode.prepare {
                     game.prepare_position(input, prepare, mode.policy, answer)?;
                 }
@@ -47,8 +48,9 @@ impl Game {
         if request.match_length == MatchLength::BestOfThree {
             return Err(Sessions::match_unavailable());
         }
-        with_deal(cards, request, mode, |start, input| {
+        with_deal(cards, request, mode, |start, input, selected| {
             let mut game = Game::new(cards, &start, session)?;
+            game.select_mode(selected)?;
             if let Some(prepare) = mode.prepare {
                 game.prepare_position(input, prepare, mode.policy, answer)?;
             }
@@ -61,16 +63,20 @@ fn with_deal<T>(
     cards: &'static CardTable,
     request: &StartRequest,
     mode: &Mode,
-    finish: impl FnOnce(StartGame, SetupInput<'_>) -> Result<T, SessionError>,
+    finish: impl FnOnce(
+        StartGame,
+        SetupInput<'_>,
+        &vellum_protocol::SelectedMode,
+    ) -> Result<T, SessionError>,
 ) -> Result<T, SessionError> {
     if request.match_length == MatchLength::BestOfThree && mode.prepare.is_some() {
         return Err(Sessions::match_unavailable());
     }
-    StartGame::assigned_request(cards, mode, request, |mut start, mut input| {
+    StartGame::assigned_request(cards, mode, request, |mut start, mut input, selected| {
         if request.fair {
             start.seed = fair::fair_seed(cards, &start, Fairness::THIS_DEVICE)?;
             input.seed = start.seed;
         }
-        finish(start, input)
+        finish(start, input, selected)
     })
 }

@@ -24,6 +24,9 @@ use crate::save::Chosen;
 use crate::{SessionError, StartGame};
 use crate::{migrate, perturb};
 
+mod modes;
+pub use modes::SavedModule;
+
 /// A completed setup refers to the first matching library card from the top.
 /// The seed supplies the kernel shuffle stream. Choices need no module on load.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,9 +75,11 @@ pub struct ReplayFile {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub setup: Vec<SetupStep>,
     pub seed: u64,
-    /// The rules the game started with, since version 17: `"constructed"`, `"sharedDeck"`
-    /// ([`Format::SHARED_DECK`]) or `"commander"` ([`Format::COMMANDER`]).
-    #[serde(with = "format_name")]
+    /// Since version 23, the selected mode and the module that assigned the decks.
+    pub mode_id: String,
+    pub modules: Vec<SavedModule>,
+    /// The kernel rules needed to replay the deal without loading its author.
+    #[serde(rename = "rules", with = "format_name")]
     pub format: Format,
     /// Each seat's decklist, seat `i` playing `decks[i]`: (count, card name). The game seats
     /// one player for each.
@@ -144,7 +149,7 @@ pub struct StallReport {
 }
 
 /// The format this build writes. Raising it adds a migration ([`crate::migrate`]).
-pub const FORMAT_VERSION: u8 = 22;
+pub const FORMAT_VERSION: u8 = 23;
 
 fn version_1() -> u8 {
     1
@@ -162,15 +167,20 @@ mod format_name {
     /// Each format a session plays, by the name a file gives it.
     const NAMES: [(&str, Format); 3] = [
         ("constructed", Format::CONSTRUCTED),
-        ("sharedDeck", Format::SHARED_DECK),
+        (vellum_protocol::DANDAN_MODE, Format::SHARED_DECK),
         ("commander", Format::COMMANDER),
     ];
 
-    pub(super) fn serialize<S: Serializer>(format: &Format, out: S) -> Result<S::Ok, S::Error> {
-        let (name, _) = NAMES
+    pub(super) fn id(format: Format) -> Option<&'static str> {
+        NAMES
             .iter()
-            .find(|(_, f)| f == format)
-            .expect("every format a session plays is named");
+            .find(|(_, f)| *f == format)
+            .map(|&(name, _)| name)
+    }
+
+    pub(super) fn serialize<S: Serializer>(format: &Format, out: S) -> Result<S::Ok, S::Error> {
+        let name =
+            id(*format).ok_or_else(|| serde::ser::Error::custom("unsupported replay rules"))?;
         out.serialize_str(name)
     }
 
@@ -386,6 +396,7 @@ impl Entry {
 impl ReplayFile {
     /// How the recorded game was started.
     pub fn start(&self) -> Result<StartGame, SessionError> {
+        self.check_mode()?;
         let seat = |seat: u8| {
             Seat::try_new(seat).ok_or_else(|| SessionError::BadReplay {
                 reason: Msg::error_replay_no_seat(i64::from(seat)),
@@ -430,12 +441,15 @@ impl ReplayFile {
 
     /// The replay of a new game dealt from `start`'s seed, before its first decision.
     pub fn dealt(start: &StartGame) -> ReplayFile {
+        let id = format_name::id(start.format).unwrap_or_default();
         ReplayFile {
             format_version: FORMAT_VERSION,
             legacy_waterbend: false,
             legacy_waterbend_mana: false,
             seed: start.seed,
             format: start.format,
+            mode_id: id.to_owned(),
+            modules: SavedModule::for_mode(id),
             decks: start.decks.clone(),
             sideboards: start.sideboards.clone(),
             ante: start.ante,
@@ -534,6 +548,7 @@ impl ReplayFile {
 
     /// The file as it is written to disk.
     pub fn to_bytes(&self) -> Result<Vec<u8>, SessionError> {
+        self.check_mode()?;
         serde_json::to_vec(self).map_err(|e| SessionError::BadReplay {
             reason: Msg::error_cause(e.to_string()),
         })

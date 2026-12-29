@@ -63,6 +63,8 @@ fn from_checkpoint(scenario: &Scenario, stops: StopsSetting) -> Play {
         commit: None,
         stalls: Vec::new(),
         setup: Vec::new(),
+        mode_id: vellum_protocol::CONSTRUCTED_MODE.to_owned(),
+        modules: Vec::new(),
         edited: false,
         ended: false,
         ante: false,

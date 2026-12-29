@@ -560,11 +560,58 @@ fn pre_migration_mode_saves_capture_the_original_setup() {
     ];
 
     for (bytes, expected) in samples {
-        let file: ReplayFile = serde_json::from_slice(bytes).unwrap();
-        assert_eq!(file.format_version, 22);
+        let old: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        assert_eq!(old["formatVersion"], 22);
+        let file = migrate::to_current(old, &CARDS).unwrap();
+        let id = if expected.format == Format::SHARED_DECK {
+            "dandan"
+        } else {
+            "commander"
+        };
+        assert_eq!(file.format_version, FORMAT_VERSION);
+        assert_eq!(file.mode_id, id);
+        assert_eq!(file.modules.len(), 1);
+        assert_eq!(file.modules[0].id, id);
+        assert_eq!(file.modules[0].save_version, 1);
+        assert_eq!(file.decks.len(), expected.decks.len());
+        let current = serde_json::to_value(&file).unwrap();
+        assert!(current.get("format").is_none());
+        assert_eq!(migrate::to_current(current, &CARDS).unwrap(), file);
         assert!(file.log.is_empty());
         assert_eq!(file.start().unwrap(), expected);
     }
+}
+
+#[test]
+fn mode_saves_reject_unknown_or_newer_data_before_writing() {
+    let bytes = include_bytes!("replays/shared_deck_before_mode_ids.json");
+    let old: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+    let mut alias = old.clone();
+    alias["format"] = "dandan".into();
+    let file = migrate::to_current(alias, &CARDS).unwrap();
+    assert_eq!(file, migrate::to_current(old, &CARDS).unwrap());
+    let mut invalid = file.clone();
+    invalid.modules[0].save_version += 1;
+    assert!(matches!(
+        invalid.to_bytes(),
+        Err(SessionError::BadReplay { .. })
+    ));
+    assert!(matches!(
+        migrate::to_current(serde_json::to_value(&invalid).unwrap(), &CARDS),
+        Err(SessionError::BadReplay { .. })
+    ));
+    let mut unknown = file.clone();
+    unknown.mode_id = "unavailable".into();
+    assert!(matches!(
+        unknown.start(),
+        Err(SessionError::BadReplay { .. })
+    ));
+    let mut newer = file;
+    newer.format_version += 1;
+    assert!(matches!(
+        newer.to_bytes(),
+        Err(SessionError::NewerFormat { .. })
+    ));
 }
 
 #[test]

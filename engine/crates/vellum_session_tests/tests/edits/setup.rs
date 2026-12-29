@@ -42,11 +42,23 @@ fn deal_with_policy(
     choice: Choice,
     policy: Option<SetupPolicy>,
 ) -> Result<Game, SessionError> {
+    deal_mode(
+        deck,
+        &Mode {
+            prepare: Some(prepare),
+            policy,
+            ..MODE
+        },
+        choice,
+    )
+}
+
+fn deal_mode(deck: &str, mode: &Mode, choice: Choice) -> Result<Game, SessionError> {
     let request = StartRequest {
         match_length: MatchLength::One,
         mode: Some(SelectedMode {
             id: MODE.id.as_str().to_owned(),
-            options: std::collections::BTreeMap::new(),
+            options: [("opening".to_owned(), "choose".to_owned())].into(),
             module: None,
         }),
         format: None,
@@ -59,21 +71,11 @@ fn deal_with_policy(
         work: None,
         ante: false,
     };
-    Game::from_mode_request(
-        &CARDS,
-        &request,
-        &Mode {
-            prepare: Some(prepare),
-            policy,
-            ..MODE
-        },
-        SESSION,
-        &mut |seat, _, options| {
-            assert_eq!(seat, Seat::P0);
-            assert_eq!(options.len(), 2);
-            choice
-        },
-    )
+    Game::from_mode_request(&CARDS, &request, mode, SESSION, &mut |seat, _, options| {
+        assert_eq!(seat, Seat::P0);
+        assert_eq!(options.len(), 2);
+        choice
+    })
 }
 
 fn opening(_: SetupInput<'_>, setup: &mut dyn Setup) -> Result<(), Msg> {
@@ -124,6 +126,63 @@ fn mode_setup_repeats_the_opening_choice_and_shuffle() {
         assert!(!a.replay().edited);
         assert_eq!(first_decision(&a), first_decision(&b));
     }
+}
+
+#[test]
+fn mode_saves_restore_the_deal_and_ordered_setup_without_callbacks() {
+    use vellum_module::{AssignedDeck, Assignment};
+    use vellum_session::replay::SetupStep;
+    let mut mode = Mode {
+        prepare: Some(opening),
+        assign: Some(|input, _| {
+            Ok(input
+                .seats
+                .iter()
+                .map(|s| Assignment {
+                    seat: s.seat,
+                    deck: AssignedDeck::Offered("short".to_owned()),
+                })
+                .collect())
+        }),
+        ..MODE
+    };
+    let game = deal_mode("long", &mode, Choice::at(1)).unwrap();
+    let bytes = game.replay().to_bytes().unwrap();
+    // The same request now gets the long deck from the default assignment.
+    mode.assign = None;
+    let current = deal_mode("long", &mode, Choice::at(0)).unwrap();
+    assert_ne!(current.replay().decks, game.replay().decks);
+    let file = vellum_session::migrate::to_current(serde_json::from_slice(&bytes).unwrap(), &CARDS)
+        .unwrap();
+    assert_eq!(file.mode_id, "opening");
+    assert_eq!(file.modules[0].options["opening"], "choose");
+    assert!(matches!(file.setup.as_slice(), [
+        SetupStep::Answer { player: 0, index: 1, candidates: 2 },
+        SetupStep::Place { player: 0, card, zone },
+        SetupStep::Shuffle { player: 0 }
+    ] if card == "Grizzly Bears" && Zone::from(*zone) == Zone::Hand));
+    let (again, _) = Game::replay_exactly(&CARDS, &file, SESSION).unwrap();
+    check_hand(again.state(), &again, 60);
+    assert_eq!(again.replay().setup, file.setup);
+    assert_eq!(again.replay().mode_id, file.mode_id);
+    assert_eq!(again.replay().modules, file.modules);
+    assert_eq!(again.replay().decks, file.decks);
+    assert!(!again.replay().edited);
+    let mut invalid = file;
+    invalid.setup[0] = SetupStep::Answer {
+        player: 0,
+        index: 2,
+        candidates: 2,
+    };
+    assert!(matches!(
+        invalid.to_bytes(),
+        Err(SessionError::BadReplay { .. })
+    ));
+    invalid.setup[0] = SetupStep::Shuffle { player: 2 };
+    assert!(matches!(
+        invalid.to_bytes(),
+        Err(SessionError::BadReplay { .. })
+    ));
 }
 
 #[test]

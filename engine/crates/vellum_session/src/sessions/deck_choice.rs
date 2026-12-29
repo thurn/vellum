@@ -96,7 +96,7 @@ impl StartGame {
         mode: &Mode,
         request: &StartRequest,
     ) -> Result<Self, SessionError> {
-        Self::assigned_request(cards, mode, request, |start, _| start.checked(cards))
+        Self::assigned_request(cards, mode, request, |start, _, _| start.checked(cards))
     }
 
     // Sessions::start_mode deals the game itself before retiring the previous one.
@@ -104,7 +104,7 @@ impl StartGame {
         cards: &'static CardTable,
         mode: &Mode,
         request: &StartRequest,
-        finish: impl FnOnce(Self, SetupInput<'_>) -> Result<T, SessionError>,
+        finish: impl FnOnce(Self, SetupInput<'_>, &SelectedMode) -> Result<T, SessionError>,
     ) -> Result<T, SessionError> {
         let selected = match (&request.mode, &request.format) {
             (Some(selected), None) => selected.clone(),
@@ -134,7 +134,7 @@ impl StartGame {
             .map_or_else(super::control::clock_seed, u64::from);
         with_input(mode, &selected, Play::Solo, &seats, seed, |input| {
             let start = Self::assign_mode(cards, mode, input, &crate::ai::opponent(request))?;
-            finish(for_ante(start, request.ante)?, input)
+            finish(for_ante(start, request.ante)?, input, &selected)
         })
     }
 
