@@ -119,7 +119,8 @@ impl Ctx {
             let hand = if chosen.measure == Measure::Count(1) {
                 "its owner's hand"
             } else {
-                "their owners' hands"
+                // They are all the payer's, so one owner in the words of the cards.
+                "their owner's hand"
             };
             // The filter may already say whose they are: "a tapped creature you control".
             let yours = if super::super::references::mentions_owner(chosen.filter) {

@@ -91,6 +91,7 @@ impl Ctx {
             )
             | (Replaced::SearchLibrary(_), Rewrite::SearchTop(_))
             | (Replaced::CounteredByYou, Rewrite::ExileAndMayPlayFree)
+            | (Replaced::DiscardedByOpponent, Rewrite::ToZoneWithCounters(..))
             | (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop) => {
                 vec![self.replaced_happening(replaces, rewrite)]
             }

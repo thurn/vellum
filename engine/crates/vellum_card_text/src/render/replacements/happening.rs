@@ -105,6 +105,15 @@ impl Ctx {
                  and you may play that card without paying its mana cost"
                     .to_owned()
             }
+            (Replaced::DiscardedByOpponent, Rewrite::ToZoneWithCounters(_, kind, n)) => {
+                let counters = super::super::arrival::render_counters(kind, n);
+                format!(
+                    "if a spell or ability an opponent controls causes you to discard {}, put it \
+                     onto the battlefield with {counters} on it instead of putting it into your \
+                     graveyard",
+                    self.this
+                )
+            }
             (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop) => {
                 "if a spell or ability an opponent controls causes you to discard a card, you may \
                  reveal that card and put it on top of your library instead of putting it \

@@ -10,13 +10,14 @@ use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
-    /// "Tap this creature unless you sacrifice another creature", or "exile it unless". A definition says it as the
+    /// "Tap this creature unless you sacrifice another creature", "exile it unless", or "sacrifice
+    /// it unless you return three basic lands you control". A definition says it as the
     /// choice and then what follows from declining it, which is what "unless" means ([CR
-    /// 118.12a]), because a cost paid for "unless" can't say "another". `None` for any other
+    /// 118.12a]), because a cost paid for "unless" can't say "another" or return permanents. `None` for any other
     /// instructions.
     ///
     /// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
-    pub(in crate::render) fn tap_unless_another_is_sacrificed(
+    pub(in crate::render) fn penalty_unless_permanents_paid(
         &mut self,
         effects: &[Effect],
     ) -> Option<Vec<String>> {
@@ -27,17 +28,24 @@ impl Ctx {
             },
             Effect::If {
                 condition: Condition::Not(Condition::Did),
-                then: lost @ (Effect::Tap(Objects::This) | Effect::Exile(Objects::This)),
+                then: lost,
                 otherwise: None,
             },
         ] = *effects
         else {
             return None;
         };
-        let [CostPart::Chosen(CostAction::Sacrifice, chosen)] = cost.parts() else {
-            return None;
+        let said_with_unless = match (cost.parts(), lost) {
+            (
+                [CostPart::Chosen(CostAction::Sacrifice, chosen)],
+                Effect::Tap(Objects::This) | Effect::Exile(Objects::This),
+            ) => chosen.other,
+            ([CostPart::Chosen(CostAction::ReturnToHand, _)], Effect::Sacrifice(Objects::This)) => {
+                true
+            }
+            _ => false,
         };
-        if !chosen.other {
+        if !said_with_unless {
             return None;
         }
         let lost = self.effect(lost).join(" ");

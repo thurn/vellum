@@ -29,6 +29,27 @@ fn a_penalty_for_returning_nothing_is_said_with_unless() {
     );
 }
 
+/// The cost is all three permanents or nothing, so it is one payment.
+#[test]
+fn a_penalty_for_not_returning_several_is_said_with_unless() {
+    use crate::{Cost, CostPart};
+    static OVINOMANCER: Ability = when_enters(&sequence(&[
+        crate::prelude::may_pay_cost(
+            you(),
+            Cost::of_parts(&[CostPart::return_n_to_hand(
+                Filter::Types(crate::prelude::Types::LAND),
+                3,
+            )]),
+        ),
+        if_then(Condition::Not(&Condition::Did), &sacrifice(this())),
+    ]));
+    let text = render_ability(&OVINOMANCER);
+    assert!(
+        text.contains("unless you return three lands you control to their owner's hand"),
+        "{text}"
+    );
+}
+
 #[test]
 fn two_bans_on_one_target_are_said_together() {
     static VIAL: Ability = Ability::spell()
