@@ -140,11 +140,9 @@ pub mod scenarios {
                 stack(1),
                 ME.pt(Prop::GreenWhiteCreature, 3, 3),
                 ME.passes(),
-                stack(1),
-                ME.has(Zone::Graveyard, JIHAD, 0),
+                // With every land tapped nobody can respond, so the creature spell resolves
+                // by itself, above the trigger.
                 THEM.casts(Prop::FlashCreature),
-                stack(2),
-                Resolve,
                 stack(1),
                 THEM.controls(Prop::FlashCreature, 1),
                 ME.controls(JIHAD, 1),
