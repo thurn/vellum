@@ -28,54 +28,53 @@ static MANA_VALUE_FOUR_OR_MORE: ManaRestriction = ManaRestriction {
 static ADD_TWO_FOR_FOUR_OR_MORE: Effect =
     add_restricted_mana_of_one_color(you(), Amount::Fixed(2), &MANA_VALUE_FOUR_OR_MORE);
 
-pub static CARD: CardDef = card_with_shape(
-    Card::AshlingRekindled,
-    PrintedShape::AshlingRekindled,
-    &[
-        Printed::AshlingRekindled
-            .abilities(&[
-                Ability::triggered(&Trigger::of(
-                    TriggerEvent::EntersOrTransformsInto,
-                    vellum_card::Subject::This,
-                ))
-                .effect(&sequence(&[
-                    may(you(), &discard(you(), 1)),
-                    if_then(Condition::Did, &draw(you(), 1)),
-                ])),
-                Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You)).effect(
-                    &sequence(&[
-                        may_pay(you(), mana("{U}")),
-                        if_then(if_you_do(), &transform(this())),
-                    ]),
-                ),
-            ])
-            .wordings(&[
-                Wording::of(0).refers(&[(1, Reference::Name)]),
-                Wording::of(1).refers(&[(1, Reference::Name)]),
-            ]),
-        Printed::AshlingRimebound
-            .abilities(&[
-                Ability::triggered(&Trigger::of(
-                    TriggerEvent::Transforms,
-                    vellum_card::Subject::This,
-                ))
-                .effect(&ADD_TWO_FOR_FOUR_OR_MORE),
-                Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You))
-                    .effect(&ADD_TWO_FOR_FOUR_OR_MORE)
-                    .in_paragraph_before(),
-                Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You)).effect(
-                    &sequence(&[
-                        may_pay(you(), mana("{R}")),
-                        if_then(if_you_do(), &transform(this())),
-                    ]),
-                ),
-            ])
-            .wordings(&[
-                Wording::of(0).refers(&[(1, Reference::Name)]),
-                Wording::of(1).refers(&[(1, Reference::Name)]),
-            ]),
-    ],
-);
+pub static CARD: CardDef =
+    card_with_shape(
+        Card::AshlingRekindled,
+        PrintedShape::AshlingRekindled,
+        &[
+            Printed::AshlingRekindled
+                .abilities(&[
+                    Ability::triggered(&Trigger::of(
+                        TriggerEvent::EntersOrTransformsInto,
+                        vellum_card::Subject::This,
+                    ))
+                    .effect(&sequence(&[
+                        may(you(), &discard(you(), 1)),
+                        if_then(Condition::Did, &draw(you(), 1)),
+                    ])),
+                    Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You))
+                        .effect(&sequence(&[
+                            may_pay(you(), mana("{U}")),
+                            if_then(if_you_do(), &transform(this())),
+                        ])),
+                ])
+                .wordings(&[
+                    Wording::of(0).refers(&[(1, Reference::Name)]),
+                    Wording::of(1).refers(&[(1, Reference::Name)]),
+                ]),
+            Printed::AshlingRimebound
+                .abilities(&[
+                    Ability::triggered(&Trigger::of(
+                        TriggerEvent::Transforms,
+                        vellum_card::Subject::This,
+                    ))
+                    .effect(&ADD_TWO_FOR_FOUR_OR_MORE),
+                    Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You))
+                        .effect(&ADD_TWO_FOR_FOUR_OR_MORE)
+                        .in_paragraph_before(),
+                    Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You))
+                        .effect(&sequence(&[
+                            may_pay(you(), mana("{R}")),
+                            if_then(if_you_do(), &transform(this())),
+                        ])),
+                ])
+                .wordings(&[
+                    Wording::of(0).refers(&[(1, Reference::Name)]),
+                    Wording::of(1).refers(&[(1, Reference::Name)]),
+                ]),
+        ],
+    );
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

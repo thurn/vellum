@@ -521,7 +521,9 @@ def test_resolution_skips_optional_may_pay_when_another_trigger_asks_a_choice() 
         {"kind": "Triggered", "instructions": [{"kind": "Mana"}]},
         {
             "kind": "Triggered",
-            "instructions": [{"kind": "MayPay", "player": "You", "cost": {"mana": "{U}"}}],
+            "instructions": [
+                {"kind": "MayPay", "player": "You", "cost": {"mana": "{U}"}}
+            ],
         },
     ]
     for positions, expected in [
