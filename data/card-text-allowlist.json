@@ -20049,6 +20049,8 @@
     "reason": "wording",
     "note": "The renderer says \"with {T} in its activation cost\" as an intervening \"if it has {T}\" (the cost never changes), \"that ability\" as \"it\", \"If you don't\" as \"Otherwise\", and names the enchanted creature again for \"the creature\" and \"it\".",
     "missing": [],
-    "extra": []
+    "extra": [
+      "otherwise"
+    ]
   }
 }
