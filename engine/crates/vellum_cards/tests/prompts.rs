@@ -373,11 +373,7 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         {
             // The entering object supplies the prompt's name. Only other objects can be
             // copied or enchanted.
-            assert_eq!(d.about.count(), 1, "missing entering object: {at}");
-            assert!(
-                (offered(d) & d.about).is_empty(),
-                "source is a candidate: {at}"
-            );
+            assert_sole_subject_excluded(d, "source", at);
         }
         // Devour, returning a permanent as something enters, and enlist: the entering
         // permanent or attacking creature is what the question is about, and it is not among
@@ -443,11 +439,7 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         // created tokens are not on `state.battlefield()` yet. Sidequest: Play Blitzball asks
         // `Purpose::Attach` with no `about` set.
         (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Attach && !d.about.is_empty() => {
-            assert_eq!(d.about.count(), 1, "missing equipment to attach: {at}");
-            assert!(
-                (offered(d) & d.about).is_empty(),
-                "equipment is a candidate: {at}"
-            );
+            assert_sole_subject_excluded(d, "equipment", at);
         }
         // Removing counters from permanents as something enters (Sin, Unending Cataclysm):
         // `about` is the entering object, and each offered permanent is on the battlefield
@@ -455,17 +447,8 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         (Shape::Pick, Part::Pick)
             if d.prompt.purpose == Purpose::RemoveCounterEach && !d.about.is_empty() =>
         {
-            assert_eq!(d.about.count(), 1, "missing entering object: {at}");
-            let offered = offered(d);
-            assert!(
-                (offered & d.about).is_empty(),
-                "entering object is a candidate: {at}"
-            );
-            let on_battlefield: Bitboard<L::Slot> = state.battlefield().iter().copied().collect();
-            assert!(
-                (offered & !on_battlefield).is_empty(),
-                "candidate is not a permanent: {at}"
-            );
+            assert_sole_subject_excluded(d, "entering object", at);
+            assert_on_battlefield(state, offered(d), at);
         }
         // Several replacements of one draw that come from one permanent, as two activations of
         // Words of War do: `about` is that permanent, and each is offered as what it targets. One
@@ -473,16 +456,7 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         (Shape::Pick, Part::Pick)
             if d.prompt.purpose == Purpose::Replace && !d.about.is_empty() =>
         {
-            assert!(d.len() > 1, "one replacement is no choice: {at}");
-            let is_target = |option| match option {
-                Opt::Player(_) => true,
-                Opt::Object(slot) => !d.about.contains(slot),
-                _ => false,
-            };
-            assert!(
-                d.candidates.options().any(is_target),
-                "no replacement is offered as its target: {at}"
-            );
+            assert_replacement_candidates(d, at);
         }
         // Separating permanents into piles: `about` names the permanents already placed in a
         // pile, which are excluded from the remaining candidates offered for the next pile.
@@ -498,6 +472,35 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
             "{at}"
         ),
     }
+}
+
+fn assert_replacement_candidates<L: Layout>(d: &Decision<L>, at: &str) {
+    assert!(d.len() > 1, "one replacement is no choice: {at}");
+    let is_target = |option| match option {
+        Opt::Player(_) => true,
+        Opt::Object(slot) => !d.about.contains(slot),
+        _ => false,
+    };
+    assert!(
+        d.candidates.options().any(is_target),
+        "no replacement is offered as its target: {at}"
+    );
+}
+
+fn assert_sole_subject_excluded<L: Layout>(d: &Decision<L>, subject: &str, at: &str) {
+    assert_eq!(d.about.count(), 1, "missing {subject}: {at}");
+    assert!(
+        (offered(d) & d.about).is_empty(),
+        "{subject} is a candidate: {at}"
+    );
+}
+
+fn assert_on_battlefield<L: Layout>(state: &State<L>, offered: Bitboard<L::Slot>, at: &str) {
+    let on_battlefield: Bitboard<L::Slot> = state.battlefield().iter().copied().collect();
+    assert!(
+        (offered & !on_battlefield).is_empty(),
+        "candidate is not a permanent: {at}"
+    );
 }
 
 fn assert_battlefield_candidates_exclude_subject<L: Layout>(
@@ -520,11 +523,7 @@ fn assert_controlled_battlefield_candidates<L: Layout>(
     offered: Bitboard<L::Slot>,
     at: &str,
 ) {
-    let on_battlefield: Bitboard<L::Slot> = state.battlefield().iter().copied().collect();
-    assert!(
-        (offered & !on_battlefield).is_empty(),
-        "candidate is not a permanent: {at}"
-    );
+    assert_on_battlefield(state, offered, at);
     assert!(
         offered.all(|p| state.controller(p) == chooser),
         "candidate is not the chooser's: {at}"
