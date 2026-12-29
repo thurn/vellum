@@ -176,8 +176,8 @@ fn copied_off_battlefield<L: Layout>(
     let of_object =
         |s: &crate::state::State<L>, slot: L::Slot| (s.copiable(slot), s.inherited(slot));
     let scene = run.scene();
-    if let Some(moved) = (scene.moved(of))
-        .find_map(|known| known.copiable.map(|values| (values, known.inherited)))
+    if let Some(moved) =
+        (scene.moved(of)).find_map(|known| known.copiable.map(|values| (values, known.inherited)))
     {
         return Ok(Some(moved));
     }
