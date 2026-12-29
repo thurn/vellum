@@ -309,7 +309,8 @@ fn the_second_target_keeps_its_change_when_the_first_is_gone() {
     assert!(!g.s.object(three).is_tapped());
 }
 
-/// "You may choose new targets": neither target may become the other's.
+/// "You may choose new targets": the first target may take the second's old target while the
+/// second can still move (CR 115.7e), and the second target may not repeat the first.
 #[test]
 fn a_changed_target_never_becomes_the_other_target() {
     let mut g = game();
@@ -327,8 +328,8 @@ fn a_changed_target_never_becomes_the_other_target() {
     let d = g.current();
     assert_eq!(d.prompt.purpose, Purpose::Retarget);
     assert!(
-        !offers(&d, two),
-        "the later target, which must differ from it"
+        offers(&d, two),
+        "may take the later target while it can still move"
     );
     assert!(offers(&d, three));
     g.choose(Choice(0)); // Keep the first target.
