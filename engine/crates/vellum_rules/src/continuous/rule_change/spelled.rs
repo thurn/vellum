@@ -4,8 +4,8 @@
 //! Implements: none. Reads a spell's characteristics for a rule change's filter.
 
 use vellum_card::{
-    CastingKind, CastingOption, Castings, CostKeyword, Face, FaceIx, Governed, Supertypes, Types,
-    Words,
+    CastingKind, CastingOption, Castings, Colors, CostKeyword, Face, FaceIx, Governed, Supertypes,
+    Types, Words,
 };
 use vellum_kernel::subtypes::GameSubtypes;
 
@@ -15,13 +15,14 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, State};
 use crate::table::{Capability, GameTable};
 
-/// What a filter reads of a spell in place of its face's types.
+/// What a filter reads of a spell in place of its face's types and colors.
 #[derive(Clone, Copy)]
 pub(crate) struct Spelled<'a> {
     pub(crate) t: &'a GameTable,
     pub(crate) types: Types,
     pub(crate) supertypes: Supertypes,
     pub(crate) subtypes: GameSubtypes,
+    pub(crate) colors: Colors,
     /// Whether a rule change in force gives the spell freerunning, which its face may not print.
     pub(crate) given_freerunning: bool,
     /// Whether the spell is kicked (see CR 702.33d).
@@ -127,6 +128,7 @@ fn changed<'a, L: Layout>(
         types: so_far.types,
         supertypes: so_far.supertypes,
         subtypes: so_far.subtypes,
+        colors: so_far.colors,
         given_freerunning: false,
         kicked: t.can(Capability::PricesKicked) && is_kicked(t, face, costs),
         power: pt.map(|(power, _)| power),

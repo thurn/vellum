@@ -3,7 +3,7 @@
 //! mutate", "with awaken" and "with a cycling ability".
 
 use super::{Kind, Noun};
-use crate::Filter;
+use crate::{CommanderKeyword, Filter};
 
 /// Adds what `filter` says was done with a card or spell: "warped", "foretold", "suspended" or
 /// "kicked".
@@ -43,5 +43,21 @@ pub(super) fn has(noun: &mut Noun, filter: Filter, kind: Kind) {
         );
     } else {
         noun.suffix(format!("with {keyword}"));
+    }
+}
+
+/// "With doctor's companion": a card that has this partner ability. The abilities that are no
+/// partner ability have no wording a filter could use, since no card names them.
+pub(super) fn partner_ability(keyword: CommanderKeyword) -> String {
+    match keyword {
+        CommanderKeyword::Partner => "with partner".to_owned(),
+        CommanderKeyword::PartnerVariant(text) => format!("with partner\u{2014}{text}"),
+        CommanderKeyword::PartnerWith(name) => format!("with partner with {name}"),
+        CommanderKeyword::ChooseABackground => "with choose a Background".to_owned(),
+        CommanderKeyword::DoctorsCompanion => "with doctor's companion".to_owned(),
+        CommanderKeyword::FriendsForever => "with friends forever".to_owned(),
+        CommanderKeyword::CanBeYourCommander => "that can be your commander".to_owned(),
+        CommanderKeyword::Rulebreaker(_) => "with rulebreaker".to_owned(),
+        CommanderKeyword::ChosenColor => "that is the chosen color".to_owned(),
     }
 }

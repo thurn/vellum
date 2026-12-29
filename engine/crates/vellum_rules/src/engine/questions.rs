@@ -13,7 +13,7 @@ use crate::casting::land::{
 use crate::continuous::{land_plays, rule_change};
 use crate::decision::{Answers, Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
-use crate::game::{cancel_delayed, companion, mulligan_action, plot_top, start};
+use crate::game::{cancel_delayed, commander_color, companion, mulligan_action, plot_top, start};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
@@ -274,6 +274,7 @@ fn decision_of<L: Layout>(
             payment,
         } => face_down::decision(s, t, sink, slot, cost, payment),
         Pending::Companion { chooser } => companion::decision(s, t, chooser),
+        Pending::CommanderColor { slot } => commander_color::decision(s, t, slot),
         Pending::CompanionPayment { player, remaining } => {
             companion::payment_decision(s, t, sink, player, remaining)
         }
@@ -517,6 +518,13 @@ pub(super) fn perform_machine<L: Layout>(
             let option = d.candidates.option(c);
             act(s, &mut x.events, d.player, None);
             let done = companion::answer(s, t, &mut x.events, chooser, option);
+            x.events.leave();
+            done
+        }
+        Pending::CommanderColor { slot } => {
+            let option = d.candidates.option(c);
+            act(s, &mut x.events, d.player, None);
+            let done = commander_color::answer(s, t, &mut x.events, slot, option);
             x.events.leave();
             done
         }

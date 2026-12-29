@@ -265,7 +265,7 @@ impl Ctx {
             } else if matches > 1 {
                 format!("{} {}", number(matches), noun.plural(kind))
             } else {
-                with_article(&noun.singular(kind))
+                noun.one_of(kind)
             };
             // "Until you reveal", "until they reveal": the pronoun takes the plain verb.
             let who = if player == Players::You {

@@ -10,7 +10,9 @@
 //! A commander starts the game in a slot of its owner's deck past the library's, the
 //! `deck_len + i`th, so no shuffle, redeal or restart of the library moves its identity.
 //!
-//! Implements: CR 903.3, CR 903.4a, CR 903.4f, CR 903.6, CR 903.10a
+//! The colors chosen before the game for commanders that ask are in [`color`].
+//!
+//! Implements: CR 903.3, CR 903.4a, CR 903.6, CR 903.10a
 
 use std::fmt::Debug;
 use std::hash::{Hash, Hasher};
@@ -28,14 +30,18 @@ use crate::relayout::bits;
 use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
 
+mod color;
+pub(crate) use color::CommanderColors;
+
 impl GameTable {
-    /// The color identity of `player`'s commander as the mana kinds of its colors, a bit per
+    /// The color identity of `player`'s commander as its deck was built, without a color chosen
+    /// for it before the game begins, which [`State::commander_identity`] adds, as the mana kinds of its colors, a bit per
     /// [`vellum_card::ManaColor`], read from the table, where it was put before the game began
     /// ([CR 903.4a]): "Color identity is established before the game begins. If a rule or
     /// effect refers to the color identity of an object in the game represented by a card, it
     /// uses the color identity established for that card as the game began."
     ///
-    /// A player with no commander has none ([CR 903.4f]): "If an ability refers to the colors or
+    /// A player with no commander has none (see [CR 903.4f]): "If an ability refers to the colors or
     /// number of colors in a commander's color identity, that quality is undefined if that
     /// player doesn't have a commander. That part of the ability won't do anything." The answer
     /// is then empty, so an ability that adds mana of those colors adds none.
@@ -45,27 +51,9 @@ impl GameTable {
     #[cold]
     #[inline(never)]
     pub fn commander_identity(&self, player: Seat) -> u8 {
-        self.commander_identities
+        (self.commander_colors.identities)
             .get(player.index())
             .map_or(0, |identity| identity.0)
-    }
-
-    /// The colors outside the color identity of `player`'s commanders, and none for a player
-    /// with no commander, whose identity is undefined ([CR 903.4f]): "That part of the ability
-    /// won't do anything."
-    ///
-    /// [CR 903.4f]: https://yawgatog.com/resources/magic-rules/#R9034f
-    #[cold]
-    #[inline(never)]
-    pub fn colors_outside_commander_identity(&self, player: Seat) -> Colors {
-        if self
-            .commanders
-            .get(player.index())
-            .is_none_or(Vec::is_empty)
-        {
-            return Colors::NONE;
-        }
-        Colors::ALL.minus(Colors(self.commander_identity(player)))
     }
 }
 
@@ -167,6 +155,9 @@ impl<L: Layout> CommandStore<L> for Lazy<L> {
 ///   asked their owners whether to put them into the command zone (see CR 903.9a).
 /// - `damage`: for each player, the combat damage each commander has dealt them over the game,
 ///   by the commander's ordinal ([`ORDINALS`]). A player who has left the game keeps theirs.
+/// - `colors`: for each player, the color they chose for each of their commanders before the game
+///   began (see CR 903.4b), by the commander's place as `casts` has it: none for a commander that
+///   asks for no color.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommandZone<L: Layout> {
     commanders: Bitboard<L::Slot>,
@@ -174,6 +165,7 @@ pub struct CommandZone<L: Layout> {
     casts: L::PerPlayer<[u8; COMMANDERS]>,
     returning: Bitboard<L::Slot>,
     damage: L::PerPlayer<[u8; ORDINALS]>,
+    colors: L::PerPlayer<[Colors; COMMANDERS]>,
 }
 
 impl<L: Layout> Default for CommandZone<L> {
@@ -184,12 +176,13 @@ impl<L: Layout> Default for CommandZone<L> {
             casts: Table::filled([0; COMMANDERS]),
             returning: Bitboard::EMPTY,
             damage: Table::filled([0; ORDINALS]),
+            colors: Table::filled([Colors::NONE; COMMANDERS]),
         }
     }
 }
 
 /// Nothing while the game has no commander, so such a game hashes as it did before the
-/// store, and the returning commanders only while there are any.
+/// store, and the returning commanders and the chosen colors only while there are any.
 impl<L: Layout> Hash for CommandZone<L> {
     fn hash<H: Hasher>(&self, h: &mut H) {
         if !self.commanders.is_empty() {
@@ -200,6 +193,9 @@ impl<L: Layout> Hash for CommandZone<L> {
                 self.returning.hash(h);
             }
             self.damage.hash(h);
+            if self.has_chosen_colors() {
+                self.colors.hash(h);
+            }
         }
     }
 }
@@ -214,6 +210,11 @@ impl<L: Layout> CommandZone<L> {
             casts: crate::relayout::per_player(&self.casts, |&c| c, || [0; COMMANDERS]),
             returning: bits(self.returning),
             damage: crate::relayout::per_player(&self.damage, |&d| d, || [0; ORDINALS]),
+            colors: crate::relayout::per_player(
+                &self.colors,
+                |&c| c,
+                || [Colors::NONE; COMMANDERS],
+            ),
         }
     }
 }
@@ -481,6 +482,7 @@ impl<L: Layout> State<L> {
                 }
             }
         }
+        subgame.keep_commander_colors(self);
     }
 
     /// Puts each seat's commanders where `place` says, under the owner it names, as the game is dealt or restarted: the

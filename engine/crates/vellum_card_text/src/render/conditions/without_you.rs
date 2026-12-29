@@ -128,6 +128,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
         | Filter::DoubleFaced

@@ -269,7 +269,12 @@ pub(crate) fn accepts_with_chosen_type(
         vellum_kernel::chosen::ChosenValue::<vellum_kernel::layout::Small>::CreatureType(Some(
             chosen_type,
         ))
-        .is_of(t, types, face.defined_colors(), subtypes)
+        .is_of(
+            t,
+            types,
+            spelled.map_or_else(|| face.defined_colors(), |c| c.colors),
+            subtypes,
+        )
     } else if let Filter::All(parts) = filter {
         parts
             .iter()
@@ -393,6 +398,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
         | Filter::DoubleFaced

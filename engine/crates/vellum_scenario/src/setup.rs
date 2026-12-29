@@ -130,6 +130,7 @@ fn table_shared(
     if players.iter().any(|p| {
         p.commanders.iter().any(Option::is_some)
             || !p.command.is_empty()
+            || p.commander_color != Colors::NONE
             || p.commander_casts > 0
             || p.commander_damage.iter().any(|&n| n > 0)
     }) {
@@ -191,6 +192,7 @@ fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Fa
         && players.iter().any(|p| {
             p.commanders.iter().any(Option::is_some)
                 || !p.command.is_empty()
+                || p.commander_color != Colors::NONE
                 || p.commander_casts > 0
                 || p.commander_damage.iter().any(|&n| n > 0)
         })
@@ -388,7 +390,7 @@ fn arrange<L: Layout>(
         if !shared {
             order_library_from(&mut s, t, p, player.library);
         }
-        set_commander_history(&mut s, scenario, p, player)?;
+        set_commander_history(&mut s, t, scenario, p, player)?;
         if let Some(card) = player.companion {
             let index = s
                 .companion_choices(t, p)
@@ -510,13 +512,24 @@ fn leave_command_zone<L: Layout>(
     Ok(())
 }
 
-/// Sets how often `p` has cast their commander and the commander damage `p` has been dealt.
+/// Sets the color `p` chose for their commander, how often `p` has cast it and the commander damage `p` has been dealt.
 fn set_commander_history<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     scenario: &Scenario,
     p: Seat,
     player: &PlayerSetup,
 ) -> Result<(), Failure> {
+    if player.commander_color != Colors::NONE {
+        let slot = s.commander_without_color(t, p).ok_or_else(|| {
+            setup_failure(
+                scenario,
+                format!("{p:?} has no commander whose color is chosen"),
+            )
+        })?;
+        s.board()
+            .choose_commander_color(slot, player.commander_color);
+    }
     if player.commander_casts > 0 {
         let slot = s.commanders_of(p).sole().ok_or_else(|| {
             setup_failure(

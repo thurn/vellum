@@ -480,6 +480,11 @@ impl<L: Layout> Board<'_, L> {
         self.0.set_commander_casts(slot, casts);
     }
 
+    /// [`State::choose_commander_color`], for a game that begins part-way through.
+    pub fn choose_commander_color(&mut self, slot: L::Slot, color: vellum_card::Colors) {
+        self.0.choose_commander_color(slot, color);
+    }
+
     /// Says the commander in `commander` has dealt `victim` `damage` combat damage over the
     /// game (see CR 903.10a).
     pub fn set_commander_damage(&mut self, victim: Seat, commander: L::Slot, damage: u8) {

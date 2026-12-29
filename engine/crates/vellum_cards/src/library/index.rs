@@ -425,6 +425,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     linked_emblems_and_wishes::BY_CARD,
     entry_counters::BY_CARD,
     commander_casts::BY_CARD,
+    commander_colors::BY_CARD,
     linked_search_and_attached::BY_CARD,
     looked_casts_and_shares::BY_CARD,
     different_names_exiled::BY_CARD,

@@ -25,6 +25,14 @@ impl Ctx {
                     self.this
                 )));
             }
+            CommanderKeyword::ChosenColor => {
+                return Some(format!(
+                    "If {} is your commander, choose a color before the game begins. {} is the \
+                     chosen color.",
+                    self.this,
+                    crate::render::words::capitalized(&self.this)
+                ));
+            }
             CommanderKeyword::Rulebreaker(rule) => {
                 return Some(format!(
                     "Rulebreaker \u{2014} {}",

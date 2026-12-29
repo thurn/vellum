@@ -100,6 +100,17 @@ fn format_name(setup: &Setup) -> &'static str {
     }
 }
 
+/// The color a player chose for their commander, by name.
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde's signature
+fn color_name<S: Serializer>(color: &vellum_card::Colors, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(&vellum_card::naming::colors(*color).join(" "))
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde's signature
+fn no_color(color: &vellum_card::Colors) -> bool {
+    *color == vellum_card::Colors::NONE
+}
+
 /// The combat damage a player has been dealt by each seat's commander, as a list of
 /// `{"commander": seat, "damage": n}` with an entry for each seat whose commander dealt any.
 #[allow(clippy::trivially_copy_pass_by_ref)] // the signature `serialize_with` calls
@@ -231,6 +242,8 @@ struct PlayerSetupDef {
     /// The cards in the player's command zone at the start.
     #[serde(skip_serializing_if = "slice_is_empty")]
     command: &'static [&'static str],
+    #[serde(skip_serializing_if = "no_color", serialize_with = "color_name")]
+    commander_color: vellum_card::Colors,
     #[serde(skip_serializing_if = "is_zero")]
     commander_casts: u8,
     #[serde(

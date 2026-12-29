@@ -163,8 +163,12 @@ pub(super) fn designations<L: Layout>(
     // copiable face, including for a face-down object, never the hidden card beneath.
     // CR 702.26b: a phased-out permanent “does not exist” for this purpose.
     let object = obs.object(slot);
-    if object.on_battlefield() || object.zone() == Zone::Stack {
-        let state = obs.shown();
+    let state = obs.shown();
+    // CR 903.4b: the player "reveals that choice as they put their commander into the command zone".
+    if object.on_battlefield()
+        || object.zone() == Zone::Stack
+        || (object.zone() == Zone::Command && state.defined_commander_color(t, slot).is_some())
+    {
         let colors = state.colors(t, slot);
         if colors != state.copiable(slot).colors(t) {
             out.push(DesignationView::ChangedColors { colors: colors.0 });

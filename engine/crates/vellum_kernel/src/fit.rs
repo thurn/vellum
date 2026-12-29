@@ -475,6 +475,10 @@ impl<L: Layout> State<L> {
         Self::fits_pending::<M>(&self.pending)
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, an arm per question"
+    )]
     fn fits_pending<M: Layout>(pending: &Pending<L>) -> Result<(), Misfit> {
         match pending {
             Pending::ManaAction(action) => {
@@ -552,6 +556,7 @@ impl<L: Layout> State<L> {
             | Pending::Outlet { .. }
             | Pending::ManaPrice { .. }
             | Pending::Companion { .. }
+            | Pending::CommanderColor { .. }
             | Pending::CompanionPayment { .. }
             | Pending::CancelDelayedPayment { .. }
             | Pending::UnlockingDoor { .. }

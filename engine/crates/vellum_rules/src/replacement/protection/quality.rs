@@ -159,7 +159,7 @@ impl<L: Layout> Qualities<L> {
             | Protection::ArtifactOrChosenColor
             | Protection::SourceChosenColor => false,
             Protection::OutsideCommanderIdentity => {
-                self.has_one_of(t.colors_outside_commander_identity(reader.you), reader)
+                self.has_one_of(s.colors_outside_commander_identity(t, reader.you), reader)
             }
             Protection::From(filter) => self.pass(s, t, filter, reader),
             Protection::PermanentsCastThisTurn => self.cast_this_turn,

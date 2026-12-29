@@ -5,13 +5,13 @@
 
 use vellum_card_names::names::{
     ADELINE_RESPLENDENT_CATHAR, ARCANE_SIGNET, BLOOD_ARTIST, BRAINSTORM, CHROMATIC_LANTERN,
-    CLAN_CRAFTER, CONTROL_MAGIC, COUNTERSPELL, DARK_RITUAL, DRUDGE_SKELETONS, ELVISH_MYSTIC,
-    FATAL_PUSH, FOREST, GIANT_GROWTH, GLORIOUS_ANTHEM, GRISELBRAND, GRIZZLY_BEARS,
+    CLAN_CRAFTER, CLARA_OSWALD, CONTROL_MAGIC, COUNTERSPELL, DARK_RITUAL, DRUDGE_SKELETONS,
+    ELVISH_MYSTIC, FATAL_PUSH, FOREST, GIANT_GROWTH, GLORIOUS_ANTHEM, GRISELBRAND, GRIZZLY_BEARS,
     GUT_TRUE_SOUL_ZEALOT, ISLAND, KALONIAN_HYDRA, KNIGHT_OF_GRACE, LEONIN_SCIMITAR, LLANOWAR_ELVES,
     LORD_OF_ATLANTIS, MOTHER_OF_RUNES, MOUNTAIN, MUDDLE_THE_EVER_CHANGING, NARSET_PARTER_OF_VEILS,
     NATURALIZE, NULL_ROD, NYXATHID, OUST, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SMUGGLERS_COPTER,
     SNAPCASTER_MAGE, SNUFF_OUT, SOUL_WARDEN, SWAMP, SWORDS_TO_PLOWSHARES, TARMOGOYF,
-    URZA_LORD_HIGH_ARTIFICER,
+    THE_SIXTH_DOCTOR, URZA_LORD_HIGH_ARTIFICER,
 };
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
@@ -346,4 +346,20 @@ pub(super) const COMMANDER: &[Scenario] = &[
         .commander_casts(P5, 1)
         .life(P5, 19)
         .commander_damage(P5, P0, 21),
+    // Each player's commander asks for a color before the opening hands are drawn, over the command
+    // zones that show who leads each deck. The human leads theirs with Clara Oswald and a Doctor.
+    Scenario::new("opening-commander-color")
+        .format(GameFormat::Commander)
+        .pregame(P0)
+        .command_zone(P0, &[CLARA_OSWALD, THE_SIXTH_DOCTOR])
+        .command_zone(P1, &[CLARA_OSWALD])
+        .library(P0, &[ISLAND; 12])
+        .library(P1, &[SWAMP; 12])
+        .actions(&[
+            // Red, and then black, by their places among the five colors.
+            Action::answer(P0, DecisionKind::ChooseObject, Pick::Number { n: 3 }),
+            Action::answer(P1, DecisionKind::ChooseObject, Pick::Number { n: 2 }),
+            Action::answer(P0, DecisionKind::KeepOrMulligan, Pick::Keep),
+            Action::answer(P1, DecisionKind::KeepOrMulligan, Pick::Keep),
+        ]),
 ];

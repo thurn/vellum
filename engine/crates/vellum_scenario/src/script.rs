@@ -546,6 +546,14 @@ fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format
     if !player.command.is_empty() {
         let _ = writeln!(text, "    .command_zone(P{p}, &{:?})", player.command);
     }
+    if player.commander_color != vellum_card::Colors::NONE {
+        let color = vellum_card::naming::colors(player.commander_color).concat();
+        let _ = writeln!(
+            text,
+            "    .commander_color(P{p}, Colors::{})",
+            color.to_uppercase()
+        );
+    }
     if player.commander_casts > 0 {
         let _ = writeln!(
             text,

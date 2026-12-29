@@ -151,6 +151,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::WithToxic
         | Filter::HasAdventure
         | Filter::EnchantsCreature

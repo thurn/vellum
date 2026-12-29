@@ -63,7 +63,7 @@ pub use self::mana_cost::{
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
-pub use self::own_abilities::{prints_level_up, prints_modular};
+pub use self::own_abilities::{prints_commander_keyword, prints_level_up, prints_modular};
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, names_as_x, reads};
 use self::players::{is_for_x, owned, owned_by_controller};
 pub use self::shared::shares_one_of;
@@ -337,6 +337,7 @@ impl Evaluate for Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
@@ -568,6 +569,7 @@ fn matches_printed(
         Filter::HasUnearth => own_abilities::prints_unearth(front),
         Filter::HasLevelUp => prints_level_up(front),
         Filter::HasModular => prints_modular(front),
+        Filter::CommanderKeyword(keyword) => prints_commander_keyword(front, *keyword),
         Filter::HasCycling => on_either(front, back, prints_cycling),
         Filter::HasMutate => front.has_mutate(),
         Filter::HasAwaken => front.has_awaken(),

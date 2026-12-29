@@ -1,4 +1,7 @@
-use super::{Deck, validate_commander};
+use super::{
+    Color, ColorSet, Deck, commander_color_choices, validate_commander,
+    validate_commander_with_color,
+};
 use crate::names;
 
 /// A commander (mono-white) and `rest`, topped up to 100 cards with Plains.
@@ -429,4 +432,82 @@ fn rulebreaker_no_maximum_deck_size() {
     };
     assert_eq!(deck_of_size(199), Ok(()));
     assert_eq!(rules(deck_of_size(98)), ["903.5a"]);
+}
+
+/// A deck of 98 basic lands named `basic` led by Clara Oswald and `doctor`.
+fn clara_and(doctor: &'static str, basic: &'static str, chosen: Option<Color>) -> Vec<String> {
+    let result = validate_commander_with_color(
+        &Deck {
+            commanders: &[names::CLARA_OSWALD, doctor],
+            list: &[(98, basic)],
+            companion: None,
+        },
+        chosen,
+    );
+    result
+        .err()
+        .map_or_else(Vec::new, |errors| rules(Err(errors)))
+}
+
+/// CR 903.4b: the color chosen for Clara Oswald joins the color identity of her Doctor, and no
+/// other color does.
+#[test]
+fn a_chosen_color_joins_the_combined_color_identity() {
+    // The Sixth Doctor is green and blue.
+    let doctor = names::THE_SIXTH_DOCTOR;
+    assert_eq!(clara_and(doctor, names::ISLAND, None), [""; 0]);
+    assert_eq!(
+        clara_and(doctor, names::MOUNTAIN, None),
+        ["903.5c", "903.5d"]
+    );
+    assert_eq!(
+        clara_and(doctor, names::MOUNTAIN, Some(Color::Red)),
+        [""; 0]
+    );
+    assert_eq!(
+        clara_and(doctor, names::MOUNTAIN, Some(Color::Black)),
+        ["903.5c", "903.5d"]
+    );
+}
+
+/// Barbara Wright has doctor's companion as Clara Oswald has, but her color is not chosen.
+#[test]
+fn a_commander_that_asks_for_no_color_has_none_chosen() {
+    let deck = Deck {
+        commanders: &[names::BARBARA_WRIGHT],
+        list: &[(99, names::PLAINS)],
+        companion: None,
+    };
+    assert_eq!(validate_commander_with_color(&deck, None), Ok(()));
+    assert_eq!(
+        rules(validate_commander_with_color(&deck, Some(Color::Red))),
+        ["903.4b"]
+    );
+    assert_eq!(commander_color_choices(&deck), ColorSet::EMPTY);
+}
+
+/// The colors offered for Clara Oswald are those that leave her deck legal: the one color of a
+/// card outside her Doctor's identity, or any color if there is no such card.
+#[test]
+fn the_colors_offered_leave_the_deck_legal() {
+    let choices = |list| {
+        commander_color_choices(&Deck {
+            commanders: &[names::CLARA_OSWALD, names::THE_SIXTH_DOCTOR],
+            list,
+            companion: None,
+        })
+    };
+    assert_eq!(
+        choices(&[(97, names::ISLAND), (1, names::SWORDS_TO_PLOWSHARES)]),
+        [Color::White].into_iter().collect()
+    );
+    assert_eq!(
+        choices(&[(98, names::ISLAND)]),
+        Color::ALL.into_iter().collect()
+    );
+    // A deck too small to be legal still offers the colors its cards need.
+    assert_eq!(
+        choices(&[(5, names::MOUNTAIN)]),
+        [Color::Red].into_iter().collect()
+    );
 }

@@ -65,7 +65,7 @@ impl<L: Layout> Scene<'_, L> {
     /// names, summed (see CR 903.4a).
     pub(in crate::interpret::scene) fn identity_colors(&self, players: Players) -> i64 {
         let each = self.players(players).in_seat_order();
-        each.map(|player| i64::from(self.t.commander_identity(player).count_ones()))
+        each.map(|player| i64::from(self.s.commander_identity(self.t, player).count_ones()))
             .sum()
     }
 

@@ -98,7 +98,7 @@ fn has_chosen_value<L: Layout>(
         Some(value @ ChosenValue::CreatureType(_)) => value.is_of(
             t,
             types,
-            face.defined_colors(),
+            spelled.map_or_else(|| face.defined_colors(), |c| c.colors),
             spelled.map_or_else(
                 || t.subtypes().of(face.subtypes.read(&Words::NONE)),
                 |c| c.subtypes,

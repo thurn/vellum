@@ -136,7 +136,7 @@ impl GameTable {
             ..Lists::decks(decks)
         };
         let mut table = Self::from_lists(format, cards, lists, &[])?;
-        table.commander_identities = (0..decks.len())
+        table.commander_colors.identities = (0..decks.len())
             .map(|seat| match identities.get(seat) {
                 Some(&identity) if commanders.get(seat).is_some_and(|list| !list.is_empty()) => {
                     identity

@@ -468,6 +468,7 @@ impl Ctx {
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
             Filter::HasLevelUp => noun.suffix("with level up".to_owned()),
             Filter::HasModular => noun.suffix("with modular".to_owned()),
+            Filter::CommanderKeyword(keyword) => noun.suffix(keyword::partner_ability(*keyword)),
             Filter::WithToxic => noun.suffix("with toxic".to_owned()),
             Filter::HasAdventure => noun.numbered_suffix(
                 "that has an Adventure".to_owned(),

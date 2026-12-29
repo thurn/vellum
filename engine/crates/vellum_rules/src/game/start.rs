@@ -19,7 +19,8 @@ use crate::zone::Place;
 use vellum_kernel::reference::{CardIn, Hand};
 
 /// Settles the starting player, then asks who reveals a companion
-/// ([`super::companion::ask_first`]) or deals the opening hands.
+/// ([`super::companion::ask_first`]), asks for the color of each commander that needs one
+/// ([`super::commander_color::ask_or_deal`]) or deals the opening hands.
 ///
 /// [CR 103.1](https://yawgatog.com/resources/magic-rules/#R1031): "The player chosen to take
 /// the first turn is the starting player."
@@ -36,7 +37,7 @@ pub(crate) fn set_starting_player<L: Layout>(
     if super::companion::ask_first(s, t) {
         return Ok(());
     }
-    deal(s, t, sink)
+    super::commander_color::ask_or_deal(s, t, sink)
 }
 
 /// Antes each player's card in a game for ante ([`ante`]), then deals each player's opening

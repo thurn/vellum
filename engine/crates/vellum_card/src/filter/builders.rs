@@ -62,6 +62,16 @@ pub const fn with_modular() -> Filter {
     Filter::HasModular
 }
 
+/// [`Filter::CommanderKeyword`]: "a card with doctor's companion", as An Unearthly Child says. It
+/// takes an object with exactly this ability ([CR 702.124n]): "If an effect refers to a partner
+/// ability by name, it means only that partner ability and not any others." It is read of the
+/// abilities the object has now, in any zone, as [`with_level_up`] is.
+///
+/// [CR 702.124n]: https://yawgatog.com/resources/magic-rules/#R702124n
+pub const fn with_commander_keyword(keyword: &'static crate::CommanderKeyword) -> Filter {
+    Filter::CommanderKeyword(keyword)
+}
+
 /// [`Filter::Least`]: a permanent with one of the types `among` and none of the types `except`
 /// whose `stat` is the least of all such permanents, whoever controls them. "Nonland permanent
 /// with the lowest mana value" (Culling Scales) is of [`Types::PERMANENT`] except

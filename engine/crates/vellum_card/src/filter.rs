@@ -1,6 +1,7 @@
 //! `Filter`: the predicates targets and affected sets are written in.
 
 use crate::ChosenKind;
+use crate::ability::CommanderKeyword;
 use crate::characteristics::{Keywords, Supertypes, Types};
 use crate::counter::CounterKind;
 use crate::effect::{Players, Recipients};
@@ -36,17 +37,8 @@ pub enum Filter {
     ///
     /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
     Colored,
-    /// Controlled by (on the battlefield or stack) or owned by (elsewhere) one of these players,
-    /// read for the controller of the spell or ability the filter is part of: "you control", "an
-    /// opponent controls", "your graveyard" ([CR
-    /// 109.4](https://yawgatog.com/resources/magic-rules/#R1094)): "Only objects on the stack or on
-    /// the battlefield have a controller." Held by reference, as a [`Players`] names filters.
-    ///
-    /// The players are the card's words, not what they come to in a two-player game. "You don't
-    /// control" is `Filter::Not(&Filter::Whose(&Players::You))`, which a teammate's object passes
-    /// and [`Players::EachOpponent`] does not ([CR
-    /// 102.3](https://yawgatog.com/resources/magic-rules/#R1023)): "a player's teammates are the
-    /// other players on their team, and the player's opponents are all players not on their team."
+    /// Controlled by one of these players, or owned by one off the battlefield and stack.
+    /// [Rules](identity_docs#whose).
     Whose(&'static Players),
     /// Owned by one of these players, wherever it is, read as [`Filter::Whose`] is: "creature you
     /// own" ([CR 108.3]): "The owner of a card in the game is the player who started the game with
@@ -54,16 +46,7 @@ pub enum Filter {
     ///
     /// [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
     Owned(&'static Players),
-    /// Owned by the player who controls it: "a spell they don't own" is
-    /// `Filter::Not(&Filter::OwnedByController)` of a spell a player casts, whoever controls the
-    /// ability that asks. The two differ as [CR 108.3] says: "The owner of a card in the game is
-    /// the player who started the game with it in their deck." A copy of a spell is owned by
-    /// "the player under whose control it was put on the stack" ([CR 112.2]). An object with no
-    /// owner, as in a zone players share, counts as owned, and so does a card in a zone where
-    /// it has no controller. Gonti, Night Minister.
-    ///
-    /// [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
-    /// [CR 112.2]: https://yawgatog.com/resources/magic-rules/#R1122
+    /// Owned by the player who controls it. [Rules](identity_docs#ownedbycontroller).
     OwnedByController,
     Tapped,
     /// Was declared as an attacker this turn (see CR 508.4).
@@ -115,21 +98,7 @@ pub enum Filter {
     CountersAtLeast(CounterKind, u8),
     /// Is a token (see CR 111.1). Not a token is "nontoken".
     Token,
-    /// Is a commander ([CR 903.3]): "This designation is not a characteristic of the object
-    /// represented by the card; rather, it is an attribute of the card itself." A copy of a
-    /// commander is not one. Not a commander is "noncommander".
-    ///
-    /// What it names depends on the zone it is read in ([CR 903.3d]): "If an effect refers to
-    /// controlling a commander, it refers to a permanent on the battlefield that is a commander. If
-    /// an effect refers to casting a commander, it refers to a spell that is a commander. If an
-    /// effect refers to a commander in a specific zone, it refers to a card in that zone that is a
-    /// commander." So Bastion Protector's "commander creatures you control" is this with
-    /// [`Filter::Whose`] over the battlefield, and Command Beacon's "your commander ... from the
-    /// command zone" is this with [`Filter::Owned`] over that zone
-    /// ([`crate::your_commander_in_command_zone`]). In a game without commanders it passes nothing.
-    ///
-    /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
-    /// [CR 903.3d]: https://yawgatog.com/resources/magic-rules/#R9033d
+    /// Is a commander, wherever it is. [Rules](identity_docs#commander).
     Commander,
     /// Has this name: "creatures named Wolves of the Hunt"
     /// ([CR 201.2a](https://yawgatog.com/resources/magic-rules/#R2012a)): "Two or more objects
@@ -137,29 +106,12 @@ pub enum Filter {
     /// value ([CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)), so a copy of a
     /// permanent with the name has it too. A face-down permanent has no name and never passes.
     Named(&'static str),
-    /// Has a name in common with one of these objects, as Surgical Extraction's "cards with the
-    /// same name as that card" and Maelstrom Pulse's "all other permanents with the same name
-    /// as that permanent" ([CR 201.2a]): "Two or more objects have the same name if they have
-    /// at least one name in common". Names are copiable values, which no text-changing effect
-    /// touches, and a split card off the stack has both. An object with no name shares none. Only a resolution reads it ([`Filter::compares_names`]), or the matcher of a
-    /// cast ([`Filter::compares_with_cards`]) or an entry ([`Filter::is_named_as_exiled`]).
-    ///
-    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    /// Has a name in common with one of these objects. [Rules](identity_docs#samenameas).
     SameNameAs(&'static crate::Objects),
     /// [`Filter::SameNameAs`] of the cards spliced onto these spells, even once countered.
     SameNameAsSplicedOnto(&'static crate::Objects),
-    /// Some other permanent that the inner filter accepts has a name in common with it. Under
-    /// [`Filter::Not`] it is Yenna, Redtooth Regent's "that doesn't have the same name as another
-    /// permanent you control" and The Apprentice's Folly's "that doesn't have the same name as a
-    /// token you control". Unlike [`Filter::SameNameAs`] it names no object of a resolution, so a
-    /// target's filter may ask it, as the target is chosen and again as the spell or ability
-    /// resolves ([CR 608.2b]). "Two or more objects have the same name if they have at least one
-    /// name in common" ([CR 201.2a]), so either name of a Room with both doors unlocked counts, and
-    /// "an object with no name doesn't have the same name as any other object", so a face-down
-    /// permanent never passes. The layers read no names, so a static ability can't have it.
-    ///
-    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
-    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    /// Some other permanent the inner filter accepts has a name in common with it.
+    /// [Rules](identity_docs#sharesnamewithanother).
     SharesNameWithAnother(&'static Filter),
     /// Is one of these objects, which the resolution names. Under [`Filter::Not`] it is Saw's
     /// "a permanent other than that creature or this Equipment". An object that has left is a
@@ -169,16 +121,7 @@ pub enum Filter {
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     OneOf(&'static crate::Objects),
-    /// Is attached to one of these objects ([CR 701.3a]): "To attach an Aura, Equipment, or
-    /// Fortification to an object or player means to take it from where it currently is and put
-    /// it onto that object or player." With [`crate::Objects::AttachedTo`], With Great Power's
-    /// "each Aura and Equipment attached to it" counts what is attached to the enchanted
-    /// creature, itself among them. A static ability's amount reads it as its layer applies,
-    /// and the instructions of a resolving spell or ability as they read [`Filter::OneOf`]
-    /// ([`Filter::compares_names`]). [`crate::Objects::All`] is any one host: "to a creature".
-    /// A target reads only every permanent: Aura Graft's "Aura that's attached to a permanent".
-    ///
-    /// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
+    /// Is attached to one of these objects. [Rules](identity_docs#attachedto).
     AttachedTo(&'static crate::Objects),
     /// Is attached to one of these players, as an Aura that enchants a player is
     /// ([CR 303.4b](https://yawgatog.com/resources/magic-rules/#R3034b)): Curse of Surveillance's
@@ -228,15 +171,7 @@ pub enum Filter {
         cmp: crate::effect::Comparison,
         value: StatValue,
     },
-    /// Its printed mana cost is exactly one of these, as Urza's Saga's "artifact card with
-    /// mana cost {0} or {1}" says ([CR 202.1a]): "The mana cost of an object represents what
-    /// a player must spend from their mana pool to cast that card." This is no test of mana
-    /// value: a card whose cost is {U} or {X} is not one of {0} and {1}, and a card with no
-    /// mana cost has none to compare ([CR 202.1b]): "Some objects have no mana cost." The
-    /// cost is the object's copiable one, so a copy has the cost of what it copies.
-    ///
-    /// [CR 202.1a]: https://yawgatog.com/resources/magic-rules/#R2021a
-    /// [CR 202.1b]: https://yawgatog.com/resources/magic-rules/#R2021b
+    /// Its printed mana cost is exactly one of these. [Rules](identity_docs#manacostis).
     ManaCostIs(&'static [crate::mana::ManaCost]),
     /// "With {X} in its mana cost" (see CR 107.3): read of the printed cost, whatever X was.
     ManaCostHasX,
@@ -261,17 +196,8 @@ pub enum Filter {
     ///
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
     AttackingYouOrYourPlaneswalkers,
-    /// Is attacking one of these players, never a planeswalker or a battle (see [CR 508.1b]):
-    /// Oviya, Automech Artisan's "creature that's attacking one of your opponents", with
-    /// [`crate::Players::EachOpponent`]. A creature whose planeswalker or battle left combat
-    /// attacks no player ([CR 506.4c]): "It continues to be an attacking creature, although it is
-    /// not attacking any player, planeswalker, or battle." The players are "you", "an opponent",
-    /// any player, [`crate::Players::Enchanted`] of the permanents a static ability of an Aura
-    /// affects (Curse of Hospitality), or, of what an instruction or a condition names, "that
-    /// player" (Within Range) and [`crate::Players::MostLife`] (Scourge of the Throne).
-    ///
-    /// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
-    /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
+    /// Is attacking one of these players, never a planeswalker or a battle.
+    /// [Rules](event_docs#attackingplayer).
     AttackingPlayer(&'static crate::Players),
     /// An attacking creature that no creature blocked, as ninjutsu's cost names it
     /// ([CR 509.1h]): "An attacking creature with one or more creatures declared as blockers
@@ -290,15 +216,8 @@ pub enum Filter {
     PutCounterOnThisTurn,
     /// [`Filter::PutCounterOnThisTurn`] of +1/+1 counters alone. Kid Loki.
     PutPlusOneCounterOnThisTurn,
-    /// Is a card that was put into the graveyard it is in this turn, from the zone `from` or from
-    /// anywhere: Faith's Reward's "permanent cards in your graveyard that were put there from the
-    /// battlefield this turn" and Garna, the Bloodflame's "that were put there from anywhere this
-    /// turn". What the card was in the zone it left does not matter, so a land that an effect made
-    /// a creature is no creature card. It is judged by its latest arrival ([CR 400.7]): "An object
-    /// that moves from one zone to another becomes a new object with no memory of, or relation to,
-    /// its previous existence." An object anywhere else never passes.
-    ///
-    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// Is a card put into its graveyard this turn, from this zone or from anywhere.
+    /// [Rules](event_docs#putintograveyardthisturn).
     PutIntoGraveyardThisTurn {
         from: Option<Zone>,
     },
@@ -391,16 +310,8 @@ pub enum Filter {
     ///
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     CrewedByThisThisTurn,
-    /// "That crewed it this turn" or "that saddled it this turn": a creature tapped this turn to
-    /// pay the crew or saddle cost of the ability's own source ([CR 702.122b], [CR 702.171c]): "A
-    /// creature “saddles” a permanent as it's tapped to pay the cost to activate a permanent's
-    /// saddle ability." Whether the ability resolved doesn't matter, nor who controls the
-    /// creature now, but one that left the battlefield and returned is a new object and doesn't
-    /// pass. The source may have left. Only a target and the objects a resolving ability names
-    /// may ask it: their readers pass the source ([`Filter::reads_mounted_by`]). Giant Beaver.
-    ///
-    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
-    /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
+    /// "That crewed it this turn" or "that saddled it this turn".
+    /// [Rules](event_docs#crewedorsaddledthisthisturn).
     CrewedOrSaddledThisThisTurn,
     /// [`Filter::CrewedOrSaddledThisThisTurn`] of a crew cost alone. Turtle Van.
     CrewedThisThisTurn,
@@ -408,25 +319,11 @@ pub enum Filter {
     /// damage this turn, in combat or not. Read only by a "dies" trigger's subject and a replacement
     /// of dying ([`crate::Replacement::dies_to`]), which pass the slot of the source plus one as X.
     DealtDamageByThisThisTurn,
-    /// "Dealt damage this turn by [a permanent]": a permanent to which a source the filter
-    /// accepts dealt damage this turn, combat damage or any other ([CR 120.1]): "An object that
-    /// deals damage is the source of that damage." The source is read as it deals the damage, and
-    /// "you" in its filter is the player this filter is read for, so "a Spider you controlled"
-    /// is a Spider that player controlled then, even if it has left since. The source is a
-    /// permanent, or a spell where the filter names spells ([`Filter::names_spells`]). Damage that
-    /// was prevented was not dealt (see CR 615.6). Shelob, Child of Ungoliant. Of the one object a
-    /// delayed ability carries it is [`Filter::DEALT_DAMAGE_BY_CARRIED`].
-    ///
-    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    /// "Dealt damage this turn by [a permanent]".
+    /// [Rules](event_docs#dealtdamagebymatchingthisturn).
     DealtDamageByMatchingThisTurn(&'static Filter),
-    /// "That blocked or was blocked by [a creature] this turn": a creature declared as a blocker
-    /// this turn for one the filter accepts, or an attacker for which such a creature was
-    /// declared ([CR 509.1h]): "An attacking creature with one or more creatures declared as
-    /// blockers for it becomes a blocked creature". The other creature is read as the blocks are
-    /// declared, and may have left or changed since. It stays true after combat until the turn
-    /// ends, as long as the creature is the same object. You Cannot Pass!
-    ///
-    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    /// "That blocked or was blocked by [a creature] this turn".
+    /// [Rules](event_docs#blockedorblockedbymatchingthisturn).
     BlockedOrBlockedByMatchingThisTurn(&'static Filter),
     /// "That dealt combat damage to you this turn": a permanent that dealt combat damage this
     /// turn to the player this filter is read for (see CR 510.2). Damage to a planeswalker or
@@ -443,14 +340,7 @@ pub enum Filter {
         sources: &'static Filter,
         at_least: u8,
     },
-    /// A blocking creature ([CR 509.1g]): "Each chosen creature still controlled by the
-    /// defending player becomes a blocking creature. ... It remains a blocking creature until
-    /// it's removed from combat or the combat phase ends, whichever comes first."
-    /// Righteousness's "target blocking creature" and Eiganjo, Seat of the Empire's "attacking or
-    /// blocking creature" (with [`Filter::Attacking`] in an [`Filter::AnyOf`]). A creature
-    /// blocking one creature in particular is [`Filter::InCombatWith`].
-    ///
-    /// [CR 509.1g]: https://yawgatog.com/resources/magic-rules/#R5091g
+    /// A blocking creature. [Rules](event_docs#blocking).
     Blocking,
     /// A blocked creature ([CR 509.1h]): "A creature remains blocked even if all the creatures
     /// blocking it are removed from combat." An attacker that had a blocker declared for it
@@ -459,65 +349,13 @@ pub enum Filter {
     ///
     /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
     Blocked,
-    /// Has the value of `kind` chosen as the permanent the filter is printed on entered
-    /// ([`crate::Replacement::choose_as_enters`]), or chosen earlier in the same resolution
-    /// ([`crate::Effect::ChooseValue`]) ([CR 607.2d]): "If an object has an ability printed on
-    /// it that causes a player to 'choose a [value]' and an ability printed on it that refers to
-    /// 'the chosen [value],' ... those abilities are linked." With no value chosen, nothing
-    /// passes. By kind:
-    ///
-    /// - [`ChosenKind::Color`]: its colors include the chosen color, as Heraldic Banner's
-    ///   "Creatures you control of the chosen color".
-    /// - [`ChosenKind::CreatureType`]: it has the chosen creature type, as Metallic Mimic's
-    ///   "creature you control of the chosen type" and Cavern of Souls' "creature spell of the
-    ///   chosen type"; a changeling has every one.
-    /// - [`ChosenKind::PlaneswalkerType`]: it has the chosen planeswalker type.
-    /// - [`ChosenKind::BasicLandType`]: it has the chosen basic land type.
-    /// - [`ChosenKind::CardType`]: it has the chosen card type, as Fertile Imagination's "each
-    ///   card of the chosen type".
-    /// - [`ChosenKind::CardName`]: it has the chosen name, as Cabal Therapy's "discards all
-    ///   cards with that name" and Disruptor Flute's "Spells with the chosen name" ([CR 201.2a]):
-    ///   "Two or more objects have the same name if they have at least one name in common". A
-    ///   name is a copiable value, so a split card has both of its halves' names, and "another
-    ///   card" is no card's name. A resolution, a spell's cost ([`Filter::compares_names`]) and a
-    ///   static ability of the permanent that chose it read it.
-    ///
-    /// A chosen player is no characteristic: "the chosen player's" is
-    /// `Filter::Whose(&Players::Chosen)`, and `check` refuses this of a player or a word. A source
-    /// remembers one chosen value, so a filter reads at most one ([`Filter::reads_chosen`]).
-    ///
-    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
-    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    /// Has the value of this kind chosen for the object the filter is printed on.
+    /// [Rules](identity_docs#chosen).
     Chosen(ChosenKind),
-    /// An object with any of the listed characteristics (mana value, power, or toughness) equal
-    /// to the chosen number ([CR 607.2d], [CR 202.3e], [CR 208.3]). A creature, or a noncreature
-    /// object off the battlefield with printed power and toughness (such as a Vehicle spell), has
-    /// power and toughness; other objects have only mana value.
-    ///
-    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
-    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
-    /// [CR 208.3]: https://yawgatog.com/resources/magic-rules/#R2083
+    /// One of these characteristics equals the chosen number.
+    /// [Rules](identity_docs#chosennumberis).
     ChosenNumberIs(&'static [Stat]),
-    /// A spell or ability on the stack that targets what `what` names ([CR 115.9b]): Akroan
-    /// Skyguard's and Gnarlback Rhino's "a spell that targets this creature", Leyline of
-    /// Resonance's "targets only a single creature you control" (`only`, [CR 115.9c]), Icefall
-    /// Regent's "Spells your opponents cast that target this creature". Read only by the
-    /// subject of a trigger on casting a spell or activating an ability, by a target spec's
-    /// filter for a spell and by a rule that changes what spells cost, where the caller passes the source's slot as X
-    /// ([`Filter::reads_spell_targets`]).
-    ///
-    /// A spell with several targets, one of them what `what` names, passes. It is one spell,
-    /// so it passes once however many of its targets that is.
-    ///
-    /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield, the stack
-    /// or a graveyard among [`Recipients::Permanents`], or [`crate::Players::You`],
-    /// [`crate::Players::EachOpponent`], [`crate::Players::EachPlayer`] for "a player" or the
-    /// player the source enchants, [`crate::Players::Enchanted`], among [`Recipients::Players`], or
-    /// [`Recipients::Both`] of permanents and players, with [`crate::Players::EachPlayer`] for "a
-    /// creature or player" and never the enchanted player.
-    ///
-    /// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
-    /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
+    /// A spell or ability on the stack that targets what `what` names. [Rules](event_docs#targets).
     Targets {
         what: &'static Recipients,
         only: bool,
@@ -576,14 +414,8 @@ pub enum Filter {
     /// ([`Filter::reads_this_colors`]). A search asks it of its ability's source, "a card that
     /// shares a color with this planeswalker" (Kasmina, Enigma Sage).
     SharesColorWithThis,
-    /// Shares a creature type with the object the filter is printed on ([CR 702.38a]): amplify's
-    /// "cards from your hand that share a creature type with it", Aven Warhawk's and Kilnmouth
-    /// Dragon's, and the same test Coat of Arms and Kindred Discovery make. A changeling is
-    /// every creature type (see CR 702.73a), so it shares one with any object that has one. The
-    /// reader passes the slot of the filter's source plus one as X, as [`Filter::Targets`]'s
-    /// does; with X 0 there is no source and nothing passes.
-    ///
-    /// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
+    /// Shares a creature type with the object the filter is printed on.
+    /// [Rules](identity_docs#sharescreaturetypewiththis).
     SharesCreatureTypeWithThis,
     /// A card with a printed flashback ability ([CR 702.34a]): "Flashback appears on some
     /// instants and sorceries." It is read of the card as printed, so an exiled card needs no
@@ -638,6 +470,8 @@ pub enum Filter {
     HasLevelUp,
     /// Has modular ([`with_modular`]).
     HasModular,
+    /// Has this exact partner ability ([`with_commander_keyword`]).
+    CommanderKeyword(&'static CommanderKeyword),
     /// Has a cycling ability (see CR 702.29a), or typecycling, which is one (see CR 702.29f).
     /// It is read as [`Filter::HasUnearth`] is, with a cycling ability that an effect gives a card,
     /// in any zone: the ability exists where it can't be activated. Zenith Flare's "cards with a
@@ -656,16 +490,7 @@ pub enum Filter {
     ///
     /// [CR 702.164a]: https://yawgatog.com/resources/magic-rules/#R702164a
     WithToxic,
-    /// "Has an Adventure" ([CR 716.2a]): "If an effect refers to a card, spell, or permanent that
-    /// “has an Adventure,” it refers to an object that has the alternative characteristics of an
-    /// Adventure spell, even if the object currently doesn’t use them." A copy and a token that is a
-    /// copy of one pass. A spell cast as an Adventure does not, since it "has only its alternative
-    /// characteristics" ([CR 716.3b]), and the cards' rulings say so of it. Nor does a face-down
-    /// object, a split card or an omen card. Edgewall Inn's "target card that has an Adventure
-    /// from your graveyard".
-    ///
-    /// [CR 716.2a]: https://yawgatog.com/resources/magic-rules/#R7162a
-    /// [CR 716.3b]: https://yawgatog.com/resources/magic-rules/#R7163b
+    /// "Has an Adventure". [Rules](identity_docs#hasadventure).
     HasAdventure,
     /// An Aura whose enchant ability is "enchant creature": Tallowisp's search.
     EnchantsCreature,
@@ -676,24 +501,10 @@ pub enum Filter {
     ///
     /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
     Modal,
-    /// Has no abilities: "a creature card with no abilities". A permanent is read after the
-    /// layers, so one that lost its abilities has none and one that was given flying has one. A
-    /// quality an effect states is no ability ([CR 113.12]): "A Runeclaw Bear enchanted by an
-    /// Aura that says “Enchanted creature is red” or “Enchanted creature can’t be blocked” would
-    /// get +2/+2." A card elsewhere also has the ways its text gives to cast it, such as kicker,
-    /// and what an effect gives it there. Fang-Druid Summoner and Rise from the Wreck.
-    ///
-    /// [CR 113.12]: https://yawgatog.com/resources/magic-rules/#R11312
+    /// Has no abilities. [Rules](identity_docs#noabilities).
     NoAbilities,
-    /// Has an activated ability, mana abilities among them: The Enigma Jewel's "nonlands with
-    /// activated abilities" ([CR 602.1]): "Activated abilities have a cost and an effect. They
-    /// are written as “[Cost]: [Effect.] [Activation instructions (if any).]”" Keywords that are
-    /// activated abilities, such as equip, cycling and crew, count, and so does a basic land
-    /// type's mana ability. Suspend, plot and foretell are special actions and don't count. A
-    /// permanent is read with what effects gave it and took from it. The layers don't read it,
-    /// so a static ability can't have it.
-    ///
-    /// [CR 602.1]: https://yawgatog.com/resources/magic-rules/#R6021
+    /// Has an activated ability, mana abilities among them.
+    /// [Rules](identity_docs#hasactivatedability).
     HasActivatedAbility,
     /// Has an activated ability that isn't a mana ability: "creature cards with activated abilities
     /// that aren't mana abilities" ([CR 605.1a]). It is read as [`Filter::HasActivatedAbility`] is,
@@ -704,14 +515,7 @@ pub enum Filter {
     HasNonManaActivatedAbility,
     /// Has an activated ability with {T} in its cost ([`has_tap_ability`]).
     HasTapAbility,
-    /// Has a mana ability: "an artifact card with a mana ability". An activated mana ability counts
-    /// ([CR 605.1a]), a basic land type's among them, and so does a triggered one ([CR 605.1b]),
-    /// such as Mana Flare's. An effect that replaces the mana a permanent produces, as Mana
-    /// Reflection's does, is no mana ability. A permanent is read with what effects gave it and
-    /// took from it. The layers don't read it, so a static ability can't have it. Moonsilver Key.
-    ///
-    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
-    /// [CR 605.1b]: https://yawgatog.com/resources/magic-rules/#R6051b
+    /// Has a mana ability, activated or triggered. [Rules](identity_docs#hasmanaability).
     HasManaAbility,
     /// A permanent that could produce {C}: Break the Ice's "land that is snow or could produce
     /// {C}" and Obsidian Charmaw's "each land your opponents control that could produce {C}"
@@ -721,37 +525,9 @@ pub enum Filter {
     ///
     /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
     CouldProduceColorless,
-    /// "Historic" ([CR 700.6]): "The term historic refers to an object that has the legendary
-    /// supertype, the artifact card type, or the Saga subtype." It is read of a permanent, a spell
-    /// or a card in any zone, as [`Filter::Types`] and [`Filter::Supertypes`] are, and an object
-    /// with several of the three is no more historic than one with one ([`Filter::is_historic`]).
-    /// Jhoira, Weatherlight Captain's "whenever you cast a historic spell", Samwise Gamgee's
-    /// "target historic card from your graveyard" and Sanctum Spirit's "discard a historic card".
-    ///
-    /// [CR 700.6]: https://yawgatog.com/resources/magic-rules/#R7006
+    /// Is legendary, an artifact or a Saga. [Rules](identity_docs#historic).
     Historic,
-    /// Is on this side of a block with one of these objects, as blockers were declared
-    /// ([CR 509.1a]): "The defending player chooses which creatures they control, if any, will
-    /// block. ... For each of the chosen creatures, the defending player chooses one creature for
-    /// it to block". Battle-Scarred Goblin's "each creature blocking it", Whip Vine's "target
-    /// creature with flying blocked by this creature" and Cromat's "target creature blocking or
-    /// blocked by Cromat" ([`CombatSide`]).
-    ///
-    /// The relation ends as either creature is removed from combat ([CR 506.4]): "A creature
-    /// that's removed from combat stops being an attacking, blocking, blocked, and/or unblocked
-    /// creature." When one of them leaves the battlefield instead, an ability that asks about it
-    /// reads what it was as it left ([CR 608.2h]): "if it's no longer in that zone ... the effect
-    /// uses the object's last known information." So Abu Ja'far, whose ability triggers as it
-    /// dies, destroys what was blocking it or blocked by it then, and spares a creature that had
-    /// already been removed from combat.
-    ///
-    /// A target, the subject of a "dies" trigger, the source of damage and a static ability read
-    /// it of [`crate::Objects::This`] alone. The instructions of a resolving spell or ability read
-    /// it of any object they name, as they read [`Filter::OneOf`] ([`Filter::compares_names`]).
-    ///
-    /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
-    /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
-    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    /// Is on this side of a block with one of these objects. [Rules](event_docs#incombatwith).
     InCombatWith(CombatSide, &'static crate::Objects),
     /// Has this exact number of colors ([CR 105.2a], [CR 105.2b]): Niv-Mizzet, Supreme's "that's
     /// exactly two colors" (`ColorCount(2)`). Read as [`Filter::Multicolored`] is.
@@ -759,15 +535,7 @@ pub enum Filter {
     /// [CR 105.2a]: https://yawgatog.com/resources/magic-rules/#R1052a
     /// [CR 105.2b]: https://yawgatog.com/resources/magic-rules/#R1052b
     ColorCount(u8),
-    /// Is a permanent whose protector is one of these players ([CR 310.9e]): "If a rule or effect
-    /// refers to the player who protects a battle, it means the player who is that battle's
-    /// protector." Joyful Stormsculptor's "each battle they protect" is this with
-    /// [`Filter::Types`] of [`Types::BATTLE`] and [`Players::EachOpponent`], and Rampaging
-    /// Raptor's "battle that player protects" with [`Players::ThatPlayer`], which only a target
-    /// of a triggered ability may say ([`Filter::reads_carried_player`]). A permanent that stops
-    /// being a battle keeps its protector (see CR 310.9g), so a filter beside this says "battle".
-    ///
-    /// [CR 310.9e]: https://yawgatog.com/resources/magic-rules/#R3109e
+    /// Is a permanent whose protector is one of these players. [Rules](event_docs#protectedby).
     ProtectedBy(&'static Players),
     /// Is a double-faced card or a permanent or spell represented by one ([CR 712.1]): "A
     /// double-faced card has a Magic card face on one side and a full Magic card face on the
@@ -783,26 +551,10 @@ pub enum Filter {
     ///
     /// [CR 701.27h]: https://yawgatog.com/resources/magic-rules/#R70127h
     Transformed,
-    /// "That was activated this turn", as Cut Short says of a planeswalker: one of its activated
-    /// abilities was activated this turn, a loyalty ability or any other, by any player
-    /// ([CR 602.2]): "To activate an ability is to put it onto the stack and pay its costs, so
-    /// that it will eventually resolve and have its effect." Whether the ability resolved, and
-    /// whether the permanent still has it, doesn't matter. A mana ability counts only if it was a
-    /// planeswalker's, since noting each land tapped for mana would fill the store.
-    ///
-    /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
+    /// "That was activated this turn". [Rules](event_docs#activatedthisturn).
     ActivatedThisTurn,
-    /// Has a card type in common with one of these objects, which the resolution names
-    /// ([CR 205.2b]): "Some objects have more than one card type ... Such objects satisfy the
-    /// criteria for any effect that applies to any of their card types." Supertypes and subtypes
-    /// don't count. Baral and Kari Zev's "a spell ... that shares a card type with it", of
-    /// [`crate::Objects::TriggeredOn`], in the [`crate::CastTerms::spell`] of a cast offered as
-    /// the ability resolves. A spell that has left the stack is read as it last was, and so are a
-    /// target the resolution moved, also as [`crate::Objects::Each`], and what it sacrificed
-    /// ([`crate::Objects::Sacrificed`]), as Chaotic Transformation needs. Conditions, instructions
-    /// ([`Filter::compares_names`]) and permissions to cast from a library pass those types as X.
-    ///
-    /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
+    /// Has a card type in common with one of these objects.
+    /// [Rules](identity_docs#sharescardtypewith).
     SharesCardTypeWith(&'static crate::Objects),
     /// Has a creature type in common with one of these (CR 205.3m), or with each that a cost took
     /// ([`crate::Objects::Paid`]), named by a resolution (as last known once gone, CR 608.2h), a
@@ -844,7 +596,9 @@ mod colors;
 mod combat_side;
 mod crewed;
 mod damaged;
+pub mod event_docs;
 mod grave_arrival;
+pub mod identity_docs;
 mod last_known;
 mod other_auras;
 mod queries;

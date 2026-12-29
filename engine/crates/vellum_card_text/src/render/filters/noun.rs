@@ -4,7 +4,7 @@ use crate::effect::Objects;
 use crate::ids::Zone;
 use crate::target::Abilities;
 
-use super::super::words::list;
+use super::super::words::{list, with_article};
 
 /// The kind of thing a filter is read over, which names it when the filter names no type:
 /// "permanent", "card", "spell", "player".
@@ -111,6 +111,16 @@ pub(in crate::render) struct Noun {
 }
 
 impl Noun {
+    /// One of what it names, after one article, or after one each where it may be one of several
+    /// things: "a Doctor card, a card with doctor's companion, or a Vehicle card".
+    pub(in crate::render) fn one_of(&self, kind: Kind) -> String {
+        if self.alternatives.is_empty() {
+            with_article(&self.singular(kind))
+        } else {
+            self.indefinite(kind)
+        }
+    }
+
     /// Says `adjective` before any other: "white" in "a white Dragon".
     pub(in crate::render) fn first_adjective(&mut self, adjective: &str) {
         self.adjectives.insert(0, adjective.to_owned());

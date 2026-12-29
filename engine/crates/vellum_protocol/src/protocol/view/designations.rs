@@ -98,7 +98,8 @@ pub enum DesignationView {
     /// The sector a creature is assigned to
     /// ([CR 702.158b](https://yawgatog.com/resources/magic-rules/#R702158b)).
     Sector { sector: SectorView },
-    /// A public color change on a permanent or spell (see [`ObjectView::changed_colors`]).
+    /// A public color change on a permanent or spell, or the color chosen for a commander in the
+    /// command zone (see [`ObjectView::changed_colors`]).
     ChangedColors { colors: u8 },
 }
 

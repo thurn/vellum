@@ -360,6 +360,9 @@ pub enum Pending<L: Layout = Small> {
     /// as their companion (see CR 103.2b). The players with a card they may reveal are asked
     /// in turn order from the starting player.
     Companion { chooser: Seat },
+    /// Before the opening hands are drawn and after the companions are revealed, the owner of the
+    /// commander in `slot` chooses its color (see CR 903.4b).
+    CommanderColor { slot: L::Slot },
     /// `player` pays for the companion special action (see CR 116.2g): `remaining` is the
     /// mana still to pay, by a payment plan or under manual payment one source at a time.
     CompanionPayment { player: Seat, remaining: ManaCost },
@@ -593,6 +596,7 @@ impl<L: Layout> Pending<L> {
             | Pending::ManaType(_)
             | Pending::ManaPrice { .. }
             | Pending::Companion { .. }
+            | Pending::CommanderColor { .. }
             | Pending::CompanionPayment { .. }
             | Pending::CancelDelayedPayment { .. }
             | Pending::UnlockingDoor { .. }

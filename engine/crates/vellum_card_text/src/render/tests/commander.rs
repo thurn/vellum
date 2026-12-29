@@ -65,6 +65,11 @@ fn each_commander_keyword_renders_its_oracle_line() {
         "Friends forever (You can have two commanders if both have friends forever.)"
     );
     assert_eq!(
+        line(CommanderKeyword::ChosenColor),
+        "If this permanent is your commander, choose a color before the game begins. This \
+         permanent is the chosen color."
+    );
+    assert_eq!(
         line(CommanderKeyword::PartnerVariant("Character select")),
         "Partner\u{2014}Character select"
     );

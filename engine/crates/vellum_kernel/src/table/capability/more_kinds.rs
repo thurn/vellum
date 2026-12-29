@@ -534,6 +534,10 @@ macro_rules! with_first_capabilities {
             /// A card counts how many players have lost the game ([`vellum_card::Amount::PlayersLost`]),
             /// so each loss is recorded in [`crate::trackers::Trackers`].
             PlayersLost = 351,
+            /// A commander is the color its owner chooses before the game begins
+            /// ([`vellum_card::Ability::choose_commander_color`]), so the game asks for it, and the
+            /// colors of a commander read it ([`crate::State::defined_commander_color`]).
+            ChoosesCommanderColor = 362,
             $($later)*
         }
     };

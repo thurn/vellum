@@ -1,10 +1,12 @@
 //! Whether an object has unearth ([`Filter::HasUnearth`](vellum_card::Filter::HasUnearth)), level
-//! up ([`Filter::HasLevelUp`](vellum_card::Filter::HasLevelUp)) or modular
-//! ([`Filter::HasModular`](vellum_card::Filter::HasModular)) among the abilities it has now.
+//! up ([`Filter::HasLevelUp`](vellum_card::Filter::HasLevelUp)), modular
+//! ([`Filter::HasModular`](vellum_card::Filter::HasModular)) or a partner ability
+//! ([`Filter::CommanderKeyword`](vellum_card::Filter::CommanderKeyword)) among the abilities it has
+//! now.
 //!
 //! Implements: none. `vellum_rules` activates or applies each of these abilities.
 
-use vellum_card::{Ability, Face};
+use vellum_card::{Ability, CommanderKeyword, Face};
 
 use crate::layout::Layout;
 use crate::state::State;
@@ -15,7 +17,12 @@ use crate::table::GameTable;
 /// Out of line: only a game with a card that asks comes here.
 #[cold]
 #[inline(never)]
-fn has<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, is: fn(&Ability) -> bool) -> bool {
+fn has<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    is: impl Fn(&Ability) -> bool,
+) -> bool {
     let object = s.object(slot);
     (object.on_battlefield() || !object.face().is_face_down())
         && (s.abilities(t, slot).any(|(_, a)| is(a))
@@ -47,6 +54,24 @@ fn is_modular(ability: &Ability) -> bool {
 
 pub(super) fn has_modular<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     has(s, t, slot, is_modular)
+}
+
+/// Whether the object in `slot` has exactly the partner ability `keyword` (see [CR 702.124f]):
+/// "Different partner abilities are distinct from one another".
+///
+/// [CR 702.124f]: https://yawgatog.com/resources/magic-rules/#R702124f
+pub(super) fn has_commander_keyword<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    keyword: CommanderKeyword,
+) -> bool {
+    has(s, t, slot, |a| a.commander_keyword_of() == Some(keyword))
+}
+
+/// Whether `face` prints the partner ability `keyword`.
+pub fn prints_commander_keyword(face: &Face, keyword: CommanderKeyword) -> bool {
+    (face.abilities.iter()).any(|a| a.commander_keyword_of() == Some(keyword))
 }
 
 /// Whether `face` prints modular.

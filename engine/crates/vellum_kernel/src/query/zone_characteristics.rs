@@ -30,6 +30,7 @@
 //! [CR 604.2]: https://yawgatog.com/resources/magic-rules/#R6042
 //! [CR 613.1]: https://yawgatog.com/resources/magic-rules/#R6131
 
+mod colors;
 mod pt;
 mod spells;
 
@@ -231,7 +232,7 @@ impl<L: Layout> State<L> {
                 continue;
             };
             if colors_pending && change.layer() >= Layer::Color {
-                so_far.colors = colors_of(t, what, || object_words);
+                so_far.colors = self.colors_of(t, at.0, what, || object_words);
                 record(None, Some(Layer::Color), so_far);
                 colors_pending = false;
             }
@@ -276,7 +277,7 @@ impl<L: Layout> State<L> {
             }
         }
         if colors_pending {
-            so_far.colors = colors_of(t, what, || object_words);
+            so_far.colors = self.colors_of(t, at.0, what, || object_words);
             record(None, Some(Layer::Color), so_far);
         }
         if let Some(colors) = spell_colors {
@@ -318,13 +319,6 @@ impl<L: Layout> State<L> {
             }
         }
         types
-    }
-
-    /// Color changes from the card's own text, after its characteristic-defining abilities.
-    #[cold]
-    #[inline(never)]
-    pub(crate) fn colors_without_reach(&self, t: &GameTable, slot: L::Slot) -> Colors {
-        colors_of(t, self.copiable(slot), || self.words_of(slot))
     }
 
     #[cold]
@@ -383,20 +377,6 @@ impl<L: Layout> State<L> {
             apply(t, so_far, change);
         }
     }
-}
-
-/// Reads the characteristic-defining and other color abilities of the face being evaluated.
-fn colors_of<L: Layout>(t: &GameTable, what: Copiable<L>, words: impl FnOnce() -> Words) -> Colors {
-    let mut colors = what.colors(t);
-    if what.facts(t).has_off_battlefield_static() {
-        let words = words();
-        for part in self_static_parts(what, t) {
-            if let Modification::AddColorWords(added) = part {
-                colors = colors.union(added.read(&words));
-            }
-        }
-    }
-    colors
 }
 
 /// The parts of the card's own static abilities that apply outside the battlefield.

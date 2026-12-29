@@ -775,7 +775,9 @@ public final class VellumForgeHarness {
 
         /**
          * A Commander game's setup that GameState cannot say: how many times each player has cast
-         * their commander (CR 903.8) and the commander damage each has been dealt (CR 903.10a).
+         * their commander (CR 903.8), the commander damage each has been dealt (CR 903.10a) and the
+         * color each chose for a commander that asks for one (CR 903.4b), which
+         * Player.initCommanderColor records the same way.
          */
         private void applyCommanderSetup() {
             if (!scenario.has("commander")) {
@@ -793,6 +795,21 @@ public final class VellumForgeHarness {
                 JsonArray dealt = entry.getAsJsonArray();
                 game.getRegisteredPlayers().get(dealt.get(0).getAsInt())
                         .addCommanderDamage(commanderOf(dealt.get(1).getAsInt()), dealt.get(2).getAsInt());
+            }
+            if (extras.has("colors")) {
+                JsonArray colors = extras.getAsJsonArray("colors");
+                for (int seat = 0; seat < colors.size(); seat++) {
+                    String color = colors.get(seat).getAsString();
+                    if (color.isEmpty()) {
+                        continue;
+                    }
+                    for (Card commander : game.getRegisteredPlayers().get(seat).getCommanders()) {
+                        if (commander.getRules().getAddsWildCardColor()) {
+                            commander.setChosenColors(List.of(color));
+                        }
+                    }
+                }
+                game.getAction().checkStaticAbilities();
             }
         }
 

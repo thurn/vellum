@@ -419,6 +419,11 @@
       "until": "first priority decision for seat 0"
     },
     {
+      "name": "opening-commander-color",
+      "board": "opening-commander-color",
+      "until": "first priority decision for seat 0"
+    },
+    {
       "name": "opening-serum-powder",
       "board": "opening-serum-powder",
       "until": "first priority decision for seat 0"

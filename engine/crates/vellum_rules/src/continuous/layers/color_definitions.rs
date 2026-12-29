@@ -9,6 +9,7 @@ use crate::fixed::Full;
 use crate::ids::CardId;
 use crate::layout::{Layout, index};
 use crate::state::LayerChange;
+use crate::table::GameTable;
 
 use super::{Apply, Applying, Target};
 
@@ -23,10 +24,13 @@ use super::{Apply, Applying, Target};
 #[inline(never)]
 pub(super) fn list<L: Layout>(
     s: &Rederive<'_, L>,
+    t: &GameTable,
     list: &mut Option<Applying<L>>,
 ) -> Result<(), Full> {
     for (at, row) in s.rows().iter().enumerate() {
-        if let Some(colors) = row.keywords.color_definition() {
+        // "[This commander] is the chosen color" (see CR 903.4b).
+        let chosen = s.defined_commander_color(t, s.battlefield()[at]);
+        if let Some(colors) = chosen.or_else(|| row.keywords.color_definition()) {
             list.get_or_insert_with(Default::default).push(Apply {
                 layer: Layer::ColorDefining,
                 target: Target::Position(index::<L>(at)),

@@ -508,7 +508,7 @@ fn product_amount<L: Layout>(
             Kinds::IfControlsColor(color) => {
                 changes::colors_you_control(s, t, player, &words) & (1 << color.index())
             }
-            Kinds::CommanderIdentity => t.commander_identity(player),
+            Kinds::CommanderIdentity => s.commander_identity(t, player),
             Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, player, *filter, &words)
             }
@@ -579,7 +579,7 @@ fn continue_product<L: Layout>(
             Kinds::IfControlsColor(color) => {
                 changes::colors_you_control(s, t, player, &words) & (1 << color.index())
             }
-            Kinds::CommanderIdentity => t.commander_identity(player),
+            Kinds::CommanderIdentity => s.commander_identity(t, player),
             Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, player, *filter, &words)
             }

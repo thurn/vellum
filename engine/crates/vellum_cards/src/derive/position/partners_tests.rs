@@ -70,6 +70,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasCycling
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::CommanderKeyword(_)
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

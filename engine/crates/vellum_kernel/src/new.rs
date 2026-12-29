@@ -307,6 +307,7 @@ impl<L: Layout> State<L> {
             };
             (zone, previous.owner().unwrap_or(dealt_to))
         });
+        next.keep_commander_colors(self);
     }
 
     /// Keeps the cards of each player who has left the game out of the game `self` restarts
