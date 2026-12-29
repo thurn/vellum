@@ -430,11 +430,13 @@ fn comment(
         },
         Operation::Update {
             id: open.id.clone(),
-            set: (release || added_family.is_some() || defer_until.is_some()).then(|| TicketFields {
-                defer_until,
-                status: release.then_some(Status::Open),
-                title: added_family.map(|_| "Investigate exploration findings".to_owned()),
-                ..TicketFields::default()
+            set: (release || added_family.is_some() || defer_until.is_some()).then(|| {
+                TicketFields {
+                    defer_until,
+                    status: release.then_some(Status::Open),
+                    title: added_family.map(|_| "Investigate exploration findings".to_owned()),
+                    ..TicketFields::default()
+                }
             }),
             add_labels: added_family
                 .into_iter()
