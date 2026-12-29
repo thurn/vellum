@@ -186,6 +186,7 @@ impl Checks {
 #[derive(Default)]
 pub struct GateHistory {
     pub(super) tests: tests_passed::TestsPassed,
+    pub(super) candidate_listings: super::listings::CandidateListings,
     scoring: Mutex<Spent>,
     discovery: Mutex<BTreeMap<String, (InputHash, StageHistory)>>,
 }

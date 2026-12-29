@@ -41,7 +41,7 @@ pub(super) use declared::Declared;
 pub(super) use flight::Flights;
 pub(super) use history::Signals;
 pub(super) use scoped::ScopedListings;
-pub(super) use selected::GatePaths;
+pub(super) use selected::{CandidateListings, GatePaths};
 pub(super) use shared::InputLists;
 use shared::read_checks;
 use sources::refuse_undeclared_inputs;

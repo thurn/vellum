@@ -295,6 +295,7 @@ pub(super) fn finish(
         ));
         return;
     }
+    checks.remember_candidate_scope(tree, options, before);
     let Some(before) = before.and_then(memory_key) else {
         return;
     };

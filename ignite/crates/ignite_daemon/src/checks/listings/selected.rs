@@ -14,8 +14,11 @@ use super::{
 use crate::server::Context;
 use crate::tip::Narrowed;
 use ignite_core::ids::CheckName;
+use ignite_core::manifest::Stage;
+use ignite_core::protocol::hub::VerdictKey;
 use std::collections::HashSet;
 use std::path::Path;
+use std::sync::Mutex;
 
 /// The most bytes of paths a gate passes to a `list` command. A larger change lists the family
 /// as if no path were chosen.
@@ -25,10 +28,119 @@ const GATE_BYTES: usize = 16_384;
 /// can arrive between two whole listings. Linux allows 128 KiB for one variable.
 const SWEEP_BYTES: usize = 120_000;
 
+/// Listing keys read for a gate's scope and verified by its final source snapshot.
+#[derive(Default)]
+pub(in crate::checks) struct CandidateListings(Mutex<Option<CandidateSnapshot>>);
+
+struct CandidateSnapshot {
+    tree: VerdictKey,
+    toolchain: String,
+    hashes: HashMap<String, InputHash>,
+}
+
+impl CandidateListings {
+    fn at(&self, tree: &VerdictKey, toolchain: &str) -> HashMap<String, InputHash> {
+        let previous = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        previous
+            .as_ref()
+            .filter(|previous| previous.tree == *tree && previous.toolchain == toolchain)
+            .map_or_else(HashMap::new, |previous| previous.hashes.clone())
+    }
+
+    fn remember(&self, tree: &VerdictKey, toolchain: &str, hashes: HashMap<String, InputHash>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(CandidateSnapshot {
+            tree: tree.clone(),
+            toolchain: toolchain.to_owned(),
+            hashes,
+        });
+    }
+}
+
+fn candidate_listing(family: &Family) -> bool {
+    family.stage == Stage::Tip
+        && family.adapter == Adapter::Jsonl
+        && !family.list_inputs.is_empty()
+        && !family.stage_history
+        && !family.machine_relative
+}
+
+impl Checks {
+    pub(in crate::checks) fn reuse_candidate_scope(
+        &self,
+        tree: &mut OpenTree,
+        options: &RunOptions,
+        snapshot: Option<&VerdictKey>,
+    ) {
+        tree.gate_paths.candidate_hashes = snapshot
+            .zip(tree.signals.history.as_deref())
+            .filter(|_| options.class == Class::Land && !options.rerun)
+            .map_or_else(HashMap::new, |(snapshot, history)| {
+                history
+                    .candidate_listings
+                    .at(snapshot, &self.settings.toolchain)
+            });
+    }
+
+    /// Called only after the gate verified the original snapshot against the final tree.
+    pub(in crate::checks) fn remember_candidate_scope(
+        &self,
+        tree: &mut OpenTree,
+        options: &RunOptions,
+        snapshot: Option<&VerdictKey>,
+    ) {
+        if options.class == Class::Land
+            && !options.rerun
+            && let Some((snapshot, history)) = snapshot.zip(tree.signals.history.as_deref())
+        {
+            history.candidate_listings.remember(
+                snapshot,
+                &self.settings.toolchain,
+                std::mem::take(&mut tree.gate_paths.candidate_hashes),
+            );
+        }
+    }
+
+    /// A retry on the same verified tree can reuse candidate discovery keys. Scoping still
+    /// reads the listings under those keys and applies the current repair and deletion rules.
+    /// Preparation independently checks the inputs of any family the gate will actually run.
+    pub(in crate::checks) fn gate_listing_hashes(
+        &self,
+        ctx: &Context,
+        tree: &mut OpenTree,
+        among: &[(&str, &Family)],
+    ) -> HashMap<String, InputHash> {
+        let previous = std::mem::take(&mut tree.gate_paths.candidate_hashes);
+        let mut hashes = HashMap::new();
+        let unknown: Vec<_> = among
+            .iter()
+            .copied()
+            .filter(|(name, family)| {
+                if candidate_listing(family)
+                    && let Some(hash) = previous.get(*name)
+                {
+                    hashes.insert((*name).to_owned(), hash.clone());
+                    false
+                } else {
+                    true
+                }
+            })
+            .collect();
+        hashes.extend(self.listing_hashes(ctx, tree, &unknown));
+        tree.gate_paths.candidate_hashes = among
+            .iter()
+            .filter(|(_, family)| candidate_listing(family))
+            .filter_map(|(name, _)| Some(((*name).to_owned(), hashes.get(*name)?.clone())))
+            .collect();
+        hashes
+    }
+}
+
 /// The families listed only for some files, each with those files and the hash of their contents.
 #[derive(Default)]
 pub(in crate::checks) struct GatePaths {
     paths: BTreeMap<String, (String, InputHash)>,
+    /// The candidate listings considered while finding the gate's scope.
+    candidate_hashes: HashMap<String, InputHash>,
     /// The families of which a tip round lists nothing, because no file of theirs was edited.
     nothing: BTreeSet<String>,
     /// The groups a train's round lists beside the edited files, for the checks it must name.

@@ -5450,5 +5450,10 @@
     "label": "A queued comparison waiting for a landing tree rechecks existing hub comparison evidence before leasing the next free tree, withdraws its landing-tree wait and hub comparison claim when another caller supplies an applicable answer, and skips its replay. In the deterministic landing tests, queued comparisons resolved at the same base or an ancestor avoid 1 landing-tree lease and 1 replay run each while a different base without applicable evidence still replays.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing retry on the same verified tree reuses the listing keys of candidate families such as fixture replays and allocation checks when finding the gate scope.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

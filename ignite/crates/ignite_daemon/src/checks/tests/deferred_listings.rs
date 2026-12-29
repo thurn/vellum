@@ -175,3 +175,159 @@ fn a_second_pass_of_a_gate_reuses_a_completely_declared_listing() {
         assert_eq!(lists(&world), calls, "complete = {complete}");
     }
 }
+
+const FIXTURE: &str = "script-fixtures:fixtures/sample/player";
+const ALLOCATION: &str = "allocations:engine_core";
+
+fn candidate_world() -> World {
+    let manifest = [
+        format!(
+            "{}stage = \"candidate\"\nlist_inputs = [\"data/core.json\"]\n\
+             digest_inputs = [\"data/core.json\"]\n",
+            family("script-fixtures", "", false)
+        ),
+        format!(
+            "{}stage = \"candidate\"\nlist_inputs = [\"data/core.json\"]\n\
+             list_inputs_complete = true\n",
+            family("allocations", "", false)
+        ),
+    ]
+    .join("\n");
+    let mut w = world(&manifest, &["src/a.py"], FakeHistory::default());
+    w.ctx.config.gate.family_shares = true;
+    w.ctx.config.gate.zero_extra_builds = true;
+    w.ctx.config.candidate.enabled = true;
+    fs::create_dir_all(w.dir.join("data")).unwrap();
+    fs::write(w.dir.join("data/core.json"), "{}").unwrap();
+    w.git
+        .set_object("data/core.json", Oid::new("a".repeat(40)).unwrap());
+    *w.launcher.listing.lock().unwrap() = format!(
+        "{{\"check\":\"{FIXTURE}\",\"digest\":\"sample\"}}\n\
+         {{\"check\":\"{ALLOCATION}\"}}\n{{\"check\":\"allocations:other\"}}"
+    );
+    w.ctx.config.gate.stream_fail_fast = true;
+    w.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    w
+}
+
+fn edit_candidate_inputs(w: &World) {
+    w.git.set_object("src", Oid::new("b".repeat(40)).unwrap());
+    w.git
+        .set_object("data/core.json", Oid::new("b".repeat(40)).unwrap());
+    fs::write(w.dir.join("data/core.json"), "{\"edited\":true}").unwrap();
+    w.git.set_tree_id(&w.dir, "changed");
+}
+
+/// A gate retry on the same tree reuses the fixture and allocation listing keys for scope.
+#[test]
+fn an_unchanged_landing_retry_reuses_candidate_listing_keys() {
+    let w = candidate_world();
+    let history = Arc::new(GateHistory::default());
+    let gate = || {
+        w.checks.gate_carrying_with_history(
+            &w.ctx,
+            &tree(),
+            &landing(),
+            None,
+            &Excused::new(),
+            &history,
+        )
+    };
+    let first = gate();
+    assert!(first.run.passed(), "{first:?}");
+    assert!(first.run.outcomes.is_empty(), "{first:?}");
+    assert_eq!(lists(&w), 2, "both cold families are listed");
+    assert!(w.launcher.commands("runner").is_empty());
+
+    let reads = w.git.object_id_calls();
+    let retry = gate();
+    assert!(retry.run.passed(), "{retry:?}");
+    assert_eq!(retry.run.outcomes, first.run.outcomes);
+    assert_eq!(retry.run.unselectable, ["allocations", "script-fixtures"]);
+    assert_eq!(w.git.object_id_calls(), reads, "no listing inputs hashed");
+    assert_eq!(lists(&w), 2);
+    assert!(w.launcher.commands("runner").is_empty());
+
+    edit_candidate_inputs(&w);
+    let reads = w.git.object_id_calls();
+    let changed = gate();
+    assert!(changed.run.passed(), "{changed:?}");
+    assert_eq!(changed.run.outcomes, first.run.outcomes);
+    assert!(
+        w.git.object_id_calls() > reads,
+        "read the changed listing inputs"
+    );
+    assert_eq!(
+        lists(&w),
+        2,
+        "the changed families are still held for the candidate"
+    );
+    let candidate = w.checks.regression_checks(&w.ctx, &tree()).unwrap();
+    let names: BTreeSet<CheckName> = candidate
+        .checks
+        .into_iter()
+        .filter(|check| check.runnable)
+        .map(|check| check.check)
+        .collect();
+    assert_eq!(
+        names,
+        [name(ALLOCATION), name("allocations:other"), name(FIXTURE)].into()
+    );
+}
+
+/// Named checks still run at new inputs and when a fresh result is required after a failure.
+#[test]
+fn named_candidate_retries_recheck_failures_and_changed_inputs() {
+    let w = candidate_world();
+    let named = [name(ALLOCATION), name(FIXTURE)];
+    let recheck = |rerun| {
+        w.checks
+            .run_in_scope(&w.ctx, &tree(), &named, &RunOptions { rerun, ..landing() })
+    };
+    for check in [ALLOCATION, FIXTURE] {
+        w.launcher.script(check, &[Some("fail"), Some("fail")]);
+    }
+    let failed = recheck(true);
+    assert!(!failed.passed(), "{failed:?}");
+    assert_eq!(
+        failed.outcomes,
+        [
+            (name(ALLOCATION), Outcome::Fail),
+            (name(FIXTURE), Outcome::Fail)
+        ]
+    );
+    assert_eq!(
+        w.launcher.commands("runner").len(),
+        4,
+        "confirm both failures"
+    );
+
+    let passed = [
+        (name(ALLOCATION), Outcome::Pass),
+        (name(FIXTURE), Outcome::Pass),
+    ];
+    assert_eq!(
+        recheck(true).outcomes,
+        passed,
+        "rerun both after the failure"
+    );
+    assert_eq!(w.launcher.commands("runner").len(), 6);
+    assert_eq!(recheck(false).outcomes, passed, "reuse both exact passes");
+    assert_eq!(w.launcher.commands("runner").len(), 6);
+    assert_eq!(lists(&w), 2, "all named retries kept the whole listings");
+
+    edit_candidate_inputs(&w);
+    assert_eq!(
+        recheck(false).outcomes,
+        passed,
+        "both checks pass at new inputs"
+    );
+    assert_eq!(lists(&w), 4, "discover both changed inventories");
+    let commands = w.launcher.commands("runner");
+    assert_eq!(commands.len(), 8);
+    assert!(
+        commands
+            .iter()
+            .all(|args| { args.len() == 2 && [ALLOCATION, FIXTURE].contains(&args[1].as_str()) })
+    );
+}

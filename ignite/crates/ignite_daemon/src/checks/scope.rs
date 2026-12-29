@@ -53,7 +53,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, InputHash};
 use ignite_core::inputs::{self, ChangedPaths, CrateGraph};
 use ignite_core::manifest::{Adapter, Family, InputPattern};
 use ignite_git::changed::WorktreeChanges;
@@ -145,7 +145,7 @@ impl Checks {
     pub(super) fn gate_scope<'a>(
         &'a self,
         ctx: &Context,
-        tree: &OpenTree,
+        tree: &mut OpenTree,
         changes: &mut GateChanges<'_>,
         catches: &plan::GateCatches,
         options: &super::RunOptions,
@@ -165,7 +165,15 @@ impl Checks {
                     || required.contains(name)
             })
             .collect();
-        self.scope_with_deletions(ctx, tree, &regression, changes)
+        if options.class == ignite_core::protocol::Class::Land
+            && ctx.config.gate.streaming()
+            && !options.rerun
+        {
+            let hashes = self.gate_listing_hashes(ctx, tree, &regression);
+            self.scope_with_hashes(ctx, tree, &regression, changes, hashes)
+        } else {
+            self.scope_with_deletions(ctx, tree, &regression, changes)
+        }
     }
 
     pub(super) fn scope_with_deletions<'a>(
@@ -175,13 +183,24 @@ impl Checks {
         families: &[(&'a str, &'a Family)],
         changes: &mut GateChanges<'_>,
     ) -> (Vec<(&'a str, &'a Family)>, Vec<String>) {
+        let hashes = self.listing_hashes(ctx, tree, families);
+        self.scope_with_hashes(ctx, tree, families, changes, hashes)
+    }
+
+    fn scope_with_hashes<'a>(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        families: &[(&'a str, &'a Family)],
+        changes: &mut GateChanges<'_>,
+        hashes: HashMap<String, InputHash>,
+    ) -> (Vec<(&'a str, &'a Family)>, Vec<String>) {
         let paths = changes.paths;
         // Each family's patterns are tested against the changed paths, indexed once, so a change
         // of thousands of files is not matched path by path for every family and listed check.
         let mut index = ChangedPaths::new(paths);
         index.unchanged = changes.unchanged.clone();
         let deleted = ChangedPaths::new(changes.deleted);
-        let hashes = self.listing_hashes(ctx, tree, families);
         changes.cold = families
             .iter()
             .filter(|(name, family)| {

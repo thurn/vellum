@@ -228,6 +228,7 @@ impl Checks {
         let _covered = crate::steps::uncovered::covered();
         let measurement = crate::steps::timing::measure();
         let snapshot = drain::begin(self, ctx, tree, excused);
+        self.reuse_candidate_scope(tree, options, snapshot.as_ref());
         let mut gated = {
             let (ctx, _left) = halt::enter(ctx, tree);
             self.gate_stages(&ctx, tree, options, carried, excused, preparation)
