@@ -13129,3 +13129,12 @@ was not found and fixed in the same session. Newest first.
   control changes after bound durations end. Guard: `source_durations` in
   `vellum_rules_tests` checks that a returned creature is summoning sick for
   each of those four durations.
+
+- Two paths read `derived` while `derived_dirty` was set during fuzz games:
+  `tap_attackers` in `vellum_rules::combat::finish` checked vigilance after
+  recording attackers or tapping an earlier attacker could mark layer results
+  dirty, and `move_ordered` in `vellum_rules::replacement::event` matched
+  triggers after preparing arrivals, noting graveyard piles, or choosing a
+  battle protector could mark layer results dirty. Both paths now refresh
+  stale layers before reading. Guard: the debug assertion on reads of stale
+  layers, which the fuzzers reach.

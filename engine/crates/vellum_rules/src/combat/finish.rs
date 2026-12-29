@@ -161,6 +161,9 @@ fn tap_attackers<L: Layout>(
     // slot number says nothing about a card (architecture §13). Tapping moves nothing. A
     // sole attacker has no order, and needs no walk of the battlefield.
     let tap = |s: &mut State<L>, sink: &mut Sink<L>, slot| {
+        // Recording attackers or tapping an earlier attacker can dirty derived results before
+        // checking vigilance on this one.
+        layers::refresh(s, t, sink)?;
         if has(s, slot, Keywords::VIGILANCE) {
             return Ok(());
         }

@@ -575,6 +575,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if t.can(Capability::Battles) && !arrived.is_empty() {
         crate::combat::battles::protect_arrivals(s, t, sink, arrived.as_slice())?;
     }
+    // Preparing arrivals, noting graveyard piles, or choosing a protector can dirty derived
+    // results that trigger matching reads.
+    if s.is_derived_stale() {
+        refresh_before_triggers(s, t, sink)?;
+    }
     match &putters {
         None => {
             for &(slot, from, dest, _, mult) in moves.iter() {
