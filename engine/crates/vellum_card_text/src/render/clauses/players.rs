@@ -23,8 +23,13 @@ impl Ctx {
         let state_you = std::mem::take(&mut self.state_you);
         // "Two target players each draw a card", where the targets are first named, and "you
         // and target opponent each create a Treasure token".
-        let several = matches!(player, Players::YouAndTarget(_) | Players::YouAndChosen)
-            || matches!(player, Players::Target(n)
+        let several = matches!(
+            player,
+            Players::YouAndTarget(_)
+                | Players::YouAndChosen
+                | Players::YouAndThatPlayer
+                | Players::YouAndAttacked
+        ) || matches!(player, Players::Target(n)
                 if self.target_is_plural(n) && self.mentioned.get(n.index()) == Some(&false));
         let subject = (player != Players::You).then(|| self.player(player));
         self.other_subject |= subject.is_some();
@@ -44,6 +49,8 @@ impl Ctx {
             third
         };
         match (subject, may) {
+            // "You and those players each draw a card, then discard a card at random."
+            (Some(_), false) if continued && several => format!("{base}{rest}"),
             (Some(_), false) if continued => format!("{third}{rest}"),
             (None, false) if (state_you || self.names_you()) && !continued => {
                 format!("you {base}{rest}")
@@ -108,7 +115,10 @@ impl Ctx {
             Players::EachOpponent => "opponent".to_owned(),
             Players::EachPlayer => "player".to_owned(),
             // "For each opponent who can't", not "for each each opponent who can't".
-            Players::Unable | Players::OpponentsUnable | Players::Who(..) => {
+            Players::Unable
+            | Players::OpponentsUnable
+            | Players::Who(..)
+            | Players::WithNumber(crate::effect::NumberRank::Chose(_)) => {
                 self.player(players).replacen("each ", "", 1)
             }
             other @ (Players::You
@@ -130,6 +140,8 @@ impl Ctx {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::YouAndChosen
+            | Players::YouAndThatPlayer
+            | Players::YouAndAttacked
             | Players::SacrificedThisWay
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)

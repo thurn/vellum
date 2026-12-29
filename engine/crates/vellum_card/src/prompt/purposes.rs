@@ -671,6 +671,9 @@ purposes! {
     /// "Face up or face down" ([`crate::ChoiceEffect::ReturnEitherFace`]) is asked the same way, and
     /// so is one of two words in secret ([`crate::ChoiceEffect::SecretBinary`]). For one of a few
     /// numbers in secret ([`crate::ChoiceEffect::SecretNumbers`]) an answer is the number itself.
+    /// One of several words for each player ([`crate::ChoiceEffect::CollectOptions`]) is asked so
+    /// too, and where one player answers for all of them [`Prompt::count`] is one more than the seat
+    /// of the player the answer is for.
     OneOf = "one-of" => Mode,
     /// A number chosen in a range as an effect resolves ([CR 608.2d]) or as a permanent enters
     /// ([CR 614.12a]), such as "choose a number between 0 and 10".

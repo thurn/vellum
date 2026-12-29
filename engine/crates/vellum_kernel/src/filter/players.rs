@@ -162,6 +162,8 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::OneOfChosen
         | Players::OtherChosen
         | Players::YouAndChosen
+        | Players::YouAndThatPlayer
+        | Players::YouAndAttacked
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

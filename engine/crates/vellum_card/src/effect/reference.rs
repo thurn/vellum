@@ -658,6 +658,13 @@ pub enum Players {
     /// [`Players::Chosen`], who act together. Only you once the chosen player has left the game.
     /// Sylvan Offering.
     YouAndChosen,
+    /// "You and that player", where [`Players::ThatPlayer`] is the other: "for each player who chose
+    /// money, you and that player each create a Treasure token". Master of Ceremonies.
+    YouAndThatPlayer,
+    /// "You and those players", of a trigger on "attack one or more players"
+    /// ([`crate::Declared::at_players`]): you and each player that one of the creatures it counted
+    /// was declared attacking, whatever has become of the creature since. Zurzoth, Chaos Rider.
+    YouAndAttacked,
     /// "One of the chosen players", in "whenever damage is dealt to one of the chosen players":
     /// either of the two the source chose as it entered ([`crate::ChosenKind::TwoPlayers`]). Only
     /// the trigger of a permanent on a player being dealt damage

@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When a player left a game of three or more while another player was answering
+  the same question about each player in turn (whose life total each player
+  gets, as Reverse the Sands asks), the answer given for the player who left was
+  taken for the next player. A resolution that starts over matches its old
+  answers to the new questions with `alike` in `stack/resolve/restarted.rs`,
+  which did not compare the player that the question is about (`Prompt::count`).
+  It now does, for the two purposes that ask so. Guard: the test
+  `an_answer_for_a_player_who_left_is_not_given_to_another` in
+  `vellum_rules_tests`.
+
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
   tapped creature as the object it is about (`TriggerInfo::object`), but
@@ -31,6 +41,7 @@ was not found and fixed in the same session. Newest first.
   permanent, and dispatches it via `pay::activate_as::<_, true>`. Guard:
   `Tablet of Discovery`'s generated differential scenario activates its second
   mana ability and checks the mana pool against XMage and Forge.
+
 - A card with More Than Meets the Eye that was given miracle {0} could be cast
   with its back face up for {0}, though that face is cast only for its own cost.
   `only_sets` in `vellum_rules/src/casting/costs/only.rs`, which lists the ways

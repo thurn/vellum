@@ -324,6 +324,10 @@ impl<L: Layout> Scene<'_, L> {
             Players::YouAndChosen => self
                 .players(Players::You)
                 .union(self.players(Players::Chosen)),
+            Players::YouAndThatPlayer => {
+                PlayerSet::only(self.that_player()).union(self.players(Players::You))
+            }
+            Players::YouAndAttacked => self.recorded_attacked().union(self.players(Players::You)),
             Players::OneOfChosen => self.two_chosen(),
             // The trigger's player is the one of the two who was dealt damage.
             Players::OtherChosen => self.two_chosen().without(self.that_player()),
@@ -423,6 +427,10 @@ impl<L: Layout> Scene<'_, L> {
             Players::WithNumber(NumberRank::Highest) => self.registers.highest_number,
             Players::WithNumber(NumberRank::NotLowest) => self.registers.not_lowest_number,
             Players::WithNumber(NumberRank::ChoseFirst) => self.registers.chose_first,
+            Players::WithNumber(NumberRank::Chose(place)) => (self.registers.collected)
+                .get(usize::from(place))
+                .copied()
+                .unwrap_or(PlayerSet::NOBODY),
             Players::DidntDiscard(filter) => self.didnt_discard(*filter, 1),
             Players::DidntDiscardCount { filter, count } => self.didnt_discard(*filter, count),
             Players::SacrificedThisWay => self.controllers_of_those(),
@@ -442,6 +450,15 @@ impl<L: Layout> Scene<'_, L> {
         (self.subject.of.source).map_or(PlayerSet::NOBODY, |source| {
             self.s.two_players_chosen_by(source)
         })
+    }
+
+    /// The players that a trigger on "attack one or more players" recorded in place of an amount
+    /// ([`vellum_card::Trigger::records_attacked_players`]), but for those who have left the game.
+    #[cold]
+    #[inline(never)]
+    fn recorded_attacked(&self) -> PlayerSet {
+        let recorded = self.subject.info.amount.to_u64();
+        (self.s.players()).filter(|player| recorded & (1 << player.index()) != 0)
     }
 
     /// The player to your right: players sit in turn order clockwise, so it is the last of the

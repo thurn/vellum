@@ -192,6 +192,20 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::Chosen)
             }
         }
+        // One instruction for each answer, of which a yes or no has two.
+        ChoiceEffect::CollectOptions {
+            options, effects, ..
+        } => {
+            let answers = if options.len() == 1 { 2 } else { options.len() };
+            if answers > 1
+                && answers <= ChoiceEffect::MOST_COLLECTED
+                && effects.len() == answers
+            {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         // One kind has nothing to choose between.
         ChoiceEffect::PutChosenCounterKind { kinds, .. } => {
             if kinds.len() > 1 {

@@ -18,8 +18,8 @@ use crate::mana::Hybrid;
 use crate::{
     Ability, Amount, Assigns, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart,
     CounterKind, CrewPower, Duration, Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost,
-    Modification, Objects, PlayerRules, Players, Prompt, Purpose, PutOnto, RuleChange, Span,
-    SpecIx, Subtype, SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
+    Modification, Objects, Players, Prompt, Purpose, PutOnto, RuleChange, Span, SpecIx, Subtype,
+    SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
 };
 
 mod attacked;
@@ -31,6 +31,8 @@ mod low_life;
 pub use low_life::{AN_OPPONENT_IS_BELOW_HALF_LIFE, IS_BELOW_HALF_LIFE, OPPONENTS_BELOW_HALF_LIFE};
 mod attacking_player;
 pub use attacking_player::ATTACKING_PLAYER;
+mod cant_gain_life;
+pub use cant_gain_life::cant_gain_life;
 mod damage;
 pub use damage::{damage_at_least, damage_plus, damage_times};
 mod deaths;
@@ -484,82 +486,6 @@ pub const fn blocked_by(attackers: Objects, by: BlockedBy) -> RuleChange {
         what: Governed::BlockedBy { attackers, by },
         when: When::AsUsual,
     }
-}
-
-/// "[Players] can't gain life [duration]" from a resolving spell or ability: Skullcrack's
-/// "Players can't gain life this turn" ([`Duration::EndOfTurn`]), and Stigma Lasher's and
-/// Screaming Nemesis's "that player can't gain life for the rest of the game"
-/// ([`Duration::Indefinite`]), which lasts after its source leaves the battlefield. A static
-/// "Players can't gain life." is [`Ability::rule_change`] of
-/// [`PlayerRules::CANT_GAIN_LIFE`].
-///
-/// # Panics
-///
-/// At compile time, for players with no rule change below: you, each opponent, each player,
-/// that player, and the first four targets.
-pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
-    const fn of(players: Players) -> RuleChange {
-        RuleChange {
-            players,
-            what: Governed::Player(PlayerRules::CANT_GAIN_LIFE),
-            when: When::AsUsual,
-        }
-    }
-    static YOU: RuleChange = of(Players::You);
-    static OPPONENTS: RuleChange = of(Players::EachOpponent);
-    static EVERYONE: RuleChange = of(Players::EachPlayer);
-    static THAT_PLAYER: RuleChange = of(Players::ThatPlayer);
-    static TARGETS: [RuleChange; 4] = [
-        of(Players::Target(SpecIx::new(0))),
-        of(Players::Target(SpecIx::new(1))),
-        of(Players::Target(SpecIx::new(2))),
-        of(Players::Target(SpecIx::new(3))),
-    ];
-    let rule = match players {
-        Players::You => &YOU,
-        Players::EachOpponent => &OPPONENTS,
-        Players::EachPlayer => &EVERYONE,
-        Players::ThatPlayer => &THAT_PLAYER,
-        Players::Target(n) if (n.get() as usize) < TARGETS.len() => &TARGETS[n.get() as usize],
-        Players::Target(_)
-        | Players::YouAndTarget(_)
-        | Players::ControllerOf(_)
-        | Players::OpponentsOfController(_)
-        | Players::OwnerOf(_)
-        | Players::SubgameNonwinners
-        | Players::ClashOpponent
-        | Players::RightOfController
-        | Players::OneOfChosen
-        | Players::OtherChosen
-        | Players::YouAndChosen
-        | Players::Unable
-        | Players::OpponentsUnable
-        | Players::SacrificedThisWay
-        | Players::LostLifeThisTurn
-        | Players::TargetOrController(_)
-        | Players::DamagedOpponents
-        | Players::DamagedThisWay
-        | Players::Unpaid
-        | Players::WithNumber(_)
-        | Players::DidntDiscard(_)
-        | Players::DidntDiscardCount { .. }
-        | Players::DealtCombatDamageByThisThisTurn
-        | Players::AttackedByThisTurn(_)
-        | Players::OpponentsWhoAttackedYou
-        | Players::OpponentsWho(_)
-        | Players::OpponentsControllingMore(_)
-        | Players::EachOther(_)
-        | Players::Enchanted
-        | Players::DefendingPlayer
-        | Players::GiftRecipient
-        | Players::Chosen
-        | Players::MostLife
-        | Players::LeastLife
-        | Players::Who(..) => {
-            panic!("cant_gain_life has no rule change for these players")
-        }
-    };
-    Effect::ChangeRule { rule, duration }
 }
 
 /// "This creature enters tapped with [count] [kind] counters on it" (see CR 614.1c), as

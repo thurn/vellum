@@ -61,6 +61,7 @@ impl Ctx {
                 let [first, _] = options.expect("the ability has the opponents choose");
                 format!("each opponent who chose {first}")
             }
+            Players::WithNumber(NumberRank::Chose(place)) => self.with_answer(place),
             Players::DidntDiscard(filter) => format!(
                 "each opponent who didn't discard {} this way",
                 if *filter == Filter::Not(&Filter::Types(Types::LAND)) {
@@ -105,7 +106,8 @@ impl Ctx {
             // CR 702.174d: "The chosen player", which a gift's reminder text calls "they".
             Players::GiftRecipient => "they".to_owned(),
             Players::Chosen => super::super::chosen::PLAYER.to_owned(),
-            Players::YouAndChosen => "you and that player".to_owned(),
+            Players::YouAndChosen | Players::YouAndThatPlayer => "you and that player".to_owned(),
+            Players::YouAndAttacked => "you and those players".to_owned(),
             Players::OneOfChosen => "one of the chosen players".to_owned(),
             Players::OtherChosen => "the other chosen player".to_owned(),
             Players::RightOfController => "the player to your right".to_owned(),
@@ -188,6 +190,8 @@ impl Ctx {
                 | Players::OneOfChosen
                 | Players::OtherChosen
                 | Players::YouAndChosen
+                | Players::YouAndThatPlayer
+                | Players::YouAndAttacked
                 | Players::Unable
                 | Players::OpponentsUnable
                 | Players::SacrificedThisWay
@@ -326,6 +330,8 @@ impl Ctx {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::YouAndChosen
+            | Players::YouAndThatPlayer
+            | Players::YouAndAttacked
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

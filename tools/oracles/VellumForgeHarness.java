@@ -6473,6 +6473,12 @@ public final class VellumForgeHarness {
                 return options.stream().filter(option -> named.equals(option.getDescription().trim())).findFirst()
                         .orElseThrow(() -> new StepFailed("card type " + named + " among " + options));
             }
+            // "For each player, choose friend or foe" (Vellum's purpose "one-of"): the effect by its
+            // place among those the card lists, asked about each player in turn order.
+            JsonObject group = sa.getApi() == ApiType.AssignGroup ? run.takeFollowingFor(player, "one-of") : null;
+            if (group != null) {
+                return options.get(group.get("n").getAsInt());
+            }
             // "Each player may exile their hand": Forge has each player choose between two effects,
             // doing it and not, where Vellum asks yes or no.
             JsonObject may = options.size() == 2 ? run.takeFollowingFor(player, "may") : null;

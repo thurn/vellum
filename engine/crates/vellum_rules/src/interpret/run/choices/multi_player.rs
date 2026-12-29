@@ -6,6 +6,7 @@
 
 use vellum_card::{Amount, Arrival, CardDef, Filter, Players, Prompt, Purpose};
 use vellum_kernel::Number as _;
+use vellum_kernel::event::Event;
 
 use crate::PlayerSet;
 
@@ -84,6 +85,15 @@ pub(super) fn each_chooses_own<L: Layout>(
             choices::pick(game, resolution, player, theirs, prompt)
         })?;
         chosen.insert(picked);
+        // Every player learns the choice before the next is made (see CR 101.4).
+        let source_controller = run.resolution().entry.controller();
+        let game = run.game();
+        game.sink.note(Event::PermanentAffected {
+            object: game.state.object_ref(picked),
+            controller: player,
+            source_controller,
+            impact: None,
+        });
     }
     Ok(Outcome::acted_on(run.state(), chosen))
 }

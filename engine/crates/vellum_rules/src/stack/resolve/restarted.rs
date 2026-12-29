@@ -123,6 +123,17 @@ fn alike<L: Layout>(a: &Decision<L>, b: &Decision<L>) -> bool {
         && a.about == b.about
         && a.filter == b.filter
         && (a.prompt.purpose, a.prompt.part) == (b.prompt.purpose, b.prompt.part)
+        && asked_for(a) == asked_for(b)
+}
+
+/// The player that the question is about where one player answers it for each player in turn, as
+/// one more than their seat: "for each player, choose friend or foe"
+/// ([`vellum_card::ChoiceEffect::CollectOptions`]) and whose life total each player gets
+/// ([`vellum_card::ChoiceEffect::RedistributeLifeTotals`]). The count of any other prompt is an
+/// amount, which may differ once a player has left.
+fn asked_for<L: Layout>(d: &Decision<L>) -> Option<u16> {
+    use vellum_card::Purpose;
+    matches!(d.prompt.purpose, Purpose::OneOf | Purpose::ChoosePlayer).then_some(d.prompt.count)
 }
 
 fn places<L: Layout>(d: &Decision<L>) -> impl Iterator<Item = Choice> + use<L> {

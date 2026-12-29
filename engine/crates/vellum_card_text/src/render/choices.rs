@@ -200,6 +200,7 @@ impl Ctx {
             | ChoiceEffect::SecretCreatureVote
             | ChoiceEffect::SecretPlayerVote { .. }
             | ChoiceEffect::SecretBinary { .. }
+            | ChoiceEffect::CollectOptions { .. }
             | ChoiceEffect::PutChosenCounterKind { .. }) => self.later_choice(c),
             ChoiceEffect::Joint(joint) => self.joint(joint),
             c @ (ChoiceEffect::KeepAmountSacrificeRest { .. }

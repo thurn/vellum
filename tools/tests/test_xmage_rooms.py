@@ -81,6 +81,7 @@ def test_a_number_chosen_in_secret_is_queued_as_the_number(
         ("Arashin Sovereign", "otherwise on bottom)?", True),
         ("Faces of the Past", "Otherwise, untaps all tapped", False),
         ("Prisoner's Dilemma", '"Silence", "Snitch", source, game', False),
+        ("Zndrsplt's Judgment", "ChooseFriendsAndFoes", False),
     ],
 )
 def test_the_options_of_a_binary_choice_use_yes_and_no(

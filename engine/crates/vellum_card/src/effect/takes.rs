@@ -79,6 +79,9 @@ impl Effect {
                 let [one, two, three] = rewards;
                 one.takes(target, how) || two.takes(target, how) || three.takes(target, how)
             }
+            Effect::Choice(choice) if let Some(effects) = choice.after_collected() => {
+                Effect::Sequence(effects).takes(target, how)
+            }
             Effect::Choice(choice) if let Some([one, two, three]) = choice.after_reveal() => {
                 one.takes(target, how) || two.takes(target, how) || three.takes(target, how)
             }

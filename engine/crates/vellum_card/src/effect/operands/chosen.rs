@@ -123,6 +123,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     }
     if let ChoiceEffect::KeepInGraveyardExileRest { players, .. }
     | ChoiceEffect::SacrificeInChosenOrder { players, .. }
+    | ChoiceEffect::CollectOptions { players, .. }
     | ChoiceEffect::ExileThroughValue { players, .. } = choice
     {
         return Operands::of_players(players);

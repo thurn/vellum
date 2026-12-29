@@ -368,8 +368,8 @@ pub fn making(def: &'static CardDef, k: usize, made: &'static CardDef) -> &'stat
     })
 }
 
-/// A vote or a joint payment with what `inner` makes of the instructions that read its votes or its
-/// sum, if it changes them.
+/// A vote, a joint payment or a choice for each player with what `inner` makes of the instructions
+/// that read its votes, its sum or its answers, if it changes them.
 fn rewrite_after_vote(
     choice: ChoiceEffect,
     inner: &impl Fn(&'static Effect) -> Option<&'static Effect>,
@@ -383,6 +383,20 @@ fn rewrite_after_vote(
             inner(then).map(|then| Effect::vote_for_cards(among, then))
         }
         ChoiceEffect::JoinMana { then } => inner(then).map(Effect::join_mana),
+        ChoiceEffect::CollectOptions {
+            players,
+            chooser,
+            options,
+            effects,
+        } => {
+            let changed: Vec<Option<&'static Effect>> = effects.iter().map(inner).collect();
+            changed.iter().any(Option::is_some).then(|| {
+                let answers = (effects.iter().zip(changed))
+                    .map(|(effect, changed)| *changed.unwrap_or(effect))
+                    .collect();
+                Effect::collect_options(players, chooser, options, leak_slice(answers))
+            })
+        }
         _ => None,
     }
 }

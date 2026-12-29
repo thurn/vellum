@@ -21,7 +21,7 @@ impl ChoiceEffect {
 }
 
 /// Where a player's number stands among those that the players revealed
-/// ([`Players::WithNumber`]), or which of two words they chose. When all the numbers are equal,
+/// ([`Players::WithNumber`]), or which of several words was chosen by or for them. When all the numbers are equal,
 /// that number is both the highest and the lowest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NumberRank {
@@ -32,6 +32,10 @@ pub enum NumberRank {
     /// "Each opponent who chose [the first word]", among the instructions that follow a
     /// [`ChoiceEffect::SecretBinary`].
     ChoseFirst,
+    /// "Each player who chose [the option at this place]", "each friend", "each opponent who
+    /// doesn't": those with this answer to the last [`ChoiceEffect::CollectOptions`] of the
+    /// resolution, for the rest of it. Nobody before one.
+    Chose(u8),
 }
 
 /// The parts of a [`ChoiceEffect::RevealUntilCapped`].

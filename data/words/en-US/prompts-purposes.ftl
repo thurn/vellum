@@ -516,6 +516,13 @@ prompt-redistribute-life =
     .opponent = Choose whose life total your opponent gets.
     .player = Choose whose life total { $player } gets.
 
+# Composed: no recording shows a choice that one player makes for each player, as "for each player,
+# choose friend or foe" is. It stands under "Choose One". `$player` is `hud-shortcut-seat`.
+prompt-option-for =
+    .you = For yourself.
+    .opponent = For your opponent.
+    .player = For { $player }.
+
 # Composed: no recording shows a number choice; "Submit" is `prompt-submit-alone`.
 prompt-choose-number =
     .title = Choose a number.

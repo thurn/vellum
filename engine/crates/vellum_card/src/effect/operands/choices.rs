@@ -67,6 +67,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::PutTappedFromEither { .. }
         | ChoiceEffect::GuessChosenManaValue { .. }
         | ChoiceEffect::OneOfBy { .. }
+        | ChoiceEffect::CollectOptions { .. }
         | ChoiceEffect::SeparatePermanentsRandom { .. }
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber
         | ChoiceEffect::EachPlayerRevealsSecretNumber

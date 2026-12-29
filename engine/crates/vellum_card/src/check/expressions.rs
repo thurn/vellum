@@ -147,6 +147,11 @@ impl Scope<'_> {
             | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects) => both(self.kept(objects), self.objects(objects)),
             Players::EachOther(players) => self.players(players),
+            Players::YouAndThatPlayer => self.players(&Players::ThatPlayer),
+            Players::YouAndAttacked => match self.ability.trigger() {
+                Some(trigger) if trigger.records_attacked_players() => Ok(()),
+                _ => Err(Malformed::ThatPlayer),
+            },
             Players::ThatPlayer if self.for_a_player => Ok(()),
             // The player who tapped the permanent for mana.
             Players::ThatPlayer if self.ability.after_added_mana().is_some() => Ok(()),

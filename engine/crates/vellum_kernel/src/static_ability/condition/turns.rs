@@ -36,6 +36,8 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
         | Players::OneOfChosen
         | Players::OtherChosen
         | Players::YouAndChosen
+        | Players::YouAndThatPlayer
+        | Players::YouAndAttacked
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

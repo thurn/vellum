@@ -29,6 +29,14 @@ impl Ctx {
                  you or a planeswalker you control"
             );
         }
+        if declared.is_at_players()
+            && let Subject::A(filter) = trigger.subject
+        {
+            let attackers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            return format!(
+                "whenever one or more {attackers} you control attack one or more players"
+            );
+        }
         let (who, third) = self.trigger_player(trigger.whose);
         let attack = if third {
             format!("{who} attacks")

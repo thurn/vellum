@@ -72,6 +72,7 @@ mod clashes_and_granters;
 pub mod cloaks_and_exiles;
 mod clues_and_found;
 pub mod coins;
+mod collected_choices;
 mod color_refusals;
 pub mod combat;
 pub mod combat_and_exile;

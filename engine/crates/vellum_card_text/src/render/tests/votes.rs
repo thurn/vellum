@@ -63,3 +63,43 @@ fn a_secret_choice_of_two_words_says_what_each_outcome_does() {
          who chose stay."
     );
 }
+
+/// Each opponent answers for themselves, and is "that player" in what their answer does.
+#[test]
+fn a_choice_of_each_opponent_says_what_each_answer_does() {
+    static ABILITY: Ability = Ability::spell().effect(&Effect::collect_options(
+        each_opponent(),
+        each_opponent(),
+        &["wine", "cheese"],
+        &[
+            for_each_player(
+                Players::WithNumber(NumberRank::Chose(0)),
+                &draw(Players::YouAndThatPlayer, 1),
+            ),
+            lose_life(Players::WithNumber(NumberRank::Chose(1)), 2),
+        ],
+    ));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Each opponent chooses wine or cheese. For each player who chose wine, you and that player \
+         each draw a card. Each player who chose cheese loses 2 life."
+    );
+}
+
+/// The controller answers for every player, and an answer is what that player is called.
+#[test]
+fn a_choice_for_each_player_names_them_by_the_answer() {
+    static ABILITY: Ability = Ability::spell().effect(&Effect::collect_options(
+        each_player(),
+        you(),
+        &["friend", "foe"],
+        &[
+            draw(Players::WithNumber(NumberRank::Chose(0)), 1),
+            lose_life(Players::WithNumber(NumberRank::Chose(1)), 2),
+        ],
+    ));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "For each player, choose friend or foe. Each friend draws a card. Each foe loses 2 life."
+    );
+}

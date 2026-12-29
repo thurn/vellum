@@ -25,3 +25,25 @@ pub(super) fn word<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d:
         }
     };
 }
+
+/// "For yourself." under "Choose One", where one player answers a question about each player in turn
+/// ([`vellum_card::ChoiceEffect::CollectOptions`]). The count is one more than the seat of the player
+/// the answer is for, and zero for every other choice of an instruction, which keeps its words.
+pub(super) fn word_option<L: Layout>(
+    view: &mut PromptView,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) {
+    let Some(seat) = d.prompt.count.checked_sub(1) else {
+        return;
+    };
+    let player = Seat::new(u8::try_from(seat).unwrap_or_default());
+    view.subtitle = match side(obs, player) {
+        Side::YOU => Msg::prompt_option_for_you(),
+        _ if obs.shown().seated().count() == 2 => Msg::prompt_option_for_opponent(),
+        other => {
+            let seat = i64::try_from(other.index()).unwrap_or(i64::MAX);
+            Msg::prompt_option_for_player(Msg::hud_shortcut_seat(seat))
+        }
+    };
+}

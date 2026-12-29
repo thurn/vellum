@@ -10,9 +10,11 @@ mod conditions;
 mod effects;
 mod libraries;
 mod mana;
+mod other_players;
 pub(super) use amounts::{amounts, amounts_matching, other_amounts};
 pub(super) use conditions::conditions_matching;
 pub(super) use effects::{instruction_players, objects_of, player_count, preparation};
+use other_players::{other_chooser, other_players};
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
 /// one another, and an object's owner for its controller and the reverse.
@@ -57,72 +59,6 @@ fn other_players_matching(player: Players, valid: &dyn Fn(Players) -> bool) -> N
         _ => {}
     }
     out
-}
-
-/// [`players`], recording no site.
-fn other_players(player: Players) -> Neighbours<Players> {
-    const SIMPLE: [Players; 3] = [Players::You, Players::EachOpponent, Players::EachPlayer];
-    match player {
-        Players::You | Players::EachOpponent | Players::EachPlayer => SIMPLE
-            .into_iter()
-            .filter(|&p| p != player)
-            .map(|p| (format!("Players::{p:?}"), p))
-            .collect(),
-        Players::SubgameNonwinners
-        | Players::ClashOpponent
-        | Players::RightOfController
-        | Players::OneOfChosen
-        | Players::OtherChosen
-        | Players::YouAndChosen
-        | Players::Unable
-        | Players::SacrificedThisWay
-        | Players::LostLifeThisTurn
-        | Players::TargetOrController(_)
-        | Players::DamagedOpponents
-        | Players::DamagedThisWay
-        | Players::Unpaid
-        | Players::WithNumber(_)
-        | Players::DidntDiscard(_)
-        | Players::DidntDiscardCount { .. } => SIMPLE
-            .into_iter()
-            .map(|p| (format!("Players::{p:?}"), p))
-            .collect(),
-        // And whoever could not, the controller too.
-        Players::OpponentsUnable => SIMPLE
-            .into_iter()
-            .chain([Players::Unable])
-            .map(|p| (format!("Players::{p:?}"), p))
-            .collect(),
-        // Every opponent, whether or not the source damaged them or they attacked.
-        Players::DealtCombatDamageByThisThisTurn
-        | Players::AttackedByThisTurn(_)
-        | Players::OpponentsWhoAttackedYou
-        | Players::OpponentsWho(_)
-        | Players::OpponentsControllingMore(_) => {
-            vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)]
-        }
-        Players::ControllerOf(o) => vec![("Players::OwnerOf".to_owned(), Players::OwnerOf(o))],
-        Players::OpponentsOfController(o) => vec![
-            ("Players::ControllerOf".to_owned(), Players::ControllerOf(o)),
-            ("Players::EachOpponent".to_owned(), Players::EachOpponent),
-        ],
-        Players::OwnerOf(o) => vec![("Players::ControllerOf".to_owned(), Players::ControllerOf(o))],
-        // "Each player" for "target player": in a two-player game the other player acts too. "Each
-        // opponent" is all "target opponent" can choose, and "you" may be whom a scenario targets.
-        Players::Target(_) | Players::YouAndTarget(_) => {
-            vec![("Players::EachPlayer".to_owned(), Players::EachPlayer)]
-        }
-        // In a two-player game no scenario could tell each opponent from the defending player.
-        Players::ThatPlayer
-        | Players::EachOther(_)
-        | Players::Enchanted
-        | Players::DefendingPlayer
-        | Players::GiftRecipient
-        | Players::Chosen
-        | Players::MostLife
-        | Players::LeastLife
-        | Players::Who(..) => Vec::new(),
-    }
 }
 
 /// Record the site only after selecting a replacement legal for this operand.
@@ -292,42 +228,6 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
             })
             .collect(),
         _ => Vec::new(),
-    }
-}
-
-/// Candidate alternate choosers for `player`, recording no site.
-fn other_chooser(player: Players) -> Neighbours<Players> {
-    match player {
-        Players::You => vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)],
-        // A card outside the battlefield often has no controller distinct from its owner.
-        Players::EachOpponent
-        | Players::Target(_)
-        | Players::YouAndTarget(_)
-        | Players::SubgameNonwinners
-        | Players::ClashOpponent
-        | Players::RightOfController
-        | Players::OneOfChosen
-        | Players::OtherChosen
-        | Players::YouAndChosen
-        | Players::Unable
-        | Players::OpponentsUnable
-        | Players::SacrificedThisWay
-        | Players::LostLifeThisTurn
-        | Players::TargetOrController(_)
-        | Players::DamagedOpponents
-        | Players::DamagedThisWay
-        | Players::Unpaid
-        | Players::DidntDiscard(_)
-        | Players::DidntDiscardCount { .. }
-        | Players::DealtCombatDamageByThisThisTurn
-        | Players::AttackedByThisTurn(_)
-        | Players::OpponentsWhoAttackedYou
-        | Players::OpponentsWho(_)
-        | Players::OpponentsControllingMore(_)
-        | Players::ControllerOf(_)
-        | Players::OpponentsOfController(_)
-        | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],
-        _ => other_players(player),
     }
 }
 

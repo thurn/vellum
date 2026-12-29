@@ -3,16 +3,18 @@
 //! Covers zero picks, two zero-cost cards, `{X}` in a graveyard treated as mana value 0,
 //! simultaneous return before putting a spell on the bottom, empty library, a second opponent
 //! accepting in a three-player game, all declining, a simultaneous draw, a protected player,
-//! and both modes of the life-loss spell.
+//! and both modes of the life-loss spell. And `ChoiceEffect::CollectOptions`: a reward that two
+//! players choose, a choice that the controller makes for everyone, an offer to each opponent, and a
+//! player who leaves while others choose.
 
 use vellum_card::effect::build::{
-    cards_in, gain_life, lose_game, lose_life, put_into_graveyard, put_into_library,
-    return_to_hand, reveal, sequence, this, those, top_of_library, you,
+    cards_in, for_each_player, gain_life, lose_game, lose_life, put_into_graveyard,
+    put_into_library, return_to_hand, reveal, sequence, this, those, top_of_library, you,
 };
 use vellum_card::{
     Ability, Amount, CardDef, Comparison, Condition, Cost, Effect, Face, Filter, Governed,
-    LibraryPosition, ManaCost, Modal, Mode, PickLimit, PlayerRules, Players, Prompt, Purpose,
-    Quality, Recipients, RuleChange, Types, When, Zone as CardZone,
+    LibraryPosition, ManaCost, Modal, Mode, NumberRank, PickLimit, PlayerRules, Players, Prompt,
+    Purpose, Quality, Recipients, RuleChange, Types, When, Zone as CardZone,
 };
 use vellum_kernel::format::Format;
 
@@ -24,7 +26,7 @@ use crate::facade::state::{State, Zone, ZoneKey};
 use crate::facade::zone::Place;
 use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Opt, Outcome, Profile,
-    Replay, Scratch, Step, TurnStep, apply, next,
+    Replay, Scratch, Step, TurnStep, apply, concede, next,
 };
 
 type Slot = <Large as crate::facade::Layout>::Slot;
@@ -135,6 +137,75 @@ static ANGEL: CardDef = vellum_card::definition::card(
         })])],
 );
 
+/// "{0}: Each opponent chooses gold or grief. For each player who chose gold, you and that player
+/// each gain 1 life. Each player who chose grief loses 5 life."
+static BAZAAR: CardDef = vellum_card::definition::card(
+    "Test Bazaar",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::collect_options(
+                Players::EachOpponent,
+                Players::EachOpponent,
+                &["gold", "grief"],
+                &[
+                    for_each_player(FIRST, &gain_life(Players::YouAndThatPlayer, 1)),
+                    lose_life(SECOND, 5),
+                ],
+            )),
+        ])],
+);
+
+/// "{0}: For each player, choose friend or foe. Each friend gains 3 life. Each foe loses 2 life."
+static TRIBUNAL: CardDef = vellum_card::definition::card(
+    "Test Tribunal",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::collect_options(
+                Players::EachPlayer,
+                you(),
+                &["friend", "foe"],
+                &[gain_life(FIRST, 3), lose_life(SECOND, 2)],
+            )),
+        ])],
+);
+
+/// "{0}: Each opponent may rest. Each opponent who doesn't loses 1 life. You gain life equal to one
+/// plus the number of opponents who rested this way." Resting gains 4 life.
+static INN: CardDef = vellum_card::definition::card(
+    "Test Inn",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            Effect::collect_options(
+                Players::EachOpponent,
+                Players::EachOpponent,
+                &["rest"],
+                &[gain_life(FIRST, 4), lose_life(SECOND, 1)],
+            ),
+            Effect::GainLife {
+                player: you(),
+                amount: Amount::Plus(1, &Amount::PlayerCount(FIRST)),
+            },
+        ]))])],
+);
+
+const FIRST: Players = Players::WithNumber(NumberRank::Chose(0));
+const SECOND: Players = Players::WithNumber(NumberRank::Chose(1));
+
+/// "While voting, you may vote an additional time."
+static SPEAKER: CardDef = vellum_card::definition::card(
+    "Test Speaker",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::MayVoteAgain,
+            when: When::AsUsual,
+        })])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &ZERO_ARTIFACT,
@@ -145,6 +216,10 @@ static CARDS: CardTable = CardTable::new(&[
     &PRODDER,
     &TRISK,
     &ANGEL,
+    &BAZAAR,
+    &TRIBUNAL,
+    &INN,
+    &SPEAKER,
 ]);
 
 const DECK: &Decklist = &[
@@ -157,6 +232,10 @@ const DECK: &Decklist = &[
     (2, PRODDER.name),
     (2, TRISK.name),
     (2, ANGEL.name),
+    (2, BAZAAR.name),
+    (2, TRIBUNAL.name),
+    (2, INN.name),
+    (2, SPEAKER.name),
 ];
 
 fn two_player() -> Game {
@@ -432,4 +511,128 @@ fn triskaidekaphobia_draw_protected_and_both_modes() {
     // Opponent at 13 loses before controller at 1 loses 1 life in mode 1.
     let g = run_trisk([1, 13], 1, None);
     assert_eq!(g.s.outcome(), Some(Outcome::Win(Seat::P0)));
+}
+
+const SEATS: [Seat; 3] = [Seat::P0, Seat::P1, Seat::P2];
+
+impl Pod {
+    /// P0's first main phase with three players, with the ability of `source`, which P0 controls,
+    /// resolving. P1 controls the Speaker, whose additional votes no answer here is.
+    fn asking(source: &str) -> Pod {
+        let mut g = Pod::new(3);
+        let slot = g.put(Seat::P0, source, Zone::Battlefield);
+        g.put(Seat::P1, SPEAKER.name, Zone::Battlefield);
+        g.answer(Opt::Activate {
+            slot,
+            ability: crate::facade::card::ObjectAbility::own(0),
+        });
+        while g.question().kind == DecisionKind::Priority && !g.s.stack().is_empty() {
+            g.answer(Opt::Pass);
+        }
+        g
+    }
+
+    fn question(&mut self) -> Decision<Large> {
+        match self.step() {
+            Step::Decide(d) => d,
+            Step::Over(o) => panic!("the game ended: {o:?}"),
+        }
+    }
+
+    fn answer(&mut self, wanted: Opt<Large>) {
+        let d = self.question();
+        let choice = find_option(&d, |option| option == wanted);
+        self.choose(choice.unwrap_or_else(|| panic!("no {wanted:?} in {d:?}")));
+    }
+
+    /// Answers with the option at `place` as `player`, who is asked for one of two, for the player in
+    /// `about` if the answer is for someone.
+    fn chooses(&mut self, player: Seat, about: Option<Seat>, place: u8) {
+        let d = self.question();
+        assert_eq!((d.prompt.purpose, d.player), (Purpose::OneOf, player));
+        assert_eq!(d.len(), 2, "two options and no additional vote: {d:?}");
+        let count = about.map_or(0, |seat| u16::from(seat.get()) + 1);
+        assert_eq!(d.prompt.count, count);
+        self.answer(Opt::Number(place.into()));
+    }
+
+    /// The life totals once the ability has resolved.
+    fn life_after(&mut self) -> [i64; 3] {
+        let d = self.question();
+        assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
+        SEATS.map(|player| vellum_kernel::Number::to_i64(self.s.player(player).life()))
+    }
+}
+
+/// CR 101.4, CR 608.2c: every opponent chooses before anything is done, and then each option is
+/// done for the players who chose it. One that two players chose is done for both.
+#[test]
+fn a_reward_that_two_opponents_choose_is_given_for_each() {
+    for (answers, expected) in [
+        ([0, 0], [22, 21, 21]),
+        ([0, 1], [21, 21, 15]),
+        ([1, 0], [21, 15, 21]),
+        ([1, 1], [20, 15, 15]),
+    ] {
+        let mut g = Pod::asking(BAZAAR.name);
+        g.chooses(Seat::P1, None, answers[0]);
+        let life = SEATS.map(|player| vellum_kernel::Number::to_i64(g.s.player(player).life()));
+        assert_eq!(life, [20; 3], "nothing is done before the last choice");
+        g.chooses(Seat::P2, None, answers[1]);
+        assert_eq!(g.life_after(), expected, "{answers:?}");
+    }
+}
+
+/// The controller answers for every player, themselves first on their own turn, and is told whom each
+/// answer is for.
+#[test]
+fn the_controller_chooses_friend_or_foe_for_each_player() {
+    let mut g = Pod::asking(TRIBUNAL.name);
+    for (about, answer) in SEATS.into_iter().zip([1, 0, 1]) {
+        g.chooses(Seat::P0, Some(about), answer);
+    }
+    assert_eq!(g.life_after(), [18, 23, 18]);
+}
+
+/// The players who accepted are counted after what each answer does, and only the others lose life.
+#[test]
+fn each_opponent_who_declines_is_told_apart_from_those_who_accept() {
+    for (answers, expected) in [
+        ([true, true], [23, 24, 24]),
+        ([false, true], [22, 19, 24]),
+        ([false, false], [21, 19, 19]),
+    ] {
+        let mut g = Pod::asking(INN.name);
+        for (player, accepts) in [Seat::P1, Seat::P2].into_iter().zip(answers) {
+            let d = g.question();
+            assert_eq!((d.prompt.purpose, d.player), (Purpose::May, player));
+            g.answer(if accepts { Opt::Yes } else { Opt::No });
+        }
+        assert_eq!(g.life_after(), expected, "{answers:?}");
+    }
+}
+
+/// A player who leaves while the others choose (see CR 800.4a) has no answer, and the game goes on.
+#[test]
+fn a_player_who_leaves_while_others_choose_is_given_nothing() {
+    let mut g = Pod::asking(BAZAAR.name);
+    g.chooses(Seat::P1, None, 0);
+    concede(&mut g.s, &g.t, &mut g.x, Seat::P2);
+    if g.question().kind != DecisionKind::Priority {
+        g.chooses(Seat::P1, None, 0);
+    }
+    assert_eq!(g.life_after()[..2], [21, 21]);
+}
+
+/// The answer given for a player who then leaves is not taken for the next player, whom the same
+/// question is asked about once the ability starts over.
+#[test]
+fn an_answer_for_a_player_who_left_is_not_given_to_another() {
+    let mut g = Pod::asking(TRIBUNAL.name);
+    g.chooses(Seat::P0, Some(Seat::P0), 0);
+    g.chooses(Seat::P0, Some(Seat::P1), 1);
+    concede(&mut g.s, &g.t, &mut g.x, Seat::P1);
+    g.chooses(Seat::P0, Some(Seat::P2), 0);
+    let life = g.life_after();
+    assert_eq!((life[0], life[2]), (23, 23));
 }

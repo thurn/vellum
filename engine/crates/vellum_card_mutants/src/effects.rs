@@ -238,6 +238,21 @@ pub(super) fn effect_neighbours(
                 Rc::new(move |then| Effect::Choice(ChoiceEffect::VoteForCards { among, then })),
             );
         }
+        Effect::Choice(ChoiceEffect::CollectOptions {
+            players,
+            chooser,
+            options,
+            effects,
+        }) => {
+            for (i, answer) in effects.iter().enumerate() {
+                let rebuild = Rc::new(move |changed: &'static Effect| {
+                    let mut answers = effects.to_vec();
+                    answers[i] = *changed;
+                    Effect::collect_options(players, chooser, options, leak_slice(answers))
+                });
+                child(answer, format!("{at}, answer {i}"), rebuild);
+            }
+        }
         Effect::Choice(ChoiceEffect::JoinMana { then }) => {
             child(
                 then,
@@ -590,7 +605,8 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             effects,
             villainous: true,
             ..
-        }) => effects.iter().collect(),
+        })
+        | Effect::Choice(ChoiceEffect::CollectOptions { effects, .. }) => effects.iter().collect(),
         Effect::Throw(throw) => throw.hit.iter().collect(),
         Effect::If {
             then, otherwise, ..

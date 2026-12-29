@@ -16,6 +16,7 @@ use vellum_kernel::event::Event;
 mod alternate;
 mod balance;
 mod bid;
+mod collected;
 mod colors;
 mod combat_and_winnow;
 mod copy_lands;
@@ -358,6 +359,12 @@ pub(super) fn instruction<L: Layout>(
             multi_player::tempt_with_tokens(run, token, count)
         }
         ChoiceEffect::Joint(choice) => joint::instruction(run, choice),
+        ChoiceEffect::CollectOptions {
+            players,
+            chooser,
+            options,
+            effects,
+        } => collected::instruction(run, (players, chooser), options, effects),
     }
 }
 
