@@ -89,6 +89,7 @@ impl Feature for PromptBar {
             browser_hidden: inputs.hud.browser_hidden,
             acting_for: view.is_some_and(acting_for),
             opponent_acts: view.is_some_and(|view| opponent_acts(view) || awaiting(view)),
+            waiting_for: view.and_then(|view| view.waiting_for),
             shared: view.map(|view| view.shared.is_some()),
             turn: view.map(|view| (view.turn.active, view.turn.step)),
             in_hand: (view.zip(inputs.hud.prompt))

@@ -13,6 +13,7 @@ impl PlayerView {
     pub fn neutral(you: PlayerState, opponent: PlayerState) -> Self {
         Self {
             status: Status::Idle,
+            waiting_for: None,
             handling: None,
             pending_attackers: None,
             day_night: None,

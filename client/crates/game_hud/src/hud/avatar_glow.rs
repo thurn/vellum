@@ -21,7 +21,7 @@
 
 use std::cell::Cell;
 
-use game_table::table::Table;
+use game_table::table::{MAX_SIDES, Table};
 use glam::Vec2;
 use kit_base::atlas::Tier;
 use kit_base::data::effect::Vfx;
@@ -34,7 +34,7 @@ use kit_fx::effects::vfx::loop_time_s;
 use kit_scene::{Context, Feature};
 use kit_ui::element::{Element, FloatId};
 use std::convert::Infallible;
-use vellum_protocol::protocol::{PlayerView, Side, Status, Step};
+use vellum_protocol::protocol::{PlayerView, Side, Step};
 
 use crate::art::orb;
 
@@ -65,13 +65,7 @@ impl Wanted {
                     | Step::CombatDamage
                     | Step::EndOfCombat
             );
-        let decides = |view: &PlayerView| {
-            matches!(
-                (side, &view.status),
-                (Side::YOU, Status::Deciding { .. })
-                    | (Side::OPPONENT, Status::Thinking | Status::WaitingForHuman)
-            )
-        };
+        let decides = |view: &PlayerView| view.deciding_side() == Some(side);
         Self {
             turn,
             combat,
@@ -80,14 +74,14 @@ impl Wanted {
     }
 }
 
-/// The fades of each seat's glows (index 0 the viewer's, 1 the opponent's). Drawing reads the
+/// The fades of each seat’s glows, indexed by its side. Drawing reads the
 /// client without changing it, so they are kept in cells.
 #[derive(Clone, Debug, Default)]
 pub struct AvatarGlows {
     // Each glow reverses its fade when its desired state changes.
-    turn: [Cell<Fade>; 2],
-    combat: [Cell<Fade>; 2],
-    decision: [Cell<Fade>; 2],
+    turn: [Cell<Fade>; MAX_SIDES],
+    combat: [Cell<Fade>; MAX_SIDES],
+    decision: [Cell<Fade>; MAX_SIDES],
     protection: protection::Shields,
     defeat: defeat::Darkened,
 }
@@ -161,15 +155,16 @@ impl AvatarGlows {
         let tuning = input.table.data().hud.avatar_glow;
         let times = (tuning.fade_in_ms * 1e6, tuning.fade_out_ms * 1e6);
         let units = input.table.layout().play.life.orb_scale;
-        for (index, side) in [Side::YOU, Side::OPPONENT].into_iter().enumerate() {
+        for side in input.table.layout().regions.sides() {
+            let index = side.index();
             // The phone pager draws an opponent's badge, with a ring of its own, in place of
             // their orb (`players::badge`).
             if side != Side::YOU && input.table.layout().pager.is_some() {
                 continue;
             }
-            let wanted = (input
-                .view
-                .filter(|_| input.shown && input.defeated[index] <= 0.0))
+            let wanted = (input.view.filter(|_| {
+                input.shown && input.defeated.get(index).is_none_or(|level| *level <= 0.0)
+            }))
             .map_or_default(|view| Wanted::of(side, view, input.latest));
             let mut levels = [0.0; 3];
             for ((cells, want), level) in [
@@ -264,7 +259,7 @@ impl Seat {
         let frame = turn.max(combat);
         if frame > 0.0 {
             let size = Vec2::from(tuning.turn_size);
-            let tint = tuning.turn_tints[usize::from(self.side == Side::OPPONENT)];
+            let tint = tuning.turn_tints[usize::from(self.side != Side::YOU)];
             // The style says whether the rim is heated for combat; how strongly rides in the
             // seed's place, which this loop has no other use for.
             let style = u8::from(combat > 0.0);

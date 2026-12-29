@@ -160,7 +160,9 @@ fn badge(
     // A badge is smaller than an orb's core, so its total is set in the button's type.
     let life =
         super::view::life_total(side, shown.life, (target, true, look)).style(type_style::BUTTON);
-    let (ring, width) = if active {
+    let (ring, width) = if view.deciding_side() == Some(side) {
+        (color::GLOW, 2.0 * size::MENU_BORDER)
+    } else if active {
         (color::GOLD, 2.0 * size::MENU_BORDER)
     } else {
         (color::METAL, size::MENU_BORDER)

@@ -212,15 +212,17 @@ pub fn player_view_after<L: Layout>(
     // ([CR 608.2n](https://yawgatog.com/resources/magic-rules/#R6082n): "As the final part of
     // an instant or sorcery spell's resolution, the spell is put into its owner's
     // graveyard").
-    let resolving = match moment {
-        Moment::Deciding(_, _, entry)
-        | Moment::Thinking {
-            resolving: entry, ..
+    let (resolving, waiting) = match moment {
+        Moment::Deciding(_, _, entry) => (entry, None),
+        Moment::Thinking {
+            resolving,
+            decision,
         }
         | Moment::WaitingForHuman {
-            resolving: entry, ..
-        } => entry,
-        _ => None,
+            resolving,
+            decision,
+        } => (resolving, decision.filter(|d| d.decider != viewer)),
+        _ => (None, None),
     };
     if let Some(entry) = resolving
         && let Some(r) = entry.spell()
@@ -236,20 +238,12 @@ pub fn player_view_after<L: Layout>(
         stack.push(stack_item(t, obs, entry));
     }
     finish_objects(t, obs, &mut objects);
-    let handling = match moment {
-        Moment::Thinking {
-            decision: Some(d), ..
-        }
-        | Moment::WaitingForHuman {
-            decision: Some(d), ..
-        } if d.decider != viewer => super::handling::card_handling(obs, d),
-        _ => None,
-    };
     PlayerView {
         damage_effects: damage::waiting(t, obs),
         settlement: settlement(t, obs),
         status: status_view(t, obs, moment, stops),
-        handling,
+        waiting_for: waiting.map(|d| side(obs, d.decider)),
+        handling: waiting.and_then(|d| super::handling::card_handling(obs, d)),
         shared,
         pending_attackers: pending_attackers(moment),
         day_night: day_night(obs.shown().day_night()),

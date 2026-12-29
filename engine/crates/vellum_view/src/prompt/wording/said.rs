@@ -251,18 +251,18 @@ impl Holes<'_> {
             // The words of a modal ability's chooser, with composed options.
             Purpose::Form => Said::choose_one(Msg::prompt_modes_single()),
             // Composed: the keyword an effect gives, the token it creates or card it copies, the
-            // door it unlocks or locks, which of two instructions to follow, or a vote.
+            // door it unlocks or locks, or a vote.
             Purpose::ChooseKeyword
             | Purpose::CreateTokenKind
             | Purpose::CardToCopy
             | Purpose::Door
-            | Purpose::OneOf
             | Purpose::Vote => Said {
                 title: Msg::prompt_modes_title(1),
                 ..Said::default()
             },
             // Arena: `nvFECVD1Sfg` 56:10.0 and `4_5h98ZoL50` 1:09:30.0.
-            Purpose::Anchor => Said::choose_one(Msg::prompt_act_subtitle()),
+            // A choice between instructions uses the same heading (Tg8DchnuSjE 1:05:58.5).
+            Purpose::Anchor | Purpose::OneOf => Said::choose_one(Msg::prompt_act_subtitle()),
             // Choose One over "Select a zone to search." (`TxBsHuzGkzQ` 32:51.5).
             Purpose::SearchZone => Said::choose_one(Msg::prompt_search_zone_subtitle()),
             Purpose::Learn => Said {

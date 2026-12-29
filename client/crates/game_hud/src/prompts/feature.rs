@@ -58,6 +58,7 @@ pub(super) enum Details {
         browser_hidden: bool,
         acting_for: bool,
         opponent_acts: bool,
+        waiting_for: Option<Side>,
         shared: Option<bool>,
         /// Whose turn it is and its step, which the phase icon the bar draws shows.
         turn: Option<(Side, Step)>,

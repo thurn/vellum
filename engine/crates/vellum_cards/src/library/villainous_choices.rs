@@ -52,6 +52,26 @@ const DAMOCLES_SCENARIOS: &[Scenario] = &[
             THEM.life(15),
             ME.has_cards(Zone::Hand, 0),
         ]),
+    Scenario::new("the damaged player chooses which of two creatures to sacrifice")
+        .interaction(&[PILOT])
+        .battlefield(P0, &[DAMOCLES, PILOT])
+        .battlefield(P1, &[BEARS, props::VANILLA.card])
+        .actions(&[
+            HIT[0],
+            HIT[1],
+            HIT[2],
+            HIT[3],
+            HIT[4],
+            HIT[5],
+            Resolve,
+            options(THEM, 0),
+            THEM.deciding(DecisionKind::ChooseObject, 2),
+            THEM.picks(props::VANILLA.card),
+            THEM.has(Zone::Graveyard, props::VANILLA.card, 1),
+            THEM.controls(BEARS, 1),
+            THEM.life(15),
+            stack(0),
+        ]),
     Scenario::new(
         "the damaged player keeps the creature, loses 2 life and lets two cards be drawn",
     )
@@ -87,6 +107,29 @@ const DAMOCLES_SCENARIOS: &[Scenario] = &[
             options(THEM, 0),
             THEM.life(15),
             ME.has_cards(Zone::Hand, 0),
+        ]),
+    Scenario::new("the damaged player still chooses after the Vehicle returns to hand")
+        .interaction(&[PILOT, names::UNSUMMON])
+        .battlefield(P0, &[DAMOCLES, PILOT])
+        .battlefield(P1, &[names::ISLAND, BEARS])
+        .hand(P1, &[names::UNSUMMON])
+        .actions(&[
+            HIT[0],
+            HIT[1],
+            HIT[2],
+            HIT[3],
+            THEM.passes(),
+            HIT[4],
+            HIT[5],
+            ME.passes(),
+            THEM.casts(names::UNSUMMON),
+            THEM.targets(DAMOCLES),
+            Resolve,
+            THEM.deciding(DecisionKind::Mode, 2),
+            options(THEM, 0),
+            ME.has(Zone::Hand, DAMOCLES, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            stack(0),
         ]),
     POD.titled("only the damaged one of two opponents faces the villainous choice")
         .interaction(&[ADELINE, URZA, REKI, PILOT])

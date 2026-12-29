@@ -1,4 +1,4 @@
-//! The disabled "Opponent's Turn" button shown while the opponent acts with no prompt open.
+//! The disabled turn button shown while another player acts with no prompt open.
 
 use glam::Vec2;
 use kit_base::geometry::Rect;
@@ -17,9 +17,8 @@ use crate::hud::placement_scene::{Group, rect};
 /// web's dock shows the same way (`waitingLabel` in `ui/src/stage/PromptBar.tsx`).
 pub const OPPONENTS_TURN: &str = "Opponent's Turn";
 
-/// What stands where the prompt's buttons do while no prompt is open and the opponent acts: a
-/// disabled button saying "Opponent's Turn". The opponent acts while they decide, or while their
-/// turn plays on without the viewer, as the web's `opponentActing` says. `None` at any other time.
+/// On the viewer's turn or with several opponents, name the player whose answer is needed.
+/// On the only opponent's turn the usual turn label already identifies them.
 #[must_use]
 pub(in crate::prompts::bar) fn waiting(input: &HudIn) -> Option<Element> {
     let view = input.view?;
@@ -32,6 +31,13 @@ pub(in crate::prompts::bar) fn waiting(input: &HudIn) -> Option<Element> {
             &input.words.format(&Msg::hud_shortcut_waiting()),
             true,
         ));
+    }
+    if let Some(side) = view.waiting_for
+        && (view.turn.active != side || view.players.seats.len() > 2)
+        && opponent_acts(view)
+    {
+        let waiting = Msg::hud_waiting_for(side.label());
+        return Some(dock(input, &input.words.format(&waiting), false));
     }
     opponent_acts(view).then(|| dock(input, OPPONENTS_TURN, false))
 }

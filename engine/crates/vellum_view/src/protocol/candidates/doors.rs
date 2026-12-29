@@ -136,6 +136,17 @@ fn special_action<L: Layout>(d: &Decision<L>, slot: L::Slot, door: Door) -> bool
     d.candidates.options().any(|option| option == other)
 }
 
+/// The face behind both alternatives of a villainous choice. If the source has left,
+/// keep the printed instructions without showing a new object that reused its slot.
+pub(crate) fn choice_source<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Option<ObjectId> {
+    let entry = obs.resolving_entry()?;
+    let source = entry.source()?;
+    (entry.ability_in(t)?.has_villainous_choice()
+        && obs.shown().is_current(source)
+        && obs.card(source.slot) == Some(entry.card()))
+    .then(|| ObjectId::of(source.slot))
+}
+
 /// The instruction at `place` of the [`vellum_card::Effect::OneOf`], or the option at `place` of
 /// the [`vellum_card::ChoiceEffect::ModifyOneOf`] or [`vellum_card::ChoiceEffect::Vote`], that the
 /// resolving spell or ability asks about, as its card says it.

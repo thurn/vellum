@@ -3843,6 +3843,12 @@ recordings do not show them.
   vanishing are the counter badge, as fade counters are. The upkeep removal and
   the sacrifice when the last counter goes are the existing trigger and
   sacrifice motion. No recording shows vanishing.
+- **Villainous choices.** The player facing a villainous choice sees “Choose
+  One” over both printed alternatives. One press chooses an alternative, even if
+  it is impossible. There is no default or Cancel. If the player must then
+  choose a creature to sacrifice, the battlefield highlights the eligible
+  creatures. The other seats see the resolving ability and who must answer. No
+  recording shows a villainous choice.
 - **Ways to cast with a keyword Arena's recordings do not show.** Disturb,
   retrace, foretell, madness, multikicker, buyback, entwine, freerunning, prowl,
   offering and teamwork each open the way chooser ("Choose options." over the

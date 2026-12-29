@@ -119,6 +119,21 @@ impl Effect {
 }
 
 impl Ability {
+    /// Does the resolving choice use the wording of a villainous choice (CR 701.55a)?
+    pub fn has_villainous_choice(&self) -> bool {
+        self.data_effects().any(|effect| {
+            effect.runs(&|step| {
+                matches!(
+                    step,
+                    Effect::Choice(ChoiceEffect::OneOfBy {
+                        villainous: true,
+                        ..
+                    })
+                )
+            })
+        })
+    }
+
     /// The instructions a player chooses one of as it resolves ([`Effect::OneOf`],
     /// [`ChoiceEffect::OneOfBy`](super::ChoiceEffect::OneOfBy)), if it has such a choice. The definition check allows an ability one.
     pub fn one_of(&self) -> Option<&'static [Effect]> {

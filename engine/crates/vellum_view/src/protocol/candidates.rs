@@ -37,7 +37,7 @@ mod worded;
 pub(super) use activate::activate;
 pub use chapter::chapter_label;
 pub use division::division_targets;
-pub(crate) use doors::{choice_label, returned_face};
+pub(crate) use doors::{choice_label, choice_source, returned_face};
 pub use form::{choose_keyword_label, form_label};
 use triggers::cancel_delayed;
 pub(super) use triggers::trigger;

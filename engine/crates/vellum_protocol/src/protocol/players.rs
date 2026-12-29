@@ -2,7 +2,21 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ObjectId, PlayerState, Side};
+use super::{ObjectId, PlayerState, PlayerView, Side, Status};
+
+impl PlayerView {
+    /// Whose decision to highlight. Older duel recordings identify the opponent by status alone.
+    #[must_use]
+    pub fn deciding_side(&self) -> Option<Side> {
+        match self.status {
+            Status::Deciding { .. } => Some(Side::YOU),
+            Status::Thinking | Status::WaitingForHuman => self
+                .waiting_for
+                .or_else(|| (self.players.seats.len() == 2).then_some(Side::OPPONENT)),
+            _ => None,
+        }
+    }
+}
 
 /// Every seated player's public state, indexed by [`Side`]: the viewer first, then each
 /// other player in turn order after them. A player who left the game keeps their place, with

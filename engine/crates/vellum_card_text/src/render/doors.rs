@@ -147,6 +147,12 @@ pub fn render_instruction(
     let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
     ctx.words = *words;
     ctx.targets = ability.targets();
+    // Each option stands alone in the chooser. Keep the same subjects as the printed
+    // choice so an instruction to the controller is never addressed to the choosing player.
+    if ability.has_villainous_choice() {
+        ctx.that_player = Some("they");
+        return super::abilities::sentences(&[list(&ctx.villainous_option(effect), "and")]);
+    }
     // The card names what is skipped alone: "chooses draw step, main phase, or combat phase".
     if let Effect::ChangeRule { rule, .. } = *effect
         && let Some(part) = skipped_this_turn(effect, rule.players)

@@ -71,6 +71,10 @@ impl From<ObjectId> for u16 {
 #[serde(rename_all = "camelCase")]
 pub struct PlayerView {
     pub status: Status,
+    /// The other player answering a decision, relative to the viewer. During resolution this
+    /// need not be the active player or the one who last held priority.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_for: Option<Side>,
     /// Public scope of the opponent's card handling while their decision is open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handling: Option<CardHandling>,

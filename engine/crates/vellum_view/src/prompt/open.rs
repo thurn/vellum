@@ -538,11 +538,7 @@ fn show_modes<L: Layout>(
     };
 }
 
-/// A venture into a room that leads to more than one is chosen in the chooser a modal spell's
-/// modes use, one option for each room the venture marker may move to, each its name and text.
-/// The same chooser lists dungeons, learn actions, alternative costs, counter kinds, tokens to
-/// create, cards to copy, forms, anchor words, each with the abilities it gives, the chapters a
-/// Saga may start on, doors, options of a vote and the instructions of "[do this] or [do that]".
+/// A choice of instructions, rooms, costs or other alternatives uses the modal chooser.
 fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,
@@ -552,8 +548,11 @@ fn show_choices<L: Layout>(
     use crate::prompt::wording;
     use crate::protocol::rules_text::{dungeon_path_rooms, room_label};
     let purpose = d.prompt.purpose;
-    if purpose == Purpose::OneOf && d.candidates.options().any(|o| o == Opt::Done) {
-        view.words.confirm = Msg::prompt_decline();
+    if purpose == Purpose::OneOf {
+        view.about.extend(crate::protocol::choice_source(t, obs));
+        if d.candidates.options().any(|o| o == Opt::Done) {
+            view.words.confirm = Msg::prompt_decline();
+        }
     }
     let options: Vec<ModeOption> = (0..d.len())
         .filter_map(|i| {

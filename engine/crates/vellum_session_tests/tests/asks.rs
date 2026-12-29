@@ -31,6 +31,7 @@ mod discover;
 mod m6;
 mod optional;
 mod scenarios;
+mod villainous;
 
 /// A prompt in one line, as these tests expect it: the decision's kind, then the prompt's
 /// shape, purpose and part, its title, its two numbers, its cost, where its cards go, whose

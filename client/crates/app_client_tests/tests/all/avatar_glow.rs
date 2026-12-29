@@ -107,6 +107,43 @@ fn the_active_players_orb_glows_in_its_seats_color_and_the_decider_wears_rays() 
     assert_eq!(vfx(frame, Vfx::TurnFrame).len(), 1);
 }
 
+// The generic checks can tell that a button is disabled, but cannot tell whose orb a
+// decision glow is behind. The active player stays the same as the chooser changes.
+#[test]
+fn waiting_for_a_different_opponent_moves_the_decision_glow() {
+    let mut client = client();
+    let mut show = |side, time, label| {
+        let Input::Update(mut update) =
+            table(Side::YOU, Step::CombatDamage, Some(Status::WaitingForHuman))
+        else {
+            unreachable!();
+        };
+        update
+            .view
+            .players
+            .seats
+            .push(vellum_protocol::protocol::PlayerState::neutral(20));
+        update.view.waiting_for = Some(side);
+        client.handle(Input::Update(update));
+        let frame = client.frame(time);
+        assert!(super::hud::has(
+            frame,
+            kit_frame::frame::Role::Button,
+            label
+        ));
+        assert_eq!(bursts(frame), 1);
+        frame
+            .draws
+            .iter()
+            .find(|draw| draw.material == Material::Glow as u8 && draw.uv == sprites::BURST.rect)
+            .unwrap()
+            .model
+    };
+    let first = show(Side::OPPONENT, 500 * MS, "Waiting for Opponent");
+    let second = show(Side::new(2), 1000 * MS, "Waiting for Opponent 2");
+    assert_ne!(first, second);
+}
+
 #[test]
 fn a_glow_fades_in_rather_than_appearing_at_full_strength() {
     let mut client = enhanced();

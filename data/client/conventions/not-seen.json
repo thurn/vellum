@@ -13,6 +13,12 @@
       ],
       "shows": "The pile holds one copy of the picked mode, which a press takes back."
     },
+    "Villainous choices": {
+      "recording": "damocles-base-sword-of-kang/the-damaged-player-chooses-to-sacrifice-a-nontoken-creature-ask-4",
+      "seat": "opponent",
+      "at": "prompt:1",
+      "shows": "button \"They lose 2 life and you draw two cards.\""
+    },
     "Choosing a counter to remove": {
       "recording": "heartless-act/removes-a-stun-counter-and-a-11-counter-ask-4",
       "at": "end",

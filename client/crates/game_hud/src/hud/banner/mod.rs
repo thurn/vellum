@@ -61,8 +61,8 @@ pub struct Banner {
     wanted: Option<(usize, u64)>,
     /// The detail the banner float shows, if any.
     shown: Option<usize>,
-    /// When the thinking indicator began showing, on the frame clock, if it is visible.
-    thinking_since: Option<u64>,
+    /// The seat showing the thinking indicator and when it began, on the frame clock.
+    thinking_since: Option<(Side, u64)>,
     /// The sun or the moon that marks a change of day and night.
     day_night: day_night::Emblem,
 }
@@ -233,7 +233,7 @@ impl Banner {
         now: u64,
         builder: &mut FrameBuilder<'_>,
     ) {
-        let Some(since) = self
+        let Some((side, since)) = self
             .thinking_since
             .filter(|_| builder.tier() == Tier::Enhanced)
         else {
@@ -243,7 +243,7 @@ impl Banner {
         let scale = table.layout().play.life.orb_scale;
         let width = size::COMET_ORBIT_WIDTH * scale;
         let height = size::COMET_ORBIT_HEIGHT * scale;
-        let centre = table.life_centre(Side::OPPONENT)
+        let centre = table.life_centre(side)
             + Vec2::Y * thinking_offset(table.data().hud.thinking.gap, scale);
         let quad = Rect {
             x: centre.x - width / 2.0,
@@ -336,26 +336,25 @@ impl Banner {
                 FloatLook::default(),
             );
         }
-        let thinking = visible
-            && !up
-            && view.is_some_and(|view| matches!(view.status, Status::Thinking))
-            && latest.is_some_and(|view| matches!(view.status, Status::Thinking));
-        if thinking != self.thinking() {
-            layer.show_prepared(floats::THINKING, thinking.then_some(RING));
-            self.thinking_since = thinking.then_some(now);
+        let thinking = |view: &PlayerView| match view.status {
+            Status::Thinking => view.deciding_side(),
+            _ => None,
+        };
+        let side = view
+            .and_then(thinking)
+            .filter(|&side| visible && !up && latest.and_then(thinking) == Some(side));
+        if side != self.thinking_since.map(|(side, _)| side) {
+            layer.show_prepared(floats::THINKING, side.map(|_| RING));
+            self.thinking_since = side.map(|side| (side, now));
         }
-        if let Some(since) = self.thinking_since {
+        if let Some((side, since)) = self.thinking_since {
             let style = tuning.thinking;
             let elapsed = now.saturating_sub(since) as f32;
             let turns = (elapsed / style.turn_ns()).fract();
             let offset_y = thinking_offset(style.gap, orb_scale);
             layer.anchor_float(
                 floats::THINKING,
-                HudAnchor::Life(Side::OPPONENT).at(
-                    Vec2::ZERO,
-                    Vec2::new(0.5, 0.5),
-                    Vec2::Y * offset_y,
-                ),
+                HudAnchor::Life(side).at(Vec2::ZERO, Vec2::new(0.5, 0.5), Vec2::Y * offset_y),
                 FloatLook {
                     scale: orb_scale,
                     icon_progress: turns,
