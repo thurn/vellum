@@ -10,8 +10,9 @@
 //!   queued for cores (their `queued_s`), each summed over the commands of the gate, which run
 //!   side by side, so the sums can exceed the gate's wall time;
 //! - the most disk (what files on the volume can use, less its lowest free space) and memory the
-//!   container used, and whether it unpacked a build pack from the mirror during the gate, from the same
-//!   `disk-sample` record (`not recorded` where the session did not send them);
+//!   container used, and the packs it unpacked during the gate, from the same `disk-sample` record;
+//! - the startup pack from the claim's `start` sample. Older gate samples can identify a
+//!   startup pack by its flag. A seed event alone can also come from a refresh.
 //! - the checks that failed in the container but passed on a fleet machine at the same commit
 //!   (`ignite_store::hub::container_failures`).
 //!
@@ -104,7 +105,8 @@ struct Landing {
     queued_s: f64,
     disk_bytes: Option<u64>,
     memory_bytes: Option<u64>,
-    packs: Option<Vec<PackTaken>>,
+    startup_packs: Option<Vec<PackTaken>>,
+    gate_packs: Option<Vec<PackTaken>>,
     container_only: Vec<container_failures::ContainerFailure>,
 }
 
@@ -219,7 +221,7 @@ fn measure(
         }
         queued_s += row.queued_s;
     }
-    let (disk_bytes, packs) = match summary.and_then(|row| row.disk.as_ref()) {
+    let (disk_bytes, gate_packs) = match summary.and_then(|row| row.disk.as_ref()) {
         Some(DiskObservation::Progress {
             min_free_bytes,
             total_bytes,
@@ -232,6 +234,24 @@ fn measure(
         ),
         _ => (None, None),
     };
+    let startup_packs = rows
+        .iter()
+        .filter(|row| {
+            row.at <= landed && row.verb == "disk-sample" && row.family.as_deref() == Some("start")
+        })
+        .find_map(|row| match &row.disk {
+            Some(DiskObservation::Progress { packs, .. }) => packs.clone(),
+            _ => None,
+        })
+        .or_else(|| {
+            let starts: Vec<_> = gate_packs
+                .iter()
+                .flatten()
+                .filter(|pack| !pack.refresh)
+                .cloned()
+                .collect();
+            (!starts.is_empty()).then_some(starts)
+        });
     let memory_bytes = summary
         .map(|row| row.peak_mb)
         .filter(|mb| *mb > 0)
@@ -246,7 +266,8 @@ fn measure(
         queued_s,
         disk_bytes,
         memory_bytes,
-        packs,
+        startup_packs,
+        gate_packs,
         container_only,
     }
 }
@@ -260,6 +281,31 @@ fn provider(session: &str) -> &'static str {
     if codex { "codex" } else { "claude" }
 }
 
+fn pack_text<'a>(packs: Option<impl Iterator<Item = &'a PackTaken>>) -> String {
+    let Some(packs) = packs else {
+        return NOT_RECORDED.to_owned();
+    };
+    let mut packs = packs.peekable();
+    if packs.peek().is_none() {
+        return "none".to_owned();
+    }
+    packs
+        .map(|pack| {
+            let commit = pack.commit.get(..7).unwrap_or(&pack.commit);
+            let age = pack.age_seconds.map_or_else(String::new, |s| {
+                format!(", age {}h {}m {}s", s / 3600, s / 60 % 60, s % 60)
+            });
+            let omitted = if pack.omitted.is_empty() {
+                String::new()
+            } else {
+                format!(", without {}", pack.omitted.join(" "))
+            };
+            format!("{commit} ({} behind{age}{omitted})", pack.behind)
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 fn lines(landings: &[Landing]) -> Lines {
     let minutes = |seconds: f64| format!("{:.1} min", seconds / 60.0);
     let gigabytes = |bytes: Option<u64>| {
@@ -271,24 +317,12 @@ fn lines(landings: &[Landing]) -> Lines {
     let mut lines = Vec::new();
     let mut data = Vec::new();
     for landing in landings {
-        let pack = match &landing.packs {
-            None => NOT_RECORDED.to_owned(),
-            Some(packs) if packs.is_empty() => "none".to_owned(),
-            Some(packs) => packs
-                .iter()
-                .map(|pack| {
-                    let commit = pack.commit.get(..7).unwrap_or(&pack.commit);
-                    let when = if pack.refresh { "refresh" } else { "start" };
-                    let omitted = if pack.omitted.is_empty() {
-                        String::new()
-                    } else {
-                        format!(", without {}", pack.omitted.join(" "))
-                    };
-                    format!("{commit} ({when}, {} behind{omitted})", pack.behind)
-                })
-                .collect::<Vec<_>>()
-                .join(", "),
-        };
+        let startup_pack = pack_text(landing.startup_packs.as_ref().map(|packs| packs.iter()));
+        let refresh_packs = landing
+            .gate_packs
+            .as_ref()
+            .map(|packs| packs.iter().filter(|pack| pack.refresh).collect::<Vec<_>>());
+        let refresh = pack_text(refresh_packs.as_ref().map(|packs| packs.iter().copied()));
         let failed: Vec<String> = landing
             .container_only
             .iter()
@@ -301,7 +335,8 @@ fn lines(landings: &[Landing]) -> Lines {
         let provider = provider(&landing.session);
         lines.push(format!(
             "{:8} {provider:6} landed {landed}  gate {}  building {}, testing {}, queued for cores {}  \
-             peak disk {}, memory {}  fresh pack {pack}  failed only in the container: {}",
+             peak disk {}, memory {}  startup pack {startup_pack}  gate refreshes {refresh}  \
+             failed only in the container: {}",
             landing.ticket,
             landing
                 .gate_s
@@ -327,10 +362,9 @@ fn lines(landings: &[Landing]) -> Lines {
             "queued_s": landing.queued_s,
             "peak_disk_bytes": landing.disk_bytes,
             "peak_memory_bytes": landing.memory_bytes,
-            "packs": landing.packs.as_ref().map(|packs| packs.iter().map(|pack| json!({
-                "commit": pack.commit, "behind": pack.behind, "bytes": pack.bytes,
-                "refresh": pack.refresh, "omitted": pack.omitted,
-            })).collect::<Vec<_>>()),
+            "packs": landing.gate_packs,
+            "startup_packs": landing.startup_packs,
+            "refresh_packs": refresh_packs,
             "container_only": landing.container_only.iter().map(|failure| json!({
                 "check": failure.check, "commit": failure.commit,
             })).collect::<Vec<_>>(),

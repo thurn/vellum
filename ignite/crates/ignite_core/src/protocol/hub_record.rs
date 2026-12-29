@@ -43,7 +43,7 @@ pub struct Record {
     /// The family that requested a product build. The product is still in family.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build_for: Option<String>,
-    /// Disk observations for a cloud check or landing.
+    /// Disk observations for a cloud start, check or landing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disk: Option<DiskObservation>,
     /// The longest blockers for a `wait` record with cause `cores` or `other`.
@@ -144,10 +144,9 @@ pub enum DiskObservation {
         reason: String,
     },
     /// What a `check` or `land` verb did to its machine's volume, sent as the verb ends. A null
-    /// minimum means none of the probes produced a reading. A cloud session also sends the size
-    /// of its volume, so the lowest free space gives the most the verb used, and the build packs
-    /// it took from the mirror (an empty list when it took none). Both are absent from fleet
-    /// machines' records and from cloud records made before they were sent.
+    /// minimum means none of the probes produced a reading. A cloud session also sends its volume
+    /// size and the build packs it took from the mirror. Cloud `start` records only its pack
+    /// observation. An empty list means no pack was taken, and an absent list means it is unknown.
     Progress {
         min_free_bytes: Option<u64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -164,6 +163,9 @@ pub struct PackTaken {
     pub commit: String,
     /// How many first-parent commits the pack's commit is behind the tree's.
     pub behind: u64,
+    /// Age of the pack's commit when it was unpacked, if known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub age_seconds: Option<u64>,
     pub bytes: u64,
     /// Taken before a build, not at the session's start.
     #[serde(default)]

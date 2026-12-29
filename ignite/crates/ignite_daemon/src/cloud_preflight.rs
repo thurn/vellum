@@ -616,6 +616,7 @@ fn check_pack(
     packs: &dyn PackBackend,
 ) -> CheckVerdict {
     let Some(mirror) = &ctx.config.hub.mirror else {
+        crate::steps::waited::observe_startup_pack(None);
         return CheckVerdict::ok("no mirror configured");
     };
     let fallback = fallback_pack_commit(ctx);
@@ -627,6 +628,9 @@ fn check_pack(
         })
     };
     let without = |reason: String, has_room: bool| {
+        if fast_ok {
+            crate::steps::waited::observe_startup_pack(None);
+        }
         if packs.has_outputs(tree, required) {
             CheckVerdict::ok(format!("keeps the checkout's build outputs: {reason}"))
         } else if has_room {
@@ -647,6 +651,8 @@ fn check_pack(
                 shortfall,
                 ..
             }) => fits(&commit, behind, shortfall),
+            // A repeated start can reuse an earlier restore. Its receipt lacks the pack's
+            // measurements, so leave the earlier start's observation in place.
             Ok(PackOutcome::Skipped(reason)) if reason.starts_with("the checkout's build, at ") => {
                 CheckVerdict::ok(reason)
             }
@@ -725,6 +731,7 @@ impl Verb for CloudStartVerb {
         let Some(held) = session.and_then(|s| self.claims.held_for_session(&s)) else {
             return reply;
         };
+        crate::steps::set_ticket(&held.ticket, Some(&held.session));
 
         let verdict = match run(ctx, &held, &self.manifest, self.packs.as_ref()) {
             Ok(verdict) => verdict,

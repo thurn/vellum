@@ -1,7 +1,8 @@
 //! What a cloud session's output says about an unpack of a build pack.
 
-use ignite_core::ids::TreeId;
+use ignite_core::{ids::TreeId, protocol::hub::PackTaken};
 
+use crate::steps::waited::{observe_pack, observe_startup_pack};
 use crate::trees;
 
 pub(crate) fn pack_summary(
@@ -51,16 +52,22 @@ pub(crate) fn report(
             outside,
             shortfall,
         }) => {
-            crate::steps::waited::observe_pack(ignite_core::protocol::hub::PackTaken {
+            let pack = PackTaken {
                 commit: commit.to_string(),
                 behind: u64::try_from(*behind).unwrap_or(u64::MAX),
+                age_seconds: *age_seconds,
                 bytes: *bytes,
                 refresh,
                 omitted: shortfall
                     .iter()
                     .flat_map(|short| short.left_out.iter().map(|(dir, _)| dir.clone()))
                     .collect(),
-            });
+            };
+            if refresh {
+                observe_pack(pack);
+            } else {
+                observe_startup_pack(Some(pack));
+            }
             if !dirs.is_empty() {
                 let summary = pack_summary(refresh, *age_seconds, products.as_deref());
                 eprintln!("ignite: {tree} {summary}");

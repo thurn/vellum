@@ -51,7 +51,7 @@ pub(super) struct Tally {
 /// It stays empty on a fleet machine, which sets no [`ContainerProbe`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ContainerUse {
-    /// Whether a probe ran, so an empty `packs` means that none were taken.
+    /// Whether a probe ran or preflight checked for a startup pack.
     pub measured: bool,
     pub peak_memory_bytes: Option<u64>,
     pub disk_total_bytes: Option<u64>,
@@ -342,6 +342,18 @@ pub(crate) fn observe_pack(pack: PackTaken) {
     }
 }
 
+/// Records the pack taken at lease start, including a completed start that took none.
+pub(crate) fn observe_startup_pack(pack: Option<PackTaken>) {
+    if let Some(activity) =
+        current().filter(|activity| matches!(&activity.kind, Kind::Verb(verb) if verb == "start"))
+    {
+        let mut state = lock(&activity.state);
+        let container = &mut state.waited.container;
+        container.measured = true;
+        container.packs.extend(pack);
+    }
+}
+
 pub(crate) fn disk_admission(
     product: &str,
     free_bytes: u64,
@@ -562,6 +574,10 @@ impl Drop for Waiting {
 }
 
 #[cfg(test)]
+#[path = "waited/pack_tests.rs"]
+mod pack_tests;
+
+#[cfg(test)]
 mod tests {
     use std::sync::Arc;
 
@@ -619,78 +635,6 @@ mod tests {
                 false
             ),
             "tree-cleanup"
-        );
-    }
-
-    /// A cloud landing's `disk-sample` record carries what a review of cloud gates reads: the
-    /// verb's wall time, the most memory and disk the container used, and the packs it took.
-    #[test]
-    fn a_cloud_verb_records_its_container_peaks_and_packs() {
-        use ignite_core::fakes::FakeHub;
-        use ignite_core::ids::MachineId;
-        use ignite_core::protocol::hub::{DiskObservation, PackTaken};
-        use std::sync::atomic::{AtomicU64, Ordering};
-
-        const GB: u64 = 1 << 30;
-        static MEMORY: AtomicU64 = AtomicU64::new(GB);
-        super::measure_container(Box::new(|| super::ContainerReading {
-            used_memory_bytes: Some(MEMORY.load(Ordering::Relaxed)),
-            disk_total_bytes: Some(100 * GB),
-        }));
-        let clock = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
-        let steps = Steps::new(clock.clone());
-        let free = Arc::new(AtomicU64::new(60 * GB));
-        let probe = free.clone();
-        steps.measure_disk(move || Some(probe.load(Ordering::Relaxed)));
-        let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
-        let entered = land.enter();
-        land.set_step("building");
-        MEMORY.store(9 * GB, Ordering::Relaxed);
-        free.store(20 * GB, Ordering::Relaxed);
-        let pack = PackTaken {
-            commit: "8c1f2ab".to_owned(),
-            behind: 3,
-            bytes: 4 * GB,
-            refresh: true,
-            omitted: Vec::new(),
-        };
-        super::observe_pack(pack.clone());
-        clock.advance(600.0);
-        land.set_step("testing");
-        MEMORY.store(2 * GB, Ordering::Relaxed);
-        free.store(50 * GB, Ordering::Relaxed);
-        clock.advance(300.0);
-        drop(entered);
-
-        // The host returns the readings before the verb finishes. A rejected push can
-        // still use the ordinary exit path with the same observations.
-        let gate = land.refuse_with_sample("pushing").cloud_gate.unwrap();
-        assert_eq!(gate.at.millis() - gate.started.millis(), 900_000);
-        assert_eq!(gate.peak_memory_bytes, Some(9 * GB));
-        assert_eq!(gate.min_free_bytes, Some(20 * GB));
-        assert_eq!(gate.packs, Some(vec![pack.clone()]));
-        land.allow_stop();
-
-        let hub = Arc::new(FakeHub::default());
-        let cache = crate::cache::ResultCache::new(
-            ignite_store::local::open_in_memory().unwrap(),
-            hub.clone(),
-            MachineId::new("cloud-machine").unwrap(),
-            clock,
-        );
-        cache.record_waits_and_disk(&land.test_snapshot(), "version");
-        let records = hub.stored_records();
-        let sample = records.iter().find(|r| r.verb == "disk-sample").unwrap();
-        assert_eq!(sample.family.as_deref(), Some("land"));
-        assert!((sample.wall_s - 900.0).abs() < 1e-9);
-        assert_eq!(sample.peak_mb, 9 * 1024);
-        assert_eq!(
-            sample.disk,
-            Some(DiskObservation::Progress {
-                min_free_bytes: Some(20 * GB),
-                total_bytes: Some(100 * GB),
-                packs: Some(vec![pack]),
-            })
         );
     }
 

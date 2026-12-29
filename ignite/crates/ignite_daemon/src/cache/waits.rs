@@ -102,8 +102,9 @@ impl ResultCache {
         }
         // The verb's wall time and, in a cloud session, its container's peak memory, so the
         // hub can tell which commands of the session's records belong to the verb.
-        if let Some(min_free_bytes) = waited.disk_minimum {
-            let container = &waited.container;
+        let container = &waited.container;
+        let startup = (waited.verb == "start" && container.measured).then_some(None);
+        if let Some(min_free_bytes) = waited.disk_minimum.or(startup) {
             self.record(&record.disk_sample(
                 &waited.verb,
                 waited.started,

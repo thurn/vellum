@@ -10,10 +10,11 @@ use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{self, batch, container_failures, records, tickets};
 
-use super::super::refusals::REFUSALS_SQL;
-use super::{LANDED_SQL, RECORDS_SQL};
 use crate::auth::Writer;
 use crate::routes::{Request, dispatch};
+
+#[path = "cloud_query_tests.rs"]
+mod query_tests;
 
 const NOW: &str = "2026-11-17T20:00:00.000Z";
 const GB: u64 = 1 << 30;
@@ -172,6 +173,17 @@ fn old_disk() -> DiskObservation {
     }
 }
 
+fn startup_sample(ticket: &str, at: f64, pack: Option<PackTaken>) -> Record {
+    Record {
+        disk: Some(DiskObservation::Progress {
+            min_free_bytes: None,
+            total_bytes: None,
+            packs: Some(pack.into_iter().collect()),
+        }),
+        ..record("cloud-cse_1", ticket, "disk-sample", "start", at)
+    }
+}
+
 fn cloud(conn: &Connection, hours: f64) -> Value {
     let reply = super::super::cloud_ledger(conn, hours, Timestamp::parse(NOW).unwrap());
     assert_eq!(reply["parts"].as_array().unwrap().len(), 2);
@@ -223,19 +235,6 @@ fn refusals_are_counted_by_reason_and_by_the_family_that_refused() {
 }
 
 #[test]
-fn the_refusals_query_uses_the_index_of_refusals() {
-    let conn = hub::open_in_memory().unwrap();
-    let plan: String = conn
-        .query_row(
-            &format!("EXPLAIN QUERY PLAN {REFUSALS_SQL}"),
-            params![NOW, "-24 hours"],
-            |row| row.get(3),
-        )
-        .unwrap();
-    assert!(plan.contains("records_land_refusals"), "{plan}");
-}
-
-#[test]
 fn each_cloud_landing_shows_its_gate_split_peaks_and_container_failures() {
     let mut conn = hub::open_in_memory().unwrap();
     // A landing after this change: an earlier `ignite check` and its build stay out of the gate,
@@ -250,6 +249,7 @@ fn each_cloud_landing_shows_its_gate_split_peaks_and_container_failures() {
     let pack = PackTaken {
         commit: "8c1f2ab9".to_owned(),
         behind: 3,
+        age_seconds: None,
         bytes: 4 * GB,
         refresh: false,
         omitted: Vec::new(),
@@ -293,6 +293,10 @@ fn each_cloud_landing_shows_its_gate_split_peaks_and_container_failures() {
     );
     let old = vec![
         verb_end("T2", "check", 0.0, 0.0, old_disk()),
+        Record {
+            commit: Some("1234567".parse().unwrap()),
+            ..record("cloud-cse_1", "T2", "seed", "pack", 1.0)
+        },
         command("T2", "build", 20.0, 12.0, 0.0),
         verb_end("T2", "land", 40.0, 0.0, old_disk()),
     ];
@@ -320,10 +324,10 @@ fn each_cloud_landing_shows_its_gate_split_peaks_and_container_failures() {
         json!([
             "T2       claude landed Tue Nov 17 11:00 AM  gate not recorded  building 12.0 min, testing \
              0.0 min, queued for cores 0.0 min  peak disk not recorded, memory not recorded  \
-             fresh pack not recorded  failed only in the container: none",
+             startup pack not recorded  gate refreshes not recorded  failed only in the container: none",
             "T1       claude landed Tue Nov 17 11:41 AM  gate 50.0 min  building 20.0 min, testing \
-             25.0 min, queued for cores 3.5 min  peak disk 80.0 GB, memory 9.0 GB  fresh pack \
-             8c1f2ab (start, 3 behind)  failed only in the container: ui:overlap",
+             25.0 min, queued for cores 3.5 min  peak disk 80.0 GB, memory 9.0 GB  startup pack \
+             8c1f2ab (3 behind)  gate refreshes none  failed only in the container: ui:overlap",
             "2 cloud landings, median gate 50.0 min over the 1 with gate time recorded",
         ])
     );
@@ -341,64 +345,6 @@ fn a_period_without_cloud_landings_says_so() {
     assert_eq!(
         part["lines"],
         json!(["0 cloud landings, median gate not recorded: none has its gate time"])
-    );
-}
-
-/// The ledger reads each landing's cloud records through the ticket index, never the whole
-/// `records` table.
-#[test]
-fn the_records_query_uses_the_ticket_index() {
-    let conn = hub::open_in_memory().unwrap();
-    let mut statement = conn
-        .prepare(&format!("EXPLAIN QUERY PLAN {RECORDS_SQL}"))
-        .unwrap();
-    let details: Vec<String> = statement
-        .query_map(
-            params![
-                "T1",
-                "cse_1",
-                "2026-11-17T18:00:00Z",
-                "2026-11-17T20:00:00Z",
-                None::<String>,
-            ],
-            |row| row.get::<_, String>(3),
-        )
-        .unwrap()
-        .collect::<rusqlite::Result<_>>()
-        .unwrap();
-    assert!(
-        details.iter().any(|d| d.contains("records_ticket")),
-        "{details:?}"
-    );
-    assert!(
-        !details.iter().any(|d| d.starts_with("SCAN")),
-        "{details:?}"
-    );
-}
-
-#[test]
-fn the_landing_query_looks_up_history_by_ticket() {
-    let conn = hub::open_in_memory().unwrap();
-    let mut statement = conn
-        .prepare(&format!("EXPLAIN QUERY PLAN {LANDED_SQL}"))
-        .unwrap();
-    let details: Vec<String> = statement
-        .query_map(params![NOW, "-24 hours"], |row| row.get(3))
-        .unwrap()
-        .collect::<rusqlite::Result<_>>()
-        .unwrap();
-    assert!(
-        details
-            .iter()
-            .any(|d| d.contains("SEARCH h USING PRIMARY KEY (ticket=?")),
-        "{details:?}"
-    );
-    assert!(
-        details
-            .iter()
-            .filter(|d| d.starts_with("SCAN "))
-            .all(|d| d == "SCAN t"),
-        "{details:?}"
     );
 }
 
@@ -475,25 +421,27 @@ fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() 
     release(&mut conn, "T6", PREVIOUS_CLOUD, "2026-11-17T18:55:00Z");
     claim(&mut conn, "T6", LANDING_CLOUD, "2026-11-17T19:00:00Z");
     land(&mut conn, "T6", LANDING_CLOUD, "2026-11-17T19:30:00Z");
+    let startup = PackTaken {
+        commit: "11111118".to_owned(),
+        behind: 5,
+        age_seconds: Some(7_322),
+        bytes: 3 * GB,
+        refresh: false,
+        omitted: vec!["engine/target".to_owned()],
+    };
+    let refresh = PackTaken {
+        commit: "22222228".to_owned(),
+        behind: 2,
+        age_seconds: Some(65),
+        bytes: 4 * GB,
+        refresh: true,
+        omitted: vec!["client/target".to_owned()],
+    };
     let t6_records = vec![
+        as_cloud("cse_old", startup_sample("T6", 61.0, None)),
         as_cloud("cse_old", command("T6", "build", 5.0, 30.0, 0.0)),
-        Record {
-            peak_mb: 12 * 1024,
-            ..as_cloud(
-                "cse_old",
-                verb_end(
-                    "T6",
-                    "land",
-                    50.0,
-                    60.0,
-                    DiskObservation::Progress {
-                        min_free_bytes: Some(10 * GB),
-                        total_bytes: Some(100 * GB),
-                        packs: Some(Vec::new()),
-                    },
-                ),
-            )
-        },
+        as_cloud("cse_old", verb_end("T6", "land", 50.0, 60.0, old_disk())),
+        as_cloud("cse_new", startup_sample("T6", 62.0, Some(startup.clone()))),
         as_cloud("cse_new", command("T6", "build", 67.0, 10.0, 0.0)),
         as_cloud("cse_new", command("T6", "land", 75.0, 15.0, 0.0)),
         Record {
@@ -508,13 +456,7 @@ fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() 
                     DiskObservation::Progress {
                         min_free_bytes: Some(60 * GB),
                         total_bytes: Some(100 * GB),
-                        packs: Some(vec![PackTaken {
-                            commit: "22222228".to_owned(),
-                            behind: 2,
-                            bytes: 4 * GB,
-                            refresh: true,
-                            omitted: vec!["client/target".to_owned()],
-                        }]),
+                        packs: Some(vec![refresh.clone()]),
                     },
                 ),
             )
@@ -543,18 +485,17 @@ fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() 
         part["lines"],
         json!([
             "T6       claude landed Tue Nov 17 11:30 AM  gate 25.0 min  building 10.0 min, testing \
-             15.0 min, queued for cores 0.0 min  peak disk 40.0 GB, memory 5.0 GB  fresh pack \
-             2222222 (refresh, 2 behind, without client/target)  failed only in the container: ui:new",
+             15.0 min, queued for cores 0.0 min  peak disk 40.0 GB, memory 5.0 GB  startup pack \
+             1111111 (5 behind, age 2h 2m 2s, without engine/target)  gate refreshes \
+             2222222 (2 behind, age 0h 1m 5s, without client/target)  failed only in the container: ui:new",
             "1 cloud landings, median gate 25.0 min over the 1 with gate time recorded",
         ])
     );
-    assert_eq!(part["data"]["median_gate_s"], json!(1500.0));
+    let landing = &part["data"]["landings"][0];
+    assert_eq!(landing["startup_packs"], json!([startup]));
+    assert_eq!(landing["refresh_packs"], json!([refresh]));
     assert_eq!(
-        part["data"]["landings"][0]["peak_disk_bytes"],
-        json!(40 * GB)
-    );
-    assert_eq!(
-        part["data"]["landings"][0]["container_only"],
+        landing["container_only"],
         json!([{ "check": "ui:new", "commit": "2222222" }])
     );
 
@@ -589,6 +530,7 @@ fn a_reopened_ticket_reclaimed_by_the_same_session_excludes_old_attempts() {
             peak_mb: 16 * 1024,
             ..as_cloud("cse_repeat", verb_end("T7", "land", 45.0, 45.0, old_disk()))
         },
+        as_cloud("cse_repeat", startup_sample("T7", 96.0, None)),
         as_cloud("cse_repeat", command("T7", "build", 100.0, 5.0, 0.0)),
         as_cloud("cse_repeat", command("T7", "land", 102.0, 5.0, 0.0)),
         Record {
@@ -627,8 +569,8 @@ fn a_reopened_ticket_reclaimed_by_the_same_session_excludes_old_attempts() {
         part["lines"],
         json!([
             "T7       claude landed Tue Nov 17 11:50 AM  gate 10.0 min  building 5.0 min, testing \
-             5.0 min, queued for cores 0.0 min  peak disk 30.0 GB, memory 3.0 GB  fresh pack \
-             none  failed only in the container: none",
+             5.0 min, queued for cores 0.0 min  peak disk 30.0 GB, memory 3.0 GB  startup pack \
+             none  gate refreshes none  failed only in the container: none",
             "1 cloud landings, median gate 10.0 min over the 1 with gate time recorded",
         ])
     );
@@ -638,6 +580,7 @@ fn a_reopened_ticket_reclaimed_by_the_same_session_excludes_old_attempts() {
         json!(30 * GB)
     );
     assert_eq!(part["data"]["landings"][0]["container_only"], json!([]));
+    assert_eq!(part["data"]["landings"][0]["startup_packs"], json!([]));
 
     reopen(&mut conn, "T7", "2026-11-17T19:51:00Z");
     claim(&mut conn, "T7", RECLAIMED_CLOUD, "2026-11-17T19:52:00Z");
@@ -714,7 +657,7 @@ fn the_first_completion_records_the_gate_of_the_landing_session_once() {
             "ticket": "T8", "provider": "claude", "landed_at": "2026-11-17T18:40:00.000Z", "gate_s": 600.0,
             "building_s": 300.0, "testing_s": 240.0, "queued_s": 45.0,
             "peak_disk_bytes": 80 * GB, "peak_memory_bytes": 9 * GB, "packs": [pack],
-            "container_only": [],
+            "startup_packs": [pack], "refresh_packs": [], "container_only": [],
         }])
     );
 
@@ -741,7 +684,13 @@ fn a_gate_without_container_readings_keeps_its_duration_and_unknown_peaks() {
     let part = cloud(&conn, 24.0);
     let row = &part["data"]["landings"][0];
     assert_eq!(row["gate_s"], 600.0);
-    for key in ["peak_disk_bytes", "peak_memory_bytes", "packs"] {
+    for key in [
+        "peak_disk_bytes",
+        "peak_memory_bytes",
+        "packs",
+        "startup_packs",
+        "refresh_packs",
+    ] {
         assert_eq!(row.get(key), Some(&Value::Null));
     }
 }
