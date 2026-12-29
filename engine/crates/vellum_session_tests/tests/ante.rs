@@ -394,3 +394,49 @@ mod best_of_three {
         assert_eq!(state.committed[0].main, pile(60, FOREST));
     }
 }
+
+#[test]
+fn best_of_three_outside_ante_won_land_is_playable_in_the_next_game() {
+    use vellum_protocol::match_play::{MatchChange, MatchPhase};
+    use vellum_session::protocol::Candidate;
+
+    use crate::outside_casts::matches::{MatchGame, decision, duel};
+
+    let mut opening = duel(7, &[(60, SWAMP)], &[]);
+    opening.ante = true;
+    let mut game = MatchGame::new(&opening);
+    game.play_until(|_, open| open.candidates.iter().any(|c| c.option == Candidate::Keep));
+    game.concede(P1);
+    let view = game.match_view(P0);
+    assert!(matches!(&view.changes[..], [
+        MatchChange::OwnershipTransfer { name, from: Side::OPPONENT, to: Side::YOU }
+    ] if name == FOREST));
+    assert_eq!(
+        view.sideboard.as_ref().unwrap().opening.sideboard,
+        [(1, FOREST.to_owned())],
+    );
+    game.next_game(|[winner, loser]| {
+        winner.main.push((1, FOREST.to_owned()));
+        loser.basic_additions = vec![(1, FOREST.to_owned())];
+        loser.main[0].0 += 1;
+    });
+
+    let forest = |view: &PlayerView, open: &vellum_session::protocol::DecisionView| {
+        open.candidates.iter().position(|c| {
+            matches!(c.option, Candidate::PlayLand { slot, .. } if view.objects.iter().any(|o|
+                o.slot == slot && o.name.as_deref() == Some(FOREST)))
+        })
+    };
+    game.play_until(|view, open| forest(view, open).is_some());
+    let view = game.view(P0);
+    game.choose(P0, forest(view, decision(view)).unwrap());
+    assert!(game.view(P0).objects.iter().any(|o| o.owner == Side::YOU
+        && o.zone == ZoneName::Battlefield
+        && o.name.as_deref() == Some(FOREST)));
+    game.concede(P1);
+    assert_eq!(game.match_view(P0).phase, MatchPhase::Finished);
+
+    let fresh = game.restart(&opening);
+    assert_eq!(fresh.decks, opening.decks);
+    assert_eq!(fresh.sideboards, opening.sideboards);
+}
