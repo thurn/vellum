@@ -18851,5 +18851,14 @@
     "diff": [
       "Exsanguinate: each opponent loses X life [-.-] {+and+} you gain life equal to the life lost this way ."
     ]
+  },
+  "Rikku, Resourceful Guardian": {
+    "reason": "wording",
+    "note": "Both texts prevent the creature from being blocked by creatures your opponents control for the rest of the current turn; the renderer writes \"it\" and \"this turn\" instead of \"that creature\" and \"until end of turn\".",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
   }
 }

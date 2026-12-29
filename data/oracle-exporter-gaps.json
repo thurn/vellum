@@ -14771,5 +14771,23 @@
     "card": "Selfless Safewright",
     "scenario": "generated 11: play a land on the battlefield",
     "gap": "The XMage exporter supplies an unexpected choice_skip when playing a land on the battlefield with Selfless Safewright present, causing a choice count mismatch (expected 0, got 1); Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wrecking Ball Arm",
+    "scenario": "generated 12: activate ability 2 on the battlefield with exclusive partners",
+    "gap": "XMage's activate command does not find the quality equip ability 'Equip legendary creature {3}' on Wrecking Ball Arm; Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hearthhull, the Worldseed",
+    "scenario": "generated 5: activate a symbol's ability 0 on the battlefield",
+    "gap": "The XMage exporter fails with 'Player PlayerA must have 0 actions but found 87' when activating the Spacecraft's station-threshold ability on Hearthhull, the Worldseed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hearthhull, the Worldseed",
+    "scenario": "generated 5: activate a symbol's ability 0 on the battlefield",
+    "gap": "The Forge exporter reports 'Resolve with an empty stack at step 2' when activating the Spacecraft's station-threshold ability on Hearthhull, the Worldseed."
   }
 ]
