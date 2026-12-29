@@ -117,10 +117,15 @@ impl LiveMatch {
                 }
             });
         }
+        // A resumed editor gets its saved budget on this process's clock.
+        if over && let Some(now) = self.0.clock.as_ref().and_then(|clock| clock(session)) {
+            live.start_clock(now);
+        }
         if over && let Some(next) = live.pending.take() {
             match self.save(&next, &live.last, false) {
                 Ok(()) => live.state = next,
                 Err(error) => {
+                    live.deadline = None;
                     journal::error(
                         "session",
                         "match settlement failed",
@@ -198,7 +203,7 @@ impl Coordinator {
                 last_result: self.last[i].clone(),
                 changes: state.results.last().map_or_default(|r| r.changes_for(seat)),
                 sideboard,
-                remaining_ms: None,
+                remaining_ms: state.remaining_ms,
             });
         });
     }

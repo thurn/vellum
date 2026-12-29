@@ -752,6 +752,45 @@ mod matches {
     }
 
     #[test]
+    fn best_of_three_rejoin_expiry_fills_the_deficit_and_keeps_the_locked_gain() {
+        use std::sync::Arc;
+        use std::time::{Duration, Instant};
+        use vellum_cards::names::PLAINS;
+
+        let mut opening = duel();
+        opening.ante = true;
+        opening.sideboards.clear();
+        let (sessions, mut seats) = Seats::new(&opening, None);
+        let start = Instant::now();
+        let expired = Arc::new(AtomicBool::new(false));
+        let clock = Arc::clone(&expired);
+        let sessions = sessions.with_sideboard_clock(move |_| {
+            Some(if clock.load(Ordering::SeqCst) {
+                start + Duration::from_secs(140)
+            } else {
+                start
+            })
+        });
+        let (_, game) = sessions.start_match(&opening).unwrap();
+        seats.take();
+        play(&sessions, &mut seats, 3);
+        sessions.concede(game).unwrap();
+        seats.take();
+        let mut guest = done(latest(&seats, 1));
+        guest.main.push((1, ISLAND.to_owned()));
+        let locked = sessions.submit_sideboard_as(Seat::P1, &guest).unwrap();
+        expired.store(true, Ordering::SeqCst);
+        sessions.tick_sideboard().unwrap();
+        sessions.tick_sideboard().unwrap();
+        let replay = sessions.current_replay().unwrap();
+        assert_eq!(info(&sessions.current().unwrap().view).game_number, 2);
+        assert_eq!(replay.decks[1], locked.locked.main);
+        // No colored mana symbols, so the first basic wins the tie.
+        assert!(replay.decks[0].contains(&(1, PLAINS.to_owned())));
+        assert!(replay.decks[0].contains(&(59, ISLAND.to_owned())));
+    }
+
+    #[test]
     fn best_of_three_worker_settles_ante_before_showing_the_editor() {
         use vellum_protocol::match_play::MatchChange;
 

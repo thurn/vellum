@@ -86,6 +86,19 @@ struct SaveGroup {
 }
 
 impl Sessions {
+    /// Check the same match record as resume_save, including the interval
+    /// between committing the next game and writing its first replay.
+    pub fn resumable_match(&self, path: &Path) -> bool {
+        let Some(dir) = path.parent() else {
+            return false;
+        };
+        let mut records = Records::read(dir);
+        let target = records.previous.get(path).map_or(path, PathBuf::as_path);
+        records.active.remove(target).is_some_and(|record| {
+            contained(|| record.resume(self, target, false)).is_ok_and(|result| result.unfinished)
+        })
+    }
+
     /// Resumes the newest unfinished game in the replay folder: what the app takes up on
     /// launch. With a game already in progress, it resumes nothing and returns that game's
     /// session.

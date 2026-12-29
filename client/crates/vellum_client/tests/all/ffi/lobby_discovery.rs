@@ -429,3 +429,113 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     client_b.close(dir_b.path());
     assert!(!mesh.is_hosting(KEY_B));
 }
+
+// Restart both installed clients at each boundary. A recording cannot exercise
+// Continue, the guest key or the two independent private views.
+#[test]
+fn best_of_three_rejoin_restores_the_installed_editor_wait_and_second_game() {
+    use crate::multiplayer_host::{guest_match, host, start_pair};
+    use app_client::command::{Reply, SessionCommand};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Instant;
+    use vellum_client::session::Session;
+    use vellum_protocol::{MatchLength, MatchOptions, match_play::MatchPhase};
+
+    let _hook = crate::write_failures::hook_lock();
+    let home = tempfile::tempdir().unwrap();
+    let away = tempfile::tempdir().unwrap();
+    let mesh = Arc::new(Mesh::default());
+    let time = Arc::new(AtomicU64::new(0));
+    let now = Instant::now();
+    let options = MatchOptions {
+        match_length: MatchLength::BestOfThree,
+        ante: false,
+    };
+    let mut original = host(home.path(), None);
+    original.live = original.live.room_seed(29).room_clock(move || now);
+    let (mut original, guest) = start_pair(original, options, "legacy-doomsday");
+    let (first, _) = guest_match(&guest, MatchPhase::Playing);
+    assert_eq!(
+        original.live.run(SessionCommand::Concede(first)),
+        Reply::Done(Ok(()))
+    );
+    guest_match(&guest, MatchPhase::Sideboarding);
+    drop(guest);
+    original.live.end();
+
+    // The saved guest is key 1. Resume the host on the other endpoint.
+    let reopen = |first_join: bool| {
+        let connector = mesh.connector(KEY_B, RELAY_B);
+        let clock = Arc::clone(&time);
+        let mut host = TestApp::start(
+            Arc::new(move |live, data| {
+                let clock = Arc::clone(&clock);
+                connector(
+                    live.room_clock(move || {
+                        now + Duration::from_secs(clock.load(Ordering::SeqCst))
+                    }),
+                    data,
+                )
+            }),
+            home.path(),
+        );
+        // The initial save has no clean quit marker, so startup resumes it automatically.
+        if !first_join {
+            host.wait_for("Continue", |app| app.can_press("Continue"));
+            host.click("Continue");
+        }
+        host.wait_for("the resumed room", |app| {
+            mesh.is_hosting(KEY_B) && (app.at_table() || app.shows("sideboard editor"))
+        });
+        let mut guest = TestApp::start(mesh.connector(KEY_A, RELAY_A), away.path());
+        if first_join {
+            super::relay_play::join(
+                &mut guest,
+                &Invite {
+                    key: KEY_B,
+                    relay: RELAY_B,
+                }
+                .link(),
+            );
+        } else {
+            guest.wait_for("guest Continue", |app| app.can_press("Continue"));
+            guest.click("Continue");
+        }
+        (host, guest)
+    };
+    let (mut host, mut guest) = reopen(true);
+    host.wait_for("the host clock", |app| app.shows("2:20"));
+    guest.wait_for("the guest clock", |app| {
+        app.shows("2:20") && app.can_press("Done")
+    });
+    time.store(37, Ordering::SeqCst);
+    guest.wait_for("elapsed time", |app| app.shows("1:43"));
+    guest.click("Done");
+    guest.wait_for("guest lock", |app| app.shows("Waiting on Your Opponent"));
+    host.wait_for("the host clock", |app| app.shows("1:43"));
+    guest.close(away.path());
+    host.close(home.path());
+
+    let (mut host, mut guest) = reopen(false);
+    guest.wait_for("the waiting guest", |app| {
+        app.shows("Waiting on Your Opponent") && app.shows("1:43")
+    });
+    host.wait_for("the unlocked host", |app| {
+        app.can_press("Done") && app.shows("1:43")
+    });
+    time.store(140, Ordering::SeqCst);
+    for app in [&mut host, &mut guest] {
+        app.wait_for("game two", |app| {
+            app.at_table() && !app.shows("sideboard editor")
+        });
+    }
+    guest.close(away.path());
+    host.close(home.path());
+
+    let (mut host, mut guest) = reopen(false);
+    for app in [&mut host, &mut guest] {
+        app.wait_for("game two after rejoin", TestApp::at_table);
+    }
+    guest.close(away.path());
+    host.close(home.path());
+}

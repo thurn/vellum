@@ -273,6 +273,10 @@ impl Room {
         std::fs::rename(partial, path)
     }
 
+    pub fn timed(&self) -> bool {
+        self.options.match_length == MatchLength::BestOfThree
+    }
+
     pub fn state(&self) -> RoomState {
         match self.session {
             _ if self.over => RoomState::Over,
@@ -482,7 +486,7 @@ impl Room {
 
     /// The fewest and most seats the room's format seats.
     fn seat_range(&self) -> std::ops::RangeInclusive<usize> {
-        if self.options.match_length == MatchLength::BestOfThree {
+        if self.timed() {
             return 2..=2;
         }
         let range = self.mode.as_ref().expect("open room").format().seats();

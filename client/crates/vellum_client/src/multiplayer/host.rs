@@ -151,6 +151,7 @@ impl Hosting {
         timing: Timing,
         version: Option<String>,
     ) -> Self {
+        let timed = room.timed();
         let seats = room.seats.len();
         let shared = Arc::new(Shared {
             state: Mutex::new(State {
@@ -175,6 +176,22 @@ impl Hosting {
             threads: Mutex::new(Vec::new()),
         });
         shared.lock().broadcast(&shared, None);
+        // Keep time even while the endpoint is offline or still opening.
+        if timed {
+            let host = Arc::clone(&shared);
+            let timer = spawn_named("multiplayer-sideboard", move || {
+                while !host.closing.load(Ordering::Acquire) {
+                    if let Err(error) = host.sessions.tick_sideboard() {
+                        warn(
+                            "could not advance the sideboard clock",
+                            &format!("{error:?}"),
+                        );
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+            });
+            lock(&shared.threads).push(timer);
+        }
         let accepting = Arc::clone(&shared);
         let thread = spawn_named("multiplayer-accept", move || {
             let Some(accept) = endpoint::open(&accepting, &*open) else {
@@ -406,6 +423,10 @@ impl Drop for Hosting {
 }
 
 impl Shared {
+    pub(super) fn plays(&self, session: SessionId) -> bool {
+        self.lock().room.session == Some(session)
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         lock(&self.state)
     }
@@ -418,6 +439,16 @@ impl Shared {
             return;
         }
         state.finish_on(self, &update);
+        // A resumed room assumes an absent guest may need control back.
+        // During a break there is no running game to take back from the AI.
+        if update
+            .view
+            .match_view
+            .as_ref()
+            .is_some_and(|view| view.phase == MatchPhase::Sideboarding)
+        {
+            state.room.seats[at].handed = false;
+        }
         let update = Box::new(update);
         if let Some(linked) = &state.links[at] {
             let _ = linked.outbox.send(&Message::Update(update.clone()));

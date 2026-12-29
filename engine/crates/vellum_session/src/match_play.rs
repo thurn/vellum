@@ -31,6 +31,8 @@ pub struct MatchState {
     /// Both drafts from the latest completed game, before either seat makes edits.
     pub settled: Option<SettledPools>,
     pub committed: [DeckSplit; 2],
+    /// Time left on a hosted break at the last checkpoint. Solo breaks are untimed.
+    pub remaining_ms: Option<u64>,
     pub submitted: [Option<DeckSplit>; 2],
 }
 

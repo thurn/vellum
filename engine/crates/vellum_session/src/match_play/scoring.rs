@@ -37,6 +37,7 @@ impl MatchState {
             results: Vec::new(),
             settled: None,
             committed,
+            remaining_ms: None,
             submitted: [None, None],
         })
     }
@@ -145,6 +146,7 @@ impl MatchState {
             return false;
         };
         self.committed = [first.clone(), second.clone()];
+        self.remaining_ms = None;
         self.submitted = [None, None];
         self.game_number = number;
         self.game = next;

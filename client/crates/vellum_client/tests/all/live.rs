@@ -256,6 +256,7 @@ fn best_of_three_local_done_retries_a_refused_save_from_the_installed_client() {
     let first = sessions.current().unwrap();
     let first_match = first.view.match_view.as_ref().unwrap();
     let draft = first_match.sideboard.as_ref().unwrap();
+    assert_eq!(first_match.remaining_ms, None);
     assert!(first_match.readiness.opponent && !first_match.readiness.you);
     assert!(draft.locked.is_none());
     assert!(app.can_press("Done"));
