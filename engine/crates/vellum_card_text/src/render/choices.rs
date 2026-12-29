@@ -377,6 +377,18 @@ impl Ctx {
             &ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
                 self.counters_from_among(among, kind)
             }
+            &ChoiceEffect::RemoveAnyKindsAmong { among } => {
+                let among = if matches!(among, Objects::Target(_)) {
+                    let target = self.objects(among);
+                    self.plural = false;
+                    target
+                } else {
+                    let several = self.several(among, false);
+                    self.plural = false;
+                    format!("among {several}")
+                };
+                format!("remove any number of counters from {among}")
+            }
             &ChoiceEffect::MoveCountersAmong { from, to, kind } => {
                 let from = self.several(from, false);
                 self.plural = false;

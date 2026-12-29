@@ -458,11 +458,8 @@ fn double_with<L: Layout>(
     let mut left = permanents;
     while let Some(object) = run.state().next_permanent(&mut left) {
         let Some(kind) = kind else {
-            for &kind in CounterKind::ALL {
-                let has = run.state().counters_of(object.slot(), kind);
-                if !has.is_zero() {
-                    add(run.game(), object, kind, has)?;
-                }
+            for (kind, has) in any::snapshot_counters(run.state(), object.slot()) {
+                add(run.game(), object, kind, has)?;
             }
             continue;
         };

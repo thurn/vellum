@@ -795,7 +795,7 @@ impl Ctx {
                 format!("the number of {} counters on {on}", kind.name())
             }
             // "The number of counters among creatures you control".
-            Amount::AllCounters(objects @ Objects::All { .. }) => {
+            Amount::AllCounters(objects @ (Objects::All { .. } | Objects::InZoneOf { .. })) => {
                 format!(
                     "the number of counters among {}",
                     self.counted_objects(*objects)

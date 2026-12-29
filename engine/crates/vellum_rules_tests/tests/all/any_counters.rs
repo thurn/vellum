@@ -7,18 +7,19 @@
 //! [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
 
 use vellum_card::effect::build::{
-    destroy, gain_life, remove_any_counters, remove_up_to_counters, target, you,
+    destroy, double_each_kind_of_counter, gain_life, permanents, remove_any_counters,
+    remove_up_to_counters, sequence, target, with_saved_count, you,
 };
 use vellum_card::filter::with_any_counter;
 use vellum_card::{
-    Ability, CardDef, Cost, CostPart, Face, Filter, ObjectAbility, Purpose, TargetSpec, Trigger,
-    Types,
+    Ability, Amount, CardDef, ChoiceEffect, Cost, CostPart, Effect, Face, Filter, ObjectAbility,
+    Purpose, TargetSpec, Trigger, Types,
 };
 
 use super::LAND;
 use super::cast::{BEAR, Game, cast, index_of, object_index};
 use crate::facade::ids::Slot;
-use crate::facade::state::{CounterKind, Zone};
+use crate::facade::state::{CounterKind, Zone, ZoneKey};
 use crate::facade::{CardTable, Decision, DecisionKind, Decklist, Opt, Profile};
 
 const NO_COUNTERS: Filter = Filter::All(&[
@@ -88,7 +89,55 @@ static MARE: CardDef = vellum_card::definition::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &ACT, &UP_TO, &TWO, &MARE]);
+static REMOVE_ANY_KINDS: CardDef = vellum_card::definition::card(
+    "Test Remove Any Kinds",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            Effect::Choice(ChoiceEffect::RemoveAnyKindsAmong {
+                among: permanents(Filter::Any),
+            }),
+            with_saved_count(
+                &Amount::ThatMany,
+                &sequence(&[
+                    Effect::Draw {
+                        player: you(),
+                        count: Amount::Carried,
+                    },
+                    Effect::LoseLife {
+                        player: you(),
+                        amount: Amount::Carried,
+                    },
+                ]),
+            ),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static DOUBLE_EACH: CardDef = vellum_card::definition::card(
+    "Test Double Each",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&double_each_kind_of_counter(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &BEAR,
+    &ACT,
+    &UP_TO,
+    &TWO,
+    &MARE,
+    &REMOVE_ANY_KINDS,
+    &DOUBLE_EACH,
+]);
 
 const DECK: &Decklist = &[
     (24, LAND.name),
@@ -97,6 +146,8 @@ const DECK: &Decklist = &[
     (2, UP_TO.name),
     (2, TWO.name),
     (4, MARE.name),
+    (2, REMOVE_ANY_KINDS.name),
+    (2, DOUBLE_EACH.name),
 ];
 
 fn game() -> Game {
@@ -298,4 +349,80 @@ fn removing_the_last_time_counter_still_triggers() {
         26,
         "1 from the ability, 5 from the trigger"
     );
+}
+
+#[test]
+fn remove_any_kinds_among_mixes_kinds_across_permanents_and_snapshots_count() {
+    let mut g = game();
+    let a = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let b = g.give(g.them, BEAR.name, Zone::Battlefield);
+    hold(&mut g, a, CounterKind::Stun, 1);
+    hold(&mut g, a, CounterKind::Charge, 1);
+    hold(&mut g, b, CounterKind::Charge, 2);
+    let hand_before = g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count();
+    let spell = g.give(g.me, REMOVE_ANY_KINDS.name, Zone::Hand);
+    g.pick(cast(spell));
+    resolve(&mut g);
+
+    // Pick permanent A (2 kinds), remove its Stun counter.
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::RemoveCounterEach);
+    g.pick(Opt::Object(a));
+    let d = g.decide();
+    assert_eq!(
+        offered(&d),
+        (vec![CounterKind::Charge, CounterKind::Stun], false)
+    );
+    g.pick(remove(CounterKind::Stun));
+
+    // Pick permanent B (only Charge), removes one without a kind prompt.
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::RemoveCounterEach);
+    g.pick(Opt::Object(b));
+
+    // Done after removing 2 counters total across both permanents.
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::RemoveCounterEach);
+    g.pick(Opt::Done);
+
+    assert_eq!(counters(&g, a, CounterKind::Stun), 0);
+    assert_eq!(counters(&g, a, CounterKind::Charge), 1);
+    assert_eq!(counters(&g, b, CounterKind::Charge), 1);
+    assert_eq!(
+        g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count(),
+        hand_before + 2
+    );
+    assert_eq!(g.s.player(g.me).life(), 18);
+}
+
+#[test]
+fn remove_any_kinds_among_permits_zero() {
+    let mut g = game();
+    let a = g.give(g.me, BEAR.name, Zone::Battlefield);
+    hold(&mut g, a, CounterKind::Stun, 1);
+    let hand_before = g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count();
+    let spell = g.give(g.me, REMOVE_ANY_KINDS.name, Zone::Hand);
+    g.pick(cast(spell));
+    resolve(&mut g);
+
+    // Only one permanent with counters: kind prompt offers Done so zero is allowed.
+    let d = g.decide();
+    assert_eq!(offered(&d), (vec![CounterKind::Stun], true));
+    g.pick(Opt::Done);
+
+    assert_eq!(counters(&g, a, CounterKind::Stun), 1);
+    assert_eq!(g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count(), hand_before);
+    assert_eq!(g.s.player(g.me).life(), 20);
+}
+
+#[test]
+fn double_each_kind_doubles_all_kinds_from_one_snapshot() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    hold(&mut g, bear, CounterKind::Stun, 2);
+    hold(&mut g, bear, CounterKind::Charge, 3);
+    cast_at(&mut g, DOUBLE_EACH.name, bear);
+    resolve(&mut g);
+    assert_eq!(counters(&g, bear, CounterKind::Stun), 4);
+    assert_eq!(counters(&g, bear, CounterKind::Charge), 6);
 }

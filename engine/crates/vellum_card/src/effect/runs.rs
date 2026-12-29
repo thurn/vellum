@@ -304,9 +304,10 @@ impl Ability {
                     limit: PickLimit::UpTo,
                     ..
                 }
-                | Effect::Choice(super::ChoiceEffect::RemoveAnyCountersAmong {
-                    among, ..
-                }) = *instruction
+                | Effect::Choice(
+                    super::ChoiceEffect::RemoveAnyCountersAmong { among, .. }
+                    | super::ChoiceEffect::RemoveAnyKindsAmong { among },
+                ) = *instruction
                 {
                     found.set(Some(among));
                 }

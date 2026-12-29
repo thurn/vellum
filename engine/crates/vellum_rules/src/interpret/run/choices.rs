@@ -163,6 +163,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
             counters::any::remove_among_instruction(run, among, kind)
         }
+        ChoiceEffect::RemoveAnyKindsAmong { among } => {
+            counters::any::remove_any_kinds_among_instruction(run, among)
+        }
         ChoiceEffect::MoveCountersAmong { from, to, kind } => {
             counters::moved::move_among(run, from, to, kind)
         }

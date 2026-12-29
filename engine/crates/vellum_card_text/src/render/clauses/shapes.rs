@@ -38,6 +38,7 @@ impl Ctx {
             .or_else(|| self.chosen_player_until_their_turn(effects))
             .or_else(|| self.sector_of_your_choice(effects))
             .or_else(|| self.most_voted_exiled(effects))
+            .or_else(|| self.remove_counters_then_draw_and_lose_life(effects))
     }
 
     /// "Choose target opponent. Until that player's next turn, they gain protection from everything
@@ -540,6 +541,53 @@ impl Ctx {
              toughness instead"
         ));
         Some(clauses)
+    }
+
+    /// "Remove any number of counters from among permanents on the battlefield. You draw cards and
+    /// lose life equal to the number of counters removed this way."
+    fn remove_counters_then_draw_and_lose_life(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(crate::effect::ChoiceEffect::RemoveAnyKindsAmong { among }),
+            Effect::WithSavedCount(
+                Amount::ThatMany,
+                Effect::Sequence(
+                    [
+                        Effect::Draw {
+                            player: Players::You,
+                            count: Amount::Carried,
+                        },
+                        Effect::LoseLife {
+                            player: Players::You,
+                            amount: Amount::Carried,
+                        },
+                    ],
+                ),
+            ),
+        ] = effects
+        else {
+            return None;
+        };
+        let among_text = self.several(*among, false);
+        let among_text = if matches!(
+            among,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::Any,
+            }
+        ) {
+            format!("{among_text} on the battlefield")
+        } else {
+            among_text
+        };
+        self.plural = false;
+        Some(vec![
+            format!("remove any number of counters from among {among_text}"),
+            "you draw cards and lose life equal to the number of counters removed this way"
+                .to_owned(),
+        ])
     }
 }
 

@@ -13814,5 +13814,12 @@
     "card": "Szarel, Genesis Shepherd",
     "scenario": "generated 5: sacrifice another creature on the battlefield",
     "gap": "The Forge harness offers Whisperwood Elemental's own sacrifice ability instead of prompting for the creature sacrificed to activate it, so it rejects the scripted pick of Geist of the Moors."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Slumbering Walker",
+    "scenario": "generated 111: cast from hand with exclusive partners",
+    "failure": "Missing CHOICE def for turn 1, step END_TURN, PlayerA",
+    "gap": "The generated scenario advances through the end step after Slumbering Walker enters with two -1/-1 counters, and XMage asks a yes/no choice for its end-step trigger that the exporter does not script."
   }
 ]

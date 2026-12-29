@@ -233,6 +233,98 @@ pub(crate) fn remove_among_instruction<L: Layout>(
     Ok(Outcome::of(Bitboard::EMPTY, removed)?)
 }
 
+/// [`ChoiceEffect::RemoveAnyKindsAmong`](vellum_card::ChoiceEffect::RemoveAnyKindsAmong):
+/// the controller chooses any number of counters across all kinds from permanents of `among`,
+/// one at a time, until they choose Done or none is left (see CR 122.1; see CR 608.2d). The outcome
+/// is the actual number of counters removed across all objects.
+#[cold]
+#[inline(never)]
+pub(crate) fn remove_any_kinds_among_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut removed = 0u64;
+    loop {
+        let permanents = run.permanents(among);
+        let s = run.state();
+        let with = permanents.slots().filter(|slot| on(s, slot, None) > 0);
+        if with.is_empty() {
+            break;
+        }
+        let (slot, chosen) = if let Some(only) = with.sole()
+            && s.multiplicity(only) == 1
+        {
+            let (game, resolution) = run.resolving();
+            let Some(d) = question(game.state, player, only, None, true)? else {
+                break;
+            };
+            let answer = resolution.answer(game, &d)?;
+            let Some(kind) = answered(d.candidates.option(answer)) else {
+                break;
+            };
+            (only, kind)
+        } else {
+            let (game, resolution) = run.resolving();
+            let prompt = Prompt::remove_all_counters_each();
+            let Some(slot) = choices::pick_or_end(game, resolution, player, with, prompt)? else {
+                break;
+            };
+            let kind = if let Some(only) = only_kind(game.state, slot, None) {
+                only
+            } else {
+                let Some(d) = question(game.state, player, slot, None, false)? else {
+                    continue;
+                };
+                let answer = resolution.answer(game, &d)?;
+                let Some(kind) = answered(d.candidates.option(answer)) else {
+                    continue;
+                };
+                kind
+            };
+            (slot, kind)
+        };
+        let game = run.game();
+        let object = game.state.object_ref(slot);
+        let before = on(game.state, slot, Some(chosen));
+        remove_counted(game, object, chosen, 1)?;
+        if game.state.current(object).is_none() {
+            if before > 0 {
+                removed += 1;
+            }
+            continue;
+        }
+        let after = on(game.state, slot, Some(chosen));
+        if after < before {
+            removed += before - after;
+        } else {
+            // Stop if nothing was removed so an automated choice cannot loop forever.
+            break;
+        }
+    }
+    Ok(Outcome::of_count(
+        Bitboard::EMPTY,
+        L::Count::try_from_u64(removed).ok_or(Full::here())?,
+    ))
+}
+
+/// Every counter kind currently on `slot` with its count, snapshotted before doubling adds any.
+pub(super) fn snapshot_counters<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+) -> Vec<(CounterKind, L::Count)> {
+    CounterKind::ALL
+        .iter()
+        .copied()
+        .filter_map(|kind| {
+            let has = s.counters_of(slot, kind);
+            (!has.is_zero()).then_some((kind, has))
+        })
+        .collect()
+}
+
 /// Removes `n` counters of `kind` from `object`.
 pub(crate) fn remove_counted<L: Layout>(
     game: &mut Game<'_, L>,
