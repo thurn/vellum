@@ -11,9 +11,9 @@ was not found and fixed in the same session. Newest first.
   blocks without the step that records declared blocks
   (`Capability::BlockDeclarationRules`), so a card with no block trigger would
   have unblocked an attacker that another creature still blocked. Review caught
-  it before landing. Guard: its capability arm is now shared with
-  `MoveBlocker`, which needs the same record; no test can fail yet, because the
-  only card with the effect listens for blocks and so records them anyway.
+  it before landing. Guard: its capability arm is now shared with `MoveBlocker`,
+  which needs the same record; no test can fail yet, because the only card with
+  the effect listens for blocks and so records them anyway.
 
 - A mana ability implemented with a custom Rust body (`Behavior::Custom`) was
   excluded from tap-for-mana payment planning and skipped during resolution,

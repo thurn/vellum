@@ -28,34 +28,36 @@ static REMOVE: Effect = Effect::Keyword(&KeywordEffect::RemoveFromCombatUnblocki
     Objects::AttachedTo,
 ));
 
-pub static CARD: CardDef = Printed::Imprison
-    .abilities(&[
-        Ability::spell().target(&TargetSpec::creature()),
-        Ability::triggered(&ACTIVATES)
-            .only_if(&Condition::ActivationCostHasTap)
+pub static CARD: CardDef =
+    Printed::Imprison
+        .abilities(&[
+            Ability::spell().target(&TargetSpec::creature()),
+            Ability::triggered(&ACTIVATES)
+                .only_if(&Condition::ActivationCostHasTap)
+                .effect(&sequence(&[
+                    may_pay(you(), mana("{1}")),
+                    if_else(
+                        if_you_do(),
+                        &counter(Objects::TriggeredOn),
+                        &destroy(this()),
+                    ),
+                ])),
+            Ability::triggered(
+                &const {
+                    Trigger::of(TriggerEvent::Attacks, vellum_card::Subject::AttachedTo)
+                        .also(&BLOCKS)
+                },
+            )
             .effect(&sequence(&[
                 may_pay(you(), mana("{1}")),
                 if_else(
                     if_you_do(),
-                    &counter(Objects::TriggeredOn),
+                    &sequence(&[Effect::Tap(Objects::AttachedTo), REMOVE]),
                     &destroy(this()),
                 ),
             ])),
-        Ability::triggered(
-            &const {
-                Trigger::of(TriggerEvent::Attacks, vellum_card::Subject::AttachedTo).also(&BLOCKS)
-            },
-        )
-        .effect(&sequence(&[
-            may_pay(you(), mana("{1}")),
-            if_else(
-                if_you_do(),
-                &sequence(&[Effect::Tap(Objects::AttachedTo), REMOVE]),
-                &destroy(this()),
-            ),
-        ])),
-    ])
-    .card();
+        ])
+        .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
@@ -68,8 +70,7 @@ pub mod scenarios {
     const WURM: &str = Card::CrawWurm;
 
     /// P0 casts Imprison, with one Swamp left to pay {1}, on a creature P1 controls.
-    const ENCHANTS: Scenario = Scenario::setup()
-        .hand(P0, &[IMPRISON]);
+    const ENCHANTS: Scenario = Scenario::setup().hand(P0, &[IMPRISON]);
 
     pub const SCENARIOS: &[Scenario] = &[
         ENCHANTS

@@ -54,8 +54,12 @@ impl<L: Layout> Scene<'_, L> {
     fn triggering_cost_has_x(&self) -> bool {
         match self.triggering_activation() {
             Some(ability) => ability.is_some_and(|ability| ability.cost().has_x_symbol()),
-            None => (self.subject.info.object.filter(|&spell| self.s.is_current(spell)))
-                .is_some_and(|spell| mana_cost_has_x(self.s, self.t, spell.slot)),
+            None => (self
+                .subject
+                .info
+                .object
+                .filter(|&spell| self.s.is_current(spell)))
+            .is_some_and(|spell| mana_cost_has_x(self.s, self.t, spell.slot)),
         }
     }
 
@@ -78,8 +82,9 @@ impl<L: Layout> Scene<'_, L> {
             AbilityTarget::At(place) => {
                 (self.s.stack().get(place)).and_then(|entry| entry.ability_in(self.t))
             }
-            AbilityTarget::Gone => (self.s.departed_ability(info))
-                .and_then(|row| row.entry.ability_in(self.t)),
+            AbilityTarget::Gone => {
+                (self.s.departed_ability(info)).and_then(|row| row.entry.ability_in(self.t))
+            }
         })
     }
 
