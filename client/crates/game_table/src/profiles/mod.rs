@@ -228,6 +228,13 @@ impl<'a> Profile<'a> {
             if let Some(grid) = anchored.grid.filter(|_| seats > 2) {
                 let camera = layout.fit(self.window);
                 layout.regions = grid::regions(&layout, grid, &camera, seats);
+                // The grid squeezes the anchors across each region, but the step
+                // buttons keep their width in points. Restore the gap beside them.
+                let viewer = &mut layout.regions[Side::YOU];
+                if !viewer.stops_above {
+                    let player = &mut viewer.anchor;
+                    player.pool.x = player.pool.x.min(player.life.x - clearance);
+                }
                 grid::keep_stack_in_column(&mut layout, grid, &camera);
             }
             layout

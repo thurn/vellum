@@ -173,6 +173,7 @@ impl Table {
         self.write_doors((slot, at, shown), &look, dress, builder);
         let rings = (spell, field);
         self.write_rings((slot, rings), &look, (dress.now, band), builder);
+        self.write_parley(object, name, faces, &look, band, builder);
         if let Some(really) = shown.really.as_deref() {
             builder.annotate(at, COPY_NOTE, really);
         }
@@ -215,6 +216,37 @@ impl Table {
                     builder.annotate(at, note, &door.name);
                 }
             }
+        }
+    }
+
+    fn write_parley(
+        &self,
+        object: &SceneObject,
+        name: &str,
+        faces: &Faces,
+        look: &Look,
+        band: PaintBand,
+        builder: &mut FrameBuilder,
+    ) {
+        // Count the front face, even when the other side of the card is a land.
+        if object.place == Place::Revealed
+            && look.state & StateBits::FACE_DOWN == 0
+            && faces
+                .list()
+                .type_line(name)
+                .is_some_and(|line| !line.split_whitespace().any(|word| word == "Land"))
+        {
+            let own = &self.data.own;
+            own::solid_outline(
+                (
+                    kit_base::tokens::badge::PLAQUE_GOLD,
+                    look.pose.opacity,
+                    own.mythic_stack.rim.outer,
+                ),
+                (look, own),
+                band,
+                builder,
+            );
         }
     }
 

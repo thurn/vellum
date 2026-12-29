@@ -623,9 +623,31 @@ impl<'a> Motion<'a> {
             to,
             written: &mut written,
         };
-        verbs::play(step.act.verb())(&input, &mut out);
+        // Give the card itself the public stop. Its next flight then starts exactly
+        // where this track left it, including after a resize or a pause in compilation.
+        let reveal = if let Act::Showcase { object } = &step.act
+            && let (Some(subject), Some(from)) = (subject, from)
+            && self
+                .after
+                .script
+                .as_ref()
+                .is_some_and(|script| super::parley::drawn(script, beat_num, step))
+        {
+            out.segment(
+                subject,
+                verbs::slide(from, table.reveal_pose(object.owner), own),
+            );
+            true
+        } else {
+            verbs::play(step.act.verb())(&input, &mut out);
+            false
+        };
         out.record_turns(&step.act, (beat_num, index), |s| {
-            self.now(s, dirty).map(|r| r.place)
+            if reveal {
+                Some(game_table::table::Place::Revealed)
+            } else {
+                self.now(s, dirty).map(|r| r.place)
+            }
         });
         let mut segments = std::mem::take(&mut written.segments);
         segments
