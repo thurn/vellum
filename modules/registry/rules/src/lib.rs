@@ -7,11 +7,7 @@ const _: () = {
     ));
 };
 
-pub static MODES: &[vellum_module::Mode] = &[
-    module_dandan::MODE,
-];
+pub static MODES: &[vellum_module::Mode] = &[module_dandan::MODE];
 
 /// Fingerprints of the mode modules enabled on this target.
-pub static MODULE_VERSIONS: &[(&str, &str)] = &[
-    ("dandan", env!("VELLUM_MODULE_dandan")),
-];
+pub static MODULE_VERSIONS: &[(&str, &str)] = &[("dandan", env!("VELLUM_MODULE_dandan"))];
