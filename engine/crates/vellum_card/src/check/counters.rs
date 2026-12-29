@@ -26,7 +26,10 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
             ..
         }
         | Effect::PreventDamage {
-            prevention: crate::Prevention::AllThen(crate::Follow::Counters(kind)),
+            prevention:
+                crate::Prevention::AllThen(
+                    crate::Follow::Counters(kind) | crate::Follow::CountersOfDamage(kind),
+                ),
             ..
         }
         | Effect::CreateTokensWithCounters(crate::CounteredTokens { kind, .. }) => {

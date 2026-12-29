@@ -19686,5 +19686,14 @@
     "extra": [
       "amount"
     ]
+  },
+  "Judgment of Alexander": {
+    "reason": "wording",
+    "note": "The renderer puts \"sources your opponents control\" before \"would deal\" instead of \"by sources your opponents control\" after \"would be dealt\", says \"when\" for the reflexive trigger (which fires for each prevented creature source while the shield lasts), and says \"all commander creatures you control deal damage equal to their power\" for \"each commander creature you control deals damage equal to its power\".",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [],
+    "order": "deal -> deal, deal"
   }
 }

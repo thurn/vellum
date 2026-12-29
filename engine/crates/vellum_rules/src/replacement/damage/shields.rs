@@ -56,7 +56,11 @@ pub(super) fn applies<L: Layout>(
     match shield.shield.filter {
         ShieldFilter::Any
         | ShieldFilter::Then(_)
-        | ShieldFilter::Follows(ShieldFollow::Counters { .. } | ShieldFollow::GainLifeBy(_))
+        | ShieldFilter::Follows(
+            ShieldFollow::Counters { .. }
+            | ShieldFollow::CountersOfDamage { .. }
+            | ShieldFollow::GainLifeBy(_),
+        )
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::DealsToPlayer(_) => true,
         ShieldFilter::Linked(link) if let Some(filter) = other_than(t, shield.source, link) => {
@@ -427,6 +431,7 @@ pub(super) fn candidate<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     shield: ShieldAt<L>,
+    preventable: bool,
 ) -> Result<Candidate<L::Slot>, crate::fixed::Full> {
     use super::Key;
     use crate::state::ShieldLimit;
@@ -457,7 +462,9 @@ pub(super) fn candidate<L: Layout>(
                 rider.by.and_then(|by| card_of(s, &shield, by)),
             )
         }
-        ShieldFilter::Follows(follow) => shield_follows::change(s, t, &shield, follow)?,
+        ShieldFilter::Follows(follow) => {
+            shield_follows::change(s, t, &shield, follow, preventable)?
+        }
         ShieldFilter::Any
         | ShieldFilter::Source(_)
         | ShieldFilter::SourceOfColors(..)

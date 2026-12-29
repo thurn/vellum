@@ -19,9 +19,21 @@ pub(super) fn change<L: Layout>(
     t: &GameTable,
     shield: &ShieldAt<L>,
     follow: ShieldFollow,
+    preventable: bool,
 ) -> Result<(Change, Option<L::Slot>), Full> {
     let (follows, you) = match (follow, shield.player) {
         (ShieldFollow::Counters { kind, by }, _) => (Follows::Counters(kind), by),
+        (ShieldFollow::CountersOfDamage { kind, by }, _) => {
+            let shown = shown_of(s, t, shield.source, Some(by))?;
+            return Ok((
+                Change::PreventByShieldAndThen {
+                    follows: Follows::Counters(kind),
+                    you: by,
+                    prevents: preventable,
+                },
+                shown,
+            ));
+        }
         (ShieldFollow::GainLife(_), Some(you)) if s.players().contains(you) => {
             (Follows::GainLife, you)
         }
@@ -33,13 +45,20 @@ pub(super) fn change<L: Layout>(
         }
     };
     let shown = shown_of(s, t, shield.source, Some(you))?;
-    Ok((Change::PreventByShieldAndThen { follows, you }, shown))
+    Ok((
+        Change::PreventByShieldAndThen {
+            follows,
+            you,
+            prevents: true,
+        },
+        shown,
+    ))
 }
 
 /// Whether `change` is by a shield that gives `affected`, the player who chooses the order of the
 /// effects, something for the damage: counters on their permanent, or life of their own.
 pub(super) fn gives(change: Change, affected: Seat) -> bool {
-    if let Change::PreventByShieldAndThen { follows, you } = change {
+    if let Change::PreventByShieldAndThen { follows, you, .. } = change {
         follows != Follows::GainLife || you == affected
     } else {
         false

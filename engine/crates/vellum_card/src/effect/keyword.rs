@@ -600,6 +600,13 @@ pub enum KeywordEffect {
     ///
     /// [CR 106.1b]: https://yawgatog.com/resources/magic-rules/#R1061b
     NoteManaSpent,
+    /// "For each card [exiled this way], copy it, and you may cast the copy without paying its mana
+    /// cost" ([CR 707.12]): copies each card in the set once and offers the controller a free cast
+    /// of each copy in any order, with no shared mana value limit. Uncast copies cease to exist.
+    /// Mizzix's Mastery.
+    ///
+    /// [CR 707.12]: https://yawgatog.com/resources/magic-rules/#R70712
+    CopyEachAndOfferCast(Objects),
     /// "The sector of your choice" (see CR 702.158d): the controller chooses alpha, beta or gamma
     /// as this happens, even one with no creatures. The outcome is each creature in that sector,
     /// which the next instruction names as [`crate::effect::Objects::Those`].
@@ -689,6 +696,7 @@ impl KeywordEffect {
                 ..Operands::NONE
             },
             KeywordEffect::ExileFaceDown(objects)
+            | KeywordEffect::CopyEachAndOfferCast(objects)
             | KeywordEffect::PairedWith(objects)
             | KeywordEffect::ExileFaceDownLinked(objects)
             | KeywordEffect::CloakShuffled(objects)

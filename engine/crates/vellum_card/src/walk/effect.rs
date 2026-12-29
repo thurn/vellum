@@ -323,7 +323,10 @@ impl Effect {
                 ..
             }
             | Effect::PreventDamage {
-                prevention: crate::Prevention::AllThen(crate::Follow::Counters(kind)),
+                prevention:
+                    crate::Prevention::AllThen(
+                        crate::Follow::Counters(kind) | crate::Follow::CountersOfDamage(kind),
+                    ),
                 ..
             } => Some(*kind),
             Effect::Dig { take, .. } => dig_placed_counters(take)[0],

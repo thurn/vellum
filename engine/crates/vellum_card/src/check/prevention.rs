@@ -269,7 +269,7 @@ const fn all_then(effect: &Effect) -> Checked {
         effect,
         Effect::PreventDamage {
             to: Recipients::Permanents(Objects::Target(_)),
-            prevention: Prevention::AllThen(Follow::Counters(_)),
+            prevention: Prevention::AllThen(Follow::Counters(_) | Follow::CountersOfDamage(_)),
             from: None,
             side: PreventSide::To,
             then: None,
@@ -396,9 +396,10 @@ const fn all_from_sources(effect: &Effect) -> Checked {
 }
 
 /// Whether `ability` is written with [`crate::Replacement::IF_PREVENTED`] and only deals back what
-/// was prevented ([`crate::KeywordEffect::ReflectPrevented`]).
+/// was prevented ([`crate::KeywordEffect::ReflectPrevented`]), or is a reflexive trigger queued for
+/// each prevented creature source.
 pub(super) const fn reflects(ability: &crate::Ability) -> bool {
-    matches!(
+    (matches!(
         ability.replacement(),
         Some(Replacement {
             replaces: Replaced::None,
@@ -407,7 +408,11 @@ pub(super) const fn reflects(ability: &crate::Ability) -> bool {
     ) && matches!(
         ability.body(),
         Behavior::Data(Effect::Keyword(crate::KeywordEffect::ReflectPrevented))
-    )
+    )) || (matches!(ability.kind(), crate::AbilityKind::Triggered)
+        && matches!(
+            ability.trigger(),
+            Some(trigger) if matches!(trigger.event, crate::TriggerEvent::Reflexive)
+        ))
 }
 
 /// A shield against every source a filter accepts, which deals back what it prevents ([`reflected`])
@@ -435,11 +440,12 @@ const fn reflected(scope: super::Scope<'_>, effect: &Effect, then: AbilityIx) ->
         && reflects(&face.abilities[then.index()])
         && let Effect::PreventDamage {
             to:
-                Recipients::Both(
+                Recipients::Players(Players::You)
+                | Recipients::Both(
                     Players::You,
                     Objects::All {
                         zone: Zone::Battlefield,
-                        filter,
+                        ..
                     },
                 ),
             from: Some(from),
@@ -448,11 +454,21 @@ const fn reflected(scope: super::Scope<'_>, effect: &Effect, then: AbilityIx) ->
             ..
         } = effect
     {
-        if from.needs_a_resolution()
-            || from.reads_chosen()
-            || filter.needs_a_resolution()
-            || filter.reads_chosen()
-        {
+        let bad_filter = match effect {
+            Effect::PreventDamage {
+                to:
+                    Recipients::Both(
+                        Players::You,
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            filter,
+                        },
+                    ),
+                ..
+            } => filter.needs_a_resolution() || filter.reads_chosen(),
+            _ => false,
+        };
+        if from.needs_a_resolution() || from.reads_chosen() || bad_filter {
             Err(Malformed::ShieldFilter)
         } else {
             Ok(())

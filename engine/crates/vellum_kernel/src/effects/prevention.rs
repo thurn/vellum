@@ -139,6 +139,10 @@ pub enum ShieldFollow {
     /// Damage from any source to the permanent it is on, as [`ShieldFilter::Any`]: the player `by`,
     /// whose spell made the shield, puts as many of these counters on that permanent.
     Counters { kind: CounterKind, by: Seat },
+    /// Damage from any source to the permanent it is on, as [`ShieldFilter::Any`]: the player `by`,
+    /// whose ability made the shield, puts as many of these counters on that permanent, even if the
+    /// damage can't be prevented (see CR 615.12). Gatta and Luzzu.
+    CountersOfDamage { kind: CounterKind, by: Seat },
     /// Damage by the permanents a filter accepts, as [`ShieldFilter::Permanents`]: the player it is
     /// on, who made it, gains as much life.
     GainLife(FilterAt),
@@ -593,7 +597,9 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::SourceDealsTo(_)
                             | ShieldFilter::SourceDealsToPlayer(_)
                             | ShieldFilter::Follows(
-                                ShieldFollow::Counters { .. } | ShieldFollow::GainLifeBy(_),
+                                ShieldFollow::Counters { .. }
+                                | ShieldFollow::CountersOfDamage { .. }
+                                | ShieldFollow::GainLifeBy(_),
                             )
                             | ShieldFilter::Then(_) => shield.scope.matches(
                                 e.affected == recipient,

@@ -16,7 +16,9 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::stack::delayed_triggers::fire_on_prevention;
-use crate::state::{CounterKind, ObjectRef, RuleKind, ShieldFilter, ShieldLimit, State, Subject};
+use crate::state::{
+    CounterKind, ObjectRef, RuleKind, ShieldFilter, ShieldFollow, ShieldLimit, State, Subject,
+};
 use crate::table::{Capability, GameTable};
 
 use vellum_card::AbilityIx;
@@ -316,7 +318,11 @@ enum Change {
     PreventAndThen(Follows),
     /// [`Change::PreventAndThen`] by a shield that is not used up, which the player `you` made
     /// ([`shield_follows`]).
-    PreventByShieldAndThen { follows: Follows, you: Seat },
+    PreventByShieldAndThen {
+        follows: Follows,
+        you: Seat,
+        prevents: bool,
+    },
     /// Prevents or replaces all of it, and these players each mill that many cards
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and the cards are
     /// milled all the same (see CR 615.12). `cards` says whether they exile the cards instead.
@@ -544,9 +550,17 @@ fn rewritten<L: Layout>(
                 }
                 L::Count::default()
             }
-            Change::PreventByShieldAndThen { follows, you } => {
+            Change::PreventByShieldAndThen {
+                follows,
+                you,
+                prevents,
+            } => {
                 counters.follow_shield(game, you, follows, &p)?;
-                L::Count::default()
+                if prevents {
+                    L::Count::default()
+                } else {
+                    p.amount
+                }
             }
             Change::DestroyInstead => {
                 let Key::Shield(timestamp) = c.key else {
@@ -735,16 +749,23 @@ fn candidates<L: Layout>(
     {
         modifiers::prevented_to_player(s, t, player, preventable, &mut add)?;
     }
-    if preventable && s.has_prevention_shields() {
+    if s.has_prevention_shields() {
         let shields = || {
             s.shields_for(subject(p.to), p.source, p.combat)
-                .filter(|&shield| shields::applies(s, t, p, shield))
+                .filter(|&shield| {
+                    (preventable
+                        || matches!(
+                            shield.shield.filter,
+                            ShieldFilter::Follows(ShieldFollow::CountersOfDamage { .. })
+                        ))
+                        && shields::applies(s, t, p, shield)
+                })
         };
         let met = !used_up.is_empty() && shields().any(|at| used_up.contains(&at.timestamp));
         for shield in shields() {
             let spare = met && lasts_for_the_event(&shield) && !used_up.contains(&shield.timestamp);
             if !spare {
-                add(shields::candidate(s, t, shield)?)?;
+                add(shields::candidate(s, t, shield, preventable)?)?;
             }
         }
     }

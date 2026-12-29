@@ -14013,5 +14013,23 @@
     "card": "Gavel of the Righteous",
     "scenario": "With one counter and no mana, equips by removing the counter",
     "gap": "Forge names the equip ability as `Equip— {3}` and the harness does not activate the alternate remove-a-counter payment when no mana is available."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mizzix's Mastery",
+    "scenario": "Mizzix's Mastery normal cast exiles target, casts its copy, exiles itself",
+    "gap": "XMage's `MizzixsMastery` prompts with `TARGET` inside its custom copy-and-cast loop before asking `chooseUse(\"Continue to choose copies and cast?\")`, and the exporter does not emit that `TARGET` answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mizzix's Mastery",
+    "scenario": "Mizzix's Mastery overloaded casts copies of each instant and sorcery",
+    "gap": "XMage's `MizzixsMastery` prompts with `TARGET` inside its custom copy-and-cast loop before asking `chooseUse(\"Continue to choose copies and cast?\")`, and the exporter does not emit that `TARGET` answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mizzix's Mastery",
+    "scenario": "generated 3: cast with options 1 from hand",
+    "gap": "XMage's `MizzixsMastery` prompts with `TARGET` inside its custom copy-and-cast loop before asking `chooseUse(\"Continue to choose copies and cast?\")`, and the exporter does not emit that `TARGET` answer."
   }
 ]

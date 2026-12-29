@@ -199,6 +199,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
                 let by = run.resolution().controller();
                 ShieldFilter::Follows(ShieldFollow::Counters { kind, by })
             }
+            None if let Prevention::AllThen(Follow::CountersOfDamage(kind)) = prevention => {
+                let by = run.resolution().controller();
+                ShieldFilter::Follows(ShieldFollow::CountersOfDamage { kind, by })
+            }
             None if let Prevention::NextAndGainLife(_) = prevention => {
                 ShieldFilter::Follows(ShieldFollow::GainLifeBy(run.resolution().controller()))
             }

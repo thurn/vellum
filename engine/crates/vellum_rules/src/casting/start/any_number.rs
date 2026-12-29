@@ -34,7 +34,7 @@ use crate::layout::Queue;
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-pub(super) fn offer_any_number<L: Layout>(
+pub(crate) fn offer_any_number<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     mut cards: Bitboard<L::Slot>,

@@ -243,6 +243,25 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::NoteManaSpent => Ok(note_mana::instruction(run)?),
+        KeywordEffect::CopyEachAndOfferCast(cards) => {
+            let cards = run.scene().objects(cards);
+            let player = run.resolution().controller();
+            let (game, resolution) = run.resolving();
+            let cast = crate::casting::start::offer_any_number(
+                game,
+                resolution,
+                cards,
+                player,
+                vellum_card::CastTerms::FREE,
+                None,
+                true,
+                vellum_card::CastFace::Up,
+                0,
+                None,
+            )?;
+            let outcome = Outcome::acted_on(run.state(), cast);
+            Ok(run.optional_taken(outcome)?)
+        }
         KeywordEffect::ReflectPrevented => Ok(reflect_prevented::instruction(run)?),
         KeywordEffect::Cipher => cipher::instruction(run),
         KeywordEffect::Myriad => myriad::instruction(run),

@@ -55,6 +55,7 @@ impl KeywordEffect {
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
+            | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::AuraSwap
@@ -139,6 +140,7 @@ impl KeywordEffect {
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
+            | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad

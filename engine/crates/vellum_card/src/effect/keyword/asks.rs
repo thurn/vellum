@@ -46,7 +46,8 @@ impl KeywordEffect {
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::ReselectAttackTarget { .. }
-            | KeywordEffect::MoveBlocker { .. } => true,
+            | KeywordEffect::MoveBlocker { .. }
+            | KeywordEffect::CopyEachAndOfferCast(_) => true,
             KeywordEffect::Players(effect) => effect.asks(),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)

@@ -55,6 +55,7 @@ impl KeywordEffect {
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
+            | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad

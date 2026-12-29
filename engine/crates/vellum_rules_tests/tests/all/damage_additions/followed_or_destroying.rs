@@ -139,14 +139,44 @@ static WITNESS: CardDef = card(
             .effect(&add_counters(Objects::This, CounterKind::PlusOne, 1))])],
 );
 
+static COUNTER_SHIELD: CardDef = card(
+    "Test Counter Shield",
+    &[
+        INSTANT.abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(
+            &prevent_damage(
+                Recipients::Permanents(target()),
+                Prevention::AllThen(vellum_card::Follow::CountersOfDamage(CounterKind::PlusOne)),
+                None,
+                PreventSide::To,
+                false,
+            ),
+        )]),
+    ],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &DOOM, &BRACE, &CHANT, &MENDING, &WARD, &REGROWTH, &BOLT, &SPITE, &GANG, &HALVER,
-    &DOUBLER, &BODY, &IDOL, &WITNESS,
+    &LAND,
+    &DOOM,
+    &BRACE,
+    &COUNTER_SHIELD,
+    &CHANT,
+    &MENDING,
+    &WARD,
+    &REGROWTH,
+    &BOLT,
+    &SPITE,
+    &GANG,
+    &HALVER,
+    &DOUBLER,
+    &BODY,
+    &IDOL,
+    &WITNESS,
 ]);
 const DECK: &Decklist = &[
     (24, LAND.name),
     (2, DOOM.name),
     (2, BRACE.name),
+    (2, COUNTER_SHIELD.name),
     (2, CHANT.name),
     (2, MENDING.name),
     (2, WARD.name),
@@ -409,4 +439,16 @@ fn halving_one_damage_first_keeps_a_shield_against_the_next() {
         assert_eq!(g.s.object(body).damage(), 0);
         assert_eq!(g.s.has_damage_effects(), halved_first);
     }
+}
+
+/// A shield with `Follow::CountersOfDamage` still puts +1/+1 counters on the creature when
+/// damage can't be prevented, and the unpreventable damage is still dealt (CR 615.12).
+#[test]
+fn counters_of_damage_still_puts_counters_on_unpreventable_damage() {
+    let mut g = game();
+    let body = g.give(g.me, BODY.name, Zone::Battlefield);
+    casts(&mut g, &COUNTER_SHIELD, Some(Opt::Object(body)));
+    casts(&mut g, &SPITE, Some(Opt::Object(body)));
+    assert_eq!(g.s.object(body).damage(), 3);
+    assert_eq!(counters(&g, body), 3);
 }

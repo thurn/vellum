@@ -51,8 +51,7 @@ mod revealed;
 
 pub(crate) use permit_instruction::{permit_cards, permit_instruction};
 
-pub(crate) use any_number::cast_any_number_of_kind_free;
-use any_number::offer_any_number;
+pub(crate) use any_number::{cast_any_number_of_kind_free, offer_any_number};
 pub(crate) use increase::increased_by_permission;
 pub(crate) use offered::{Offered, offer_play_free};
 pub(crate) use particular::harmonized;

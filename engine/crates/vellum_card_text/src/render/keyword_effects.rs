@@ -169,6 +169,16 @@ impl Ctx {
             KeywordEffect::Players(effect) => self.players_effect(effect),
             KeywordEffect::ReflectPrevented => self.reflects_prevented(),
             KeywordEffect::NoteManaSpent => vec![super::dealt::NOTES_MANA.to_owned()],
+            KeywordEffect::CopyEachAndOfferCast(cards) => {
+                let what = if cards == Objects::Those {
+                    "card exiled this way".to_owned()
+                } else {
+                    self.objects(cards)
+                };
+                vec![format!(
+                    "for each {what}, copy it, and you may cast the copy without paying its mana cost"
+                )]
+            }
             KeywordEffect::Myriad => vec![
                 "for each opponent other than defending player, you may create a token that's a \
                  copy of this creature that's tapped and attacking that player or a planeswalker \

@@ -30,6 +30,9 @@ impl Ctx {
                     "for each 1 damage prevented this way, put {counter} on that creature"
                 )];
             }
+            Prevention::AllThen(Follow::CountersOfDamage(_)) => {
+                return Vec::new();
+            }
             _ => {}
         }
         if prevention == Prevention::All
@@ -65,9 +68,21 @@ impl Ctx {
         side: PreventSide,
         combat_only: bool,
     ) -> String {
-        let Prevention::AllThen(_) = prevention else {
+        let Prevention::AllThen(follow) = prevention else {
             return self.prevention(to, prevention, from, side, combat_only);
         };
+        if let Follow::CountersOfDamage(kind) = follow {
+            let what = match to {
+                Recipients::Permanents(objects) => self.objects(objects),
+                _ => "it".to_owned(),
+            };
+            let damage = super::damage_kind(combat_only.then_some(true));
+            return format!(
+                "if {damage} would be dealt to {what} this turn, prevent that damage and put \
+                 that many {} counters on it",
+                kind.name()
+            );
+        }
         if let (Recipients::Permanents(Objects::All { filter, .. }), PreventSide::By) = (to, side) {
             let dealers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
             let damage = super::damage_kind(combat_only.then_some(true));
@@ -155,9 +170,24 @@ impl Ctx {
             }
             return clauses;
         }
-        let saved = self.that_player.replace("that source's controller");
-        let clauses = self.reflexive_led("damage is prevented this way", ability, false);
-        self.that_player = saved;
+        let saved_player = self.that_player.replace("that source's controller");
+        let is_each = self
+            .face
+            .and_then(|face| face.abilities.get(ability.index()))
+            .is_some_and(|a| {
+                a.kind() == crate::AbilityKind::Triggered
+                    && matches!(
+                        a.trigger(),
+                        Some(t) if matches!(t.event, crate::TriggerEvent::Reflexive)
+                    )
+            });
+        let lead = if is_each {
+            "damage from a creature is prevented this way"
+        } else {
+            "damage is prevented this way"
+        };
+        let clauses = self.reflexive_led(lead, ability, false);
+        self.that_player = saved_player;
         clauses
     }
 }

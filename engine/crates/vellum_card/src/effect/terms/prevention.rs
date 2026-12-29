@@ -79,6 +79,10 @@ pub enum Follow {
     /// "For each 1 damage prevented this way, put a [kind] counter on that creature": on the
     /// permanent the shield is on. The player whose spell or ability made the shield puts them.
     Counters(CounterKind),
+    /// "If damage would be dealt to that creature this turn, prevent that damage and put that many
+    /// [kind] counters on it": on the permanent the shield is on, even if the damage can't be
+    /// prevented (see CR 615.12). Gatta and Luzzu.
+    CountersOfDamage(CounterKind),
 }
 
 impl Prevention {

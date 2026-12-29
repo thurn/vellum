@@ -152,6 +152,37 @@ fn carry_out<L: Layout>(
 ) -> Result<(), Full> {
     let ability = &game.table.def(on.card).face(on.face).abilities[on.ability.index()];
     crate::coverage::hit(ability);
+    if ability.kind() == vellum_card::AbilityKind::Triggered {
+        // "Whenever damage from a creature is prevented this way": queue a separate triggered
+        // ability for each prevented creature source (see CR 615.5, CR 603.12).
+        let Some(source) = carried else {
+            return Ok(());
+        };
+        if !crate::replacement::damage::accepts_source(
+            game.state,
+            game.table,
+            vellum_card::Filter::Types(vellum_card::Types::CREATURE),
+            source,
+            row.you,
+            &vellum_card::Words::NONE,
+        ) {
+            return Ok(());
+        }
+        let pending = crate::state::PendingTrigger {
+            of: crate::state::AbilityRef {
+                source: row.by,
+                card: on.card,
+                face: on.face,
+                ability: crate::state::TriggeredAbility::own(on.ability),
+                controller: row.you.into(),
+            },
+            info: crate::state::TriggerInfo::new(Some(source), row.you, row.amount),
+            words: None,
+            batch: Default::default(),
+        };
+        crate::stack::trigger::enqueue(game.state, game.table, pending)?;
+        return Ok(());
+    }
     let mut trigger = waiting(row, on);
     trigger.info.object = carried;
     let mut resolution = Resolution::of_trigger(&trigger, ability);
