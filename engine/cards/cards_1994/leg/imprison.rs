@@ -10,6 +10,7 @@
 //! remove it from combat, and creatures it was blocking that had become blocked by only that
 //! creature this combat become unblocked. If you don't, destroy this Aura.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
