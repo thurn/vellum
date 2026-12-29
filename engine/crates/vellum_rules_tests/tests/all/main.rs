@@ -451,6 +451,7 @@ mod player_counters;
 mod player_poison_and_mana;
 mod plotting;
 mod poison;
+mod power_parity;
 mod preparation;
 mod prevented_by_a_target;
 mod prevented_counted;

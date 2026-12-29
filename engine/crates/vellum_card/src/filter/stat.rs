@@ -31,19 +31,21 @@ pub enum Stat {
     /// now, so only what may name a [`StatValue::BasePower`] says it
     /// ([`Filter::reads_base_power`]), and no amount does ([`Stat::is_of_a_filter_alone`]).
     BasePower,
+    /// Zero for even power, one for odd.
+    PowerParity,
 }
 
 impl Stat {
     /// Whether only a [`Filter::Stat`] compares it: nothing evaluates the greatest or the total
     /// base power of several objects, or keeps the base power of one that has left.
     pub const fn is_of_a_filter_alone(self) -> bool {
-        matches!(self, Stat::BasePower)
+        matches!(self, Stat::BasePower | Stat::PowerParity)
     }
 
     /// The number's name: "power", "mana value".
     pub const fn name(self) -> &'static str {
         match self {
-            Stat::Power => "power",
+            Stat::Power | Stat::PowerParity => "power",
             Stat::Toughness => "toughness",
             Stat::ManaValue => "mana value",
             Stat::PowerPlusToughness => "total power and toughness",

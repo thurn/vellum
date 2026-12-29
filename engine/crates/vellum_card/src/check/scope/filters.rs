@@ -197,7 +197,8 @@ impl Scope<'_> {
             return Err(Malformed::ChosenValues);
         }
         match filter {
-            Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => Ok(()),
+            Filter::Whose(Players::DealtCombatDamageByThisThisTurn)
+            | Filter::ChosenNumberIs([Stat::PowerParity]) => Ok(()),
             // Only a player target reads the life lost, which the targets check allows itself.
             Filter::Whose(Players::LostLifeThisTurn | Players::TargetOrController(_))
             | Filter::Owned(Players::LostLifeThisTurn | Players::TargetOrController(_))

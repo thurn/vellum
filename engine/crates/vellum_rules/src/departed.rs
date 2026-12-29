@@ -231,6 +231,7 @@ fn stat_of<L: Layout>(known: &Derived<L>, stat: Stat) -> Option<i64> {
         Stat::Power => Some(power),
         Stat::Toughness => Some(toughness),
         Stat::PowerPlusToughness => Some(power.saturating_add(toughness)),
+        Stat::PowerParity => Some(power.rem_euclid(2)),
         Stat::ManaValue | Stat::BasePower => None,
     }
 }

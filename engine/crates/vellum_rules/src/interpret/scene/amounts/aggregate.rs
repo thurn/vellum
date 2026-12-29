@@ -98,7 +98,7 @@ impl<L: Layout> Scene<'_, L> {
         match stat {
             Stat::Power => self.s.power(self.t, slot).to_i64(),
             Stat::Toughness => self.s.toughness(self.t, slot).to_i64(),
-            Stat::ManaValue | Stat::PowerPlusToughness | Stat::BasePower => {
+            Stat::ManaValue | Stat::PowerPlusToughness | Stat::BasePower | Stat::PowerParity => {
                 self.s.filter_stat(self.t, slot, stat)
             }
         }
@@ -331,5 +331,6 @@ fn known_stat<L: Layout>(stat: Stat, known: &Known<L>) -> i64 {
         Stat::Toughness => known.toughness.to_i64(),
         Stat::ManaValue => i64::from(known.mana_value),
         Stat::PowerPlusToughness => (known.power.to_i64()).saturating_add(known.toughness.to_i64()),
+        Stat::PowerParity => known.power.to_i64().rem_euclid(2),
     }
 }

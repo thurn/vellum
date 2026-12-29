@@ -645,6 +645,9 @@ pub(in crate::derive) fn printed(
                 Stat::Toughness => face.toughness.map(|toughness| i64::from(toughness) + change),
                 Stat::PowerPlusToughness => (face.power.zip(face.toughness))
                     .map(|(power, toughness)| i64::from(power) + i64::from(toughness) + 2 * change),
+                Stat::PowerParity => face
+                    .power
+                    .map(|power| (i64::from(power) + change).rem_euclid(2)),
             }
             .is_some_and(|have| match value {
                 StatValue::Number(n) => cmp.holds_wide(have, i64::from(n)),

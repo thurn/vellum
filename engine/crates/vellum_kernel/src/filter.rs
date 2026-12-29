@@ -530,6 +530,7 @@ fn matches_printed(
                 Stat::PowerPlusToughness => {
                     i64::from(front.power.unwrap_or(0)) + i64::from(front.toughness.unwrap_or(0))
                 }
+                Stat::PowerParity => i64::from(front.power.unwrap_or(0)).rem_euclid(2),
             };
             let power = || i64::from(front.power.unwrap_or(0));
             if value.is_parity() {

@@ -168,6 +168,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
                 Stat::Toughness => known.toughness.to_i64(),
                 Stat::PowerPlusToughness => power.saturating_add(known.toughness.to_i64()),
                 Stat::Power | Stat::ManaValue | Stat::BasePower => power,
+                Stat::PowerParity => power.rem_euclid(2),
             };
             let limit = if let StatValue::Number(n) = value {
                 n.into()

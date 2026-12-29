@@ -556,6 +556,9 @@ impl Ctx {
                 noun.chosen("of that type".to_owned());
             }
             Filter::Chosen(kind) => noun.chosen(super::chosen::filter(kind).to_owned()),
+            Filter::ChosenNumberIs([crate::Stat::PowerParity]) => {
+                noun.suffix("with power of the chosen quality".to_owned());
+            }
             Filter::ChosenNumberIs(stats) => {
                 let names: Vec<String> = stats
                     .iter()

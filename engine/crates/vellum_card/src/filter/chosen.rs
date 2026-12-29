@@ -196,6 +196,7 @@ impl Filter {
     pub const fn chosen_kind(&self) -> Option<ChosenKind> {
         match self {
             Filter::Chosen(kind) => Some(*kind),
+            Filter::ChosenNumberIs([crate::Stat::PowerParity]) => Some(ChosenKind::Parity),
             Filter::ChosenNumberIs(_) => Some(ChosenKind::ANY_NUMBER),
             Filter::Not(filter) => filter.chosen_kind(),
             Filter::All(filters) | Filter::AnyOf(filters) => {

@@ -197,7 +197,7 @@ pub(super) fn shared_qualities(qualities: &[SharedQuality]) -> String {
 pub(super) const fn stat_name(stat: Stat) -> &'static str {
     match stat {
         Stat::ManaValue => "mana value",
-        Stat::Power => "power",
+        Stat::Power | Stat::PowerParity => "power",
         Stat::Toughness => "toughness",
         Stat::PowerPlusToughness => "total power and toughness",
         Stat::BasePower => "base power",

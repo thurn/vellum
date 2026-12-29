@@ -42,6 +42,7 @@ impl<L: Layout> State<L> {
             Stat::PowerPlusToughness => self
                 .filter_stat(t, slot, Stat::Power)
                 .saturating_add(self.filter_stat(t, slot, Stat::Toughness)),
+            Stat::PowerParity => self.filter_stat(t, slot, Stat::Power).rem_euclid(2),
         }
     }
 }
@@ -247,12 +248,6 @@ pub(super) fn combined<L: Layout>(
         // toughness (such as a Vehicle spell), has power and toughness; other objects have
         // only mana value.
         Filter::ChosenNumberIs(stats) => {
-            let Some(crate::chosen::ChosenValue::Number(chosen)) =
-                crate::chosen::ChosenValue::<L>::of_x(vellum_card::ChosenKind::ANY_NUMBER, x)
-            else {
-                return false;
-            };
-            let target = i64::from(chosen);
             let has_pt = || {
                 s.types(t, slot).contains(vellum_card::Types::CREATURE)
                     || (!s.object(slot).on_battlefield() && {
@@ -262,11 +257,28 @@ pub(super) fn combined<L: Layout>(
                                 && copiable.face(t).toughness.is_some())
                     })
             };
+            if matches!(stats, [Stat::PowerParity]) {
+                let Some(value @ crate::chosen::ChosenValue::Parity(_)) =
+                    crate::chosen::ChosenValue::<L>::of_x(vellum_card::ChosenKind::Parity, x)
+                else {
+                    return false;
+                };
+                return has_pt()
+                    && value
+                        .is_parity_of(s.filter_stat(t, slot, Stat::PowerParity).unsigned_abs());
+            }
+            let Some(crate::chosen::ChosenValue::Number(chosen)) =
+                crate::chosen::ChosenValue::<L>::of_x(vellum_card::ChosenKind::ANY_NUMBER, x)
+            else {
+                return false;
+            };
+            let target = i64::from(chosen);
             stats.iter().any(|&stat| match stat {
                 Stat::ManaValue => s.filter_stat(t, slot, Stat::ManaValue) == target,
                 Stat::Power | Stat::Toughness | Stat::PowerPlusToughness | Stat::BasePower => {
                     has_pt() && s.filter_stat(t, slot, stat) == target
                 }
+                Stat::PowerParity => false,
             })
         }
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
