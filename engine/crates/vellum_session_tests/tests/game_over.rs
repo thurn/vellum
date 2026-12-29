@@ -161,3 +161,109 @@ fn zero_life_names_the_damage_source() {
         }
     );
 }
+
+mod best_of_three {
+    use super::*;
+    use vellum_engine::Outcome::{Draw, Win};
+    use vellum_protocol::match_play::{MatchId, MatchPhase};
+    use vellum_session::{CandidateIndex, Game, MatchState, ReplayFile, SessionId, start_match};
+
+    fn opening() -> MatchState {
+        let mut start = start_match("dimir-hogaak", None, "greedy", u64::MAX).unwrap();
+        start.humans = vec![P0, P1];
+        start.agents.clear();
+        MatchState::new(MatchId(7), SessionId(1), start).unwrap()
+    }
+
+    fn record(state: &MatchState, chooser: Seat) -> ReplayFile {
+        let mut replay = ReplayFile::dealt(&state.opening);
+        replay.seed = state.game_seed();
+        replay.chooser = Some(chooser.get());
+        replay
+    }
+
+    fn advance(state: &mut MatchState) {
+        let game = state.game;
+        let next = SessionId(game.0 + 2);
+        assert_eq!(state.phase, MatchPhase::Sideboarding);
+        state.submitted[0] = Some(state.committed[0].clone());
+        assert!(!state.advance(game, next));
+        state.submitted[1] = Some(state.committed[1].clone());
+        assert!(!state.advance(game, game));
+        assert!(state.advance(game, next));
+        assert!(!state.advance(game, next));
+        assert_eq!(state.phase, MatchPhase::Playing);
+        assert_eq!(state.submitted, [None, None]);
+    }
+
+    fn play(outcomes: &[Outcome], expected: [u8; 2]) -> Vec<u64> {
+        let mut state = opening();
+        let mut chooser = P0;
+        assert_eq!(state.next_chooser(), None);
+        for (i, &outcome) in outcomes.iter().enumerate() {
+            let game = state.game;
+            assert_eq!(state.game_number as usize, i + 1);
+            let replay = record(&state, chooser);
+            assert!(state.score(game, Some(outcome), &replay));
+            assert!(!state.score(game, Some(outcome), &replay));
+            assert_eq!(state.results.len(), i + 1);
+            assert_eq!(state.results[i].outcome, outcome);
+            assert_eq!(state.results[i].chooser, chooser);
+            assert_eq!(state.results[i].game, game);
+            if i + 1 < outcomes.len() {
+                chooser = match outcome {
+                    Win(P0) => P1,
+                    Win(P1) => P0,
+                    Draw => chooser,
+                    _ => unreachable!(),
+                };
+                assert_eq!(state.next_chooser(), Some(chooser));
+                advance(&mut state);
+                assert!(!state.score(game, Some(outcome), &record(&state, chooser)));
+                assert!(!state.score(state.game, Some(outcome), &replay));
+            }
+        }
+        assert_eq!(state.phase, MatchPhase::Finished);
+        assert_eq!(state.next_chooser(), None);
+        assert_eq!(state.wins, expected);
+        assert_eq!(state.opening.seed, u64::MAX);
+        assert!(!state.advance(state.game, SessionId(99)));
+        state.results.iter().map(|result| result.seed).collect()
+    }
+
+    #[test]
+    fn score_finishes_once_at_two_wins() {
+        play(&[Win(P1), Win(P1)], [0, 2]);
+        play(&[Win(P0), Win(P1), Win(P0)], [2, 1]);
+    }
+
+    #[test]
+    fn score_draw_extends_match_with_repeatable_distinct_seeds() {
+        let games = [Win(P0), Draw, Win(P1), Win(P0)];
+        let seeds = play(&games, [2, 1]);
+        assert_eq!(seeds, play(&games, [2, 1]));
+        assert_eq!(seeds[0], u64::MAX);
+        for (i, seed) in seeds.iter().enumerate() {
+            assert!(!seeds[..i].contains(seed));
+        }
+    }
+
+    #[test]
+    fn score_draw_preserves_the_player_who_chose_to_go_second() {
+        let mut state = opening();
+        let mut game = Game::new(&CARDS, &state.opening, state.game).unwrap();
+        while game.next_view().is_some() {}
+        let id = game.open().unwrap().id();
+        // PlayOrDraw offers Play, then Draw.
+        game.choose(game.answer(id, CandidateIndex(1)).unwrap());
+        let chooser = Seat::new(game.replay().chooser.unwrap());
+        assert!(state.score(state.game, Some(Draw), game.replay()));
+        assert_eq!(state.wins, [0, 0]);
+        assert_eq!(state.next_chooser(), Some(chooser));
+        advance(&mut state);
+        let other = if chooser == P0 { P1 } else { P0 };
+        assert!(!state.score(state.game, Some(Draw), &record(&state, other)));
+        assert!(state.score(state.game, Some(Draw), &record(&state, chooser)));
+        assert_eq!(state.next_chooser(), Some(chooser));
+    }
+}

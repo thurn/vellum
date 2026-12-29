@@ -3,6 +3,10 @@
 mod sideboards;
 pub use sideboards::MatchSideboards;
 
+mod scoring;
+
+pub use scoring::GameResult;
+
 use vellum_messages::Msg;
 use vellum_protocol::match_play::{DeckSplit, MatchId, MatchPhase, SideboardError, SideboardReply};
 use vellum_protocol::{SessionError, SessionId};
@@ -20,6 +24,8 @@ pub struct MatchState {
     pub game_number: u32,
     pub phase: MatchPhase,
     pub wins: [u8; 2],
+    /// Completed games in order, including draws.
+    pub results: Vec<GameResult>,
     pub committed: [DeckSplit; 2],
     pub submitted: [Option<DeckSplit>; 2],
 }
