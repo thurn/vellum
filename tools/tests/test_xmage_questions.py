@@ -517,7 +517,7 @@ def test_resolution_skips_optional_may_pay_when_another_trigger_asks_a_choice() 
     before = choice_position(card, "Priority", "priority", stack=stack)
     mana_color = choice_position(card, "ChooseObject", "mana-color", stack=stack)
     later = choice_position(card, "Priority", "priority", stack=[])
-    abilities = [
+    abilities: list[dict[str, object]] = [
         {"kind": "Triggered", "instructions": [{"kind": "Mana"}]},
         {
             "kind": "Triggered",
