@@ -141,11 +141,12 @@ impl Cost {
     }
 
     /// Whether an ability with this cost may say that X can't be 0
-    /// ([`crate::Ability::x_not_zero`]): its X is in its mana cost or is how many counters it
-    /// removes, from its permanent or from among permanents.
+    /// ([`crate::Ability::x_not_zero`]): its X is in its mana cost, is how many counters it
+    /// removes from its permanent, or is how many objects or counters a part takes
+    /// ([`Cost::exactly_x`]).
     #[inline]
     pub const fn may_refuse_zero(&self) -> bool {
-        self.mana.x > 0 || self.removes_x().is_some() || self.removes_x_among().is_some()
+        self.mana.x > 0 || self.removes_x().is_some() || self.exactly_x().is_some()
     }
 
     /// The kind of counter a part removes X of from among permanents its player chooses

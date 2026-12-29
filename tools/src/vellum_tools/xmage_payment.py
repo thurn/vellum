@@ -187,8 +187,6 @@ class Payments:
         if (
             not paid
             or not paid[0].taps
-            or at is None
-            or at[:2] != (asked.turn, asked.step)
             # The trigger would resolve before the ability that asks for this payment.
             or xmage_guards.has_tapped_for_mana_trigger(self.cards, paid[0].taps)
         ):
@@ -198,6 +196,11 @@ class Payments:
                 who, exporter.at(asked), paid[0].taps, paid[0].mana
             )
         except Unsupported:
+            return
+        if at is None or at[:2] != (asked.turn, asked.step):
+            # Both players passed automatically into the trigger's resolution, so no
+            # `resolveTop` preceded this choice; floating at the step runs before it.
+            exporter.lines.extend(commands)
             return
         index = at[2] - exporter.lines[at[2] - 1].startswith("resolveTop(")
         # A priority pass scripted before this resolution resolves the object already, so

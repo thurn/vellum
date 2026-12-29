@@ -411,9 +411,11 @@ def _resolving_abilities(
     abilities = [
         a for a in cards.abilities(name) if (a["kind"] == "Spell") == bool(top["spell"])
     ]
-    if top["spell"] or any(a["kind"] == "Triggered" for a in abilities):
+    if top["spell"]:
         return abilities
     for action in reversed(earlier):
+        if action["action"] == "Resolve":
+            break
         ability = action.get("ability")
         if action["action"] != "Activate" or action.get("card") != name:
             continue

@@ -310,7 +310,7 @@ impl Ctx {
             let who = self.has_cast_commander(players);
             return format!("+{n}/+{n} for each time {who}");
         }
-        if power == Amount::X {
+        if power == Amount::X || (self.carried_x && power == Amount::Carried) {
             return "+X/+X".to_owned();
         }
         format!("+X/+X, where X is {}", self.amount(power))

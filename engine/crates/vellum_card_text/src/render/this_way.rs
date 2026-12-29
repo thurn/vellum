@@ -135,7 +135,14 @@ impl Ctx {
         carrying: Option<&Amount>,
         object: Option<&Objects>,
     ) -> Vec<String> {
-        self.carried_x = self.paid_x && carrying == Some(&Amount::ThatMany);
+        let life_gained = carrying == Some(&Amount::Carried)
+            && self
+                .trigger
+                .is_some_and(|trigger| trigger.event == TriggerEvent::GainsLife);
+        self.carried_x = (self.paid_x && carrying == Some(&Amount::ThatMany)) || life_gained;
+        if life_gained {
+            self.x_is = Some("the amount of life you gained".to_owned());
+        }
         self.carried_cast_spell = object == Some(&Objects::TriggeredOn)
             && self.trigger.is_some_and(|trigger| {
                 matches!(

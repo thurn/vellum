@@ -30,8 +30,8 @@ impl Scope<'_> {
     ///   ability.
     /// - "With mana value less than or equal to the number of counters among permanents you
     ///   control": the counters of every kind on the permanents that pass the filter.
-    /// - "With mana value less than or equal to the amount of life you lost this turn": the
-    ///   controller's turn tally.
+    /// - "With mana value less than or equal to the amount of life you lost this turn" or
+    ///   "the amount of life you gained this turn": the controller's turn tally.
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
         if matches!(amount, Amount::ManaSpent(Objects::This)) {
             self.ability.triggers_as_this_enters()
@@ -45,7 +45,11 @@ impl Scope<'_> {
         } else if matches!(
             amount,
             Amount::Life(Players::You)
-                | Amount::Tally(Players::You, Tally::LifeLost, Span::ThisTurn)
+                | Amount::Tally(
+                    Players::You,
+                    Tally::LifeLost | Tally::LifeGained,
+                    Span::ThisTurn
+                )
         ) {
             true
         } else if matches!(

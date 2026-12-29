@@ -19762,5 +19762,13 @@
       "end",
       "until"
     ]
+  },
+  "Ruthless Technomancer": {
+    "reason": "wording",
+    "note": "The renderer says \"X Treasure tokens, where X is the sacrificed creature you control's power\" instead of \"a number of Treasure tokens equal to that creature's power\"; both create tokens equal to the sacrificed creature's power.",
+    "missing": [],
+    "extra": [
+      "sacrificed"
+    ]
   }
 }

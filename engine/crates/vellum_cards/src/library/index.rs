@@ -422,6 +422,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     tokens_pay::BY_CARD,
     transforming::BY_CARD,
     observed_transforms::BY_CARD,
+    reflexive_payments::BY_CARD,
     triggers::BY_CARD,
     turn::BY_CARD,
     turn_damage_and_discards::BY_CARD,

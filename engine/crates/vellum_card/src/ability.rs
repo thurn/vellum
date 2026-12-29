@@ -729,8 +729,8 @@ impl Ability {
         assert!(
             matches!(self.kind, AbilityKind::Spell)
                 || matches!(self.kind, AbilityKind::Activated) && self.cost.may_refuse_zero(),
-            "only a spell, or an activated ability whose cost has {{X}} or removes a number of \
-             counters its controller announces, says X can't be 0"
+            "only a spell, or an activated ability whose cost has {{X}}, removes a number of \
+             counters, or takes exactly X objects or counters, says X can't be 0"
         );
         Ability {
             flags: self.flags | X_NOT_ZERO,
