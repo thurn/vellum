@@ -617,6 +617,43 @@ pub(crate) fn add_of_choice_instruction<L: Layout>(
     )?)
 }
 
+/// [`ChoiceEffect::AddCountersOfChoice`](vellum_card::ChoiceEffect::AddCountersOfChoice):
+/// "Put your choice of a +1/+1 counter or two charge counters on up to one other target artifact".
+/// The controller chooses which option as the ability resolves (see CR 608.2d above), and no one
+/// is asked where there is nothing to put counters on (see CR 609.3 above). The outcome is the
+/// counters put.
+#[cold]
+#[inline(never)]
+pub(crate) fn add_counted_of_choice_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    options: &'static [(CounterKind, u8)],
+) -> Result<Outcome<L>, Stop> {
+    if run.permanents(objects).slots().is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let you = run.resolution().entry.controller();
+    let (game, resolution) = run.resolving();
+    let chosen = choices::number_among(
+        game,
+        resolution,
+        you,
+        options.iter().map(|&(kind, _)| kind as u8),
+        Prompt::new(Purpose::AddCounterKind),
+    )?;
+    let chosen_kind = CounterKind::ALL[usize::from(chosen)];
+    let count = options
+        .iter()
+        .find_map(|&(kind, count)| (kind == chosen_kind).then_some(count))
+        .unwrap_or(1);
+    Ok(super::add_instruction(
+        run,
+        objects,
+        chosen_kind,
+        Amount::Fixed(count),
+    )?)
+}
+
 /// The kind of counter already on the permanent `objects` names that another is put of: the
 /// only one it has, or the one `player` chooses among several. `None` where it has none.
 fn kind_on<L: Layout>(

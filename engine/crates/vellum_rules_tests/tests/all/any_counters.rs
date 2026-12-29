@@ -7,13 +7,14 @@
 //! [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
 
 use vellum_card::effect::build::{
-    destroy, double_each_kind_of_counter, gain_life, permanents, remove_any_counters,
-    remove_up_to_counters, sequence, target, with_saved_count, you,
+    add_counters_of_choice, destroy, double_each_kind_of_counter, gain_life, permanents,
+    remove_any_counters, remove_up_to_counters, sequence, target, with_saved_count, you,
 };
 use vellum_card::filter::with_any_counter;
 use vellum_card::{
-    Ability, Amount, CardDef, ChoiceEffect, Cost, CostPart, Effect, Face, Filter, ObjectAbility,
-    Purpose, TargetSpec, Trigger, Types,
+    Ability, Amount, CardDef, ChoiceEffect, Cost, CostPart, Effect, Face, Filter, LayerSpec,
+    Modification, ObjectAbility, Objects, Players, Purpose, Subtype, TargetKind, TargetSpec,
+    Trigger, Types,
 };
 
 use super::LAND;
@@ -148,6 +149,51 @@ static REMOVE_UP_TO_AMONG: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "Put your choice of a +1/+1 counter or two charge counters on up to one target creature."
+static CHOICE_SPELL: CardDef = vellum_card::definition::card(
+    "Test Choice Counters",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::up_to_one(
+                TargetKind::Permanent,
+                Filter::Types(Types::CREATURE),
+            ))
+            .effect(&add_counters_of_choice(
+                target(),
+                &[(CounterKind::PlusOne, 1), (CounterKind::Charge, 2)],
+            ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// Aura whose enters trigger draws a card for each tapped creature enchanted creature's controller
+/// controls.
+static TAPPED_CONTROLLER_AURA: CardDef = vellum_card::definition::card(
+    "Test Controller Count Aura",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        subtypes: vellum_card::SubtypeWords::new(vellum_card::Subtypes::of(&[Subtype::Aura])),
+        abilities: &[
+            Ability::spell().target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::EachOpponent),
+            ]))),
+            Ability::triggered(&Trigger::ENTERS).effect(&Effect::Draw {
+                player: you(),
+                count: Amount::Count(&permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Tapped,
+                    Filter::Whose(&Players::ControllerOf(Objects::AttachedTo)),
+                ]))),
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -158,6 +204,8 @@ static CARDS: CardTable = CardTable::new(&[
     &REMOVE_ANY_KINDS,
     &REMOVE_UP_TO_AMONG,
     &DOUBLE_EACH,
+    &CHOICE_SPELL,
+    &TAPPED_CONTROLLER_AURA,
 ]);
 
 const DECK: &Decklist = &[
@@ -170,6 +218,8 @@ const DECK: &Decklist = &[
     (2, REMOVE_ANY_KINDS.name),
     (2, REMOVE_UP_TO_AMONG.name),
     (2, DOUBLE_EACH.name),
+    (4, CHOICE_SPELL.name),
+    (2, TAPPED_CONTROLLER_AURA.name),
 ];
 
 fn game() -> Game {
@@ -515,4 +565,153 @@ fn remove_up_to_among_permits_zero_and_different_controllers() {
         g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count(),
         hand_before + 2
     );
+}
+
+#[test]
+fn add_counters_of_choice_puts_chosen_count_and_skips_empty_target() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+
+    // Choose two charge counters.
+    let spell = g.give(g.me, CHOICE_SPELL.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pick(Opt::Number(1));
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::AddCounterKind);
+    g.pick(Opt::Number(CounterKind::Charge as u8));
+    assert_eq!(counters(&g, bear, CounterKind::Charge), 2);
+    assert_eq!(counters(&g, bear, CounterKind::PlusOne), 0);
+
+    // Choose one +1/+1 counter.
+    let spell2 = g.give(g.me, CHOICE_SPELL.name, Zone::Hand);
+    g.pick(cast(spell2));
+    g.pick(Opt::Number(1));
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::AddCounterKind);
+    g.pick(Opt::Number(CounterKind::PlusOne as u8));
+    assert_eq!(counters(&g, bear, CounterKind::PlusOne), 1);
+    assert_eq!(counters(&g, bear, CounterKind::Charge), 2);
+
+    // Choose 0 targets: resolves without prompting for a counter choice.
+    let spell3 = g.give(g.me, CHOICE_SPELL.name, Zone::Hand);
+    g.pick(cast(spell3));
+    g.pick(Opt::Number(0));
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert_eq!(counters(&g, bear, CounterKind::PlusOne), 1);
+    assert_eq!(counters(&g, bear, CounterKind::Charge), 2);
+}
+
+#[test]
+fn controller_of_attached_counts_only_enchanted_controllers_tapped_creatures() {
+    let mut g = game();
+    // Own tapped creature must not be counted.
+    let my_tapped = g.give(g.me, BEAR.name, Zone::Battlefield);
+    g.s.board().set_tapped(my_tapped, true);
+    // Opponent has two tapped creatures and one untapped creature.
+    let opp_tapped_1 = g.give(g.them, BEAR.name, Zone::Battlefield);
+    let opp_tapped_2 = g.give(g.them, BEAR.name, Zone::Battlefield);
+    let _opp_untapped = g.give(g.them, BEAR.name, Zone::Battlefield);
+    g.s.board().set_tapped(opp_tapped_1, true);
+    g.s.board().set_tapped(opp_tapped_2, true);
+
+    let hand_before = g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count();
+    cast_at(&mut g, TAPPED_CONTROLLER_AURA.name, opp_tapped_1);
+    // Resolve the Aura spell, then resolve its enters trigger.
+    resolve(&mut g);
+    resolve(&mut g);
+    assert_eq!(
+        g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count(),
+        hand_before + 2,
+        "draws 2 for the opponent's 2 tapped creatures, ignoring own tapped and opponent's untapped"
+    );
+}
+
+#[test]
+fn add_counters_of_choice_and_controller_of_checks() {
+    // Rejects fewer than two options, zero count, and duplicate counter kinds.
+    const TOO_FEW: CardDef = CardDef {
+        name: "Too Few",
+        faces: &[Face {
+            types: Types::SORCERY,
+            abilities: &[Ability::spell().target(&TargetSpec::creature()).effect(
+                &add_counters_of_choice(target(), &[(CounterKind::PlusOne, 1)]),
+            )],
+            ..Face::EMPTY
+        }],
+        shape: vellum_card::definition::Shape::Single,
+        tokens: &[],
+    };
+    const ZERO_COUNT: CardDef = CardDef {
+        name: "Zero Count",
+        faces: &[Face {
+            types: Types::SORCERY,
+            abilities: &[Ability::spell().target(&TargetSpec::creature()).effect(
+                &add_counters_of_choice(
+                    target(),
+                    &[(CounterKind::PlusOne, 1), (CounterKind::Charge, 0)],
+                ),
+            )],
+            ..Face::EMPTY
+        }],
+        shape: vellum_card::definition::Shape::Single,
+        tokens: &[],
+    };
+    const DUP_KIND: CardDef = CardDef {
+        name: "Dup Kind",
+        faces: &[Face {
+            types: Types::SORCERY,
+            abilities: &[Ability::spell().target(&TargetSpec::creature()).effect(
+                &add_counters_of_choice(
+                    target(),
+                    &[(CounterKind::Charge, 1), (CounterKind::Charge, 2)],
+                ),
+            )],
+            ..Face::EMPTY
+        }],
+        shape: vellum_card::definition::Shape::Single,
+        tokens: &[],
+    };
+    // Rejects Filter::Whose(Players::ControllerOf(_)) in static abilities and target specs.
+    const STATIC_CONTROLLER_OF: CardDef = CardDef {
+        name: "Static Controller Of",
+        faces: &[Face {
+            types: Types::ENCHANTMENT,
+            subtypes: vellum_card::SubtypeWords::new(vellum_card::Subtypes::of(&[Subtype::Aura])),
+            abilities: &[
+                Ability::spell().target(&TargetSpec::creature()),
+                Ability::static_ability(&LayerSpec {
+                    affected: permanents(Filter::Whose(&Players::ControllerOf(
+                        Objects::AttachedTo,
+                    ))),
+                    condition: None,
+                    modifications: &[Modification::ModifyPt(1, 1)],
+                }),
+            ],
+            ..Face::EMPTY
+        }],
+        shape: vellum_card::definition::Shape::Single,
+        tokens: &[],
+    };
+    const TARGET_CONTROLLER_OF: CardDef = CardDef {
+        name: "Target Controller Of",
+        faces: &[Face {
+            types: Types::INSTANT,
+            abilities: &[Ability::spell()
+                .target(&TargetSpec::permanent(Filter::Whose(
+                    &Players::ControllerOf(Objects::This),
+                )))
+                .effect(&destroy(target()))],
+            ..Face::EMPTY
+        }],
+        shape: vellum_card::definition::Shape::Single,
+        tokens: &[],
+    };
+
+    assert!(TOO_FEW.check().is_err());
+    assert!(ZERO_COUNT.check().is_err());
+    assert!(DUP_KIND.check().is_err());
+    assert!(STATIC_CONTROLLER_OF.check().is_err());
+    assert!(TARGET_CONTROLLER_OF.check().is_err());
+    assert!(CHOICE_SPELL.check().is_ok());
+    assert!(TAPPED_CONTROLLER_AURA.check().is_ok());
 }

@@ -751,7 +751,10 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                         // Only a player target says it, which reads the tally itself.
                         | Players::LostLifeThisTurn
                 )
-                || matches!(filter, Filter::Owned(Players::Target(_)));
+                || matches!(
+                    filter,
+                    Filter::Owned(Players::Target(_)) | Filter::Whose(Players::ControllerOf(_))
+                );
         }
     });
     read && (that_player == 0

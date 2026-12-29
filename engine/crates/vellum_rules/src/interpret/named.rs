@@ -398,7 +398,9 @@ impl<L: Layout> Scene<'_, L> {
                 self.chosen_x(filter),
             ),
             Filter::Whose(
-                &players @ (Players::DealtCombatDamageByThisThisTurn | Players::DefendingPlayer),
+                &players @ (Players::DealtCombatDamageByThisThisTurn
+                | Players::DefendingPlayer
+                | Players::ControllerOf(_)),
             ) => self.players(players).contains(self.s.controller(slot)),
             Filter::Owned(
                 &players @ (Players::DefendingPlayer | Players::Target(_) | Players::ThatPlayer),

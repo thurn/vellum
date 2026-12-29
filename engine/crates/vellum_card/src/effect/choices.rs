@@ -235,6 +235,18 @@ pub enum ChoiceEffect {
     /// "For each kind of counter among [permanents], put a counter of that kind on either of
     /// [permanents]" ([`super::build::put_each_kind_among`]).
     PutEachKindAmong { among: Objects, onto: Objects },
+    /// "Put your choice of [a kind counter or two kind counters] on [objects]"
+    /// ([`super::build::add_counters_of_choice`]): the controller chooses one of `options` as the
+    /// instruction resolves ([CR 608.2d]), and puts that many counters of that kind on `objects`.
+    /// No one is asked where `objects` names nothing ([CR 609.3]). Each option has a positive
+    /// count and a distinct counter kind.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+    AddCountersOfChoice {
+        objects: Objects,
+        options: &'static [(CounterKind, u8)],
+    },
     /// "Choose land or nonland. An opponent guesses whether the top card of your library is the
     /// chosen kind. Reveal that card." The ability's controller chooses a kind as the instruction
     /// is reached ([CR 608.2d]), then one opponent of their choice answers whether the top card of

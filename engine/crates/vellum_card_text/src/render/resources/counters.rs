@@ -254,6 +254,30 @@ impl Ctx {
         vec![self.clause(Players::You, ("put", "puts"), |_| rest.clone())]
     }
 
+    /// "Put your choice of a +1/+1 counter or two charge counters on up to one other target
+    /// artifact" ([`crate::ChoiceEffect::AddCountersOfChoice`]).
+    pub(in crate::render) fn add_counters_of_choice(
+        &mut self,
+        objects: Objects,
+        options: &[(CounterKind, u8)],
+    ) -> String {
+        let each: Vec<String> = options
+            .iter()
+            .map(|&(kind, count)| {
+                if count == 1 {
+                    format!("{} counter", with_article(kind.name()))
+                } else {
+                    format!("{} {} counters", number(count), kind.name())
+                }
+            })
+            .collect();
+        let counters = crate::render::words::list(&each, "or");
+        let on = self.each_of(objects);
+        self.clause(Players::You, ("put", "puts"), |_| {
+            format!("your choice of {counters} on {on}")
+        })
+    }
+
     /// "That creature enters with an additional +1/+1 counter on it for each Wolf you control."
     pub(in crate::render) fn enters_with_additional(
         &mut self,

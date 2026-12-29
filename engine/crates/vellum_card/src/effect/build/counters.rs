@@ -572,6 +572,15 @@ pub const fn add_counter_of_choice(objects: Objects, kinds: &'static [CounterKin
     Effect::AddCounterOfChoice { objects, kinds }
 }
 
+/// [`crate::ChoiceEffect::AddCountersOfChoice`]: "put your choice of [a +1/+1 counter or two
+/// charge counters] on [objects]", choosing one `(kind, count)` pair as the ability resolves.
+pub const fn add_counters_of_choice(
+    objects: Objects,
+    options: &'static [(CounterKind, u8)],
+) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::AddCountersOfChoice { objects, options })
+}
+
 /// [`crate::ChoiceEffect::PutEachKindAmong`]: "for each kind of counter among [permanents], put a
 /// counter of that kind on either of [permanents]". The kinds are those that any of `among` has as
 /// the instruction runs, each once however many permanents have it. The ability's controller

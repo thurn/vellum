@@ -456,6 +456,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::Owned(Players::Target(_) | Players::ThatPlayer)
+            | Filter::Whose(Players::ControllerOf(_))
             | Filter::AttackingPlayer(Players::ThatPlayer | Players::DefendingPlayer)
             | Filter::Chosen(vellum_card::ChosenKind::CardName),
         ) => Capability::SameName.bit(),

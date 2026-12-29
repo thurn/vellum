@@ -558,7 +558,11 @@ impl Effect {
         if let &Effect::Choice(crate::ChoiceEffect::PutCounterSacrificeRest { kind, .. }) = self {
             visit(Node::PlacedCounter(kind));
         }
-        if let &Effect::AddCounterKinds { kinds, .. } = self {
+        if let &Effect::AddCounterKinds { kinds, .. }
+        | &Effect::Choice(crate::ChoiceEffect::AddCountersOfChoice {
+            options: kinds, ..
+        }) = self
+        {
             for &(kind, _) in kinds {
                 visit(Node::PlacedCounter(kind));
             }

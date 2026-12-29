@@ -379,6 +379,9 @@ impl Ctx {
                      of {onto}"
                 )
             }
+            &ChoiceEffect::AddCountersOfChoice { objects, options } => {
+                self.add_counters_of_choice(objects, options)
+            }
             ChoiceEffect::FlipCoinsRange(flips) => self.flip_coins(flips),
             &ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
                 self.counters_from_among(among, kind)

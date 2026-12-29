@@ -722,7 +722,8 @@ impl Filter {
     }
 
     /// Whether it asks for what a targeted player ([`Players::Target`]) or "that player"
-    /// ([`Players::ThatPlayer`]) owns, which a resolution finds.
+    /// ([`Players::ThatPlayer`]) owns, or what an object's controller ([`Players::ControllerOf`])
+    /// controls, which a resolution finds.
     pub fn reads_target_player(&self) -> bool {
         if let Filter::All(filters) | Filter::AnyOf(filters) = self {
             return filters.iter().any(Filter::reads_target_player);
@@ -733,7 +734,27 @@ impl Filter {
         matches!(
             self,
             Filter::Owned(Players::Target(_) | Players::ThatPlayer)
+                | Filter::Whose(Players::ControllerOf(_))
         )
+    }
+
+    /// Whether it asks for permanents controlled by an object's controller
+    /// ([`Players::ControllerOf`]), which only a resolving instruction's set reads.
+    pub const fn reads_controller_of_object(&self) -> bool {
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if filters[i].reads_controller_of_object() {
+                    return true;
+                }
+                i += 1;
+            }
+            return false;
+        }
+        if let Filter::Not(filter) = self {
+            return filter.reads_controller_of_object();
+        }
+        matches!(self, Filter::Whose(Players::ControllerOf(_)))
     }
 
     /// Whether it refuses what the ability's source is attached to, as "any other target" does

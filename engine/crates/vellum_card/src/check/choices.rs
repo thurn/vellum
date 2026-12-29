@@ -68,6 +68,22 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         }
         // Keeping no card would be "exile all graveyards".
         ChoiceEffect::KeepInGraveyardExileRest { keep: 0, .. } => Err(Malformed::Chosen),
+        ChoiceEffect::AddCountersOfChoice { options, .. } => {
+            if options.len() < 2 {
+                return Err(Malformed::NoCounters);
+            }
+            let mut seen = [false; crate::counter::CounterKind::ALL.len()];
+            let mut i = 0;
+            while i < options.len() {
+                let (kind, count) = options[i];
+                if count == 0 || seen[kind as usize] {
+                    return Err(Malformed::NoCounters);
+                }
+                seen[kind as usize] = true;
+                i += 1;
+            }
+            Ok(())
+        }
         ChoiceEffect::KeepInGraveyardExileRest { .. }
         | ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::PutOrRemoveCounter { .. }

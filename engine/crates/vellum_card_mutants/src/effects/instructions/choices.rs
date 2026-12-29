@@ -356,6 +356,30 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        ChoiceEffect::AddCountersOfChoice {
+            objects: on,
+            options,
+        } => {
+            for (name, on) in objects(on) {
+                let changed = Effect::Choice(ChoiceEffect::AddCountersOfChoice {
+                    objects: on,
+                    options,
+                });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+            if let Some(&(kind, count)) = options.first() {
+                let first = Effect::AddCounters {
+                    objects: on,
+                    kind,
+                    count: vellum_card::Amount::Fixed(count),
+                };
+                if accepted(first) {
+                    add(Kind::PlacedCounter, "only the first option".to_owned(), first);
+                }
+            }
+        }
         // The kinds are read from one permanent, so only its choice can differ.
         ChoiceEffect::AdjustEachCounterKind { on } => {
             for (name, on) in objects(on) {

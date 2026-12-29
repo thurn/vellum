@@ -152,6 +152,11 @@ impl Scope<'_> {
         if filter.attacks_a_player_an_ability_finds() {
             return Err(FOUND_BY_A_RESOLUTION);
         }
+        if filter.reads_controller_of_object() {
+            return Err(Malformed::NotYet(
+                "the permanents of an object's controller outside an instruction's set",
+            ));
+        }
         // The reader passes the source as X, so nothing else in the filter may read X.
         if filter.reads_block_of_another()
             || (filter.reads_block() && (filter.stat_values() > 0 || filter.chosen_values() > 0))
@@ -209,9 +214,17 @@ impl Scope<'_> {
                     "the players who lost life other than as targets, and a target's controller",
                 ))
             }
+            // No resolution finds the player for a static ability.
+            Filter::Whose(Players::ControllerOf(_))
+            | Filter::AttackingPlayer(
+                Players::ThatPlayer | Players::DefendingPlayer | Players::MostLife,
+            ) if matches!(self.ability.kind(), crate::AbilityKind::Static) => {
+                Err(FOUND_BY_A_RESOLUTION)
+            }
             // The kernel reads these with no target or object to ask. A resolution reads only the
-            // owner of a card for a targeted player ([`Filter::reads_target_player`]).
-            Filter::Whose(Players::Target(_) | Players::ControllerOf(_) | Players::OwnerOf(_))
+            // owner of a card for a targeted player ([`Filter::reads_target_player`]), or the
+            // permanents controlled by an object's controller.
+            Filter::Whose(Players::Target(_) | Players::OwnerOf(_))
             | Filter::ProtectedBy(
                 Players::Target(_) | Players::ControllerOf(_) | Players::OwnerOf(_),
             )
@@ -224,12 +237,6 @@ impl Scope<'_> {
             | Filter::Owned(players)
             | Filter::ProtectedBy(players)
             | Filter::AttachedToPlayer(players) => self.players(players),
-            // No resolution finds the player for a static ability.
-            Filter::AttackingPlayer(
-                Players::ThatPlayer | Players::DefendingPlayer | Players::MostLife,
-            ) if matches!(self.ability.kind(), crate::AbilityKind::Static) => {
-                Err(FOUND_BY_A_RESOLUTION)
-            }
             Filter::AttackingPlayer(players) => both(attacked(players), self.players(players)),
             Filter::Not(filter) => self.set_filter(filter),
             Filter::All(filters) | Filter::AnyOf(filters) => {

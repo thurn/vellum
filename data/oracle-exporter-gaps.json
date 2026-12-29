@@ -13902,5 +13902,17 @@
     "scenario": "generated 16: activate ability 2 on the battlefield with a shield counter",
     "failure": "(Choices of PlayerA) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
     "gap": "The XMage exporter supplies an unexpected choice_skip when activating Ajani, Outland Chaperone's -8 ability with no eligible cards picked, causing a choice count mismatch (expected 0, got 1); Vellum and Forge both pass."
+  },
+  {
+    "oracle": "forge",
+    "card": "Observed Stasis",
+    "scenario": "generated 2: cast from hand",
+    "gap": "Forge's AI (RemoveFromCombatAi.doTriggerNoCost) unconditionally returns CantPlayAi even for mandatory triggered abilities, so Observed Stasis's enters trigger never goes on the stack and the harness stops with 'Resolve with an empty stack at step 3'. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Observed Stasis",
+    "scenario": "generated 5: enchant the opponent's blocker from hand",
+    "gap": "Forge's AI (RemoveFromCombatAi.doTriggerNoCost) unconditionally returns CantPlayAi even for mandatory triggered abilities, so Observed Stasis's enters trigger never goes on the stack and the harness stops with 'Resolve with an empty stack at step 3'. XMage plays the scenario."
   }
 ]

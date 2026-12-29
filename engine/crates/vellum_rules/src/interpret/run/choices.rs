@@ -106,6 +106,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::PutEachKindAmong { among, onto } => {
             counters::each_kind::instruction(run, among, onto)
         }
+        ChoiceEffect::AddCountersOfChoice { objects, options } => {
+            counters::any::add_counted_of_choice_instruction(run, objects, options)
+        }
         ChoiceEffect::PutOrRemoveCounter { on, kind } => put_or_remove(run, on, kind),
         ChoiceEffect::AdjustEachCounterKind { on } => adjust_each_kind(run, on),
         ChoiceEffect::AddEachCounterKind { to } => {
