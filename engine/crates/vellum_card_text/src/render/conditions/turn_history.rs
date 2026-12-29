@@ -395,6 +395,10 @@ impl Ctx {
             self.share_card_type(objects, positive)
         } else if let Condition::ShareColor(objects) = condition {
             self.share_color(objects, positive)
+        } else if let Condition::SameColors(objects) = condition {
+            let either = if positive { "neither" } else { "either" };
+            let are = self.objects(objects);
+            format!("{either} of {are} is a color another isn't")
         } else if let Condition::AllShareCardType(objects) = condition {
             let all = if positive { "all" } else { "not all" };
             format!("{all} {} share a card type", self.objects(objects))

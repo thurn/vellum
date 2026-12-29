@@ -120,6 +120,7 @@ impl Condition {
                 | Condition::ShareCardType(_)
                 | Condition::AllShareCardType(_)
                 | Condition::ShareColor(_)
+                | Condition::SameColors(_)
                 | Condition::FirstCastThisTurn { .. }
                 | Condition::RolledAtLeast(_) => false,
             }

@@ -20268,5 +20268,62 @@
       "1",
       "least"
     ]
+  },
+  "Chain Lightning": {
+    "reason": "wording",
+    "note": "The renderer also names a planeswalker's controller, who is who \"that permanent's controller\" already means when the target is a planeswalker.",
+    "missing": [],
+    "extra": [
+      "planeswalker"
+    ]
+  },
+  "Derevi, Empyrial Tactician": {
+    "reason": "wording",
+    "note": "The ability works only in the command zone, which the renderer does not say, and a card enters from there under its owner's control, who is the only player who can activate it.",
+    "missing": [
+      "command",
+      "zone"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Rose Room Treasurer": {
+    "reason": "wording",
+    "note": "\"The first or second time this ability has resolved this turn\" is a count of resolutions of at most 2.",
+    "missing": [
+      "first",
+      "second"
+    ],
+    "extra": [
+      "2",
+      "most"
+    ]
+  },
+  "The Lord of Pain": {
+    "reason": "wording",
+    "note": "The one target is a player other than the player who cast the spell, and it is the player dealt damage.",
+    "missing": [
+      "another",
+      "chosen"
+    ],
+    "extra": [
+      "other"
+    ]
+  },
+  "Dead Ringers": {
+    "reason": "wording",
+    "note": "\"Destroy them unless either one is a color the other isn't\" and \"if neither is a color the other isn't, destroy them\" are the same condition on the same two targets.",
+    "missing": [
+      "1",
+      "either",
+      "other",
+      "unless"
+    ],
+    "extra": [
+      "another",
+      "neither"
+    ]
   }
 }

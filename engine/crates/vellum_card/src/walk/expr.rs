@@ -656,6 +656,7 @@ impl Condition {
             | Condition::ShareCardType(objects)
             | Condition::AllShareCardType(objects)
             | Condition::ShareColor(objects)
+            | Condition::SameColors(objects)
             | Condition::HasChosenName(objects) => {
                 objects.walk(visit);
             }

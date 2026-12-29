@@ -251,6 +251,9 @@ fn parts_with(
         Condition::ShareColor(which) => {
             object_condition(which, Condition::ShareColor, rebuild, valid)
         }
+        Condition::SameColors(which) => {
+            object_condition(which, Condition::SameColors, rebuild, valid)
+        }
         Condition::HasChosenName(which) => {
             object_condition(which, Condition::HasChosenName, rebuild, valid)
         }

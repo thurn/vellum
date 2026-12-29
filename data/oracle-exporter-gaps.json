@@ -12636,6 +12636,36 @@
   },
   {
     "oracle": "forge",
+    "card": "Chain Lightning",
+    "scenario": "generated 24: cast from hand with filter partners",
+    "gap": "The script stops with the new target for the copy unanswered, as for Chain of Plasma."
+  },
+  {
+    "oracle": "forge",
+    "card": "Dead Ringers",
+    "scenario": "Dead Ringers destroys neither creature when their colors differ",
+    "gap": "Forge asks which of the two forced targets to choose first, which Vellum does without asking, so the script has no answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rose Room Treasurer",
+    "scenario": "Rose Room Treasurer makes two Treasures and then lets you pay nothing",
+    "gap": "Forge never asks for the value of X that Vellum asks for while a payment of {X} is made on resolution."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rose Room Treasurer",
+    "scenario": "Rose Room Treasurer makes two Treasures and then lets you pay nothing",
+    "gap": "XMage asks no yes-or-no question before a payment of {X} made on resolution, so the script's answer is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Derevi, Empyrial Tactician",
+    "scenario": "Derevi enters from the command zone without being cast",
+    "gap": "The script looks for the card to activate only outside the command zone, so it reports that the player has no Derevi."
+  },
+  {
+    "oracle": "forge",
     "card": "Chain of Plasma",
     "scenario": "generated 10: cast from hand",
     "gap": "The script stops with the opponent's new target for the copy unanswered, as for Chain of Vapor."

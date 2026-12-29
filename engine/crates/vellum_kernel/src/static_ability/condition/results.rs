@@ -131,6 +131,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ShareCardType(_)
         | Condition::AllShareCardType(_)
         | Condition::ShareColor(_)
+        | Condition::SameColors(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::AttackedWithThisCombat(..)
