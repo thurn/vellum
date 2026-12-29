@@ -8,7 +8,7 @@ use crate::definition::{CardDef, Face};
 use crate::effect::{Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::render::render;
-use crate::{Ability, Amount};
+use crate::{Ability, Amount, Zone};
 
 #[test]
 fn a_count_of_basic_lands_does_not_say_other() {
@@ -152,5 +152,34 @@ fn a_fixed_addition_for_a_turn_names_the_recipient_again() {
         render(&X),
         "If a source would deal damage to a permanent or player this turn, it deals that much \
          damage plus X instead."
+    );
+}
+
+#[test]
+fn damage_to_a_chosen_player_names_their_permanents_after_them() {
+    static DOUBLED: Replacement = Replacement {
+        replaces: Replaced::Damage(&DamageMatch {
+            source: Filter::Any,
+            to: Some(Recipients::Both(
+                Players::Chosen,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Whose(&Players::Chosen),
+                },
+            )),
+            combat: None,
+        }),
+        rewrite: Rewrite::Multiply(2),
+    };
+    static NEMESIS: CardDef = one_face(
+        "Nemesis",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::replacing(&DOUBLED)])],
+    );
+    assert_eq!(
+        render(&NEMESIS),
+        "If a source would deal damage to the chosen player or a permanent they control, it deals \
+         double that damage instead."
     );
 }

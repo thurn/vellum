@@ -127,6 +127,9 @@ pub enum StatValue {
     /// source ("with mana value equal to the number of coin counters on this artifact") and the
     /// life total of the spell's controller ("with power greater than or equal to your life
     /// total").
+    ///
+    /// "Greater than" a target's power ("all creatures with power greater than target creature's
+    /// power", Fell the Mighty) is of the objects an instruction names, and never of a target.
     Amount(&'static Amount),
     /// An odd number: "a source you control with an odd mana value". The object the filter tests
     /// answers it, so its reader passes no number for it. Written with [`Comparison::Equal`]

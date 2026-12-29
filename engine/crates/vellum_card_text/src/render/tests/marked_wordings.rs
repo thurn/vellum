@@ -2,7 +2,7 @@
 //! definition with no mark.
 
 use crate::effect::build::{
-    destroy, modify, permanents, return_to_hand, that_card_from_your_graveyard,
+    destroy, modify, permanents, return_to_hand, target, that_card_from_your_graveyard,
 };
 use crate::phrases::{creature_you_control, damage_times};
 use crate::render::{render_ability, render_worded};
@@ -22,6 +22,24 @@ fn a_group_is_spoken_of_one_at_a_time_only_where_the_card_says_each() {
     assert_eq!(
         render_worded(&ability, Wording::of(0).says_each()),
         "Destroy each creature you control."
+    );
+}
+
+#[test]
+fn a_group_compared_with_a_targets_power_is_said_together() {
+    static GONE: crate::Effect = destroy(permanents(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::stat(
+            crate::Stat::Power,
+            Comparison::MoreThan,
+            crate::StatValue::Amount(&Amount::Power(target())),
+        ),
+    ])));
+    static ONE: crate::TargetSpec = crate::TargetSpec::creature();
+    let ability = Ability::spell().target(&ONE).effect(&GONE);
+    assert_eq!(
+        render_ability(&ability),
+        "Destroy all creatures with power greater than target creature's power."
     );
 }
 

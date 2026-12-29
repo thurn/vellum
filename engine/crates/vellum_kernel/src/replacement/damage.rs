@@ -77,10 +77,10 @@ fn given_to_recipient(matching: &DamageMatch, rewrite: Rewrite) -> bool {
 
 /// Whether the rules can read who a damage replacement's damage would be dealt to
 /// ([`vellum_card::DamageMatch::to`]): players read for the permanent's controller, the player it
-/// is attached to ("dealt to enchanted player"), and permanents on the battlefield a filter accepts,
-/// the permanent with the ability, or the one it is attached to ("dealt to enchanted creature"). A
-/// division is made by a spell as it is cast,
-/// which a static ability never is.
+/// is attached to ("dealt to enchanted player") or the one it chose as it entered ("deal damage to
+/// the chosen player"), and permanents on the battlefield a filter accepts, the permanent with the
+/// ability, or the one it is attached to ("dealt to enchanted creature"). A division is made by a
+/// spell as it is cast, which a static ability never is.
 fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
     let permanents = |objects: Objects| {
         // "Other permanents you control" leaves out the permanent with the ability.
@@ -101,7 +101,7 @@ fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
         }
     };
     let players = |players: Players| {
-        if matches!(players, Players::Enchanted) {
+        if matches!(players, Players::Enchanted | Players::Chosen) {
             Ok(())
         } else {
             reads_players(players)

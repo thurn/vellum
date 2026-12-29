@@ -384,6 +384,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     target_amounts::BY_CARD,
     target_and_creatures::BY_CARD,
     destroyed_power::BY_CARD,
+    chosen_player_and_target_power::BY_CARD,
     target_controllers::BY_CARD,
     priced_by_targets::BY_CARD,
     power_costs::BY_CARD,

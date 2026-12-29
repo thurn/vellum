@@ -61,7 +61,11 @@ impl Ctx {
     /// artifact, creature, and enchantment with mana value less than or equal to the amount of
     /// {E} paid this way".
     pub(super) fn all_objects(&mut self, zone: Zone, filter: Filter) -> String {
-        if zone == Zone::Battlefield && (filter.reads_amount().is_some() || self.says_each()) {
+        // "All creatures with power greater than target creature's power" compares with a target,
+        // which needs no "where X is" that would follow one creature at a time.
+        let counted = (filter.reads_amount())
+            .is_some_and(|amount| !matches!(amount, Amount::Power(Objects::Target(_))));
+        if zone == Zone::Battlefield && (counted || self.says_each()) {
             return format!("each {}", self.every_object(zone, filter, false));
         }
         format!("all {}", self.every_object(zone, filter, true))
