@@ -568,6 +568,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::PlayExiledWithThis
         | Governed::LinkedCast(_)
         | Governed::PlayExiledWithThisForLess(_)
+        | Governed::PlayOneExiledWithThis
         | Governed::PlayOwnExiledWithThis
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis

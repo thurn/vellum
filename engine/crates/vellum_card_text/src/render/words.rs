@@ -660,6 +660,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::EndOfTheirNextTurn => {
             " until the end of their next turn".to_owned()
         }
+        crate::continuous::Duration::UntilTheirNextEndStep => {
+            " until that player's next end step".to_owned()
+        }
         crate::continuous::Duration::UntilTheirNextTurn(_) => {
             " until that player's next turn".to_owned()
         }

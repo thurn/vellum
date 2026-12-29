@@ -28,6 +28,7 @@
 mod abilities;
 mod ability_costs;
 mod acts;
+mod added_phases;
 mod amounts;
 mod another;
 mod ante;
@@ -46,6 +47,7 @@ mod blocked_by;
 mod bring;
 mod card;
 mod cast_extras;
+mod cast_face_down;
 mod cast_offer;
 mod choices;
 mod choosable;

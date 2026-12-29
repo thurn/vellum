@@ -291,6 +291,9 @@ impl Ctx {
                 return self.plays_for_any_color(&who, what);
             }
             Governed::PlayExiledWithThisForLess(less) => return self.exiled_for_less(&who, less),
+            Governed::PlayOneExiledWithThis => {
+                return format!("{who} may play a card exiled with {}", self.this);
+            }
             Governed::PlayFromHandOf { opponent } => {
                 let whose = self.possessive(opponent);
                 return format!("{who} may play lands and cast spells from {whose} hand");

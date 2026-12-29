@@ -197,6 +197,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayExiledWithThis
         | Governed::LinkedCast(_)
         | Governed::PlayExiledWithThisForLess(_)
+        | Governed::PlayOneExiledWithThis
         | Governed::PlayOwnExiledWithThis
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis

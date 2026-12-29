@@ -208,6 +208,27 @@ pub(super) fn played_linked(what: Governed) -> Vec<(String, Governed)> {
         played_by_its_exiler()
     } else if let Governed::PlayExiledWithThisForLess(less) = what {
         played_for_less(less)
+    } else if let Governed::PlayOneExiledWithThis = what {
+        vec![
+            (
+                "any number of cards".to_owned(),
+                Governed::CastExiledWithThis {
+                    flash: false,
+                    any_mana: false,
+                    lands: true,
+                    pay_life: false,
+                },
+            ),
+            (
+                "cast only".to_owned(),
+                Governed::CastExiledWithThis {
+                    flash: false,
+                    any_mana: false,
+                    lands: false,
+                    pay_life: false,
+                },
+            ),
+        ]
     } else {
         played_for_any_color()
     }

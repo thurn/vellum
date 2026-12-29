@@ -565,6 +565,7 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // "For as long as they're the monarch" does too (`bound::of_modification`).
         // Only a delayed ability lasts while what it carries is exiled.
         vellum_card::Duration::EndOfTheirNextTurn
+        | vellum_card::Duration::UntilTheirNextEndStep
         | vellum_card::Duration::UntilTheirNextTurn(_)
         | vellum_card::Duration::WhileMonarch(_)
         | vellum_card::Duration::DuringTheirNextTurn

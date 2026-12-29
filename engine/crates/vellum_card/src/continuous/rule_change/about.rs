@@ -362,6 +362,7 @@ impl Governed {
             | Governed::PlayExiledWithThis
             | Governed::LinkedCast(_)
             | Governed::PlayExiledWithThisForLess(_)
+            | Governed::PlayOneExiledWithThis
             | Governed::PlayOwnExiledWithThis
             | Governed::PlayOwnExiledThisTurn
             | Governed::LookAtExiledWithThis

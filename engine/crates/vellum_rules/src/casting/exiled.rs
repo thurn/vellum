@@ -42,9 +42,11 @@ use crate::table::{Capability, GameTable};
 
 mod for_less;
 mod limited;
+mod one_play;
 pub(crate) use for_less::discount;
 pub(super) use for_less::{begin_on_spell, less_of_cast};
 pub(super) use limited::{asks_beside, offers, paying};
+pub(super) use one_play::{use_limited_spell, use_one_play};
 
 /// The cards in exile each permanent lets `player` cast, with what it says of casting them: any number
 /// of them ([`any_number`]), or one more this turn ([`once_each_turn`]).
@@ -198,7 +200,11 @@ fn use_spell_permit<L: Layout>(
     let face = s.copiable(slot).turned(t, face).face(t);
     let otherwise = printed(s, t, player, slot, Some(face))
         || any_number(s, t, player, Some(face)).any(|(cards, terms)| {
-            cards.contains(slot) && !terms.one_spell_each_turn && !terms.pay_life && !terms.free
+            cards.contains(slot)
+                && !terms.one_spell_each_turn
+                && !terms.one_play
+                && !terms.pay_life
+                && !terms.free
         });
     if otherwise {
         return Ok(false);
@@ -442,9 +448,9 @@ pub(super) fn use_once_each_turn<L: Layout>(
     player: Seat,
     slot: L::Slot,
     face: Option<FaceIx>,
-) -> Result<(), Full> {
+) -> Result<bool, Full> {
     if !t.can(Capability::ReadsExilers) || s.object(slot).zone() != Zone::Exile {
-        return Ok(());
+        return Ok(false);
     }
     use_permitter(s, t, player, slot, face)
 }
@@ -461,31 +467,35 @@ fn use_permitter<L: Layout>(
     player: Seat,
     slot: L::Slot,
     face: Option<FaceIx>,
-) -> Result<(), Full> {
+) -> Result<bool, Full> {
     let Some((permitter, _, any_color)) =
         once_each_turn(s, t, player).find(|(_, cards, _)| cards.contains(slot))
     else {
-        return Ok(());
+        return Ok(false);
     };
     let face = face.map(|face| s.copiable(slot).turned(t, face).face(t));
     let unlimited = |terms: &ExiledCasts| {
         if face.is_some() {
-            !terms.pay_life && !terms.free && (terms.any_mana || terms.any_color || !any_color)
+            !terms.pay_life
+                && !terms.free
+                && !terms.one_play
+                && (terms.any_mana || terms.any_color || !any_color)
         } else {
-            terms.lands
+            terms.lands && !terms.one_play
         }
     };
     if face.is_none() && lands_after_spell(s, t, player).contains(slot) {
-        return Ok(());
+        return Ok(false);
     }
     if (face.is_some() && !any_color && printed(s, t, player, slot, face))
         || any_number(s, t, player, face)
             .any(|(cards, terms)| cards.contains(slot) && unlimited(&terms))
     {
-        return Ok(());
+        return Ok(false);
     }
     let (maker, ability) = permitter;
-    s.mark_ability_used(maker, ability)
+    s.mark_ability_used(maker, ability)?;
+    Ok(true)
 }
 
 /// The permission permanents give `player` to cast the card in `slot` now, as one of its faces, if
@@ -540,6 +550,7 @@ fn best_permission<L: Layout>(
             // The player would choose the permission that takes the most off.
             less: a.less.max(b.less),
             linked: a.linked.and(b.linked),
+            one_play: a.one_play && b.one_play,
         })
 }
 
@@ -649,9 +660,10 @@ pub(super) fn use_for_land<L: Layout>(
 ) -> Result<(), Full> {
     let freely = super::land::permitted_lands(s, t, player).contains(slot)
         || lands_after_spell(s, t, player).contains(slot)
-        || permitted(s, t, player, None)
-            .any(|(cards, terms)| terms.lands && !terms.once_on_your_turn && cards.contains(slot));
-    if freely {
+        || permitted(s, t, player, None).any(|(cards, terms)| {
+            cards.contains(slot) && terms.lands && !terms.once_on_your_turn && !terms.one_play
+        });
+    if freely || use_one_play(s, t, player, slot, None) {
         Ok(())
     } else {
         use_once(s, t, player, slot)

@@ -238,6 +238,7 @@ pub(super) fn modify_neighbours(
         | Duration::UntilYourNextEndStep
         | Duration::UntilYourNextUpkeep
         | Duration::EndOfTheirNextTurn
+        | Duration::UntilTheirNextEndStep
         | Duration::UntilTheirNextTurn(_)
         | Duration::DuringTheirNextTurn
         | Duration::Indefinite

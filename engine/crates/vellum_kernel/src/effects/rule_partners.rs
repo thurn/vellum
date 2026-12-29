@@ -320,6 +320,24 @@ impl<L: Layout> State<L> {
         self.settle_ended(done);
     }
 
+    /// Ends one effect that holds `rule` with `source` for `player`, if one lasts still: a
+    /// one-play permission to play a card exiled with `source`, used as soon as a card is played
+    /// under it.
+    #[cold]
+    #[inline(never)]
+    pub fn end_one_rule_with(&mut self, player: Seat, rule: RuleId, source: ObjectRef<L>) -> bool {
+        let held = |e: &ContinuousEffect<L>| {
+            e.affected == Affects::Player(player) && e.payload == Payload::RuleWith(rule, source)
+        };
+        let entries = self.effects.entries.as_slice();
+        let Some(earliest) = entries.iter().find(|e| held(e)).map(|e| e.timestamp) else {
+            return false;
+        };
+        let done = (self.effects).end(|e| !(held(e) && e.timestamp == earliest));
+        self.settle_ended(done);
+        true
+    }
+
     /// The players whose spells and abilities goaded the creature `object` until their next turn
     /// ([`vellum_card::Effect::Goad`]), leaving out whatever else goads it ([`State::goaders_of`])
     /// (see [CR 701.15a]): "Until the next turn of the controller of that spell or ability,

@@ -171,6 +171,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::MoreSpellsThisTurn(_)
             | Governed::PlayFromHandOf { .. }
             | Governed::PlayExiledWithThisForLess(_)
+            | Governed::PlayOneExiledWithThis
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::ChooseBlocks(_)
             | Governed::ChooseAttackers(_)
@@ -505,7 +506,12 @@ fn number_for(
         }
         // "Until end of turn, you may play cards exiled with [this].": started on the player with the
         // source beside it, whose cards the rules' `casting::exiled` finds.
-        (false, false) if matches!(rule.what, Governed::PlayExiledWithThisForLess(_)) => {
+        (false, false)
+            if matches!(
+                rule.what,
+                Governed::PlayExiledWithThisForLess(_) | Governed::PlayOneExiledWithThis
+            ) =>
+        {
             Ok(Replaces::NONE)
         }
         // "If that spell doesn't target a creature you control, it costs {8} more to cast this

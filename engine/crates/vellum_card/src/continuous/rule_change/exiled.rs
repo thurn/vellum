@@ -59,6 +59,9 @@ pub struct ExiledCasts {
     pub less: u8,
     /// The limits of a [`Governed::LinkedCast`] that asks for no cost beside a spell's others.
     pub linked: Option<&'static super::LinkedCast>,
+    /// "You may play a card exiled with [this]": one card (land or spell), ending the resolved
+    /// permission as soon as a card is played under it.
+    pub one_play: bool,
 }
 
 impl ExiledCasts {
@@ -79,6 +82,7 @@ impl ExiledCasts {
         own_this_turn: false,
         less: 0,
         linked: None,
+        one_play: false,
     };
 }
 
@@ -122,6 +126,12 @@ impl Governed {
             Some(ExiledCasts {
                 lands: true,
                 less,
+                ..ExiledCasts::PLAIN
+            })
+        } else if let Governed::PlayOneExiledWithThis = *self {
+            Some(ExiledCasts {
+                lands: true,
+                one_play: true,
                 ..ExiledCasts::PLAIN
             })
         } else if let Governed::CastOwnedExiledWithThis {
@@ -184,6 +194,8 @@ pub(super) fn from_exile_words(what: Governed) -> String {
         "able to play the cards a permanent exiled"
     } else if let Governed::PlayExiledWithThisForLess(_) = what {
         "able to play the cards a permanent exiled for less mana"
+    } else if let Governed::PlayOneExiledWithThis = what {
+        "able to play a card a permanent exiled"
     } else if let Governed::PlayOwnExiledWithThis = what {
         "able to play the cards they exiled with a permanent"
     } else if let Governed::PlayOwnExiledThisTurn = what {

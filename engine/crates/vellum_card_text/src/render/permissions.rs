@@ -119,6 +119,7 @@ impl Ctx {
             Duration::UntilNextEndStep => "until the next end step, ".to_owned(),
             Duration::EndOfYourNextTurn => "until the end of your next turn, ".to_owned(),
             Duration::EndOfTheirNextTurn => "until the end of their next turn, ".to_owned(),
+            Duration::UntilTheirNextEndStep => "until that player's next end step, ".to_owned(),
             Duration::UntilTheirNextTurn(_) => "until that player's next turn, ".to_owned(),
             Duration::DuringTheirNextTurn => "during that player's next turn, ".to_owned(),
             Duration::WhileMonarch(_) => format!("{}, ", super::words::WHILE_MONARCH),
@@ -596,6 +597,15 @@ impl Ctx {
                 let suffix = duration_suffix(duration, &self.this);
                 (String::new(), cards, suffix)
             }
+            // "Until that player's next end step, they may play that card", ahead of the clause.
+            Duration::UntilTheirNextEndStep => {
+                let cards = match what.as_str() {
+                    "it" => "that card".to_owned(),
+                    "them" => "those cards".to_owned(),
+                    _ => what,
+                };
+                (self.duration_prefix(duration), cards, String::new())
+            }
             // "Until the end of your next turn, you may play that card", ahead of the clause.
             Duration::EndOfYourNextTurn if is_it(&what) && cards == Objects::Those => (
                 "until the end of your next turn, ".to_owned(),
@@ -712,9 +722,16 @@ impl Ctx {
         let only_if = terms
             .only_if
             .map_or_default(|condition| format!(" if {}", self.condition(*condition)));
-        let cast = self.clause(player, verb, |_| {
-            format!("{it}{after}{timing}{free}{only_if}")
-        });
+        let cast = if duration == Duration::UntilTheirNextEndStep
+            && matches!(player, Players::Target(_) | Players::ThatPlayer)
+        {
+            self.may = false;
+            format!("they may {} {it}{after}{timing}{free}{only_if}", verb.0)
+        } else {
+            self.clause(player, verb, |_| {
+                format!("{it}{after}{timing}{free}{only_if}")
+            })
+        };
         let mut clauses = vec![format!("{before}{cast}")];
         clauses.extend(self.costs_more(terms));
         clauses.extend(super::cast_extras::entering_tapped(terms, several));
@@ -782,71 +799,6 @@ impl Ctx {
                 format!("copy {copied}")
             };
             clauses.insert(0, made);
-        }
-        clauses
-    }
-
-    /// "You may choose a creature card in your hand whose mana cost could be paid by some
-    /// amount of, or all of, the mana you spent on {X}. If you do, you may cast that card face
-    /// down as a 2/2 creature spell without paying its mana cost", and the replacement effect
-    /// of the permanent that spell becomes. Or "you may play [card]" ([`CastFace::Played`]).
-    fn cast_face_down(
-        &mut self,
-        player: Players,
-        card: Objects,
-        free: bool,
-        face: CastFace,
-        within_x: bool,
-    ) -> Vec<String> {
-        let mut clauses = Vec::new();
-        let it = if within_x {
-            let what = self.one_of(card);
-            let whose = format!(
-                "{what} whose mana cost could be paid by some amount of, or all of, the mana \
-                 you spent on {{X}}"
-            );
-            self.may = true;
-            clauses.push(self.clause(player, ("choose", "chooses"), |_| whose));
-            let they = if self.player(player) == "you" {
-                "you"
-            } else {
-                "they"
-            };
-            format!("if {they} do, {they} may cast that card")
-        } else if face == CastFace::Played {
-            // "You may play the exiled card", as hideaway's lands say of the card hidden with
-            // them.
-            self.may = true;
-            let what = if card == Objects::ExiledWithThis {
-                "the exiled card".to_owned()
-            } else {
-                self.objects(card)
-            };
-            self.clause(player, ("play", "plays"), |_| what)
-        } else {
-            self.may = true;
-            let what = self.objects(card);
-            self.clause(player, ("cast", "casts"), |_| what)
-        };
-        let down = match face {
-            CastFace::Up | CastFace::Played => "",
-            CastFace::DownTurnedUpWhenUsed => " face down as a 2/2 creature spell",
-            CastFace::Transformed => " transformed",
-        };
-        let free = if free {
-            " without paying its mana cost"
-        } else {
-            ""
-        };
-        clauses.push(format!("{it}{down}{free}"));
-        if face == CastFace::DownTurnedUpWhenUsed {
-            clauses.push(
-                "if the creature that spell becomes as it resolves has not been turned face up \
-                 and would assign or deal damage, be dealt damage, or become tapped, instead \
-                 it's turned face up and assigns or deals damage, is dealt damage, or becomes \
-                 tapped"
-                    .to_owned(),
-            );
         }
         clauses
     }

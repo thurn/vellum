@@ -1,0 +1,96 @@
+//! Uses up a resolved one-play permission to play a card exiled with a permanent
+//! ([`vellum_card::Governed::PlayOneExiledWithThis`]).
+//!
+//! Implements: none. A permission to cast is the casting module's (see CR 601.3).
+
+use vellum_kernel::memos::LinkKind;
+
+use crate::card::FaceIx;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{RuleKind, State, Zone};
+use crate::table::{Capability, GameTable};
+
+use super::{any_number, lands_after_spell, permitted, printed};
+
+/// Uses up any standing per-turn or one-play exile permission relied on to cast `slot` as `face`.
+#[inline]
+pub(in crate::casting) fn use_limited_spell<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> Result<(), Full> {
+    if !super::use_one_spell(s, t, player, slot, face)?
+        && !use_one_play(s, t, player, slot, Some(face))
+    {
+        super::use_once_each_turn(s, t, player, slot, Some(face))?;
+    }
+    Ok(())
+}
+
+/// Ends one resolved one-play permission under which `player` plays the card in `slot`, still in
+/// exile, as `face` (or as a land if `None`), unless an unlimited permission also allows it.
+/// Says whether one was used up. One test in a game with no such permission.
+#[inline]
+pub(in crate::casting) fn use_one_play<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: Option<FaceIx>,
+) -> bool {
+    if !t.can(Capability::CastsExiled) || s.object(slot).zone() != Zone::Exile {
+        return false;
+    }
+    consume_one_play(s, t, player, slot, face)
+}
+
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn consume_one_play<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: Option<FaceIx>,
+) -> bool {
+    let used = s
+        .started_group_rules(player, t.rules_of(RuleKind::CastExiledWithThis))
+        .find_map(|(id, _, source)| {
+            let source = source?;
+            let one = (t.rule(id).what.exiled_casts()).is_some_and(|terms| terms.one_play);
+            (one && s.linked(LinkKind::ExiledWith, source).contains(slot)).then_some((id, source))
+        });
+    let Some((id, source)) = used else {
+        return false;
+    };
+    let freely = if let Some(face) = face {
+        let face = s.copiable(slot).turned(t, face).face(t);
+        printed(s, t, player, slot, Some(face))
+            || any_number(s, t, player, Some(face)).any(|(cards, terms)| {
+                cards.contains(slot)
+                    && !terms.one_play
+                    && !terms.once_on_your_turn
+                    && !terms.one_spell_each_turn
+                    && !terms.pay_life
+                    && !terms.free
+            })
+    } else {
+        crate::casting::land::permitted_lands(s, t, player).contains(slot)
+            || lands_after_spell(s, t, player).contains(slot)
+            || permitted(s, t, player, None).any(|(cards, terms)| {
+                cards.contains(slot) && terms.lands && !terms.once_on_your_turn && !terms.one_play
+            })
+    };
+    if freely {
+        return false;
+    }
+    s.end_one_rule_with(player, id, source)
+}

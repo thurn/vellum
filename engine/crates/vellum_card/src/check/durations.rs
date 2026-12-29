@@ -208,7 +208,7 @@ impl Scope<'_> {
             Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if (matches!(rule.what, Governed::CastSpells(_)) || rule.what.takes_part_of_turn()) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_)) || rule.what.awaits_controllers_turn()) => {
                 Err(Malformed::DuringTheirNextTurn)
             }
-            Some(Duration::EndOfTheirNextTurn) => match effect {
+            Some(Duration::EndOfTheirNextTurn | Duration::UntilTheirNextEndStep) => match effect {
                 Effect::PermitCast {
                     player:
                         Players::OwnerOf(_)

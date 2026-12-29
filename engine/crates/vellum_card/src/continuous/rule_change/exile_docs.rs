@@ -78,6 +78,15 @@
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 //! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 //!
+//! # `PlayOneExiledWithThis`
+//!
+//! "You may play a card exiled with [this]": as [`Governed::CastExiledWithThis`] with its lands,
+//! for the card's own costs and with its normal timing, but for a single card (land or spell). A
+//! resolving ability starts it with [`Effect::ChangeRule`](crate::Effect::ChangeRule) "until end
+//! of turn" and names its own source, so it lasts though that permanent leaves, reads the source's
+//! linked exiled cards live ([CR 611.2c]), and ends as soon as a card is played under it. No
+//! static ability says it. Made with [`When::AsUsual`] for "you". Raphael, Most Attitude.
+//!
 //! # `PlayOwnExiledWithThis`
 //!
 //! "Each player may look at cards they exiled with this enchantment, and they may play lands and

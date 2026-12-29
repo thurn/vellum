@@ -68,12 +68,10 @@ pub(crate) fn play_land<L: Layout>(
     {
         crate::coverage::hit(ability);
     }
-    if t.can(Capability::ReadsExilers)
+    let used_once_each_turn = t.can(Capability::ReadsExilers)
         && s.object(slot).zone() == Zone::Exile
         && !permitted_lands(s, t, player).contains(slot)
-    {
-        super::exiled::use_once_each_turn(s, t, player, slot, None)?;
-    }
+        && super::exiled::use_once_each_turn(s, t, player, slot, None)?;
     if s.object(slot).zone() == Zone::Exile {
         limit::use_up(s, t, player, slot);
     } else if s.object(slot).zone() == Zone::Outside {
@@ -88,7 +86,10 @@ pub(crate) fn play_land<L: Layout>(
         }
     }
     s.count_land_played(player);
-    if t.can(Capability::CastsExiled) && s.object(slot).zone() == Zone::Exile {
+    if !used_once_each_turn
+        && t.can(Capability::CastsExiled)
+        && s.object(slot).zone() == Zone::Exile
+    {
         super::exiled::use_for_land(s, t, player, slot)?;
     }
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {

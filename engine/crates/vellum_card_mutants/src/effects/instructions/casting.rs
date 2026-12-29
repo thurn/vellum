@@ -212,7 +212,9 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
         );
     }
     let others: &[Duration] = match duration {
-        Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextEndStep],
+        Duration::EndOfYourNextTurn | Duration::UntilTheirNextEndStep => {
+            &[Duration::EndOfTurn, Duration::UntilYourNextEndStep]
+        }
         // The ability's controller in place of the player permitted, and one turn alone. Until your
         // next turn: this turn alone, or through that turn.
         Duration::EndOfTheirNextTurn | Duration::UntilYourNextTurn => {

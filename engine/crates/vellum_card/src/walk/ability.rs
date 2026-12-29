@@ -787,6 +787,7 @@ impl crate::RuleChange {
             | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
             | Governed::PlayExiledWithThisForLess(_)
+            | Governed::PlayOneExiledWithThis
             | Governed::PlayOwnExiledWithThis
             | Governed::PlayOwnExiledThisTurn
             | Governed::LookAtExiledWithThis

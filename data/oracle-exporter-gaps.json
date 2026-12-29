@@ -14723,5 +14723,11 @@
     "card": "Rhino, Terrible Trampler",
     "scenario": "generated 17: cast from hand with regeneration shields",
     "gap": "Forge's state after resolving Rhino's enters trigger disagrees with the script's PermanentState assertion on Dryad Arbor with regeneration shields."
+  },
+  {
+    "oracle": "forge",
+    "card": "Casey & Raph, Hotheads",
+    "scenario": "Casey & Raph both modes let the opponent cast the exiled card on their turn",
+    "gap": "The script names only the first mode's target player, since Vellum gives the second mode the only other player itself, and Forge then has no answer for that target and plays the mode on the wrong player."
   }
 ]

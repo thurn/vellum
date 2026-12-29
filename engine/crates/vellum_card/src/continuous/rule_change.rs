@@ -487,6 +487,9 @@ pub enum Governed {
     PlayExiledWithThis,
     /// "Play cards exiled with this. Spells cast this way cost {N} less". [Rules](exile_docs#playexiledwiththisforless).
     PlayExiledWithThisForLess(u8),
+    /// "You may play a card exiled with this": one card, ending the resolved permission once played.
+    /// [Rules](exile_docs#playoneexiledwiththis).
+    PlayOneExiledWithThis,
     /// "Each player may play the cards they exiled with this". [Rules](exile_docs#playownexiledwiththis).
     PlayOwnExiledWithThis,
     /// The same, of cards they exiled with it this turn. [Rules](exile_docs#playownexiledthisturn).

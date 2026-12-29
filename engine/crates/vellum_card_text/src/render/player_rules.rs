@@ -388,6 +388,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::EndOfTheirNextTurn) => {
             format!("until the end of their next turn, {clause}")
         }
+        Some(Duration::UntilTheirNextEndStep) => {
+            format!("until that player's next end step, {clause}")
+        }
         Some(Duration::UntilTheirNextTurn(_)) => format!("until that player's next turn, {clause}"),
         Some(Duration::DuringTheirNextTurn) => format!("{clause} during that player's next turn"),
         Some(Duration::WhileMonarch(_)) => format!("{}, {clause}", super::words::WHILE_MONARCH),
