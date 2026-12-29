@@ -400,38 +400,38 @@ impl Landing {
             ReworkMode::ByVerdict | ReworkMode::ExactTipStrict => None,
         };
         let same_base = before.0 == &at.onto;
-        let (passed, carried) = if build_or_listing_failed || strict_exact_tip || (same_base && failed)
-        {
-            let mut inputs = ctx.git.changed(before.1, &at.head).ok()?;
-            if !same_base {
-                inputs.extend(ctx.git.changed(before.0, &at.onto).ok()?);
-                inputs.extend(ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?);
-                inputs.sort();
-                inputs.dedup();
-            }
-            let passed = Passed::partial(verdict.head, changed.to_vec(), gated);
-            let carried = passed.unchanged(inputs);
-            (passed, carried)
-        } else {
-            let repatched = if same_base {
-                ctx.git.changed(before.1, &at.head).ok()?
+        let (passed, carried) =
+            if build_or_listing_failed || strict_exact_tip || (same_base && failed) {
+                let mut inputs = ctx.git.changed(before.1, &at.head).ok()?;
+                if !same_base {
+                    inputs.extend(ctx.git.changed(before.0, &at.onto).ok()?);
+                    inputs.extend(ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?);
+                    inputs.sort();
+                    inputs.dedup();
+                }
+                let passed = Passed::partial(verdict.head, changed.to_vec(), gated);
+                let carried = passed.unchanged(inputs);
+                (passed, carried)
             } else {
-                ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?
+                let repatched = if same_base {
+                    ctx.git.changed(before.1, &at.head).ok()?
+                } else {
+                    ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?
+                };
+                let moved = if same_base {
+                    Vec::new()
+                } else {
+                    ctx.git.changed(before.0, &at.onto).ok()?
+                };
+                let passed = Passed::new(verdict.head, changed.to_vec(), gated);
+                let carried = Carried {
+                    families,
+                    moved,
+                    rejudged,
+                    repatched: Some(repatched),
+                };
+                (passed, carried)
             };
-            let moved = if same_base {
-                Vec::new()
-            } else {
-                ctx.git.changed(before.0, &at.onto).ok()?
-            };
-            let passed = Passed::new(verdict.head, changed.to_vec(), gated);
-            let carried = Carried {
-                families,
-                moved,
-                rejudged,
-                repatched: Some(repatched),
-            };
-            (passed, carried)
-        };
         Some(Reworked {
             passed,
             carried,

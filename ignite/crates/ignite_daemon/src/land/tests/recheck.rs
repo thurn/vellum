@@ -672,7 +672,12 @@ fn pyre_retry_world(mode: LandMode) -> World {
         ],
     );
     let refused = world.land_as("tree-01", "local_a");
-    assert_eq!(refused.exit, Exit::CheckFailed, "{mode:?}: {}", refused.text);
+    assert_eq!(
+        refused.exit,
+        Exit::CheckFailed,
+        "{mode:?}: {}",
+        refused.text
+    );
     assert_eq!(
         world.gate.judged.lock().unwrap().len(),
         1,
