@@ -56,7 +56,7 @@ impl Ctx {
                         format!(" of {}", of.indefinite(Kind::Permanent))
                     }
                     // "Whenever a player activates an ability of enchanted creature".
-                    Subject::AttachedTo => format!(" of {}", self.objects(&Objects::AttachedTo)),
+                    Subject::AttachedTo => format!(" of {}", self.objects(Objects::AttachedTo)),
                     _ => String::new(),
                 };
                 if acts.has(Act::ActivatesMana) {
