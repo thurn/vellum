@@ -167,6 +167,33 @@ def entry_exile_answer(exporter: Exporter, who: str, action: Json) -> None:
     exporter.emit(f"addTarget({who}, {target});")
 
 
+def exiled_pair_answer(exporter: Exporter, who: str, action: Json) -> bool:
+    """Queues XMage's answers to "As this enters, you may exile two creature cards from
+    graveyards. If you do, it enters as a copy of one of those cards" where `action` is the first
+    of the two picks, and returns whether it was. Vellum asks for the two cards and then which of
+    them to copy. XMage's `TheMimeoplasmEffect` asks for the card to copy first and then for the
+    other, so the three answers become two.
+    """
+    start = next((i for i, a in enumerate(exporter.actions) if a is action), None)
+    if start is None:
+        return False
+    answers = list(enumerate(exporter.actions))[start : start + 3]
+    purposes = [a.get("purpose", exporter.trace[i].purpose) for i, a in answers]
+    if purposes != ["exile-cost", "exile-cost", "enter-as-copy"]:
+        return False
+    names = []
+    for i, answer in answers:
+        exporter.taken.add(id(answer))
+        names.append(
+            exporter.trace[i].object_name(cast(str, cast(Json, answer["pick"])["card"]))
+        )
+    copied = names.pop()
+    names.remove(copied)
+    for name in (copied, *names):
+        exporter.emit(f"setChoice({who}, {java_string(name)});")
+    return True
+
+
 def processes_as_it_enters(exporter: Exporter, action: Json, p: Position) -> bool:
     """Whether `action` says yes or no to "As this creature enters, you may put two cards your
     opponents own from exile into their owners' graveyards", of the spell that becomes the
@@ -219,6 +246,10 @@ def answered(exporter: Exporter, who: str, action: Json, p: Position) -> bool:
         return True
     if action.get("purpose", p.purpose) == "amplify":
         amplify_answer(exporter, who, action)
+        return True
+    if action.get("purpose", p.purpose) == "exile-cost" and exiled_pair_answer(
+        exporter, who, action
+    ):
         return True
     if exiles_as_it_enters(exporter, action, p):
         entry_exile_answer(exporter, who, action)

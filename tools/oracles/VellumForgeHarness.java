@@ -6842,6 +6842,16 @@ public final class VellumForgeHarness {
                     return picked;
                 }
             }
+            if (isOptional && max == 2 && isNextPurpose("enter-as-copy")) {
+                // "You may exile two creature cards from graveyards. If you do, it enters as a copy
+                // of one of those cards": with exactly two Vellum asks only which one to copy. Forge
+                // also offers the entering card itself when it comes from a graveyard (CR 614.13a).
+                List<Card> pair = new ArrayList<>(options);
+                pair.remove(sa.getHostCard());
+                if (pair.size() == max) {
+                    return new CardCollection(pair);
+                }
+            }
             if (max == 1) {
                 Card kept = chooseKeepByType(List.copyOf(options), title);
                 if (kept != null) {
@@ -7092,6 +7102,12 @@ public final class VellumForgeHarness {
                 picked.addAll(remaining.subList(0, Math.min(genericAmount - picked.size(), remaining.size())));
             }
             return new CardCollection(picked);
+        }
+
+        /** Whether the next answer of the script, this player's, is to a prompt for `purpose`. */
+        private boolean isNextPurpose(String purpose) {
+            JsonObject step = run.peekPastAsserts();
+            return step != null && step.has("purpose") && run.isAnswerFor(step, player, purpose);
         }
 
         /** Card picks until Done or `max`, or null if the script has none here. */

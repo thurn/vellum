@@ -56,6 +56,7 @@ impl<L: Layout> Copiable<L> {
                 CopyChange::Name(set) => Some(set),
                 CopyChange::PowerToughness(..)
                 | CopyChange::SourcePowerToughness
+                | CopyChange::GroupPowerToughness
                 | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)

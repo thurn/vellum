@@ -247,7 +247,7 @@ fn declined<L: Layout>(
         entry: Entry::default(),
         ..m
     };
-    super::moving(s, t, sink, instead).map(Some)
+    super::moving(s, t, sink, instead, &[]).map(Some)
 }
 
 /// A land put onto the battlefield asks through the record of answers (see CR 614.12a).

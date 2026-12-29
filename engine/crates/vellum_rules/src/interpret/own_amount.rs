@@ -176,6 +176,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
         | Amount::TimesReplicated
+        | Amount::SacrificedForSpell
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

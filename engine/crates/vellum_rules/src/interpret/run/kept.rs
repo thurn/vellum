@@ -14,6 +14,17 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.sacrificed = Some(Box::new(sacrificed));
     }
 
+    /// Keeps the total power and toughness of a group just chosen, for the rest of the effect
+    /// ([`vellum_card::CopyChange::GroupPowerToughness`]).
+    pub(crate) fn keep_group_pt(&mut self, totals: (i64, i64)) {
+        self.registers.group_pt = Some(totals);
+    }
+
+    /// The totals [`Run::keep_group_pt`] kept.
+    pub(crate) fn group_pt(&self) -> Option<(i64, i64)> {
+        self.registers.group_pt
+    }
+
     /// Keeps the permanents whose abilities an instruction countered
     /// ([`vellum_card::Objects::CounteredSources`]), and all those whose abilities it tried to counter
     /// ([`vellum_card::Objects::SourcesToCounter`]).

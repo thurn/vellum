@@ -3137,6 +3137,16 @@ recordings do not show them.
   graveyard does. The permanent enters already as the copy. When the copy keeps
   a name of its own, as Superior Spider-Man does, that name is printed in the
   title of the copied card's face.
+- **Entering as a copy of one of two exiled cards.** A permanent that may exile
+  two cards from graveyards and enter as a copy of one of them, as The
+  Mimeoplasm does, first asks over "Take Action" and "Decline", only while there
+  are two such cards. The two are then picked in the graveyard browser, headed
+  "Exile two cards.", with a tab for each graveyard when both hold some, and
+  "Submit" confirms once both are picked. With exactly two such cards that pick
+  is skipped. Once both lie in exile, a last chooser over those two asks which
+  one to copy, with no "Decline". The permanent enters already as the copy, with
+  its counters. The other players see the cards move to exile and the permanent
+  enter.
 - **Evasion and flanking keyword lines.** Inspecting a battlefield permanent
   with fear, intimidate, skulk, horsemanship or flanking, its own or granted,
   shows a line with the rule's words, built like the shadow line. Blockers that

@@ -57,6 +57,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) chosen: Option<ChosenValue<L>>,
     /// The number this resolution chose last, kept though a name was chosen too.
     pub(crate) number: Option<u8>,
+    /// The total power and toughness of the permanents that the last choice of one for each player
+    /// chose, as they were then ([`vellum_card::CopyChange::GroupPowerToughness`]).
+    pub(crate) group_pt: Option<(i64, i64)>,
     /// The cards each player revealed here ([`vellum_card::Objects::RevealedBy`]), as the objects
     /// they were: a card that moves to another zone becomes a new object (see CR 400.7).
     pub(crate) revealed: Vec<(Seat, ObjectRef<L>)>,
@@ -190,6 +193,7 @@ impl<L: Layout> Default for Registers<L> {
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
             number: None,
+            group_pt: None,
             revealed: Vec::new(),
             named: Vec::new(),
             spliced: Vec::new(),

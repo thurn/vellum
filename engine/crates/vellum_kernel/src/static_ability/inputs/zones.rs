@@ -90,6 +90,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
         | Amount::TimesReplicated
+        | Amount::SacrificedForSpell
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
@@ -210,6 +211,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
         | Amount::TimesReplicated
+        | Amount::SacrificedForSpell
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

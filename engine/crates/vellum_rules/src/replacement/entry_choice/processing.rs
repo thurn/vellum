@@ -38,7 +38,7 @@ pub(super) fn candidates<L: Layout>(
 }
 
 /// Whether `player` says yes, asked about the permanent in `slot` before any card is picked.
-pub(super) fn agrees<L: Layout>(
+pub(in crate::replacement) fn agrees<L: Layout>(
     s: &State<L>,
     sink: &mut Sink<L>,
     slot: L::Slot,

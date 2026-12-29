@@ -245,6 +245,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::PairedWith(_) => {
             add(Kind::Keyword, "no partner".to_owned(), Effect::NOTHING);
         }
+        KeywordEffect::RememberSacrificedOnSpell => {
+            add(Kind::Keyword, "none remembered".to_owned(), Effect::NOTHING);
+        }
         KeywordEffect::ChooseSector => {
             add(Kind::Keyword, "no sector".to_owned(), Effect::NOTHING);
         }

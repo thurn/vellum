@@ -414,6 +414,15 @@ impl Ctx {
                 let who = self.has_cast_commander(players);
                 format!("X {plural} plus an additional {singular} for each time {who}")
             }
+            // Gluttonous Hellkite's "two +1/+1 counters on it for each creature sacrificed this way".
+            Amount::SacrificedForSpell => format!(
+                "{} for each creature sacrificed this way",
+                super::super::words::with_article(singular)
+            ),
+            Amount::Times(n, &Amount::SacrificedForSpell) => format!(
+                "{} for each creature sacrificed this way",
+                counted(n, singular, plural)
+            ),
             // "Mill three cards for each time it was kicked".
             Amount::Times(n, &Amount::TimesKicked) => format!(
                 "{} for each time it was kicked",

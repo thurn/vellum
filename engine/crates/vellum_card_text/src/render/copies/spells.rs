@@ -99,6 +99,7 @@ impl Ctx {
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated
+            | Amount::SacrificedForSpell
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
@@ -195,6 +196,7 @@ impl Ctx {
             CopyChange::AddColors(_)
             | CopyChange::PowerToughness(..)
             | CopyChange::SourcePowerToughness
+            | CopyChange::GroupPowerToughness
             | CopyChange::HalfLastPowerToughnessUp
             | CopyChange::AddSubtype(_)
             | CopyChange::AddCardTypes(_)
@@ -221,6 +223,7 @@ impl Ctx {
                 | CopyChange::CreatureType(_)
                 | CopyChange::PowerToughness(..)
                 | CopyChange::SourcePowerToughness
+                | CopyChange::GroupPowerToughness
                 | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)

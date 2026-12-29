@@ -450,6 +450,9 @@
       "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py"
     ],
+    "tools/tests/test_exiled_pair.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_fonts.py": [
       "tools/cloud/setup.sh"
     ],

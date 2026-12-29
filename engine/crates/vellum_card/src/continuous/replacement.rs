@@ -398,6 +398,9 @@ pub enum Rewrite {
         of: &'static Filter,
         except: Option<ExceptIx>,
     },
+    /// Optionally exile two matching graveyard cards, copy one and enter with extra counters equal
+    /// to the other's power ([`Replacement::copy_one_exile_pair`]).
+    CopyOneExilePair { filter: &'static Filter },
     /// "As this enters, it becomes your choice of [forms]": its controller chooses one of these
     /// exceptions of the face, each a power, a toughness and keywords
     /// ([`Replacement::enters_as_form`]).

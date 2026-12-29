@@ -49,6 +49,7 @@ mod populate;
 mod random_number;
 mod recruit;
 mod reflect_prevented;
+mod remember_sacrificed;
 mod renown;
 mod reorder_graveyard;
 mod reselect_attack;
@@ -89,6 +90,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Bolster { player, count } => bolster::instruction(run, player, count),
         KeywordEffect::Blight { player, count } => blight::instruction(run, player, count),
         KeywordEffect::ChooseSector => choose_sector::instruction(run),
+        KeywordEffect::RememberSacrificedOnSpell => Ok(remember_sacrificed::instruction(run)?),
         KeywordEffect::EmpowerJace(count) => empower_jace::instruction(run, count),
         KeywordEffect::Populate { player } => populate::instruction(run, player),
         KeywordEffect::Incubate {

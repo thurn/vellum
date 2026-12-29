@@ -351,6 +351,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
         | Amount::TimesReplicated
+        | Amount::SacrificedForSpell
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

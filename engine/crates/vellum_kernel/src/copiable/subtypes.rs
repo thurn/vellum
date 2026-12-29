@@ -119,6 +119,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::Name(_)
                 | CopyChange::PowerToughness(..)
                 | CopyChange::SourcePowerToughness
+                | CopyChange::GroupPowerToughness
                 | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)

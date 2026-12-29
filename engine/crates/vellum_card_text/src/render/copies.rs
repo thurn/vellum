@@ -15,6 +15,7 @@ use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
 
 mod conditional;
+mod groups;
 mod other_abilities;
 mod spells;
 pub(in crate::render) use conditional::with_type_counters;
@@ -125,6 +126,7 @@ impl Ctx {
             let pt = changes.iter().rev().find_map(|change| match *change {
                 CopyChange::PowerToughness(p, t) => Some((p, t)),
                 CopyChange::SourcePowerToughness
+                | CopyChange::GroupPowerToughness
                 | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
@@ -358,6 +360,7 @@ impl Ctx {
                 "{possessive} power and toughness are equal to {}'s power and toughness",
                 self.this
             ),
+            CopyChange::GroupPowerToughness => groups::totals(possessive, " and"),
             CopyChange::HalfLastPowerToughnessUp => format!(
                 "{possessive} power is half that creature's power and {possessive} toughness is \
                  half that creature's toughness. Round up each time"
@@ -508,6 +511,7 @@ impl Ctx {
                     CopyChange::AddSubtype(subtype) => Some(subtype.name()),
                     CopyChange::PowerToughness(..)
                     | CopyChange::SourcePowerToughness
+                    | CopyChange::GroupPowerToughness
                     | CopyChange::HalfLastPowerToughnessUp
                     | CopyChange::AddCardTypes(_)
                     | CopyChange::SetCardTypes(_)

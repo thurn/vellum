@@ -41,6 +41,13 @@ impl Ctx {
                 "{this} enters with {counters} on it for each creature that convoked it"
             );
         }
+        // Gluttonous Hellkite's "two +1/+1 counters on it for each creature sacrificed this way".
+        if let Amount::Times(times, &Amount::SacrificedForSpell) = n {
+            let counters = super::super::words::counted(times, &singular, &format!("{singular}s"));
+            return format!(
+                "{this} enters with {counters} on it for each creature sacrificed this way"
+            );
+        }
         // Glinting Creeper's "two +1/+1 counters on it for each color of mana spent to cast it".
         if let Amount::ColorsSpent | Amount::Times(_, &Amount::ColorsSpent) = n {
             let times = if let Amount::Times(times, _) = n {

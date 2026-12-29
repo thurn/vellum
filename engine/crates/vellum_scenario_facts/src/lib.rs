@@ -146,6 +146,8 @@ pub struct AbilityFacts {
     /// A replacement that may have its permanent enter as a copy (`Rewrite::EnterAsCopy`):
     /// Vellum asks one pick, or none, where an oracle may ask whether to copy first.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
+    /// A pair of cards exiled to copy one (`Rewrite::CopyOneExilePair`) is not: `XMage` asks about it only
+    /// while two such cards lie in graveyards.
     pub enters_as_copy: bool,
     /// A level up ability (CR 702.87a), which an oracle names by its keyword rather than by
     /// a cost and effect its Oracle text does not write out.

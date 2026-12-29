@@ -303,7 +303,7 @@ pub(super) fn counter_rewrites(
                         .collect(),
                 ),
                 // An entry replacement accepts a fixed count but no arithmetic expression.
-                Amount::TimesKicked | Amount::ManaValue(_) => here(
+                Amount::TimesKicked | Amount::SacrificedForSpell | Amount::ManaValue(_) => here(
                     "Amount",
                     n,
                     vec![("one counter".to_owned(), Amount::Fixed(1))],
@@ -389,6 +389,22 @@ fn copies_with_counters(
     }
 }
 
+/// The neighbour of "you may exile two [cards] from graveyards. If you do, it enters as a copy of
+/// one" ([`Rewrite::CopyOneExilePair`]): a copy of a card that stays, with no counters.
+fn exiled_pair_rewrites(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    if let Rewrite::CopyOneExilePair { filter } = replacement.rewrite {
+        out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            "a copy of a card that stays, with no counters".to_owned(),
+            Replacement::enter_as_copy_of_card(filter, None, None),
+        ));
+    }
+}
+
 /// Neighbours of "you may have this enter as a copy of [a filter] in [a zone], except [...].
 /// When you do, [...]" ([`Rewrite::EnterAsCopy`]): an exact copy, no linked ability, one that
 /// enters untapped for "enter tapped as a copy", and for a copy of a card, one of a permanent
@@ -400,6 +416,7 @@ pub(super) fn copy_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
 ) {
+    exiled_pair_rewrites(replacement, out);
     if let Some((of, except)) = copies_with_counters(replacement.rewrite) {
         out.push((
             "replacement rewrite",

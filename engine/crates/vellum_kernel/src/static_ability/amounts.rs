@@ -261,6 +261,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
         | Amount::TimesReplicated
+        | Amount::SacrificedForSpell
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

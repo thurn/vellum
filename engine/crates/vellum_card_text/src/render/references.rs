@@ -536,6 +536,7 @@ impl Ctx {
             Amount::DamageTakenThisTurn(_) => "the damage already dealt to it this turn".to_owned(),
             Amount::TimesKicked => "the number of times it was kicked".to_owned(),
             Amount::TimesKickedOf(_) => "the number of times that spell was kicked".to_owned(),
+            Amount::SacrificedForSpell => "the number of creatures sacrificed this way".to_owned(),
             Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),
             Amount::ActivationColorsSpent => {
                 "the number of colors of mana spent to activate this ability".into()

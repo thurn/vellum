@@ -19,6 +19,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(x)
             | Memo::ColorSpent(_, x)
             | Memo::ManaSpentFrom(_, x)
+            | Memo::SacrificedFor(x)
             | Memo::ConvokedBy(x)
             | Memo::DamageTaken(x)
             | Memo::Attacks(_, x)
@@ -188,6 +189,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::ManaSpent(_)
                     | Memo::ColorSpent(_, _)
                     | Memo::ManaSpentFrom(_, _)
+                    | Memo::SacrificedFor(_)
                     | Memo::ConvokedBy(_)
                     | Memo::DelvedKeywords(_)
                     | Memo::DelvedHexproof(_)
@@ -376,6 +378,7 @@ impl<L: Layout> Memo<L> {
             Memo::ColorSpent(color, count) => Memo::ColorSpent(color, number(count)),
             Memo::ManaSpentFrom(mark, count) => Memo::ManaSpentFrom(mark, number(count)),
             Memo::ConvokedBy(creatures) => Memo::ConvokedBy(number(creatures)),
+            Memo::SacrificedFor(count) => Memo::SacrificedFor(number(count)),
             Memo::DelvedKeywords(packed) => Memo::DelvedKeywords(packed),
             Memo::DelvedHexproof(packed) => Memo::DelvedHexproof(packed),
             Memo::Drawn => Memo::Drawn,
@@ -510,6 +513,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
+            | Memo::SacrificedFor(_)
             | Memo::ConvokedBy(_)
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)

@@ -3,7 +3,7 @@
 use super::{KeywordEffect, UpkeepLimit};
 #[cfg(doc)]
 use crate::effect::Effect;
-use crate::effect::{NextTime, Operands, Players};
+use crate::effect::{NextTime, Objects, Operands, Players};
 
 impl KeywordEffect {
     /// The expressions it holds ([`Effect::operands`]).
@@ -162,6 +162,10 @@ impl KeywordEffect {
             },
             KeywordEffect::Mobilize { count, .. } => Operands {
                 amount: Some(count),
+                ..Operands::NONE
+            },
+            KeywordEffect::RememberSacrificedOnSpell => Operands {
+                objects: Some(&Objects::Sacrificed),
                 ..Operands::NONE
             },
             KeywordEffect::ChooseSector => Operands {

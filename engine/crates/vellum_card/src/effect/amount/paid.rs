@@ -28,6 +28,7 @@ impl Amount {
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated
+            | Amount::SacrificedForSpell
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent

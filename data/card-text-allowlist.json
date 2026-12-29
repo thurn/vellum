@@ -20325,5 +20325,13 @@
       "another",
       "neither"
     ]
+  },
+  "Gluttonous Hellkite": {
+    "reason": "wording",
+    "note": "The renderer writes \"of their choice\". A player who sacrifices some of several creatures chooses which, whether or not the text says so.",
+    "missing": [],
+    "extra": [
+      "choice"
+    ]
   }
 }

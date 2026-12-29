@@ -286,6 +286,7 @@ impl Ability {
                 Rewrite::Choose(crate::ChosenKind::CreatureType, Some(filter))
                 | Rewrite::EnterAsCopy { of: filter, .. }
                 | Rewrite::EnterAsCopyWithCopiedCounters { of: filter, .. }
+                | Rewrite::CopyOneExilePair { filter }
                 | Rewrite::ChoosePermanent { among: filter, .. }
                 | Rewrite::EntersAttachedToChosen(filter)
                 | Rewrite::EntersTappedUnlessRevealOrControl(filter)

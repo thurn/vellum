@@ -58,6 +58,9 @@ impl Ctx {
         skip_pt: bool,
         plural: bool,
     ) -> Vec<String> {
+        if let Some(whole) = self.totals_and_kind(changes) {
+            return vec![whole];
+        }
         let mut exceptions = Vec::new();
         let mut rest = changes;
         while let [first, after @ ..] = rest {

@@ -356,6 +356,7 @@ fn read_by_face(t: &GameTable, card: impl CardId, face: FaceIx) -> u8 {
                 Rewrite::EnterAsCopy { .. }
                     | Rewrite::EnterAsCopyWithCounter { .. }
                     | Rewrite::EnterAsCopyWithCounters { .. }
+                    | Rewrite::CopyOneExilePair { .. }
                     | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             )
         }) {

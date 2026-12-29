@@ -46,6 +46,7 @@ mod bound_to_source;
 mod cant_be_attacked;
 pub mod caps_and_thresholds;
 mod carried_deaths_and_attacks;
+mod carried_into_entry;
 pub mod cases_and_combats;
 mod cast_and_graveyard_grants;
 mod cast_countered_in_exile;

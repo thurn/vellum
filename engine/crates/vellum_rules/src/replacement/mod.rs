@@ -153,13 +153,14 @@ impl<L: Layout> Move<L> {
 /// the move, [`moving_with_replacements`] checks it against the chosen copy before deciding
 /// where the object goes. A permanent that still enters gets its own remaining entry
 /// replacements ([`entering`]). The answers are read through `sink` so a paused move can
-/// reach the same choices on replay.
+/// reach the same choices on replay. `batch` is the objects that move together.
 #[inline]
 pub(crate) fn moving<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     mut proposal: Move<L>,
+    batch: &[L::Slot],
 ) -> Result<Move<L>, Full> {
     let statics = s
         .replacing()
@@ -173,10 +174,10 @@ pub(crate) fn moving<L: Layout>(
         || finality::exiles(s, t, proposal.slot, proposal.from, proposal.to)
         || lasting::may_redirect(s, t, &proposal)
     {
-        return moving_with_replacements(s, t, sink, proposal, statics);
+        return moving_with_replacements(s, t, sink, proposal, (statics, batch));
     }
     if proposal.to == Zone::Battlefield {
-        let copied = entering_as(s, t, sink, &mut proposal)?;
+        let copied = entering_as(s, t, sink, &mut proposal, batch)?;
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
     }
     Ok(proposal)
@@ -299,7 +300,7 @@ fn moving_with_replacements<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     mut proposal: Move<L>,
-    statics: bool,
+    (statics, batch): (bool, &[L::Slot]),
 ) -> Result<Move<L>, Full> {
     let slot = proposal.slot;
     let object = s.object_ref(slot);
@@ -322,7 +323,7 @@ fn moving_with_replacements<L: Layout>(
     loop {
         let to = proposal.to;
         if to == Zone::Battlefield && !checked_copy {
-            copied = entering_as(s, t, sink, &mut proposal)?;
+            copied = entering_as(s, t, sink, &mut proposal, batch)?;
             checked_copy = true;
         }
         let mut found: Destinations<L::Slot> = Fixed::new();

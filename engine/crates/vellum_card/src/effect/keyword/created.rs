@@ -23,6 +23,7 @@ impl KeywordEffect {
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
+            | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::ChooseSector
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }

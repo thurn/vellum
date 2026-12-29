@@ -393,6 +393,10 @@ pub enum Amount {
     TimesKicked,
     /// "The number of times that spell was kicked", of the spell a cast trigger is about.
     TimesKickedOf(Objects),
+    /// "For each creature sacrificed this way", of a permanent that enters with counters: how many
+    /// permanents its spell's own ability sacrificed ([`crate::KeywordEffect::RememberSacrificedOnSpell`]).
+    /// It is 0 for a permanent that was not cast, a copy of the spell among them.
+    SacrificedForSpell,
     /// "[For] each creature that crewed it this turn": how many creatures were tapped this turn
     /// to pay the cost of this Vehicle's crew ability ([CR 702.122b]): "A creature 'crews a
     /// Vehicle' when it's tapped to pay the cost to activate a Vehicle's crew ability." A

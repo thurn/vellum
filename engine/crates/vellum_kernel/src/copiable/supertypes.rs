@@ -27,6 +27,7 @@ impl<L: Layout> Copiable<L> {
                 CopyChange::WithSupertypes(given) => supertypes.union(given),
                 CopyChange::PowerToughness(..)
                 | CopyChange::SourcePowerToughness
+                | CopyChange::GroupPowerToughness
                 | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)

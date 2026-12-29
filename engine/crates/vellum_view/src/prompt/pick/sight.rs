@@ -3,7 +3,7 @@
 use vellum_engine::Layout;
 use vellum_engine::card::Purpose;
 
-use super::{ObjectId, Table, ZoneName, object};
+use super::{Candidate, DecisionView, ObjectId, Table, ZoneName, object};
 
 /// Whether every object of `offered` lies where the player sees and can click it: on the
 /// battlefield or the stack, or in their hand for a pick of a permanent or a card in hand.
@@ -29,4 +29,25 @@ pub(super) fn lie_in_sight<L: Layout>(
             _ => false,
         })
     })
+}
+
+/// Whether `decision` offers cards in graveyards and nothing else, while its prompt lies elsewhere,
+/// with the card that asks. The pile of a graveyard shows only its top card, so the player could
+/// not reach the others there.
+pub(super) fn buried_in_graveyards<L: Layout>(
+    table: &Table<'_, L>,
+    decision: &DecisionView,
+) -> bool {
+    let from = decision.prompt.from.map(|lies| lies.zone);
+    let mut offered = (decision.candidates.iter())
+        .filter_map(|candidate| match candidate.option {
+            Candidate::Object { slot } => Some(slot),
+            _ => None,
+        })
+        .peekable();
+    from != Some(ZoneName::Graveyard)
+        && offered.peek().is_some()
+        && offered.all(|slot| {
+            object(&table.view.objects, slot).is_some_and(|o| o.zone == ZoneName::Graveyard)
+        })
 }

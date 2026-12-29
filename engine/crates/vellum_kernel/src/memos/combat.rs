@@ -271,6 +271,7 @@ impl<L: Layout> State<L> {
                 | Memo::ManaSpent(_)
                 | Memo::ColorSpent(_, _)
                 | Memo::ManaSpentFrom(_, _)
+                | Memo::SacrificedFor(_)
                 | Memo::ConvokedBy(_)
                 | Memo::DelvedKeywords(_)
                 | Memo::DelvedHexproof(_)
