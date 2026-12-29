@@ -138,6 +138,7 @@ pub(super) fn plural(noun: &str) -> String {
         "Ox" => return "Oxen".to_owned(),
         "Zubera" => return "Zubera".to_owned(),
         "Fungus" => return "Fungi".to_owned(),
+        "Pegasus" => return "Pegasi".to_owned(),
         _ => {}
     }
     // "Elves", "Dwarves", "Wolves": the creature types whose "f" becomes "ves".

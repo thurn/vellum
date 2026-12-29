@@ -122,6 +122,9 @@ impl Ctx {
                 remembered_amount(players, tally, &who, when)
             }
             Tally::CreaturesDied if every => format!("the number of creatures that died {when}"),
+            Tally::CreaturesDied if players == Players::You => {
+                format!("the number of creatures that died under your control {when}")
+            }
             Tally::CreaturesDied => {
                 format!("the number of creatures {who} controlled that died {when}")
             }

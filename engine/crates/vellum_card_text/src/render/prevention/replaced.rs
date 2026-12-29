@@ -303,6 +303,11 @@ impl Ctx {
             Some(Recipients::Players(Players::EachPlayer | Players::Enchanted)) => {
                 " to that player"
             }
+            Some(Recipients::Players(Players::EachOpponent))
+                if matches!(dealt, Dealt::Times(_)) =>
+            {
+                " to that player"
+            }
             Some(_) => "",
         };
         // "If a red source you control would deal an amount of noncombat damage less than Ojer

@@ -764,11 +764,16 @@ impl Ctx {
             said.push_str(" on the battlefield");
         }
         let said = self.said_after_its_cost(amount, said);
-        // One sentence says what one X is.
-        if self.x_is.as_ref().is_some_and(|known| *known != said) {
+        // One sentence says what one X is; after the first mention, "target player's" reads as
+        // "that player's".
+        if self.x_is.as_ref().is_some_and(|known| {
+            *known != said && *known != said.replace("that player's", "target player's")
+        }) {
             return false;
         }
-        self.x_is = Some(said);
+        if self.x_is.is_none() {
+            self.x_is = Some(said);
+        }
         true
     }
 

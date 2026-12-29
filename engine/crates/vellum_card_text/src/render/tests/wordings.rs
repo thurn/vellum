@@ -849,3 +849,169 @@ fn each_noncreature_artifact_becomes_fixed_artifact_creature() {
         "Each noncreature artifact you control becomes a 4/4 artifact creature until end of turn."
     );
 }
+
+#[test]
+fn self_creature_becoming_subtype_with_base_pt_and_keyword() {
+    use crate::prelude::{Duration, Keywords, Subtype, modify, this};
+    static BECOME: Ability = Ability::triggered(&Trigger::ATTACKS).effect(&modify(
+        this(),
+        &[
+            Modification::SetBasePt(&Amount::Fixed(5), &Amount::Fixed(5)),
+            Modification::AddKeywords(Keywords::FLYING),
+            Modification::AddTypes(Types::CREATURE),
+            Modification::SetSubtype(Subtype::Dragon),
+        ],
+        Duration::EndOfTurn,
+    ));
+    static ABILITIES: [Ability; 1] = [BECOME];
+    static FACE: [Face; 1] = [Face::EMPTY.types(Types::CREATURE).abilities(&ABILITIES)];
+    let card = one_face("Test Zealot", &FACE);
+    assert_eq!(
+        render(&card),
+        "Whenever this creature attacks, it becomes a Dragon with base power and \
+         toughness 5/5 and gains flying until end of turn."
+    );
+}
+
+#[test]
+fn draw_and_lose_life_share_x_for_target_players_graveyard() {
+    use crate::prelude::{TargetSpec, cards_in, sequence, target_player, you};
+    static COUNT: Amount = Amount::Count(&cards_in(
+        Zone::Graveyard,
+        &target_player(),
+        Filter::Types(Types::CREATURE),
+    ));
+    static BOTH: Effect = sequence(&[
+        Effect::Draw {
+            player: you(),
+            count: COUNT,
+        },
+        Effect::LoseLife {
+            player: you(),
+            amount: COUNT,
+        },
+    ]);
+    static PLAYER: TargetSpec = TargetSpec::player();
+    let ability = Ability::triggered(&Trigger::DIES)
+        .where_x()
+        .target(&PLAYER)
+        .effect(&BOTH);
+    assert_eq!(
+        render_ability(&ability),
+        "When this permanent dies, you draw X cards and lose X life, where X is the number of \
+         creature cards in target player's graveyard."
+    );
+}
+
+#[test]
+fn creatures_died_under_your_control_keeps_other_players_phrase() {
+    use crate::prelude::{CounterKind, Span, Tally, TurnStep, permanents};
+    static YOUR_DEAD: Ability = Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+        .where_x()
+        .effect(&Effect::AddCounters {
+            objects: permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ])),
+            kind: CounterKind::PlusOne,
+            count: Amount::Tally(Players::You, Tally::CreaturesDied, Span::ThisTurn),
+        });
+    static THEIR_DEAD: Ability = Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+        .where_x()
+        .effect(&Effect::AddCounters {
+            objects: permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ])),
+            kind: CounterKind::PlusOne,
+            count: Amount::Tally(Players::EachOpponent, Tally::CreaturesDied, Span::ThisTurn),
+        });
+    assert_eq!(
+        render_ability(&YOUR_DEAD),
+        "At the beginning of your end step, put X +1/+1 counters on each creature you control, \
+         where X is the number of creatures that died under your control this turn."
+    );
+    assert_eq!(
+        render_ability(&THEIR_DEAD),
+        "At the beginning of your end step, put X +1/+1 counters on each creature you control, \
+         where X is the number of creatures each opponent controlled that died this turn."
+    );
+}
+
+#[test]
+fn doubled_damage_to_opponent_says_to_that_player_while_plus_does_not() {
+    use crate::prelude::{DamageMatch, Recipients, damage_plus, damage_times};
+    static TO_OPPONENT: DamageMatch = DamageMatch {
+        source: Filter::Any,
+        to: Some(Recipients::Players(Players::EachOpponent)),
+        combat: None,
+    };
+    static DOUBLE: Ability = Ability::replacing(&damage_times(&TO_OPPONENT, 2));
+    static PLUS: Ability = Ability::replacing(&damage_plus(&TO_OPPONENT, 2));
+    assert_eq!(
+        render_ability(&DOUBLE),
+        "If a source would deal damage to an opponent, it deals double that damage to that player instead."
+    );
+    assert_eq!(
+        render_ability(&PLUS),
+        "If a source would deal damage to an opponent, it deals that much damage plus 2 instead."
+    );
+}
+
+#[test]
+fn pegasus_pluralizes_as_pegasi_alongside_regular_subtypes() {
+    use crate::prelude::{LayerSpec, Subtype, permanents};
+    static BUFF: Ability = Ability::static_ability(&LayerSpec {
+        affected: Objects::Other(&permanents(Filter::All(&[
+            Filter::AnyOf(&[
+                Filter::Subtype(Subtype::Pegasus),
+                Filter::Subtype(Subtype::Unicorn),
+                Filter::Subtype(Subtype::Horse),
+            ]),
+            Filter::Whose(&Players::You),
+        ]))),
+        condition: None,
+        modifications: &[Modification::ModifyPt(1, 1)],
+    });
+    assert_eq!(
+        render_ability(&BUFF),
+        "Other Pegasi, Unicorns, and Horses you control get +1/+1."
+    );
+}
+
+#[test]
+fn sacrifice_another_says_that_creature_while_sacrifice_any_says_sacrificed_creature() {
+    use crate::prelude::{Cost, CostAction, CostPart, mana};
+    static ANOTHER: Ability = Ability::activated(Cost::of(
+        mana("{B}"),
+        &[
+            CostPart::TAP,
+            CostPart::sacrifice_another(Filter::Types(Types::CREATURE)),
+        ],
+    ))
+    .where_x()
+    .effect(&Effect::Draw {
+        player: crate::prelude::you(),
+        count: Amount::Power(Objects::Paid(CostAction::Sacrifice)),
+    });
+    static ANY: Ability = Ability::activated(Cost::of(
+        mana("{B}"),
+        &[
+            CostPart::TAP,
+            CostPart::sacrifice(Filter::Types(Types::CREATURE)),
+        ],
+    ))
+    .where_x()
+    .effect(&Effect::Draw {
+        player: crate::prelude::you(),
+        count: Amount::Power(Objects::Paid(CostAction::Sacrifice)),
+    });
+    assert_eq!(
+        render_ability(&ANOTHER),
+        "{B}, {T}, Sacrifice another creature: Draw X cards, where X is that creature's power."
+    );
+    assert_eq!(
+        render_ability(&ANY),
+        "{B}, {T}, Sacrifice a creature: Draw X cards, where X is the sacrificed creature's power."
+    );
+}

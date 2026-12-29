@@ -294,22 +294,27 @@ impl Ctx {
         let added = also || !replaces && !sets_types && !is_land && !subtypes.is_empty();
         // "Target creature becomes a blue Serpent with base power and toughness 5/5": a
         // replaced creature type on what is a creature already.
+        let is_creature = self.targets_a_creature(objects)
+            || objects == Objects::This
+                && (self.face).is_some_and(|face| face.types.contains(Types::CREATURE));
         if replaces
             && let Some((power, toughness)) = base
             && creature == Types::CREATURE
-            && gained.is_empty()
             && granted.is_none()
             && !all_types
-            && self.targets_a_creature(objects)
+            && is_creature
         {
             let mut words = colors.clone().into_iter().collect::<Vec<_>>();
             words.extend(subtypes.iter().map(|&subtype| subtype.to_owned()));
             let who = self.objects(objects);
             let what = with_article(&words.join(" "));
-            return Some((
-                format!("{who} becomes {what} with base power and toughness {power}/{toughness}"),
-                false,
-            ));
+            let mut text =
+                format!("{who} becomes {what} with base power and toughness {power}/{toughness}");
+            if !gained.is_empty() {
+                text.push_str(" and gains ");
+                text.push_str(&list(&gained, "and"));
+            }
+            return Some((text, false));
         }
         let who = self.objects(objects);
         let mut words: Vec<_> = (base.iter())

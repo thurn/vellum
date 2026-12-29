@@ -774,3 +774,13 @@ def test_loyalty_costs_lose_their_brackets_in_a_quoted_ability_too() -> None:
     assert render_diff.strip_loyalty_brackets(said, PLAIN) == (
         'Planeswalkers you control have "+2: You gain 1 life."\n-3: Draw a card.'
     )
+
+
+def test_the_sacrificed_creatures_power_matches_that_creatures_power() -> None:
+    cost = "{B}, {T}, Sacrifice another creature: "
+    oracle = cost + "Create X 2/2 black Zombie creature tokens, where X is the sacrificed creature's power."
+    rendered = cost + "Create X 2/2 black Zombie creature tokens, where X is that creature's power."
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)
+    assert card_words.spoken(oracle) != card_words.spoken(
+        cost + "Create X 2/2 black Zombie creature tokens, where X is your power."
+    )
