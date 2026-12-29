@@ -6345,9 +6345,7 @@
     "missing": [
       "card"
     ],
-    "extra": [
-      "owner"
-    ]
+    "extra": []
   },
   "Kaya, Orzhov Usurper": {
     "reason": "wording",
@@ -9098,9 +9096,8 @@
     "note": "The renderer adds the condition that you control that permanent, which Oracle leaves to CR 701.21a: a player can't sacrifice a permanent they don't control.",
     "missing": [],
     "extra": [
-      "card",
-      "your",
-      "zone"
+      "control",
+      "you"
     ]
   },
   "Bow of Nylea": {
@@ -11523,13 +11520,10 @@
     "reason": "wording",
     "note": "A permanent dying is being put into a graveyard from the battlefield, and paying 3 life or else returning the card is the same as returning it unless that opponent pays.",
     "missing": [
-      "battlefield",
-      "graveyard",
       "player",
       "unless"
     ],
     "extra": [
-      "die",
       "may",
       "not"
     ]
@@ -11853,8 +11847,7 @@
     "reason": "wording",
     "note": "Twice the number of artifacts or enchantments destroyed this way is 2 life for each permanent destroyed this way.",
     "missing": [
-      "2",
-      "permanent"
+      "2"
     ],
     "extra": [
       "twice"
@@ -16447,7 +16440,6 @@
     "reason": "wording",
     "note": "Only an Equipment has the Communicator type, so \"an Equipment Communicator\" is the same object as \"a Communicator\".",
     "diff": [
-      "Combadge: whenever you cast ~ , copy [-it-] {+~+} .",
       "Combadge: equipped creature has \" whenever ~ attacks while you control another creature with [-a-] {+an Equipment+} Communicator attached to it , ~ can't be blocked this turn . \""
     ]
   },
@@ -17017,9 +17009,8 @@
   },
   "Nog, Ambitious Cadet": {
     "reason": "wording",
-    "note": "The renderer writes the base power and toughness before the creature types, and ends the first quoted ability with its own full stop.",
+    "note": "The renderer ends the first quoted ability with its own full stop.",
     "diff": [
-      "Nog, Ambitious Cadet: {1} : if ~ is a Rogue , it becomes a {+3/4+} Ferengi Scout [-with base power and toughness 3/4-] and gains \" whenever ~ becomes tapped , surveil 2 . \"",
       "Nog, Ambitious Cadet: {3} : if ~ is a Scout , it becomes a Ferengi Officer and gains \" you may play lands from your graveyard {+.+} \" and \" you may play an additional land on each of your turns . \""
     ]
   },
@@ -19812,6 +19803,36 @@
     ],
     "extra": [
       "controller"
+    ]
+  },
+  "Skeletal Swarming": {
+    "reason": "wording",
+    "note": "The end-step trigger creates a tapped 1/1 black Skeleton creature token, or two of those tokens instead if a creature died this turn.",
+    "missing": [
+      "1/1"
+    ],
+    "extra": []
+  },
+  "Tenth District Hero": {
+    "reason": "wording",
+    "note": "Setting legendary, the name Mileva, the Stalwart, base power and toughness 5/5, and granting indestructible to other creatures you control states the same permanent modification.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Strategic Intervention": {
+    "reason": "wording",
+    "note": "The player being attacked by a lone attacking creature is the defending player.",
+    "diff": [
+      "Strategic Intervention: whenever a creature you control attacks alone , it gets +1/+1 until end of turn . tap up to one target creature [-defending-] {+that+} player controls ."
+    ]
+  },
+  "Grilka, Widowed Warrior": {
+    "reason": "wording",
+    "note": "The renderer omits the full stop inside the quoted triggered ability, which has the same meaning.",
+    "diff": [
+      "Grilka, Widowed Warrior: whenever ~ enters , gain control of target creature an opponent controls until end of turn . untap it . it gains trample , haste , and \" whenever ~ deals combat damage to a player , create that many tapped Treasure tokens [-.-] \" until end of turn ."
     ]
   }
 }

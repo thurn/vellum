@@ -457,6 +457,7 @@ alchors-tomb/generated-1-cast-from-hand-next-turn
 alchors-tomb/generated-1-cast-from-hand-pass
 alchors-tomb/generated-10-pay-exactly-for-ability-0-on-the-battlefield
 alchors-tomb/generated-12-spend-one-mana-after-ability-0-on-the-battlefield
+alchors-tomb/generated-13-spend-one-mana-after-ability-0-on-the-battlefield
 alchors-tomb/generated-18-cannot-activate-ability-0-while-tapped-on-the-battlefield
 alchors-tomb/generated-2-activate-ability-0-on-the-battlefield
 alchors-tomb/generated-2-activate-ability-0-on-the-battlefield-pass
