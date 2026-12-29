@@ -120,7 +120,11 @@ impl Ctx {
     /// "Until end of turn, target nonland permanent loses all abilities and becomes your choice
     /// of a blue Frog creature with base power and toughness 1/1 or a blue Octopus creature with
     /// base power and toughness 4/4." What every option loses is said once, before the choice.
-    pub(super) fn modify_one_of(&mut self, objects: Objects, options: &[&[Modification]]) -> String {
+    pub(super) fn modify_one_of(
+        &mut self,
+        objects: Objects,
+        options: &[&[Modification]],
+    ) -> String {
         let who = self.objects(objects);
         let loses =
             if (options.iter()).all(|option| option.contains(&Modification::LoseAllAbilities)) {
