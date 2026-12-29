@@ -8,6 +8,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::AddedToken;
 
 pub static CARD: CardDef = Printed::FlitwingLyevDetective
     .keywords(Keywords::FLYING)
