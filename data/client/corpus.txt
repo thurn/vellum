@@ -10198,6 +10198,8 @@ wastescape-battlemage/eye-of-ugin-reduces-the-double-kicked-battlemage-to-colorl
 wastescape-battlemage/the-blue-kicker-returns-only-the-creature
 wastescape-battlemage/the-green-kicker-exiles-only-the-artifact
 wastescape-battlemage/the-green-kicker-exiles-only-the-artifact-ways-0
+wastescape-battlemage/the-green-kicker-targets-one-of-two-opposing-artifacts
+wastescape-battlemage/the-green-kicker-targets-one-of-two-opposing-artifacts-0
 waterbend-tap
 waxing-moon/it-transforms-a-werewolf-you-control
 waxing-moon/it-transforms-a-werewolf-you-control-0

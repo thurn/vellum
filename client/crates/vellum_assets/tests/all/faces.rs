@@ -608,3 +608,50 @@ fn the_scans_of_the_faces_on_screen_download_first() {
     expected.extend([1, 2, 4, 5, 6, 8].map(|at: usize| order[at].clone()));
     assert_eq!(paths, expected);
 }
+
+/// The layout sees one texture, so only the pixels can tell whether the spell's
+/// mana symbols reappear on the triggered ability above it.
+#[test]
+fn a_trigger_does_not_repeat_the_spells_cost() {
+    use vellum_assets::{Plate, PlateKind, dimensions, frame, title_over};
+
+    let face = |cost: Option<&str>, plate| {
+        MatchFace::from_image(
+            "",
+            "Wizard".to_owned(),
+            Vec::new(),
+            FaceText {
+                mana_cost: cost.map(str::to_owned),
+                ..FaceText::default()
+            },
+            plate,
+            None,
+        )
+    };
+    let trigger = Plate {
+        source: FaceId(0),
+        kind: PlateKind::Triggered,
+        choice: false,
+        scroll: false,
+        rules_size: 74,
+        rules: "When you cast this spell, draw a card.".to_owned(),
+        title: None,
+        numeral: None,
+    };
+    let cost = Some("{1}{C}");
+    let spell = face(cost, None);
+    let ability = face(cost, Some(trigger.clone()));
+    let free = face(None, Some(trigger));
+    let size = FaceSize::Full;
+    assert!(frame(&spell, size) != frame(&face(None, None), size));
+    assert!(frame(&ability, size) == frame(&free, size));
+    assert_ne!(ability.key, free.key);
+
+    // The scan already has ink in the cost corner. Only the trigger covers it.
+    let (width, height) = dimensions(size);
+    let mut scan = vec![255; (width * height * 4) as usize];
+    let corner = ((height * 7 / 100 * width + width * 88 / 100) * 4) as usize;
+    scan[corner] = 0;
+    assert_eq!(title_over(scan.clone(), &spell, size)[corner], 0);
+    assert_ne!(title_over(scan, &ability, size)[corner], 0);
+}

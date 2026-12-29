@@ -92,6 +92,25 @@ pub mod scenarios {
                 THEM.has(Zone::Exile, Prop::Artifact, 1),
                 THEM.controls(Prop::GreenCreature, 1),
             ]),
+        setup("The green kicker targets one of two opposing artifacts")
+            .battlefield(
+                P0,
+                &[
+                    Card::StripMine,
+                    Card::StripMine,
+                    Card::Forest,
+                    Prop::Artifact,
+                ],
+            )
+            .permanents(P1, &[Permanent::new(Prop::Equipment)])
+            .actions(&[
+                cast(Castings::only(0)),
+                ME.targets(Prop::Equipment),
+                Resolve,
+                THEM.has(Zone::Exile, Prop::Equipment, 1),
+                THEM.controls(Prop::Artifact, 1),
+                ME.controls(Prop::Artifact, 1),
+            ]),
         setup("The blue kicker returns only the creature")
             .battlefield(
                 P0,
