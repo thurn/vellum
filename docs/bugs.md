@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   and `Capability::KeywordCounters` stayed disabled in `GameTable`. Guard:
   `dig_placed_counters` now matches exhaustively on both `Taken` and `PutTo`, so
   the compiler refuses any new variant that is not classified.
+
 - A spell targeted by `Chaoslace` still counted as its original color on the
   stack. The engine stored the change but skipped it when reading the spell's
   characteristics. The color layer now applies those changes in timestamp order.
@@ -28,13 +29,13 @@ was not found and fixed in the same session. Newest first.
   [`64733db713`](https://github.com/thurn/vellum/search?q=%22detect+paid+objects+in+divided+totals%22&type=commits)
   before rebasing.
 
-- The engine failed to detect that Throw on Captain America, First Avenger
-  reads the mana value of the Equipment unattached to pay its cost.
+- The engine failed to detect that Throw on Captain America, First Avenger reads
+  the mana value of the Equipment unattached to pay its cost.
   `Amount::names_paid` now checks the expression that computes the total for
   both chosen and even divisions. The registry test in
   `vellum_cards/tests/paid_targets.rs` checks that spells and activated
-  abilities that refer to an object used to pay their cost report that use.
-  The fix was
+  abilities that refer to an object used to pay their cost report that use. The
+  fix was
   [`64733db713`](https://github.com/thurn/vellum/search?q=%22detect+paid+objects+in+divided+totals%22&type=commits)
   before rebasing.
 
