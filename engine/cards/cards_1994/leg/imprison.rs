@@ -68,12 +68,12 @@ pub mod scenarios {
 
     /// P0 casts Imprison, with one Swamp left to pay {1}, on a creature P1 controls.
     const ENCHANTS: Scenario = Scenario::setup()
-        .interaction(&[SORCERER, ELVES, DRAGON, WURM])
         .hand(P0, &[IMPRISON]);
 
     pub const SCENARIOS: &[Scenario] = &[
         ENCHANTS
             .titled("Paying counters an ability with {T} in its cost")
+            .interaction(&[SORCERER])
             .battlefield(P0, &[Card::Swamp, Card::Swamp])
             .battlefield(P1, &[SORCERER])
             .actions(&[
@@ -91,6 +91,7 @@ pub mod scenarios {
             ]),
         ENCHANTS
             .titled("Declining to pay destroys Imprison and leaves the ability alone")
+            .interaction(&[SORCERER])
             .battlefield(P0, &[Card::Swamp, Card::Swamp])
             .battlefield(P1, &[SORCERER])
             .actions(&[
@@ -108,6 +109,7 @@ pub mod scenarios {
             ]),
         ENCHANTS
             .titled("Imprison's controller activating the enchanted creature triggers it too")
+            .interaction(&[SORCERER])
             .battlefield(P0, &[Card::Swamp, Card::Swamp, SORCERER])
             .actions(&[
                 ME.casts(IMPRISON),
@@ -122,6 +124,7 @@ pub mod scenarios {
             ]),
         ENCHANTS
             .titled("A controller who can't pay loses Imprison without being asked")
+            .interaction(&[SORCERER])
             .battlefield(P0, &[Card::Swamp])
             .battlefield(P1, &[SORCERER])
             .actions(&[
@@ -138,6 +141,7 @@ pub mod scenarios {
             ]),
         ENCHANTS
             .titled("A mana ability with {T} does not trigger Imprison")
+            .interaction(&[ELVES])
             .battlefield(P0, &[Card::Swamp, Card::Swamp])
             .battlefield(P1, &[ELVES])
             .actions(&[
@@ -151,6 +155,7 @@ pub mod scenarios {
             ]),
         ENCHANTS
             .titled("An ability without {T} does not trigger Imprison")
+            .interaction(&[DRAGON])
             .battlefield(P0, &[Card::Swamp, Card::Swamp])
             .battlefield(P1, &[DRAGON, Card::Mountain])
             .actions(&[
@@ -166,6 +171,7 @@ pub mod scenarios {
             ]),
         ENCHANTS
             .titled("Paying removes an attacking enchanted creature from combat")
+            .interaction(&[WURM])
             .battlefield(P0, &[Card::Swamp, Card::Swamp, WURM])
             .actions(&[
                 ME.casts(IMPRISON),
@@ -180,6 +186,7 @@ pub mod scenarios {
             ]),
         ENCHANTS
             .titled("Paying taps a blocker and unblocks the attacker it alone blocked")
+            .interaction(&[WURM])
             .battlefield(P0, &[Card::Swamp, Card::Swamp, WURM])
             .battlefield(P1, &[Prop::Vanilla])
             .actions(&[
@@ -197,6 +204,7 @@ pub mod scenarios {
             ]),
         ENCHANTS
             .titled("An attacker blocked by another creature too stays blocked")
+            .interaction(&[WURM])
             .battlefield(P0, &[Card::Swamp, Card::Swamp, WURM])
             .battlefield(P1, &[Prop::Vanilla, Prop::Flier])
             .actions(&[
@@ -215,6 +223,7 @@ pub mod scenarios {
             ]),
         ENCHANTS
             .titled("Declining as the enchanted creature blocks leaves the combat alone")
+            .interaction(&[WURM])
             .battlefield(P0, &[Card::Swamp, Card::Swamp, WURM])
             .battlefield(P1, &[Prop::Vanilla])
             .actions(&[
