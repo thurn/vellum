@@ -119,11 +119,11 @@ impl FormatPick {
 
     /// Use the shared library key from the installed rules descriptor.
     #[must_use]
-    pub fn with_shared_deck(mut self, key: &'static str) -> Self {
-        if self.setup == Setup::Shared {
-            self.shared_deck = Some(key);
+    pub const fn dandan(key: &'static str) -> Self {
+        Self {
+            shared_deck: Some(key),
+            ..Self::DANDAN
         }
-        self
     }
 
     /// Only modes with a deck in this build can open a game.
@@ -219,6 +219,9 @@ impl DeckPick {
     pub(super) fn title(self, words: &game_table::words::Words) -> String {
         if self == Self::RANDOM {
             return words.format(&Msg::screen_random_deck());
+        }
+        if self.mode == DANDAN_MODE {
+            return words.format(&Msg::screen_dandan());
         }
         CATALOG
             .decks
