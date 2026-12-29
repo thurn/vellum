@@ -90,9 +90,17 @@ impl LiveMatch {
         let feeds = &self.0.feeds;
         let over = matches!(view.status, Status::Over { .. });
         let session = game.session();
-        let other = (feeds.guest.is_some() || feeds.across.is_some()).then(|| GameUpdate {
-            session,
-            view: game.view_for(feeds.other),
+        let other = (feeds.guest.is_some() || feeds.across.is_some()).then(|| {
+            let mut other = game.view_for(feeds.other);
+            // A failed save stops publication for both seats, even though the
+            // engine can already draw the final board from the other side.
+            if matches!(view.status, Status::Stopped) {
+                other.status = Status::Stopped;
+            }
+            GameUpdate {
+                session,
+                view: other,
+            }
         });
         let mut boards = Boards {
             local: GameUpdate { session, view },

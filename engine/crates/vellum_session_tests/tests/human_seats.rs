@@ -603,6 +603,56 @@ mod matches {
     }
 
     #[test]
+    fn best_of_three_save_checks_the_guest_lock_before_the_next_deal() {
+        let dir = tempfile::tempdir().unwrap();
+        let opening = duel();
+        let (sessions, mut seats) = Seats::new(&opening, Some(dir.path().to_owned()));
+        let (_, first) = sessions.start_match(&opening).unwrap();
+        sessions.concede(first).unwrap();
+        seats.take();
+        let mine = done(latest(&seats, 0));
+        let mut guest = done(latest(&seats, 1));
+        guest.main[0].0 += 1;
+        let lock = sessions.submit_sideboard_as(Seat::P1, &guest).unwrap();
+        sessions.close();
+
+        // An extra copy in the saved remainder must not become part of the next deal.
+        let save = sessions.saves().pop().unwrap();
+        let record = save.path.with_extension("match.record");
+        let bytes = std::fs::read(&record).unwrap();
+        let mut bad: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        bad["state"]["submitted"][1]["sideboard"][0][0] = 2.into();
+        std::fs::write(&record, bad.to_string()).unwrap();
+        assert!(sessions.resume_save(&save.name).is_err());
+        assert!(sessions.current().is_none());
+        std::fs::write(&record, bytes).unwrap();
+
+        let (sessions, seats) = Seats::resume(&opening, dir.path());
+        let local = info(latest(&seats, 0));
+        assert!(local.readiness.opponent);
+        assert!(local.sideboard.as_ref().unwrap().locked.is_none());
+        let other = info(latest(&seats, 1));
+        assert_eq!(
+            other.sideboard.as_ref().unwrap().locked.as_ref(),
+            Some(&lock.locked)
+        );
+        assert_eq!(
+            sessions.submit_sideboard_as(Seat::P1, &guest).unwrap(),
+            lock
+        );
+        let mut invalid = mine.clone();
+        invalid.main[0].0 += 2;
+        assert!(sessions.submit_sideboard(&invalid).is_err());
+        assert_eq!(sessions.current().unwrap().session, first);
+        sessions.submit_sideboard(&mine).unwrap();
+        let replay = sessions.current_replay().unwrap();
+        assert_eq!(replay.decks[1], guest.main);
+        assert_eq!(replay.sideboards[1], lock.locked.sideboard);
+        assert_eq!(info(&sessions.current().unwrap().view).wins.opponent, 1);
+        sessions.close();
+    }
+
+    #[test]
     fn best_of_three_worker_failed_launch_preserves_the_first_lock() {
         let opening = duel();
         let (sessions, mut seats) = Seats::new(&opening, None);

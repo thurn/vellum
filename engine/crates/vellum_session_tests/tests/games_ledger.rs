@@ -473,6 +473,19 @@ fn best_of_three_save_counts_each_final_replay_once_across_a_failed_checkpoint()
         })
         .unwrap();
     let second = sessions.current().unwrap().session;
+    sessions.close();
+    let save_two = sessions.saves().pop().unwrap();
+    let mut replay = ReplayFile::load(&save_two.path, &vellum_cards::CARDS).unwrap();
+    let original = replay.clone();
+    replay.chooser = Some(Seat::P1.get());
+    replay.save(&save_two.path).unwrap();
+    assert!(open().resume_save(&save_two.name).is_err());
+    replay = original.clone();
+    replay.decks[0].swap(0, 1);
+    replay.save(&save_two.path).unwrap();
+    assert!(open().resume_save(&save_two.name).is_err());
+    original.save(&save_two.path).unwrap();
+    assert_eq!(sessions.resume_latest().session, Some(second));
     sessions.concede(second).unwrap();
     sessions.close();
     assert!(open().saves().is_empty());
@@ -506,12 +519,15 @@ fn best_of_three_save_ignores_a_result_before_the_final_replay() {
         .unwrap();
     sessions.close();
     let save = sessions.saves().pop().unwrap();
-    let sessions = open();
+    let (send, across) = channel();
+    let sessions = open().with_across(move |update| send.send(update.view).unwrap());
     assert_eq!(sessions.resume_latest().session, Some(game));
     // Prevent the ledger from staging this result, leaving the prior decision in place.
     let blocker = save.path.with_extension("json.pending");
     fs::create_dir(&blocker).unwrap();
     sessions.concede(game).unwrap();
+    assert_eq!(sessions.current().unwrap().view.status, Status::Stopped);
+    assert_eq!(across.try_iter().last().unwrap().status, Status::Stopped);
     sessions.close();
     fs::remove_dir(blocker).unwrap();
     assert!(!ledger.exists());

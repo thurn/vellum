@@ -114,20 +114,28 @@ impl Snapshot {
             .collect::<Result<Vec<_>, SessionError>>()?;
         let mut settled = None;
         if let Some(drafts) = self.drafts {
-            let game = results.last().ok_or_else(Sessions::match_unavailable)?.game;
+            let result = results.last().ok_or_else(Sessions::match_unavailable)?;
             let sideboards = if self.phase == MatchPhase::Sideboarding {
-                Some(
-                    MatchSideboards::new(sessions.cards, &opening, &drafts)
-                        .map_err(|_| Sessions::match_unavailable())?,
-                )
+                let pools = MatchSideboards::new(sessions.cards, &opening, &drafts)
+                    .map_err(|_| Sessions::match_unavailable())?;
+                if result.game != self.game {
+                    return Err(Sessions::match_unavailable());
+                }
+                pools.check_locks(&self.submitted, &result.basic_additions)?;
+                Some(pools)
             } else {
                 None
             };
             settled = Some(SettledPools {
-                game,
+                game: result.game,
                 drafts,
                 sideboards,
             });
+        }
+        if self.phase == MatchPhase::Sideboarding && settled.is_none()
+            || self.phase == MatchPhase::Playing && self.submitted.iter().any(Option::is_some)
+        {
+            return Err(Sessions::match_unavailable());
         }
         Ok(MatchState {
             id: self.id,
@@ -141,6 +149,34 @@ impl Snapshot {
             committed: self.committed,
             submitted: self.submitted,
         })
+    }
+}
+
+impl MatchSideboards {
+    // The second lock and the next deal share a checkpoint. At a break at most
+    // one seat can be locked. Derive its remainder again before the other seat
+    // can use it to launch a game.
+    fn check_locks(
+        &self,
+        submitted: &[Option<DeckSplit>; 2],
+        additions: &[CardCounts; 2],
+    ) -> Result<(), SessionError> {
+        if submitted.iter().all(Option::is_some) {
+            return Err(Sessions::match_unavailable());
+        }
+        for (i, locked) in submitted.iter().enumerate() {
+            if let Some(split) = locked {
+                let commit = self
+                    .validate(Seat::ALL[i], &split.main, &additions[i], None)
+                    .map_err(|_| Sessions::match_unavailable())?;
+                if commit.split != *split {
+                    return Err(Sessions::match_unavailable());
+                }
+            } else if !additions[i].is_empty() {
+                return Err(Sessions::match_unavailable());
+            }
+        }
+        Ok(())
     }
 }
 
@@ -308,6 +344,23 @@ impl Record {
         let state = self.state.restore(sessions, &self.opening)?;
         let session = state.game;
         let (game, first) = if let Some(file) = replay {
+            // A replay with the right ID but different seats or lists would
+            // show one player's cards to another or settle the wrong pool.
+            let mut expected = state.game_start();
+            if expected.sideboards.iter().all(Vec::is_empty) {
+                expected.sideboards.clear();
+            }
+            let chooser = if state.phase == MatchPhase::Sideboarding {
+                state.results.last().map(|result| result.chooser)
+            } else {
+                state.next_chooser()
+            };
+            if file.start()? != expected
+                || file.carried_chooser != (state.game_number > 1)
+                || chooser.is_some_and(|seat| Some(seat.get()) != file.chooser)
+            {
+                return Err(Sessions::match_unavailable());
+            }
             let (game, view) = Game::from_replay_with_shortcuts(
                 sessions.cards,
                 &file,
