@@ -997,7 +997,7 @@ def test_exploration_reports_the_first_fault_and_the_other_oracles_verdict(
 ) -> None:
     from vellum_tools.oracle_exports import Exports
 
-    family = "oracle-generated"
+    family: str = "oracle-generated"
     script = {
         41: 'p0 has no Izzet Guildgate at step 2 for "play land" (seed 41)',
         44: 'p1 has no Maraleaf Pixie at step 17 for "cast spell" (seed 44)',
@@ -1006,7 +1006,7 @@ def test_exploration_reports_the_first_fault_and_the_other_oracles_verdict(
         + '" (seed 47)',
     }
     cards = {41: "Izzet Guildgate", 44: "Maraleaf Pixie", 47: "Plague Myr"}
-    entries = {
+    entries: dict[int, dict[str, object]] = {
         seed: scenario(
             f"Generated {seed}",
             card="Generated",
@@ -1056,11 +1056,11 @@ def test_exploration_reports_the_first_fault_and_the_other_oracles_verdict(
             "failures": list(messages),
         }
 
-    xmage = [
+    xmage: list[dict[str, object]] = [
         failure(seed, "disagreement", f"life {seed}, expected 20")
         for seed in (50, 53, 56)
     ]
-    forge = [
+    forge: list[dict[str, object]] = [
         *(
             failure(seed, "script", text, 'step 9 {"assert":"Life"}: Forge has 18')
             for seed, text in script.items()
