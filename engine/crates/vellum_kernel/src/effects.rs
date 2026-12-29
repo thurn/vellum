@@ -59,6 +59,7 @@ mod phase_rules;
 pub mod prevention;
 pub mod regeneration;
 mod replacing;
+mod resolved_spells;
 mod rule_partners;
 mod sets;
 mod spell_names;
@@ -201,8 +202,9 @@ pub enum Continuous<L: Layout = Small> {
     DamageToPlayer(Seat, ObjectRef<L>, L::Count, L::Count),
     /// Changes nothing: notes how much damage the object dealt this turn ([`State::note_damage_by`]).
     DamageBy(ObjectRef<L>, L::Count),
-    /// Changes nothing: names a spell the player cast this turn ([`State::note_spell_names`]).
+    /// Names a spell cast this turn ([`State::note_spell_names`]) or first resolved this game.
     SpellCast(Seat, Copiable<L>),
+    SpellResolved(Seat, Copiable<L>),
     /// Replaces the player's next draw, or each of their draws ([`next_draw`]).
     NextDraw(Seat, NextDraw<L>),
     /// Gives a card that is no permanent the activated ability at this place of its
@@ -369,10 +371,10 @@ pub enum Payload<L: Layout = Small> {
     /// The object has dealt the affected player this much damage this turn, and how many of its
     /// tokens did as creatures ([`Continuous::DamageToPlayer`]). It may have left since.
     DamageToPlayer(ObjectRef<L>, L::Count, L::Count),
-    /// The object has dealt this much damage this turn ([`Continuous::DamageBy`]).
+    /// Damage this object dealt this turn ([`Continuous::DamageBy`]).
     DamageBy(ObjectRef<L>, L::Count),
-    /// The copiable values of a spell cast this turn, as it was cast ([`Continuous::SpellCast`]).
     SpellCast(Copiable<L>),
+    SpellResolved(Copiable<L>),
     /// Replaces the affected player's next draw ([`Continuous::NextDraw`]).
     NextDraw(NextDraw<L>),
     /// The values of the permanent chosen as the affected one entered ([`Continuous::EntryChoice`]).
@@ -737,6 +739,7 @@ impl<L: Layout> State<L> {
                 | Continuous::DamageToPlayer(..)
                 | Continuous::DamageBy(..)
                 | Continuous::SpellCast(..)
+                | Continuous::SpellResolved(..)
                 | Continuous::CardAbility(..)
                 | Continuous::CardJumpStart(..)
                 | Continuous::EntryChoice(..)

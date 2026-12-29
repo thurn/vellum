@@ -352,4 +352,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::asks_if_owned`]), so a spell's cost is determined with its owner
     /// read from the object being cast.
     PricesOwner = 356,
+    /// A face has paradigm ([`vellum_card::Ability::paradigm`]), so successful spell resolutions
+    /// record the controller and spell name ([`crate::State::note_spell_resolved`]).
+    Paradigm = 357,
 }

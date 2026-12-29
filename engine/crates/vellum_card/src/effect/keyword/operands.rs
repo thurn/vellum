@@ -147,6 +147,7 @@ impl KeywordEffect {
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher
+            | KeywordEffect::Paradigm
             | KeywordEffect::Myriad
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase

@@ -159,6 +159,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             "no exiled combat cast".to_owned(),
             Effect::NOTHING,
         ),
+        KeywordEffect::Paradigm => add(Kind::Keyword, "no paradigm".to_owned(), Effect::NOTHING),
         KeywordEffect::AuraSwap => add(Kind::Keyword, "no swap".to_owned(), Effect::NOTHING),
         KeywordEffect::DelayForCountersPut(_) => {
             add(

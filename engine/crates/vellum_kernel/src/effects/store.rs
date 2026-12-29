@@ -124,7 +124,8 @@ impl<L: Layout> Store<L> for Effects<L> {
             match e.payload {
                 Payload::Copy(values)
                 | Payload::EntryChoice(values)
-                | Payload::SpellCast(values) => values.fits::<M>()?,
+                | Payload::SpellCast(values)
+                | Payload::SpellResolved(values) => values.fits::<M>()?,
                 Payload::Layer(change) => change.fits::<M>()?,
                 Payload::EntersWith(_, count) => {
                     fits_number::<M::Count>("additional counters", count.to_i64())?;
@@ -208,7 +209,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::OneTime(_)
                                 | Payload::DamageSource(_)
                                 | Payload::DamageToPlayer(..)
-                                | Payload::SpellCast(_)
+                                | Payload::SpellCast(_) | Payload::SpellResolved(_)
                         ),
                         "an effect on a player of a kind that only an object or the game has",
                         Some(At::Player(player)),

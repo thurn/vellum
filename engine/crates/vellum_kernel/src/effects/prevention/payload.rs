@@ -60,6 +60,7 @@ impl<L: Layout> Payload<L> {
             | Payload::DamageToPlayer(..)
             | Payload::DamageBy(..)
             | Payload::SpellCast(_)
+            | Payload::SpellResolved(_)
             | Payload::NextDraw(_)
             | Payload::EntryChoice(_)
             | Payload::OneTime(_)
@@ -84,6 +85,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Copy(values) => Payload::Copy(values.relayout()),
             Payload::EntryChoice(values) => Payload::EntryChoice(values.relayout()),
             Payload::SpellCast(values) => Payload::SpellCast(values.relayout()),
+            Payload::SpellResolved(values) => Payload::SpellResolved(values.relayout()),
             Payload::Text(change) => Payload::Text(change),
             Payload::Control(controller, when) => Payload::Control(controller, when),
             Payload::InPhase(rule, step) => Payload::InPhase(rule, step),

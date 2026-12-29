@@ -260,6 +260,7 @@ impl<L: Layout> State<L> {
                 | Payload::DamageToPlayer(..)
                 | Payload::DamageBy(..)
                 | Payload::SpellCast(_)
+                | Payload::SpellResolved(_)
                 | Payload::CardAbility(..)
                 | Payload::CardJumpStart
                 | Payload::Mana(_) => continue,

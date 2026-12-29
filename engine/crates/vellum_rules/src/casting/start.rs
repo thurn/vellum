@@ -44,6 +44,7 @@ mod any_number;
 mod increase;
 mod kind;
 mod offered;
+mod paradigm;
 mod particular;
 mod permit_instruction;
 mod reduction;
@@ -721,6 +722,12 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     if copy
         && matches!(card, Objects::TriggeredOn)
         && let Some(result) = revealed::offer(run, player, terms)?
+    {
+        return Ok(result);
+    }
+    if copy
+        && matches!(card, Objects::Carried)
+        && let Some(result) = paradigm::offer(run, player, terms)?
     {
         return Ok(result);
     }

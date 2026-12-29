@@ -399,6 +399,7 @@ impl Capability {
                 found |= Capability::Echo.bit();
             }
             found |= Capabilities::when(a.is_epic(), Capability::Epic);
+            found |= Capabilities::when(a.is_paradigm(), Capability::Paradigm);
             if let Some(terms) = a.graveyard_cast_paying() {
                 found |=
                     Capability::CastsFromGraveyard.bit() | super::given_costs::beside(terms.parts);

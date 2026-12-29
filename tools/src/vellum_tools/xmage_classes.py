@@ -221,11 +221,19 @@ def xmage_cards(checkout: Path) -> set[str]:
     """The card names XMage implements: every set file lists its cards as
     `new SetCardInfo("Name", ...`. A set lists a card XMage has not implemented
     on a commented-out line (`//cards.add(new SetCardInfo("Mind Bend", ...`),
-    which does not count."""
+    or removes it via an `unfinished` list, neither of which counts."""
     names: set[str] = set()
     pattern = re.compile(r'^\s*cards\.add\(new SetCardInfo\("((?:[^"\\]|\\.)*)"', re.M)
+    unfinished_block = re.compile(r"\bunfinished\s*=\s*Arrays\.asList\(([^)]*)\)", re.S)
+    quoted = re.compile(r'"((?:[^"\\]|\\.)*)"')
     for path in (checkout / "Mage.Sets" / "src" / "mage" / "sets").glob("*.java"):
-        names.update(
-            m.group(1) for m in pattern.finditer(path.read_text(errors="replace"))
-        )
+        text = path.read_text(errors="replace")
+        excluded: set[str] = set()
+        if "unfinished.contains" in text:
+            for block in unfinished_block.finditer(text):
+                excluded.update(m.group(1) for m in quoted.finditer(block.group(1)))
+        for m in pattern.finditer(text):
+            name = m.group(1)
+            if name not in excluded:
+                names.add(name)
     return names

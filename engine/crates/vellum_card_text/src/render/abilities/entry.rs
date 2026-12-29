@@ -110,6 +110,7 @@ impl Ctx {
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::ExileAndGrantCombatCast { .. }
+            | KeywordEffect::Paradigm
             | KeywordEffect::Myriad
             | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::Mobilize { .. }

@@ -83,6 +83,8 @@ pub(super) fn try_resolve<L: Layout>(
             || mutating(face, &entry)
             // Each copy with epic makes a delayed ability of its own (see CR 702.50a).
             || (t.can(Capability::Epic) && face.abilities.iter().any(Ability::is_epic))
+            // A game with paradigm observes each resolving spell individually (see CR 702.192a).
+            || t.can(Capability::Paradigm)
         {
             return Ok(BatchOutcome::PeelOne);
         }

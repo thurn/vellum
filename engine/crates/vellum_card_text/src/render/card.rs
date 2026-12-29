@@ -733,6 +733,7 @@ pub(super) fn printed(ability: &Ability) -> bool {
     let delayed = ability.trigger().is_some_and(|trigger| trigger.delayed)
         && !ability.is_rebound()
         && !ability.is_epic()
+        && !ability.is_paradigm()
         && !ability.is_enlist();
     let silent = ability.kind() == AbilityKind::Spell
         && says_nothing(ability.body())

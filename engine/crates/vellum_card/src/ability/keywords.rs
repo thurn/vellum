@@ -73,6 +73,7 @@ mod entry;
 mod epic;
 mod equip;
 mod gift;
+mod paradigm;
 pub use counters::{
     CounterKeyword, FADING_UPKEEP, GRAFT_MOVE, VANISHING_SACRIFICE, VANISHING_UPKEEP,
     counter_keyword,

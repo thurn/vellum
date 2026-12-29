@@ -314,6 +314,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     owners_emblems_and_relics::BY_CARD,
     paid::BY_CARD,
     paid_instead::BY_CARD,
+    paradigm::BY_CARD,
     life_for_mana_once::BY_CARD,
     grave_arrival::BY_CARD,
     eld_casting_mana::BY_CARD,

@@ -302,6 +302,10 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::Haunt)
     );
+    let paradigm = matches!(
+        instruction,
+        Effect::Keyword(vellum_card::KeywordEffect::Paradigm)
+    );
     let copies_to_enter = matches!(
         instruction,
         Effect::ReplaceUntil { replacement, .. }
@@ -360,6 +364,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         | Capabilities::when(cipher, Capability::HasCipher)
         | Capabilities::when(exiled_linked_grant, Capability::ExilesLinkedGrant)
         | Capabilities::when(haunt, Capability::Haunts)
+        | Capabilities::when(paradigm, Capability::Paradigm)
         | Capabilities::when(per_counter, Capability::NotesCountersPut)
         | Capabilities::when(gives_in_exile, Capability::GivesExiledTriggers)
 }

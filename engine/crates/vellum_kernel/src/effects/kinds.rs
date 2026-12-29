@@ -35,6 +35,7 @@ impl Kinds {
     pub(super) const ENTRY_CHOICE: u32 = 1 << 19;
     pub(super) const ONE_TIME: u32 = 1 << 20;
     pub(super) const SPELL_CAST: u32 = 1 << 21;
+    pub(super) const SPELL_RESOLVED: u32 = 1 << 22;
 }
 
 impl<L: Layout> Payload<L> {
@@ -78,6 +79,7 @@ impl<L: Layout> Payload<L> {
             Payload::EntryChoice(_) => Kinds::ENTRY_CHOICE,
             Payload::OneTime(_) => Kinds::ONE_TIME,
             Payload::SpellCast(_) => Kinds::SPELL_CAST,
+            Payload::SpellResolved(_) => Kinds::SPELL_RESOLVED,
         }
     }
 }

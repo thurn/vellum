@@ -76,6 +76,7 @@ impl KeywordEffect {
             | KeywordEffect::NoteManaSpent
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Haunt
+            | KeywordEffect::Paradigm
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::GrantSpellAbility(_)

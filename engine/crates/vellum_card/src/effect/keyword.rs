@@ -631,6 +631,8 @@ pub enum KeywordEffect {
     ReflectPrevented,
     /// Exile `cards`; if a card is exiled this way, `host` gains the exiled combat-cast trigger.
     ExileAndGrantCombatCast { cards: Objects, host: Objects },
+    /// Paradigm's final spell instruction (CR 702.192a).
+    Paradigm,
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures

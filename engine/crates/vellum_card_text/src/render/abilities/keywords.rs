@@ -115,12 +115,14 @@ impl Ctx {
         outlast(ability, reminder).or_else(|| self.activated_keyword_line(ability, reminder))
     }
 
-    /// The keywords of a spell that comes back at its controller's upkeep: rebound and epic.
+    /// The keywords of a spell that comes back on a later turn: rebound, epic, and paradigm.
     fn upkeep_spell_line(&self, ability: &Ability, reminder: bool) -> Option<String> {
         if ability.is_rebound() {
             Some(rebound(reminder))
         } else if ability.is_epic() {
             Some(self.epic(reminder))
+        } else if ability.is_paradigm() {
+            Some(paradigm(reminder))
         } else {
             None
         }
@@ -777,6 +779,18 @@ fn rebound(reminder: bool) -> String {
             .to_owned()
     } else {
         "Rebound".to_owned()
+    }
+}
+
+/// Paradigm's whole ability (CR 702.192a), with Oracle's reminder text.
+fn paradigm(reminder: bool) -> String {
+    if reminder {
+        "Paradigm (Then exile this spell. After you first resolve a spell with this name, \
+         you may cast a copy of it from exile without paying its mana cost at the beginning \
+         of each of your first main phases.)"
+            .to_owned()
+    } else {
+        "Paradigm".to_owned()
     }
 }
 

@@ -91,6 +91,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::IgnoreThis
         | KeywordEffect::Cipher
         | KeywordEffect::ExileAndGrantCombatCast { .. }
+        | KeywordEffect::Paradigm
         | KeywordEffect::Myriad
         | KeywordEffect::FightPairedTokens { .. }
         | KeywordEffect::Mobilize { .. }

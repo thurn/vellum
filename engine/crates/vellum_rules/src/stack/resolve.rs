@@ -24,6 +24,7 @@ use crate::continuous::layers;
 use crate::decision::{Answers, Choice, Decision, Outcome, StallReason};
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::interpret::keyword::paradigm;
 use crate::layout::{Layout, Queue};
 use crate::observation::Observation;
 use crate::replacement::event::{self, Entry, Event, Reason, Sink, Tagged};
@@ -550,15 +551,18 @@ fn body<L: Layout>(
         legal_targets(s, t, &entry, ability)
     });
     let spell = entry.spell();
+    let paradigm_copiable = paradigm::copiable(s, t, spell);
     let mutating = spell.is_some() && mutating(face, &entry);
     if mutating && legal.is_empty() {
         // see CR 702.140b: "As a mutating creature spell begins resolving, if its target is
         // illegal, it ceases to be a mutating creature spell and continues resolving as a
         // creature spell and will be put onto the battlefield under the control of the spell's
         // controller."
+        paradigm::note_resolved(s, t, entry.controller(), paradigm_copiable)?;
         enter_battlefield(s, t, sink, &entry)?;
     } else if ability.is_some() && !entry.targets.is_empty() && legal.is_empty() {
         if spell.is_some() && face.is_bestowed() {
+            paradigm::note_resolved(s, t, entry.controller(), paradigm_copiable)?;
             bestow::resolve_as_creature(s, t, sink, &entry)?;
         } else if spell.is_some() {
             casting::leave_stack(s, t, sink, &entry, Zone::Graveyard, Reason::Resolve)?;
@@ -568,6 +572,7 @@ fn body<L: Layout>(
         if let Some(ability) = ability {
             crate::coverage::hit(ability);
         }
+        paradigm::note_resolved(s, t, entry.controller(), paradigm_copiable)?;
         enter_battlefield(s, t, sink, &entry)?;
     } else if ability.is_some_and(|b| condition_fails(s, t, &entry, b)) {
         // Removed from the stack; it does nothing.
@@ -609,6 +614,9 @@ fn body<L: Layout>(
             if t.can(Capability::Epic) {
                 epic::begin(&mut game, &resolution)?;
             }
+            if t.can(Capability::Paradigm) {
+                paradigm::after_spell(&mut game, &resolution, paradigm_copiable)?;
+            }
             if t.listens_anywhere().hears(event::EventKind::Acted) {
                 trigger::act_resolved(game.state, t, &resolution.entry, ability)?;
             }
@@ -619,6 +627,7 @@ fn body<L: Layout>(
             }
             finish_spell(game.state, t, game.sink, &resolution.entry, def.shape)?;
         } else {
+            paradigm::note_resolved(s, t, entry.controller(), paradigm_copiable)?;
             finish_spell(s, t, sink, &entry, def.shape)?;
         }
     }

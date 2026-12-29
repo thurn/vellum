@@ -43,6 +43,7 @@ mod next_time;
 mod note_mana;
 mod opponent_top;
 mod pair;
+pub(crate) mod paradigm;
 mod pay_life_in_turns;
 mod populate;
 mod random_number;
@@ -270,6 +271,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ExileAndGrantCombatCast { cards, host } => {
             cipher::exile_and_grant_combat_cast(run, cards, host)
         }
+        KeywordEffect::Paradigm => paradigm::instruction(run),
         KeywordEffect::Myriad => myriad::instruction(run),
         KeywordEffect::FightPairedTokens { token, against } => {
             fight_paired::instruction(run, token, against)

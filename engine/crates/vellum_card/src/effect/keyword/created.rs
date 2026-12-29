@@ -60,6 +60,7 @@ impl KeywordEffect {
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::ExileAndGrantCombatCast { .. }
+            | KeywordEffect::Paradigm
             | KeywordEffect::Myriad
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt

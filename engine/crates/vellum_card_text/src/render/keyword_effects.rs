@@ -202,6 +202,7 @@ impl Ctx {
                 self.objects(cards),
                 self.objects(host)
             )],
+            KeywordEffect::Paradigm => vec!["paradigm".to_owned()],
             KeywordEffect::AuraSwap => vec![format!(
                 "you may exchange {} with an Aura card in your hand",
                 self.this_word()
