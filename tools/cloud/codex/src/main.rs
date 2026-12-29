@@ -5,9 +5,10 @@ use std::error::Error;
 use std::io::{self, Read};
 
 use codex_cloud_client::{
-    AddUserMessageRequest, AdmissionOutcome, Client, Credentials, EnvironmentSelection,
-    HistoryQuery, ItemSummary, ListItemsRequest, ListTurnsRequest, MutationError, SubmissionMode,
-    TurnStatus, TurnSummary, UserMessageInput,
+    AddUserMessageRequest, AdmissionOutcome, Client, CommandExecutionSource, Credentials,
+    EnvironmentSelection, HistoryQuery, ItemStatus, ItemSummary, ListItemsRequest,
+    ListTurnsRequest, MutationError, SubmissionMode, TurnFailure, TurnStatus, TurnSummary,
+    UserMessageInput,
 };
 use codex_http_client::{HttpClientFactory, OutboundProxyPolicy};
 use codex_login::{AuthCredentialsStoreMode, AuthManager, AuthRouteConfig};
@@ -153,9 +154,13 @@ async fn status(client: &Client, request: Status) -> Result<Value, Box<dyn Error
         })
         .await?;
     let latest_turn = page.data.first().map(|turn| &turn.summary);
-    let mut turn = turn_status(latest_turn)?;
-    if let Some(summary) = latest_turn.filter(|s| s.status == TurnStatus::Completed)
-        && let Ok(items) = client
+    let items = if let Some(summary) = latest_turn.filter(|s| {
+        matches!(
+            s.status,
+            TurnStatus::Completed | TurnStatus::Failed | TurnStatus::Interrupted
+        )
+    }) {
+        client
             .list_items(&ListItemsRequest {
                 thread_id: request.thread.clone(),
                 turn_id: Some(summary.id.clone()),
@@ -165,11 +170,15 @@ async fn status(client: &Client, request: Status) -> Result<Value, Box<dyn Error
                 },
             })
             .await
-        && let Some(text) =
-            completed_summary(items.data.iter().filter_map(|item| item.summary.as_ref()))
-    {
-        turn["summary"] = json!(text);
-    }
+            .ok()
+    } else {
+        None
+    };
+    let summaries = items
+        .iter()
+        .flat_map(|page| &page.data)
+        .filter_map(|item| item.summary.as_ref());
+    let turn = turn_status(latest_turn, summaries)?;
     let admitted = match request.message {
         Some(message) => Some(was_admitted(client, &request.thread, &message).await?),
         None => None,
@@ -178,20 +187,25 @@ async fn status(client: &Client, request: Status) -> Result<Value, Box<dyn Error
 }
 
 /// Native turn timing is available even when the history has no visible agent output.
-fn turn_status(summary: Option<&TurnSummary>) -> Result<Value, Box<dyn Error>> {
+fn turn_status<'a>(
+    summary: Option<&TurnSummary>,
+    items: impl IntoIterator<Item = &'a ItemSummary>,
+) -> Result<Value, Box<dyn Error>> {
     let Some(summary) = summary else {
         return Ok(json!({"state": "idle"}));
     };
     let mut turn = match summary.status {
-        TurnStatus::Completed => json!({"state": "completed"}),
+        TurnStatus::Completed => {
+            let mut completed = json!({"state": "completed"});
+            if let Some(text) = completed_summary(items) {
+                completed["summary"] = json!(text);
+            }
+            completed
+        }
         TurnStatus::InProgress => json!({"state": "running"}),
-        TurnStatus::Interrupted => json!({
+        TurnStatus::Interrupted | TurnStatus::Failed => json!({
             "state": "failed",
-            "reason": turn_failure_reason(summary, "turn interrupted"),
-        }),
-        TurnStatus::Failed => json!({
-            "state": "failed",
-            "reason": turn_failure_reason(summary, "turn failed in Codex Cloud"),
+            "reason": turn_failure_reason(summary, tool_activity(items)),
         }),
         TurnStatus::Unknown(_) => return Err("Codex returned an unknown turn state".into()),
     };
@@ -203,15 +217,31 @@ fn turn_status(summary: Option<&TurnSummary>) -> Result<Value, Box<dyn Error>> {
 }
 
 /// Service errors may echo user input or credentials. Report only a fixed diagnostic.
-fn turn_failure_reason(summary: &TurnSummary, fallback: &str) -> String {
-    let Some(error) = &summary.error else {
-        return fallback.to_owned();
+fn turn_failure_reason(summary: &TurnSummary, activity: Option<&str>) -> String {
+    let state = if summary.status == TurnStatus::Interrupted {
+        "turn interrupted"
+    } else {
+        "turn failed in Codex Cloud"
+    };
+    let cause = turn_failure_diagnosis(summary.error.as_ref());
+    match activity {
+        Some(activity) => format!("{state} ({cause}, {activity})"),
+        None => format!("{state} ({cause})"),
+    }
+}
+
+fn turn_failure_diagnosis(error: Option<&TurnFailure>) -> &'static str {
+    let Some(error) = error else {
+        return "no provider error details";
     };
     let details = [
         error.message.as_str(),
         error.additional_details.as_deref().unwrap_or_default(),
-    ]
-    .map(str::to_ascii_lowercase);
+    ];
+    if details.iter().all(|detail| detail.trim().is_empty()) {
+        return "no provider error details";
+    }
+    let details = details.map(str::to_ascii_lowercase);
     let diagnoses: &[(&[&str], &str)] = &[
         (&["rate limit", "rate_limit_exceeded"], "rate limit reached"),
         (
@@ -232,16 +262,37 @@ fn turn_failure_reason(summary: &TurnSummary, fallback: &str) -> String {
             "worker environment failed to start",
         ),
     ];
-    let cause = diagnoses.iter().find_map(|(phrases, cause)| {
-        details
-            .iter()
-            .any(|detail| phrases.iter().any(|phrase| detail.contains(*phrase)))
-            .then_some(cause)
-    });
-    cause.map_or_else(
-        || fallback.to_owned(),
-        |cause| format!("{fallback} ({cause})"),
-    )
+    diagnoses
+        .iter()
+        .find_map(|(phrases, cause)| {
+            details
+                .iter()
+                .any(|detail| phrases.iter().any(|phrase| detail.contains(*phrase)))
+                .then_some(*cause)
+        })
+        .unwrap_or("unclassified provider error")
+}
+
+/// History can be unavailable or incomplete. Report only observed tool activity.
+fn tool_activity<'a>(items: impl IntoIterator<Item = &'a ItemSummary>) -> Option<&'static str> {
+    let mut started = None;
+    for item in items {
+        let status = match item {
+            ItemSummary::CommandExecution(command)
+                if command.source != CommandExecutionSource::UserShell =>
+            {
+                command.status
+            }
+            ItemSummary::FileChange { status, .. } => *status,
+            _ => continue,
+        };
+        match status {
+            ItemStatus::Completed | ItemStatus::Failed => return Some("tool completed"),
+            ItemStatus::InProgress => started = Some("tool started"),
+            ItemStatus::Declined | ItemStatus::Unknown(_) => (),
+        }
+    }
+    started
 }
 
 /// Native history is available even before the worker claims and can report to Ignite.
@@ -565,41 +616,86 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_failed_turn_reports_timing_and_only_recognized_provider_diagnostics() {
-        let summary = TurnSummary {
+    fn failed_turn(error: Option<TurnFailure>) -> TurnSummary {
+        TurnSummary {
             id: "turn-1".to_owned(),
             status: TurnStatus::Failed,
             started_at: Some(123),
             completed_at: Some(125),
             duration_ms: Some(2_000),
-            error: Some(TurnFailure {
-                message: "could not start using igcc_deadbeef".to_owned(),
-                additional_details: Some(
-                    "rate_limit_exceeded for igcw_1234 and arbitrary-secret".to_owned(),
-                ),
-            }),
-        };
-        let status = turn_status(Some(&summary)).unwrap();
-        assert_eq!(status["id"], "turn-1");
-        assert_eq!(status["state"], "failed");
-        assert_eq!(status["started_at_s"], 123);
-        assert_eq!(status["completed_at_s"], 125);
-        assert_eq!(status["duration_ms"], 2_000);
-        assert_eq!(
-            status["reason"],
-            "turn failed in Codex Cloud (rate limit reached)"
-        );
-        let output = status.to_string();
-        for secret in ["igcc_", "igcw_", "arbitrary-secret"] {
-            assert!(!output.contains(secret));
+            error,
         }
+    }
 
-        let mut unknown = summary;
-        unknown.error.as_mut().unwrap().additional_details = None;
-        let status = turn_status(Some(&unknown)).unwrap();
-        assert_eq!(status["reason"], "turn failed in Codex Cloud");
-        assert!(!status.to_string().contains("igcc_"));
+    #[test]
+    fn failed_turn_status_exposes_only_fixed_provider_diagnostics() {
+        let cases = [
+            (None, "no provider error details"),
+            (Some(("", Some("  "))), "no provider error details"),
+            (
+                Some((
+                    "could not start using igcc_deadbeef",
+                    Some("private workspace path"),
+                )),
+                "unclassified provider error",
+            ),
+            (
+                Some(("private message", Some("rate_limit_exceeded for igcw_1234"))),
+                "rate limit reached",
+            ),
+        ];
+        for (error, cause) in cases {
+            let summary = failed_turn(error.map(|(message, additional_details)| TurnFailure {
+                message: message.to_owned(),
+                additional_details: additional_details.map(str::to_owned),
+            }));
+            let status = turn_status(Some(&summary), []).unwrap();
+            assert_eq!(
+                status,
+                serde_json::json!({
+                    "id": "turn-1",
+                    "state": "failed",
+                    "started_at_s": 123,
+                    "completed_at_s": 125,
+                    "duration_ms": 2_000,
+                    "reason": format!("turn failed in Codex Cloud ({cause})"),
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn failed_turn_status_reports_observed_tool_activity_without_item_content() {
+        let summary = failed_turn(None);
+        let message = agent_item("private agent text");
+        let mut running = command_item("private command", Some("private output"), None);
+        let ItemSummary::CommandExecution(command) = &mut running else {
+            unreachable!();
+        };
+        command.status = ItemStatus::InProgress;
+        let patch = ItemSummary::FileChange {
+            id: "private patch".to_owned(),
+            changes: Vec::new(),
+            status: ItemStatus::Failed,
+        };
+        for (items, expected) in [
+            (
+                &[&message][..],
+                "turn failed in Codex Cloud (no provider error details)",
+            ),
+            (
+                &[&message, &running][..],
+                "turn failed in Codex Cloud (no provider error details, tool started)",
+            ),
+            (
+                &[&running, &patch][..],
+                "turn failed in Codex Cloud (no provider error details, tool completed)",
+            ),
+        ] {
+            let status = turn_status(Some(&summary), items.iter().copied()).unwrap();
+            assert_eq!(status["reason"], expected);
+            assert!(!status.to_string().contains("private"));
+        }
     }
 
     #[test]
