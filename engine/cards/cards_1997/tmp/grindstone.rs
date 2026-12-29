@@ -8,14 +8,7 @@
 
 use crate::prelude::*;
 
-const REPEAT_CONDITION: Condition = Condition::All(&[
-    Condition::Compare(
-        Amount::Count(&Objects::Milled),
-        Comparison::Equal,
-        Amount::Fixed(2),
-    ),
-    Condition::ShareColor(Objects::Milled),
-]);
+const REPEAT_CONDITION: Condition = Condition::ShareColor(Objects::Milled);
 
 static MILL_AND_REPEAT: Effect = Effect::Repeat {
     player: you(),
