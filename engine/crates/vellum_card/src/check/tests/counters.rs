@@ -226,8 +226,15 @@ fn a_base_power_is_read_only_where_something_keeps_it() {
     const NESTED: &[Ability] =
         &[Ability::spell().effect(&put(Amount::Plus(1, &Amount::OfEach(&EACH))))];
     const UNBOUND: &[Ability] = &[Ability::spell().effect(&put(EACH))];
-    const OF_THIS: &[Ability] =
-        &[Ability::spell().effect(&put(Amount::OfEach(&Amount::BasePower(this()))))];
+    const OF_TARGET: &[Ability] = &[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&put(Amount::OfEach(&Amount::BasePower(target()))))];
+    const OF_THIS: &[Ability] = &[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::Draw {
+            player: you(),
+            count: Amount::BasePower(this()),
+        }),
+    ];
     const TOUGH: Filter = Filter::stat(Stat::Toughness, Comparison::MoreThan, StatValue::BasePower);
     const TOUGHNESS: &[Ability] = &[Ability::spell().effect(&Effect::Tap(permanents(TOUGH)))];
     static DEALS: Trigger = Trigger::deals_damage(
@@ -241,7 +248,8 @@ fn a_base_power_is_read_only_where_something_keeps_it() {
     assert_eq!(checked(OWN), Ok(()));
     assert!(matches!(checked(NESTED), Err(Malformed::NotYet(_))));
     assert_eq!(checked(UNBOUND), Err(Malformed::Each));
-    assert!(matches!(checked(OF_THIS), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(OF_TARGET), Err(Malformed::NotYet(_))));
+    assert_eq!(checked(OF_THIS), Ok(()));
     assert_eq!(
         checked(TOUGHNESS),
         Err(Malformed::StatValue(StatValue::BasePower))

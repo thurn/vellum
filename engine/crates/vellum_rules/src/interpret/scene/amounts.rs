@@ -560,12 +560,7 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| scene.s.power(scene.t, slot).to_i64(),
                 |known| known.power.to_i64(),
             ),
-            // The card table refuses it of anything but the object an amount is read for in turn.
-            Amount::BasePower(objects) => self.total(
-                objects,
-                |scene, slot| scene.s.base_power(scene.t, slot).to_i64(),
-                |_| 0,
-            ),
+            Amount::BasePower(objects) => self.base_power_of(objects),
             // Read for one permanent at a time (`Run::amount_of_each`).
             Amount::OfEach(amount) => self.value(*amount)?,
             Amount::Toughness(objects) => self.total(

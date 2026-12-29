@@ -220,7 +220,10 @@ pub(in crate::casting) fn record_paid<L: Layout>(
     }
     if matches!(
         action,
-        CostAction::Sacrifice | CostAction::ReturnToHand | CostAction::BeamUp { .. }
+        CostAction::Sacrifice
+            | CostAction::ReturnToHand
+            | CostAction::BeamUp { .. }
+            | CostAction::Exile
     ) && let Some(permanent) = s.permanent_at(slot)
     {
         crate::continuous::layers::refresh(s, t, sink)?;

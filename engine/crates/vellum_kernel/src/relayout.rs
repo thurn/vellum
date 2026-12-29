@@ -173,6 +173,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
                 self.enchanted_player(),
             ),
             derived: self.derived.relayout(),
+            base_power: number(self.base_power),
             counters: self.counters.relayout(),
             flags: self.flags,
             helped: self.helped.relayout(),

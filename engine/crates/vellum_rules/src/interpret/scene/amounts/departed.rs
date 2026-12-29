@@ -14,6 +14,20 @@ use crate::query::Copiable;
 use crate::table::Capability;
 
 impl<L: Layout> Scene<'_, L> {
+    /// [`vellum_card::Amount::BasePower`]: the base power of `objects`, or of the ability's own
+    /// departed source as it last existed on the battlefield (see CR 208.4b, see CR 608.2h).
+    pub(super) fn base_power_of(&self, objects: Objects) -> i64 {
+        if objects == Objects::This && self.objects(Objects::This).is_empty() {
+            self.departed_this(|row| row.base_power.to_i64())
+        } else {
+            self.total(
+                objects,
+                |scene, slot| scene.s.base_power(scene.t, slot).to_i64(),
+                |_| 0,
+            )
+        }
+    }
+
     /// [`vellum_card::Amount::ChosenColorsOf`]: how many of the two colors the source chose as
     /// it entered `objects` are, a spell that has left the stack as it last was there
     /// (see CR 608.2h). The source is read even once it has left ([`vellum_kernel::State::chosen_by`]).

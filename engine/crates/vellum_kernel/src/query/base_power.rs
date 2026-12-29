@@ -72,6 +72,15 @@ impl<L: Layout> State<L> {
             self.base_pt.remove(at);
         }
     }
+
+    /// The base power recorded for `slot` as it leaves the battlefield (see CR 208.4b, see CR
+    /// 608.2h). Falls back to `power` in games with no card that reads base power or off the
+    /// battlefield.
+    pub(crate) fn last_known_base_power(&self, slot: L::Slot, power: L::Pt) -> L::Pt {
+        self.battlefield_position(slot)
+            .and_then(|i| self.base_pt.as_slice().get(i))
+            .map_or(power, |&(base, _)| base)
+    }
 }
 
 impl<L: Layout> Rederive<'_, L> {

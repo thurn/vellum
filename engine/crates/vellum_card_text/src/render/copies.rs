@@ -17,8 +17,8 @@ use crate::index::{ExceptIx, GrantIx};
 mod conditional;
 mod other_abilities;
 mod spells;
-use conditional::given_supertypes;
 pub(in crate::render) use conditional::with_type_counters;
+use conditional::{given_supertypes, subtype_and_card_types, tapped_attacking_before};
 
 /// What one of the forms a permanent may become as it enters is called where its controller
 /// chooses one ([`crate::Rewrite::EntersAsForm`]): "3/3 with flying", "1/6 Wall with defender".
@@ -161,23 +161,18 @@ impl Ctx {
                     format!("{tokens} that are copies of {of}")
                 }
             };
-            let mut exceptions = changes
-                .iter()
-                .filter(|change| pt.is_none() || !matches!(change, CopyChange::PowerToughness(..)))
-                .filter(|change| !matches!(change, CopyChange::IfNotCreature(_)))
-                .map(|&change| c.copy_change(change, count != Amount::Fixed(1)))
-                .peekable();
+            let exceptions = c.created_exceptions(changes, pt.is_some(), count != Amount::Fixed(1));
             if let Some(whole) = whole {
                 text.push_str(", except it's ");
                 text.push_str(&whole);
-            } else if exceptions.peek().is_some() {
+            } else if !exceptions.is_empty() {
                 text.push_str(", except ");
-                text.push_str(&exceptions.collect::<Vec<_>>().join(" and "));
+                text.push_str(&exceptions.join(" and "));
             }
             // "A token that's a copy of another target attacking creature and that's tapped
-            // and attacking", and "a tapped token that's a copy of ...".
-            if copies_each_exiled(of_named) && arrival.attacking.is_some() {
-                // "Create a tapped and attacking token that's a copy of it": "it" is a card.
+            // and attacking", "a tapped and attacking token that's a copy of ..., except ...",
+            // and "a tapped token that's a copy of ...".
+            if tapped_attacking_before(of_named, changes, arrival, count, pt.is_some()) {
                 text = text.replacen("a token", "a tapped and attacking token", 1);
             } else if let Some(words) = c.arrival_words(arrival, count) {
                 text.push_str(" and ");
@@ -499,6 +494,11 @@ impl Ctx {
                     let what = with_article(&names.join(" "));
                     clauses.push(format!("it's {what} in addition to its other types"));
                     rest = &rest[names.len()..];
+                    continue;
+                }
+                if let [CopyChange::AddCardTypes(types), tail @ ..] = after {
+                    clauses.push(subtype_and_card_types(one, *types, false));
+                    rest = tail;
                     continue;
                 }
             }

@@ -721,7 +721,7 @@ impl Scope<'_> {
             Amount::TotalToxic(objects @ Objects::Those) if matches!(self.those, Those::Chosen) => {
                 both(self.kept(objects), self.objects(objects))
             }
-            Amount::BasePower(objects @ Objects::Each)
+            Amount::BasePower(objects @ (Objects::Each | Objects::This))
             | Amount::TimesMutated(objects @ Objects::This)
             | Amount::DamageBySourceThisTurn(objects @ Objects::This)
             | Amount::TotalToxic(objects @ Objects::All { .. }) => self.objects(objects),
@@ -729,7 +729,7 @@ impl Scope<'_> {
                 "Amount::TotalToxic of anything but a permanent just chosen and Objects::All",
             )),
             Amount::BasePower(_) => Err(Malformed::NotYet(
-                "Amount::BasePower of anything but Objects::Each",
+                "Amount::BasePower of anything but Objects::Each or Objects::This",
             )),
             // Only the source of an ability keeps its last-known information for it, and a target
             // that has left is illegal.

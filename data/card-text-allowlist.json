@@ -16253,9 +16253,9 @@
   },
   "Reg Barclay, Fidgety Fantasist": {
     "reason": "wording",
-    "note": "The token gets the same exceptions, listed with the subtype and the card type each as an addition, and the same delayed exile of that token.",
+    "note": "The token gets the same exceptions and the same delayed exile of that token.",
     "diff": [
-      "Reg Barclay, Fidgety Fantasist: seek out — whenever you draw your second card each turn , create a token that's a copy of another target creature you control , except it isn't legendary [-,-] {+and+} it's an Illusion {+in addition to its other types and it's an+} artifact in addition to its other types [-,-] and it has haste . exile [-that token-] {+it+} at the beginning of the next end step ."
+      "Reg Barclay, Fidgety Fantasist: seek out — whenever you draw your second card each turn , create a token that's a copy of another target creature you control , except it isn't legendary [-,-] {+and+} it's an Illusion artifact in addition to its other types [-,-] and it has haste . exile that token at the beginning of the next end step ."
     ]
   },
   "Shore Leave Planet": {
@@ -20020,5 +20020,13 @@
       "fewer"
     ],
     "order": "exile, look -> exile"
+  },
+  "Shaun, Father of Synths": {
+    "reason": "wording",
+    "note": "The renderer uses \"another target attacking legendary creature you control\" where Oracle uses \"target attacking legendary creature you control other than Shaun\"; both exclude Shaun.",
+    "missing": [],
+    "extra": [
+      "another"
+    ]
   }
 }

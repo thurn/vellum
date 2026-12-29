@@ -89,52 +89,16 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
     let mut originals = run.permanents(of);
-    // A copy of an X/X token, or of one that names its creator, remembers the same.
-    let of_object =
-        |s: &crate::state::State<L>, slot: L::Slot| (s.copiable(slot), s.inherited(slot));
     let (mut values, own) = if let Some(original) = run.state().next_permanent(&mut originals) {
-        of_object(run.state(), original.slot())
+        (
+            run.state().copiable(original.slot()),
+            run.state().inherited(original.slot()),
+        )
     } else {
-        let scene = run.scene();
-        let moved = (scene.moved(of))
-            .find_map(|known| known.copiable.map(|values| (values, known.inherited)));
-        if let Some(moved) = moved {
-            moved
-        } else if matches!(
-            of,
-            Objects::Target(_) | Objects::Those | Objects::ExiledWithThis
-        ) {
-            let s = run.state();
-            // A card revealed on top of a library is copied there (see CR 701.20a).
-            let elsewhere =
-                s.in_zone(Zone::Exile) | s.in_zone(Zone::Graveyard) | s.in_zone(Zone::Library);
-            let cards = scene.objects(of) & elsewhere;
-            let Some(&card) = run.in_game_order(cards)?.iter().next() else {
-                return Ok(Outcome::NOTHING);
-            };
-            of_object(run.state(), card)
-        } else if matches!(of, Objects::TriggeredOnIn(Zone::Graveyard)) {
-            let Some(card) = run.resolution().entry.info().and_then(|info| info.object) else {
-                return Ok(Outcome::NOTHING);
-            };
-            // The card left the game with its owner, and a token took its place.
-            if run.state().object(card.slot).is_token() {
-                return Ok(Outcome::NOTHING);
-            }
-            let values = run.state().copiable_of_card(card.slot);
-            (values, Inherited::NOTHING)
-        } else if matches!(of, Objects::TriggeredOn) {
-            let left = (scene.departed_triggered_on_row())
-                .filter(|row| row.was_permanent())
-                .map(|row| row.copiable);
-            let Some(values) = left.or_else(|| triggering_spell(run)) else {
-                return Ok(Outcome::NOTHING);
-            };
-            // The spell's X is no copiable value of a permanent, whose X is 0 (see CR 107.3m).
-            (values, Inherited::NOTHING)
-        } else {
+        let Some(found) = copied_off_battlefield(run, of)? else {
             return Ok(Outcome::NOTHING);
-        }
+        };
+        found
     };
     // A face-down original gives its blank values, never its hidden card (see CR 707.2).
     values = values.recorded(run.game().table);
@@ -196,6 +160,75 @@ pub(crate) fn become_copy_instruction<L: Layout>(
         crate::sba::world::note(game.state, game.table, game.sink)?;
     }
     Ok(Outcome::acted_on(run.state(), became))
+}
+
+type CopiedValues<L> = (crate::query::Copiable<L>, Inherited<L>);
+
+/// Copiable values of `of` when it names no permanent on the battlefield: a moved target, what
+/// the ability's cost took (see CR 608.2h, see CR 707.2), a card in exile/graveyard/library, or a
+/// triggering object that has left.
+#[cold]
+#[inline(never)]
+fn copied_off_battlefield<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    of: Objects,
+) -> Result<Option<CopiedValues<L>>, Full> {
+    let of_object =
+        |s: &crate::state::State<L>, slot: L::Slot| (s.copiable(slot), s.inherited(slot));
+    let scene = run.scene();
+    if let Some(moved) = (scene.moved(of))
+        .find_map(|known| known.copiable.map(|values| (values, known.inherited)))
+    {
+        return Ok(Some(moved));
+    }
+    if matches!(of, Objects::Paid(_)) {
+        let Some(paid) = scene.paid_object() else {
+            return Ok(None);
+        };
+        return Ok(if let Some(row) = run.state().last_known(paid) {
+            Some((row.copiable, Inherited::NOTHING))
+        } else {
+            run.state()
+                .current(paid)
+                .map(|current| of_object(run.state(), current.reference().slot))
+        });
+    }
+    if matches!(
+        of,
+        Objects::Target(_) | Objects::Those | Objects::ExiledWithThis
+    ) {
+        let s = run.state();
+        // A card revealed on top of a library is copied there (see CR 701.20a).
+        let elsewhere =
+            s.in_zone(Zone::Exile) | s.in_zone(Zone::Graveyard) | s.in_zone(Zone::Library);
+        let cards = scene.objects(of) & elsewhere;
+        let Some(&card) = run.in_game_order(cards)?.iter().next() else {
+            return Ok(None);
+        };
+        return Ok(Some(of_object(run.state(), card)));
+    }
+    if matches!(of, Objects::TriggeredOnIn(Zone::Graveyard)) {
+        let Some(card) = run.resolution().entry.info().and_then(|info| info.object) else {
+            return Ok(None);
+        };
+        if run.state().object(card.slot).is_token() {
+            return Ok(None);
+        }
+        return Ok(Some((
+            run.state().copiable_of_card(card.slot),
+            Inherited::NOTHING,
+        )));
+    }
+    if matches!(of, Objects::TriggeredOn) {
+        let left = (scene.departed_triggered_on_row())
+            .filter(|row| row.was_permanent())
+            .map(|row| row.copiable);
+        let Some(values) = left.or_else(|| triggering_spell(run)) else {
+            return Ok(None);
+        };
+        return Ok(Some((values, Inherited::NOTHING)));
+    }
+    Ok(None)
 }
 
 /// The values a permanent takes that becomes a copy of the spell the resolving ability triggered

@@ -70,6 +70,8 @@ pub const LAST_KNOWN: usize = 16;
 pub struct LastKnown<L: Layout = Small> {
     pub(crate) references: KnownReferences<L>,
     pub derived: Derived<L>,
+    /// Base power as it last existed on the battlefield (see CR 208.4b, see CR 608.2h).
+    pub base_power: L::Pt,
     pub counters: KnownCounts<L>,
     /// Whether it was a token, was saddled, was cast, and the rest of [`KnownFlags`].
     pub flags: KnownFlags,
@@ -470,9 +472,11 @@ impl<L: Layout> State<L> {
             }
             None => None,
         };
+        let base_power = self.last_known_base_power(slot, derived.power);
         let row = LastKnown {
             references: KnownReferences::new(object, host, player),
             derived,
+            base_power,
             counters: KnownCounts::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token_permanent(), KnownFlags::TOKEN)
                 .union(self.known_marks(slot)),

@@ -7,6 +7,80 @@ use crate::effect::CopyChange;
 use crate::index::ExceptIx;
 use crate::render::words::with_article;
 
+/// Whether a created copy with `changes` and `arrival` puts "tapped and attacking" before
+/// "token that's a copy of ...".
+pub(super) fn tapped_attacking_before(
+    of: crate::effect::Objects,
+    changes: &[CopyChange],
+    arrival: crate::effect::Arrival,
+    count: crate::effect::Amount,
+    has_pt: bool,
+) -> bool {
+    arrival.attacking.is_some()
+        && (super::copies_each_exiled(of)
+            || (!changes.is_empty()
+                && !has_pt
+                && arrival.tapped
+                && arrival.counters.is_empty()
+                && count == crate::effect::Amount::Fixed(1)
+                && arrival.attacking
+                    == Some(crate::effect::Attacking::Players(
+                        crate::effect::Defenders::EachOpponent,
+                    ))))
+}
+
+/// "It's a Synth artifact creature in addition to its other types" (or plural), folding a
+/// subtype addition and the card-types addition right after it into one clause.
+pub(super) fn subtype_and_card_types(
+    subtype: crate::Subtype,
+    types: crate::Types,
+    plural: bool,
+) -> String {
+    if plural {
+        let types = super::super::words::plural_types(types);
+        format!(
+            "they're {} {types} in addition to their other types",
+            subtype.name()
+        )
+    } else {
+        let types = super::super::words::types(types).join(" ");
+        let what = with_article(&format!("{} {types}", subtype.name()));
+        format!("it's {what} in addition to its other types")
+    }
+}
+
+impl Ctx {
+    /// The `except` clauses for created token copies, folding consecutive subtype and card-type
+    /// additions into one clause and omitting power/toughness already stated before "token".
+    pub(super) fn created_exceptions(
+        &mut self,
+        changes: &[CopyChange],
+        skip_pt: bool,
+        plural: bool,
+    ) -> Vec<String> {
+        let mut exceptions = Vec::new();
+        let mut rest = changes;
+        while let [first, after @ ..] = rest {
+            if (skip_pt && matches!(first, CopyChange::PowerToughness(..)))
+                || matches!(first, CopyChange::IfNotCreature(_))
+            {
+                rest = after;
+            } else if let (
+                CopyChange::AddSubtype(sub),
+                [CopyChange::AddCardTypes(types), tail @ ..],
+            ) = (*first, after)
+            {
+                exceptions.push(subtype_and_card_types(sub, *types, plural));
+                rest = tail;
+            } else {
+                exceptions.push(self.copy_change(*first, plural));
+                rest = after;
+            }
+        }
+        exceptions
+    }
+}
+
 /// "It's legendary", or "it's legendary and snow in addition to its other types".
 pub(super) fn given_supertypes(set: Supertypes, is: &str, possessive: &str) -> String {
     let named = super::super::words::supertypes(set);
