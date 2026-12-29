@@ -1,9 +1,7 @@
 //! A decision's prompt as its seat is sent it ([`PromptView`]): the record the decision
 //! carries ([`Prompt`]) by public slot and relative to the viewer, worded by the table.
 
-use vellum_engine::card::{
-    Measure, ModeIx, ModePicks, Part, Place, Prompt, Purpose, Types,
-};
+use vellum_engine::card::{Measure, ModeIx, ModePicks, Part, Place, Prompt, Purpose, Types};
 use vellum_engine::filter::Evaluate as _;
 use vellum_engine::memos::LinkKind;
 use vellum_engine::{
@@ -14,8 +12,8 @@ use vellum_protocol::prompt::{ModeOption, ModeSelection};
 
 use super::pick::materials;
 use super::wording::{
-    Does, Holes, budget_words, cancel_word, counters_or_tokens, end_words,
-    modal_target_title, mode_subtitle, pile_word, range_words, spree_words, tiered_words,
+    Does, Holes, budget_words, cancel_word, counters_or_tokens, end_words, modal_target_title,
+    mode_subtitle, pile_word, range_words, spree_words, tiered_words,
 };
 use super::{Lies, Pile, PromptView, ShapeBody, Words};
 use crate::card_records::token_record_key;

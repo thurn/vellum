@@ -240,17 +240,13 @@ fn printed_miracle_cost<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Option<vellum_card::ManaCost> {
-    s.copiable(slot)
-        .face(t)
-        .casting
-        .iter()
-        .find_map(|option| {
-            if let vellum_card::CastingOption::Miracle(cost) = option {
-                Some(*cost)
-            } else {
-                None
-            }
-        })
+    s.copiable(slot).face(t).casting.iter().find_map(|option| {
+        if let vellum_card::CastingOption::Miracle(cost) = option {
+            Some(*cost)
+        } else {
+            None
+        }
+    })
 }
 
 /// Each ability offers its own reveal, even if another one already revealed this card.
