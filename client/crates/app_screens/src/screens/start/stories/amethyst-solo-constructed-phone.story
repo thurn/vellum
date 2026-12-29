@@ -12,6 +12,8 @@ action touch up button "Best of 3"
 action touch down toggle "Ante"
 action touch up toggle "Ante"
 action still
+action wheel region "menu body" 0,-800
+action still
 action touch down button "Fair deal info"
 action touch up button "Fair deal info"
 action still
