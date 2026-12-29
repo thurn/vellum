@@ -37,7 +37,7 @@ impl Client {
         let form = self.features.start_form();
         let mut handoff = Map::new();
         handoff.insert("screen".to_owned(), json!(self.features.screen.name()));
-        let mut saved_form = json!({
+        let saved_form = json!({
             "deck": form.deck,
             "opponentDeck": form.opponent_deck,
             "commander": form.commander,
@@ -48,13 +48,9 @@ impl Client {
             "effort": form.effort,
             "fair": form.fair,
             "seed": form.seed,
+            "matchOptions": form.match_options,
+            "hostOptions": form.host_options,
         });
-        if !form.match_options.is_default() {
-            saved_form["matchOptions"] = json!(form.match_options);
-        }
-        if !form.host_options.is_default() {
-            saved_form["hostOptions"] = json!(form.host_options);
-        }
         handoff.insert("start".to_owned(), saved_form);
         if let Some(name) = self.focused_name() {
             handoff.insert("focus".to_owned(), json!(name));
