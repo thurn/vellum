@@ -47,6 +47,10 @@ pub(crate) use installed::{Installed, platform};
 pub use run::run;
 #[cfg(feature = "tools")]
 pub use run::run_windowless_with_telemetry;
+#[cfg(all(
+    feature = "winit-host",
+    not(any(target_os = "ios", target_os = "android"))
+))]
 pub(crate) use run::run_with_modes;
 
 /// The menu descriptors to show and the game lookup supplied by the final assembly.
