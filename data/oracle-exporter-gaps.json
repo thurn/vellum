@@ -14385,5 +14385,29 @@
     "card": "Satya, Aetherflux Genius",
     "scenario": "generated 14: cast from hand with filter partners",
     "gap": "The scenario ends at the end step while Vellum is still asking Satya's controller whether to pay {E} to keep the token, so both Grizzly Bears and both energy remain. The exporter cannot leave that question open: Forge's harness pays and spends the energy."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angelic Aberration",
+    "scenario": "generated 4: cast from hand with filter partners",
+    "gap": "XMage names this token \"Eldrazi Angel\", without the word Token, so the exporter's assertions about \"Eldrazi Angel Token\" find no permanent."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tempt with Mayhem",
+    "scenario": "One opponent of two accepts, and the caster copies twice",
+    "gap": "The Forge script does not stop for the new targets of Tempt with Mayhem's copies, so the game ends with the queued target unanswered."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tempt with Mayhem",
+    "scenario": "Both opponents decline, and the caster still copies once",
+    "gap": "The Forge script does not stop for the new targets of Tempt with Mayhem's copies, so the game ends with the queued target unanswered."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tempt with Mayhem",
+    "scenario": "The copy of a spell whose target is gone takes a new one",
+    "gap": "The Forge script does not stop for the new targets of Tempt with Mayhem's copies, so the game ends with the queued target unanswered."
   }
 ]

@@ -20732,5 +20732,45 @@
       "any",
       "{x}"
     ]
+  },
+  "Tempt with Mayhem": {
+    "reason": "wording",
+    "note": "The render says the same steps in the same order: each opponent may copy the targeted spell, you copy it once for each who does, then once more, and each controller may choose new targets.",
+    "missing": [
+      "additional",
+      "control",
+      "copied",
+      "once",
+      "plu",
+      "time"
+    ],
+    "extra": []
+  },
+  "Cactus Preserve": {
+    "reason": "wording",
+    "note": "Adding the creature type and Plant subtype keeps the land types, which is \"it's still a land\", and the X/X is its base power and toughness.",
+    "missing": [
+      "land",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Queen Marchesa": {
+    "reason": "wording",
+    "note": "\"There is a monarch and you aren't the monarch\" is true exactly when an opponent is the monarch, however many opponents there are.",
+    "missing": [
+      "opponent"
+    ],
+    "extra": [
+      "not",
+      "you"
+    ]
   }
 }
