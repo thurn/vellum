@@ -14169,5 +14169,11 @@
     "card": "Kodama of the East Tree",
     "scenario": "Kodama excludes only its own put across two sources",
     "gap": "XMage asks yes or no (chooseUse) before choosing a permanent card from hand, while Vellum asks a single optional ChooseUpTo decision, so the script does not answer the chooseUse prompt."
+  },
+  {
+    "oracle": "xmage",
+    "card": "They Came from the Pipes",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Vellum asks the order of the two draw triggers. The exporter answers with the rules text of the source's enters ability, which XMage never asks for, so the unused choice fails the scenario. Forge plays it."
   }
 ]

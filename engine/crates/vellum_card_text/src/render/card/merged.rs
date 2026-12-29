@@ -122,6 +122,7 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
     }
     if let Some(text) = (ctx.layer_and_rule(before, ability))
         .or_else(|| ctx.rule_and_layer(before, ability))
+        .or_else(|| ctx.lieutenant_bonus(before, ability))
         .or_else(|| ctx.two_layers(before, ability))
         .or_else(|| ctx.additional_pt(before, ability))
         .or_else(|| ctx.enters_tapped_with_counters(before, ability))
@@ -556,6 +557,49 @@ fn either_trigger_lead(
     Some(format!("{first_text} or {second_body}"))
 }
 
+/// The events of the abilities that the paragraph lists before `before` for the same object
+/// and effect, in order. With `before` and the one after it they are one list: "Whenever this
+/// creature attacks, blocks, or becomes the target of a spell, ...".
+fn earlier_verbs(ctx: &mut Ctx, before: &Ability) -> Vec<String> {
+    let Some(face) = ctx.face else {
+        return Vec::new();
+    };
+    let Some(mut at) = face.abilities.iter().position(|a| std::ptr::eq(a, before)) else {
+        return Vec::new();
+    };
+    let mut verbs = Vec::new();
+    while at > 0 && face.abilities[at].shares_paragraph() {
+        let prior = &face.abilities[at - 1];
+        let Some(trigger) = prior.trigger() else {
+            break;
+        };
+        let same = matches!(
+            (prior.body(), before.body()),
+            (Behavior::Data(a), Behavior::Data(b)) if std::ptr::eq(a, b)
+        );
+        if !same
+            || !matches!(trigger.subject, Subject::This)
+            || prior.targets() != before.targets()
+            || prior.condition().is_some()
+            || prior.modes().is_some()
+        {
+            break;
+        }
+        verbs.push(ctx.event_verb(trigger));
+        at -= 1;
+    }
+    verbs.reverse();
+    verbs
+}
+
+/// "attacks or blocks", "attacks, blocks, or becomes the target of a spell".
+fn any_of(verbs: &[String]) -> String {
+    match verbs {
+        [rest @ .., last] if rest.len() > 1 => format!("{}, or {last}", rest.join(", ")),
+        _ => verbs.join(" or "),
+    }
+}
+
 /// Two triggered abilities of the object with one effect.
 fn merged_triggers(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
     let (Some(first), Some(second)) = (before.trigger(), ability.trigger()) else {
@@ -622,8 +666,10 @@ fn merged_triggers(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option
         } else {
             "when"
         };
-        let (one, other) = (ctx.event_verb(first), ctx.event_verb(second));
-        format!("{word} {} {one} or {other}", ctx.this)
+        let mut verbs = earlier_verbs(ctx, before);
+        verbs.push(ctx.event_verb(first));
+        verbs.push(ctx.event_verb(second));
+        format!("{word} {} {}", ctx.this, any_of(&verbs))
     } else if this_or_host {
         this_or_host_lead(ctx, first)
     } else if either {

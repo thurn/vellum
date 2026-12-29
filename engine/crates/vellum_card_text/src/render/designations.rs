@@ -9,6 +9,31 @@ use crate::{
 };
 
 impl Ctx {
+    /// "Lieutenant — As long as you control your commander, this creature gets +2/+2 and other
+    /// creatures you control get +2/+2 and have trample.": a lieutenant's bonus and what it
+    /// gives others, two static abilities of one paragraph under one condition, which is said
+    /// once.
+    pub(super) fn lieutenant_bonus(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        if before.designation() != Designation::Lieutenant || !ability.shares_paragraph() {
+            return None;
+        }
+        let (bonus, shared) = before.layer().zip(ability.layer())?;
+        let condition = bonus.condition?;
+        if shared.condition != Some(condition) {
+            return None;
+        }
+        self.begin(&[], None);
+        let first = self.layered(bonus);
+        let second = self.layered(shared);
+        let condition = self.condition(condition);
+        let text = super::words::sentence(&format!("as long as {condition}, {first} and {second}"));
+        Some(self.apply_designation(before, text))
+    }
+
     pub(super) fn apply_designation(&mut self, ability: &Ability, text: String) -> String {
         match ability.designation() {
             Designation::Solved => format!("Solved — {text}"),

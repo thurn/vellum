@@ -54,6 +54,7 @@ mod oracle_phrases;
 mod others_enter;
 mod paid_entry;
 mod paid_kinds;
+mod paired_clauses;
 mod party;
 mod passage_words;
 mod payments;
