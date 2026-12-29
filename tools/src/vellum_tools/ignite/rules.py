@@ -370,7 +370,11 @@ def card_names_check(files: RuleFiles) -> list[str]:
 
 def check_inputs_check(files: RuleFiles) -> list[str]:
     changed = files.landing(module("check_inputs"))
-    only = changed if changed is not None and all(p.endswith(".rs") for p in changed) else None
+    only = (
+        changed
+        if changed is not None and all(p.endswith(".rs") for p in changed)
+        else None
+    )
     return check_inputs.check(files.root, files.tracked, only=only)
 
 
@@ -391,7 +395,9 @@ def scenario_guards_check(files: RuleFiles) -> list[str]:
 
 
 def test_modules_check(files: RuleFiles) -> list[str]:
-    return test_modules.check(files.root, files.landing(module("test_modules"), module("card_names_lex")))
+    return test_modules.check(
+        files.root, files.landing(module("test_modules"), module("card_names_lex"))
+    )
 
 
 def two_player_check(files: RuleFiles) -> list[str]:

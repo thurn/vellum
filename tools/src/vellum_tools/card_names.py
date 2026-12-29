@@ -359,7 +359,11 @@ def check(
     against the allowlist."""
     allowed, listed = load_allowlist(allowlist)
     if only is not None and not shrink and not listed:
-        subset = {rel: allowed[rel] for rel in sorted(set(only)) if rel in allowed and _in_scope_rel(rel)}
+        subset = {
+            rel: allowed[rel]
+            for rel in sorted(set(only))
+            if rel in allowed and _in_scope_rel(rel)
+        }
         hits = scan(root, index, only=only)
         return problems(hits, subset, [], [])
     hits = scan(root, index)

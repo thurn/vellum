@@ -216,7 +216,9 @@ def test_check_inputs_scopes_rust_only_and_falls_back_for_data(
     assert untouched in str(res["message"])
 
     # Direct scoped API skips untouched files.
-    assert not check_inputs.check(root, [untouched, touched, "data/a.txt"], only=[touched])
+    assert not check_inputs.check(
+        root, [untouched, touched, "data/a.txt"], only=[touched]
+    )
 
 
 def test_test_modules_scopes_to_affected_crates(tmp_path: Path) -> None:
