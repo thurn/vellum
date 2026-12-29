@@ -270,8 +270,10 @@ def test_build_script_dependencies_share_the_test_profiles_units() -> None:
 
 def test_only_final_app_builds_reach_the_registries() -> None:
     root = paths.WORKSPACE.parent
-    lock = graph.lock_packages(tomllib.loads((root / "Cargo.lock").read_text()))
-    local = {key[0]: key for key in lock if not key[2]}
+    lock: graph.Lock = graph.lock_packages(
+        tomllib.loads((root / "Cargo.lock").read_text())
+    )
+    local: dict[str, graph.Package] = {key[0]: key for key in lock if not key[2]}
 
     def closure(name: str) -> set[str]:
         return {key[0] for key in graph.reachable(lock, {local[name]})}

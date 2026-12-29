@@ -259,7 +259,7 @@ def test_phone_hosts_package_the_final_app(
     runtime = tmp_path / "sysroot/usr/lib" / target
     runtime.mkdir(parents=True)
     (runtime / "libc++_shared.so").touch()
-    artifact = tmp_path / ("libvellum_app" + Path(output).suffix)
+    artifact: Path = tmp_path / ("libvellum_app" + Path(output).suffix)
     artifact.write_bytes(b"game")
     commands: list[list[str]] = []
 
