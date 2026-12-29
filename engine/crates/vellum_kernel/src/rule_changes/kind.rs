@@ -564,6 +564,9 @@ pub enum RuleKind {
     /// resolving effect starts it. Asked where [`RuleKind::PermanentCantGetCounters`] is, except as
     /// a permanent enters, since a new object has no such effect on it (see CR 400.7).
     PermanentCantGetAnyCounters,
+    /// Counters of a kind can't be removed from matching permanents (see CR 122.1). Asked when
+    /// counters are removed by costs, effects, or stun counter replacement.
+    CantRemoveCounters,
     /// The permanent this is on doesn't phase in (see CR 502.1), where a resolving effect started
     /// it, or no permanent does, where a static ability says it. The untap step asks it of the
     /// phased-out permanents.

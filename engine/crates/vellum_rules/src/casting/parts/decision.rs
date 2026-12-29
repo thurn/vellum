@@ -79,7 +79,7 @@ pub(super) fn choices<L: Layout>(
     // given a counter, and the same one may give the next too.
     if let Some(taken) = super::among::removes(action) {
         if taken.from_one {
-            able = super::among::giving(s, able, left);
+            able = super::among::giving(s, t, able, left);
         }
         return Ok(able);
     }

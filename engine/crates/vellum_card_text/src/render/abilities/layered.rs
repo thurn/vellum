@@ -117,6 +117,32 @@ impl Ctx {
             (cards, true)
         } else if let Some(one) = nth_spell_you_cast(layer) {
             (one, false)
+        } else if let Objects::Everywhere(Filter::All(
+            &[
+                Filter::AnyOf(
+                    &[
+                        Filter::All(
+                            &[
+                                Filter::Not(&Filter::Types(crate::Types::LAND)),
+                                Filter::InZone(Zone::Battlefield),
+                            ],
+                        ),
+                        Filter::All(
+                            &[
+                                Filter::Types(crate::Types::PERMANENT),
+                                Filter::InZone(Zone::Stack),
+                            ],
+                        ),
+                    ],
+                ),
+                Filter::Whose(&crate::Players::You),
+            ],
+        )) = layer.affected
+        {
+            (
+                "nonland permanents you control and permanent spells you control".to_owned(),
+                true,
+            )
         } else if let Objects::Everywhere(filter) = layer.affected
             && crate::render::filters::zone_of(filter) == Some(Zone::Stack)
             && matches!(layer.modifications, [Modification::GrantToCards(_)])
@@ -292,19 +318,20 @@ impl Ctx {
         // +1/+1 for each Aura attached to it".
         let saved_it = self.this_is_it;
         self.this_is_it |= layer.affected == Objects::This;
-        // A granted ability on Treasures names its holder "this artifact", not the granting card.
-        let grants_treasure = matches!(
+        // A granted ability on artifacts or Treasures names its holder "this artifact", not the granting card.
+        let grants_artifact = matches!(
             layer.affected,
             Objects::All {
                 zone: Zone::Battlefield,
                 filter: Filter::All(parts),
             } if parts.contains(&Filter::Subtype(crate::Subtype::Treasure))
+                || parts.contains(&Filter::Types(crate::Types::ARTIFACT))
         ) && layer
             .modifications
             .iter()
             .any(|m| matches!(m, Modification::Grant(_)));
         let saved_this =
-            grants_treasure.then(|| std::mem::replace(&mut self.this, "this artifact".to_owned()));
+            grants_artifact.then(|| std::mem::replace(&mut self.this, "this artifact".to_owned()));
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
         let mut after_keywords = false;

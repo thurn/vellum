@@ -349,6 +349,7 @@ impl Ctx {
             | Governed::OfPermanents { .. }
             | Governed::GetCounters(_)
             | Governed::GetAnyCounters
+            | Governed::RemoveCounters { .. }
             | Governed::VentureCap(_)
             | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }

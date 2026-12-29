@@ -487,6 +487,10 @@ pub enum Governed {
     GetCounters(CounterKind),
     /// Getting counters of any kind: "That player can't get counters for as long as ...".
     GetAnyCounters,
+    /// Prohibit removing this kind of counter on these permanents (see [CR 122.1]).
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    RemoveCounters { on: Objects, kind: CounterKind },
     /// "You may cast cards exiled with this creature." [Rules](exile_docs#castexiledwiththis).
     CastExiledWithThis {
         flash: bool,

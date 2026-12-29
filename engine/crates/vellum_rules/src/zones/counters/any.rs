@@ -33,6 +33,72 @@ pub(crate) fn on<L: Layout>(s: &State<L>, slot: L::Slot, kind: Option<CounterKin
     }
 }
 
+/// The replacement effect of stun counters (see [CR 122.1d]): "One or more stun counters on a
+/// permanent create a single replacement effect that stops the permanent from untapping. That
+/// effect is “If a permanent with a stun counter on it would become untapped, instead remove a
+/// stun counter from it.”" Returns whether it had a stun counter, in which case one counter came
+/// off (unless removal is prohibited) and the permanent stays tapped.
+///
+/// [CR 122.1d]: https://yawgatog.com/resources/magic-rules/#R1221d
+#[cold]
+#[inline(never)]
+pub(crate) fn stun_instead_of_untap<L: Layout>(
+    s: &mut State<L>,
+    t: &crate::table::GameTable,
+    sink: &mut crate::replacement::event::Sink<L>,
+    permanent: super::Permanent<L>,
+) -> Result<bool, Full> {
+    let slot = permanent.slot();
+    if s.counters_of(slot, CounterKind::Stun).is_zero() {
+        return Ok(false);
+    }
+    let Some(object) = s.current(ObjectRef::from(permanent)) else {
+        return Ok(false);
+    };
+    if crate::continuous::rule_change::permanent_cant_remove_counters(s, t, slot, CounterKind::Stun)
+    {
+        return Ok(true);
+    }
+    super::note_removed(s, t, slot, CounterKind::Stun, L::Count::ONE)?;
+    let layered = s.layers_read_counters(t, slot, CounterKind::Stun);
+    let e = s.remove_counters(object, CounterKind::Stun, L::Count::ONE, layered);
+    crate::replacement::event::settle(s, t, sink, e)?;
+    crate::continuous::bound::settle_without_counters(s, t, sink, slot, CounterKind::Stun)?;
+    Ok(true)
+}
+
+/// How many counters of `kind`, or of every kind with none, can be removed from the object in
+/// `slot` (excluding kinds barred by [`crate::state::RuleKind::CantRemoveCounters`]).
+pub(crate) fn removable<L: Layout>(
+    s: &State<L>,
+    t: &crate::table::GameTable,
+    slot: L::Slot,
+    kind: Option<CounterKind>,
+) -> u64 {
+    if t.rules_of(crate::state::RuleKind::CantRemoveCounters)
+        .is_empty()
+    {
+        return on(s, slot, kind);
+    }
+    match kind {
+        Some(kind) => {
+            if crate::continuous::rule_change::permanent_cant_remove_counters(s, t, slot, kind) {
+                0
+            } else {
+                on(s, slot, Some(kind))
+            }
+        }
+        None => CounterKind::ALL
+            .iter()
+            .copied()
+            .filter(|&k| {
+                !crate::continuous::rule_change::permanent_cant_remove_counters(s, t, slot, k)
+            })
+            .map(|k| s.counters_of(slot, k).to_i64().unsigned_abs())
+            .sum(),
+    }
+}
+
 /// The kinds of the counters on the object in `slot` that a removal of `kind` may take, in
 /// [`CounterKind::ALL`] order.
 fn kinds<L: Layout>(

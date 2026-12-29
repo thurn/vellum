@@ -257,10 +257,10 @@ pub(crate) fn parts_payable<L: Layout>(
             !o.is_tapped() && !sick
         }),
         CostPart::This(CostAction::RemoveCounter(kind)) => {
-            crate::zones::counters::any::on(s, itself, *kind) >= 1
+            crate::zones::counters::any::removable(s, t, itself, *kind) >= 1
         }
         CostPart::This(CostAction::RemoveCounters(kind, vellum_card::Removed::Exactly(n))) => {
-            crate::zones::counters::any::on(s, itself, *kind) >= u64::from(*n)
+            crate::zones::counters::any::removable(s, t, itself, *kind) >= u64::from(*n)
         }
         CostPart::This(CostAction::Sacrifice) => {
             !crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, itself)

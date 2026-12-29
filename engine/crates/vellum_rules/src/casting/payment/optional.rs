@@ -152,6 +152,12 @@ pub(super) fn may_remove_counters<L: Layout>(
     let (game, resolution) = run.resolving();
     if game.state.permanent(source).is_none()
         || game.state.counters_of(source.slot, kind) < L::Count::from(count)
+        || crate::continuous::rule_change::permanent_cant_remove_counters(
+            game.state,
+            game.table,
+            source.slot,
+            kind,
+        )
     {
         return Ok(Outcome::NOTHING);
     }

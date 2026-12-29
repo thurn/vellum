@@ -633,6 +633,7 @@ impl crate::RuleChange {
             | Governed::Regenerate(objects)
             | Governed::CantPhaseIn(objects)
             | Governed::CantUntap(objects)
+            | Governed::RemoveCounters { on: objects, .. }
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)
             | Governed::Transform(objects)

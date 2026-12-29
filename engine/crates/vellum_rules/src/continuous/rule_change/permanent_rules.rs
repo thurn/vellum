@@ -331,8 +331,47 @@ fn permanent_blocked_from_counters<L: Layout>(
     })
 }
 
-/// Whether the cost of `ability`, of the permanent in `slot`, puts on that permanent a counter that
-/// it can't have, so that the cost can't be paid
+/// Whether a rule change in force keeps counters of `kind` from being removed from the permanent
+/// in `slot` ([`Governed::RemoveCounters`], see CR 122.1). The layers must be up to date. One
+/// test in a game with no such card.
+#[inline]
+pub(crate) fn permanent_cant_remove_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: CounterKind,
+) -> bool {
+    !t.rules_of(RuleKind::CantRemoveCounters).is_empty()
+        && permanent_blocked_from_removing(s, t, slot, kind)
+}
+
+#[cold]
+#[inline(never)]
+fn permanent_blocked_from_removing<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: CounterKind,
+) -> bool {
+    makers(s, t, RuleKind::CantRemoveCounters).any(|(maker, id, you)| {
+        let Governed::RemoveCounters { on, kind: barred } = t.rule(id).what else {
+            return false;
+        };
+        if barred != kind {
+            return false;
+        }
+        if let Objects::All { filter, .. } = on {
+            filter.matches(s, t, slot, you, &s.words_of(maker))
+        } else if on == Objects::AttachedTo {
+            s.object(maker).attached_to() == Some(slot)
+        } else {
+            on == Objects::This && maker == slot
+        }
+    })
+}
+
+/// Whether the cost of `ability`, of the permanent in `slot`, puts on or removes from that
+/// permanent a counter that it can't have or lose, so that the cost can't be paid
 /// (see CR 118.3). Two tests in a game with no such card.
 #[inline]
 pub(crate) fn costs_a_barred_counter<L: Layout>(
@@ -343,11 +382,24 @@ pub(crate) fn costs_a_barred_counter<L: Layout>(
 ) -> bool {
     let rules = t
         .rules_of(RuleKind::PermanentCantGetCounters)
-        .union(t.rules_of(RuleKind::PermanentCantGetAnyCounters));
+        .union(t.rules_of(RuleKind::PermanentCantGetAnyCounters))
+        .union(t.rules_of(RuleKind::CantRemoveCounters));
     !rules.is_empty()
         && ability.cost().parts().iter().any(|part| {
-            matches!(part, CostPart::This(CostAction::PutCounters(kind, _))
-                if permanent_cant_get_counters(s, t, slot, *kind))
+            if let CostPart::This(CostAction::PutCounters(kind, _)) = part {
+                permanent_cant_get_counters(s, t, slot, *kind)
+            } else if let CostPart::This(
+                CostAction::RemoveCounter(Some(kind)) | CostAction::RemoveCounters(Some(kind), _),
+            ) = part
+            {
+                permanent_cant_remove_counters(s, t, slot, *kind)
+            } else if let CostPart::Loyalty(change) = part
+                && *change < 0
+            {
+                permanent_cant_remove_counters(s, t, slot, CounterKind::Loyalty)
+            } else {
+                false
+            }
         })
 }
 

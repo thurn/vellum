@@ -41,7 +41,7 @@ pub(super) fn some_x_has_targets<L: Layout, const TARGETS: bool>(
     let most = a.cost().exactly_x().map(|(action, chosen)| {
         let chosen = parts::beside_source(action, chosen, a.cost().parts());
         let able = parts::candidates_through(s, t, player, slot, action, &chosen, words);
-        parts::most_x(s, able, action)
+        parts::most_x(s, t, able, action)
     });
     let itself = Itself::default();
     let Some(targets) = XTargets::of_ability(s, t, a, player, itself, source, words) else {
@@ -83,7 +83,7 @@ pub(super) fn least_x_payable<L: Layout>(
     a.cost().exactly_x().is_none_or(|(action, chosen)| {
         let chosen = parts::beside_source(action, chosen, a.cost().parts());
         let able = parts::candidates_through(s, t, player, slot, action, &chosen, words);
-        parts::most_x(s, able, action) >= u64::from(a.least_x())
+        parts::most_x(s, t, able, action) >= u64::from(a.least_x())
     })
 }
 

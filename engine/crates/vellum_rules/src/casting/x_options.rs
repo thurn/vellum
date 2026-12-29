@@ -471,7 +471,7 @@ fn exactly_x_options<L: Layout>(
             false
         })
     };
-    let count = parts::most_x(s, able, action);
+    let count = parts::most_x(s, t, able, action);
     let covers = |x: u64| -> Result<bool, Full> {
         Ok(x <= count
             && can_pay(x)?

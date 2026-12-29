@@ -108,9 +108,7 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
                     && s.controller(slot) == player
                     && chosen.filter.matches_x(s, t, slot, player, &words, x)
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
-                    && (action != CostAction::Untap
-                        || (s.object(slot).is_tapped()
-                            && !crate::continuous::rule_change::cant_untap(s, t, slot)))
+                    && (action != CostAction::Untap || can_untap_to_pay(s, t, slot))
                     && !(action == CostAction::Sacrifice && if CAST_OR_ACTIVATE {
                         crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, slot)
                     } else {
@@ -120,7 +118,7 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
                     && !matches!(action, CostAction::PutCounters(kind, 1..)
                         if crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind))
                     && super::among::removes(action)
-                        .is_none_or(|taken| any::on(s, slot, taken.kind) > 0)
+                        .is_none_or(|taken| any::removable(s, t, slot, taken.kind) > 0)
             })
             .collect(),
         // The command zone keeps its own set, not one for each owner.
@@ -356,7 +354,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         }
         Measure::Count(n) if let Some(Taken { kind, .. }) = super::among::removes(action) => {
             let among = candidates_through(s, t, player, itself, action, chosen, words);
-            super::among::total(s, among, kind) >= u64::from(n)
+            super::among::total(s, t, among, kind) >= u64::from(n)
         }
         // X is bounded by `x_options` against the counters available on the battlefield.
         Measure::ExactlyX if super::among::removes(action).is_some() => true,
@@ -561,10 +559,28 @@ pub(in crate::casting) fn untap_payable<L: Layout>(
         && s.permanent_at(itself).is_some()
         && s.controller(itself) == player
         && chosen.filter.matches(s, t, itself, player, &words)
+        && (!crate::continuous::rule_change::permanent_cant_remove_counters(
+            s,
+            t,
+            itself,
+            CounterKind::Stun,
+        ) || s.counters_of(itself, CounterKind::Stun).is_zero())
     {
         able.insert(itself);
     }
     s.count_objects(able) >= u64::from(n)
+}
+
+/// Whether `slot` is tapped and can be untapped to pay an untap cost (see CR 118.3, see CR 122.1d).
+fn can_untap_to_pay<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.object(slot).is_tapped()
+        && !crate::continuous::rule_change::cant_untap(s, t, slot)
+        && (!crate::continuous::rule_change::permanent_cant_remove_counters(
+            s,
+            t,
+            slot,
+            CounterKind::Stun,
+        ) || s.counters_of(slot, CounterKind::Stun).is_zero())
 }
 
 /// What a player is asked as they choose the objects of a part: the prompts that exist are

@@ -18,7 +18,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue, UnsignedNumber};
 use crate::replacement;
-use crate::replacement::event::{self, CounterAction, Event, Sink};
+use crate::replacement::event::{CounterAction, Event};
 use crate::stack::delayed_triggers::per_counter;
 use crate::state::{CounterKind, Duration, ObjectRef, RuleKind, State, Zone};
 use crate::table::GameTable;
@@ -192,32 +192,10 @@ fn add_lore<L: Layout>(
 /// The replacement effect of stun counters ([CR 122.1d]): "One or more stun counters on a
 /// permanent create a single replacement effect that stops the permanent from untapping. That
 /// effect is “If a permanent with a stun counter on it would become untapped, instead remove a
-/// stun counter from it.”" Called for a tapped `permanent` that would untap, whether in its
-/// controller's untap step or by an effect. Returns whether it had a stun counter, in which
-/// case one counter came off and the permanent stays tapped.
+/// stun counter from it.”"
 ///
 /// [CR 122.1d]: https://yawgatog.com/resources/magic-rules/#R1221d
-#[cold]
-#[inline(never)]
-pub(crate) fn stun_instead_of_untap<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    permanent: Permanent<L>,
-) -> Result<bool, Full> {
-    let slot = permanent.slot();
-    if s.counters_of(slot, CounterKind::Stun).is_zero() {
-        return Ok(false);
-    }
-    let Some(object) = s.current(ObjectRef::from(permanent)) else {
-        return Ok(false);
-    };
-    note_removed(s, t, slot, CounterKind::Stun, L::Count::ONE)?;
-    let layered = s.layers_read_counters(t, slot, CounterKind::Stun);
-    let e = s.remove_counters(object, CounterKind::Stun, L::Count::ONE, layered);
-    event::settle(s, t, sink, e)?;
-    Ok(true)
-}
+pub(crate) use any::stun_instead_of_untap;
 
 /// Removes up to `amount` counters of a kind from a permanent: as many as it has
 /// (see [CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)).
@@ -249,6 +227,13 @@ pub(crate) fn remove_from_object<L: Layout>(
         return Ok(());
     };
     let slot = object.reference().slot;
+    if game.state.permanent_at(slot).is_some()
+        && crate::continuous::rule_change::permanent_cant_remove_counters(
+            game.state, game.table, slot, kind,
+        )
+    {
+        return Ok(());
+    }
     let amount = amount.min(game.state.counters_of(slot, kind));
     if amount.is_zero() {
         return Ok(());
@@ -256,7 +241,8 @@ pub(crate) fn remove_from_object<L: Layout>(
     note_removed(game.state, game.table, slot, kind, amount)?;
     let layered = game.state.layers_read_counters(game.table, slot, kind);
     let e = game.state.remove_counters(object, kind, amount, layered);
-    game.settle(e)
+    game.settle(e)?;
+    crate::continuous::bound::settle_without_counters(game.state, game.table, game.sink, slot, kind)
 }
 
 /// Counts `amount` counters of `kind` about to be removed from the object in `slot` for the

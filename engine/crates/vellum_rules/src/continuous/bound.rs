@@ -174,6 +174,28 @@ pub(crate) fn settle_unmatched<L: Layout>(
     Ok(())
 }
 
+/// Ends the effects that last "for as long as it has a [kind] counter on it" on permanents that
+/// have lost their last such counter (see CR 611.2b at [`bound_source`]), and brings the layer
+/// results up to date. Called as counters are removed, so that an effect ends even if the same
+/// resolution puts another such counter on the permanent. One test of the table in a game with no
+/// such duration.
+#[inline]
+pub(crate) fn settle_without_counters<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    kind: vellum_card::CounterKind,
+) -> Result<(), Full> {
+    if t.can(Capability::BoundDurations)
+        && s.counters_of(slot, kind).is_zero()
+        && s.end_without_counters(t)
+    {
+        layers::refresh(s, t, sink)?;
+    }
+    Ok(())
+}
+
 /// Whether a duration bound to the source of what `run` resolves begins now
 /// ([`bound_source`]), asked before the instruction does anything, out of line.
 #[cold]

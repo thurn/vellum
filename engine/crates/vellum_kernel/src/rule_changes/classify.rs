@@ -342,6 +342,9 @@ impl RuleKind {
             (Governed::OfPermanents { permanents, rule }, When::AsUsual) => {
                 of_permanents(permanents, rule).and_then(for_controller)
             }
+            (Governed::RemoveCounters { on, .. }, When::Never) => {
+                super::permanents::remove_counters(on).and_then(for_controller)
+            }
             // A resolving effect may say it of the player it targets.
             (Governed::GetCounters(_) | Governed::GetAnyCounters, When::Never) => {
                 if matches!(rule.players, Players::Target(_)) {
@@ -711,6 +714,7 @@ impl RuleKind {
                 | Governed::OfPermanents { .. }
                 | Governed::GetCounters(_)
                 | Governed::GetAnyCounters
+                | Governed::RemoveCounters { .. }
                 | Governed::VentureCap(_)
                 | Governed::MoreSpellsThisTurn(_)
                 | Governed::CastExiledWithThis { .. }

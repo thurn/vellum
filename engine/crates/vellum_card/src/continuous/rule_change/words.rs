@@ -538,6 +538,9 @@ impl RuleChange {
             }
             (Governed::GetCounters(kind), _) => format!("unable to get {} counters", kind.name()),
             (Governed::GetAnyCounters, _) => "unable to get counters".to_owned(),
+            (Governed::RemoveCounters { kind, .. }, _) => {
+                format!("unable to have {} counters removed", kind.name())
+            }
             (Governed::OfPermanents { rule, .. }, _) => rule.words(),
             (
                 Governed::CastExiledWithThis { .. }

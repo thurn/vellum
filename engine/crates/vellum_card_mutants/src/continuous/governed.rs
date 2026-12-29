@@ -111,6 +111,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::Regenerate(o) => objects_of(o, G::Regenerate),
         G::CantPhaseIn(o) => objects_of(o, G::CantPhaseIn),
         G::CantUntap(o) => objects_of(o, G::CantUntap),
+        G::RemoveCounters { on, kind } => objects_of(on, |on| G::RemoveCounters { on, kind }),
         G::BecomeSuspected(_) | G::Crew(_) | G::Transform(_) => small::creature_ban(what),
         G::UntapOnlyChosenType(types) => small::fewer_types_to_untap(types),
         G::UntapAtMost { permanents, limit } => untap_limit_neighbours(permanents, limit),

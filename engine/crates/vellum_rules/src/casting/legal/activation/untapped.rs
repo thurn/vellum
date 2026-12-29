@@ -93,4 +93,10 @@ pub(super) fn can_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
     o.is_tapped()
         && !crate::continuous::rule_change::too_new_to_tap(s, t, slot, s.derived(slot))
         && !crate::continuous::rule_change::cant_untap(s, t, slot)
+        && (!crate::continuous::rule_change::permanent_cant_remove_counters(
+            s,
+            t,
+            slot,
+            vellum_card::CounterKind::Stun,
+        ) || s.counters_of(slot, vellum_card::CounterKind::Stun) == L::Count::default())
 }

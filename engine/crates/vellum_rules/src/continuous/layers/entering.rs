@@ -83,6 +83,11 @@ fn with_entered<L: Layout>(
         entry.face = values.record(t).1;
     }
     let permanent = copy.permanent_at(slot).expect("a copy just entered");
+    // Counters placed by "enters with" replacement effects are not on the permanent until it
+    // enters, so static abilities that depend on them do not apply while determining how
+    // replacement effects see the entering permanent (see CR 614.12).
+    entry.counters = None;
+    entry.additional = Default::default();
     event::arrive(&mut copy, t, permanent, entry)?;
     if let Some(values) = copied {
         copy.enter_as_copy(permanent, values, Duration::Indefinite)?;

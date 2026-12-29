@@ -240,7 +240,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     let Some(x) = least_paid_x(s, t, now, slot, a, pays_nothing) else {
         return Some(Failure::Cost);
     };
-    if lacks_counters(s, slot, a) {
+    if lacks_counters(s, t, slot, a) {
         return Some(Failure::Cost);
     }
     let timely = if a.is_loyalty() {
@@ -297,9 +297,10 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
 /// their kind or, for counters of any kind, in all (see CR 118.3): "A player can't pay a cost
 /// without having the necessary resources to pay it fully."
 #[inline]
-fn lacks_counters<L: Layout>(s: &State<L>, slot: L::Slot, a: &Ability) -> bool {
-    (a.cost().removes())
-        .is_some_and(|(kind, n)| crate::zones::counters::any::on(s, slot, kind) < u64::from(n))
+fn lacks_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, a: &Ability) -> bool {
+    (a.cost().removes()).is_some_and(|(kind, n)| {
+        crate::zones::counters::any::removable(s, t, slot, kind) < u64::from(n)
+    })
 }
 
 /// Whether each target of `a`, an ability of the object in `slot`, has something legal to choose.

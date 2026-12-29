@@ -57,10 +57,11 @@ pub(super) fn removes(action: CostAction) -> Option<Taken> {
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 pub(super) fn total<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     among: Bitboard<L::Slot>,
     kind: Option<CounterKind>,
 ) -> u64 {
-    s.sum_objects(among, |slot| any::on(s, slot, kind))
+    s.sum_objects(among, |slot| any::removable(s, t, slot, kind))
 }
 
 /// The largest X that `able`, the permanents or cards that could pay it, allow for a part that
@@ -72,6 +73,7 @@ pub(super) fn total<L: Layout>(
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 pub(in crate::casting) fn most_x<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     able: Bitboard<L::Slot>,
     action: CostAction,
 ) -> u64 {
@@ -83,10 +85,10 @@ pub(in crate::casting) fn most_x<L: Layout>(
             let most = able
                 .sorted(|slot| slot)
                 .into_iter()
-                .map(|slot| any::on(s, slot, kind));
+                .map(|slot| any::removable(s, t, slot, kind));
             most.max().unwrap_or(0).min(u64::from(u8::MAX))
         }
-        Some(Taken { kind, .. }) => total(s, able, kind).min(u64::from(u8::MAX)),
+        Some(Taken { kind, .. }) => total(s, t, able, kind).min(u64::from(u8::MAX)),
         None => s.count_objects(able),
     }
 }
@@ -116,7 +118,7 @@ pub(super) fn pay_or_ask<L: Layout>(
     let words: Words = s.entry_words(entry);
     let among = candidates_through(s, t, c.player, itself(entry), *action, chosen, words);
     if from_one {
-        let able = giving(s, among, left);
+        let able = giving(s, t, among, left);
         return match able.sole() {
             _ if left == 0 => Ok(false),
             Some(slot) => take_from_one(s, t, sink, c, index, slot, left),
@@ -127,7 +129,7 @@ pub(super) fn pay_or_ask<L: Layout>(
             }
         };
     }
-    let one_payment = total(s, among, kind) <= u64::from(left)
+    let one_payment = total(s, t, among, kind) <= u64::from(left)
         || (among.count() < 2 && among.all(|slot| any::only_kind(s, slot, kind).is_some()));
     // For an alternate payment, even a sole candidate identifies the payment in a
     // replay. A one-answer decision is silent in play (see CR 601.2h).
@@ -137,11 +139,11 @@ pub(super) fn pay_or_ask<L: Layout>(
         return Ok(true);
     }
     for slot in s.in_game_order(t, among)?.iter().copied() {
-        while left > 0 && any::on(s, slot, kind) > 0 {
+        while left > 0 && any::removable(s, t, slot, kind) > 0 {
             // One of a stack of identical tokens has its own share of the counters.
             let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
             for &each in CounterKind::ALL {
-                let has = any::on(s, one, Some(each));
+                let has = any::removable(s, t, one, Some(each));
                 if has > 0 && kind.is_none_or(|kind| kind == each) {
                     let n = u8::try_from(has).map_or(left, |has| has.min(left));
                     take(s, t, sink, one, each, n)?;
@@ -157,8 +159,13 @@ pub(super) fn pay_or_ask<L: Layout>(
 }
 
 /// Those of `able` that have at least `n` counters, any one of which can give them all.
-pub(super) fn giving<L: Layout>(s: &State<L>, able: Bitboard<L::Slot>, n: u8) -> Bitboard<L::Slot> {
-    able.filter(|slot| any::on(s, slot, None) >= u64::from(n))
+pub(super) fn giving<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    able: Bitboard<L::Slot>,
+    n: u8,
+) -> Bitboard<L::Slot> {
+    able.filter(|slot| any::removable(s, t, slot, None) >= u64::from(n))
 }
 
 /// Takes the last `left` counters of the part at `index` from the permanent in `slot`, which was
@@ -174,7 +181,9 @@ fn take_from_one<L: Layout>(
     mut left: u8,
 ) -> Result<bool, Full> {
     let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-    if left > 0 && any::on(s, one, None) > u64::from(left) && any::only_kind(s, one, None).is_none()
+    if left > 0
+        && any::removable(s, t, one, None) > u64::from(left)
+        && any::only_kind(s, one, None).is_none()
     {
         let mut paying = PayingObjects::start(index, left);
         paying.chosen = Bitboard::single(one);
@@ -183,7 +192,7 @@ fn take_from_one<L: Layout>(
         return Ok(true);
     }
     for &kind in CounterKind::ALL {
-        let has = any::on(s, one, Some(kind));
+        let has = any::removable(s, t, one, Some(kind));
         let n = u8::try_from(has).map_or(left, |has| has.min(left));
         if n > 0 {
             take(s, t, sink, one, kind, n)?;
@@ -299,7 +308,7 @@ pub(in crate::casting) fn x_covers<L: Layout>(
                 && removes(*action).is_some()
             {
                 let among = candidates_through(s, t, player, itself, *action, chosen, words);
-                if most_x(s, among, *action) < x {
+                if most_x(s, t, among, *action) < x {
                     return false;
                 }
             }

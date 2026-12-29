@@ -65,7 +65,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasPhyrexianMana
         | Filter::Stat {
             stat: Stat::ManaValue,
-            cmp: Comparison::AtMost,
+            cmp: Comparison::AtMost | Comparison::AtLeast | Comparison::Equal,
             value: StatValue::Number(_),
         }
         | Filter::Greatest(Stat::ManaValue, _)
@@ -197,5 +197,46 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| read_when(filter, settled))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::applied;
+    use vellum_card::{
+        Amount, Filter, Keywords, LayerSpec, Modification, Objects, Players, Subtype, Types, Zone,
+    };
+
+    #[test]
+    fn disjunction_of_exclusions_under_mana_value_threshold_is_applied() {
+        const AFFECTED: Objects = Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[
+                Filter::AnyOf(&[
+                    Filter::All(&[
+                        Filter::Types(Types::ARTIFACT),
+                        Filter::Not(&Filter::Subtype(Subtype::Equipment)),
+                    ]),
+                    Filter::All(&[
+                        Filter::Types(Types::ENCHANTMENT),
+                        Filter::Not(&Filter::Subtype(Subtype::Aura)),
+                    ]),
+                ]),
+                Filter::Whose(&Players::You),
+                vellum_card::prelude::mana_value_at_least(4),
+            ]),
+        };
+        const MODS: &[Modification] = &[
+            Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(4)),
+            Modification::AddTypes(Types::CREATURE),
+            Modification::AddSubtype(Subtype::Elemental),
+            Modification::AddKeywords(Keywords::INDESTRUCTIBLE.union(Keywords::HASTE)),
+        ];
+        let spec = LayerSpec {
+            affected: AFFECTED,
+            condition: None,
+            modifications: MODS,
+        };
+        assert_eq!(applied(&spec), Ok(()));
     }
 }

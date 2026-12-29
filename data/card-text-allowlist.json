@@ -19770,5 +19770,48 @@
     "extra": [
       "sacrificed"
     ]
+  },
+  "Arixmethes, Slumbering Isle": {
+    "reason": "wording",
+    "note": "Saying it is a land and loses all other card types states explicitly what Oracle text states with its reminder text that it is not a creature.",
+    "missing": [],
+    "extra": [
+      "card",
+      "lose",
+      "other",
+      "type"
+    ],
+    "order": " -> lose"
+  },
+  "Bello, Bard of the Brambles": {
+    "reason": "wording",
+    "note": "Listing base power and toughness 4/4, creature and Elemental types, and the granted keywords and triggered ability separately states the same continuous effect as the Oracle sentence.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
+  },
+  "Storm of Souls": {
+    "reason": "wording",
+    "note": "Returning creature cards in your graveyard to the battlefield under your control with base power and toughness 1/1, Spirit, and flying states the same effect as Oracle text.",
+    "missing": [],
+    "extra": [
+      "base",
+      "control",
+      "power",
+      "toughness"
+    ]
+  },
+  "Tsabo's Web": {
+    "reason": "wording",
+    "note": "Pluralizing each land with a nonmana activated ability to lands with nonmana activated abilities and their controllers' untap steps states the same untap restriction.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "controller"
+    ]
   }
 }

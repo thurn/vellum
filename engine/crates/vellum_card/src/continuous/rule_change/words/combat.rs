@@ -212,6 +212,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
         | Governed::GetAnyCounters
+        | Governed::RemoveCounters { .. }
         | Governed::VentureCap(_)
         | Governed::MoreSpellsThisTurn(_)
         | Governed::CastExiledWithThis { .. }

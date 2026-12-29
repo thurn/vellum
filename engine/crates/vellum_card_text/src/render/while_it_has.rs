@@ -44,6 +44,15 @@ impl Ctx {
         modifications: &[Modification],
         kind: crate::CounterKind,
     ) -> String {
+        if modifications == [Modification::Control] {
+            let text = self.modify_lasting(
+                objects,
+                modifications,
+                crate::Duration::WhileAffectedHas(kind),
+            );
+            let lasts = super::words::while_it_has(kind, "it");
+            return format!("{text} {lasts}");
+        }
         let who = self.affected_again(objects);
         let mut predicates = Vec::new();
         let mut parts = modifications;

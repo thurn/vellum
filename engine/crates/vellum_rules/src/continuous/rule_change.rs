@@ -100,7 +100,7 @@ pub use permanent_rules::loyalty_as_instant;
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter, count_loyalty,
     entering_cant_get_counters, loyalty_again, loyalty_begun_again, may_be_attached_to,
-    permanent_cant_get_counters, too_new_to_tap,
+    permanent_cant_get_counters, permanent_cant_remove_counters, too_new_to_tap,
 };
 use player::player_rules_of;
 pub use player::{

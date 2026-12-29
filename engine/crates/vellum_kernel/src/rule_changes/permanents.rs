@@ -228,3 +228,22 @@ pub(super) fn of_permanents(
         ) => Err(Unchecked::Rule),
     }
 }
+
+/// Classifies [`vellum_card::Governed::RemoveCounters`] over `on`.
+pub(super) fn remove_counters(on: Objects) -> Result<RuleKind, Unchecked> {
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = on
+    {
+        if of_a_permanent(filter) {
+            Ok(RuleKind::CantRemoveCounters)
+        } else {
+            Err(Unchecked::Filter)
+        }
+    } else if matches!(on, Objects::This | Objects::AttachedTo) {
+        Ok(RuleKind::CantRemoveCounters)
+    } else {
+        Err(Unchecked::Rule)
+    }
+}

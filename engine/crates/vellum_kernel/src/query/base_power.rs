@@ -100,9 +100,11 @@ impl<L: Layout> Rederive<'_, L> {
         n: i8,
     ) -> bool {
         match (stat, cmp) {
-            (Stat::ManaValue, Comparison::AtMost) => {
-                u64::try_from(n).is_ok_and(|n| self.mana_value(t, self.battlefield()[i]) <= n)
-            }
+            (Stat::ManaValue, Comparison::AtMost | Comparison::AtLeast | Comparison::Equal) => cmp
+                .holds_wide(
+                    i64::try_from(self.mana_value(t, self.battlefield()[i])).unwrap_or(i64::MAX),
+                    i64::from(n),
+                ),
             (Stat::BasePower, _) => {
                 debug_assert!(t.can(Capability::ReadsBasePower));
                 cmp.holds_wide(self.base_pt.as_slice()[i].0.to_i64(), i64::from(n))

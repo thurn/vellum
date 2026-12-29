@@ -202,6 +202,13 @@ impl Ctx {
             Governed::CantUntap(objects) => {
                 return format!("{} can't become untapped", self.objects(objects));
             }
+            Governed::RemoveCounters { on, kind } => {
+                return format!(
+                    "{} counters can't be removed from {}",
+                    kind.name(),
+                    self.objects(on)
+                );
+            }
             Governed::BeSacrificed(objects) => {
                 return steps::cant_be_sacrificed(self, objects);
             }

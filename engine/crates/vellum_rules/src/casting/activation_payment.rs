@@ -552,7 +552,7 @@ impl<L: Layout> ActivationPayment<L> {
                     let (player, source) = (self.player, self.source.slot);
                     let able =
                         parts::candidates_through(s, t, player, source, action, chosen, words);
-                    parts::most_x(s, able, action) >= self.x
+                    parts::most_x(s, t, able, action) >= self.x
                 }
                 ChosenRemoval::Counters(action, chosen) => {
                     let (player, source) = (self.player, self.source.slot);
