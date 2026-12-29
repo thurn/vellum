@@ -132,4 +132,39 @@ impl Ctx {
             format!("it enters with {number} additional {kind} on it if it's {noun}"),
         ])
     }
+
+    /// "Put one, two, or three target creature cards from graveyards onto the battlefield under
+    /// your control. Each of them enters with an additional -1/-1 counter on it.": several target
+    /// graveyard cards put onto the battlefield with counters.
+    pub(super) fn enters_with_additional_each(&mut self, onto: &PutOnto) -> Option<Vec<String>> {
+        if onto.counters.is_empty()
+            || onto.counters_if.is_some()
+            || onto.attacking.is_some()
+            || !onto.changed.is_empty()
+        {
+            return None;
+        }
+        let Objects::Target(spec) = onto.objects else {
+            return None;
+        };
+        if !self.target_is_plural(spec)
+            || !self
+                .targets
+                .get(spec.index())
+                .is_some_and(|target| target.kind == crate::TargetKind::GraveyardCard)
+        {
+            return None;
+        }
+        let counters = self.arrival_counters(onto.counters);
+        let (number, kind) = counters.split_once(' ')?;
+        let number = if number == "a" { "an" } else { number };
+        let returned = self.put_onto(&PutOnto {
+            counters: &[],
+            ..*onto
+        });
+        Some(vec![
+            returned,
+            format!("each of them enters with {number} additional {kind} on it"),
+        ])
+    }
 }

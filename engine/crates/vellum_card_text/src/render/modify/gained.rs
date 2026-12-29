@@ -81,3 +81,29 @@ pub(super) fn gained_words(modification: Modification, predicate: &str, gain: &s
     }
     vec![said.to_owned()]
 }
+
+/// Appends a keyword, protection, or ward loss to a shared "lose ..." predicate in order,
+/// returning whether `modification` was one of those losses.
+pub(in crate::render) fn join_loss(
+    modification: Modification,
+    lose: &str,
+    after_lose: &mut bool,
+    removed: &mut Vec<String>,
+    predicates: &mut Vec<String>,
+) -> bool {
+    let items = match modification {
+        Modification::LoseKeywords(set) => keywords(set),
+        Modification::LoseProtection => vec!["protection".to_owned()],
+        Modification::LoseWard => vec!["ward".to_owned()],
+        _ => return false,
+    };
+    if *after_lose && let Some(last) = predicates.last_mut() {
+        removed.extend(items);
+        *last = format!("{lose}{}", list(removed, "and"));
+    } else {
+        *removed = items;
+        predicates.push(format!("{lose}{}", list(removed, "and")));
+        *after_lose = true;
+    }
+    true
+}

@@ -228,6 +228,20 @@ impl Ctx {
         true
     }
 
+    /// Whether `modifications` contains multiple color-protection grants whose union is all five
+    /// colors, so they should render once as "protection from each color".
+    pub(super) fn all_five_color_protections(&self, modifications: &[Modification]) -> bool {
+        let mut count = 0usize;
+        let mut union = Colors::NONE;
+        for modification in modifications {
+            if let Modification::AddProtection(Protection::ColorWords(set)) = modification {
+                union = union.union(set.read(&self.words));
+                count += 1;
+            }
+        }
+        count > 1 && union == Colors::ALL
+    }
+
     /// The quality of [`Protection::From`]: "multicolored", "Goblins", "each of your opponents".
     #[expect(
         clippy::wildcard_enum_match_arm,

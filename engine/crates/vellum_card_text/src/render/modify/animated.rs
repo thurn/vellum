@@ -17,6 +17,8 @@ pub(in crate::render::modify) struct JoinedTypes {
     pub(in crate::render::modify) count: usize,
     /// Whether the text also says the colors that the effect sets.
     pub(in crate::render::modify) says_colors: bool,
+    /// Whether the text also says a protection grant after base power and toughness.
+    pub(in crate::render::modify) says_protection: bool,
 }
 
 impl Ctx {
@@ -26,7 +28,7 @@ impl Ctx {
     /// ([CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a)) and those added after
     /// it, with a set base power and toughness. `None` when no type is added.
     pub(in crate::render::modify) fn joined_creature_types(
-        &self,
+        &mut self,
         modifications: &[Modification],
     ) -> Option<JoinedTypes> {
         let start =
@@ -74,13 +76,38 @@ impl Ctx {
         let says_colors = modifications.contains(&Modification::LoseAllAbilities)
             && base.is_some()
             && color.is_some();
-        let text = if says_colors {
-            words.splice(0..0, color);
+        let with_base_pt = says_colors
+            || (base.is_some()
+                && !modifications
+                    .iter()
+                    .any(|m| matches!(m, Modification::AddTypes(_) | Modification::SetTypes(_))));
+        let protection = if with_base_pt && !says_colors {
+            modifications.iter().find_map(|m| {
+                if let Modification::AddProtection(from) = m {
+                    Some(self.protection(*from, super::super::protection::SaidBy::Resolving))
+                } else {
+                    None
+                }
+            })
+        } else {
+            None
+        };
+        let says_protection = protection.is_some();
+        let text = if with_base_pt {
+            if says_colors {
+                words.splice(0..0, color);
+            }
             let base = base.unwrap_or_default();
-            format!(
-                "becomes {} with base power and toughness {base}",
-                with_article(&words.join(" "))
-            )
+            match protection {
+                Some(protection) => format!(
+                    "becomes {} with base power and toughness {base} and {protection}",
+                    with_article(&words.join(" "))
+                ),
+                None => format!(
+                    "becomes {} with base power and toughness {base}",
+                    with_article(&words.join(" "))
+                ),
+            }
         } else {
             words.splice(0..0, base);
             format!("becomes {}", with_article(&words.join(" ")))
@@ -90,6 +117,7 @@ impl Ctx {
             start,
             count,
             says_colors,
+            says_protection,
         })
     }
 

@@ -24,8 +24,8 @@ mod each;
 mod gained;
 
 use each::becomes_a_frog;
-pub(super) use gained::hexproof_from_color;
 use gained::{add_card_types, gained, gained_words};
+pub(super) use gained::{hexproof_from_color, join_loss};
 
 /// One part of the effect in words: a whole clause, or what the objects do, said after them.
 enum Said {
@@ -119,6 +119,16 @@ impl Ctx {
         {
             text = text.replacen(" and gains ", " and has ", 1);
         }
+        // On a triggered ability, "until end of turn" follows a quoted triggered grant, so a
+        // single-sentence grant drops the period before its closing quote.
+        if self.trigger.is_some()
+            && duration == Duration::EndOfTurn
+            && let Some(inner) = text.strip_suffix(".\"")
+            && !inner.contains(". ")
+            && !inner.contains(": ")
+        {
+            text = format!("{inner}\"");
+        }
         text
     }
 
@@ -210,6 +220,8 @@ impl Ctx {
         let gain = if plural { "gain " } else { "gains " };
         let lose = if plural { "lose " } else { "loses " };
         let mut said = 0;
+        let all_colors = self.all_five_color_protections(modifications);
+        let mut said_all_colors = false;
         // "It becomes a 3/2 Human Faerie Rogue and gains double strike".
         let joined = self
             .joined_creature_types(modifications)
@@ -217,6 +229,15 @@ impl Ctx {
         for (at, &modification) in modifications.iter().enumerate() {
             if at < said || self.said_by_keyword_grant(modification, modifications) {
                 continue;
+            }
+            if let Some(base) = animated {
+                if let Modification::AddTypes(_) = modification {
+                    predicates.push(self.becomes_artifact_creature_of(objects, base, plural));
+                    continue;
+                }
+                if let Modification::SetBasePt(..) = modification {
+                    continue;
+                }
             }
             if let Some((types, count)) = self.becomes_types(objects, &modifications[at..], plural)
             {
@@ -233,18 +254,26 @@ impl Ctx {
                 if joined.says_colors && matches!(modification, Modification::SetColorWords(_)) {
                     continue;
                 }
+                if joined.says_protection && matches!(modification, Modification::AddProtection(_))
+                {
+                    continue;
+                }
                 if let Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_)) = modification {
                     continue;
                 }
             }
-            if let Some(base) = animated {
-                if let Modification::AddTypes(_) = modification {
-                    predicates.push(self.becomes_artifact_creature_of(objects, base, plural));
-                    continue;
+            if all_colors
+                && matches!(
+                    modification,
+                    Modification::AddProtection(crate::Protection::ColorWords(_))
+                )
+            {
+                if !said_all_colors {
+                    let verb = if plural { "gain" } else { "gains" };
+                    predicates.push(format!("{verb} protection from each color"));
+                    said_all_colors = true;
                 }
-                if let Modification::SetBasePt(..) = modification {
-                    continue;
-                }
+                continue;
             }
             if becoming && part_of_becoming(modification) {
                 if !said_becoming {
@@ -650,32 +679,6 @@ impl Ctx {
             }
         })
     }
-}
-
-/// Appends a keyword, protection, or ward loss to a shared "lose ..." predicate in order,
-/// returning whether `modification` was one of those losses.
-pub(super) fn join_loss(
-    modification: Modification,
-    lose: &str,
-    after_lose: &mut bool,
-    removed: &mut Vec<String>,
-    predicates: &mut Vec<String>,
-) -> bool {
-    let items = match modification {
-        Modification::LoseKeywords(set) => keywords(set),
-        Modification::LoseProtection => vec!["protection".to_owned()],
-        Modification::LoseWard => vec!["ward".to_owned()],
-        _ => return false,
-    };
-    if *after_lose && let Some(last) = predicates.last_mut() {
-        removed.extend(items);
-        *last = format!("{lose}{}", list(removed, "and"));
-    } else {
-        *removed = items;
-        predicates.push(format!("{lose}{}", list(removed, "and")));
-        *after_lose = true;
-    }
-    true
 }
 
 /// Whether the effect sets the card types and something more that a card says in the same

@@ -371,3 +371,27 @@ fn compulsory_first_draw_branches_merge_into_one_paragraph() {
          deals 3 damage to any target."
     );
 }
+
+#[test]
+fn noncreature_artifact_self_animation_says_pt_inline_and_creature_keeps_base_pt() {
+    static ABILITIES: [Ability; 1] =
+        [
+            Ability::activated(crate::Cost::mana(crate::mana::mana("{4}"))).effect(&modify(
+                this(),
+                &[
+                    Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(4)),
+                    Modification::AddTypes(Types::ARTIFACT.union(Types::CREATURE)),
+                ],
+                Duration::EndOfTurn,
+            )),
+        ];
+    assert_eq!(
+        text(Types::ARTIFACT, &ABILITIES),
+        "{4}: This artifact becomes a 4/4 artifact creature until end of turn."
+    );
+    assert_eq!(
+        text(Types::ARTIFACT.union(Types::CREATURE), &ABILITIES),
+        "{4}: This creature becomes an artifact creature with base power and toughness 4/4 until \
+         end of turn."
+    );
+}

@@ -75,9 +75,21 @@ impl Ctx {
         if !marked || n != 2 || matching.to.is_some() || matching.combat.is_some() {
             return None;
         }
-        let kind = super::filters::Kind::Permanent;
+        let kind = if names_a_card_type(matching.source) {
+            super::filters::Kind::Permanent
+        } else {
+            super::filters::Kind::Source
+        };
         let sources = self.noun(matching.source, kind).plural(kind);
         Some(format!("double all damage that {sources} would deal"))
+    }
+}
+
+fn names_a_card_type(filter: Filter) -> bool {
+    match filter {
+        Filter::Types(_) => true,
+        Filter::All(parts) => parts.iter().any(|&part| names_a_card_type(part)),
+        _ => false,
     }
 }
 

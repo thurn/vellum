@@ -223,7 +223,7 @@ impl Ctx {
         ))
     }
 
-    /// Records the kind of permanent a return of every one of them to its owner's hand names.
+    /// Records the kind of permanent a return to its owner's hand names.
     pub(super) fn note_returned(&mut self, objects: Objects) {
         self.returned_this_way = None;
         if let Objects::All {
@@ -233,6 +233,13 @@ impl Ctx {
         {
             let noun = self.noun(filter, Kind::Permanent);
             self.returned_this_way = Some(noun.singular(Kind::Permanent));
+        } else if let Objects::Target(spec) = objects
+            && self
+                .targets
+                .get(spec.index())
+                .is_some_and(|target| target.kind == crate::TargetKind::Permanent)
+        {
+            self.returned_this_way = Some("permanent".to_owned());
         }
     }
 
@@ -344,8 +351,12 @@ impl Ctx {
             filter,
         } = objects
         {
-            let noun = self.noun(filter, Kind::Permanent);
-            self.destroyed_this_way = Some(noun.singular(Kind::Permanent));
+            let word = if matches!(filter, Filter::AnyOf(_)) {
+                "permanent".to_owned()
+            } else {
+                self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+            };
+            self.destroyed_this_way = Some(word);
         }
     }
 

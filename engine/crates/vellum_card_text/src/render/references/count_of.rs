@@ -86,6 +86,17 @@ impl Ctx {
                 "{} for each spell and ability countered this way",
                 super::super::words::with_article(singular)
             ),
+            // "A 1/1 white and blue Merfolk creature token for each permanent returned to its
+            // owner's hand this way".
+            Amount::ThatMany
+                if singular.ends_with("token")
+                    && let Some(kind) = self.returned_this_way.as_deref() =>
+            {
+                format!(
+                    "{} for each {kind} returned to its owner's hand this way",
+                    super::super::words::with_article(singular)
+                )
+            }
             // The trigger's amount, "that many": Light of Promise's "put that many +1/+1
             // counters on this creature" after "whenever you gain life".
             // After a payment of {X}, the number is X.
@@ -131,6 +142,13 @@ impl Ctx {
             }
             Amount::Plus(n, Amount::ThatMany) => {
                 format!("that many {plural} plus {}", super::super::words::number(n))
+            }
+            Amount::DestroyedThisWay => {
+                let kind = self.destroyed_kind();
+                format!(
+                    "{} for each {kind} destroyed this way",
+                    super::super::words::with_article(singular)
+                )
             }
             Amount::Times(n, Amount::DestroyedThisWay) => {
                 let kind = self.destroyed_kind();
@@ -517,7 +535,6 @@ impl Ctx {
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::PowerExiledMatching(_)
-            | Amount::DestroyedThisWay
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::TimesKickedOf(_)

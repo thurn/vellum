@@ -14,6 +14,17 @@ impl Ctx {
         let Some(ability) = self.face.and_then(|face| face.grants.get(ix.index())) else {
             return "[granted ability]".to_owned();
         };
+        // "Whenever this creature deals combat damage to a player or planeswalker, draw a card":
+        // the granted trigger is about the creature that has it, not the card that grants it.
+        if ability.trigger().is_some_and(|trigger| {
+            matches!(trigger.subject, Subject::This)
+                && matches!(trigger.event, TriggerEvent::DealsDamage { .. })
+        }) {
+            let this = std::mem::replace(&mut self.this, crate::render::THIS_CREATURE.to_owned());
+            let text = self.quoted(ability);
+            self.this = this;
+            return text;
+        }
         // "When this creature dies", granted by an instant or sorcery, is about the creature
         // that has the ability and not about the spell.
         let dies = |trigger: &crate::Trigger| {

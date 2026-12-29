@@ -586,6 +586,8 @@ impl Ctx {
             format!("{what} from defending player's graveyard")
         } else if unmarked(what).ends_with(" graveyard") {
             what.replacen(" in ", " from ", 1)
+        } else if self.is_plural(objects) {
+            format!("{what} from graveyards")
         } else {
             format!("{what} from a graveyard")
         }

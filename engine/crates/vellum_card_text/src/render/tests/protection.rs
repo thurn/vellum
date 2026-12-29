@@ -205,3 +205,36 @@ fn permanents_a_filter_accepts_cant_transform() {
         "Non-Human Werewolves you control can't transform."
     );
 }
+
+#[test]
+fn five_color_protections_group_as_each_color_but_four_do_not() {
+    static FIVE: Effect = modify(
+        this(),
+        &[
+            Modification::AddProtection(Protection::Colors(Colors::WHITE)),
+            Modification::AddProtection(Protection::Colors(Colors::BLUE)),
+            Modification::AddProtection(Protection::Colors(Colors::BLACK)),
+            Modification::AddProtection(Protection::Colors(Colors::RED)),
+            Modification::AddProtection(Protection::Colors(Colors::GREEN)),
+        ],
+        Duration::UntilYourNextTurn,
+    );
+    static FOUR: Effect = modify(
+        this(),
+        &[
+            Modification::AddProtection(Protection::Colors(Colors::WHITE)),
+            Modification::AddProtection(Protection::Colors(Colors::BLUE)),
+            Modification::AddProtection(Protection::Colors(Colors::BLACK)),
+            Modification::AddProtection(Protection::Colors(Colors::RED)),
+        ],
+        Duration::UntilYourNextTurn,
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&FIVE)),
+        "This spell gains protection from each color until your next turn."
+    );
+    let four = render_ability(&Ability::spell().effect(&FOUR));
+    assert!(!four.contains("each color"), "{four}");
+    assert!(four.contains("protection from white"), "{four}");
+    assert!(four.contains("protection from red"), "{four}");
+}
