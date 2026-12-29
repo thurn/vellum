@@ -342,7 +342,8 @@ fn a_rebased_mixed_gate_reclaims_the_lint_target_when_its_reader_finishes() {
     );
     assert!(waits["land:tree-cleanup"].0 > 1.0, "{waits:?}");
     let (seconds, why) = &waits["land:disk-reclaim"];
-    assert!((*seconds - 1.0).abs() < 0.01, "{waits:?}");
+    // The fake clock advances once before measuring the output and once before deleting it.
+    assert!((*seconds - 2.0).abs() < 0.01, "{waits:?}");
     assert!(why.contains("with 1.8 GB free"), "{why}");
 }
 
