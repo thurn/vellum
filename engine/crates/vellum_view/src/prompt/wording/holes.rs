@@ -29,6 +29,22 @@ pub struct Holes<'a> {
     pub does: Does,
 }
 
+/// The mana or counter cost shown by `d`'s prompt wording. For [`Purpose::Miracle`], a nonzero
+/// `count` marks that the card has more than one miracle cost, so `{0}` (`ManaCost::NONE`) is
+/// still displayed instead of treated as absent.
+pub(in crate::prompt) fn prompt_cost<L: Layout>(
+    d: &Decision<L>,
+    counters: Option<(vellum_engine::state::CounterKind, u8)>,
+) -> Option<String> {
+    counters
+        .map(|(kind, count)| super::counters_asked(kind, count))
+        .or_else(|| {
+            (d.prompt.cost != vellum_engine::card::ManaCost::default()
+                || (d.prompt.purpose == Purpose::Miracle && d.prompt.count > 0))
+                .then(|| crate::protocol::mana_text(d.prompt.cost))
+        })
+}
+
 /// [`Holes::others`] for `d`, asked about the card `about`. A scry's prompt is about no one card, so
 /// it reads the first card it shows, `shown`: a fateseal deals out another player's library in it. A
 /// card in a shared library or graveyard has no owner, so it stays "your".

@@ -2,7 +2,7 @@
 //! carries ([`Prompt`]) by public slot and relative to the viewer, worded by the table.
 
 use vellum_engine::card::{
-    ManaCost, Measure, ModeIx, ModePicks, Part, Place, Prompt, Purpose, Types,
+    Measure, ModeIx, ModePicks, Part, Place, Prompt, Purpose, Types,
 };
 use vellum_engine::filter::Evaluate as _;
 use vellum_engine::memos::LinkKind;
@@ -14,7 +14,7 @@ use vellum_protocol::prompt::{ModeOption, ModeSelection};
 
 use super::pick::materials;
 use super::wording::{
-    Does, Holes, budget_words, cancel_word, counters_asked, counters_or_tokens, end_words,
+    Does, Holes, budget_words, cancel_word, counters_or_tokens, end_words,
     modal_target_title, mode_subtitle, pile_word, range_words, spree_words, tiered_words,
 };
 use super::{Lies, Pile, PromptView, ShapeBody, Words};
@@ -93,9 +93,7 @@ pub fn prompt_view<L: Layout>(
         Purpose::PayAnyCounters => d.prompt.counter_kind().map(|kind| (kind, 1)),
         _ => d.prompt.counter_cost(),
     };
-    let cost = counters
-        .map(|(kind, count)| counters_asked(kind, count))
-        .or_else(|| (d.prompt.cost != ManaCost::default()).then(|| mana_text(d.prompt.cost)));
+    let cost = super::wording::prompt_cost(d, counters);
     let holes = Holes {
         count: d.prompt.count,
         most: d.prompt.most,

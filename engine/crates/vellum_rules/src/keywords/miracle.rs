@@ -78,34 +78,43 @@ pub(crate) fn as_drawn<L: Layout>(
     if game.table.can(Capability::RevealFirstDraw) {
         reveal_for_permanents(game, player, slot)?;
     }
-    if let Some(ability) = miracle_ability(game.state, game.table, slot) {
-        let ability = TriggeredAbility::own(ability);
-        offer(game, player, slot, ability, TriggerInfo::default())?;
-    }
+    let printed = miracle_ability(game.state, game.table, slot);
+    let printed_cost = printed.and_then(|_| printed_miracle_cost(game.state, game.table, slot));
+    let mut given_costs: L::Queue<(u8, vellum_card::ManaCost), ELSEWHERE> = Default::default();
     if is_given(game.table) {
-        offer_given(game, player, slot)?;
+        // The instruction that drew the card may have changed which effects there are.
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        for (reach, number) in given(game.state, game.table, slot) {
+            hit_giver(game.state, game.table, reach);
+            if let Some((_, cost)) = game
+                .table
+                .keyed_grants()
+                .miracles()
+                .find(|&(n, _)| n == number)
+            {
+                given_costs.push((number, cost))?;
+            }
+        }
     }
-    Ok(())
-}
-
-/// Offers `player` to reveal the card they drew for each miracle that an effect gives it in their
-/// hand now ([`vellum_card::Modification::GrantMiracle`]). The effect is read with the card already
-/// in the hand, since only there does it reach the card. Each gives an ability of its own, with a
-/// reveal of its own. The ability that triggers carries which cost it lets the card be cast for, so
-/// the card may still be cast for it once the source of the effect has left.
-#[cold]
-#[inline(never)]
-fn offer_given<L: Layout>(game: &mut Game<'_, L>, player: Seat, slot: L::Slot) -> Result<(), Full> {
-    // The instruction that drew the card may have changed which effects there are.
-    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-    let mut costs: L::Queue<u8, ELSEWHERE> = Default::default();
-    for (reach, number) in given(game.state, game.table, slot) {
-        hit_giver(game.state, game.table, reach);
-        costs.push(number)?;
+    let has_other_cost = |cost: vellum_card::ManaCost| {
+        printed_cost.is_some_and(|c| c != cost) || given_costs.iter().any(|&(_, c)| c != cost)
+    };
+    if let Some(ability) = printed {
+        let cost = printed_cost.filter(|&c| has_other_cost(c));
+        let ability = TriggeredAbility::own(ability);
+        offer(game, player, slot, ability, TriggerInfo::default(), cost)?;
     }
-    for &number in costs.iter() {
+    for &(number, given_cost) in given_costs.iter() {
+        let cost = has_other_cost(given_cost).then_some(given_cost);
         let info = TriggerInfo::new(None, player, L::Count::from(number));
-        offer(game, player, slot, TriggeredAbility::given_miracle(), info)?;
+        offer(
+            game,
+            player,
+            slot,
+            TriggeredAbility::given_miracle(),
+            info,
+            cost,
+        )?;
     }
     Ok(())
 }
@@ -140,7 +149,7 @@ pub(crate) fn given<L: Layout>(
 }
 
 /// The number among the game's grants of the cost that the resolving miracle ability lets its card be
-/// cast for, if an effect gave the card that miracle ([`offer_given`]) and its face does not list it.
+/// cast for, if an effect gave the card that miracle ([`as_drawn`]) and its face does not list it.
 #[cold]
 #[inline(never)]
 pub(crate) fn given_cost<L: Layout>(resolution: &Resolution<'_, L>) -> Option<u8> {
@@ -152,15 +161,17 @@ pub(crate) fn given_cost<L: Layout>(resolution: &Resolution<'_, L>) -> Option<u8
 }
 
 /// Asks `player` whether to reveal the card in `slot` for its miracle `ability`, and has the ability
-/// trigger if they do.
+/// trigger if they do. `cost` is set when the card has more than one miracle cost, so the player
+/// can tell the reveals apart.
 fn offer<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     slot: L::Slot,
     ability: TriggeredAbility,
     info: TriggerInfo<L>,
+    cost: Option<vellum_card::ManaCost>,
 ) -> Result<(), Full> {
-    if !reveal(game, player, slot, Purpose::Miracle)? {
+    if !reveal(game, player, slot, Purpose::Miracle, cost)? {
         return Ok(());
     }
     let s = &mut *game.state;
@@ -218,6 +229,30 @@ fn miracle_ability<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Opt
     Some(AbilityIx::new(u8::try_from(index).ok()?))
 }
 
+/// The miracle cost of the card in `slot`, if its printed face has one
+/// ([`vellum_card::CastingOption::Miracle`]). A card in a hand has its printed characteristics.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a card in a hand has the abilities of its printed face"
+)]
+fn printed_miracle_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<vellum_card::ManaCost> {
+    s.copiable(slot)
+        .face(t)
+        .casting
+        .iter()
+        .find_map(|option| {
+            if let vellum_card::CastingOption::Miracle(cost) = option {
+                Some(*cost)
+            } else {
+                None
+            }
+        })
+}
+
 /// Each ability offers its own reveal, even if another one already revealed this card.
 /// See CR 121.2: "If a player is instructed to draw multiple cards, that player performs
 /// that many individual card draws."
@@ -226,11 +261,17 @@ fn reveal<L: Layout>(
     player: Seat,
     slot: L::Slot,
     purpose: Purpose,
+    cost: Option<vellum_card::ManaCost>,
 ) -> Result<bool, Full> {
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     options.push(Opt::Yes)?;
     options.push(Opt::No)?;
-    let d = Decision::options(player, DecisionKind::YesNo, options, Prompt::new(purpose))
+    let prompt = match cost {
+        // `count` marks that the card has more than one miracle cost, since `{0}` is `ManaCost::NONE`.
+        Some(cost) => Prompt::new(purpose).count(1).cost(cost),
+        None => Prompt::new(purpose),
+    };
+    let d = Decision::options(player, DecisionKind::YesNo, options, prompt)
         .about(Bitboard::single(slot));
     let answer = replacement::answer(game.state, game.sink, &d)?;
     if d.candidates.option(answer) != Some(Opt::Yes) {
@@ -317,7 +358,7 @@ fn reveal_for_permanents<L: Layout>(
         enqueue_if_revealed_matches(game, t, player, slot, &mut pending, words)?;
     }
     for &(mut pending, words) in offers.iter() {
-        if !reveal(game, player, slot, Purpose::RevealFirstDraw)? {
+        if !reveal(game, player, slot, Purpose::RevealFirstDraw, None)? {
             continue;
         }
         enqueue_if_revealed_matches(game, t, player, slot, &mut pending, words)?;

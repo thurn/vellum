@@ -928,3 +928,29 @@ fn a_move_of_another_players_card_never_calls_it_yours() {
         "Exile the top card of its owner's library?"
     );
 }
+
+#[test]
+fn miracle_names_the_cost_only_when_the_prompt_carries_one() {
+    let prompt = Prompt::new(Purpose::Miracle);
+    let plain = Holes::default().said(&prompt, Some(Zone::Hand));
+    assert_eq!(english(&plain.title), "Reveal for miracle?");
+    assert_eq!(english(&plain.yes), "Take Action");
+    assert_eq!(english(&plain.no), "Decline");
+
+    let printed = Holes {
+        cost: Some("{W}"),
+        ..Holes::default()
+    }
+    .said(&prompt, Some(Zone::Hand));
+    assert_eq!(english(&printed.title), "Reveal for miracle?");
+    assert_eq!(printed.yes, Msg::prompt_candidate_with_miracle("{W}"));
+    assert_eq!(english(&printed.no), "Decline");
+
+    let given = Holes {
+        cost: Some("{0}"),
+        ..Holes::default()
+    }
+    .said(&prompt, Some(Zone::Hand));
+    assert_eq!(given.yes, Msg::prompt_candidate_with_miracle("{0}"));
+    assert_ne!(printed.yes, given.yes);
+}

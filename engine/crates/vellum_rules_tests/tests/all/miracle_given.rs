@@ -282,10 +282,16 @@ fn two_givers_ask_twice_and_offer_their_own_costs() {
     g.give(me, GIVER_FOR_ONE.name, Zone::Battlefield);
     let card = g.on_top(me, BIG.name);
     draw_one(&mut g, me);
-    // Only the second is taken, which no land can pay for.
-    assert!(asks_reveal(&g.current()));
+    // Only the second is taken, which no land can pay for. Each question carries its own cost.
+    let first = g.current();
+    assert!(asks_reveal(&first));
+    assert_eq!(first.prompt.count, 1);
+    assert_eq!(first.prompt.cost, ManaCost::NONE);
     g.pick(Opt::No);
-    assert!(asks_reveal(&g.current()));
+    let second = g.current();
+    assert!(asks_reveal(&second));
+    assert_eq!(second.prompt.count, 1);
+    assert_eq!(second.prompt.cost, ManaCost::generic(1));
     g.pick(Opt::Yes);
     g.current();
     assert_eq!(g.s.stack().len(), 1);
@@ -301,8 +307,13 @@ fn two_givers_ask_twice_and_offer_their_own_costs() {
     g.give(me, GIVER.name, Zone::Battlefield);
     let card = g.on_top(me, BIG.name);
     draw_one(&mut g, me);
+    let first = g.current();
+    assert!(asks_reveal(&first));
+    assert_eq!(first.prompt.cost, ManaCost::NONE);
     g.pick(Opt::Yes);
-    assert!(asks_reveal(&g.current()), "the second copy asks too");
+    let second = g.current();
+    assert!(asks_reveal(&second), "the second copy asks too");
+    assert_eq!(second.prompt.cost, ManaCost::NONE);
     g.pick(Opt::No);
     cast_given(&mut g, card);
 }
@@ -315,8 +326,15 @@ fn a_card_that_prints_miracle_has_both() {
     let card = g.on_top(me, PRINTED.name);
     draw_one(&mut g, me);
     // Its own first, for a cost that cannot be paid, then the given one.
+    let printed = g.current();
+    assert!(asks_reveal(&printed));
+    assert_eq!(printed.prompt.count, 1);
+    assert_eq!(printed.prompt.cost, ManaCost::generic(1));
     g.pick(Opt::No);
-    assert!(asks_reveal(&g.current()));
+    let given = g.current();
+    assert!(asks_reveal(&given));
+    assert_eq!(given.prompt.count, 1);
+    assert_eq!(given.prompt.cost, ManaCost::NONE);
     assert!(miracle_payable(&g.s, &g.t, me, card));
     g.pick(Opt::Yes);
     cast_given(&mut g, card);

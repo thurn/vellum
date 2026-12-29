@@ -658,17 +658,18 @@ fn plate_text<L: Layout>(
         };
         super::keyword_line::cast_trigger(t.def(e.card()), e.face(), of.ability)
     };
-    warp_trigger_text(e, face)
+    warp_trigger_text(t, e, face)
         .or_else(on_cast)
         .or_else(|| super::rules_text::entry_modes_text(t, obs, e))
 }
 
 /// Arena uses warp's reminder words for its delayed trigger (`EyXrltZ1IBE` 5:48).
 fn warp_trigger_text<L: Layout>(
+    t: &GameTable,
     e: &StackEntry<L>,
     face: &vellum_engine::card::Face,
 ) -> Option<String> {
-    let vellum_engine::state::StackItem::Triggered { of, .. } = e.item else {
+    let vellum_engine::state::StackItem::Triggered { of, info } = e.item else {
         return None;
     };
     let printed = || {
@@ -700,7 +701,19 @@ fn warp_trigger_text<L: Layout>(
     }
     if of.ability.is_given_miracle() {
         // The words of miracle's reminder text, since the card's own text has no miracle.
-        return Some("You may cast this card for its miracle cost.".to_owned());
+        let number = u8::try_from(info.amount.to_u64()).ok();
+        let cost = number.and_then(|number| {
+            t.keyed_grants()
+                .miracles()
+                .find_map(|(n, cost)| (n == number).then_some(cost))
+        });
+        return Some(match cost {
+            Some(cost) => format!(
+                "You may cast this card for its miracle cost ({}).",
+                super::candidates::mana_text(cost)
+            ),
+            None => "You may cast this card for its miracle cost.".to_owned(),
+        });
     }
     if of.ability.is_given_madness() {
         // The words of madness's reminder text, since the card's own text has no madness.
