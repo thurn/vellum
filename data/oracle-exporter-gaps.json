@@ -5388,15 +5388,8 @@
     "oracle": "xmage",
     "card": "Jacob Hauken, Inspector",
     "scenario": "Hauken's Insight casts a card that Jacob Hauken, Inspector exiled",
-    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
-    "gap": "Jacob Hauken's ability exiles a card from the hand as it resolves. XMage asks for that card as a target, and the exporter queues no TARGET answer for the choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Jacob Hauken, Inspector",
-    "scenario": "generated 24: choose from hand with only P1 holding permanent cards on the battlefield",
-    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
-    "gap": "Jacob Hauken's ability exiles a card from the hand as it resolves. XMage asks for that card as a target, and the exporter queues no TARGET answer for the choice."
+    "failure": "(Battlefield) PlayerA controls Hauken's Insight expected:<1> but was:<0>",
+    "gap": "XMage exiles the chosen card and leaves Jacob Hauken untransformed after the scripted payment."
   },
   {
     "oracle": "xmage",
@@ -8805,18 +8798,6 @@
     "scenario": "the only card in hand is exiled",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
     "gap": "XMage asks the target opponent for the card to exile as a target even when it is the only one in their hand. Vellum exiles it without asking, so the exporter has no answer to this extra choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Bane Alley Broker",
-    "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
-    "gap": "XMage asks for the card to exile from the hand as a target, which the driver scripts as a choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Bane Alley Broker",
-    "scenario": "generated 18: choose from hand with only P1 holding permanent cards on the battlefield",
-    "gap": "XMage asks for the card to exile from the hand as a target, which the driver scripts as a choice."
   },
   {
     "oracle": "xmage",

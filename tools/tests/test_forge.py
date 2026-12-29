@@ -704,6 +704,17 @@ def test_forge_replays_recorded_taps_and_entry_choices(
 
     portal = {"zone": "Battlefield", "player": 0, "name": "Thran Portal", "index": 0}
     cases: dict[str, tuple[str, list[Json]]] = {
+        "the mana color depends on whether a land was played": (
+            "p0hand=Yavimaya, Cradle of Growth;Diregraf Ghoul\n"
+            "p0battlefield=River of Tears",
+            [
+                {"op": "play_land", "player": 0, "card": "Yavimaya, Cradle of Growth"},
+                cast_with("Diregraf Ghoul", tap("River of Tears", "B")),
+                {"op": "resolve"},
+                controls(0, "Diregraf Ghoul"),
+                pool([0, 0, 0, 0, 0, 0]),
+            ],
+        ),
         # Burn Together is red, so White Knight's protection from black does not stop the target.
         "an Adventure chooses targets using its spell color": (
             "p0hand=Callous Sell-Sword\np0battlefield=Callous Sell-Sword;Mountain\n"

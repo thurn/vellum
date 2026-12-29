@@ -4844,13 +4844,31 @@ public final class VellumForgeHarness {
                 } else {
                     // Forge resolves the source's chosen color through mana(). Special mana
                     // also uses that method to set a choice, so leave it alone during inspection.
-                    String produced = part.isSpecialMana() ? part.getOrigProduced() : part.mana(mana);
+                    String produced = part.isSpecialMana() ? part.getOrigProduced() : fixedManaProduct(card, mana);
                     if (!produced.isEmpty()) {
                         options.add(Map.entry(mana, produced));
                     }
                 }
             }
             return options;
+        }
+
+        /** The color of a fixed tap can come from its second effect when its first is inactive. */
+        private static String fixedManaProduct(Card card, SpellAbility mana) {
+            forge.game.spellability.AbilityManaPart part = mana.getManaPart();
+            SpellAbility next = mana.getSubAbility();
+            if (mana.getApi() == ApiType.Mana && next != null && next.getApi() == ApiType.Mana
+                    && next.getSubAbility() == null) {
+                forge.game.spellability.AbilityManaPart alternative = next.getManaPart();
+                if (!alternative.isComboMana() && !alternative.isAnyMana() && !alternative.isSpecialMana()
+                        && Run.remembers(part) == Run.remembers(alternative)) {
+                    mana.setActivatingPlayer(card.getController());
+                    if (!mana.metConditions()) {
+                        return next.metConditions() ? alternative.mana(next) : "";
+                    }
+                }
+            }
+            return part.mana(mana);
         }
 
         /** Whether the cost of `paying` has more shards of `color` than the pool has mana of it. */
