@@ -798,9 +798,9 @@ fn coordinated_subtype_and_type_spells_with_flash() {
 }
 
 /// Putting counters for each counted permanent places "on it" before "for each", and drawing
-/// equal to attacking creatures keeps that phrasing.
+/// for attacking creatures says "a card for each".
 #[test]
-fn counters_for_each_and_draw_attacking_creatures() {
+fn counters_and_draws_for_each_counted_creature() {
     use crate::prelude::{permanents, you};
     static COUNTERS: Ability = Ability::spell().effect(&Effect::AddCounters {
         objects: Objects::This,
@@ -823,7 +823,7 @@ fn counters_for_each_and_draw_attacking_creatures() {
     );
     assert_eq!(
         render_ability(&DRAW_ATTACKING),
-        "Draw cards equal to the number of attacking creatures."
+        "Draw a card for each attacking creature."
     );
 }
 

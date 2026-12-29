@@ -55,6 +55,10 @@ fn paid_permanent_noun(action: CostAction, noun: &str) -> &str {
         .iter()
         .fold(noun, |noun, said| noun.strip_prefix(said).unwrap_or(noun));
     let noun = noun.strip_suffix(" you control").unwrap_or(noun);
+    // "Sacrifice a Goblin creature: ... the sacrificed creature's power."
+    if action == CostAction::Sacrifice && noun.ends_with(" creature") {
+        return "creature";
+    }
     if action == CostAction::Exile && noun == "artifact creature" {
         "creature"
     } else {

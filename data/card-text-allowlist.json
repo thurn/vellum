@@ -8699,10 +8699,12 @@
   },
   "Path of Mettle // Metzali, Tower of Triumph": {
     "reason": "wording",
-    "note": "The renderer says \"isn't a permanent with\" for \"doesn't have\"; the damage already reaches only creatures on the battlefield.",
-    "missing": [],
+    "note": "\"Without\" and \"with\" name the same creatures as \"that doesn't have\" and \"that have\", \"two or more\" is \"at least two\", and the creature chosen at random is the one destroyed.",
+    "missing": [
+      "not"
+    ],
     "extra": [
-      "permanent"
+      "without"
     ]
   },
   "Tilonalli's Summoner": {
@@ -16010,7 +16012,7 @@
     "reason": "wording",
     "note": "Every player reveals and then draws, and one +1/+1 counter is put for each nonland card revealed. The count is taken before the draw moves the revealed cards, which changes nothing a player can act on; \"Parley\" is an ability word.",
     "diff": [
-      "Ambassador K'Ehleyr: [-parley —-] at the beginning of combat on your turn , [-each player reveals-] {+reveal+} the top card of [-their-] {+each player's+} library [-, then draws-] {+. put+} a [-card .-] {++1/+1 counter+} for each nonland card revealed this way [-, put a +1/+1 counter-] on ~ . {+each player draws a card .+}"
+      "Ambassador K'Ehleyr: [-parley —-] at the beginning of combat on your turn , [-each player reveals-] {+reveal+} the top card of [-their-] {+each player's+} library [-, then draws-] {+. put+} a [-card .-] {++1/+1 counter on ~+} for each nonland card revealed this way [-, put-] {+. each player draws+} a [-+1/+1 counter on ~-] {+card+} ."
     ]
   },
   "Borg Incursion": {
@@ -16244,9 +16246,9 @@
   },
   "Planet Killer": {
     "reason": "wording",
-    "note": "The counters are printed as one for each land they control, put on the creature itself, where they are the damaged player.",
+    "note": "\"They\" is the player dealt damage, the same player as \"that player\".",
     "diff": [
-      "Planet Killer: whenever ~ deals combat damage to a player , put a +1/+1 counter [-on it-] for each land [-that player controls-] {+they control on ~+} ."
+      "Planet Killer: whenever ~ deals combat damage to a player , put a +1/+1 counter on it for each land [-that player controls-] {+they control+} ."
     ]
   },
   "Reg Barclay, Fidgety Fantasist": {
@@ -16700,9 +16702,9 @@
   },
   "Sarek, Federation Ambassador": {
     "reason": "wording",
-    "note": "\"A card for every five\" is the count divided by five, rounded down, and \"if you draw three or more cards this way\" reads how many that draw drew.",
+    "note": "\"A card for every five\" is the count divided by five, rounded down.",
     "diff": [
-      "Sarek, Federation Ambassador: federation — at the beginning of combat on your turn , draw a [-card for every five-] {+number of cards equal to the number of+} creature types among non-Borg creatures you control {+divided by five , rounded down+} . if [-you draw three or more cards this way-] {+that many is at least 3+} , put two +1/+1 counters on each creature you control ."
+      "Sarek, Federation Ambassador: federation — at the beginning of combat on your turn , draw a [-card for every five-] {+number of cards equal to the number of+} creature types among non-Borg creatures you control {+divided by five , rounded down+} . if you draw three or more cards this way , put two +1/+1 counters on each creature you control ."
     ]
   },
   "Right of Vengeance": {
@@ -20097,5 +20099,18 @@
     ],
     "extra": [],
     "order": "discard -> discard, discard"
+  },
+  "Wakanda Forever!": {
+    "reason": "wording",
+    "note": "\"You may put a card\" is \"put up to one card\", once for the battlefield and once for the hand.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "up"
+    ]
   }
 }

@@ -245,19 +245,6 @@ impl Ctx {
             // "Draw a card for each creature that died this turn."
             if count == Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn) {
                 "a card for each creature that died this turn".to_owned()
-            } else if verb == ("draw", "draws")
-                && matches!(
-                    count,
-                    Amount::Count(Objects::All {
-                        zone: crate::Zone::Battlefield,
-                        filter: crate::Filter::All([
-                            crate::Filter::Types(crate::Types::CREATURE),
-                            crate::Filter::Attacking,
-                        ]),
-                    })
-                )
-            {
-                "cards equal to the number of attacking creatures".to_owned()
             } else {
                 c.count_of(count, "card", "cards")
             }
