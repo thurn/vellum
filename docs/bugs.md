@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A Commander game could panic when a player chose a Squad payment after an
+  opponent conceded. The casting prompt kept the number of payments the caster
+  could afford before the opponent's cards left. The engine now recalculates the
+  limit when it refreshes the prompt. The test in `commander.rs` removes an
+  opponent's Helm of Awakening mid-cast and checks that each offered count is
+  affordable, including when only the base spell can be paid. The fix was
+  [`d9a2df1cc5`](https://github.com/thurn/vellum/search?q=%22refresh%20repeatable%20spell%20costs%20after%20concessions%22&type=commits) before rebasing.
+
 - A deck assignment for Commander with 35 starting life failed before the deal.
   The session validated saved mode metadata while reading the human seats for a
   fresh deal. The deal now reads the seats directly, and saved replays still
