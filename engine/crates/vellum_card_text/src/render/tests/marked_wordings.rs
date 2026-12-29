@@ -91,6 +91,37 @@ fn doubled_damage_is_an_instruction_or_a_condition() {
     );
 }
 
+/// The time of a delayed ability is said before what it does, or after it where the card marks so.
+#[test]
+fn a_delayed_ability_says_its_time_first_or_last() {
+    static MANA: crate::Effect = crate::effect::build::add_mana_of_kind(
+        crate::effect::build::you(),
+        crate::ManaColor::Colorless,
+        Amount::Fixed(2),
+    );
+    static LATER: Trigger = Trigger::main_phase(Players::You).next();
+    const SPELL: Ability = Ability::spell().effect(&crate::effect::build::delay(1));
+    static ABILITIES: &[Ability] = &[SPELL, Ability::triggered(&LATER).effect(&MANA)];
+    static TIME_FIRST: crate::CardDef = crate::card(
+        "Test Time First",
+        &[crate::Face::EMPTY.abilities(ABILITIES)],
+    );
+    static TIME_LAST: crate::CardDef = crate::card(
+        "Test Time Last",
+        &[crate::Face::EMPTY
+            .abilities(ABILITIES)
+            .wordings(&[Wording::of(1).says_time_last()])],
+    );
+    assert_eq!(
+        crate::render::render(&TIME_FIRST),
+        "At the beginning of your next main phase, add {C}{C}."
+    );
+    assert_eq!(
+        crate::render::render(&TIME_LAST),
+        "Add {C}{C} at the beginning of your next main phase."
+    );
+}
+
 const HAD: crate::Condition =
     crate::Condition::Is(crate::Objects::TriggeredOn, Filter::WithCounter(None));
 

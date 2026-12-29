@@ -2,7 +2,10 @@
 
 use super::Ctx;
 use super::words::{number, plural, with_article};
-use crate::effect::{Amount, CoinFlips, Condition, DieResult, Effect, Parity, Players, Roll, Stop};
+use crate::KeywordEffect;
+use crate::effect::{
+    Amount, CoinFlips, Condition, DieResult, Effect, NextTime, Parity, Players, Roll, Stop,
+};
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
 /// `rolls` is who rolls and the verb: "you roll".
@@ -40,6 +43,24 @@ impl Ctx {
     /// For each flip you lose, it deals 2 damage to you. If you won five flips this way, ..."
     pub(super) fn flip_coins(&mut self, flips: &CoinFlips) -> String {
         let CoinFlips { min, max, .. } = *flips;
+        if flips.faces_only
+            && let Some(n) = flips.fixed()
+            && let Effect::Repeat {
+                body: &Effect::Keyword(&KeywordEffect::NextTime(NextTime::SkipTurn(player))),
+                stop: Stop::Times(Amount::ThatMany),
+                ..
+            } = *flips.per_win
+        {
+            // "Flip five coins. Target opponent skips their next X turns, where X is ...".
+            let skips = self.clause(player, ("skip", "skips"), |c| {
+                format!("{} next X turns", c.possessive(player))
+            });
+            return format!(
+                "flip {} coins. {}, where X is the number of coins that came up heads",
+                number(n),
+                super::words::capitalized(&skips)
+            );
+        }
         let won = self.for_each_flip(flips.per_win);
         if flips.faces_only && flips.fixed() == Some(1) {
             return self.one_coin(&won, flips.per_lose);

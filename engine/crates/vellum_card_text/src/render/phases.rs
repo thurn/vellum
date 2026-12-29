@@ -496,7 +496,8 @@ impl Ctx {
                         || self.carried_tokens_plural.is_some()
                             && trigger.event == TriggerEvent::Leaves)
                     // "Draw a card at the beginning of the next turn's upkeep."
-                    || trigger.next_turn && matches!(effect, Effect::Draw { .. }) =>
+                    || trigger.next_turn && matches!(effect, Effect::Draw { .. })
+                    || self.wording.is_some_and(|wording| wording.puts_time_last()) =>
             {
                 let mut clauses = self.body(ability.body());
                 let lead = self.trigger_text(trigger);

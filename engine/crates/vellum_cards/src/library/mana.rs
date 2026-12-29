@@ -10,6 +10,7 @@ use crate::{names, props};
 mod granted_life;
 mod granted_restricted;
 mod monocolored;
+mod next_main;
 mod outlets;
 mod snow;
 mod unspent;
@@ -773,6 +774,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::TEMUR_TAWNYBACK, monocolored::READ),
     (names::RUNE_SEALED_WALL, DUAL_AND_ANY_COLOR),
     (names::MANA_DRAIN, SCENARIOS),
+    (names::MANA_SCULPT, next_main::SPENT_ON_THE_TARGET),
     (names::DEATHRITE_SHAMAN, ONE_COLOR_MANA),
     (names::MANA_CRYPT, FLOATING_MANA),
     (props::VANILLA.card, EQUIVALENT_SOURCES),

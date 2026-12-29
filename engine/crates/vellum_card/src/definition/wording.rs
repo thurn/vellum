@@ -122,6 +122,7 @@ pub struct Wording {
     puts_onto: bool,
     one_or_more: bool,
     and_spells: bool,
+    time_last: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -168,6 +169,7 @@ impl Wording {
             puts_onto: false,
             one_or_more: false,
             and_spells: false,
+            time_last: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -486,6 +488,21 @@ impl Wording {
     /// Whether the card records [`Wording::says_your_hand`].
     pub const fn names_your_hand(&self) -> bool {
         self.your_hand
+    }
+
+    /// "Add an amount of {C} ... at the beginning of your next main phase", of a delayed ability,
+    /// where another card says the time first: "at the beginning of your next main phase, add ...".
+    #[must_use]
+    pub const fn says_time_last(self) -> Wording {
+        Wording {
+            time_last: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_time_last`].
+    pub const fn puts_time_last(&self) -> bool {
+        self.time_last
     }
 
     /// "Double all damage that creatures you control would deal", where another card says

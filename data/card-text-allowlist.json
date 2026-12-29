@@ -20855,5 +20855,15 @@
     "missing": [],
     "extra": [],
     "order": "deal, deal -> deal, deal, deal, deal"
+  },
+  "Mana Sculpt": {
+    "reason": "wording",
+    "note": "The delayed trigger adds {C} equal to the mana spent to cast the target, carried from the first sentence (`Amount::ManaSpent(target())`); the renderer calls it \"that amount\".",
+    "missing": [
+      "cast",
+      "mana",
+      "spent"
+    ],
+    "extra": []
   }
 }
