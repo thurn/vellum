@@ -126,6 +126,7 @@ pub(crate) fn recorded_among(
         // has no card for: the game plays live from there.
         stops: StopsSetting::EXACT,
         chooser: None,
+        carried_chooser: false,
         from: Some(Box::new(checkpoint)),
         log: vec![],
         commit: None,

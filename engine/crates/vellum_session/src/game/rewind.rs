@@ -185,7 +185,6 @@ impl ReplayFile {
                 {
                     Ok(ReplayFile {
                         format_version: crate::replay::FORMAT_VERSION,
-                        chooser: None,
                         from: Some(checkpoint.clone()),
                         log: Vec::new(),
                         ..self.clone()

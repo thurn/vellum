@@ -57,6 +57,7 @@ fn from_checkpoint(scenario: &Scenario, stops: StopsSetting) -> Play {
         agents: vec![(1, "random".to_owned())],
         stops,
         chooser: None,
+        carried_chooser: false,
         from: Some(Box::new(checkpoint)),
         log: Vec::new(),
         commit: None,

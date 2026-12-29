@@ -26,7 +26,7 @@ use crate::perturb::{Deal, Dealt};
 use crate::printings::Printings;
 use crate::protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, StopsSetting};
 use crate::replay::{Entry, FORMAT_VERSION, ReplayFile};
-use crate::{HandOver, Prepared, SessionError, StartGame};
+use crate::{HandOver, MatchState, Prepared, SessionError, Sessions, StartGame};
 
 mod boards;
 mod checks;
@@ -370,6 +370,24 @@ impl Game {
         Self::with_budget(cards, start, session, Budget::DEFAULT)
     }
 
+    /// Deals the playing game of a match after its lists and session ID are committed.
+    /// The opening uses the resolved seed, which may have been selected by Fair deal.
+    pub fn for_match(
+        cards: &'static CardTable,
+        state: &MatchState,
+        budget: Budget,
+    ) -> Result<Game, SessionError> {
+        if state.phase != vellum_protocol::match_play::MatchPhase::Playing {
+            return Err(Sessions::match_unavailable());
+        }
+        let mut game = Self::with_budget(cards, &state.game_start(), state.game, budget)?;
+        if let Some(chooser) = state.next_chooser() {
+            game.replay.carried_chooser = true;
+            game.set_flip_winner(chooser);
+        }
+        Ok(game)
+    }
+
     /// Sets up a game with the search budget chosen by its caller.
     pub fn with_budget(
         cards: &'static CardTable,
@@ -442,6 +460,7 @@ impl Game {
             agents: Vec::new(),
             stops,
             chooser: None,
+            carried_chooser: false,
             from: None,
             log: Vec::new(),
             commit: None,

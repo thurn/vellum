@@ -269,7 +269,9 @@ impl Game {
                 self.printings.show(&mut view);
                 view
             });
-            view.turn.flip_winner = self.flip_winner.map(|p| side(obs, p));
+            if !self.replay.carried_chooser {
+                view.turn.flip_winner = self.flip_winner.map(|p| side(obs, p));
+            }
             mark_left(&mut view, obs, self.departed);
             mark_entered_exile(&mut view, &self.exiled_this_turn);
             // The stack as the engine's events name it: what the position shows, and the

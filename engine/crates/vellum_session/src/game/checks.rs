@@ -145,7 +145,6 @@ impl<'a> Checks<'a> {
         Ok((
             ReplayFile {
                 format_version: FORMAT_VERSION,
-                chooser: None,
                 from: Some(Box::new((*from).clone())),
                 log: Vec::new(),
                 ..file.clone()
