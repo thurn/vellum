@@ -293,15 +293,22 @@ fn a_witness_a_complete_listing_no_longer_names_is_dropped_but_a_failed_listing_
             .unwrap()
     };
 
-    let listed = list(MANIFEST);
-    assert!(listed.unlisted.is_empty(), "{:?}", listed.unlisted);
-    assert_eq!(listed.dropped_witnesses, [name("unit:renamed")]);
-    assert!(listed.checks.iter().any(|c| c.check == name("unit:sample")));
+    let platform = MANIFEST.replacen(
+        "platforms = [\"any\"]",
+        "platforms = [\"macos\", \"linux\"]\ndefer_platforms = [\"linux\"]",
+        1,
+    );
+    for manifest in [MANIFEST, platform.as_str()] {
+        let listed = list(manifest);
+        assert!(listed.unlisted.is_empty(), "{:?}", listed.unlisted);
+        assert_eq!(listed.dropped_witnesses, [name("unit:renamed")]);
+        assert!(listed.checks.iter().any(|c| c.check == name("unit:sample")));
 
-    let failed = list(&MANIFEST.replacen("lister --{stage}", "broken", 1));
-    assert!(failed.dropped_witnesses.is_empty());
-    let names: Vec<_> = failed.unlisted.iter().map(|u| u.name.clone()).collect();
-    assert_eq!(names, [name("unit:listing")]);
+        let failed = list(&manifest.replacen("lister --{stage}", "broken", 1));
+        assert!(failed.dropped_witnesses.is_empty());
+        let names: Vec<_> = failed.unlisted.iter().map(|u| u.name.clone()).collect();
+        assert_eq!(names, [name("unit:listing")]);
+    }
 }
 
 /// The sweep at a shipped `master` lists its checks as a train does, before the move, and runs

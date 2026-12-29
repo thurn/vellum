@@ -500,9 +500,12 @@ impl Checks {
                 }
             }
             if let Some((_, witnesses, groups)) = train {
-                // A train's partial listing holds the whole group of each witness.
+                // A train's partial listing holds the whole group of each witness. A family
+                // with explicit platforms also drops missing witnesses when this machine listed
+                // it locally; skipping it left a witness moved out of a platform-specific family
+                // holding the train in `verifying` on every round.
                 let grouped = partial && groups.contains_key(name);
-                if platforms.is_empty() && (!partial || grouped) {
+                if (platforms.is_empty() || run.is_some()) && (!partial || grouped) {
                     let complete = if grouped {
                         prepared.broken.is_empty()
                     } else {
