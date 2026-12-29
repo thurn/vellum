@@ -14253,5 +14253,17 @@
     "card": "Pox Plague",
     "scenario": "generated 10: cast from hand",
     "gap": "Forge asks for the permanents to sacrifice through a prompt that the harness does not script, so Forge's AI chooses them, the scripted answers go unused and the game runs until a player loses."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flitwing, Lyev Detective",
+    "scenario": "generated 2: create tokens on the battlefield",
+    "gap": "Vellum asks which kind of token to create even though Flitwing offers only Clue tokens, and the XMage harness's game neither asks that question nor consumes the scripted answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Flitwing, Lyev Detective",
+    "scenario": "generated 2: create tokens on the battlefield",
+    "gap": "Vellum asks which kind of token to create even though Flitwing offers only Clue tokens, and the Forge harness's game neither asks that question nor consumes the scripted answer."
   }
 ]
