@@ -464,13 +464,12 @@ fn blight_and_copy_a_stolen_attacker() {
         1,
         "stolen attacker should have been blighted"
     );
-    let token = g
-        .s
-        .battlefield()
-        .iter()
-        .copied()
-        .find(|&slot| g.s.object(slot).is_token())
-        .expect("token copy of stolen attacker");
+    let token =
+        g.s.battlefield()
+            .iter()
+            .copied()
+            .find(|&slot| g.s.object(slot).is_token())
+            .expect("token copy of stolen attacker");
     assert_eq!(g.s.controller(token), g.me);
     assert!(g.s.object(token).is_tapped());
     assert!(g.s.object(token).is_attacking());
