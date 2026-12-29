@@ -14349,5 +14349,11 @@
     "card": "Gluttonous Hellkite",
     "scenario": "A copy of Gluttonous Hellkite's ability adds what it sacrifices to the same spell",
     "gap": "The exporter's target for Strionic Resonator, the triggered ability on the stack, is left unused by XMage, which fails with actions still queued. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mr. Foxglove",
+    "scenario": "Mr. Foxglove with no card to draw lets only its controller put a creature",
+    "gap": "XMage asks for the creature card with player.choose after its yes/no question, and the exporter queues the pick as a target, which XMage's test player leaves unused."
   }
 ]

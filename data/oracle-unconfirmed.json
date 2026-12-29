@@ -3332,5 +3332,46 @@
       "shown by the loyalty symbol in the ability's cost. This cost may be ",
       "modified by other effects.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Mr. Foxglove",
+    "scenario": [
+      "Mr. Foxglove's draw, increased by Quantum Riddler, offers no creature"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge offers a creature card after Quantum Riddler increases the draw, ",
+      "as though no card had been drawn this way. The modified event is the ",
+      "draw that happens, so the cards it draws were drawn this way, and ",
+      "XMage agrees."
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Communal Brewing",
+    "scenario": [
+      "Communal Brewing counts both cards of a draw Quantum Riddler increases"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge counts none of the cards of a draw Quantum Riddler increases, so ",
+      "it puts one ingredient counter. The modified event is the draw that ",
+      "happens, so both cards were drawn this way, and XMage agrees."
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
   }
 ]

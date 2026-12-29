@@ -46,3 +46,52 @@ pub static CARD: CardDef = Printed::MrFoxglove
         ),
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Quantum Riddler's replacement adds a card to the draw, which still counts as
+        // drawing this way.
+        Scenario::new("Mr. Foxglove's draw, increased by Quantum Riddler, offers no creature")
+            .interaction(&[Card::QuantumRiddler])
+            .battlefield(P0, &[Card::MrFoxglove, Card::QuantumRiddler])
+            .hand(P1, &[Card::Island])
+            .library(P0, &[Card::GrizzlyBears; 3])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Card::MrFoxglove),
+                ME.done_attacking(),
+                Resolve,
+                ME.has_cards(Zone::Hand, 2),
+                ME.controls(Card::GrizzlyBears, 0),
+            ]),
+        // Only a creature card can be put onto the battlefield, so a hand with none asks nothing.
+        Scenario::new("Mr. Foxglove with no card to draw and no creature card puts nothing")
+            .battlefield(P0, &[Card::MrFoxglove])
+            .hand(P0, &[Card::Island])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Card::MrFoxglove),
+                Resolve,
+                ME.has_cards(Zone::Hand, 1),
+            ]),
+        // Only Foxglove's controller may put a creature card from hand.
+        Scenario::new("Mr. Foxglove with no card to draw lets only its controller put a creature")
+            .battlefield(P0, &[Card::MrFoxglove])
+            .hand(P0, &[Card::GrizzlyBears])
+            .hand(P1, &[Card::GrizzlyBears])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Card::MrFoxglove),
+                Resolve,
+                ME.chooses(DecisionKind::ChooseUpTo, Card::GrizzlyBears),
+                ME.controls(Card::GrizzlyBears, 1),
+                THEM.controls(Card::GrizzlyBears, 0),
+            ]),
+    ];
+}
