@@ -682,3 +682,48 @@ fn overlapping_clippy_builds_keep_diagnostics_and_rebuild_changed_inputs() {
         [pair, "clippy build -p dep -p other", pair, all, all]
     );
 }
+
+/// A retried landing runs its `early = true` families before the gate. That pass once listed them
+/// with no package scope, so a one-crate edit linted every dependent of the crate too.
+#[test]
+fn a_retrys_early_pass_builds_the_packages_the_gate_builds() {
+    let manifest = CLIPPY_MANIFEST
+        .replace(
+            "builds = true\n",
+            "builds = true\nearly = true\ngate_edited_packages = true\n",
+        )
+        .replace("[product.clippy]\n", "[product.clippy]\ndir = \"rust\"\n");
+    let built = |changed: &str, early_pass: bool| {
+        let mut world = lint_world(&manifest);
+        world.ctx.config.gate.zero_extra_builds = true;
+        write_workspace(&world, "pub fn leaf() -> i32 { 2 }\n", 'b');
+        let checks = daemon(&world, memory(), trees(&world, &[changed]));
+        let tree = TreeId::new("tree-01").unwrap();
+        if early_pass {
+            let gate_tree = GateTree {
+                tree,
+                path: world.dir.clone(),
+            };
+            let run = ChecksGate { checks }.recheck_early_prepass(
+                &world.ctx,
+                &gate_tree,
+                &gate_options("land"),
+                &[],
+                &crate::checks::Excused::new(),
+            );
+            assert!(run.passed(), "{run:?}");
+        } else {
+            let gated = checks.gate(&world.ctx, &tree, &gate_options("land"));
+            assert!(gated.run.passed(), "{gated:?}");
+        }
+        clippy_builds(&world.builds.requests())
+    };
+
+    for (changed, packages) in [
+        ("rust/leaf/src/lib.rs", &["leaf"][..]),
+        ("rust/Cargo.lock", &["dep", "leaf", "other"][..]),
+    ] {
+        assert_eq!(built(changed, false), [packages], "the gate, {changed}");
+        assert_eq!(built(changed, true), [packages], "the retry, {changed}");
+    }
+}

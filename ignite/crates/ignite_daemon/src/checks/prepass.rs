@@ -23,6 +23,7 @@ use ignite_core::protocol::hub::CachedResult;
 use super::early::starts_early;
 use super::execute::Stop;
 use super::gate::carried;
+use super::gate::pricing::Prices;
 use super::gate::{Excused, GateRun, gate_budget, planned_families, required_families};
 use super::landing_view::landing_view;
 use super::plan;
@@ -48,7 +49,7 @@ pub(super) enum PreparedGate {
 /// Inputs shared between the fast pre-pass and the rest of the gate.
 pub(super) struct PrepassContext<'a> {
     pub changes: &'a GateChanges<'a>,
-    pub prices: Option<&'a super::gate::pricing::Prices>,
+    pub prices: Option<&'a Prices>,
     pub catches: &'a plan::GateCatches,
     pub unbuilt: &'a BTreeSet<String>,
     pub excused: &'a Excused,
@@ -568,33 +569,39 @@ impl Checks {
         if selected.is_empty() {
             return CheckRun::default();
         }
-        let mut run = CheckRun::default();
-        let catches = plan::GateCatches {
-            areas: Vec::new(),
-            records: Vec::new(),
-            recent: BTreeSet::new(),
-            closes: Vec::new(),
-            regressions: std::collections::BTreeMap::new(),
-            history: std::sync::Arc::default(),
-        };
+        let mut changes = changes;
+        changes.rules = checks.changed_rules(ctx, &open, changes.paths, options.ticket.as_ref());
+        let catches = plan::GateCatches::read(
+            &checks,
+            ctx,
+            &open,
+            changes.paths,
+            options.ticket.as_ref(),
+        );
+        // Priced as the gate prices them, so that a family with `gate_edited_packages = true`
+        // builds only the packages the gate would.
+        let priced =
+            Prices::new(&checks, ctx, &open, &selected, &changes, &catches, options);
+        let ctx = priced.as_ref().map_or(ctx, |prices| &prices.ctx);
+        let unbuilt = super::verbs::unbuilt(ctx, &open, selected.iter().map(|(_, family)| *family));
         let shared = PrepassContext {
             changes: &changes,
-            prices: None,
+            prices: priced.as_ref(),
             catches: &catches,
             unbuilt: &unbuilt,
             excused,
             scoped: &[],
             carried: &[],
         };
-        let Ok((prepared, hits)) = checks.list_group(
-            ctx,
-            &open,
-            &selected,
-            options,
-            &|_, _| false,
-            &shared,
-            &mut run,
-        ) else {
+        let mut run = CheckRun::default();
+        let cold = |name: &str, family: &Family| {
+            priced
+                .as_ref()
+                .is_some_and(|prices| prices.defer_listing(name, family))
+        };
+        let Ok((prepared, hits)) =
+            checks.list_group(ctx, &open, &selected, options, &cold, &shared, &mut run)
+        else {
             return CheckRun::default();
         };
         let already: BTreeSet<&CheckName> = already.iter().collect();
@@ -605,10 +612,14 @@ impl Checks {
             &prepared,
             &hits,
             &changes,
-            catches,
+            catches.clone(),
             options.ticket.as_ref(),
         );
         let _ = landing_view(&mut view, excused);
+        if let Some(prices) = &priced {
+            prices.filter_catches(&checks, &mut view, &prepared, &run);
+            prices.plan(&mut view, &prepared, &hits, &BTreeSet::new());
+        }
         let plan = view.plan(&ctx.config.gate);
         let mut planned = planned_families(prepared, hits, &plan);
         for (_, items) in &mut planned {

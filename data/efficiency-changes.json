@@ -5645,5 +5645,10 @@
     "label": "A landing whose lint checks run beside its listing may start its other part on idle tip and express reserve cores. The limit of one command's cores for both parts now counts only shared cores. In the six hours to 12:39 PM Pacific on December 29, 2026, landings on multivac and jarvis waited 34 minutes for their own other part, by that limit or because lint checks go first.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A retried landing's early clippy pass prices its families as the gate does, so it lints only the packages the change edits instead of every dependent, the card crates included.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
