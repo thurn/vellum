@@ -3867,8 +3867,8 @@ The steps, in order:
    gate could not build a product or list a family on it and the tip has moved.
    The landing rebases before it rechecks or builds anything. Even if the tip
    stays put, the next gate can reuse completed families whose inputs have not
-   changed. It retries the failed build or listing. If either still fails on
-   the tip, the landing is refused.
+   changed. It retries the failed build or listing. If either still fails on the
+   tip, the landing is refused.
 3. Look up the verdict for the tree's files, the base and the `[gate]` section,
    at the hub and then in the daemon's local table. Without a verdict, try
    replaying the commits onto the current tip in Git's object database if the
