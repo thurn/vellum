@@ -16,6 +16,7 @@ use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
 mod dump;
 mod fields;
 pub use dump::{DumpOptions, dump_entry, entry_json, to_json};
+mod marks;
 pub(crate) use fields::{
     ability_ix, castings, face_ix, optional_purpose, optional_seat, optional_variant, purpose,
     seat, variant,
@@ -196,7 +197,9 @@ fn time_of_day<S: Serializer>(time: &vellum_card::TimeOfDay, s: S) -> Result<S::
 #[derive(Serialize)]
 #[serde(remote = "SharedSetup")]
 struct SharedSetupDef {
+    #[serde(serialize_with = "marks::names")]
     library: &'static [&'static str],
+    #[serde(serialize_with = "marks::names")]
     graveyard: &'static [&'static str],
 }
 
@@ -208,19 +211,29 @@ struct PlayerSetupDef {
     speed: u8,
     #[serde(skip_serializing_if = "slice_is_empty", serialize_with = "list")]
     counters: &'static [Counters],
+    #[serde(serialize_with = "marks::names")]
     hand: &'static [&'static str],
     /// The plain permanents and the others together, as one list.
     #[serde(getter = "all_permanents", serialize_with = "permanent_list")]
     battlefield: Vec<Permanent>,
+    #[serde(serialize_with = "marks::names")]
     graveyard: &'static [&'static str],
+    #[serde(serialize_with = "marks::names")]
     exile: &'static [&'static str],
     /// The cards of the player in the ante zone at the start.
-    #[serde(skip_serializing_if = "slice_is_empty")]
+    #[serde(
+        skip_serializing_if = "slice_is_empty",
+        serialize_with = "marks::names"
+    )]
     ante: &'static [&'static str],
-    #[serde(skip_serializing_if = "slice_is_empty")]
+    #[serde(
+        skip_serializing_if = "slice_is_empty",
+        serialize_with = "marks::names"
+    )]
     sideboard: &'static [&'static str],
     #[serde(skip_serializing_if = "Option::is_none")]
     companion: Option<&'static str>,
+    #[serde(serialize_with = "marks::names")]
     library: &'static [&'static str],
     /// In a Commander game, the player's one or two commanders, wherever they start.
     #[serde(
@@ -242,19 +255,26 @@ struct PlayerSetupDef {
     ring_level: u8,
     #[serde(skip_serializing_if = "Option::is_none")]
     ring_bearer: Option<&'static str>,
+    /// The cards whose player marked colors on them as they built the deck.
+    #[serde(getter = "marks::of_player", skip_serializing_if = "Vec::is_empty")]
+    deck_colors: Vec<marks::Marked>,
 }
 
 #[allow(clippy::struct_excessive_bools)] // the mirror of a type with as many
 #[derive(Serialize)]
 #[serde(remote = "Permanent")]
 struct PermanentDef {
+    #[serde(serialize_with = "marks::name")]
     card: &'static str,
     tapped: bool,
     #[serde(serialize_with = "face_ix")]
     face: FaceIx,
     #[serde(serialize_with = "optional")]
     counters: Option<Counters>,
-    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    #[serde(
+        skip_serializing_if = "<[_]>::is_empty",
+        serialize_with = "marks::names"
+    )]
     exiled_with: &'static [&'static str],
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     token: bool,

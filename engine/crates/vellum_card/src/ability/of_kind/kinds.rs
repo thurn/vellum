@@ -141,6 +141,8 @@ pub(in crate::ability) enum OfKind {
     /// "Remove this card from your deck before playing if you're not playing for ante."
     /// ([`Ability::ONLY_FOR_ANTE`]).
     OnlyForAnte,
+    /// "As you create your deck, circle [n] of the colors below." ([`Ability::deck_colors`]).
+    DeckColors(u8),
     /// Activated abilities: one of reconfigure's two abilities ([`Ability::reconfigure_attach`]
     /// and [`Ability::reconfigure_unattach`]), which no rule calls an equip ability.
     Reconfigure,

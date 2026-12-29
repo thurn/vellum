@@ -548,6 +548,8 @@ pub enum Kinds {
     /// different colors." Such a term is the whole product of its ability
     /// ([`Term::different_colors`]).
     DifferentColors,
+    /// Any color marked on the source's deck entry ([`Term::deck_colors`]), or no mana.
+    DeckColors,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

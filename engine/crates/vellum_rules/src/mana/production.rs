@@ -116,7 +116,7 @@ pub(super) fn activate_product<L: Layout>(
     if printed.consumes_permanent() {
         if terms.iter().any(|term| {
             !matches!(term.amount, Amount::Fixed(_) | Amount::X)
-                || term.kinds == Kinds::ColorsOfThis
+                || matches!(term.kinds, Kinds::ColorsOfThis | Kinds::DeckColors)
         }) {
             s.record_last_known(permanent)?;
         }
@@ -504,6 +504,7 @@ fn product_amount<L: Layout>(
             }
             Kinds::ColorsOfExiledWithThis => linked_colors,
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
+            Kinds::DeckColors => s.deck_colors_of(t, source).0,
             Kinds::IfExiledWithThis(color) => linked_colors & (1 << color.index()),
             Kinds::IfControlsColor(color) => {
                 changes::colors_you_control(s, t, player, &words) & (1 << color.index())
@@ -575,6 +576,7 @@ fn continue_product<L: Layout>(
             }
             Kinds::ColorsOfExiledWithThis => production.exiled_colors,
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
+            Kinds::DeckColors => s.deck_colors_of(t, source).0,
             Kinds::IfExiledWithThis(color) => production.exiled_colors & (1 << color.index()),
             Kinds::IfControlsColor(color) => {
                 changes::colors_you_control(s, t, player, &words) & (1 << color.index())

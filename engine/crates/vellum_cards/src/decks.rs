@@ -2,6 +2,7 @@
 //! the fuzz decks dealt from the implemented cards.
 
 use vellum_card::definition::Shape;
+use vellum_card::{Ability, Colors, marked_entry};
 use vellum_engine::card::{CardDef, Supertypes};
 use vellum_engine::rng::SplitMix64;
 
@@ -167,13 +168,25 @@ pub fn fuzz_deck_from(seed: u64, cards: &[&CardDef]) -> Vec<(u8, &'static str)> 
     }
     // By name, so that the deck's order depends only on which cards it holds.
     nonbasics.sort_unstable_by_key(|c| c.name);
-    let mut deck: Vec<(u8, &'static str)> = nonbasics.iter().map(|c| (1, c.name)).collect();
+    let mut deck: Vec<(u8, &'static str)> = (nonbasics.iter())
+        .map(|c| (1, marked_entry(c.name, marks(seed, c))))
+        .collect();
     let lands = FUZZ_DECK - nonbasics.len();
     for (i, c) in basics.iter().enumerate() {
         let count = lands / basics.len() + usize::from(i < lands % basics.len());
         deck.push((count as u8, c.name));
     }
     deck
+}
+
+/// The colors that `seed` marks on `card` in a fuzz deck: as many as the card asks for
+/// (`Ability::deck_colors`), and none on any other.
+fn marks(seed: u64, card: &CardDef) -> Colors {
+    let asked = (card.front().abilities.iter()).find_map(Ability::deck_colors_marked);
+    let first = rank(seed, card.name) % 5;
+    (first..first + u64::from(asked.unwrap_or(0))).fold(Colors::NONE, |marked, i| {
+        marked.union(Colors::EACH[(i % 5) as usize])
+    })
 }
 
 /// The one library of a shared-deck game (`Format::shared_deck()`) that `deal` gives for `seed`:

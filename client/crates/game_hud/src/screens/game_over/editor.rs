@@ -18,7 +18,7 @@ use vellum_protocol::match_play::{
     CardCounts, MatchChange, MatchPhase, MatchView, SideboardConstraints,
 };
 use vellum_protocol::protocol::{Side, TransferView};
-use vellum_protocol::sideboard::MATCH_BASICS;
+use vellum_protocol::sideboard::{MATCH_BASICS, card_of_entry};
 
 use super::{Inputs, Message, Pile, SideboardDraft, view};
 use crate::hud::waiting::Room;
@@ -51,7 +51,10 @@ impl Editor {
             .chain(&opening.opening.sideboard)
             .map(|(_, name)| name.as_str())
             .chain(MATCH_BASICS)
-            .map(|name| (name.to_owned(), (faces.mana_value(name), faces.find(name))))
+            .map(|entry| {
+                let name = card_of_entry(entry);
+                (entry.to_owned(), (faces.mana_value(name), faces.find(name)))
+            })
             .collect();
         let changes = m
             .changes

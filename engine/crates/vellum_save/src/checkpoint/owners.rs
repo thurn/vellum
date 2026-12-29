@@ -85,7 +85,7 @@ pub(super) fn take_gained<L: Layout>(
     card: &str,
 ) -> Result<L::Slot, String> {
     let slot = (s.library(first).iter().copied())
-        .find(|&slot| s.definition_name(t, slot) == card && s.first_owner(slot) == Some(first))
+        .find(|&slot| s.entry_name(t, slot) == card && s.first_owner(slot) == Some(first))
         .ok_or_else(|| format!("player {}'s deck has no {card} left", first.get()))?;
     s.set_card_owner(slot, owner)
         .map_err(|_| "a zone is full".to_owned())?;

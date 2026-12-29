@@ -77,6 +77,7 @@ impl OfKind {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(..)
@@ -161,6 +162,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(..)
@@ -283,6 +285,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::CastFromGraveyard(..)
             | OfKind::CastFromGraveyardPaying(_)
@@ -376,6 +379,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::OpeningHand(_)
             | OfKind::SpecialAction
@@ -450,6 +454,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(..)
@@ -575,6 +580,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(..)
@@ -626,6 +632,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(..)
@@ -681,6 +688,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(..)
@@ -736,6 +744,7 @@ impl Ability {
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
+            | OfKind::DeckColors(_)
             | OfKind::Reconfigure
             | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(..)

@@ -23,6 +23,15 @@ from .xmage_java import (
 CHOSEN_CARD_TYPE = r"(?:artifact|battle|creature|enchantment|instant|kindred|land|planeswalker|sorcery)"
 
 
+def refuse_marked_colors(setup: Json) -> None:
+    """Refuses a setup with a card whose player marked colors on it as they built their deck
+    (CR 207.5): XMage has no class for the one such card, Cryptic Spires, nor any way to mark a
+    card of a deck."""
+    for player in cast(list[Json], setup["players"]):
+        if player.get("deck_colors"):
+            raise Unsupported("marked colors on a card, which XMage has no way to set")
+
+
 def refuse_day_made_by_setup(setup: Json, oracle: Mapping[str, str]) -> None:
     """Refuses a setup that is neither day nor night with a permanent on the battlefield that
     makes it day or night as it enters ("If it's neither day nor night, it becomes day as this

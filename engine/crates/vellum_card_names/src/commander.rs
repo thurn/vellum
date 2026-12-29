@@ -72,7 +72,8 @@ pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
         .collect();
     let mut extra_instant_sorcery_colors = ColorSet::EMPTY;
 
-    for &(count, name) in deck.list {
+    for &(count, entry) in deck.list {
+        let (name, marks) = marked_colors(entry);
         let Some(card) = STORE.card(name) else {
             errors.push(format!("unknown card {name}"));
             continue;
@@ -87,7 +88,7 @@ pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
         let copies: u32 = deck
             .list
             .iter()
-            .filter(|&&(_, other)| other == name)
+            .filter(|&&(_, other)| marked_colors(other).0 == name)
             .map(|&(n, _)| u32::from(n))
             .sum();
         let too_many = if limit == 1 {
@@ -98,8 +99,22 @@ pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
         if !basic && too_many {
             errors.push(format!("903.5b: {name} appears more than once"));
         }
+        // CR 207.5: "The mana symbol of each circled color is considered part of that card’s
+        // printed rules text (see rule 613.1) and affects that card’s color identity (see rule
+        // 903.4)."
+        let (marked, asked) = (marks.iter().count(), colors_to_mark(&card));
+        if marked != asked {
+            errors.push(format!(
+                "207.5: {name} has {marked} marked colors, not {asked}"
+            ));
+        }
         // CR 101.1: a Rulebreaker ability may exempt this card from CR 903.5c and CR 903.5d.
         if !rulebreakers_exempt(&rulebreakers, &card, &card_types, basic) {
+            if !marks.is_subset_of(identity) {
+                errors.push(format!(
+                    "903.5c: a color marked on {name} is outside the commander's color identity"
+                ));
+            }
             check_card_identity(
                 name,
                 &card,
@@ -173,6 +188,36 @@ fn check_card_identity(
             "903.5d: {name} has a basic land type for a color outside the commander's"
         ));
     }
+}
+
+/// The card that a deck's entry names and the colors marked on it, which `vellum_card::DeckEntry`
+/// writes after the name: "Cryptic Spires \[WU\]". An entry it would not read is a name as it
+/// stands.
+fn marked_colors(entry: &str) -> (&str, ColorSet) {
+    let marked = entry
+        .strip_suffix(']')
+        .and_then(|marked| marked.rsplit_once(" ["));
+    let Some((name, letters)) = marked else {
+        return (entry, ColorSet::default());
+    };
+    let colors: Option<ColorSet> = (letters.chars())
+        .map(|letter| Color::from_letter(letter.encode_utf8(&mut [0; 4])))
+        .collect();
+    match colors {
+        Some(colors) if !letters.is_empty() && colors.iter().count() == letters.len() => {
+            (name, colors)
+        }
+        _ => (entry, ColorSet::default()),
+    }
+}
+
+/// How many colors the card has its player mark as they build the deck (CR 207.5).
+fn colors_to_mark(card: &Record) -> usize {
+    let asks = card.faces.iter().any(|face| {
+        (face.oracle_text.as_deref())
+            .is_some_and(|text| text.starts_with("As you create your deck, circle two of the "))
+    });
+    if asks { 2 } else { 0 }
 }
 
 /// How many cards of this name the deck may hold: one, unless the card says otherwise, as

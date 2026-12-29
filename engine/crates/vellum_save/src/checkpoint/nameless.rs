@@ -5,7 +5,7 @@
 use vellum_card::{
     CardDef, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_LAND_CARDS, FACE_DOWN_WARD_CARD,
 };
-use vellum_engine::{CardIx, GameTable};
+use vellum_engine::{CardId, CardIx, GameTable};
 
 /// The definitions with no name, by what a save calls each.
 static NAMELESS: [(&str, &CardDef); 8] = [
@@ -19,10 +19,12 @@ static NAMELESS: [(&str, &CardDef); 8] = [
     ("(face down, Forest)", &FACE_DOWN_LAND_CARDS[4]),
 ];
 
-/// What a save calls `def`.
-pub(super) fn saved_name(def: &CardDef) -> &'static str {
+/// What a save calls the definition at `card`: a card by its decklist entry, which says the
+/// colors marked on it.
+pub(super) fn saved_name(t: &GameTable, card: impl CardId) -> &'static str {
+    let def = t.def(card);
     if !def.name.is_empty() {
-        return def.name;
+        return t.entry_name(card);
     }
     (NAMELESS.iter())
         .find(|(_, nameless)| std::ptr::eq(*nameless, def))

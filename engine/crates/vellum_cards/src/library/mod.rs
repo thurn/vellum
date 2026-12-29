@@ -121,6 +121,7 @@ pub mod damage_at_once;
 pub mod damage_life_floors;
 mod damage_recipients;
 mod damaged_by_carried;
+mod deck_colors;
 pub mod delayed_triggers;
 mod delved_keywords;
 pub mod departed_values;

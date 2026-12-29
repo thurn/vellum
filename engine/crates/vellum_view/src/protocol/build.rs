@@ -39,8 +39,8 @@ use object_facts::{
 use offered::{outside_the_game, unordered_zones};
 
 use objects::{
-    class_bars, combat_view, cost_to_cast, counter_views, designations, doors, face_down_ward,
-    saga_chapters,
+    circled, class_bars, combat_view, cost_to_cast, counter_views, designations, doors,
+    face_down_ward, saga_chapters,
 };
 use players::{companion_payer, player_state, settlement};
 pub use players::{side, side_in};
@@ -470,6 +470,8 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     // A secret choice is shown to the player who made it alone.
     let mut chosen: Vec<ChosenValue<L>> = obs.shown().all_chosen(slot).collect();
     chosen.extend(obs.secret_choice(slot).filter(|_| chosen.is_empty()));
+    // The colors circled on a card as its deck was built are as public as the card.
+    chosen.extend(name(t, obs, slot).and_then(|_| circled(t, obs, slot)));
     let class_bars = class_bars(t, obs, slot, on_battlefield);
     let designations = designations(t, obs, slot, on_battlefield, !class_bars.is_empty());
     let doors = doors(t, obs, slot);

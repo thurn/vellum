@@ -312,6 +312,12 @@ impl Ctx {
                 None,
                 format!("a deck can have up to {copies} cards named {name}"),
             )
+        } else if let Some(count) = ability.deck_colors_marked() {
+            let count = super::words::number(count);
+            (
+                None,
+                format!("as you create your deck, circle {count} of the colors below"),
+            )
         } else if ability.is_only_for_ante() {
             (
                 None,

@@ -430,3 +430,18 @@ fn rulebreaker_no_maximum_deck_size() {
     assert_eq!(deck_of_size(199), Ok(()));
     assert_eq!(rules(deck_of_size(98)), ["903.5a"]);
 }
+
+/// CR 207.5: a circled color is part of the card's color identity, so it must be the commander's.
+#[test]
+fn marked_colors_count_toward_color_identity() {
+    let marked = |entry| deck_of(names::KAMBAL_CONSUL_OF_ALLOCATION, &[(1, entry)]);
+    assert_eq!(marked("Cryptic Spires [WB]"), Ok(()));
+    assert_eq!(rules(marked("Cryptic Spires [WU]")), ["903.5c"]);
+    assert_eq!(rules(marked("Cryptic Spires [W]")), ["207.5"]);
+    assert_eq!(rules(marked("Cryptic Spires")), ["207.5"]);
+    assert_eq!(rules(marked("Sol Ring [WB]")), ["207.5"]);
+    assert_eq!(
+        rules(marked("Cryptic Spires [WW]")),
+        ["unknown card Cryptic Spires [WW]"]
+    );
+}

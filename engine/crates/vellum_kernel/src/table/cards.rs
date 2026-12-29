@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Indexes supported card definitions by name.
 
-use vellum_card::{CardDef, FaceIx};
+use vellum_card::{CardDef, DeckEntry, FaceIx};
 
 /// Every card the program knows, built once and shared by every thread as a `&'static`: the
 /// cards written in files, which [`CardTable::cards`] lists, and the cards complete from the
@@ -124,10 +124,18 @@ impl CardTable {
     }
 
     /// The card called `name`: the first of that name among [`CardTable::cards`], as a scan
-    /// would find it, else the card complete from the store of that name.
+    /// would find it, else the card complete from the store of that name. A decklist's entry with
+    /// marked colors ([`DeckEntry`]) finds the card it marks.
     pub fn get(&self, name: &str) -> Option<&'static CardDef> {
+        self.named(name).or_else(|| {
+            let entry = DeckEntry::read(name);
+            (entry.name != name).then(|| self.named(entry.name))?
+        })
+    }
+
+    fn named(&self, name: &str) -> Option<&'static CardDef> {
         if let Some(base) = self.base {
-            let known = base.get(name);
+            let known = base.named(name);
             let canonical = known.map_or(name, |card| card.name);
             return self
                 .cards()

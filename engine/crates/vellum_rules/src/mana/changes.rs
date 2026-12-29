@@ -662,6 +662,7 @@ pub(super) fn dynamic_kinds<L: Layout>(
         | Kinds::ColorsOfMatchingInGraveyard(_)
         | Kinds::ColorsAmong(_)
         | Kinds::DevotionColor
+        | Kinds::DeckColors
         | Kinds::Chosen
         | Kinds::LastNoted => own_kinds(s, t, slot, term.kinds, &|| *words),
     }
@@ -681,6 +682,7 @@ pub(super) fn own_kinds<L: Layout>(
         Kinds::DifferentColors => vellum_card::Colors::ALL.0,
         Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
         Kinds::ColorsOfThis => s.colors(t, slot).0,
+        Kinds::DeckColors => s.deck_colors(t, slot).0,
         Kinds::IfExiledWithThis(color) => {
             exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
         }

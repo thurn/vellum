@@ -693,7 +693,10 @@ fn library_slot<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, name: &str
 
 /// Setup accepts the registry name as well as the card's name in the game.
 fn matches_name<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, name: &str) -> bool {
-    s.definition_name(t, slot) == name || s.name(t, slot) == name
+    // An entry with marked colors is a card with those marks, and a plain name one without.
+    let entry = vellum_card::DeckEntry::read(name);
+    t.marked_colors(s.card_really_is(slot)) == entry.colors
+        && (s.definition_name(t, slot) == entry.name || s.name(t, slot) == entry.name)
 }
 
 /// The engine's day or night for the scenario's.

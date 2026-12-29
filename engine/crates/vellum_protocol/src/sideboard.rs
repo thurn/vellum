@@ -9,6 +9,12 @@ use crate::match_play::{CardCounts, DeckSplit, SideboardConstraints, SideboardEr
 /// The five basic cards offered for a match-only shortage, in display and mana color order.
 pub use vellum_kernel::chosen::BASIC_LAND_TYPES as MATCH_BASICS;
 
+/// The name of the card that a row of a deck names: a row may also have the colors its player
+/// marked on the card, as "Cryptic Spires \[WU\]" does ([`vellum_card::DeckEntry`]).
+pub fn card_of_entry(entry: &str) -> &str {
+    vellum_card::DeckEntry::read(entry).name
+}
+
 type Counts = BTreeMap<String, u16>;
 
 /// One seat's authoritative post-settlement pool, before any match-only basics are added.
