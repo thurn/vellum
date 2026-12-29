@@ -535,6 +535,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::RemoveAllCounters(objects) => counters::remove_all_instruction(self, objects)?,
             Effect::RemoveAllCountersFrom(from) => counters::any::remove_all_from(self, from)?,
             Effect::DoubleCounters { objects, kind } => counters::double(self, objects, kind)?,
+            Effect::DoublePlayerCounters { player, kind } => {
+                counters::double::double_player(self, player, kind)?
+            }
             Effect::MoveCounter { kind, from, to } => counters::move_one(self, kind, from, to)?,
             Effect::MoveOneOfEachMissingCounter { from, to } => {
                 counters::moved::one_of_each_missing(self, from, to)?

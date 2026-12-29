@@ -45,8 +45,18 @@ pub fn counter_payment(kind: CounterKind, count: u8) -> String {
     if count == 0 {
         "0 {E}".to_owned()
     } else if count >= WORDED_ENERGY {
-        // "Pay eight {E}": no card writes a longer run of symbols than five.
-        format!("{} {{E}}", number(count))
+        // "Pay eight {E}", "Pay fifty {E}": no card writes a longer run of symbols than five.
+        let word = match count {
+            30 => "thirty".to_owned(),
+            40 => "forty".to_owned(),
+            50 => "fifty".to_owned(),
+            60 => "sixty".to_owned(),
+            70 => "seventy".to_owned(),
+            80 => "eighty".to_owned(),
+            90 => "ninety".to_owned(),
+            _ => number(count),
+        };
+        format!("{word} {{E}}")
     } else {
         "{E}".repeat(usize::from(count))
     }

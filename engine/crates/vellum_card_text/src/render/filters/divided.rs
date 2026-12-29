@@ -317,6 +317,26 @@ impl Ctx {
         vec![self.clause(crate::Players::You, ("double", "doubles"), |_| on.clone())]
     }
 
+    /// "Double the number of each kind of counter you have", or with a kind "double the number
+    /// of [kind] counters [player] has".
+    pub(in crate::render) fn double_player_counters(
+        &mut self,
+        player: crate::Players,
+        kind: Option<crate::CounterKind>,
+    ) -> Vec<String> {
+        let who = self.player(player);
+        let verb = if player == crate::Players::You {
+            "have"
+        } else {
+            "has"
+        };
+        let on = match kind {
+            Some(kind) => format!("the number of {} counters {who} {verb}", kind.name()),
+            None => format!("the number of each kind of counter {who} {verb}"),
+        };
+        vec![self.clause(crate::Players::You, ("double", "doubles"), |_| on.clone())]
+    }
+
     pub(in crate::render) fn divided_recipients_spec(
         &mut self,
         spec: TargetSpec,

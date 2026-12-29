@@ -87,10 +87,15 @@ def reveal_pick_optional(card: str) -> bool:
 def pays_one_or_more(card: str) -> bool:
     """Whether XMage's class for `card` asks whether to pay any energy (`chooseUse`) and then for
     a number from 1 (`getAmount`), as Localized Destruction's does."""
-    return (
-        uses(card, "chooseUse(")
-        and uses(card, "getAmount(1, ")
-        and uses(card, "new PayEnergyCost(")
+    if not (uses(card, "getAmount(1, ") and uses(card, "new PayEnergyCost(")):
+        return False
+    if uses(card, "chooseUse("):
+        return True
+    path = card_source(card, checkout())
+    return path is not None and bool(
+        re.search(
+            r"TriggeredAbility\([^;]*,\s*true\)", path.read_text(errors="replace")
+        )
     )
 
 

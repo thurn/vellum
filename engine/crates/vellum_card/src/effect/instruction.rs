@@ -508,6 +508,13 @@ pub enum Effect {
         objects: Objects,
         kind: Option<CounterKind>,
     },
+    /// "Double the number of [kind] counters [player] has" (see CR 701.10e): give each player as
+    /// many as they have. With no kind, "double the number of each kind of counter [player] has",
+    /// snapshotting each kind before adding.
+    DoublePlayerCounters {
+        player: Players,
+        kind: Option<CounterKind>,
+    },
     /// [`super::build::move_counter`], or with no kind [`super::build::move_any_counter`].
     MoveCounter {
         kind: Option<CounterKind>,

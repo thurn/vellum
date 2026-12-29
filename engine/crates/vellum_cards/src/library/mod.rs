@@ -143,6 +143,7 @@ pub mod empower_jace;
 mod enchanted_by_another;
 mod enchanted_players_and_origins;
 mod energy;
+pub mod energy_spend;
 mod enlists_and_turn_counts;
 mod entered_together;
 pub mod entering_copies;

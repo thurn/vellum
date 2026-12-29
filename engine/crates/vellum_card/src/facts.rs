@@ -276,6 +276,7 @@ impl Effect {
             | Effect::RemoveAllCounters(_)
             | Effect::RemoveAllCountersFrom(_)
             | Effect::DoubleCounters { .. }
+            | Effect::DoublePlayerCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::MoveOneOfEachMissingCounter { .. }
             | Effect::MoveSomeCounters { .. }

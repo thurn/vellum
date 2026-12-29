@@ -50,6 +50,9 @@ impl Ctx {
             Effect::RemoveAllCounters(objects) => self.remove_all_counters(objects),
             Effect::RemoveAllCountersFrom(from) => self.remove_all_counters_from(from),
             Effect::DoubleCounters { objects, kind } => self.double_counters(objects, kind),
+            Effect::DoublePlayerCounters { player, kind } => {
+                self.double_player_counters(player, kind)
+            }
             Effect::MoveCounter { kind, from, to } => self.move_counter(kind, from, to),
             Effect::MoveOneOfEachMissingCounter { from, to } => {
                 self.move_one_of_each_missing_counter(from, to)

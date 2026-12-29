@@ -21,6 +21,15 @@ PURPOSE = "remove-counters-among"
 AMONG, FROM_ONE = "RemoveCounter", "RemoveCountersFromOne"
 
 
+def payer_name(asked: str, of: str | None, p: Position) -> str | None:
+    """The card offering a counter payment on the stack (spell or triggered/activated ability)."""
+    if asked != "pay-any-counters":
+        return None
+    if of:
+        return of
+    return cast(str, p.stack[-1]["name"]) if p.stack else None
+
+
 def number_answer(who: str, payer: str | None, n: int, at: str) -> list[str]:
     """The commands that answer `n` to a number XMage asks with `getAmount`. `payer` is the card
     that offers a payment of any number of counters, if that is what is asked: a class that says

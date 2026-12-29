@@ -316,6 +316,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     plotting::BY_CARD,
     pilots::BY_CARD,
     player_counter_triggers::BY_CARD,
+    energy_spend::BY_CARD,
     redirected_tokens_and_capped_damage::BY_CARD,
     taken_creatures_and_replaced_losses::BY_CARD,
     references::BY_CARD,

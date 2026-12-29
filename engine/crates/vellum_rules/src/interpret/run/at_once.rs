@@ -88,6 +88,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::RemoveAllCounters(_)
             | Effect::RemoveAllCountersFrom(_)
             | Effect::DoubleCounters { .. }
+            | Effect::DoublePlayerCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::MoveOneOfEachMissingCounter { .. }
             | Effect::MoveSomeCounters { .. }

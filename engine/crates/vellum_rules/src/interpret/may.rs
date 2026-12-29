@@ -662,6 +662,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::RemoveAllCounters(_)
         | Effect::RemoveAllCountersFrom(_)
         | Effect::DoubleCounters { .. }
+        | Effect::DoublePlayerCounters { .. }
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
         | Effect::MarkAbilityUsed

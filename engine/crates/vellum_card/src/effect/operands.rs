@@ -510,6 +510,7 @@ impl Effect {
                 count,
                 permanents: objects,
             } => Operands::of_players(player).objects(objects).amount(count),
+            Effect::DoublePlayerCounters { player, .. } => Operands::of_players(player),
             Effect::AddPlayerCounters { player, count, .. }
             | Effect::RemovePlayerCounters { player, count, .. } => {
                 Operands::of_players(player).amount(count)

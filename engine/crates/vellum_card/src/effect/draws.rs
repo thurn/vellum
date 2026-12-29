@@ -125,6 +125,7 @@ impl Effect {
             | Effect::DiscardCards(_)
             | Effect::DiscardUpTo { .. }
             | Effect::DoubleCounters { .. }
+            | Effect::DoublePlayerCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::MoveOneOfEachMissingCounter { .. }
             | Effect::MoveSomeCounters { .. }

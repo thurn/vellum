@@ -158,7 +158,7 @@ def queue_answer(
             raise Unsupported(f"{n} counters: outside XMage's integer range")
         if asked == "put-counters" and emit_move_any_counters(exporter, who, p, of, n):
             return
-        payer = of or p.spell_on_top() if asked == "pay-any-counters" else None
+        payer = xmage_counters.payer_name(asked, of, p)
         for line in xmage_counters.number_answer(who, payer, n, exporter.at(p)):
             exporter.emit(line)
         return

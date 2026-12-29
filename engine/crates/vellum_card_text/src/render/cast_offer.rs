@@ -143,19 +143,32 @@ impl Ctx {
                 }
                 _ => None,
             };
-            let (spells, cards) = match exiled_spells {
+            let (spells, from_where) = match exiled_spells {
                 Some(kinds) => (
                     format!("{} spells", super::words::list(&kinds, "and/or")),
-                    "the exiled cards".to_owned(),
+                    "from among the exiled cards".to_owned(),
                 ),
-                None => ("spells".to_owned(), c.objects(cards)),
+                None => match cards {
+                    Objects::InZoneOf {
+                        zone: crate::Zone::Hand,
+                        players,
+                        filter: Filter::Any,
+                    } => (
+                        "spells".to_owned(),
+                        format!("from {} hand", c.possessive(*players)),
+                    ),
+                    _ => (
+                        "spells".to_owned(),
+                        format!("from among {}", c.objects(cards)),
+                    ),
+                },
             };
             let free = if terms.free {
                 " without paying their mana costs"
             } else {
                 ""
             };
-            format!("any number of {spells}{limit} from among {cards}{free}")
+            format!("any number of {spells}{limit} {from_where}{free}")
         })
     }
 

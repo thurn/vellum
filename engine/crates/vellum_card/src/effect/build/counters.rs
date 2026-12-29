@@ -175,6 +175,20 @@ pub const fn double_each_kind_of_counter(objects: Objects) -> Effect {
     }
 }
 
+/// [`Effect::DoublePlayerCounters`]: "double the number of [kind] counters [player] has".
+pub const fn double_player_counters(player: Players, kind: CounterKind) -> Effect {
+    Effect::DoublePlayerCounters {
+        player,
+        kind: Some(kind),
+    }
+}
+
+/// [`Effect::DoublePlayerCounters`] of every kind: "double the number of each kind of counter
+/// [player] has".
+pub const fn double_each_kind_of_player_counter(player: Players) -> Effect {
+    Effect::DoublePlayerCounters { player, kind: None }
+}
+
 /// [`Effect::MoveCounter`]: "move a [kind] counter from [from] onto [to]"
 /// ([CR 122.5](https://yawgatog.com/resources/magic-rules/#R1225)): "If an effect says to
 /// “move” a counter, it means to remove that counter from the object it’s currently on and put

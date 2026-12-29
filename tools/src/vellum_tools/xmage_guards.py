@@ -768,6 +768,17 @@ def refuse_card_bugs(
             for a in asserted
         ):
             raise Unsupported(f"XMage's {card} sacrifices nothing as it leaves")
+        if (
+            bug.get("missing_reflexive_trigger")
+            and any(
+                a["action"] == "Answer"
+                and a.get("kind") == "Mode"
+                and cast(int, cast(Json, a.get("pick", {})).get("n", 0)) > 0
+                for a in actions
+            )
+            and any(a.get("card") == card for a in actions)
+        ):
+            raise Unsupported(f"XMage's {card} omits its reflexive trigger (CR 603.12)")
 
 
 def keep_flip(answer: object) -> None:

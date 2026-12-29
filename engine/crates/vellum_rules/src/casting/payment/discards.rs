@@ -250,6 +250,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::RemoveAllCounters(_)
         | Effect::RemoveAllCountersFrom(_)
         | Effect::DoubleCounters { .. }
+        | Effect::DoublePlayerCounters { .. }
         | Effect::MoveCounter { .. }
         | Effect::MoveOneOfEachMissingCounter { .. }
         | Effect::MoveSomeCounters { .. }

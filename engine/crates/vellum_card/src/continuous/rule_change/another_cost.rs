@@ -261,6 +261,29 @@ impl RuleChange {
         }
     }
 
+    /// "[Players] may pay [counters] rather than pay the mana cost for [spells] [they] cast."
+    /// An alternative cost ([`Governed::AlternativeCost`]) of `parts` alone, each a
+    /// [`CostPart::PayCounters`], keeping each spell's own timing (Nissa, Worldsoul Speaker).
+    pub const fn pay_counters_instead(
+        players: Players,
+        spells: Filter,
+        parts: &'static [CostPart],
+    ) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::AlternativeCost {
+                spells,
+                from: None,
+                cost: Some(ManaCost::NONE),
+                parts,
+                nth: None,
+                own_turn: false,
+                once_each_turn: false,
+            },
+            when: When::AsUsual,
+        }
+    }
+
     /// "[Players] may cast [spells] by paying [counters] rather than paying their mana costs. If you
     /// cast a spell this way, you may cast it as though it had flash." An alternative cost
     /// ([`Governed::AlternativeCost`]) of `parts` alone, each a [`CostPart::PayCounters`]. The flash

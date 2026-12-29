@@ -224,7 +224,11 @@ impl Effect {
                     ToneAcc::None
                 }
             }
-            Effect::AddPlayerCounters { player, kind, .. } => {
+            Effect::AddPlayerCounters { player, kind, .. }
+            | Effect::DoublePlayerCounters {
+                player,
+                kind: Some(kind),
+            } => {
                 if is_target_player(player, target) {
                     counter_tone(kind, false)
                 } else {
@@ -467,6 +471,7 @@ impl Effect {
             | Effect::RemoveCounters { kind: None, .. }
             | Effect::RemovePlayerCounters { kind: None, .. }
             | Effect::DoubleCounters { kind: None, .. }
+            | Effect::DoublePlayerCounters { kind: None, .. }
             | Effect::MoveCounter { kind: None, .. }
             | Effect::RemoveAllCounters(_)
             | Effect::RemoveAllCountersFrom(_)

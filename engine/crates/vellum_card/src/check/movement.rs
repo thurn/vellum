@@ -224,6 +224,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::RemoveAllCounters(_)
         | Effect::RemoveAllCountersFrom(_)
         | Effect::DoubleCounters { .. }
+        | Effect::DoublePlayerCounters { .. }
         | Effect::MoveCounter { .. }
         | Effect::MoveOneOfEachMissingCounter { .. }
         | Effect::MoveSomeCounters { .. }

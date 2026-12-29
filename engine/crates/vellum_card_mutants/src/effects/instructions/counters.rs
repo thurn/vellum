@@ -277,6 +277,29 @@ pub(super) fn one_kind_doubled(
     }
 }
 
+pub(super) fn double(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    match effect {
+        Effect::DoubleCounters { objects, kind } => {
+            one_kind_doubled(objects, kind, add);
+            objects_of(
+                objects,
+                |objects| Effect::DoubleCounters { objects, kind },
+                add,
+            );
+        }
+        Effect::DoublePlayerCounters { player, kind } => {
+            for (name, player) in chooser(player) {
+                add(
+                    Kind::EffectPlayers,
+                    name,
+                    Effect::DoublePlayerCounters { player, kind },
+                );
+            }
+        }
+        _ => unreachable!("only double-counter effects"),
+    }
+}
+
 /// "Put its counters on" (`Effect::PutCountersOf`): the counters of another object, or put on
 /// another object.
 pub(super) fn counters_of(from: Objects, to: Objects, add: &mut impl FnMut(Kind, String, Effect)) {

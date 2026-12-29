@@ -25,25 +25,30 @@ impl Ctx {
         vec![self.clause(player, ("pay", "pays"), |_| paid)]
     }
 
-    /// "You may pay one or more {E}. If you do, ...": a payment of any number of counters is said
-    /// so when the next instruction happens only if the player paid some
-    /// ([`crate::effect::build::may_pay_positive_counters`]).
+    /// "You may pay one or more {E}. If you do, ..." or "When you do, ...": a payment of any
+    /// number of counters is said so when the next instruction happens only if the player paid
+    /// some ([`crate::effect::build::may_pay_positive_counters`]).
     pub(in crate::render) fn pay_positive_counters(
         &mut self,
         effect: &Effect,
         next: &Effect,
     ) -> Option<String> {
-        let (
-            &Effect::MayPayAnyCounters { player, kind },
-            &Effect::If {
-                condition: condition @ Condition::Did,
-                then,
-                otherwise: None,
-            },
-        ) = (effect, next)
-        else {
+        let &Effect::MayPayAnyCounters { player, kind } = effect else {
             return None;
         };
+        if !matches!(
+            *next,
+            Effect::If {
+                condition: Condition::Did,
+                otherwise: None,
+                ..
+            } | Effect::Reflexive {
+                condition: Some(Condition::Did),
+                ..
+            }
+        ) {
+            return None;
+        }
         let mut clauses: Vec<String> = self
             .pay_any_counters(player, kind)
             .into_iter()
@@ -53,7 +58,18 @@ impl Ctx {
                     .replace("any number of", "one or more")
             })
             .collect();
-        let after = self.conditional(condition, then, None, Some(effect));
+        let after = match *next {
+            Effect::If {
+                condition, then, ..
+            } => self.conditional(condition, then, None, Some(effect)),
+            Effect::Reflexive {
+                condition,
+                ability,
+                carrying,
+                object,
+            } => self.reflexive_with(condition, ability, carrying, object),
+            _ => unreachable!("checked above"),
+        };
         clauses.extend(after.iter().map(|clause| capitalized(clause)));
         Some(clauses.join(". "))
     }

@@ -312,6 +312,26 @@ pub const fn may_cast_any_number_of_copies(
     }
 }
 
+/// [`Effect::MayCast`] of several cards with no mana value limit: "[player] may cast any number
+/// of spells from [cards] without paying their mana costs". The player casts one after another
+/// as the ability resolves ([CR 608.2g], quoted on [`may_cast_free`]), until they decline or no
+/// card left can be cast. Aetherflux Conduit.
+///
+/// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+pub const fn may_cast_any_number_of_free(player: Players, cards: Objects) -> Effect {
+    Effect::MayCast {
+        player,
+        card: cards,
+        terms: &CastTerms::FREE,
+        free_below: None,
+        copy: false,
+        face: CastFace::Up,
+        within_x: false,
+        any_number: true,
+        instead: None,
+    }
+}
+
 /// [`Effect::MayCast`] of several cards: "[player] may cast any number of spells with mana value
 /// less than [below] from among [cards] without paying their mana costs". The player casts one
 /// of the cards after another as the ability resolves, each following every step of casting

@@ -387,6 +387,7 @@ impl Ctx {
             | Effect::RemoveAllCounters(..)
             | Effect::RemoveAllCountersFrom(..)
             | Effect::DoubleCounters { .. }
+            | Effect::DoublePlayerCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::MoveOneOfEachMissingCounter { .. }
             | Effect::MoveSomeCounters { .. }

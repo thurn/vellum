@@ -438,14 +438,20 @@ impl Ctx {
         };
         if let &[CostPart::PayCounters(kind, count)] = parts {
             let price = super::super::counter_payment(kind, count);
-            let flash = if rule.when == When::AsInstant {
-                ". If you cast a spell this way, you may cast it as though it had flash"
+            if rule.when == When::AsInstant {
+                return format!(
+                    "{who} may cast {noun}{place} by paying {price} rather than paying their mana \
+                     costs. If you cast a spell this way, you may cast it as though it had flash"
+                );
+            }
+            let caster = if players == Players::You {
+                "you"
             } else {
-                ""
+                "they"
             };
             return format!(
-                "{who} may cast {noun}{place} by paying {price} rather than paying their mana \
-                 costs{flash}"
+                "{who} may pay {price} rather than pay the mana cost for {noun} {caster} \
+                 cast{place}"
             );
         }
         if let Some(cost) = cost {
