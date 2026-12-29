@@ -5,16 +5,15 @@ from __future__ import annotations
 import json
 import os
 import re
-import stat
 import subprocess
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-from . import graph, manifest
+from .. import draft_scope
+from . import graph, manifest, saves
 
 Runner = Callable[[list[str], Path, dict[str, str]], subprocess.CompletedProcess[str]]
-MAX_SAMPLE_BYTES = 256 * 1024
 TEST_RESULT: re.Pattern[str] = re.compile(
     r"^test result: ok\. \d+ passed;", re.MULTILINE
 )
@@ -68,10 +67,22 @@ def check(
     *,
     role_only: str | None = None,
     run_tests: bool = True,
+    base: str | None = None,
 ) -> None:
     """Check one module before compiling any of its code."""
     root = root.resolve()
     module = validate(root, module_id)
+    if base is None:
+        saves.history(root / "modules" / module_id)
+    else:
+        commit = (
+            draft_scope.git(
+                root, "rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}"
+            )
+            .decode()
+            .strip()
+        )
+        saves.check_change(root, module_id, draft_scope.changed_paths(root, commit))
     env = dict(os.environ)
     if role_only is not None and role_only not in module.roles:
         raise ValueError(f"{module_id}: no {role_only} crate")
@@ -124,18 +135,20 @@ def check(
 def freeze(root: Path, module_id: str, sample: Path) -> Path:
     """Copy a small supplied file into saves, publishing it only once."""
     validate(root, module_id)
-    if not stat.S_ISREG(sample.stat().st_mode):
-        raise ValueError(f"{sample}: expected a regular file")
-    with sample.open("rb") as source:
-        data = source.read(MAX_SAMPLE_BYTES + 1)
-    if not data or len(data) > MAX_SAMPLE_BYTES:
-        raise ValueError(f"{sample}: expected 1 to {MAX_SAMPLE_BYTES} bytes")
-
     directory = root / "modules" / module_id / "saves"
-    directory.mkdir(exist_ok=True)
     destination = directory / sample.name
-    # Publish a complete file and let the filesystem refuse an occupied name.
-    with tempfile.NamedTemporaryFile(dir=directory, delete_on_close=False) as staging:
+    if sample.name.casefold() in saves.METADATA:
+        raise ValueError(f"{sample}: reserved save metadata filename")
+    if destination.exists():
+        raise ValueError(f"{destination}: frozen sample already exists")
+
+    data = saves.read_bytes(sample)
+    schema = saves.read_schema(directory / saves.SCHEMA)
+    saves.read_sample(sample, data, schema)
+    # Stage beside saves so a simultaneous check sees only published samples.
+    with tempfile.NamedTemporaryFile(
+        dir=directory.parent, delete_on_close=False
+    ) as staging:
         staging.write(data)
         staging.close()
         try:

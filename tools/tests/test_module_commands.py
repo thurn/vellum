@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from vellum_tools import modules
-from vellum_tools.modules import commands, manifest, sync
+from vellum_tools.modules import commands, manifest, saves, sync
 
 
 def fixture_module(root: Path, module_id: str, roles: tuple[str, ...]) -> Path:
@@ -116,6 +116,9 @@ def test_freeze_copies_bytes_and_preserves_the_existing_sample(
     module_root: Path,
 ) -> None:
     sample = module_root / "old.save"
+    directory = module_root / "modules/sample/saves"
+    directory.mkdir()
+    (directory / "schema.toml").write_text("version = 1\n")
     sample.write_bytes(b'{"version":1,"data":{}}\n')
     destination = commands.freeze(module_root, "sample", sample)
     assert destination == module_root / "modules/sample/saves/old.save"
@@ -126,10 +129,10 @@ def test_freeze_copies_bytes_and_preserves_the_existing_sample(
     with pytest.raises(ValueError, match="frozen sample already exists"):
         commands.freeze(module_root, "sample", sample)
     assert destination.read_bytes() == original
-    assert list(destination.parent.iterdir()) == [destination]
+    assert {path.name for path in directory.iterdir()} == {"old.save", "schema.toml"}
 
 
-@pytest.mark.parametrize("size", [0, commands.MAX_SAMPLE_BYTES + 1])
+@pytest.mark.parametrize("size", [0, saves.MAX_SAMPLE_BYTES + 1])
 def test_freeze_rejects_invalid_sample_size(module_root: Path, size: int) -> None:
     sample = module_root / "invalid.save"
     sample.write_bytes(b"x" * size)
@@ -143,9 +146,77 @@ def test_module_parser_dispatches_check_and_freeze() -> None:
     modules.register(parser.add_subparsers())
     check = parser.parse_args(["module", "check", "sample"])
     freeze = parser.parse_args(["module", "freeze", "sample", "old.save"])
-    assert (check.func, check.id) == (modules.check, "sample")
+    assert (check.func, check.id, check.base) == (modules.check, "sample", "HEAD")
     assert (freeze.func, freeze.id, freeze.sample) == (
         modules.freeze,
         "sample",
         Path("old.save"),
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "payload", "reason"),
+    [
+        ("breaks.json", "{}", "reserved save metadata filename"),
+        ("corrupt.json", "{", "unreadable save sample"),
+        ("newer.json", '{"version":2}', "outside the declared range"),
+    ],
+)
+def test_freeze_validates_before_publishing(
+    module_root: Path, name: str, payload: str, reason: str
+) -> None:
+    directory = module_root / "modules/sample/saves"
+    directory.mkdir()
+    schema = directory / "schema.toml"
+    schema.write_text("version = 1\n")
+    sample = module_root / name
+    sample.write_text(payload)
+    with pytest.raises(ValueError, match=reason):
+        commands.freeze(module_root, "sample", sample)
+    assert list(directory.iterdir()) == [schema]
+
+
+def test_check_reports_incomplete_save_history_before_cargo(module_root: Path) -> None:
+    directory = module_root / "modules/sample/saves"
+    directory.mkdir()
+    (directory / "schema.toml").write_text("first_version = 22\nversion = 22\n")
+    runner = RecordingRunner()
+    with pytest.raises(ValueError, match="missing sample for save version 22"):
+        commands.check(module_root, "sample", runner)
+    assert runner.calls == []
+
+    sample = module_root / "old-replay.json"
+    sample.write_text('{"formatVersion":22,"log":[]}')
+    commands.freeze(module_root, "sample", sample)
+    commands.check(module_root, "sample", runner)
+    assert runner.calls
+
+
+def test_check_compares_frozen_samples_with_the_requested_base(
+    module_root: Path,
+) -> None:
+    directory = module_root / "modules/sample/saves"
+    directory.mkdir()
+    (directory / "schema.toml").write_text("version = 1\n")
+    sample = directory / "first.json"
+    sample.write_text('{"version":1}')
+    for args in (
+        ["init", "-q"],
+        ["add", "."],
+        [
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "-qm",
+            "test: original sample",
+        ],
+    ):
+        subprocess.run(["git", *args], cwd=module_root, check=True)
+    sample.write_text('{"version":1,"data":{}}')
+
+    runner = RecordingRunner()
+    with pytest.raises(ValueError, match="frozen save sample was changed or removed"):
+        commands.check(module_root, "sample", runner, base="HEAD")
+    assert runner.calls == []

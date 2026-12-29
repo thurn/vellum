@@ -8,8 +8,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from .. import draft_scope
 from ..ignite import rules
-from . import graph, manifest, sync
+from . import graph, manifest, saves, sync
 
 LOCK = "Cargo.lock"
 TRAILER = "Adapts-Modules"
@@ -103,7 +104,9 @@ def check(
         raise ValueError("IGNITE_BASE names no landing base")
     base = rules.git(root, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
     rules.git(root, "merge-base", "--is-ancestor", base, "HEAD")
-    changed = set(rules.landing_changes(root, exact_base=base) or ())
+    root = root.resolve()
+    changes = draft_scope.changed_paths(root, base)
+    changed = set(changes)
     declared = declared_modules(root, base)
 
     owned: dict[str, set[str]] = {}
@@ -127,6 +130,8 @@ def check(
     expected = registry_outputs(root)
     if generated - expected:
         raise ValueError("unexpected generated registry changes")
+    for module_id, paths in sorted(owned.items()):
+        saves.check_change(root, module_id, {path: changes[path] for path in paths})
     core = changed - set().union(*owned.values()) - generated - {LOCK}
     if not core:
         if len(ids) != 1 or declared:

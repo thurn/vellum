@@ -587,6 +587,35 @@ fn pre_migration_mode_saves_capture_the_original_setup() {
 }
 
 #[test]
+fn optional_setup_decodes_at_the_same_save_version() {
+    use vellum_session::replay::SetupStep;
+
+    let [(bytes, _), ..] = historical_deals();
+    let legacy = serde_json::from_slice(bytes).unwrap();
+    let previous = migrate::to_current(legacy, &CARDS).unwrap();
+    let mut sample = serde_json::to_value(&previous).unwrap();
+    assert!(sample.get("setup").is_none());
+    assert!(
+        migrate::to_current(sample.clone(), &CARDS)
+            .unwrap()
+            .setup
+            .is_empty()
+    );
+
+    sample["setup"] = serde_json::json!([{"shuffle": {"player": 0}}]);
+    let with_setup = migrate::to_current(sample.clone(), &CARDS).unwrap();
+    assert_eq!(with_setup.format_version, previous.format_version);
+    assert_eq!(with_setup.setup, [SetupStep::Shuffle { player: 0 }]);
+    assert_eq!(with_setup.start().unwrap(), previous.start().unwrap());
+
+    sample["setup"] = serde_json::json!([{"shuffle": {"player": "zero"}}]);
+    assert!(matches!(
+        migrate::to_current(sample, &CARDS),
+        Err(SessionError::BadReplay { .. })
+    ));
+}
+
+#[test]
 fn mode_saves_reject_unknown_or_newer_data_before_writing() {
     let bytes = include_bytes!("replays/shared_deck_before_mode_ids.json");
     let old: serde_json::Value = serde_json::from_slice(bytes).unwrap();
