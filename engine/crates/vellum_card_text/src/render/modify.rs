@@ -24,9 +24,9 @@ mod doubled;
 mod each;
 mod gained;
 
+use animated::animated_artifact_phrase;
 use becoming::{becomes_a_subtype, becomes_one_thing, grants_only, part_of_becoming};
 use each::becomes_a_frog;
-use animated::animated_artifact_phrase;
 use gained::{add_card_types, gained, gained_words};
 pub(super) use gained::{hexproof_from_color, join_loss};
 

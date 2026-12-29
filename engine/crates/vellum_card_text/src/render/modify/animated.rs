@@ -382,7 +382,9 @@ impl Ctx {
         modifications
             .iter()
             .filter_map(|m| match m {
-                Modification::AddSubtypeWord(word) => Some(word.read(&self.words).name().to_owned()),
+                Modification::AddSubtypeWord(word) => {
+                    Some(word.read(&self.words).name().to_owned())
+                }
                 _ => None,
             })
             .collect()

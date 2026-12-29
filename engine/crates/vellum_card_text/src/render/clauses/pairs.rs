@@ -117,7 +117,13 @@ impl Ctx {
             },
         ) = (previous, effect)
             && looked == card
-            && matches!(looked, Objects::InZoneOf { zone: Zone::Hand, .. })
+            && matches!(
+                looked,
+                Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    ..
+                }
+            )
         {
             let mut clauses = self.cast_offer(*player, *card, **terms, *free_below);
             if let Some(first) = clauses.first_mut() {
@@ -147,9 +153,7 @@ impl Ctx {
         ) = (previous, effect)
             && Self::draws_for_each_other_spell_cast(before, effect)
         {
-            let spell = self
-                .noun(**filter, Kind::Spell)
-                .singular(Kind::Spell);
+            let spell = self.noun(**filter, Kind::Spell).singular(Kind::Spell);
             let spell = if spell == "instant or sorcery spell" {
                 "instant and sorcery spell".to_owned()
             } else {
@@ -164,7 +168,10 @@ impl Ctx {
 
     /// "Draw a card, then draw a card for each other instant and sorcery spell you've cast this
     /// turn."
-    pub(in crate::render) fn draws_for_each_other_spell_cast(before: &Effect, after: &Effect) -> bool {
+    pub(in crate::render) fn draws_for_each_other_spell_cast(
+        before: &Effect,
+        after: &Effect,
+    ) -> bool {
         matches!(
             (before, after),
             (
