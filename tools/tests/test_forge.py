@@ -601,6 +601,26 @@ def test_forge_replays_recorded_taps_and_entry_choices(
 
     portal = {"zone": "Battlefield", "player": 0, "name": "Thran Portal", "index": 0}
     cases: dict[str, tuple[str, list[Json]]] = {
+        # Burn Together is red, so White Knight's protection from black does not stop the target.
+        "an Adventure chooses targets using its spell color": (
+            "p0hand=Callous Sell-Sword\np0battlefield=Callous Sell-Sword;Mountain\n"
+            "p1battlefield=Silver Knight;White Knight",
+            [
+                cast_with("Callous Sell-Sword", "Mountain") | {"spell": "Burn Together"},
+                *[
+                    {
+                        "op": "answer",
+                        "player": 0,
+                        "kind": "Target",
+                        "purpose": "target",
+                        "pick": {"pick": "Card", "card": card},
+                    }
+                    for card in ("Callous Sell-Sword", "White Knight")
+                ],
+                {"op": "resolve"},
+                controls(1, "White Knight"),
+            ],
+        ),
         # The answer about the land type was once taken as which of the land's two entering
         # effects (CR 616.1e) applies first, and the AI named the type of the library's Islands.
         "a land that enters tapped and chooses a type": (

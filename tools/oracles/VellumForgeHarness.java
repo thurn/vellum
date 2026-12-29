@@ -1694,9 +1694,8 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * The spell that casting `card` with `sa` would put on the stack, for Forge's restrictions on
-         * casting to read: face down, or with the other face, where `sa` casts it so. Forge sets the
-         * origin only when it moves a cast to the stack.
+         * The spell that casting `card` with `sa` would put on the stack, for Forge's casting and
+         * targeting restrictions to read. Forge sets the origin only when it moves a cast to the stack.
          */
         Card proposed(SpellAbility sa, Card card) {
             Card copy = CardCopyService.getLKICopy(card);
@@ -1735,6 +1734,15 @@ public final class VellumForgeHarness {
         }
 
         List<GameObject> candidates(SpellAbility sa) {
+            SpellAbility spell = sa.getRootAbility();
+            Card host = spell.getHostCard();
+            CardStateName face = spell.getCardStateName();
+            if (spell.isSpell() && !host.isInZone(ZoneType.Stack) && face != null
+                    && face != host.getCurrentStateName()) {
+                // Protection checks the targeting spell's host card. While the script is choosing
+                // targets, Forge still has the card in its original zone and on its original face.
+                sa = sa.copy(proposed(spell, host), true);
+            }
             List<GameObject> result = new ArrayList<>();
             for (GameEntity entity : sa.getTargetRestrictions().getAllCandidates(sa, false)) {
                 // A spell is targeted as itself, not as its card on the stack.
