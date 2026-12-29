@@ -2729,7 +2729,6 @@ def test_a_copys_new_target_answers_xmages_change_question(
         ("Painter's Servant", "[choice_skip]"),
         ("Cavern of Souls", "Kithkin"),
         ("Banner of Kinship", "Brushwagg"),
-        ("Metallic Mimic", "[choice_skip]"),
         ("Eclipsed Realms", "[choice_skip]"),
     ],
 )
@@ -2754,6 +2753,13 @@ def test_setup_answers_as_enters_choices_without_changing_the_game(
         f'addCard(Zone.BATTLEFIELD, playerB, "{card}", 1, false);',
         f'setChoice(playerB, "{answer}");',
     ]
+
+
+def test_a_set_up_metallic_mimic_is_given_no_creature_type() -> None:
+    """The type XMage's Mimic chooses becomes one of its own, and Vellum's setup chooses none."""
+    cards = xmage_java.Faces.load(card_store.STORE, ["Metallic Mimic"])
+    facts = card_facts.Cards({}, cards.oracle)
+    assert facts.skipped_enter_choice("Metallic Mimic") == "[choice_skip]"
 
 
 @pytest.mark.parametrize(
