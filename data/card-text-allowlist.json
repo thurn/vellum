@@ -20044,5 +20044,58 @@
     "extra": [
       "most"
     ]
+  },
+  "Demonic Consultation": {
+    "reason": "wording",
+    "note": "After naming a card, \"that name\" is the chosen name, and the cards put into exile are every revealed card other than the one put into your hand.",
+    "missing": [
+      "other",
+      "revealed"
+    ],
+    "extra": [
+      "rest"
+    ]
+  },
+  "Tinder Wall": {
+    "reason": "wording",
+    "note": "A creature blocked by this one is a creature it's blocking.",
+    "missing": [
+      "blocking"
+    ],
+    "extra": [
+      "blocked"
+    ]
+  },
+  "Manabond": {
+    "reason": "wording",
+    "note": "The reveal, the move and the discard sit under one optional instruction, so your hand is discarded exactly when you chose to reveal it; lands from your hand enter under your control because you own them.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Rain of Daggers": {
+    "reason": "wording",
+    "note": "Losing 2 life for each creature destroyed this way is losing life equal to twice the number destroyed; only creatures are destroyed.",
+    "missing": [
+      "2"
+    ],
+    "extra": [
+      "permanent",
+      "twice"
+    ],
+    "order": "destroy, lose 2 -> destroy, lose"
+  },
+  "Foil": {
+    "reason": "wording",
+    "note": "The two discards are paid one after the other from your hand, so the second card is another card than the Island.",
+    "missing": [
+      "another"
+    ],
+    "extra": [],
+    "order": "discard -> discard, discard"
   }
 }
