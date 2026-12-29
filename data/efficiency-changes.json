@@ -20,6 +20,11 @@
     "expect": "down"
   },
   {
+    "label": "Oracle retries reuse the full card inventory, compute the exporter key once and reuse compiled XMage scenarios when a small batch narrows.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Client tests and recording audits link only the recorder, replays add the inspector, and frame checks add the allocation gate. Cloud packs can omit the separate boundary build while keeping the client programs and shared Cargo units.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

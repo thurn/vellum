@@ -23,6 +23,7 @@ class Exports:
     xmage: list[xmage_java.Export]
     forge: list[dict[str, object]]
     skipped: list[dict[str, object]]
+    separate_classes: bool = False
 
     @staticmethod
     def prepare(
@@ -73,6 +74,7 @@ class Exports:
             [e for e in self.xmage if f"{e.card} / {e.scenario}" in labels],
             [e for e in self.forge if label(e) in labels],
             [e for e in self.skipped if label(e) in labels],
+            self.separate_classes,
         )
 
     def keys(self) -> dict[str, str]:
@@ -107,4 +109,5 @@ class Exports:
             [e for e in self.xmage if f"{e.card} / {e.scenario}" in names],
             [e for e in self.forge if label(e) in names],
             [e for e in self.skipped if label(e) in names],
+            self.separate_classes,
         )

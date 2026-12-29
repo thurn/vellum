@@ -63,12 +63,14 @@ import sys
 import tempfile
 import threading
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any, cast
 from urllib.parse import quote_plus, unquote_plus
 
 from .. import (
     card_files,
+    card_store,
     oracle_exports,
     oracle_lists,
     oracle_runner,
@@ -167,10 +169,16 @@ def digest(
 
 def card_paths(repo: Path) -> dict[str, str]:
     """Each implemented card's file, as a path from `repo`, by the card's name."""
-    found = card_files.implemented(
-        repo / "engine" / "cards", repo / "data" / "card-store.tsv"
-    )
-    return {name: path.relative_to(repo).as_posix() for name, path in found.items()}
+    # The gate and group discovery need the same full registry on every retry.
+    # Inventory checks the live paths and store before reusing their name lookups.
+    files = [p.relative_to(repo) for p in card_files.files(repo / "engine/cards")]
+    with card_store.Store(repo / oracle_listing.STORE) as store:
+        names = card_files.Inventory(store).names(files, whole=True)
+    return {
+        name: path.as_posix()
+        for path, name in zip(files, names, strict=True)
+        if name is not None
+    }
 
 
 def drawn(setup: object, files: Mapping[str, str]) -> list[str]:
@@ -649,16 +657,22 @@ def next_checks(
 # --- run ---
 
 
-def selected(
-    family: str, names: Sequence[str], repo: Path
-) -> tuple[list[dict[str, object]], dict[str, set[str]]]:
+@dataclass
+class Selection:
+    entries: list[oracle_seeds.Entry]
+    wanted: dict[str, set[str]]
+    indices: list[int]
+    exporter: str | None
+
+
+def selected(names: Sequence[str], repo: Path) -> Selection:
     """The dumped scenarios the checks name, and the engines each label is named for."""
     wanted: dict[str, set[str]] = {}
     for name in names:
         card, scenario, engine = parse_name(name)
         wanted.setdefault(f"{card} / {scenario}", set()).add(engine)
     if not wanted:
-        return [], wanted
+        return Selection([], wanted, [], None)
     generated = (
         oracles.GENERATED
         if any(label.startswith(f"{GENERATED} / ") for label in wanted)
@@ -666,11 +680,21 @@ def selected(
     )
     pins = [o.commit for o in oracles.ORACLES]
     cards = (parse_name(name)[0] for name in names)
-    found = oracle_listing.named_dump(
+    exporter, found = oracle_listing.named_dump(
         repo, binary(repo), pins, generated, cards, dump_lines
     )
-    entries = [json.loads(line) for line in found]
-    return [e for e in entries if oracle_exports.label(e) in wanted], wanted
+    # A recheck may request only a later method. Keep its number from the listing
+    # even when earlier scenarios were omitted or requested only for Forge.
+    entries: list[oracle_seeds.Entry] = [json.loads(line) for line in found]
+    picked = Selection([], wanted, [], exporter)
+    for entry, index in zip(
+        entries, oracle_prepared.xmage_indices(entries), strict=True
+    ):
+        if engines := wanted.get(oracle_exports.label(entry)):
+            picked.entries.append(entry)
+            if "xmage" in engines:
+                picked.indices.append(index)
+    return picked
 
 
 def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> None:
@@ -682,6 +706,8 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
     entries: list[dict[str, object]]
     wanted: dict[str, set[str]]
     generated: bool = family == "oracle-generated"
+    indices: list[int] | None = None
+    exporter: str | None = None
     if generated:
         entries, wanted, failed = oracle_seeds.selected(
             functools.partial(dump, repo, checkpoints=True),
@@ -689,7 +715,9 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
         )
         oracle_playback.append(results, failed)
     else:
-        entries, wanted = selected(family, names, repo)
+        selection = selected(names, repo)
+        entries, wanted = selection.entries, selection.wanted
+        indices, exporter = selection.indices, selection.exporter
     if not entries:
         return
     # A Forge-only request must not renumber XMage methods or change the cached class.
@@ -701,8 +729,15 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
         None if generated else repo,
         by_engine["xmage"],
         by_engine["forge"],
+        indices=indices,
+        exporter=exporter,
         classify_failures=generated,
     )
+    # A repaired card often needs just one of its earlier methods. Give each
+    # its own compilation unit, but keep large batches grouped by card since
+    # the JVM searches one class directory per unit.
+    if not generated and by_engine["xmage"]:
+        exports.separate_classes = len(by_engine["xmage"]) <= 64
     oracle_playback.play(family, names, entries, wanted, by_engine, exports, results)
 
 
