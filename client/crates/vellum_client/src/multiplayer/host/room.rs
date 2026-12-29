@@ -129,7 +129,7 @@ pub(crate) struct Room {
     #[serde(skip)]
     pub session: Option<SessionId>,
     /// Whether the game is being started or resumed: `Hosting::start` or a resumed room has
-    /// returned and `Hosting::started` has not yet. Guests see the room as gathering, but
+    /// returned and the worker has yet to announce its game. Guests see the room as gathering, but
     /// nothing about its seats may change, because the game is dealt from them.
     #[serde(skip)]
     pub starting: bool,

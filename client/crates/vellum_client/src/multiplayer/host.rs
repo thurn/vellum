@@ -32,6 +32,7 @@ use std::time::Instant;
 use app_client::Input;
 use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_link::{Connection, Link, LinkError, Outbox};
+use vellum_protocol::match_play::{MatchId, MatchPhase};
 use vellum_protocol::multiplayer::{Message, Refusal, RoomState};
 use vellum_protocol::protocol::Status;
 use vellum_protocol::{GameUpdate, MatchLength, SessionError, SessionId};
@@ -109,6 +110,7 @@ impl Drop for Pending {
 
 struct State {
     room: Room,
+    match_id: Option<MatchId>,
     /// The link of each seat's guest while it is connected, by seat.
     links: Vec<Option<Linked>>,
     /// The latest view of each seat's guest, sent again when the guest reconnects.
@@ -152,6 +154,7 @@ impl Hosting {
         let shared = Arc::new(Shared {
             state: Mutex::new(State {
                 room,
+                match_id: None,
                 links: std::iter::repeat_with(|| None).take(seats).collect(),
                 latest: vec![None; seats],
                 opened: Vec::new(),
@@ -261,11 +264,6 @@ impl Hosting {
         Ok(start)
     }
 
-    /// The room's game started (or resumed) as `session`, saving to the replay `save`.
-    pub(crate) fn started(&self, session: SessionId, save: Option<String>) {
-        self.shared.lock().started(&self.shared, session, save);
-    }
-
     /// Whether the room is open on the unfinished game saved as `save`.
     pub(crate) fn hosts_game(&self, save: &str) -> bool {
         let state = self.shared.lock();
@@ -282,9 +280,14 @@ impl Hosting {
 
     /// After the game, gathers the room again with the same seats and decks.
     pub(crate) fn again(&self) -> Result<(), SessionError> {
-        let result = self.change(Room::again);
-        lock(&self.shared.state).latest.fill(None);
-        result
+        let mut state = self.shared.lock();
+        if !state.room.again() {
+            return Err(SessionError::NotHost);
+        }
+        state.match_id = None;
+        state.latest.fill(None);
+        state.broadcast(&self.shared, None);
+        Ok(())
     }
 
     /// Hands the seat of a guest that has dropped (or any guest's) to the AI until the guest
@@ -410,7 +413,7 @@ impl Shared {
     pub(crate) fn seat_view(&self, seat: Seat, update: GameUpdate) {
         let at = usize::from(seat.get());
         let mut state = self.lock();
-        if at >= state.latest.len() {
+        if at >= state.latest.len() || state.room.session != Some(update.session) {
             return;
         }
         state.finish_on(self, &update);
@@ -426,33 +429,36 @@ impl Shared {
         self.lock().finish_on(self, update);
     }
 
-    /// A game started as `session`, saving to the replay whose stem is `save`. When that is
-    /// the room's unfinished game, the game took the place of the room's earlier session: the
-    /// console rewound it, or the host resumed it after its engine panicked. The room plays it
-    /// from now on, and its guests, who stayed connected, are sent its views as it plays.
-    pub(crate) fn game_started(&self, session: SessionId, save: Option<&str>) {
+    /// Bind the room before the worker sends either seat a view. A rewind keeps the
+    /// replay name, while the next deal keeps the match ID and gets a new replay.
+    pub(crate) fn game_started(
+        &self,
+        session: SessionId,
+        save: Option<&str>,
+        match_id: Option<MatchId>,
+    ) {
         let mut state = self.lock();
-        if save.is_some() && !state.room.over && state.room.save.as_deref() == save {
-            state.started(self, session, None);
+        let same_save = save.is_some() && state.room.save.as_deref() == save;
+        let same_match = match_id.is_some() && state.match_id == match_id;
+        if state.room.over || !(state.room.starting || same_save || same_match) {
+            return;
         }
+        state.latest.fill(None);
+        state.match_id = match_id;
+        state.room.session = Some(session);
+        state.room.save = save.map(str::to_owned);
+        state.room.begun();
+        state.broadcast(self, None);
     }
 }
 
 impl State {
-    /// The room's game started (or resumed) as `session`, saving to the replay `save`.
-    fn started(&mut self, shared: &Shared, session: SessionId, save: Option<String>) {
-        self.room.session = Some(session);
-        self.room.begun();
-        self.room.over = false;
-        if save.is_some() {
-            self.room.save = save;
-        }
-        self.broadcast(shared, None);
-    }
-
-    /// Ends the room when `update` shows its game over.
+    /// A terminal board stays in play while either player can sideboard.
     fn finish_on(&mut self, shared: &Shared, update: &GameUpdate) {
-        let over = matches!(update.view.status, Status::Over { .. });
+        let over = update.view.match_view.as_ref().map_or_else(
+            || matches!(update.view.status, Status::Over { .. }),
+            |view| view.phase == MatchPhase::Finished,
+        );
         if over
             && self.room.state()
                 == (RoomState::Playing {
