@@ -12,6 +12,7 @@ mod mobile_telemetry;
 mod relay_play;
 mod relay_refusals;
 mod slow_call;
+mod solo_play;
 mod startup;
 mod text_entry;
 mod throw;

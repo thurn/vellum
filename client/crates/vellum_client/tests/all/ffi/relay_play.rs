@@ -372,7 +372,7 @@ fn over(app: &TestApp) -> bool {
     app.shows("Victory") || app.shows("Defeat")
 }
 
-fn concede(app: &mut TestApp) {
+pub(super) fn concede(app: &mut TestApp) {
     app.wait_for("the menu button", |app| app.can_press("Menu"));
     app.click("Menu");
     app.wait_for("Concede", |app| app.can_press("Concede"));
