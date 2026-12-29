@@ -237,7 +237,8 @@ def outside_module(module_root: Path) -> Path:
     declared.write_text(declared.read_text() + 'kind = ["mode"]\n')
     (module_root / "data").mkdir()
     (module_root / policy.PATH).write_text(
-        '{"core":["dandan"],"main_menu":["dandan"],"on_by_default":[],"switched_off":[]}'
+        '{"legacy_built_in":["commander"],"core":["commander"],'
+        '"main_menu":["commander"],"on_by_default":[],"switched_off":[]}'
     )
     return module_root
 
@@ -321,7 +322,7 @@ def test_switch_off_and_restore_only_change_the_module_policy(
 
     data = root / policy.PATH
     original = json.loads(data.read_text())
-    assert switch("switch-off", "dandan") == 1
+    assert switch("switch-off", "commander") == 1
     assert switch("switch-off", "unrelated") == 1
     assert json.loads(data.read_text()) == original
     assert switch("switch-off", "sample") == 0
