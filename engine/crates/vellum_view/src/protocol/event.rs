@@ -294,11 +294,11 @@ fn departure<L: Layout>(
     id: u32,
     cause: crate::script::Cause,
 ) -> Move {
-    let source_stats = said.source_stats.and_then(|(source, power, toughness)| {
+    let source_stats = said.source_stats.and_then(|(source, stats)| {
         let source = source.relayout::<L>();
         obs.shown()
             .is_current(source)
-            .then_some((ObjectId(source.slot.num()), power, toughness))
+            .then_some((ObjectId(source.slot.num()), stats))
     });
     Move::Departure {
         id,

@@ -5,7 +5,7 @@
 //! When an opponent casts a creature spell, if this permanent is an enchantment, this enchantment
 //! becomes a 3/4 Gargoyle creature with flying and protection from red.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

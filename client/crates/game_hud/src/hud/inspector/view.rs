@@ -649,6 +649,8 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
                 pt.power,
                 pt.toughness,
             )));
+        } else if let (Some(pt), None) = (object.pt, input.printed) {
+            lines.push(words.format(&Msg::hud_inspector_current_stats(pt.power, pt.toughness)));
         }
     }
     for counter in object.counters.iter().filter(|counter| counter.count != 0) {

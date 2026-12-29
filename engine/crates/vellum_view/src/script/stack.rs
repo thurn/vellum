@@ -6,7 +6,7 @@
 //! ability a view held back, and a trigger lifting out of a permanent that is leaving.
 
 use super::build::{Builder, activator};
-use super::hear::{Cause, Copied, Move};
+use super::hear::{Cause, Copied, Move, SourceStats};
 use super::staging::Told;
 use super::{Act, Fact, Subject};
 use crate::protocol::ObjectId;
@@ -136,33 +136,37 @@ impl Builder<'_> {
                     cause.subject(),
                 );
                 self.open = false;
-                if resolved && let Some((slot, power, toughness)) = source_stats {
-                    self.show_source_stats(slot, power, toughness);
+                if resolved && let Some((slot, stats)) = source_stats {
+                    self.show_source_stats(slot, stats);
                 }
             }
         }
     }
 
-    /// Arena shows the bonus before the spell underneath resolves (`K4pLirrqGmg`
-    /// 43:49 and 1:21:14). If both resolutions share one update, waiting for
-    /// `settle` would show the spell's damage first. Use the view's numbers only
-    /// when the ability accounts for the whole change.
-    fn show_source_stats(&mut self, slot: ObjectId, power: i8, toughness: i8) {
+    /// Show the source's new stats before the spell underneath resolves. Waiting for
+    /// `settle` can show that spell entering the battlefield or dealing damage first
+    /// when both resolutions share an update (Arena, `K4pLirrqGmg` 43:49 and 1:21:14).
+    fn show_source_stats(&mut self, slot: ObjectId, stats: SourceStats) {
         let (Some(now), Some(end)) = (self.table.objects.get(&slot), self.after.objects.get(&slot))
         else {
             return;
         };
-        let (Some(from), Some(to)) = (now.pt, end.pt) else {
-            return;
-        };
-        if now.zone != ZoneName::Battlefield
-            || end.zone != ZoneName::Battlefield
-            || from.power.checked_add(i64::from(power)) != Some(to.power)
-            || from.toughness.checked_add(i64::from(toughness)) != Some(to.toughness)
-        {
+        if now.zone != ZoneName::Battlefield || end.zone != ZoneName::Battlefield {
             return;
         }
+        match (stats, now.pt, end.pt) {
+            (SourceStats::Bonus(power, toughness), Some(from), Some(to))
+                if from.power.checked_add(i64::from(power)) == Some(to.power)
+                    && from.toughness.checked_add(i64::from(toughness)) == Some(to.toughness) => {}
+            (SourceStats::Creature(true), None, Some(_))
+            | (SourceStats::Creature(false), Some(_), None) => {}
+            _ => return,
+        }
         let mut object = now.clone();
+        if matches!(stats, SourceStats::Creature(_)) {
+            object.types.clone_from(&end.types);
+            object.copy_pt = end.copy_pt;
+        }
         object.pt = end.pt;
         self.emit(
             Act::Count {

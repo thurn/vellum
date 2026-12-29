@@ -73,6 +73,15 @@ impl Cause {
     }
 }
 
+/// How a resolving ability can change its source's power and toughness. The seat's
+/// view supplies the actual numbers after continuous effects.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SourceStats {
+    Bonus(i8, i8),
+    /// Whether the source becomes a creature or stops being one.
+    Creature(bool),
+}
+
 /// An ability arriving on the stack or leaving it. A spell does both as its card moves.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Move {
@@ -87,8 +96,8 @@ pub enum Move {
     Departure {
         id: u32,
         cause: Cause,
-        /// A fixed change to the power and toughness of the same permanent.
-        source_stats: Option<(ObjectId, i8, i8)>,
+        /// A change to the stats of the same permanent.
+        source_stats: Option<(ObjectId, SourceStats)>,
     },
 }
 
@@ -145,8 +154,8 @@ pub struct Said {
     /// The entry a [`Event::StackArrival`] puts on the stack or a [`Event::StackDeparture`]
     /// takes off it.
     pub moved: Option<Subject>,
-    /// What the departing ability would add to its source if it resolves.
-    pub(crate) source_stats: Option<(ObjectRef<Large>, i8, i8)>,
+    /// How the departing ability would change its source if it resolves.
+    pub(crate) source_stats: Option<(ObjectRef<Large>, SourceStats)>,
     /// It happened as one event of the rules with the engine event before it
     /// ([`vellum_engine::event::Tag`]'s `together`).
     pub together: bool,
@@ -173,9 +182,9 @@ pub struct Names {
     abilities: u32,
     /// Each special action the stack holds while its cost is paid, and who takes it.
     actions: Vec<(Subject, Seat)>,
-    /// A departure names only a stack position. Keep the source and its fixed bonus
+    /// A departure names only a stack position. Keep the source and its change
     /// from arrival, even if a player gets priority between the two events.
-    modifiers: Vec<(Subject, ObjectRef<Large>, i8, i8)>,
+    modifiers: Vec<(Subject, ObjectRef<Large>, SourceStats)>,
 }
 
 impl Names {
@@ -221,8 +230,8 @@ impl Names {
                     {
                         self.actions.push((name, entry.controller()));
                     }
-                    if let Some((source, power, toughness)) = source_stats(t, entry) {
-                        self.modifiers.push((name, source, power, toughness));
+                    if let Some((source, stats)) = source_stats(t, entry) {
+                        self.modifiers.push((name, source, stats));
                     }
                     Some(name)
                 }
@@ -257,8 +266,8 @@ impl Names {
             }
             let source_stats = leaves.and_then(|left| {
                 let at = self.modifiers.iter().position(|m| m.0 == left)?;
-                let (_, source, power, toughness) = self.modifiers.swap_remove(at);
-                Some((source, power, toughness))
+                let (_, source, stats) = self.modifiers.swap_remove(at);
+                Some((source, stats))
             });
             said.push(Said {
                 source_stats,
@@ -310,27 +319,46 @@ impl Names {
     }
 }
 
-/// A single fixed change to this permanent, such as prowess ([CR 702.108a]):
-/// "this creature gets +1/+1 until end of turn." The script checks the actual
-/// change in the view before showing it with the ability.
+/// The script shows a change with the ability only if the view confirms it.
+/// Prowess ([CR 702.108a]) says "this creature gets +1/+1 until end of turn."
+/// A type change ([CR 613.1d]: "Type-changing effects are applied") can give a
+/// permanent stats where it had none, or take them away.
 ///
 /// [CR 702.108a]: https://yawgatog.com/resources/magic-rules/#R702108a
+/// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
 fn source_stats<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
-) -> Option<(ObjectRef<Large>, i8, i8)> {
-    use vellum_card::{Behavior, Duration, Effect, Modification, Objects};
+) -> Option<(ObjectRef<Large>, SourceStats)> {
+    use vellum_card::{Behavior, Duration, Effect, Modification, Objects, Types};
 
     let source = entry.source()?;
     let Behavior::Data(Effect::Modify {
         objects: Objects::This,
-        modifications: [Modification::ModifyPt(power, toughness)],
-        duration: Duration::EndOfTurn,
+        modifications,
+        duration,
     }) = entry.ability_in(t)?.body()
     else {
         return None;
     };
-    Some((source.relayout(), *power, *toughness))
+    let stats = match (modifications, duration) {
+        ([Modification::ModifyPt(power, toughness)], Duration::EndOfTurn) => {
+            SourceStats::Bonus(*power, *toughness)
+        }
+        _ => modifications.iter().rev().find_map(|change| match change {
+            Modification::SetTypes(types) => {
+                Some(SourceStats::Creature(types.contains(Types::CREATURE)))
+            }
+            Modification::AddTypes(types) if types.contains(Types::CREATURE) => {
+                Some(SourceStats::Creature(true))
+            }
+            Modification::RemoveTypes(types) if types.contains(Types::CREATURE) => {
+                Some(SourceStats::Creature(false))
+            }
+            _ => None,
+        })?,
+    };
+    Some((source.relayout(), stats))
 }
 
 /// The spell whose card the first of `events` moves to the stack, to the place `place` just

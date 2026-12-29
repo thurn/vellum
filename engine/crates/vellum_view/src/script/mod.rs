@@ -19,5 +19,5 @@ mod throw;
 
 pub use build::Screen;
 pub use follow::Follow;
-pub use hear::{Cause, Copied, Heard, Move, Names, Said};
+pub use hear::{Cause, Copied, Heard, Move, Names, Said, SourceStats};
 pub use vellum_protocol::script::*;

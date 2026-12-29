@@ -70,6 +70,8 @@ hud-inspector-owner = Owner: { $owner }
 # Composed: as `hud-inspector-level`. The power and toughness now, after the printed ones, with
 # the arrow U+2192 between them.
 hud-inspector-stats = { $printed_power }/{ $printed_toughness } → { $power }/{ $toughness }
+# Composed: a permanent that became a creature has no printed numbers to compare.
+hud-inspector-current-stats = { $power }/{ $toughness }
 # Composed: as `hud-inspector-level`.
 hud-inspector-damage = Damage: { $damage }
 # Composed: as `hud-inspector-level`.

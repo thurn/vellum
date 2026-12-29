@@ -171,6 +171,34 @@ fn played(play: &mut Play, wanted: impl Fn(&Candidate) -> bool) -> String {
     scripts
 }
 
+/// The caster sees the opposing enchantment become a creature while the spell that
+/// triggered it is still on the stack, even when both resolve in one update.
+#[test]
+fn an_enchantment_becomes_a_creature_before_the_creature_spell_resolves() {
+    use vellum_cards::names::{GRIZZLY_BEARS, OPAL_GUARDIAN};
+
+    const SCENE: Scenario = Scenario::new("A creature spell wakes an enchantment")
+        .battlefield(P0, &[FOREST; 2])
+        .hand(P0, &[GRIZZLY_BEARS])
+        .battlefield(P1, &[OPAL_GUARDIAN])
+        .library(P0, &[FOREST; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::scenario(&SCENE);
+    let mut script = played(&mut play, |c| matches!(c, Candidate::Cast { .. }));
+    while !play.view.stack.is_empty() {
+        script += &played(&mut play, |c| *c == Candidate::Pass);
+    }
+    let at = |step: &str| {
+        script
+            .find(step)
+            .unwrap_or_else(|| panic!("no {step} in {script}"))
+    };
+    let trigger = at("stack>gone resolve");
+    let creature = at("(Opal Guardian) pt 3/4");
+    let spell = at("(Grizzly Bears) stack>battlefield");
+    assert!(trigger < creature && creature < spell, "{script}");
+}
+
 /// The caster can pass through both resolutions in one update. The creature grows before
 /// the spell deals damage, as it does above Arrow Storm (Arena, `K4pLirrqGmg` 43:49).
 #[test]
