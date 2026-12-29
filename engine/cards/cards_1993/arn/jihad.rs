@@ -75,7 +75,7 @@ pub mod scenarios {
                 THEM.pt(Prop::FlashCreature, 3, 2),
             ]),
         // The token needs a card of the setup that creates it.
-        Scenario::new("a token of the chosen color does not keep Jihad")
+        Scenario::new("a token or another color does not keep Jihad")
             .interaction(&[Card::FeastOrFamine])
             .graveyard(P1, &[Card::FeastOrFamine])
             .battlefield(
@@ -83,6 +83,7 @@ pub mod scenarios {
                 &[Card::Plains, Card::Plains, Card::Plains, Prop::GreenWhiteCreature],
             )
             .permanents(P1, &[Permanent::token(BLACK_TOKEN)])
+            .battlefield(P1, &[Prop::Vanilla])
             .hand(P0, &[JIHAD])
             .actions(&[
                 ME.casts(JIHAD),
