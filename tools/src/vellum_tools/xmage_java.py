@@ -532,7 +532,7 @@ def battlefield_card(
     from . import xmage_start  # It reads this module's names.
 
     lines: list[str] = []
-    card = cast(str, permanent["card"])
+    card: str = cast(str, permanent["card"])
     linked = cast(list[str], permanent.get("exiled_with", []))
     if linked:
         if cards.shapes.get(card) == "Room" or permanent.get("token"):
@@ -557,8 +557,17 @@ def battlefield_card(
         # A prototyped permanent is the same card with other characteristics, and no
         # command here sets one up.
         raise Unsupported(f"{card} set up on a face that is not its back face")
-    name = faces.back[card] if setup_face(permanent) else card
-    quoted = java_string(name)
+    name: str = faces.back[card] if setup_face(permanent) else card
+    transformed: bool = name != card and cards.shapes.get(card) == "Transforming"
+    quoted: str = java_string(name)
+
+    def place(alias: str | None, tapped: str) -> str:
+        if transformed:
+            alias_arg = java_string(alias) if alias else "null"
+            return f"addTransformedCard({who}, {java_string(card)}, {alias_arg}, {tapped});"
+        added = java_string(f"{name}@{alias}") if alias else quoted
+        return f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, {tapped});"
+
     if permanent["counters"] is None and cards.is_formless_without_choice(name):
         # Vellum's setup makes no choice of form, so the creature is 0/0 and state-based
         # actions put it into the graveyard before the scenario's first action (CR 704.5f).
@@ -582,10 +591,9 @@ def battlefield_card(
         )
     ):
         count = cast(int, counters["count"]) if counters is not None else 0
-        added = java_string(f"{name}@{source_alias}") if source_alias else quoted
         return [
             *lines,
-            f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, false);",
+            place(source_alias, "false"),
             f"stunAtStart({who}, PhaseStep.{STEPS[start]}, {quoted}, {count});",
         ]
     lore = (
@@ -606,8 +614,7 @@ def battlefield_card(
     )
     if saga:
         alias = source_alias or f"vellum_lore_{who}_{index}"
-        aliased = java_string(f"{name}@{alias}")
-        lines.append(f"addCard(Zone.BATTLEFIELD, {who}, {aliased}, 1, {tapped});")
+        lines.append(place(alias, tapped))
         lines.append(f"setLoreAtStart({who}, {java_string(alias)}, {lore or 0});")
         if re.search(r"(?m)^Read ahead\b", cards.oracle.get(name, "")):
             # XMage's setup asks for a starting chapter; `setLoreAtStart` replaces its counters.
@@ -616,8 +623,7 @@ def battlefield_card(
         # The test player puts starting counters on silently by alias. XMage's
         # `addCounters` would trigger abilities before the scenario starts.
         alias = silent_alias
-        added = java_string(f"{name}@{alias}") if alias else quoted
-        lines.append(f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, {tapped});")
+        lines.append(place(alias, tapped))
     if retap:
         lines.append(
             f"tapAtStart({who}, PhaseStep.{STEPS[start]}, {java_string(alias) if alias else quoted});"

@@ -141,6 +141,36 @@ def test_a_land_that_taps_for_the_chosen_color_is_given_one() -> None:
     assert xmage_start.setup_choice(wall, "[choice_skip]") == "[choice_skip]"
 
 
+def test_transformed_setup_places_the_full_card_and_keeps_its_alias() -> None:
+    front, back = "Startled Awake", "Persistent Nightmare"
+    faces = xmage_java.Faces({front: back}, {}, {}, {}, {})
+    cards = Cards(
+        {front: {"shape": "Transforming", "faces": [{"name": front}, {"name": back}]}}
+    )
+    permanent: Json = {"card": front, "face": 1, "tapped": True, "counters": None}
+    assert xmage_java.battlefield_card(
+        faces, cards, "playerB", permanent, "PrecombatMain", 0
+    ) == ['addTransformedCard(playerB, "Startled Awake", null, true);']
+    assert xmage_java.battlefield_card(
+        faces, cards, "playerA", permanent, "PrecombatMain", 0
+    ) == [
+        'addTransformedCard(playerA, "Startled Awake", "vellum_tap_playerA_0", false);',
+        'tapAtStart(playerA, PhaseStep.PRECOMBAT_MAIN, "vellum_tap_playerA_0");',
+    ]
+
+
+def test_modal_setup_still_places_the_chosen_face() -> None:
+    front, back = "Bala Ged Recovery", "Bala Ged Sanctuary"
+    faces = xmage_java.Faces({front: back}, {}, {}, {}, {})
+    cards = Cards(
+        {front: {"shape": "Modal", "faces": [{"name": front}, {"name": back}]}}
+    )
+    permanent: Json = {"card": front, "face": 1, "tapped": True, "counters": None}
+    assert xmage_java.battlefield_card(
+        faces, cards, "playerB", permanent, "PrecombatMain", 0
+    ) == ['addCard(Zone.BATTLEFIELD, playerB, "Bala Ged Sanctuary", 1, true);']
+
+
 def test_linked_exile_uses_the_source_alias_and_separate_card_aliases() -> None:
     permanent: Json = {
         "card": "Artifact",

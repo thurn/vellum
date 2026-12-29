@@ -88,6 +88,7 @@ import mage.abilities.mana.ActivatedManaAbilityImpl;
 import mage.cards.Card;
 import mage.cards.Cards;
 import mage.cards.DoubleFacedCard;
+import mage.cards.TransformingDoubleFacedCard;
 import mage.cards.repository.CardInfo;
 import mage.cards.repository.CardRepository;
 import mage.choices.Choice;
@@ -109,9 +110,11 @@ import mage.filter.common.FilterControlledPermanent;
 import mage.filter.predicate.mageobject.NamePredicate;
 import mage.game.ExileZone;
 import mage.game.Game;
+import mage.game.PutToBattlefieldInfo;
 import mage.game.combat.CombatGroup;
 import mage.game.events.GameEvent;
 import mage.game.permanent.Permanent;
+import mage.game.permanent.PermanentCard;
 import mage.game.permanent.PermanentToken;
 import mage.game.stack.Spell;
 import mage.game.stack.StackAbility;
@@ -178,6 +181,23 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             }
         }
         super.addCard(zone, player, command, count, tapped);
+    }
+
+    /** Places the back face of a transforming card and retains the underlying card. */
+    protected void addTransformedCard(TestPlayer player, String frontName, String alias, boolean tapped) {
+        CardInfo info = CardRepository.instance.findCard(frontName, true);
+        Assert.assertNotNull("no card named " + frontName, info);
+        Card card = info.createCard();
+        Assert.assertTrue(frontName + " is not a transforming card", card instanceof TransformingDoubleFacedCard);
+        TransformingDoubleFacedCard fullCard = (TransformingDoubleFacedCard) card;
+        Card back = fullCard.getRightHalfCard();
+        getBattlefieldCards(player).add(new PutToBattlefieldInfo(back, tapped));
+        if (alias != null) {
+            currentGame.getPlayers().values().forEach(owner -> ((TestPlayer) owner).addAlias(alias, back.getId()));
+        }
+        if (!fullCard.getLeftHalfCard().isPermanent()) {
+            ((VellumTestPlayer) player).startingTransformed.add(fullCard);
+        }
     }
 
     /** The names that effects of this scenario set, which no permanent has printed. */
@@ -331,6 +351,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         // The colors left to pay the cost of the mana ability being tapped.
         private final List<String> spending = new ArrayList<>();
         private PaymentReplay payment;
+        private final List<TransformingDoubleFacedCard> startingTransformed = new ArrayList<>();
         private final Map<String, Integer> startingLore = new HashMap<>();
         private final Set<String> clearStartingPlusOneCounters = new HashSet<>();
         private final List<Map.Entry<UUID, String>> startingModes = new ArrayList<>();
@@ -1616,6 +1637,24 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         @Override
         public void beginTurn(Game game) {
+            for (TransformingDoubleFacedCard card : startingTransformed) {
+                Card back = card.getRightHalfCard();
+                Permanent permanent = game.getPermanent(back.getId());
+                Assert.assertTrue("no setup permanent named " + back.getName(), permanent instanceof PermanentCard);
+                // XMage's PermanentCard constructor links the faces only when both are permanents.
+                // Restore the original card before play. CR 202.3b calculates mana value
+                // "as though it had the mana cost of its front face."
+                try {
+                    java.lang.reflect.Field original = PermanentCard.class.getDeclaredField("card");
+                    original.setAccessible(true);
+                    original.set(permanent, card.getLeftHalfCard().copy());
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("XMage's permanent has no original card field", e);
+                }
+                permanent.setSecondCardFace(back);
+                permanent.setTransformed(true);
+            }
+            startingTransformed.clear();
             // XMage cheats setup cards onto the battlefield before the first beginTurn.
             // Vellum starts with those permanents already there, so their entry chapters never trigger.
             for (Map.Entry<String, Integer> setup : startingLore.entrySet()) {
