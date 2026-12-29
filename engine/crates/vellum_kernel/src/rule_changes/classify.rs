@@ -428,8 +428,11 @@ impl RuleKind {
                 super::combat::of_creatures_cant_attack_you(rule)
             }
             // "Each of those creatures can't attack you ...": started on each with "you" beside it.
+            // "Enchanted creature can't attack you ...": read of what the Aura is attached to.
             (
-                Governed::AttackYouOrYourPlaneswalkers(Objects::Target(_) | Objects::Those)
+                Governed::AttackYouOrYourPlaneswalkers(
+                    Objects::Target(_) | Objects::Those | Objects::AttachedTo,
+                )
                 | Governed::AttackItsOwner(Objects::This)
                 | Governed::AttackItsOwnerOrPlaneswalkers(Objects::This),
                 When::Never,

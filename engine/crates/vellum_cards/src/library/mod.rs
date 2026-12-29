@@ -27,6 +27,7 @@ pub mod attacking;
 mod awaken;
 mod bans_and_partial_prevention;
 pub mod barred_attacks;
+mod barred_by_the_source;
 mod barred_counters;
 mod barred_hands;
 pub mod base_power;

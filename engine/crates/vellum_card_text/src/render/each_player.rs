@@ -299,11 +299,72 @@ impl Ctx {
         ])
     }
 
+    /// "Each player may put two +1/+1 counters on a creature they control. If a player does,
+    /// creatures that player controls can't attack you or planeswalkers you control until your next
+    /// turn": every player's choice, then the counters at once, then a ban on the creatures of
+    /// whoever controls one that got counters.
+    fn each_may_put_counters_for_peace(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::ForEachPlayer {
+                players,
+                starting_with_you: false,
+                effect:
+                    &Effect::Choose {
+                        player: Players::ThatPlayer,
+                        among:
+                            Objects::InZoneOf {
+                                zone: Zone::Battlefield,
+                                players: &Players::ThatPlayer,
+                                filter: chosen,
+                            },
+                        optional: true,
+                        hidden: false,
+                        ..
+                    },
+            },
+            Effect::AddCounters {
+                objects: Objects::Those,
+                kind,
+                count: Amount::Fixed(count),
+            },
+            Effect::ChangeRule {
+                rule:
+                    &RuleChange {
+                        players: Players::ControllerOf(Objects::Those),
+                        what:
+                            Governed::AttackYouOrYourPlaneswalkers(Objects::All {
+                                zone: Zone::Battlefield,
+                                filter: barred,
+                            }),
+                        when: When::Never,
+                    },
+                duration,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let who = self.player(players);
+        let on = Kind::Permanent;
+        let chosen = self.noun(chosen, on).indefinite(on);
+        let barred = self.noun(barred, on).plural(on);
+        let counters = words::number(count);
+        let until = words::duration_suffix(duration, "this");
+        Some(vec![format!(
+            "{who} may put {counters} {} counters on {chosen} they control. If a player does, \
+             {barred} that player controls can't attack you or planeswalkers you control{until}",
+            kind.name()
+        )])
+    }
+
     /// Three steps that each finish for every player before the next starts
     /// ([`Effect::ForEachPlayer`] of an exile, then of a sacrifice, and a put of what was
     /// exiled), written as one sentence with the players as its subject.
     pub(super) fn each_player_steps(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         if let Some(clauses) = self.each_exiles_to_play(effects) {
+            return Some(clauses);
+        }
+        if let Some(clauses) = self.each_may_put_counters_for_peace(effects) {
             return Some(clauses);
         }
         let [
