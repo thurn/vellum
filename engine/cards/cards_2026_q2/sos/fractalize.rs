@@ -53,7 +53,13 @@ pub mod scenarios {
             .hand(P0, &[FRACTALIZE])
             .battlefield(
                 P0,
-                &[VAULT, Card::Island, Card::Island, Card::Island, Card::Island],
+                &[
+                    VAULT,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
             )
             .actions(&[
                 ME.activates(VAULT, 1),
