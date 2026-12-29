@@ -35,7 +35,6 @@ pub static CARD: CardDef = Printed::MariTheKillingQuill
         ])),
         Ability::static_ability(&LayerSpec {
             affected: permanents(Filter::All(&[
-                creature(),
                 Filter::AnyOf(&[
                     Filter::Subtype(Subtype::Assassin),
                     Filter::Subtype(Subtype::Mercenary),

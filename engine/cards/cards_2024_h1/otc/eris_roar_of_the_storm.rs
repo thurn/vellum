@@ -16,26 +16,27 @@ static DRAGON_ELEMENTAL: CardDef = Token::DragonElementalToken
     .abilities(&[Ability::prowess()])
     .card();
 
-/// "{2} less to cast for each different mana value among instant and sorcery cards in your
-/// graveyard."
-static LESS: RuleChange = RuleChange::costs_less_for_each(&Amount::Times(
-    2,
-    &Amount::Distinct(
-        Quality::ManaValue,
-        &Objects::All {
-            zone: Zone::Graveyard,
-            filter: Filter::All(&[
-                Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]),
-                Filter::Owned(&Players::You),
-            ]),
-        },
-    ),
-));
+/// "Instant and sorcery cards in your graveyard."
+const INSTANTS_AND_SORCERIES: Objects = Objects::All {
+    zone: Zone::Graveyard,
+    filter: Filter::All(&[
+        Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]),
+        Filter::Owned(&Players::You),
+    ]),
+};
 
 pub static CARD: CardDef = Printed::ErisRoarOfTheStorm
     .keywords(Keywords::FLYING)
     .abilities(&[
-        Ability::rule_change(&LESS).on_the_stack(),
+        Ability::rule_change(&RuleChange::spell_costs(
+            Players::You,
+            Filter::Any,
+            SpellCost::LessManaForEach(&(
+                mana("{2}"),
+                Amount::Distinct(Quality::ManaValue, &INSTANTS_AND_SORCERIES),
+            )),
+        ))
+        .on_the_stack(),
         Ability::prowess(),
         Ability::triggered(
             &Trigger::casts(Players::You, Filter::Any).numbered(CastNumber::ByCaster(2)),

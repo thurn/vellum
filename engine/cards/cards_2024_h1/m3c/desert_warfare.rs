@@ -16,21 +16,22 @@ static SAND_WARRIOR: CardDef = Token::SandWarriorToken.card();
 
 const DESERT: Filter = Filter::Subtype(Subtype::Desert);
 
-const SACRIFICED: Trigger = Trigger::sacrifices(Players::You, vellum_card::Subject::A(DESERT));
-
+/// "Whenever you sacrifice a Desert and whenever a Desert card is put into your graveyard from
+/// your hand or library": one ability with two events.
 const FROM_HAND_OR_LIBRARY: Trigger = Trigger::put_into_graveyard_from(
     ZoneSet::HAND.union(ZoneSet::LIBRARY),
     vellum_card::Subject::A(DESERT),
 )
 .whose(Players::You);
+const DESERT_LOST: Trigger =
+    Trigger::sacrifices(Players::You, vellum_card::Subject::A(DESERT)).also(&FROM_HAND_OR_LIBRARY);
 
 const DESERTS: Objects = permanents(Filter::All(&[DESERT, yours()]));
 
 pub static CARD: CardDef = Printed::DesertWarfare
     .abilities(&[
-        Ability::triggered(&SACRIFICED)
-            .effect(&delay_with(2, Objects::TriggeredOnIn(Zone::Graveyard))),
-        Ability::triggered(&FROM_HAND_OR_LIBRARY).effect(&delay_with(2, that_card())),
+        Ability::triggered(&DESERT_LOST)
+            .effect(&delay_with(1, Objects::TriggeredOnIn(Zone::Graveyard))),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You).next()).effect(
             &put_onto_battlefield(&PutOnto {
                 under: Some(you()),
