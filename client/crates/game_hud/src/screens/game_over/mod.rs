@@ -1,7 +1,10 @@
 //! The result and the control that puts it aside to show the battlefield.
 
 pub mod fx;
+mod sideboard;
 mod view;
+
+pub use sideboard::{Pile, SideboardDraft};
 
 use game_table::faces::FaceList;
 use game_table::profiles::Profile;
@@ -14,6 +17,8 @@ use kit_scene::{Context, Feature};
 use kit_ui::element::Element;
 use kit_ui::input::{FaceId, Rect};
 use kit_ui::widgets::screen::ScreenColumn;
+use vellum_protocol::ipc::SubmitSideboardRequest;
+use vellum_protocol::match_play::MatchView;
 use vellum_protocol::protocol::{AbilityClass, OutcomeView, PlayerView, Status, TransferView};
 
 pub struct GameOver;
@@ -23,9 +28,15 @@ pub struct State {
     aside: bool,
     /// Whether a human who has left a game of more than two chose to keep watching it.
     watching: bool,
+    sideboard: Option<SideboardDraft>,
 }
 
 impl State {
+    #[must_use]
+    pub fn sideboard(&self) -> Option<&SideboardDraft> {
+        self.sideboard.as_ref()
+    }
+
     /// Whether the result is put aside to show the battlefield.
     #[must_use]
     pub fn aside(&self) -> bool {
@@ -33,7 +44,7 @@ impl State {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Message {
     Shown(bool),
     NewGame,
@@ -41,13 +52,26 @@ pub enum Message {
     Watch,
     /// "Leave": ends the session of a game the viewer has already left.
     Leave,
+    /// Refreshes the private editor from the current match view.
+    Match(Box<MatchView>),
+    /// Both a successful drop and activation move one copy from its current pile.
+    MoveCopy {
+        name: String,
+        from: Pile,
+    },
+    ChooseBasic {
+        name: String,
+        add: bool,
+    },
+    Done,
     Reset,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
     /// Concede again: the second concession of a player who has left ends the session.
     Leave,
+    SubmitSideboard(SubmitSideboardRequest),
 }
 
 pub struct OpenStart;
@@ -167,9 +191,29 @@ impl Feature for GameOver {
                 context.request(OpenStart);
                 false
             }
+            Message::Match(view) => SideboardDraft::refresh(&mut state.sideboard, view),
+            Message::MoveCopy { name, from } => state
+                .sideboard
+                .as_mut()
+                .is_some_and(|draft| draft.move_copy(name, *from)),
+            Message::ChooseBasic { name, add } => state
+                .sideboard
+                .as_mut()
+                .is_some_and(|draft| draft.choose_basic(name, *add)),
+            Message::Done => {
+                if let Some(request) = state
+                    .sideboard
+                    .as_ref()
+                    .and_then(SideboardDraft::submission)
+                {
+                    context.command(Command::SubmitSideboard(request));
+                }
+                false
+            }
             Message::Reset => {
                 state.watching = false;
-                std::mem::take(&mut state.aside)
+                let had_draft = state.sideboard.take().is_some();
+                std::mem::take(&mut state.aside) || had_draft
             }
         }
     }

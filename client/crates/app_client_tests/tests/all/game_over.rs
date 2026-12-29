@@ -2,10 +2,16 @@
 //! flat over a finished game.
 
 use app_client::driver::{Duration, Page, Recording};
+use game_hud::screens::game_over::{Command, GameOver, Message, Pile};
 use kit_base::data::effect::Vfx;
+use kit_scene::{Effect, FeatureSlot};
 use kit_ui::input::{Size, Tier};
 use vellum_card_records::{TokenMakers, fixture_message};
-use vellum_protocol::ipc::FixtureMessage;
+use vellum_protocol::GameUpdate;
+use vellum_protocol::ipc::{FixtureMessage, SubmitSideboardRequest};
+use vellum_protocol::match_play::{
+    DeckSplit, MatchId, MatchPhase, MatchReadiness, MatchView, MatchWins, SideboardConstraints,
+};
 use vellum_protocol::protocol::{Culprit, LossReason, OutcomeView, Side, Stall, Status, ZoneName};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
@@ -21,11 +27,7 @@ fn over(outcome: OutcomeView) -> Page {
 
 /// The same, drawn in `tier`.
 fn over_in(outcome: OutcomeView, tier: Tier) -> Page {
-    let mut builder = ViewBuilder::new();
-    builder.card(ZoneName::Battlefield, Side::YOU, "Jace, the Mind Sculptor");
-    builder.script(ScriptBuilder::reset().build());
-    let mut update = builder.update();
-    update.view.status = Status::Over { outcome };
+    let update = over_update(outcome);
     let mut messages = vec![FixtureMessage::game_update(&update)];
     messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
     let mut page = Page::new(
@@ -38,6 +40,16 @@ fn over_in(outcome: OutcomeView, tier: Tier) -> Page {
     .with_tier(tier);
     page.still();
     page
+}
+
+/// The just-ended game used by the result screen and the sideboard editor.
+fn over_update(outcome: OutcomeView) -> GameUpdate {
+    let mut builder = ViewBuilder::new();
+    builder.card(ZoneName::Battlefield, Side::YOU, "Jace, the Mind Sculptor");
+    builder.script(ScriptBuilder::reset().build());
+    let mut update = builder.update();
+    update.view.status = Status::Over { outcome };
+    update
 }
 
 fn win(winner: Side, reason: LossReason, by: Option<Culprit>) -> OutcomeView {
@@ -248,4 +260,158 @@ fn a_viewer_who_left_a_game_of_four_keeps_watching() {
         "{}",
         page.tree()
     );
+}
+
+fn editor_break(opening: DeckSplit, deficit: u16) -> Box<MatchView> {
+    let mut update = over_update(win(Side::YOU, LossReason::Life, None));
+    let Status::Over { outcome } = update.view.status else {
+        unreachable!("the result fixture has ended");
+    };
+    update.view.match_view = Some(MatchView {
+        match_id: MatchId(42),
+        game_number: 1,
+        phase: MatchPhase::Sideboarding,
+        wins: MatchWins {
+            you: 1,
+            opponent: 0,
+        },
+        readiness: MatchReadiness {
+            you: false,
+            opponent: false,
+        },
+        last_result: Some(outcome),
+        changes: Vec::new(),
+        sideboard: Some(vellum_protocol::match_play::SideboardView {
+            opening,
+            constraints: SideboardConstraints {
+                min_main: 60,
+                max_sideboard: 15,
+                basic_land_deficit: deficit,
+            },
+            locked: None,
+        }),
+        remaining_ms: None,
+    });
+    Box::new(update.view.match_view.unwrap())
+}
+
+fn done(editor: &mut FeatureSlot<GameOver>) -> SubmitSideboardRequest {
+    let (_, effects) = editor.update(&Message::Done);
+    let [Effect::Command(Command::SubmitSideboard(request))] = effects.as_slice() else {
+        panic!("Done must emit one sideboard submission");
+    };
+    request.clone()
+}
+
+#[test]
+fn best_of_three_editor_moves_one_copy_and_preserves_edits_for_the_break() {
+    let view = editor_break(
+        DeckSplit {
+            main: vec![(60, "Island".into())],
+            sideboard: vec![(2, "Forest".into())],
+        },
+        0,
+    );
+    let mut editor = FeatureSlot::<GameOver>::default();
+    assert!(editor.update(&Message::Match(view.clone())).0);
+    assert_eq!(done(&mut editor).main, [(60, "Island".into())]);
+
+    let move_in = Message::MoveCopy {
+        name: "Forest".into(),
+        from: Pile::Sideboard,
+    };
+    assert!(editor.update(&move_in).0);
+    let preview = editor.state().sideboard().unwrap().preview();
+    assert_eq!((preview.main_count, preview.sideboard_count), (61, 1));
+    assert_eq!(preview.split.sideboard, [(1, "Forest".into())]);
+
+    editor.update(&Message::Shown(false));
+    assert!(!editor.update(&Message::Match(view.clone())).0);
+    editor.update(&Message::Shown(true));
+    assert_eq!(
+        done(&mut editor).main,
+        [(1, "Forest".into()), (60, "Island".into())]
+    );
+
+    let move_out = Message::MoveCopy {
+        name: "Forest".into(),
+        from: Pile::Main,
+    };
+    assert!(editor.update(&move_out).0);
+    assert!(!editor.update(&move_out).0);
+    assert_eq!(done(&mut editor).main, [(60, "Island".into())]);
+
+    assert!(editor.update(&move_in).0);
+    let mut next = view;
+    next.game_number = 2;
+    assert!(editor.update(&Message::Match(next.clone())).0);
+    let request = done(&mut editor);
+    assert_eq!(request.completed_game, 2);
+    assert_eq!(request.main, [(60, "Island".into())]);
+
+    assert!(editor.update(&move_in).0);
+    next.match_id = MatchId(43);
+    assert!(editor.update(&Message::Match(next)).0);
+    let request = done(&mut editor);
+    assert_eq!(request.match_id, MatchId(43));
+    assert_eq!(request.main, [(60, "Island".into())]);
+}
+
+#[test]
+fn best_of_three_editor_revises_exactly_two_basics_until_acknowledged() {
+    let view = editor_break(
+        DeckSplit {
+            main: vec![(58, "Island".into())],
+            sideboard: vec![],
+        },
+        2,
+    );
+    let mut editor = FeatureSlot::<GameOver>::default();
+    editor.update(&Message::Match(view.clone()));
+    assert_eq!(editor.state().sideboard().unwrap().basic_deficit(), 2);
+    assert!(editor.update(&Message::Done).1.is_empty());
+
+    let choose = |name: &str, add| Message::ChooseBasic {
+        name: name.into(),
+        add,
+    };
+    assert!(editor.update(&choose("Plains", true)).0);
+    assert!(editor.update(&Message::Done).1.is_empty());
+    assert!(editor.update(&choose("Forest", true)).0);
+    assert!(!editor.update(&choose("Swamp", true)).0);
+    assert!(editor.update(&choose("Plains", false)).0);
+    assert!(editor.update(&Message::Done).1.is_empty());
+    assert!(editor.update(&choose("Island", true)).0);
+
+    let request = done(&mut editor);
+    assert_eq!(request.match_id, MatchId(42));
+    assert_eq!(request.completed_game, 1);
+    assert_eq!(
+        request.basic_additions,
+        [(1, "Forest".into()), (1, "Island".into())]
+    );
+    assert_eq!(request.main, [(1, "Forest".into()), (59, "Island".into())]);
+
+    let mut acknowledged = view.clone();
+    let locked = DeckSplit {
+        main: request.main,
+        sideboard: vec![],
+    };
+    acknowledged.readiness.you = true;
+    acknowledged.sideboard.as_mut().unwrap().locked = Some(locked.clone());
+    assert!(editor.update(&Message::Match(acknowledged)).0);
+    assert!(!editor.update(&Message::Match(view)).0);
+    assert!(!editor.update(&choose("Forest", false)).0);
+    assert!(
+        !editor
+            .update(&Message::MoveCopy {
+                name: "Forest".into(),
+                from: Pile::Main
+            })
+            .0
+    );
+    assert!(editor.update(&Message::Done).1.is_empty());
+    let draft = editor.state().sideboard().unwrap();
+    assert!(draft.waiting());
+    assert_eq!(draft.locked(), Some(&locked));
 }
