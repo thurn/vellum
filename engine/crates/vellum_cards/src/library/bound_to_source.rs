@@ -7,7 +7,7 @@
 //! [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use super::multiplayer::{ADELINE, POD, REKI, URZA, attacks};
@@ -72,12 +72,14 @@ const REVEALED: &[Scenario] = &[
             Resolve,
             Resolve,
             advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
             ME.passes(),
             THEM.attacks_with(BEAR),
             THEM.attacks_with(ELK),
             ME.activates(LEONIN, 1),
             ME.targets(BEAR),
             Resolve,
+            THEM.passes(),
             ME.can_activate(LEONIN, false),
             ME.casts(CLOUDSHIFT),
             Resolve,
@@ -146,6 +148,7 @@ const REVEALED_OF_THREE: &[Scenario] = &[
             Player(P0).activates(LEONIN, 1),
             Resolve,
             Player(P1).controls(BEAR, 1),
+            Player(P1).passes(),
             Player(P0).can_activate(LEONIN, false),
         ]),
 ];
@@ -190,6 +193,7 @@ const FOREIGN: &[Scenario] = &[
         .seed(0)
         .battlefield(P1, &[names::ISLAND, names::ISLAND, names::MOUNTAIN])
         .hand(P1, &[names::INVERT_POLARITY])
+        .hand(P0, &[props::COLORLESS_CREATURE.card])
         .actions(&[
             ME.casts(BEAR),
             THEM.casts(names::INVERT_POLARITY),
@@ -323,8 +327,8 @@ const OWNERS_CAST: &[Scenario] = &[
         .actions(&[
             ME.casts(EXTORTIONIST),
             Resolve,
+            ME.target_count(1),
             ME.targets(BEAR),
-            Resolve,
             THEM.has(Zone::Exile, BEAR, 1),
             ME.has_cards(Zone::Hand, 0),
             advance_to(2, MAIN),
@@ -340,8 +344,7 @@ const OWNERS_CAST: &[Scenario] = &[
         .actions(&[
             ME.casts(EXTORTIONIST),
             Resolve,
-            ME.answers(DecisionKind::Target, Pick::Done),
-            Resolve,
+            ME.target_count(0),
             THEM.controls(BEAR, 1),
         ]),
     EXTORTS
@@ -365,13 +368,12 @@ const OWNERS_CAST: &[Scenario] = &[
         .hand(P0, &[EXTORTIONIST, TREASON, props::COLORLESS_CREATURE.card])
         .actions(&[
             ME.casts(TREASON),
-            ME.targets(BEAR),
             Resolve,
             ME.controls(BEAR, 1),
             ME.casts(EXTORTIONIST),
             Resolve,
+            ME.target_count(1),
             ME.targets(BEAR),
-            Resolve,
             castable(ME, BEAR, false),
             advance_to(2, MAIN),
             castable(THEM, BEAR, true),
