@@ -25,6 +25,11 @@ impl Ctx {
             return None;
         }
         match (left, right) {
+            // "If you draw one or more cards this way".
+            (Amount::ThatMany, Amount::Fixed(n)) if self.done_this_way == Some("drawn") => {
+                let n = number(n);
+                Some(format!("you draw {n} or more cards this way"))
+            }
             // "If a land card is milled this way": asked of the milled cards themselves, so
             // that it still holds after another instruction.
             (Amount::Count(&Objects::Matching(&Objects::Milled, filter)), Amount::Fixed(1)) => {

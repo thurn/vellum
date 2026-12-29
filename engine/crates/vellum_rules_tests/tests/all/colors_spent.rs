@@ -413,3 +413,243 @@ fn seven_any_color_sources_list_every_reachable_mask_in_few_steps() {
     g.pass_both();
     assert_eq!(life(&g) - before, 5);
 }
+
+/// "Whenever you cast an instant spell, you gain life equal to the number of colors of mana spent
+/// to cast that spell."
+static CAST_WATCHER: CardDef = CardDef {
+    name: "Test Cast Colors Watcher",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[Ability::triggered(&vellum_card::Trigger::casts(
+            Players::You,
+            vellum_card::Filter::Types(Types::INSTANT),
+        ))
+        .effect(&Effect::GainLife {
+            player: Players::You,
+            amount: Amount::ColorsSpentOf(Objects::TriggeredOn),
+        })],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// {W}{U} instant that does nothing.
+static TWO_COLOR_INSTANT: CardDef = CardDef {
+    name: "Test Two Color Instant",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        cost: vellum_card::mana("{W}{U}"),
+        abilities: &[Ability::spell().effect(&Effect::Sequence(&[]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// {U} instant that does nothing.
+static ONE_COLOR_INSTANT: CardDef = CardDef {
+    name: "Test One Color Instant",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        cost: vellum_card::mana("{U}"),
+        abilities: &[Ability::spell().effect(&Effect::Sequence(&[]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// Free counterspell.
+static FREE_COUNTER: CardDef = CardDef {
+    name: "Test Free Counter",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::spell())
+            .effect(&Effect::Counter(Objects::Target(SpecIx::new(0))))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// {3} creature: "When this creature enters, exile target permanent an opponent controls with
+/// mana value less than or equal to the number of colors of mana spent to cast this creature."
+static CONVERGE_EXILER: CardDef = CardDef {
+    name: "Test Converge Exiler",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        cost: vellum_card::mana("{3}"),
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::triggered(&vellum_card::Trigger::ENTERS)
+            .target(&TargetSpec::one(
+                vellum_card::TargetKind::Permanent,
+                vellum_card::Filter::All(&[
+                    vellum_card::Filter::Whose(&Players::EachOpponent),
+                    vellum_card::Filter::Stat {
+                        stat: vellum_card::Stat::ManaValue,
+                        cmp: vellum_card::Comparison::AtMost,
+                        value: vellum_card::StatValue::Amount(&Amount::ColorsSpent),
+                    },
+                ]),
+            ))
+            .effect(&Effect::Exile(Objects::Target(SpecIx::new(0))))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static MV2_CREATURE: CardDef = CardDef {
+    name: "Test MV2 Creature",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        cost: vellum_card::mana("{2}"),
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static MV3_CREATURE: CardDef = CardDef {
+    name: "Test MV3 Creature",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        cost: vellum_card::mana("{3}"),
+        power: Some(3),
+        toughness: Some(3),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static FREE_DESTROY: CardDef = CardDef {
+    name: "Test Free Destroy",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&Effect::Destroy {
+                objects: Objects::Target(SpecIx::new(0)),
+                regeneration: vellum_card::Regeneration::Allowed,
+            })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static DEPARTED_CARDS: CardTable = CardTable::new(&[
+    &CAST_WATCHER,
+    &TWO_COLOR_INSTANT,
+    &ONE_COLOR_INSTANT,
+    &FREE_COUNTER,
+    &CONVERGE_EXILER,
+    &MV2_CREATURE,
+    &MV3_CREATURE,
+    &FREE_DESTROY,
+    &LAND,
+    &ISLAND,
+    &WASTES,
+]);
+
+const DEPARTED_DECK: &[(u8, &str)] = &[
+    (4, "Test Cast Colors Watcher"),
+    (4, "Test Two Color Instant"),
+    (4, "Test One Color Instant"),
+    (4, "Test Free Counter"),
+    (4, "Test Converge Exiler"),
+    (4, "Test MV2 Creature"),
+    (4, "Test MV3 Creature"),
+    (4, "Test Free Destroy"),
+    (4, "Test Land"),
+    (4, "Test Island"),
+    (4, "Test Colorless Land"),
+];
+
+/// A two-color spell countered before its cast trigger resolves still reports 2 colors via
+/// last-known information (CR 608.2h), even after a new one-color spell is cast while the first
+/// trigger is still on the stack.
+#[test]
+fn departed_spell_colors_spent_survives_counter_and_new_cast() {
+    let mut g = Game::with(&DEPARTED_CARDS, DEPARTED_DECK, Profile::EXACT);
+    g.give(g.me, CAST_WATCHER.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.give(g.me, ISLAND.name, Zone::Battlefield);
+    g.give(g.me, ISLAND.name, Zone::Battlefield);
+    let two_color = g.give(g.me, TWO_COLOR_INSTANT.name, Zone::Hand);
+    let one_color = g.give(g.me, ONE_COLOR_INSTANT.name, Zone::Hand);
+    let counter = g.give(g.them, FREE_COUNTER.name, Zone::Hand);
+    let before = life(&g);
+
+    g.pick(cast(two_color));
+    // P0 passes priority; P1 counters the two-color spell before the cast trigger resolves.
+    g.pick(Opt::Pass);
+    g.pick(cast(counter));
+    if g.current().kind == DecisionKind::Target {
+        g.pick(Opt::Object(two_color));
+    }
+    g.pass_both();
+    assert_eq!(g.s.object(two_color).zone(), Zone::Graveyard);
+
+    // Before the departed spell's trigger resolves, P0 casts a one-color spell.
+    g.pick(cast(one_color));
+    // Resolve second trigger (+1), second spell, then first trigger (+2).
+    g.pass_both();
+    assert_eq!(life(&g) - before, 1);
+    g.pass_both();
+    g.pass_both();
+    assert_eq!(life(&g) - before, 3);
+}
+
+/// An enters trigger bounded by `Amount::ColorsSpent` refuses targets with higher mana value and
+/// still exiles its chosen target if the source leaves the battlefield before resolution.
+#[test]
+fn enters_target_bounded_by_colors_spent_rejects_higher_mv_and_survives_departure() {
+    let mut g = Game::with(&DEPARTED_CARDS, DEPARTED_DECK, Profile::EXACT);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.give(g.me, ISLAND.name, Zone::Battlefield);
+    g.give(g.me, WASTES.name, Zone::Battlefield);
+    let exiler = g.give(g.me, CONVERGE_EXILER.name, Zone::Hand);
+    let mv2 = g.give(g.them, MV2_CREATURE.name, Zone::Battlefield);
+    let mv3 = g.give(g.them, MV3_CREATURE.name, Zone::Battlefield);
+    let destroy = g.give(g.them, FREE_DESTROY.name, Zone::Hand);
+
+    g.pick(cast(exiler));
+    // Resolve the creature spell; its enters trigger now chooses a target (2 colors spent).
+    g.pass_both();
+    // Only MV 2 is legal (MV 3 is excluded), so the sole legal target is chosen automatically or
+    // offered without MV 3.
+    if g.current().kind == DecisionKind::Target {
+        let targets: Vec<Opt> = g.current().candidates.options().collect();
+        assert_eq!(targets, vec![Opt::Object(mv2)]);
+        g.pick(Opt::Object(mv2));
+    }
+    // P1 destroys the exiler before its enters trigger resolves.
+    g.pick(Opt::Pass);
+    g.pick(cast(destroy));
+    if g.current().kind == DecisionKind::Target {
+        g.pick_object(exiler);
+    }
+    g.pass_both();
+    assert_eq!(g.s.object(exiler).zone(), Zone::Graveyard);
+
+    // Trigger still resolves and exiles MV 2; MV 3 remains untouched.
+    g.pass_both();
+    assert_eq!(g.s.object(mv2).zone(), Zone::Exile);
+    assert_eq!(g.s.object(mv3).zone(), Zone::Battlefield);
+}

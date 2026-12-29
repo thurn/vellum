@@ -180,6 +180,9 @@ impl Ctx {
         if !additional {
             let plural = self.plural;
             let clause = self.cards(player, ("draw", "draws"), count);
+            if player == Players::You {
+                self.done_this_way = Some("drawn");
+            }
             // "You draw cards equal to its power and you gain life equal to its toughness": the
             // object that sets the number of cards stays what "its" means, not the cards drawn.
             if count == Amount::Power(Objects::Those) {

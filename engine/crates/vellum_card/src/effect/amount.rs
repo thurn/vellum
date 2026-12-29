@@ -292,9 +292,10 @@ pub enum Amount {
     /// stack entry keeps the colors where it would keep X. Paragon of Modernity.
     ActivationColorsSpent,
     /// "The number of colors of mana spent to cast [that spell]": [`Amount::ColorsSpent`] of the
-    /// spell `Objects` names, so 0 is "no colored mana was spent to cast it". A copy, or a spell
-    /// that has left the stack, reads 0. A game with a card that reads it keeps the colors spent
-    /// on every spell. Void Mirror.
+    /// spell `Objects` names, so 0 is "no colored mana was spent to cast it". A copy was not cast
+    /// and reads 0 (see CR 707.10); a triggering spell that has left the stack uses its last known
+    /// information (see CR 608.2h). A game with a card that reads it keeps the colors spent on
+    /// every spell. Void Mirror, Magmablood Archaic.
     ColorsSpentOf(Objects),
     /// "The amount of mana spent to cast [objects]": the total amount of mana spent to cast
     /// the spell, or the spell that became that permanent, regardless of color. A copy of a

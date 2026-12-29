@@ -613,6 +613,11 @@ impl<L: Layout> State<L> {
                     vellum_card::Colors::NONE
                 },
                 self.gift_to(spell.slot()),
+                if triggering && t.can(Capability::ColorsSpentOnAnySpell) {
+                    self.colors_spent(spell.slot())
+                } else {
+                    0
+                },
             ),
             mana_spent: if triggering {
                 L::Count::try_from_u64(u64::from(self.mana_spent(spell.slot())))

@@ -156,6 +156,16 @@ impl Ctx {
                 noun.suffix(format!("with lesser {name}"));
                 return;
             }
+            // "With mana value less than or equal to the number of colors of mana spent to cast
+            // this creature": on a permanent's trigger without "where X is", name the permanent.
+            StatValue::Amount(crate::Amount::ColorsSpent)
+                if self.trigger.is_some() && !self.where_x =>
+            {
+                amount_phrase(
+                    cmp,
+                    &format!("the number of colors of mana spent to cast {}", self.this),
+                )
+            }
             StatValue::Amount(amount) => {
                 let amount = self.amount(*amount);
                 amount_phrase(cmp, &amount)
