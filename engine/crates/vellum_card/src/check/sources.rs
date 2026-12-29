@@ -14,7 +14,8 @@ const fn needs_source(effect: &Effect) -> bool {
             | Effect::DealDamageUnpreventable { .. }
             | Effect::Keyword(
                 crate::KeywordEffect::DestroyThenDamageByPower { .. }
-                    | crate::KeywordEffect::Champion { .. },
+                    | crate::KeywordEffect::Champion { .. }
+                    | crate::KeywordEffect::ExileOnResolve(_),
             )
             | Effect::DealDamageSplit {
                 from: Objects::This,

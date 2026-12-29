@@ -74,6 +74,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EmblemOf(_)
             | Memo::ReturnSource(_)
             | Memo::ExileOfferedBy(_)
+            | Memo::ExilesAsResolves(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::InBlockThisTurnWith(_)
@@ -242,6 +243,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::ExiledWith(a), Memo::ExiledWith(b))
             // Two objects may each assimilate one permanent.
             | (Memo::AssimilatedWith(a), Memo::AssimilatedWith(b))
+            // Two objects may each have one spell exiled as it resolves.
+            | (Memo::ExilesAsResolves(a), Memo::ExilesAsResolves(b))
             | (Memo::Convoked(a), Memo::Convoked(b))
             // The mana of two permanents may each offer to exile one spell.
             | (Memo::ExileOfferedBy(a), Memo::ExileOfferedBy(b))
@@ -355,6 +358,7 @@ impl<L: Layout> Memo<L> {
             Memo::ReturnSource(link) => Memo::ReturnSource(link.relayout()),
             Memo::ExileOfferedTo(player) => Memo::ExileOfferedTo(player),
             Memo::ExileOfferedBy(link) => Memo::ExileOfferedBy(link.relayout()),
+            Memo::ExilesAsResolves(link) => Memo::ExilesAsResolves(link.relayout()),
             Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),
             Memo::EmblemOf(link) => Memo::EmblemOf(link.relayout()),
             Memo::WasBlocking(link) => Memo::WasBlocking(link.relayout()),
@@ -591,6 +595,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SoleTarget(_)
             | Memo::ReturnSource(_)
             | Memo::ExileOfferedBy(_)
+            | Memo::ExilesAsResolves(_)
             | Memo::PhyrexianLife(_)
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)

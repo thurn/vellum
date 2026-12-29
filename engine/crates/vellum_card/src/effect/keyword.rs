@@ -673,6 +673,19 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.28a]: https://yawgatog.com/resources/magic-rules/#R70128a
     Convert(Objects),
+    /// "Exile [that spell] instead of putting it into a graveyard as it resolves" ([CR 614.1a]),
+    /// linked to the object whose ability it is, whose other abilities find the card among "the
+    /// cards exiled with this" ([`Objects::ExiledWithThis`]). Whoever owns the spell, it replaces
+    /// only where the spell goes as it resolves: one that is countered or has no legal target goes
+    /// where it would, and a copy, which is no card, is linked to nothing. If several objects say
+    /// it of one spell, its controller chooses which one exiles it ([CR 616.1]). It applies also
+    /// once the source has left. The spell is the one its ability's trigger recorded. River Song's
+    /// Diary. [`crate::StackEffect::ExileOnResolveWith`] exiles the spell with a counter and links
+    /// it to nothing.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+    ExileOnResolve(Objects),
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures

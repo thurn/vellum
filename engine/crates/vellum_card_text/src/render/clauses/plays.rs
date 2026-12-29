@@ -81,6 +81,8 @@ impl Ctx {
                 "their"
             };
             format!(" from anywhere other than {whose} hand")
+        } else if zones == ZoneSet::NOT_EXILE {
+            " from anywhere other than exile".to_owned()
         } else {
             let names: Vec<String> = zones
                 .iter()

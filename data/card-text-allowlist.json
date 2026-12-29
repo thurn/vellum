@@ -20675,5 +20675,13 @@
       "least"
     ],
     "extra": []
+  },
+  "Rory Williams": {
+    "reason": "wording",
+    "note": "The renderer always says \"if it doesn't have suspend\" before giving suspend. The card has no suspend of its own, so it always gains it.",
+    "missing": [],
+    "extra": [
+      "not"
+    ]
   }
 }

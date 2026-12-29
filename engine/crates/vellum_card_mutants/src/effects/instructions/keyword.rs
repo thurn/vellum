@@ -396,6 +396,18 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let skips = |player| KeywordEffect::NextTime(NextTime::SkipUntapOf { objects, player });
             other_players(player, skips, add);
         }
+        KeywordEffect::ExileOnResolve(spells) => {
+            let with = vellum_card::StackEffect::ExileOnResolveWith(
+                spells,
+                vellum_card::CounterKind::Time,
+            );
+            for (name, changed) in [
+                ("exiled before it resolves", Effect::Exile(spells)),
+                ("not linked", Effect::OnStack(with)),
+            ] {
+                add(Kind::Keyword, name.to_owned(), changed);
+            }
+        }
         KeywordEffect::NextResolveToHand {
             player,
             spells,

@@ -320,6 +320,8 @@ fn numbers() {
         ),
         (Memo::ExileOfferedBy(link), 132),
         (Memo::ExileOfferedTo(Seat::P0), 133),
+        (Memo::SacrificedFor(1), 131),
+        (Memo::ExilesAsResolves(link), 134),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

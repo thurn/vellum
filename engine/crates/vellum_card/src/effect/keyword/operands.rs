@@ -77,6 +77,7 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(objects)
             | KeywordEffect::PairedWith(objects)
             | KeywordEffect::ExileFaceDownLinked(objects)
+            | KeywordEffect::ExileOnResolve(objects)
             | KeywordEffect::CloakShuffled(objects)
             | KeywordEffect::CloakShuffledTapped(objects)
             | KeywordEffect::ManifestShuffled(objects)

@@ -105,6 +105,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::ExileOnResolve(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)

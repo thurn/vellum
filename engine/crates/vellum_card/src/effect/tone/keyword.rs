@@ -123,6 +123,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::NextSpellHasStorm(..)
         | KeywordEffect::NextSpellMayFlash(_)
         | KeywordEffect::NextResolveToHand { .. }
+        | KeywordEffect::ExileOnResolve(_)
         | KeywordEffect::BecomeSaddled(_)
         | KeywordEffect::Behold { .. }
         | KeywordEffect::WishUnrevealed { .. }

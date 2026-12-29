@@ -92,4 +92,16 @@ impl Trigger {
         let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesAbility));
         Trigger::of(activates, Subject::A(aimed)).whose(whose)
     }
+
+    /// "Whenever [whose] activate an ability that targets only [what]": as
+    /// [`Trigger::activates_targeting`], but every target of the ability is that one object or
+    /// player ([CR 115.9c]). Bill Potts joins it to a cast trigger with [`Trigger::also`], and the
+    /// two events then share one "triggers only once each turn".
+    ///
+    /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
+    pub const fn activates_targeting_only(whose: Players, what: &'static Recipients) -> Trigger {
+        let aimed = Filter::Targets { what, only: true };
+        let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesAbility));
+        Trigger::of(activates, Subject::A(aimed)).whose(whose)
+    }
 }

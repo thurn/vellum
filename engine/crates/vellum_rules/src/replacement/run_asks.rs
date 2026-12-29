@@ -241,8 +241,8 @@ fn some_may_go_on_top<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     .is_some()
 }
 
-/// [`super::resolution_may_ask`] for a spell that an effect plots, returns later or puts into a hand as it resolves:
-/// with another replacement of where the spell goes, its controller chooses one (see CR 616.1).
+/// [`super::resolution_may_ask`] for a spell that an effect plots, exiles, returns later or puts into a hand as it
+/// resolves: with another replacement of where the spell goes, its controller chooses one (see CR 616.1).
 /// And for one that an effect lets a player exile as it resolves, which asks that player.
 pub(super) fn exile_may_ask<L: Layout>(s: &State<L>, entry: &StackEntry<L>) -> bool {
     entry.spell().is_some_and(|spell| {
@@ -251,5 +251,6 @@ pub(super) fn exile_may_ask<L: Layout>(s: &State<L>, entry: &StackEntry<L>) -> b
             || s.to_hand_as_resolves(spell).is_some()
             || s.exiled_with_counter_as_resolves(spell).is_some()
             || s.exile_offered_to(spell).is_some()
+            || s.exilers_as_resolves(spell.slot).next().is_some()
     })
 }

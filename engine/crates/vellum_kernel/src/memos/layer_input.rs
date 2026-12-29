@@ -74,6 +74,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EmblemOf(_)
             | Memo::ReturnSource(_)
             | Memo::ExileOfferedBy(_)
+            | Memo::ExilesAsResolves(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::InBlockThisTurnWith(_)

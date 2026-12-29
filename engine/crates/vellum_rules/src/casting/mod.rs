@@ -49,6 +49,7 @@ mod legal;
 pub(crate) use legal::spare_moved;
 mod life_for_less;
 mod life_for_mana;
+mod linked_exile;
 mod mana_payment;
 mod mandatory;
 pub(crate) use mana_payment::OpenPlans;
@@ -125,6 +126,7 @@ pub use legal::{
     pointless, why,
 };
 pub(crate) use legal::{priority_options, refusal, why::special_action_failure};
+pub(crate) use linked_exile::exile_linked_as_resolves;
 pub(crate) use parts::raise_foraged;
 pub use parts::{beheld_now, exiles_what_is_beheld, mana_before_parts, may_tap_more};
 pub use parts::{choosing_materials, exact_total_being_paid, shared_type::share_creature_type};
