@@ -194,6 +194,12 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         self.object().hash(h);
         self.derived.hash(h);
+        // The two are equal in every game with no card that reads a base power, so a row there
+        // hashes as it did before this was kept.
+        let power = self.derived.power;
+        if self.base_power != power {
+            self.base_power.hash(h);
+        }
         self.counters.hash(h);
         self.flags.hash(h);
         // Each is hashed only when it says something, so a row that says neither hashes as it did
@@ -286,6 +292,7 @@ impl<L: Layout> LastKnown<L> {
     #[inline]
     pub fn alike(&self, other: &LastKnown<L>) -> bool {
         self.derived == other.derived
+            && self.base_power == other.base_power
             && self.counters == other.counters
             && self.flags == other.flags
             && self.helped == other.helped

@@ -196,3 +196,25 @@ fn station_pt_by_renders_on_own_line_and_charge_counter_stays_separate_sentence(
         "Whenever you cast an artifact spell, draw a card and put a +1/+1 counter on this permanent."
     );
 }
+
+/// Jason Bright, Glowing Prophet's condition, on a trigger event that says "dies".
+#[test]
+fn a_dead_creatures_power_was_different_from_its_base_power() {
+    use crate::prelude::{Objects, creature};
+    static TRIGGER: Trigger = Trigger::of(
+        crate::TriggerEvent::Dies,
+        crate::Subject::Another(creature()),
+    );
+    static ABILITY: Ability = Ability::triggered(&TRIGGER)
+        .only_if(&Condition::Not(&Condition::Compare(
+            Amount::Power(Objects::TriggeredOn),
+            Comparison::Equal,
+            Amount::BasePower(Objects::TriggeredOn),
+        )))
+        .effect(&draw(you(), 1));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Whenever another creature dies, if its power was different from its base power, draw a \
+         card."
+    );
+}

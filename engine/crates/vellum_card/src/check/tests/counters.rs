@@ -205,8 +205,9 @@ fn for_each_color_is_a_choice_and_its_counters() {
 }
 
 /// An amount for each permanent is the whole count of an `AddCounters`, and `Objects::Each` is that
-/// permanent only within it. A base power is read of nothing else, of no stat but power, and of no
-/// source of damage or creature that dies, which may have left.
+/// permanent only within it. A base power is read of that permanent, of the ability's source and of what
+/// the ability triggered on, whose snapshots keep it. No stat but power is compared with it, and no
+/// filter of a source of damage or a creature that dies reads it.
 #[test]
 fn a_base_power_is_read_only_where_something_keeps_it() {
     use crate::effect::Comparison;
@@ -235,6 +236,20 @@ fn a_base_power_is_read_only_where_something_keeps_it() {
             count: Amount::BasePower(this()),
         }),
     ];
+    const OF_THE_DEAD: &[Ability] = &[Ability::triggered(&Trigger::DIES).effect(&Effect::Draw {
+        player: you(),
+        count: Amount::BasePower(Objects::TriggeredOn),
+    })];
+    static BURIED: Trigger = Trigger::of(
+        crate::TriggerEvent::PutIntoGraveyard {
+            from: Some(crate::Zone::Battlefield),
+        },
+        Subject::A(creature()),
+    );
+    const OF_THE_BURIED: &[Ability] = &[Ability::triggered(&BURIED).effect(&Effect::Draw {
+        player: you(),
+        count: Amount::BasePower(Objects::TriggeredOn),
+    })];
     const TOUGH: Filter = Filter::stat(Stat::Toughness, Comparison::MoreThan, StatValue::BasePower);
     const TOUGHNESS: &[Ability] = &[Ability::spell().effect(&Effect::Tap(permanents(TOUGH)))];
     static DEALS: Trigger = Trigger::deals_damage(
@@ -250,6 +265,8 @@ fn a_base_power_is_read_only_where_something_keeps_it() {
     assert_eq!(checked(UNBOUND), Err(Malformed::Each));
     assert!(matches!(checked(OF_TARGET), Err(Malformed::NotYet(_))));
     assert_eq!(checked(OF_THIS), Ok(()));
+    assert_eq!(checked(OF_THE_DEAD), Ok(()));
+    assert!(matches!(checked(OF_THE_BURIED), Err(Malformed::NotYet(_))));
     assert_eq!(
         checked(TOUGHNESS),
         Err(Malformed::StatValue(StatValue::BasePower))

@@ -180,8 +180,11 @@ pub enum Amount {
     /// is until the result is used (CR 107.1b).
     Power(Objects),
     /// "Its base power": the power of [`crate::StatValue::BasePower`], of the one object an amount
-    /// is read for in turn ([`Amount::OfEach`], [`Objects::Each`]). Of no other object, because
-    /// last known information does not hold a base power.
+    /// is read for in turn ([`Amount::OfEach`], [`Objects::Each`]), of the ability's own source
+    /// ([`Objects::This`]) or of what the ability triggered on ([`Objects::TriggeredOn`]). Either of
+    /// the last two is read as it last existed once it has left the battlefield (see CR 608.2h),
+    /// from the same snapshot as its [`Amount::Power`]. Jason Bright, Glowing Prophet compares the
+    /// two.
     BasePower(Objects),
     /// "Its toughness", or their total toughness.
     Toughness(Objects),

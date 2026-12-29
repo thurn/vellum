@@ -245,6 +245,11 @@ impl Ctx {
             {
                 text
             }
+            Condition::Compare(left, Comparison::Equal, right)
+                if let Some(text) = self.dead_power_differed(left, right) =>
+            {
+                text
+            }
             Condition::HasChosenName(Objects::Those) if self.done_this_way.is_some() => {
                 self.negated_chosen_name()
             }

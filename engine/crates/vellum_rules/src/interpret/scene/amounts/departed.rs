@@ -14,11 +14,14 @@ use crate::query::Copiable;
 use crate::table::Capability;
 
 impl<L: Layout> Scene<'_, L> {
-    /// [`vellum_card::Amount::BasePower`]: the base power of `objects`, or of the ability's own
-    /// departed source as it last existed on the battlefield (see CR 208.4b, see CR 608.2h).
+    /// [`vellum_card::Amount::BasePower`]: the base power of `objects`, or, of the ability's own
+    /// source or the object it triggered on once that has left, the one it had as it last existed on
+    /// the battlefield (see CR 208.4b, see CR 608.2h).
     pub(super) fn base_power_of(&self, objects: Objects) -> i64 {
         if objects == Objects::This && self.objects(Objects::This).is_empty() {
             self.departed_this(|row| row.base_power.to_i64())
+        } else if objects == Objects::TriggeredOn && self.reads_departed(objects) {
+            self.departed_triggered_on(|row| row.base_power.to_i64())
         } else {
             self.total(
                 objects,

@@ -71,6 +71,18 @@ impl Ctx {
         Some(format!("its {stat} was {compared}"))
     }
 
+    /// "If its power was different from its base power", of a creature that died
+    /// ([`Ctx::what_the_dead_had`]).
+    pub(super) fn dead_power_differed(&self, left: Amount, right: Amount) -> Option<String> {
+        let dies = (self.trigger).is_some_and(|trigger| trigger.event == crate::TriggerEvent::Dies);
+        let compared = (left, right)
+            == (
+                Amount::Power(Objects::TriggeredOn),
+                Amount::BasePower(Objects::TriggeredOn),
+            );
+        (dies && compared).then(|| "its power was different from its base power".to_owned())
+    }
+
     /// "If that creature had power 2 or less": the instruction before moved the target, so
     /// its power is the one it last had ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h):
     /// "the effect uses the object's last known information").

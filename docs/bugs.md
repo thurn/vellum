@@ -15,6 +15,14 @@ was not found and fixed in the same session. Newest first.
   which needs the same record; no test can fail yet, because the only card with
   the effect listens for blocks and so records them anyway.
 
+- Two game positions hashed the same when a creature that had left the
+  battlefield had the same power but a different base power in each, and two
+  waiting triggers that named two such creatures counted as interchangeable. No
+  card had shown a wrong result. `LastKnown::alike` and the hash of `LastKnown`
+  left out `base_power`. Both now read it, and
+  `departed_creatures_of_different_base_powers_are_not_alike` checks the
+  comparison.
+
 - A mana ability implemented with a custom Rust body (`Behavior::Custom`) was
   excluded from tap-for-mana payment planning and skipped during resolution,
   causing `Test Choice Mana` to fail to pay for a cast offer in

@@ -660,6 +660,27 @@ fn base_powers_follow_a_stack_that_splits_and_merges() {
     assert_eq!(s.base_toughness(&t, last), 8);
 }
 
+/// Two creatures of one power whose base powers differ are not alike once they have left (see CR
+/// 608.2h), so the triggers that name them are not put on the stack as one.
+#[test]
+fn departed_creatures_of_different_base_powers_are_not_alike() {
+    static CARDS: CardTable = CardTable::new(&[&BEAR]);
+    let deck: &[(u8, &str)] = &[(60, "Test Bear")];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    let mut s = State::<Small>::new(&t, 11, Profile::EXACT).unwrap().widen();
+    let what = Copiable::of_card(LargeCardIx::FIRST);
+    let slots = [Seat::P0, Seat::P0, Seat::P0]
+        .map(|seat| make_battlefield_stack(&t, &mut s, seat, 1, what));
+    let power = s.derived[0].power;
+    s.base_pt = vec![(power, 2), (power, 2), (power + 1, 2)];
+    for slot in slots {
+        s.record_last_known(s.permanent_at(slot).unwrap()).unwrap();
+    }
+    let [first, same, other] = slots.map(|slot| s.last_known(s.object_ref(slot)).unwrap());
+    assert!(first.alike(same));
+    assert!(!first.alike(other));
+}
+
 /// A stack of three identical tokens triggers together on a creature dying, and the exploit
 /// ability of one of them sacrificed it (see CR 702.110b): one trigger is set apart as that
 /// token's, and the triggers of another source or on another creature are not noted.

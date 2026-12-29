@@ -1,5 +1,5 @@
 //! Powers compared with the creature's own base power, and counters put on each creature by how far
-//! its power is above it ([CR 208.4b]): "These effects see that creature’s characteristics after
+//! its power is above it, and a dead creature's power compared with its base power ([CR 208.4b]): "These effects see that creature’s characteristics after
 //! applying any characteristic-defining abilities and abilities that set power and/or toughness,
 //! ignoring any effects and counters that modify power and/or toughness without setting them." Then
 //! a condition that counts the counters of every kind together.
@@ -9,7 +9,7 @@
 use vellum_card::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
+use vellum_scenario_types::{Action, ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -19,6 +19,12 @@ const WARDEN: &str = names::WARDEN_OF_THE_INNER_SKY;
 const AUGMENTER: &str = names::RAPID_AUGMENTER;
 const SQUEAK: &str = names::SWORD_OF_THE_SQUEAK;
 const ANTHEM: &str = names::GLORIOUS_ANTHEM;
+const JASON: &str = names::JASON_BRIGHT_GLOWING_PROPHET;
+/// A Zombie Avatar whose power and toughness count the Zombies on the battlefield and in graveyards.
+const SOULLESS: &str = names::SOULLESS_ONE;
+/// A 2/2 Zombie.
+const GHOUL: &str = names::DIREGRAF_GHOUL;
+const SWAMP: &str = names::SWAMP;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const VANILLA: &str = props::VANILLA.card;
 const THOPTER: &str = props::COLORLESS_CREATURE.card;
@@ -418,6 +424,122 @@ const SWORD_OF_THE_SQUEAK_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+/// "If its power was different from its base power" reads both as the creature last existed on the
+/// battlefield ([CR 603.10a]): "Some zone-change triggers look back in time. These are
+/// leaves-the-battlefield abilities".
+///
+/// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+const POWER_OF_THE_DEAD: &[Scenario] = &[
+    // The Zombie at its base power, the creature that is no Zombie, the opponent's Zombie, the
+    // Zombie whose ability defines its power, and Jason Bright draw nothing.
+    Scenario::new("Jason Bright draws for each raised Zombie of yours that dies with it")
+        .interaction(&[names::DAMNATION, GHOUL, SOULLESS])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(JASON),
+                raised(GHOUL, 1),
+                raised(GHOUL, 2),
+                Permanent::new(GHOUL),
+                Permanent::new(SOULLESS),
+                raised(BEARS, 1),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+            ],
+        )
+        .permanents(P1, &[raised(GHOUL, 1)])
+        .hand(P0, &[names::DAMNATION])
+        .library(P0, &[names::ISLAND; 6])
+        .actions(&[
+            ME.casts(names::DAMNATION),
+            Resolve,
+            Action::order_trigger(P0, JASON, 0),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.has_cards(Zone::Hand, 2),
+        ]),
+    Scenario::new("Jason Bright draws nothing for a Zombie whose base power a spell set")
+        .interaction(&[names::DIMINISH, names::MURDER, GHOUL])
+        .battlefield(P0, &[JASON, GHOUL, names::ISLAND, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[names::DIMINISH, names::MURDER])
+        .library(P0, &[names::ISLAND; 3])
+        .actions(&[
+            ME.casts(names::DIMINISH),
+            ME.targets(GHOUL),
+            Resolve,
+            ME.pt(GHOUL, 1, 1),
+            ME.casts(names::MURDER),
+            ME.targets(GHOUL),
+            Resolve,
+            stack(0),
+            ME.has_cards(Zone::Hand, 0),
+        ]),
+    // Its power is 2, the printed one, and its base power 1.
+    Scenario::new("Jason Bright compares with the base power that a spell set")
+        .interaction(&[names::DIMINISH, names::MURDER, GHOUL])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(JASON),
+                raised(GHOUL, 1),
+                Permanent::new(names::ISLAND),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+            ],
+        )
+        .hand(P0, &[names::DIMINISH, names::MURDER])
+        .library(P0, &[names::ISLAND; 3])
+        .actions(&[
+            ME.casts(names::DIMINISH),
+            ME.targets(GHOUL),
+            Resolve,
+            ME.pt(GHOUL, 2, 2),
+            ME.casts(names::MURDER),
+            ME.targets(GHOUL),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("Jason Bright draws for a Zombie whose power was below its base power")
+        .interaction(&[names::DISFIGURE, GHOUL])
+        .battlefield(P0, &[JASON, GHOUL, SWAMP])
+        .hand(P0, &[names::DISFIGURE])
+        .library(P0, &[names::ISLAND; 3])
+        .actions(&[
+            ME.casts(names::DISFIGURE),
+            ME.targets(GHOUL),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("Jason Bright, a Zombie and a Mutant, draws one card for its own death")
+        .interaction(&[names::MURDER])
+        .permanents(
+            P0,
+            &[
+                raised(JASON, 1),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+            ],
+        )
+        .hand(P0, &[names::MURDER])
+        .library(P0, &[names::ISLAND; 3])
+        .actions(&[
+            ME.casts(names::MURDER),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -426,4 +548,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (WARDEN, COUNTERS_OF_EVERY_KIND),
     (AUGMENTER, RAPID_AUGMENTER_SCENARIOS),
     (SQUEAK, SWORD_OF_THE_SQUEAK_SCENARIOS),
+    (JASON, POWER_OF_THE_DEAD),
 ];
