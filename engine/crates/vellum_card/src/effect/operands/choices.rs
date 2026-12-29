@@ -44,6 +44,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::VoteForOne { .. }
         | ChoiceEffect::ExilePiles { .. }
         | ChoiceEffect::MayCopyCardThatLeft { .. }
+        | ChoiceEffect::ExileThroughValue { .. }
+        | ChoiceEffect::CastWithinOrHand { .. }
         | ChoiceEffect::BidLife
         | ChoiceEffect::RedistributeLifeTotals
         | ChoiceEffect::AlternateExileFromHand { .. }

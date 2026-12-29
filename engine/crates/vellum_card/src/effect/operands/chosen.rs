@@ -80,6 +80,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     {
         return Operands::of_objects(objects).filter(Some(matching));
     }
+    if let ChoiceEffect::CastWithinOrHand { card, ceiling } = choice {
+        return Operands::of_objects(card).amount(ceiling);
+    }
     if let ChoiceEffect::PutChosenCounterKind { objects, count, .. } = choice {
         return Operands::of_objects(objects).amount(count);
     }
@@ -105,7 +108,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         return Operands::of_players(player);
     }
     if let ChoiceEffect::KeepInGraveyardExileRest { players, .. }
-    | ChoiceEffect::SacrificeInChosenOrder { players, .. } = choice
+    | ChoiceEffect::SacrificeInChosenOrder { players, .. }
+    | ChoiceEffect::ExileThroughValue { players, .. } = choice
     {
         return Operands::of_players(players);
     }

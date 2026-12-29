@@ -8,6 +8,7 @@ use crate::effect::{Amount, ChoiceEffect, Objects, Players};
 use crate::ids::Zone;
 
 impl Ctx {
+    #[allow(clippy::too_many_lines, reason = "one arm per choice")]
     pub(super) fn kept_or_copied(&mut self, choice: &ChoiceEffect) -> String {
         match *choice {
             ChoiceEffect::KeepAmountSacrificeRest {
@@ -92,6 +93,21 @@ impl Ctx {
                 let lasting = duration_suffix(duration, &self.this);
                 format!(
                     "you may have {who} become a copy of {card} from among those cards{lasting}"
+                )
+            }
+            ChoiceEffect::ExileThroughValue { players, threshold } => {
+                let who = self.player(players);
+                format!(
+                    "{who} exiles cards from the top of their library until they have exiled \
+                     cards with total mana value {threshold} or greater this way"
+                )
+            }
+            ChoiceEffect::CastWithinOrHand { card, ceiling } => {
+                let _ = card;
+                let limit = self.amount(*ceiling);
+                format!(
+                    "you may cast that card without paying its mana cost if the spell's mana \
+                     value is less than or equal to {limit}. Otherwise, put it into your hand"
                 )
             }
             _ => unreachable!("only the keeps, the exchange and the copies come here"),

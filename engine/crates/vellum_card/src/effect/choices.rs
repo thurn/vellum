@@ -746,6 +746,13 @@ pub enum ChoiceEffect {
         matching: Filter,
         duration: Duration,
     },
+    /// Exile from each specified library through a running mana value threshold.
+    ExileThroughValue { players: Players, threshold: u8 },
+    /// Offer a free cast immediately under this ceiling, otherwise put the card into hand.
+    CastWithinOrHand {
+        card: Objects,
+        ceiling: &'static Amount,
+    },
 }
 
 impl ChoiceEffect {

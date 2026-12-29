@@ -19115,5 +19115,21 @@
     "extra": [
       "player"
     ]
+  },
+  "Dream Harvest": {
+    "reason": "wording",
+    "note": "\"You may cast cards exiled this way this turn without paying its mana cost\" means the same as \"Until end of turn, you may cast cards exiled this way without paying their mana costs\".",
+    "missing": [
+      "end"
+    ],
+    "extra": []
+  },
+  "End-Blaze Epiphany": {
+    "reason": "wording",
+    "note": "\"Choose a card from among cards exiled this way\" means the same as \"choose a card exiled this way\".",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
   }
 }

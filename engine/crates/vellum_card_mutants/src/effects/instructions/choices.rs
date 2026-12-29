@@ -504,6 +504,24 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }),
             );
         }
+        ChoiceEffect::ExileThroughValue { players, threshold } => {
+            if threshold > 0 {
+                let lower = Effect::Choice(ChoiceEffect::ExileThroughValue {
+                    players,
+                    threshold: threshold - 1,
+                });
+                add(Kind::Amount, format!("threshold {}", threshold - 1), lower);
+            }
+        }
+        ChoiceEffect::CastWithinOrHand { card, ceiling } => {
+            let _ = ceiling;
+            let to_hand = Effect::ReturnToHand(card);
+            add(
+                Kind::EffectObjects,
+                "always put into hand".to_owned(),
+                to_hand,
+            );
+        }
         // Each way up without the choice, and the choice for other cards.
         ChoiceEffect::ReturnEitherFace(cards) => {
             let down = Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards)));

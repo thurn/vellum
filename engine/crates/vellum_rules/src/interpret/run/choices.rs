@@ -25,6 +25,7 @@ mod destroyed;
 mod divided;
 mod draft_exiled;
 mod each_of;
+mod exile_offers;
 mod graveyard;
 mod hand_reveal;
 mod keeps;
@@ -262,6 +263,12 @@ pub(super) fn instruction<L: Layout>(
                 run.carry_out(then)?;
             }
             Ok(run.outcome())
+        }
+        ChoiceEffect::ExileThroughValue { players, threshold } => {
+            exile_offers::exile_through_value(run, players, threshold)
+        }
+        ChoiceEffect::CastWithinOrHand { card, ceiling } => {
+            exile_offers::cast_within_or_hand(run, card, *ceiling)
         }
         ChoiceEffect::FlipUntilAllHeads { with, damage } => Ok(
             crate::actions::coins::flip_until_all_heads(run, with, damage)?,
