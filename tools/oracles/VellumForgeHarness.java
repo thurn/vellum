@@ -118,6 +118,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.Map;
 import java.util.Optional;
@@ -4271,7 +4272,7 @@ public final class VellumForgeHarness {
                 promiseGift(sa);
                 nameRemovedCounters(sa);
                 exileGrantingCard(sa);
-                played = ComputerUtil.handlePlayingSpellAbility(player, sa,
+                played = scriptCastPayment(sa,
                         // Entwine asks for no mode, but its targets too are on the parts
                         // Forge attaches as it casts.
                         run.scriptedModes(player, sa) || sa.isEntwine()
@@ -4315,6 +4316,47 @@ public final class VellumForgeHarness {
                 throw new StepFailed("Forge did not play " + sa + " (stack " + before + ")");
             }
             return true;
+        }
+
+        /**
+         * Forge's AI can require a color that avoids a spell's drawback or decline to pay life
+         * for Phyrexian mana. Replay a scripted cast with its legal costs (CR 601.2f–h).
+         */
+        private boolean scriptCastPayment(SpellAbility spell, Consumer<SpellAbility> prepare) {
+            String lifePreference = "AIPhyrexianPayment";
+            String colorPreference = "ManaNeededToAvoidNegativeEffect";
+            var face = spell.getCardState();
+            if (!spell.isSpell() || !spell.hasParam(lifePreference)
+                    && !spell.getHostCard().hasSVar(colorPreference)
+                    && (face == null || !face.hasSVar(colorPreference))) {
+                return ComputerUtil.handlePlayingSpellAbility(player, spell, prepare);
+            }
+            if (prepare == null && !getGame().getStack().hasLegalTargeting(spell)) {
+                return false;
+            }
+            List<Runnable> restore = new ArrayList<>();
+            try {
+                // Forge rebuilds a card from its printed data when it moves to the stack.
+                // Change the AI preferences on that card just before Forge pays its cost.
+                return ComputerUtil.handlePlayingSpellAbility(player, spell, paying -> {
+                    if (prepare != null) {
+                        prepare.accept(paying);
+                    }
+                    String life = paying.getParam(lifePreference);
+                    if (life != null) {
+                        paying.removeParam(lifePreference);
+                        restore.add(() -> paying.putParam(lifePreference, life));
+                    }
+                    Card card = paying.getHostCard();
+                    String color = card.getSVar(colorPreference);
+                    if (!color.isEmpty()) {
+                        card.removeSVar(colorPreference);
+                        restore.add(() -> card.setSVar(colorPreference, color));
+                    }
+                });
+            } finally {
+                restore.forEach(Runnable::run);
+            }
         }
 
         /**

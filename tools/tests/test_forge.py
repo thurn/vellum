@@ -704,6 +704,75 @@ def test_forge_replays_recorded_taps_and_entry_choices(
 
     portal = {"zone": "Battlefield", "player": 0, "name": "Thran Portal", "index": 0}
     cases: dict[str, tuple[str, list[Json]]] = {
+        "a filter doubles its mana under Heartbeat of Spring": (
+            "p0hand=Viashino Pyromancer\np1battlefield=Heartbeat of Spring\n"
+            "p0battlefield=Twisted Landscape;Cave of Temptation;Lindblum, Industrial Regency|NoETBTrigs",
+            [
+                cast_with(
+                    "Viashino Pyromancer",
+                    tap("Twisted Landscape", "C"),
+                    {
+                        "card": "Cave of Temptation",
+                        "ability": "{1}, {T}: Add one mana of any color",
+                        "colors": "R R",
+                        "spent": [0, 0, 0, 0, 0, 1],
+                    },
+                ),
+                {
+                    "op": "assert",
+                    "assertion": {
+                        "assert": "Tapped",
+                        "player": 0,
+                        "card": "Lindblum, Industrial Regency",
+                        "count": 0,
+                    },
+                },
+            ],
+        ),
+        "a filter makes two chosen colors of restricted mana": (
+            "p0hand=Fblthp, Lost on the Range\np0battlefield=Island;Plains;Great Hall of the Citadel",
+            [
+                cast_with(
+                    "Fblthp, Lost on the Range",
+                    tap("Island", "U"),
+                    tap("Plains", "W"),
+                    {
+                        "card": "Great Hall of the Citadel",
+                        "ability": "{1}, {T}: Add two mana in any combination of colors",
+                        "colors": "W U",
+                        "spent": [1, 0, 0, 0, 0, 0],
+                    },
+                ),
+                {"op": "resolve"},
+                controls(0, "Fblthp, Lost on the Range"),
+            ],
+        ),
+        "a player casts a creature and accepts its drawback": (
+            "p0hand=Crypt Champion\np0battlefield=Swamp;Wastes;Wastes;Wastes",
+            [
+                cast_with("Crypt Champion", "Swamp", "Wastes", "Wastes", "Wastes"),
+                count_in("Stack", "Crypt Champion"),
+                {"op": "resolve"},
+            ],
+        ),
+        "a player pays life for a nonlethal spell": (
+            "p0hand=Gut Shot",
+            [
+                {"op": "cast", "player": 0, "card": "Gut Shot"},
+                {
+                    "op": "answer",
+                    "player": 0,
+                    "kind": "Target",
+                    "purpose": "target",
+                    "pick": {"pick": "Player", "player": 0},
+                },
+                {"op": "resolve"},
+                {
+                    "op": "assert",
+                    "assertion": {"assert": "Life", "player": 0, "life": 17},
+                },
+            ],
+        ),
         "the mana color depends on whether a land was played": (
             "p0hand=Yavimaya, Cradle of Growth;Diregraf Ghoul\n"
             "p0battlefield=River of Tears",
@@ -2749,14 +2818,49 @@ def test_shared_scenario_is_unsupported() -> None:
 
 
 @pytest.mark.parametrize(
-    ("cost", "production", "made", "symbols"),
+    ("cost", "production", "made", "symbols", "produces", "restricted"),
     [
-        ("{W/U}", "{W}{W}, {W}{U}, or {U}{U}", (("White", 1), ("Blue", 1)), "W U"),
-        ("{1}", "{B} for each Swamp you control", (("Black", 4),), "B B B B"),
+        (
+            "{W/U}",
+            "{W}{W}, {W}{U}, or {U}{U}",
+            (("White", 1), ("Blue", 1)),
+            "W U",
+            {},
+            False,
+        ),
+        (
+            "{1}",
+            "{B} for each Swamp you control",
+            (("Black", 4),),
+            "B B B B",
+            {},
+            False,
+        ),
+        (
+            "{1}",
+            "two mana in any combination of colors",
+            (("White", 1), ("Blue", 1)),
+            "W U",
+            {},
+            True,
+        ),
+        (
+            "{1}",
+            "one mana of any color",
+            (("Red", 2),),
+            "R R",
+            {"colors": ["White", "Blue", "Black", "Red", "Green"], "amount": 1},
+            False,
+        ),
     ],
 )
 def test_priced_payment_keeps_prerequisite_taps_in_trace_order(
-    cost: str, production: str, made: tuple[tuple[str, int], ...], symbols: str
+    cost: str,
+    production: str,
+    made: tuple[tuple[str, int], ...],
+    symbols: str,
+    produces: Json,
+    restricted: bool,
 ) -> None:
     tap = [{"action": "Tap", "of": "This"}]
     selector = f"{cost}, {{T}}: Add {production}"
@@ -2775,7 +2879,8 @@ def test_priced_payment_keeps_prerequisite_taps_in_trace_order(
                             {
                                 "kind": "Mana",
                                 "cost": {"mana": cost, "parts": tap},
-                                "produces": {"colors": [], "amount": 0},
+                                "produces": produces or {"colors": [], "amount": 0},
+                                "restricted": restricted,
                             },
                         ],
                     }
@@ -2819,7 +2924,7 @@ def test_priced_payment_keeps_prerequisite_taps_in_trace_order(
                         "tap": 1,
                         "color": color,
                         "amount": amount,
-                        "restricted": False,
+                        "restricted": restricted,
                     }
                     for color, amount in made
                 ],
@@ -2841,7 +2946,8 @@ def test_priced_payment_keeps_prerequisite_taps_in_trace_order(
             "colors": symbols,
             "spent": [1, 0, 0, 0, 0, 0],
         },
-        {"card": "Filter", "color": "C", "restricted": False},
+        {"card": "Filter", "color": "C", "restricted": False}
+        | ({"units": 1} if restricted else {}),
     ]
 
 

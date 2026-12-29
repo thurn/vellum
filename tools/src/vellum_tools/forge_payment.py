@@ -22,6 +22,7 @@ from .forge_taps import (
     exiles_itself_for_mana,
     life_tap,
     makes_one_of_several,
+    priced_tap_selector,
     recorded_tap,
     sacrificed_for_colors,
 )
@@ -572,7 +573,7 @@ def taps(
             if paid and len({m["color"] for m in made}) == 1 and remembering
             else made
         )
-        selector = cards.priced_made_text(name, product, paid=paid)
+        selector = priced_tap_selector(cards, name, product, paid=paid)
         payments.append((tap, name, made, selector, product))
     ordered = priced_activation or any(selector for _, _, _, selector, _ in payments)
     # A priced mana ability may spend mana a card made from its owner's hand, as Simian Spirit

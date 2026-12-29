@@ -6,9 +6,47 @@ import re
 from typing import cast
 
 from .card_facts import Cards, SYMBOLS
-from .mana_symbols import has_variable_mana_tap
+from .mana_symbols import count_word, has_variable_mana_tap, priced_ability_text
 
 JsonObject = dict[str, object]
+
+
+def priced_tap_selector(
+    cards: Cards, name: str, mana: list[JsonObject], *, paid: bool
+) -> str | None:
+    """Match an ability with a recorded mana price even if it makes a color combination
+    or a replacement increases the amount it makes (CR 106.12b).
+    """
+    selector = cards.priced_made_text(name, mana, paid=paid)
+    if selector is not None or not paid or not mana or name in cards.modal_back:
+        return selector
+    units = sum(cast(int, m.get("amount", 1)) for m in mana)
+    if units < 2 or any(m["color"] == "Colorless" for m in mana):
+        return None
+    combination = f"Add {count_word(units)} mana in any combination of colors"
+    restrictions = {m["restricted"] for m in mana}
+    if len(restrictions) != 1:
+        return None
+    paragraphs = cards.paragraphs(name)
+    tap = {"action": "Tap", "of": "This"}
+    matches = []
+    for ability in cards.abilities(name):
+        cost = cast(JsonObject, ability.get("cost", {}))
+        if (
+            ability["kind"] != "Mana"
+            or not cost.get("mana")
+            or cost.get("parts") != [tap]
+            or bool(ability.get("restricted")) not in restrictions
+        ):
+            continue
+        text = priced_ability_text(ability, paragraphs, payment=True)
+        if text and (
+            text.endswith(combination)
+            or len({m["color"] for m in mana}) == 1
+            and text.endswith("Add one mana of any color")
+        ):
+            matches.append(text)
+    return matches[0] if len(matches) == 1 else None
 
 
 def makes_one_of_several(cards: Cards, name: str, made: JsonObject) -> bool:
