@@ -1,5 +1,6 @@
 //! Whether objects have a card type or a color in common (`Condition::ShareCardType`,
-//! `Condition::AllShareCardType`, `Condition::ShareColor`).
+//! `Condition::AllShareCardType`, `Condition::ShareColor`,
+//! `Condition::SameColors`).
 //!
 //! Implements: none. Reads object colors through `State`.
 
@@ -41,5 +42,15 @@ impl<L: Layout> Scene<'_, L> {
             || objects.any(|one| {
                 objects.any(|other| other != one && colors(one).intersects(colors(other)))
             })
+    }
+
+    /// Whether there are two or more of the objects `names` names and all of them have exactly
+    /// the same colors.
+    pub(super) fn same_colors(&self, names: Objects) -> bool {
+        let objects = self.objects(names);
+        let colors = |slot| self.s.colors(self.t, slot);
+        let several = objects.any(|slot| self.s.multiplicity(slot) > 1)
+            || objects.any(|one| objects.any(|other| other != one));
+        several && objects.all(|one| objects.all(|other| colors(one) == colors(other)))
     }
 }

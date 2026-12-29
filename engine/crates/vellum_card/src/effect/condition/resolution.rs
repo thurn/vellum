@@ -136,6 +136,7 @@ impl Condition {
             | Condition::ShareCardType(objects)
             | Condition::AllShareCardType(objects)
             | Condition::ShareColor(objects)
+            | Condition::SameColors(objects)
             | Condition::WasControlledBy(objects, _)
             | Condition::AnyWasControlledBy(objects, _) => objects.needs_a_resolution(),
             Condition::Not(condition) => condition.needs_a_resolution(),

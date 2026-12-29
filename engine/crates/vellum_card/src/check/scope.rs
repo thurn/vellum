@@ -800,7 +800,8 @@ impl Scope<'_> {
             | Condition::AnyWasControlledBy(o, _)
             | Condition::ShareCardType(o)
             | Condition::AllShareCardType(o)
-            | Condition::ShareColor(o) => self.objects(o),
+            | Condition::ShareColor(o)
+            | Condition::SameColors(o) => self.objects(o),
             Condition::ShareNameAtLeast { among, .. } => self.objects(among),
             Condition::MeldPair(partner) => self.filter(partner),
             Condition::ExiledMatching(filter) => super::costs::paid_kind(filter),

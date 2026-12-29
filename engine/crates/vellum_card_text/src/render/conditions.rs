@@ -377,7 +377,8 @@ impl Ctx {
             }
             Condition::ShareCardType(_)
             | Condition::AllShareCardType(_)
-            | Condition::ShareColor(_) => self.sharing(condition, true),
+            | Condition::ShareColor(_)
+            | Condition::SameColors(_) => self.sharing(condition, true),
             Condition::FirstCastThisTurn {
                 filters,
                 besides_this,

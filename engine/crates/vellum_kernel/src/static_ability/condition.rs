@@ -160,6 +160,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ShareCardType(_)
         | Condition::AllShareCardType(_)
         | Condition::ShareColor(_)
+        | Condition::SameColors(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => false,
@@ -285,6 +286,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ShareCardType(_)
         | Condition::AllShareCardType(_)
         | Condition::ShareColor(_)
+        | Condition::SameColors(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_) => false,
     }
@@ -538,6 +540,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::ShareCardType(_)
         | Condition::AllShareCardType(_)
         | Condition::ShareColor(_)
+        | Condition::SameColors(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => false,
@@ -844,6 +847,7 @@ pub fn holds<L: Layout>(
         | Condition::ShareCardType(_)
         | Condition::AllShareCardType(_)
         | Condition::ShareColor(_)
+        | Condition::SameColors(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => {

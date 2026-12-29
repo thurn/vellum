@@ -774,6 +774,14 @@ pub enum Condition {
     AllShareCardType(Objects),
     /// These cards have a color in common.
     ShareColor(Objects),
+    /// "Unless either one is a color the other isn't", said the other way round: there are two
+    /// or more of these objects, and all of them have exactly the same colors. Colorless is the
+    /// same as colorless ([CR 105.2c]): "A colorless object has no color." Of one object, as when
+    /// the other of two targets has become illegal, it is false, since there is nothing to
+    /// compare it with. Dead Ringers.
+    ///
+    /// [CR 105.2c]: https://yawgatog.com/resources/magic-rules/#R1052c
+    SameColors(Objects),
     /// At least `count` objects among these have one name in common. Each counts once
     /// per name, and an object without a name contributes nothing.
     ShareNameAtLeast {

@@ -776,6 +776,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::ShareCardType(objects) => self.share_card_type(objects),
             Condition::AllShareCardType(objects) => self.all_share_card_type(objects),
             Condition::ShareColor(objects) => self.share_color(objects),
+            Condition::SameColors(objects) => self.same_colors(objects),
             Condition::FirstCastThisTurn {
                 filters,
                 besides_this,
