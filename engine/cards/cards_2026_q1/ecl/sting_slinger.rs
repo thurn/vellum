@@ -23,21 +23,22 @@ pub mod scenarios {
 
     const SLINGER: &str = Card::StingSlinger;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Sting-Slinger deals 2 to each opponent even if blight kills it")
-            .seats(3)
-            .at(2, P1, TurnStep::PrecombatMain)
-            .battlefield(P0, &[Card::Mountain, Card::Mountain])
-            .permanents(
-                P0,
-                &[Permanent::new(SLINGER).counters(CounterKind::MinusOne, 2)],
-            )
-            .actions(&[
-                ME.activates(SLINGER, 0),
-                ME.has(Zone::Graveyard, SLINGER, 1),
-                Player(P0).life(20),
-                Player(P1).life(18),
-                Player(P2).life(18),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sting-Slinger deals 2 to each opponent even if blight kills it")
+                .seats(3)
+                .at(2, P1, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::Mountain, Card::Mountain])
+                .permanents(
+                    P0,
+                    &[Permanent::new(SLINGER).counters(CounterKind::MinusOne, 2)],
+                )
+                .actions(&[
+                    ME.activates(SLINGER, 0),
+                    ME.has(Zone::Graveyard, SLINGER, 1),
+                    Player(P0).life(20),
+                    Player(P1).life(18),
+                    Player(P2).life(18),
+                ]),
+        ];
 }

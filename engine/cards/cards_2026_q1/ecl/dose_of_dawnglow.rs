@@ -18,7 +18,10 @@ pub static CARD: CardDef = Printed::DoseOfDawnglow
         .effect(&sequence(&[
             return_to_battlefield(target()),
             if_then(
-                Condition::Not(&during(Some(Players::You), TurnPoint::Phase(TurnPhase::Main))),
+                Condition::Not(&during(
+                    Some(Players::You),
+                    TurnPoint::Phase(TurnPhase::Main),
+                )),
                 &Effect::Keyword(&KeywordEffect::Blight {
                     player: Players::You,
                     count: Amount::Fixed(2),

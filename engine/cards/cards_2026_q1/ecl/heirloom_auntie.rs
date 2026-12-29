@@ -41,28 +41,29 @@ pub mod scenarios {
 
     const AUNTIE: &str = Card::HeirloomAuntie;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Heirloom Auntie removes a -1/-1 counter when another creature dies")
-            .at(1, P0, TurnStep::PrecombatMain)
-            .permanents(
-                P0,
-                &[
-                    Permanent::new(AUNTIE).counters(CounterKind::MinusOne, 2),
-                    Permanent::new(Prop::Vanilla),
-                ],
-            )
-            .battlefield(P1, &[Prop::GreenWhiteCreature])
-            .library(P0, &[Card::Swamp])
-            .actions(&[
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Prop::Vanilla),
-                ME.answers(DecisionKind::Attacker, Pick::Done),
-                THEM.chooses(DecisionKind::Blocker, Prop::GreenWhiteCreature),
-                ME.answers(DecisionKind::ChooseUpTo, Pick::Done),
-                advance_to(1, TurnStep::PostcombatMain),
-                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
-                ME.counters(AUNTIE, CounterKind::MinusOne, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Heirloom Auntie removes a -1/-1 counter when another creature dies")
+                .at(1, P0, TurnStep::PrecombatMain)
+                .permanents(
+                    P0,
+                    &[
+                        Permanent::new(AUNTIE).counters(CounterKind::MinusOne, 2),
+                        Permanent::new(Prop::Vanilla),
+                    ],
+                )
+                .battlefield(P1, &[Prop::GreenWhiteCreature])
+                .library(P0, &[Card::Swamp])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Prop::Vanilla),
+                    ME.answers(DecisionKind::Attacker, Pick::Done),
+                    THEM.chooses(DecisionKind::Blocker, Prop::GreenWhiteCreature),
+                    ME.answers(DecisionKind::ChooseUpTo, Pick::Done),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                    ME.counters(AUNTIE, CounterKind::MinusOne, 1),
+                ]),
+        ];
 }

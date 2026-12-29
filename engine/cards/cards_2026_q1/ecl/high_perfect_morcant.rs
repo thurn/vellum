@@ -45,21 +45,19 @@ pub mod scenarios {
 
     const MORCANT: &str = Card::HighPerfectMorcant;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("High Perfect Morcant makes each opponent blight 1 across three seats")
-            .seats(3)
-            .at(1, P0, TurnStep::PrecombatMain)
-            .battlefield(
-                P0,
-                &[Card::Swamp, Card::Swamp, Card::Forest, Card::Forest],
-            )
-            .hand(P0, &[MORCANT])
-            .battlefield(P1, &[Prop::GreenWhiteCreature])
-            .battlefield(P2, &[Prop::GreenWhiteCreature])
-            .actions(&[
-                ME.casts(MORCANT),
-                Player(P1).counters(Prop::GreenWhiteCreature, CounterKind::MinusOne, 1),
-                Player(P2).counters(Prop::GreenWhiteCreature, CounterKind::MinusOne, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("High Perfect Morcant makes each opponent blight 1 across three seats")
+                .seats(3)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Forest, Card::Forest])
+                .hand(P0, &[MORCANT])
+                .battlefield(P1, &[Prop::GreenWhiteCreature])
+                .battlefield(P2, &[Prop::GreenWhiteCreature])
+                .actions(&[
+                    ME.casts(MORCANT),
+                    Player(P1).counters(Prop::GreenWhiteCreature, CounterKind::MinusOne, 1),
+                    Player(P2).counters(Prop::GreenWhiteCreature, CounterKind::MinusOne, 1),
+                ]),
+        ];
 }

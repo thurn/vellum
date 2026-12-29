@@ -11,11 +11,9 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GristleGlutton
     .abilities(&[
-        Ability::activated(Cost::of_parts(&[CostPart::TAP, CostPart::blight(1)]))
-            .effect(&sequence(&[
-                discard(you(), 1),
-                if_then(Condition::Did, &draw(you(), 1)),
-            ])),
+        Ability::activated(Cost::of_parts(&[CostPart::TAP, CostPart::blight(1)])).effect(
+            &sequence(&[discard(you(), 1), if_then(Condition::Did, &draw(you(), 1))]),
+        ),
     ])
     .card();
 
@@ -25,21 +23,21 @@ pub mod scenarios {
 
     const GLUTTON: &str = Card::GristleGlutton;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Gristle Glutton does not draw with an empty hand even if blight kills it")
-            .at(2, P1, TurnStep::PrecombatMain)
-            .hand(P0, &[])
-            .permanents(
-                P0,
-                &[Permanent::new(GLUTTON).counters(CounterKind::MinusOne, 2)],
-            )
-            .library(P0, &[Card::Mountain])
-            .actions(&[
-                ME.has(Zone::Hand, Card::Mountain, 0),
-                ME.activates(GLUTTON, 0),
-                ME.has(Zone::Graveyard, GLUTTON, 1),
-                advance_to(2, TurnStep::PostcombatMain),
-                ME.has(Zone::Hand, Card::Mountain, 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Gristle Glutton does not draw with an empty hand even if blight kills it",
+    )
+    .at(2, P1, TurnStep::PrecombatMain)
+    .hand(P0, &[])
+    .permanents(
+        P0,
+        &[Permanent::new(GLUTTON).counters(CounterKind::MinusOne, 2)],
+    )
+    .library(P0, &[Card::Mountain])
+    .actions(&[
+        ME.has(Zone::Hand, Card::Mountain, 0),
+        ME.activates(GLUTTON, 0),
+        ME.has(Zone::Graveyard, GLUTTON, 1),
+        advance_to(2, TurnStep::PostcombatMain),
+        ME.has(Zone::Hand, Card::Mountain, 0),
+    ])];
 }
