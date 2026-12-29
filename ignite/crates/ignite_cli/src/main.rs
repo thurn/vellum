@@ -259,6 +259,9 @@ fn to_daemon(cli: &Cli, raw: &[String], verb: &str) -> Reply {
     let session = client::session_from_env(|name| std::env::var(name).ok())
         .filter(|_| !client::UNRECORDED_VERBS.contains(&verb));
     let mut request = client::request(verb, raw, current_dir(), session);
+    if let Some(refusal) = ignite_daemon::supervise::RunVerb::nested_refusal(&request) {
+        return refusal;
+    }
     if verb == "run"
         && let Ok((_, config)) = config_above(&request.cwd)
     {

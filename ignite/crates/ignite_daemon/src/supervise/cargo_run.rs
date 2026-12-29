@@ -4,18 +4,66 @@
 
 use std::fs::{File, TryLockError};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
+
+use ignite_core::protocol::client::{Exit, Reply, Request};
 
 use crate::build::Use;
 use crate::build::holders::{self, OutputsWait};
 use crate::steps;
+
+/// Only the children of a run that actually acquired the whole tree inherit this path.
+/// A second client of the same session must still wait for the writer normally.
+pub(super) const WRITER_TREE: &str = "IGNITE_CARGO_WRITER_TREE";
+
+impl super::RunVerb {
+    /// Check in the client, before sending work to a daemon that does not inherit the
+    /// calling shell's environment. The shell cannot release its lock until we return.
+    pub fn nested_refusal(req: &Request) -> Option<Reply> {
+        let tree = std::env::var_os(WRITER_TREE)?;
+        let verb = req.verb.as_str();
+        match verb {
+            "test" | "check" | "land" => {}
+            "run" if invokes_cargo(super::run_command(&req.args)?) => {}
+            _ => return None,
+        }
+        let tree = ignite_os::paths::canonicalize(tree).ok()?;
+        if !ignite_os::paths::canonicalize(&req.cwd)
+            .ok()?
+            .starts_with(tree)
+        {
+            return None;
+        }
+        // Show a command the caller can paste when no selector needs shell quoting.
+        // Other verbs can carry arbitrary scripts or landing notes.
+        let direct = if verb == "test"
+            && req.args.iter().all(|arg| {
+                !arg.is_empty()
+                    && arg
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "-_.:/".contains(c))
+            }) {
+            format!("`ignite test {}` directly", req.args.join(" "))
+        } else {
+            format!("`ignite {verb}` directly with the same arguments")
+        };
+        Some(Reply::text(
+            Exit::Conflict,
+            format!(
+                "refused  nested `ignite {verb}` would wait for the Cargo output lock held by the enclosing `ignite run`\n\
+                 next     run {direct} after the enclosing run exits"
+            ),
+        ))
+    }
+}
 
 /// The hold of one command on the tree's products.
 pub(super) struct Writer {
     // Dropped first, so that no record outlives the lock it describes.
     _record: Option<holders::Holding>,
     _lock: File,
+    pub(super) tree: PathBuf,
 }
 
 pub(super) fn writer(
@@ -49,6 +97,7 @@ pub(super) fn writer(
                 return Ok(Some(Writer {
                     _record: record,
                     _lock: lock,
+                    tree: path.to_owned(),
                 }));
             }
             Err(TryLockError::Error(error)) => return Err(error),

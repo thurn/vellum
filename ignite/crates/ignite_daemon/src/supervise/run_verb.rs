@@ -288,7 +288,7 @@ impl Verb for RunVerb {
         };
         let files = |tree: &Path| ctx.git.tree_id(tree).ok();
         let held = cargo_run::writer(&req.cwd, &args.command, ctx.tree.as_ref(), &files);
-        let _products = match held {
+        let products = match held {
             Ok(lock) => lock,
             Err(error) => {
                 return Reply::text(
@@ -302,10 +302,17 @@ impl Verb for RunVerb {
             thread::available_parallelism().map_or(1, |n| u32::try_from(n.get()).unwrap_or(1))
         });
         let progress = progress_path();
+        let mut env = vec![(PROGRESS_ENV.to_owned(), progress.display().to_string())];
+        if let Some(writer) = &products {
+            env.push((
+                cargo_run::WRITER_TREE.to_owned(),
+                writer.tree.display().to_string(),
+            ));
+        }
         let spec = CommandSpec {
             args: args.command.clone(),
             cwd: req.cwd.clone(),
-            env: vec![(PROGRESS_ENV.to_owned(), progress.display().to_string())],
+            env,
             // A run that declares how long it may take is a long one, which counts as `batch`
             // from its start (`sched/runs.rs`).
             class: match args.class {
@@ -337,6 +344,7 @@ impl Verb for RunVerb {
                 Some(gone) => ctx.launcher.run_until(&spec, &*gone),
                 None => ctx.launcher.run(&spec),
             };
+            drop(products);
             drop(finished);
             result
         });
