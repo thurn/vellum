@@ -566,7 +566,6 @@ def cast_targets(
     return answers
 
 
-
 def resolved_above(
     trace: list[Position],
     index: int,
