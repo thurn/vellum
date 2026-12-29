@@ -68,8 +68,7 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     fn triggering_cost_has_tap(&self) -> bool {
-        (self.triggering_ability())
-            .is_some_and(|ability| ability.cost().does(CostAction::Tap))
+        (self.triggering_ability()).is_some_and(|ability| ability.cost().does(CostAction::Tap))
     }
 
     /// The ability whose activation this one triggered on, on the stack or gone from it. `None`
@@ -80,8 +79,9 @@ impl<L: Layout> Scene<'_, L> {
             AbilityTarget::At(place) => {
                 (self.s.stack().get(place)).and_then(|entry| entry.ability_in(self.t))
             }
-            AbilityTarget::Gone => (self.s.departed_ability(info))
-                .and_then(|row| row.entry.ability_in(self.t)),
+            AbilityTarget::Gone => {
+                (self.s.departed_ability(info)).and_then(|row| row.entry.ability_in(self.t))
+            }
         }
     }
 
