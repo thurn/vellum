@@ -92,6 +92,7 @@ def switch_off_ticket(
                     "type": "task",
                     "status": "open",
                     "priority": 2,
+                    "labels": ["tier:light"],
                     "estimate_minutes": 10,
                     "body": (
                         f"The tip verification regression {regression} for {check} "

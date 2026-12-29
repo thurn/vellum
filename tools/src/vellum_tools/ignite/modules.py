@@ -50,7 +50,7 @@ def select(
     before: graph.Lock | None = None,
     restored: frozenset[str] = frozenset(),
 ) -> list[Listed]:
-    """An edited module runs all its roles. Core edits follow even test and build edges."""
+    """List core checks at the tip and roles reached by the landing diff at the gate."""
     core = policy.core_ids(root, modules)
     if changed is not None and "Cargo.lock" in changed and before is None:
         raise Incomplete("missing base Cargo.lock")

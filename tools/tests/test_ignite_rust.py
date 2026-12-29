@@ -1342,7 +1342,7 @@ def test_module_commands_follow_locked_inputs(
         ({"Cargo.lock"}, [inside], [inside]),
         ({"data/set-groups.json"}, [inside, outside], [inside]),
         ({"engine/crates/unrelated/src/lib.rs"}, [], []),
-        (None, [inside, outside], [inside, outside]),
+        (None, [inside], [inside]),
     ]:
         calls.clear()
         selected = modules.select(
