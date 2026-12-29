@@ -6,6 +6,8 @@
 //! the guest's own seat. Frames carry one [`Message`] each as compressed JSON (the
 //! `vellum_link` crate's wire).
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -30,6 +32,9 @@ pub enum Message {
     Hello {
         wire: String,
         version: Option<String>,
+        /// Fingerprints of enabled modes, keyed by module ID.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        modules: BTreeMap<String, String>,
         name: String,
         /// Eight random hex digits, new for each press of Join.
         attempt: String,

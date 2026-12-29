@@ -133,6 +133,7 @@ fn messages() -> Vec<Message> {
         Message::Hello {
             wire: "9c41e07ab2d35f18".into(),
             version: Some("91c1da6805".into()),
+            modules: [("dandan".into(), "v1".into())].into(),
             name: "Mara".into(),
             attempt: "0f3a9c12".into(),
             relay: Some(1),
@@ -140,6 +141,7 @@ fn messages() -> Vec<Message> {
         Message::Hello {
             wire: "9c41e07ab2d35f18".into(),
             version: None,
+            modules: Default::default(),
             name: String::new(),
             attempt: "b7d40e5a".into(),
             relay: None,

@@ -211,6 +211,8 @@ def check_local(owner: str, dest: str, kind: str | None, policy: Policy) -> None
         if kind is None and dest == manifest.API_PATHS[api]:
             return
         if module_id == "registry":
+            if role == "rules" and kind == "build" and dest == manifest.BUILD_PATH:
+                return
             if (
                 kind is None
                 and dest.startswith("modules/")

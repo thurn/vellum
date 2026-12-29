@@ -401,6 +401,11 @@ impl Reader {
         Message::Hello {
             wire: vellum_protocol::WIRE_HASH.to_owned(),
             version: guest.version.clone(),
+            modules: guest
+                .module_versions
+                .iter()
+                .map(|&(id, version)| (id.to_owned(), version.to_owned()))
+                .collect(),
             name: guest.name.clone(),
             attempt: self.attempt.id().to_owned(),
             relay: guest.home_relay(),

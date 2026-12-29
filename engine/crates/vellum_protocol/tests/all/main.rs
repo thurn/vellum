@@ -305,3 +305,28 @@ fn room_mode_normalizes_both_generations_and_checks_deck_keys() {
         Err(ModeError::UnknownDeck("commander-reki".into()))
     );
 }
+
+#[test]
+fn multiplayer_hello_module_versions_are_optional() {
+    use vellum_protocol::multiplayer::Message;
+
+    let mut hello = serde_json::json!({
+        "hello": {
+            "wire": "wire",
+            "version": null,
+            "name": "Bo",
+            "attempt": "0f3a9c12",
+            "relay": null,
+        }
+    });
+    let legacy: Message = serde_json::from_value(hello.clone()).unwrap();
+    assert_eq!(serde_json::to_value(legacy).unwrap(), hello);
+
+    hello["hello"]["modules"] = serde_json::json!({"dandan": "first", "commander": "second"});
+    let current: Message = serde_json::from_value(hello.clone()).unwrap();
+    let Message::Hello { ref modules, .. } = current else {
+        panic!("expected Hello");
+    };
+    assert_eq!(modules.get("dandan").map(String::as_str), Some("first"));
+    assert_eq!(serde_json::to_value(current).unwrap(), hello);
+}

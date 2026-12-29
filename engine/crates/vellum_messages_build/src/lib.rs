@@ -1,11 +1,13 @@
 //! Reads Fluent source and writes typed Rust constructors for core and module build scripts.
 
+mod fingerprint;
 mod generate;
 mod module;
 pub mod scan;
 
 use std::path::{Path, PathBuf};
 
+pub use fingerprint::mode_fingerprints;
 pub use module::module_source;
 
 /// Generate the core enums and constructors from the workspace's English Fluent files.

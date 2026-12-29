@@ -45,7 +45,10 @@ fn room() -> Room {
         "host.key".into(),
     )
     .unwrap();
-    assert_eq!(room.admit(Key([1; 32]), "Bo"), Ok(1));
+    assert_eq!(
+        room.admit(Key([1; 32]), "Bo", &BTreeMap::new(), None),
+        Ok(1)
+    );
     assert!(room.pick_deck(1, DECK));
     assert!(room.ready(1, true));
     room
@@ -62,11 +65,20 @@ fn a_guest_cannot_leave_or_change_while_the_game_starts() {
     assert!(!room.set_agent(2, false));
     assert_eq!(room.seat_of(Key([1; 32])), Some(1));
     // The seated key reconnects; any other is refused.
-    assert_eq!(room.admit(Key([1; 32]), "Bo"), Ok(1));
-    assert_eq!(room.admit(Key([2; 32]), "Cy"), Err(Refusal::Started));
+    assert_eq!(
+        room.admit(Key([1; 32]), "Bo", &BTreeMap::new(), None),
+        Ok(1)
+    );
+    assert_eq!(
+        room.admit(Key([2; 32]), "Cy", &BTreeMap::new(), None),
+        Err(Refusal::Started)
+    );
     room.begun();
     room.session = Some(SessionId(1));
-    assert_eq!(room.admit(Key([1; 32]), "Bo"), Ok(1));
+    assert_eq!(
+        room.admit(Key([1; 32]), "Bo", &BTreeMap::new(), None),
+        Ok(1)
+    );
 }
 
 #[test]
@@ -141,7 +153,10 @@ fn best_of_three_room_deals_the_registered_main_decks_and_sideboards_for_ante() 
         "k".into(),
     )
     .unwrap();
-    assert_eq!(room.admit(Key([1; 32]), "Bo"), Ok(1));
+    assert_eq!(
+        room.admit(Key([1; 32]), "Bo", &BTreeMap::new(), None),
+        Ok(1)
+    );
     assert!(!room.add_seat(false));
     assert!(!room.add_seat(true));
     assert!(room.pick_deck(1, DECK));
@@ -194,7 +209,10 @@ fn best_of_three_room_refuses_an_incompatible_seat_count_or_format() {
     room.options = BEST_OF_THREE;
     room.write(data.path()).unwrap();
     let mut restored = Room::read(data.path(), ModeFactory::default()).unwrap();
-    assert_eq!(restored.admit(Key([1; 32]), "Bo"), Ok(1));
+    assert_eq!(
+        restored.admit(Key([1; 32]), "Bo", &BTreeMap::new(), None),
+        Ok(1)
+    );
     assert!(restored.ready(1, true));
     let before = restored.clone();
     assert!(restored.start(7).is_none());
@@ -249,7 +267,10 @@ fn shared_room_readies_without_a_guest_pick_and_deals_one_library() {
     let mut room = open(None, 2, "forgetful-fish").unwrap();
     assert_eq!(room.view(0).mode.unwrap().id, DANDAN);
     assert!(!room.add_seat(false));
-    assert_eq!(room.admit(Key([1; 32]), "Bo"), Ok(1));
+    assert_eq!(
+        room.admit(Key([1; 32]), "Bo", &BTreeMap::new(), None),
+        Ok(1)
+    );
     assert!(!room.pick_deck(1, "forgetful-fish"));
     assert!(room.ready(1, true));
     let (game, _) = room.start(3).unwrap();
@@ -274,7 +295,10 @@ fn commander_room_rotates_only_the_ai_seats_after_the_host() {
     }
     assert!(!room.add_seat(false));
     assert!(room.set_agent(1, true));
-    assert_eq!(room.admit(Key([1; 32]), "Bo"), Ok(2));
+    assert_eq!(
+        room.admit(Key([1; 32]), "Bo", &BTreeMap::new(), None),
+        Ok(2)
+    );
     assert!(!room.pick_deck(1, "commander-adeline"));
     assert!(!room.pick_deck(2, DECK));
     assert!(!room.ready(2, true));
@@ -346,7 +370,10 @@ fn room_restores_installed_choices_by_id_and_checks_assignments_before_starting(
             ],
         )
     };
-    let modes = ModeFactory(|id| Selection::find(id, &Modes::new(&[MODE]).unwrap(), &[]));
+    let modes = ModeFactory::new(
+        |id| Selection::find(id, &Modes::new(&[MODE]).unwrap(), &[]),
+        &[("local", "current")],
+    );
     let data = tempfile::tempdir().unwrap();
     let room = Room::open(
         modes,
@@ -368,4 +395,56 @@ fn room_restores_installed_choices_by_id_and_checks_assignments_before_starting(
     assert_eq!(restored, before);
     assert!(restored.pick_deck(0, "valid"));
     assert!(restored.start(1).is_some());
+}
+
+#[test]
+fn active_module_version_gates_admission_and_reconnection() {
+    use crate::session::Selection;
+    use vellum_module::{Deck, Format, Mode, Modes};
+
+    const MODE: Mode = Mode::new(
+        "local",
+        Format::CONSTRUCTED,
+        &[Deck {
+            key: "test",
+            lists: &[],
+        }],
+    );
+    let select = |id: &str| Selection::find(id, &Modes::new(&[MODE]).unwrap(), &[]);
+    let open = |modes| {
+        Room::open(
+            modes,
+            Some("local"),
+            2,
+            MatchOptions::default(),
+            "test",
+            "Ada",
+            "host.key".into(),
+        )
+        .unwrap()
+    };
+    let key = Key([1; 32]);
+    let refused = Err(Refusal::Mismatch {
+        version: Some("release".into()),
+    });
+    let mut room = open(ModeFactory::new(select, &[("local", "current")]));
+    let mut offers = BTreeMap::from([("unused".into(), "old".into())]);
+    assert_eq!(room.admit(key, "Bo", &offers, Some("release")), refused);
+    assert_eq!(room.seat_of(key), None);
+
+    offers.insert("local".into(), "current".into());
+    assert_eq!(room.admit(key, "Bo", &offers, Some("release")), Ok(1));
+    room.session = Some(SessionId(1));
+    room.seats[1].connected = false;
+    offers.insert("local".into(), "old".into());
+    assert_eq!(room.admit(key, "Bo", &offers, Some("release")), refused);
+    assert!(!room.seats[1].connected);
+
+    offers.insert("unused".into(), "new".into());
+    offers.insert("local".into(), "current".into());
+    assert_eq!(room.admit(key, "Bo", &offers, Some("release")), Ok(1));
+
+    let mut disabled = open(ModeFactory::new(select, &[]));
+    assert_eq!(disabled.admit(key, "Bo", &offers, Some("release")), refused);
+    assert_eq!(disabled.seat_of(key), None);
 }

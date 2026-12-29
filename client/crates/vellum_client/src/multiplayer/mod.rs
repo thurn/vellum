@@ -52,6 +52,7 @@ impl Joining {
         local: &CardFeed,
         command: &SessionCommand,
         open_game: bool,
+        module_versions: &'static [(&'static str, &'static str)],
     ) -> Option<Reply> {
         let (text, name) = match command {
             SessionCommand::Join { invite, name } => (Some(invite.as_str()), name.as_str()),
@@ -76,6 +77,7 @@ impl Joining {
         // The new join replaces the last one, even when it fails at once.
         self.remote = None;
         let mut guest = make();
+        guest.module_versions = module_versions;
         guest.name = if name.trim().is_empty() {
             "Player".to_owned()
         } else {
@@ -417,7 +419,13 @@ impl Live {
         let inbox = self.inbox();
         let open_game = matches!(command, SessionCommand::Join { invite, .. }
             if self.discovery.offered(invite));
-        if let Some(reply) = self.joining.run(&inbox, &self.cards, command, open_game) {
+        if let Some(reply) = self.joining.run(
+            &inbox,
+            &self.cards,
+            command,
+            open_game,
+            self.modes.module_versions,
+        ) {
             if matches!(
                 command,
                 SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }

@@ -12,3 +12,6 @@ workspace = true
 
 [dependencies]
 vellum_module = { path = "../../../engine/crates/vellum_module" }
+
+[build-dependencies]
+vellum_messages_build = { path = "../../../engine/crates/vellum_messages_build" }

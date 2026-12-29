@@ -24,6 +24,7 @@ mod own;
 mod probe;
 mod room;
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
@@ -570,7 +571,7 @@ fn serve_link(
         let route = connection.peer().route;
         GuestLink::accepted(started, None, None, route).finish(outcome, route, error);
     };
-    let (name, relay, mut log) = match connection.receive_timeout(shared.timing.hello) {
+    let (name, relay, modules, mut log) = match connection.receive_timeout(shared.timing.hello) {
         Ok(Some(Message::Probe { wire })) => {
             drop(pending);
             let _ = outbox.finish(&Message::Lobby(probe_summary(shared, &wire, key)));
@@ -579,6 +580,7 @@ fn serve_link(
         Ok(Some(Message::Hello {
             wire,
             version,
+            modules,
             name,
             attempt,
             relay,
@@ -591,7 +593,7 @@ fn serve_link(
                 let _ = outbox.finish(&Message::Refused(refusal));
                 return;
             }
-            (name, relay, log)
+            (name, relay, modules, log)
         }
         Ok(Some(_)) => {
             unnamed("not Hello", None);
@@ -610,7 +612,14 @@ fn serve_link(
     let Some(key) = key else {
         return close(outbox, "a guest's link has no authenticated key");
     };
-    let (seat, take_back) = match admit(shared, Key(key), (&name, relay), outbox, generation) {
+    let (seat, take_back) = match admit(
+        shared,
+        Key(key),
+        (&name, relay),
+        &modules,
+        outbox,
+        generation,
+    ) {
         Ok(admitted) => admitted,
         Err(refusal) => {
             let outcome = match refusal {
@@ -682,6 +691,7 @@ fn admit(
     shared: &Shared,
     key: Key,
     (name, relay): (&str, Option<u8>),
+    modules: &BTreeMap<String, String>,
     outbox: &Outbox<Message>,
     generation: u64,
 ) -> Result<(u8, Option<SessionId>), Refusal> {
@@ -690,7 +700,9 @@ fn admit(
         if state.removed.contains(&key) {
             return Err(Refusal::Full);
         }
-        let seat = state.room.admit(key, name)?;
+        let seat = state
+            .room
+            .admit(key, name, modules, shared.version.as_deref())?;
         let at = usize::from(seat);
         let replaced = state.links[at].replace(Linked {
             generation,

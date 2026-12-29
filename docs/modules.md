@@ -616,12 +616,12 @@ something, so in version one no player sees one.
 }
 ```
 
-**Multiplayer.** Every player in a room needs the same version of the modules in
-use. `WIRE_HASH` covers only the core's messages, so a change to a module
-doesn't move it. Joining a room therefore also compares a fingerprint of each of
-those modules, which its generated `build.rs` computes from its sources. The
-room shows the add-ons that the host chose. A guest whose app must first
-download the module's assets does so before they can be ready.
+**Multiplayer.** The generated rules registry fingerprints each mode's module
+directory at build time using module-relative paths and file contents, excluding
+Cargo target directories. The guest's first message offers the fingerprints of
+its enabled modes. The host checks the room's active module before assigning a
+seat or restoring one on reconnect. The core wire and release checks still
+apply. Module fingerprints are separate from `WIRE_HASH`.
 
 ## Background modules
 

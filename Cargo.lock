@@ -8622,6 +8622,7 @@ dependencies = [
 name = "vellum_module_registry_rules"
 version = "0.1.0"
 dependencies = [
+ "vellum_messages_build",
  "vellum_module",
 ]
 
