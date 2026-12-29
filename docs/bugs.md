@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The engine failed to detect that Throw on Captain America, First Avenger
+  reads the mana value of the Equipment unattached to pay its cost.
+  `Amount::names_paid` now checks the expression that computes the total for
+  both chosen and even divisions. The registry test in
+  `vellum_cards/tests/paid_targets.rs` checks that spells and activated
+  abilities that refer to an object used to pay their cost report that use.
+  The fix was
+  [`64733db713`](https://github.com/thurn/vellum/search?q=%22detect+paid+objects+in+divided+totals%22&type=commits)
+  before rebasing.
+
 - Players could not add creatures once they met a Vehicle's crew cost unless a
   card in the game tracked the crew. The engine now lets a player keep picking
   until they submit. The session tests in
