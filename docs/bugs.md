@@ -12,10 +12,10 @@ was not found and fixed in the same session. Newest first.
   `payment_and_cast_triggers_commit_when_the_enclosing_resolution_finishes`.
   `Ability::is_effect_mana` in `vellum_card/src/ability/then.rs` used a negated
   `matches!` on `Behavior::Data(...)`, so it returned `true` for
-  `Behavior::Custom`. It now matches `Behavior` exhaustively and returns
-  `false` for `Behavior::Custom`, so any future `Behavior` variant must be
-  classified explicitly, and the replay test keeps checking that the custom mana
-  ability pays for the offered cast.
+  `Behavior::Custom`. It now matches `Behavior` exhaustively and returns `false`
+  for `Behavior::Custom`, so any future `Behavior` variant must be classified
+  explicitly, and the replay test keeps checking that the custom mana ability
+  pays for the offered cast.
 
 - A Commander game could panic when a player chose a Squad payment after an
   opponent conceded. The casting prompt kept the number of payments the caster
