@@ -3314,5 +3314,26 @@
       "603.7a) that triggers when that mana is spent. This doesn't affect the ",
       "mana's type.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brush Off",
+    "scenario": [
+      "Brush Off can't be cast at a creature spell for the lower price"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "XMage lists the spell as playable at its reduced cost before a target ",
+      "is chosen, because SpellCostReductionSourceEffect skips its condition ",
+      "while XMage looks for playable cards. With a creature spell as the ",
+      "target the full cost is due, so three lands can't complete the cast."
+    ],
+    "cr": [
+      "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"The ",
+      "player pays the total cost. First, they pay all costs that don't ",
+      "involve random elements or moving objects from the library to a public ",
+      "zone, in any order. Then they pay all remaining costs in any order. ",
+      "Partial payments are not allowed. Unpayable costs can't be paid.\""
+    ]
   }
 ]

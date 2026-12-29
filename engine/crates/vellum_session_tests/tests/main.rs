@@ -64,6 +64,7 @@ mod escape_mark;
 mod evidence;
 mod exact_total;
 mod exile_at_least;
+mod exile_or_mana;
 mod exploit;
 mod extra_turn_button;
 mod face_down;

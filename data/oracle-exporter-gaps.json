@@ -14229,5 +14229,62 @@
     "card": "Hydro-Channeler",
     "scenario": "generated 9: spend restricted Blue mana on the battlefield",
     "gap": "The exporter queues a Blue color choice when the restricted blue mana is spent, but XMage's fixed-color ability asks for none, so the choice is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soaring Stoneglider",
+    "scenario": "One card in the graveyard pays no part of Soaring Stoneglider's cost",
+    "gap": "The harness checks canPayCost on the basic spell without selecting an additional cost as it does for an actual cast. The lands pay for {2}{W}, so it reports the cast as available although neither the two cards nor {1}{W} can be paid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soaring Stoneglider",
+    "scenario": "With a tax five lands are too few for Soaring Stoneglider's {1}{W}",
+    "gap": "The harness checks canPayCost on the basic spell without selecting an additional cost as it does for an actual cast. The lands pay for {2}{W}, so it reports the cast as available although neither the two cards nor {1}{W} can be paid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soaring Stoneglider",
+    "scenario": "Four other cards can't pay for foraging and Soaring Stoneglider's own cost",
+    "gap": "The harness checks canPayCost on the basic spell without selecting an additional cost as it does for an actual cast. The lands pay for {2}{W}, so it reports the cast as available although neither the two cards nor {1}{W} can be paid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soaring Stoneglider",
+    "scenario": "Foraging and Soaring Stoneglider's own cost exile five different cards",
+    "gap": "The harness's cast exiles only the two cards of the Stoneglider's own cost and never the three that Osteomancer Adept's permission to cast by foraging takes. Forge plays the Stoneglider cast from hand for either way of paying."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soaring Stoneglider",
+    "scenario": "Foraging with four other cards leaves only {1}{W} to pay for Soaring Stoneglider",
+    "gap": "The harness's cast exiles only the two cards of the Stoneglider's own cost and never the three that Osteomancer Adept's permission to cast by foraging takes. Forge plays the Stoneglider cast from hand for either way of paying."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soaring Stoneglider",
+    "scenario": "Foraging with four other cards leaves only {1}{W} to pay for Soaring Stoneglider",
+    "gap": "XMage's OrCost offers both ways while four other cards are in the graveyard, before foraging exiles three. Vellum pays {1}{W} without asking, so the script has no answer for that question and the test player can't complete the cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soaring Stoneglider",
+    "scenario": "One card in the graveyard pays no part of Soaring Stoneglider's cost",
+    "failure": "Soaring Stoneglider cast available from HAND expected:<false> but was:<true>",
+    "gap": "The harness tests membership in getPlayable without attempting payment. It lists the Stoneglider because OrCost.canPay accepts {1}{W} without checking the mana available, although the lands pay only for the rest of the cost."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soaring Stoneglider",
+    "scenario": "With a tax five lands are too few for Soaring Stoneglider's {1}{W}",
+    "failure": "Soaring Stoneglider cast available from HAND expected:<false> but was:<true>",
+    "gap": "The harness tests membership in getPlayable without attempting payment. It lists the Stoneglider because OrCost.canPay accepts {1}{W} without checking the mana available, although the lands pay only for the rest of the cost."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soaring Stoneglider",
+    "scenario": "Four other cards can't pay for foraging and Soaring Stoneglider's own cost",
+    "failure": "Soaring Stoneglider cast available from GRAVEYARD expected:<false> but was:<true>",
+    "gap": "The harness tests membership in getPlayable without attempting payment. It lists the Stoneglider because OrCost.canPay accepts {1}{W} without checking the mana available, although the lands pay only for the rest of the cost."
   }
 ]

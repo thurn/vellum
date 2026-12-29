@@ -262,7 +262,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                 t,
                 player,
                 slot,
-                face,
+                (face, costs),
                 base,
                 x,
                 raise.life,

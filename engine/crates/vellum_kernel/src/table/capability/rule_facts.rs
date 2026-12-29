@@ -110,11 +110,13 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     );
     // "Spells you cast from your graveyard cost {2} less": the spell remembers its zone, as it
     // is on the stack when its cost is determined. "Noncreature spells you cast from exile have
-    // convoke" asks the same.
+    // convoke" and "Instant and sorcery spells you cast from your hand have cascade" ask the same.
     found |= Capabilities::when(
         matches!(
             rule.what,
-            Governed::SpellCosts { spells, .. } | Governed::GrantPayment { spells, .. }
+            Governed::SpellCosts { spells, .. }
+                | Governed::GrantPayment { spells, .. }
+                | Governed::GrantCastAbility { spells, .. }
                 if spells.asks_cast_zone()
         ),
         Capability::RemembersCastZone,

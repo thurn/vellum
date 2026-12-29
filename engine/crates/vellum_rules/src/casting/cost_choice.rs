@@ -29,7 +29,7 @@
 //! [CR 701.68b]: https://yawgatog.com/resources/magic-rules/#R70168b
 
 use crate::card::{
-    Ability, Cost, CostAction, CostPart, Face, Limit, ManaCost, Prompt, Purpose, Words,
+    Ability, Castings, Cost, CostAction, CostPart, Face, Limit, ManaCost, Prompt, Purpose, Words,
 };
 use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt, Refusal};
@@ -299,6 +299,38 @@ pub(crate) fn parts_payable<L: Layout>(
     })
 }
 
+/// Whether `player` can pay the parts of the alternative `cost` of the spell or ability `entry` on
+/// the stack: a spell's beside its other costs.
+pub(super) fn entry_can_pay<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    entry: &StackEntry<L>,
+    cost: &'static Cost,
+) -> bool {
+    let itself = entry
+        .object()
+        .expect("a spell's card or an ability's source")
+        .slot;
+    match spell_of(t, entry) {
+        Some((face, costs)) => {
+            super::parts::alternative_payable(s, t, player, itself, face, costs, cost)
+        }
+        None => parts_payable(s, t, player, itself, cost, s.entry_words(entry)),
+    }
+}
+
+/// The face and the casting options of `entry`, if it is a spell.
+#[allow(clippy::disallowed_methods, reason = "the face being cast")]
+fn spell_of<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<(&'static Face, Castings)> {
+    match entry.item {
+        StackItem::Spell {
+            card, face, costs, ..
+        } => Some((t.def(card).face(face), costs)),
+        StackItem::Activated { .. } | StackItem::Triggered { .. } => None,
+    }
+}
+
 /// Whether `face` may have a choice of costs. One test in a game whose cards have none.
 #[inline]
 pub(super) fn may_choose(t: &GameTable, face: &Face) -> bool {
@@ -315,7 +347,7 @@ pub(super) fn spell_refusal<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-    face: &Face,
+    (face, costs): (&Face, Castings),
     base: ManaCost<u64>,
     x: u64,
     life: u8,
@@ -324,17 +356,7 @@ pub(super) fn spell_refusal<L: Layout>(
     if !may_choose(t, face) {
         return check(base, None);
     }
-    alternatives_refusal(
-        s,
-        t,
-        player,
-        slot,
-        among(face.additional_cost),
-        base,
-        x,
-        life,
-        check,
-    )
+    alternatives_refusal(s, t, player, slot, (face, costs), base, x, life, check)
 }
 
 #[cold]
@@ -345,16 +367,18 @@ fn alternatives_refusal<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-    alternatives: &'static [Cost],
+    (face, costs): (&Face, Castings),
     base: ManaCost<u64>,
     x: u64,
     life: u8,
     check: &dyn Fn(ManaCost<u64>, Option<u8>) -> Option<Refusal<L>>,
 ) -> Option<Refusal<L>> {
+    let alternatives = among(face.additional_cost);
     if alternatives.is_empty() {
         return check(base, None);
     }
-    let Some(least) = least_alternative(s, t, player, slot, alternatives, life) else {
+    let spell = Some((face, costs));
+    let Some(least) = least_alternative(s, t, player, slot, spell, alternatives, life) else {
         return Some(Refusal::Cost);
     };
     let try_choice = |index: u8| {
@@ -364,7 +388,7 @@ fn alternatives_refusal<L: Layout>(
     let refusal = try_choice(least)?;
     if matches!(refusal, Refusal::Cost) {
         for (index, cost) in (0u8..).zip(alternatives) {
-            if index != least && eligible(s, t, player, slot, cost, life) {
+            if index != least && eligible(s, t, player, slot, spell, cost, life) {
                 try_choice(index)?;
             }
         }
@@ -372,16 +396,28 @@ fn alternatives_refusal<L: Layout>(
     Some(refusal)
 }
 
-/// An alternative must leave enough life to pay for the targets being tried.
+/// Whether an alternative can be paid beside the other costs of the `spell`, a face and its casting
+/// options, or alone for an ability. It must leave enough life to pay for the targets being tried.
+/// An object pays for one part only, so a spell that forages and exiles two cards as its
+/// alternative takes five (see [CR 601.2h]): "Partial payments are not allowed."
+///
+/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 fn eligible<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-    cost: &Cost,
+    spell: Option<(&Face, Castings)>,
+    cost: &'static Cost,
     life: u8,
 ) -> bool {
-    parts_payable(s, t, player, slot, cost, s.words_as_spell(slot))
+    let payable = match spell {
+        Some((face, costs)) => {
+            super::parts::alternative_payable(s, t, player, slot, face, costs, cost)
+        }
+        None => parts_payable(s, t, player, slot, cost, s.words_as_spell(slot)),
+    };
+    payable
         && (life == 0
             || cost.parts().iter().all(|part| {
                 if let CostPart::Life(n) = part {
@@ -397,24 +433,27 @@ fn least_alternative<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
+    spell: Option<(&Face, Castings)>,
     alternatives: &'static [Cost],
     life: u8,
 ) -> Option<u8> {
     (0u8..)
         .zip(alternatives)
-        .filter(|(_, cost)| eligible(s, t, player, slot, cost, life))
+        .filter(|(_, cost)| eligible(s, t, player, slot, spell, cost, life))
         .min_by_key(|(_, cost)| (cost.mana.mana_value(), super::owed::life_of(cost, 0)))
         .map(|(index, _)| index)
 }
 
 /// The life that the alternative with the least mana takes, of the choice of costs among `parts`,
 /// a spell's or an ability's of the object in `slot`: what the check of whether `player` can pay
-/// the rest leaves for it. The targets add `life`. 0 with no such choice.
+/// the rest leaves for it. `spell` is the face and casting options of a spell. The targets add
+/// `life`. 0 with no such choice.
 pub(super) fn life_of_least<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
+    spell: Option<(&Face, Castings)>,
     parts: &'static [CostPart],
     life: u8,
 ) -> u16 {
@@ -422,7 +461,7 @@ pub(super) fn life_of_least<L: Layout>(
         return 0;
     }
     let alternatives = among(parts);
-    least_alternative(s, t, player, slot, alternatives, life).map_or(0, |index| {
+    least_alternative(s, t, player, slot, spell, alternatives, life).map_or(0, |index| {
         super::owed::life_of(&alternatives[usize::from(index)], 0)
     })
 }
@@ -520,7 +559,7 @@ fn options<L: Layout>(
         return Ok(out);
     }
     for (index, cost) in (0u8..).zip(alternatives) {
-        if !parts_payable(s, t, c.player, itself, cost, words) {
+        if !entry_can_pay(s, t, c.player, entry, cost) {
             continue;
         }
         let mut chosen = *c;

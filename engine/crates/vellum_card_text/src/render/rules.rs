@@ -504,20 +504,10 @@ impl Ctx {
                 return self.granted_payment(spells, rule.players, &who, keyword);
             }
             Governed::GrantCastAbility { spells, grant } => {
-                let keyword = self
-                    .face
-                    .and_then(|face| face.grants.get(grant.index()))
-                    .filter(|ability| ability.is_demonstrate())
-                    .map_or("a triggered ability", |_| "demonstrate");
-                let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
-                return format!("{spells} {who} cast have {keyword}");
+                return self.granted_cast_ability(spells, rule.players, &who, grant);
             }
             Governed::GrantFirstCastAbility { spells, grant } => {
-                let keyword = self
-                    .face
-                    .and_then(|face| face.grants.get(grant.index()))
-                    .filter(|ability| ability.is_demonstrate())
-                    .map_or("a triggered ability", |_| "demonstrate");
+                let keyword = self.cast_ability_keyword(grant);
                 let spells = self.noun(spells, Kind::Spell).singular(Kind::Spell);
                 return format!("the first {spells} {who} cast each turn has {keyword}");
             }

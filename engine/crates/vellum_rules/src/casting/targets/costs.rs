@@ -518,10 +518,8 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
             return Ok(t.can(Capability::UsesPermanentToCast)
                 && reduced::pays(s, t, &c, entry, raise.mana)?);
         }
-        let itself = entry.object().expect("a spell's card").slot;
-        let words = s.entry_words(entry);
         for (index, cost) in (0u8..).zip(cost_choice::of_entry(t, entry)) {
-            if !cost_choice::parts_payable(s, t, c.player, itself, cost, words) {
+            if !cost_choice::entry_can_pay(s, t, c.player, entry, cost) {
                 continue;
             }
             c.choose_cost(index);
