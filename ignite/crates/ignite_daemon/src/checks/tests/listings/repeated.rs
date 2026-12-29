@@ -134,3 +134,119 @@ fn a_failed_shared_listing_reaches_both_callers() {
     // The first caller's tries, and none of the second's own.
     assert_eq!(world.launcher.commands("lister").len(), TRIES as usize);
 }
+
+fn repair_world() -> World {
+    let mut w = world(
+        r#"
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+inputs = ["src"]
+list_inputs = ["src/a.py"]
+gate_list_paths = ["src/**"]
+list = "lister"
+run = "runner {checks}"
+"#,
+        &["src/a.py"],
+        FakeHistory::default(),
+    );
+    w.ctx.config.gate.zero_extra_builds = true;
+    fs::create_dir_all(w.dir.join("src")).unwrap();
+    fs::write(w.dir.join("src/a.py"), "original").unwrap();
+    *w.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.into();
+    w
+}
+
+fn landing() -> RunOptions {
+    RunOptions {
+        verb: "land".into(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        ticket: Some("tk.7".parse().unwrap()),
+        ..options(false)
+    }
+}
+
+#[test]
+fn a_repair_rechecks_the_failure_from_the_edited_files_then_runs_the_gate() {
+    let w = repair_world();
+    let tree = TreeId::new("tree-01").unwrap();
+    w.launcher.script("unit:a", &[Some("fail"), Some("fail")]);
+    let restart = || {
+        daemon(
+            &w,
+            open_local(&local_file(&w)),
+            FakeTrees::new(&w.dir, &["src/a.py"]),
+        )
+    };
+    let refused = restart().gate(&w.ctx, &tree, &landing()).run;
+    assert_eq!(refused.outcomes, [(name("unit:a"), Outcome::Fail)]);
+    assert_eq!(refused.listings.len(), 1);
+    let checks = restart();
+    let gate = || checks.gate(&w.ctx, &tree, &landing()).run;
+    let recheck = || checks.run_in_scope(&w.ctx, &tree, &[name("unit:a")], &landing());
+    // A sibling affects the verdict but not the adapter's declared discovery inputs.
+    w.git.set_object("src", Oid::new("c".repeat(40)).unwrap());
+    w.git.set_tree_id(&w.dir, "repaired");
+    let retry = recheck();
+    assert_eq!(retry.outcomes, [(name("unit:a"), Outcome::Pass)]);
+    assert!(retry.listings.is_empty());
+    let full = gate();
+    assert_eq!(full.outcomes, retry.outcomes);
+    assert!(full.listings.is_empty());
+    assert_eq!(w.launcher.commands("lister").len(), 1);
+    assert!(checks.latest_listing("unit").is_none());
+    assert!(w.hub.listing_keys().is_empty());
+
+    fs::write(w.dir.join("src/a.py"), "edited").unwrap();
+    w.git.set_object("src", Oid::new("b".repeat(40)).unwrap());
+    let fresh = recheck();
+    assert_eq!(fresh.outcomes, retry.outcomes);
+    assert_eq!(fresh.listings.len(), 1);
+    assert_eq!(gate().outcomes, fresh.outcomes);
+    assert_eq!(w.launcher.commands("lister").len(), 3);
+}
+
+#[test]
+fn a_recheck_needs_the_same_base_and_every_requested_name() {
+    for moved in [false, true] {
+        let w = repair_world();
+        let tree = TreeId::new("tree-01").unwrap();
+        assert!(w.checks.gate(&w.ctx, &tree, &landing()).run.passed());
+        let mut wanted = vec![name("unit:a")];
+        if moved {
+            w.git.set_tip("staging", Commit::new("ba5e456").unwrap());
+        } else {
+            wanted.push(name("unit:b"));
+        }
+        *w.launcher.listing.lock().unwrap() =
+            "{\"check\":\"unit:a\"}\n{\"check\":\"unit:b\"}".into();
+        let retry = w.checks.run_in_scope(&w.ctx, &tree, &wanted, &landing());
+        assert!(retry.passed(), "{retry:?}");
+        assert_eq!(retry.outcomes.len(), wanted.len());
+        assert_eq!(w.launcher.commands("lister").len(), 2);
+    }
+}
+
+#[test]
+fn failed_discovery_and_changed_check_sources_require_a_fresh_listing() {
+    for failed in [true, false] {
+        let w = repair_world();
+        let tree = TreeId::new("tree-01").unwrap();
+        *w.launcher.listing.lock().unwrap() = r#"{"check":"unit:a","inputs":["src"]}"#.into();
+        *w.launcher.list_exit.lock().unwrap() = i32::from(failed);
+        let first = w.checks.gate(&w.ctx, &tree, &landing()).run;
+        assert_eq!(first.passed(), !failed, "{first:?}");
+        *w.launcher.list_exit.lock().unwrap() = 0;
+        if !failed {
+            w.git.set_object("src", Oid::new("d".repeat(40)).unwrap());
+        }
+        let retry = w
+            .checks
+            .run_in_scope(&w.ctx, &tree, &[name("unit:a")], &landing());
+        assert_eq!(retry.outcomes, [(name("unit:a"), Outcome::Pass)]);
+        assert_eq!(retry.listings.len(), 1);
+    }
+}

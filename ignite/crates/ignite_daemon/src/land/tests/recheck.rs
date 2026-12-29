@@ -751,3 +751,43 @@ fn a_retry_over_a_python_staging_move_still_reruns_pyre() {
         );
     }
 }
+
+#[test]
+fn recheck_and_gate_charge_only_their_own_discovery() {
+    use super::super::env::{ChecksGate, GateTree, LandGate as _};
+    use crate::checks::{Excused, RunOptions};
+    use ignite_core::protocol::{Class, Outcome, hub::RunStage};
+
+    let manifest = "[family.unit]\nkind = \"regression\"\nadapter = \"jsonl\"\n\
+        platforms = \"any\"\nalways = true\ninputs = [\"src\"]\ngate_list_paths = [\"src/**\"]\n\
+        list = \"lister\"\nrun = \"runner {checks}\"\n";
+    let (mut ctx, checks, git, _, _) =
+        crate::checks::tests::tip_test_world(manifest, &["src/a.py"], r#"{"check":"unit:a"}"#);
+    ctx.config.gate.zero_extra_builds = true;
+    std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
+    std::fs::write(ctx.repo.join("src/a.py"), "first").unwrap();
+    let gate = ChecksGate { checks };
+    let tree = GateTree {
+        tree: "tree-01".parse().unwrap(),
+        path: ctx.repo.clone(),
+    };
+    let options = RunOptions {
+        verb: "land".into(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        rerun: false,
+        ticket: Some("t.1".parse().unwrap()),
+        session: None,
+        reserve: None,
+    };
+    let full = || gate.run(&ctx, &tree, &options, None, &Excused::new()).run;
+    let first = full();
+    assert_eq!(first.listings.len(), 1);
+    let names = ["unit:a".parse().unwrap()];
+    git.set_tree_id(&tree.path, "repaired");
+    let retry = gate.recheck(&ctx, &tree, &names, &options);
+    assert_eq!(retry.outcomes, [(names[0].clone(), Outcome::Pass)]);
+    let next = full();
+    assert_eq!(next.outcomes, retry.outcomes);
+    assert!(retry.listings.is_empty() && next.listings.is_empty());
+}

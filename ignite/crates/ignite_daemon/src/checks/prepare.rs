@@ -31,10 +31,7 @@ pub(crate) struct Gating<'a> {
     pub(crate) cold: Cold<'a>,
     pub(crate) defer: &'a dyn Fn(&mut CheckRun),
 }
-use super::{
-    BeforeFamily, CheckRun, Checks, Keyed, ListError, ListingBuildFailure, OpenTree, Prepared,
-    RunOptions,
-};
+use super::{BeforeFamily, CheckRun, Checks, Keyed, ListError, OpenTree, Prepared, RunOptions};
 use crate::server::Context;
 
 impl Checks {
@@ -441,7 +438,7 @@ impl Checks {
         let mut listing = if family.schedule_commit && options.verb == "native" {
             self.commit_listing(ctx, tree, name)?
         } else {
-            let listed = self.list_family(ctx, tree, work, options, run);
+            let listed = self.list_family(ctx, tree, work, options, run, only);
             Self::listed_or_noted(tree, name, listed, run)?
         };
         let keying = Stopwatch::start(ctx);
@@ -474,7 +471,7 @@ impl Checks {
                 return Some(prepared);
             }
             let retry = self.relist_work(ctx, tree, name, family, key, scope);
-            let listed = self.list_family(ctx, tree, retry, options, run);
+            let listed = self.list_family(ctx, tree, retry, options, run, None);
             listing = Self::listed_or_noted(tree, name, listed, run)?;
             let keying = Stopwatch::start(ctx);
             (keyed, broken, sources) = self.key_listing(ctx, tree, (name, family), &listing, only);
@@ -545,6 +542,7 @@ impl Checks {
         work: FamilyWork,
         options: &RunOptions,
         run: &mut CheckRun,
+        only: Option<&HashSet<CheckName>>,
     ) -> std::result::Result<Listing, ListError> {
         let FamilyWork {
             name,
@@ -554,6 +552,13 @@ impl Checks {
             scope,
             reuse,
         } = work;
+        if kept.is_none()
+            && scope.is_none()
+            && let Some(listing) = self.recheck_listing(tree, key.as_ref(), only)
+        {
+            run.listings_kept += 1;
+            return Ok(listing);
+        }
         match reuse {
             Some(Reuse::Whole(base)) => {
                 run.listings_kept += 1;
@@ -714,45 +719,6 @@ impl Checks {
         (family.adapter == ignite_core::manifest::Adapter::Nextest && named)
             .then(|| self.package_hashes(ctx, tree, family, kept))
             .flatten()
-    }
-
-    /// The listing, or `None` after recording in `run` why there is none.
-    fn listed_or_noted(
-        tree: &OpenTree,
-        name: &str,
-        listed: std::result::Result<Listing, ListError>,
-        run: &mut CheckRun,
-    ) -> Option<Listing> {
-        match listed {
-            Ok(listing) => Some(listing),
-            Err(ListError::Deadline) => None,
-            Err(ListError::Whole) => {
-                run.leave_whole(name);
-                None
-            }
-            // A listing that was ended says nothing about the family.
-            Err(ListError::Build(product, _))
-                if crate::steps::leave::left()
-                    && !run.build_failures.iter().any(|(p, _)| *p == product) =>
-            {
-                None
-            }
-            Err(ListError::Output(_)) if crate::steps::leave::left() => None,
-            Err(ListError::Build(product, output)) => {
-                run.listing_build_failures.push(ListingBuildFailure {
-                    family: name.to_owned(),
-                    product,
-                    output,
-                });
-                None
-            }
-            Err(ListError::Output(output)) => {
-                super::gate::drain::listing_failed(tree, name, &output);
-                run.incomplete_families.push((name.to_owned(), output));
-                tree.halt();
-                None
-            }
-        }
     }
 }
 

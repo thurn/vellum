@@ -176,7 +176,7 @@ impl Checks {
             }
         };
         let kept = restrict_to_gate
-            .then(|| checks.names_in_gate_scope(ctx, &mut tree, names, &families))
+            .then(|| checks.names_in_gate_scope(ctx, &mut tree, names, &families, options))
             .flatten();
         let names = kept.as_deref().unwrap_or(names);
         if names.is_empty() {
@@ -373,6 +373,7 @@ impl Checks {
         open: &mut OpenTree,
         names: &[CheckName],
         requested: &HashSet<&str>,
+        options: &RunOptions,
     ) -> Option<Vec<CheckName>> {
         let worktree = super::verbs::worktree_changes(self, ctx, open).ok()?;
         let mut changes = super::scope::GateChanges::from(worktree.as_ref());
@@ -388,6 +389,7 @@ impl Checks {
             })
             .collect();
         let (among, _) = self.scope_with_deletions(ctx, open, &families, &mut changes);
+        self.recheck_paths(ctx, open, &among, &changes, options);
         if let Some(tracked) = tracked {
             open.tracked = tracked;
         }

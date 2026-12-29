@@ -25,6 +25,11 @@
     "expect": "down"
   },
   {
+    "label": "After a refused landing, Ignite rechecks failed checks from the gate’s local listing of edited files when the base, selection and discovery inputs still match.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Client tests and recording audits link only the recorder, replays add the inspector, and frame checks add the allocation gate. Cloud packs can omit the separate boundary build while keeping the client programs and shared Cargo units.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
