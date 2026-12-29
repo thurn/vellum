@@ -401,9 +401,7 @@ impl Effect {
             )
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
-            } => {
-                effect.tone_acc(target, kind)
-            }
+            } => effect.tone_acc(target, kind),
             Effect::Repeat { body, stop, .. } => {
                 let acc = body.tone_acc(target, kind);
                 match stop.action() {
