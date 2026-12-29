@@ -424,6 +424,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     watch_clauses::BY_CARD,
     life_gain_loss::BY_CARD,
     paid_arrivals::BY_CARD,
+    copy_exceptions::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

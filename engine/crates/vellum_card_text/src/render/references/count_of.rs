@@ -94,6 +94,7 @@ impl Ctx {
             }
             Amount::ThatMany
             | Amount::Carried
+            | Amount::TriggeringTargets
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_) => {
                 format!("that many {plural}")

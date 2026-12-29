@@ -69,6 +69,17 @@ impl Ctx {
             {
                 return lead + " during your turn other than your first spell that turn";
             }
+            // "Whenever you cast a spell with one or more targets".
+            if trigger.event == TriggerEvent::Casts
+                && condition
+                    == Condition::Compare(
+                        Amount::TriggeringTargets,
+                        Comparison::AtLeast,
+                        Amount::Fixed(1),
+                    )
+            {
+                return format!("{lead} with one or more targets");
+            }
             // "Whenever a creature becomes tapped during your turn, if it's the first time ...".
             if ability.condition_at_trigger_only()
                 && let Condition::All(&[Condition::TurnOf(Players::You), rest]) = condition

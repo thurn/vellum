@@ -617,6 +617,13 @@ pub enum Amount {
     /// [CR 107.3b]: https://yawgatog.com/resources/magic-rules/#R1073b
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     TriggeringX,
+    /// Number of targets of the spell at the triggering event ([CR 115.1]). Read as the ability
+    /// resolves, using the spell's target list on the stack or as it last existed before leaving
+    /// without resolving ([CR 608.2h]). Legal only in an ability that triggers as a spell is cast.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    TriggeringTargets,
     /// "The number of colors among permanents you control and spells you've cast this turn": each
     /// of the five colors once, whether permanents, spells or both have it ([CR 105.2]). The
     /// permanents are those you control as the amount is read. Each spell has the colors it had as

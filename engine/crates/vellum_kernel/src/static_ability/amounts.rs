@@ -250,6 +250,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
         | Amount::TriggeringX
+        | Amount::TriggeringTargets
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
         | Amount::TimesReplicated

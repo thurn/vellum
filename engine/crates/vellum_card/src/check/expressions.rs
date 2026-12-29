@@ -522,14 +522,14 @@ impl Scope<'_> {
                     "Amount::ModesChosen outside the count of modes of a cast trigger",
                 )),
             },
-            Amount::TriggeringX => match self.ability.trigger() {
+            Amount::TriggeringX | Amount::TriggeringTargets => match self.ability.trigger() {
                 Some(Trigger {
                     event: TriggerEvent::Casts,
                     alternative: None,
                     ..
                 }) if !self.casting() => Ok(()),
                 _ => Err(Malformed::NotYet(
-                    "Amount::TriggeringX outside an ability that triggers as a spell is cast",
+                    "Amount::TriggeringX or TriggeringTargets outside an ability that triggers as a spell is cast",
                 )),
             },
             Amount::TimesReplicated => match self.ability.trigger() {

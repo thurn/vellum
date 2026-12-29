@@ -356,6 +356,7 @@ impl<L: Layout> Scene<'_, L> {
             }
             Amount::TimesKickedOf(_) => self.triggering_spells_kicks(),
             Amount::TriggeringX => self.triggering_spells_x(),
+            Amount::TriggeringTargets => self.triggering_spells_targets(),
             Amount::PermanentAndSpellColorsThisTurn => self.permanent_and_spell_colors(),
             Amount::ManaSpent(objects) => self.total(
                 objects,

@@ -34,6 +34,7 @@ impl Amount {
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TriggeringX
+            | Amount::TriggeringTargets
             | Amount::ChosenNumber
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent

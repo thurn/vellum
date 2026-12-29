@@ -252,7 +252,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         // "That spell's colors", "if it is a Lesson": kept as it leaves the stack (see CR 608.2h).
         Node::Amount(
-            Amount::ColorsOf(Objects::TriggeredOn) | Amount::TimesKickedOf(_) | Amount::TriggeringX,
+            Amount::ColorsOf(Objects::TriggeredOn)
+            | Amount::TimesKickedOf(_)
+            | Amount::TriggeringX
+            | Amount::TriggeringTargets,
         )
         | Node::Condition(Condition::Is(
             Objects::TriggeredOn,

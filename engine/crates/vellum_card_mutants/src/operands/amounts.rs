@@ -791,6 +791,16 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Amount::ManaValue(Objects::TriggeredOn),
             ),
         ],
+        Amount::TriggeringTargets => vec![
+            (
+                "targets + 1".to_owned(),
+                Amount::Plus(1, &Amount::TriggeringTargets),
+            ),
+            (
+                "that spell's mana value".to_owned(),
+                Amount::ManaValue(Objects::TriggeredOn),
+            ),
+        ],
         Amount::PermanentAndSpellColorsThisTurn => vec![(
             "colors of permanents alone".to_owned(),
             Amount::Distinct(

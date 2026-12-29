@@ -300,6 +300,7 @@ impl Ctx {
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TriggeringX
+            | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated

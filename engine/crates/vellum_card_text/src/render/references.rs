@@ -451,6 +451,7 @@ impl Ctx {
                 .paid_this_way
                 .clone()
                 .unwrap_or_else(|| "that many".to_owned()),
+            Amount::TriggeringTargets => "that many".to_owned(),
             Amount::Carried => match self.ability.and_then(|a| a.trigger()) {
                 Some(t)
                     if matches!(

@@ -83,6 +83,7 @@ pub mod copies;
 mod copies_for_each;
 mod copies_of_exiled;
 pub mod copies_of_graveyard_cards;
+mod copy_exceptions;
 pub mod cost_took;
 pub mod costs;
 mod costs_that_read_payment;

@@ -24,7 +24,7 @@ pub(crate) use together::{
     create_by_each, create_copies_for_controllers, create_group, create_on_each,
 };
 
-use vellum_card::{Amount, Arrival, CostAction, ExceptIx, Objects, Players};
+use vellum_card::{Amount, Arrival, CostAction, ExceptIx, Objects, Players, TriggerEvent};
 
 use vellum_kernel::Number as _;
 
@@ -678,12 +678,15 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     }
     // What the ability triggered on, "that creature" that died or has left since, as it last
     // existed on the battlefield.
-    if originals.is_empty()
-        && matches!(of, Objects::TriggeredOn | Objects::TriggeringSpellTarget)
-        && let Some(row) = run.scene().departed_triggered_on_row()
-    {
-        let what = row.copiable;
-        copy(what, count, Inherited::NOTHING)?;
+    if originals.is_empty() && matches!(of, Objects::TriggeredOn | Objects::TriggeringSpellTarget) {
+        if let Some(row) = run.scene().departed_triggered_on_row() {
+            let what = row.copiable;
+            copy(what, count, Inherited::NOTHING)?;
+        } else if of == Objects::TriggeredOn
+            && let Some(what) = discarded_triggered_on(run, table)
+        {
+            copy(what, count, Inherited::NOTHING)?;
+        }
     }
     // See CR 608.2h: "the effect uses the object's last known information."
     // If an Aura and its host left together, the Aura was still attached as it left.
@@ -752,6 +755,30 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     }
     let created = create_for(run, who, kinds.as_slice(), arrival)?;
     Ok(Outcome::acted_on(run.state(), created))
+}
+
+/// Copiable values of the card a discard trigger is about, read from its card values even if it
+/// left the graveyard before resolution, without picking up battlefield copy effects
+/// (see CR 707.2; see CR 608.2h).
+fn discarded_triggered_on<L: Layout>(
+    run: &Run<'_, '_, L>,
+    table: &GameTable,
+) -> Option<Copiable<L>> {
+    let is_discard = run
+        .resolution()
+        .entry
+        .ability_in(table)
+        .is_some_and(|ability| {
+            matches!(
+                ability.trigger().map(|trigger| trigger.event),
+                Some(TriggerEvent::Discards | TriggerEvent::DiscardedByOpponent)
+            )
+        });
+    if !is_discard {
+        return None;
+    }
+    let object = run.scene().subject.info.object?;
+    Some(run.state().copiable_of_card(object.slot))
 }
 
 /// `count` for each of `n` identical tokens.

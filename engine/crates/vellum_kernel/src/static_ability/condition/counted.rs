@@ -326,6 +326,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
         | Amount::TriggeringX
+        | Amount::TriggeringTargets
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
         | Amount::TimesReplicated

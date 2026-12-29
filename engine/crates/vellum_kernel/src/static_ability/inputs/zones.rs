@@ -1,0 +1,232 @@
+//! Hand and graveyard amount classification for [`super::Inputs`].
+//!
+//! Implements: none. Classifies which non-battlefield changes mark the layer results stale.
+
+use vellum_card::Amount;
+
+use super::super::{
+    GraveyardScope, HandScope, graveyard_cards, graveyards_with, most_in_an_opponents_hand,
+};
+
+/// Whether the layers' reading of `amount` counts the cards in a hand.
+#[allow(clippy::too_many_lines, reason = "one arm per amount")]
+pub(super) fn reads_hand(amount: &Amount) -> bool {
+    match amount {
+        Amount::Count(objects) if HandScope::of(objects).is_some() => true,
+        amount if most_in_an_opponents_hand(amount) => true,
+        Amount::Times(_, amount)
+        | Amount::Plus(_, amount)
+        | Amount::AtMost(_, amount)
+        | Amount::DividedBy { of: amount, .. }
+        | Amount::Half { of: amount, .. }
+        | Amount::Fraction { of: amount, .. } => reads_hand(amount),
+        Amount::Sum(a, b) => reads_hand(a) || reads_hand(b),
+        Amount::Fixed(_)
+        | Amount::X
+        | Amount::ThatMany
+        | Amount::CountersPaid
+        | Amount::TotalPowerPaid
+        | Amount::KeptOnTop
+        | Amount::NontokensExiledThisWay
+        | Amount::DestroyedMatching(_)
+        | Amount::PowerExiledMatching(_)
+        | Amount::Votes(_)
+        | Amount::DestroyedThisWay
+        | Amount::Carried
+        | Amount::ThoseOf(_)
+        | Amount::ShuffledFor(_)
+        | Amount::DiscardedThisWayBy(_)
+        | Amount::LifePaidThisWayBy(_)
+        | Amount::Count(_)
+        | Amount::Power(_)
+        | Amount::Toughness(_)
+        | Amount::Devoured(_)
+        | Amount::DevouredMatching(..)
+        | Amount::TimesMutated(_)
+        | Amount::CastsOfCommander(_)
+        | Amount::Divided { .. }
+        | Amount::DividedEvenly { .. }
+        | Amount::PlayersAttacked
+        | Amount::UnspentMana(_)
+        | Amount::UnspentManaOf(..)
+        | Amount::ExcessDamage(_)
+        | Amount::GreatestSharingCreatureType(_)
+        | Amount::AbilitiesAmong(..)
+        | Amount::UnlockedDoors(_)
+        | Amount::ManaValue(_)
+        | Amount::TotalToxic(_)
+        | Amount::ColorsOf(_)
+        | Amount::ChosenColorsOf(_)
+        | Amount::CreatureTypesOf(_)
+        | Amount::Counters(..)
+        | Amount::AllCounters(_)
+        | Amount::BasePower(_)
+        | Amount::OfEach(_)
+        | Amount::PlayerCounters(..)
+        | Amount::Life(_)
+        | Amount::Most(..)
+        | Amount::Fewest(..)
+        | Amount::PlayersWithMore(..)
+        | Amount::PlayersWho(..)
+        | Amount::Devotion { .. }
+        | Amount::ManaSymbols { .. }
+        | Amount::If { .. }
+        | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
+        | Amount::PlayerCount(_)
+        | Amount::NotedLifeTotal(_)
+        | Amount::StartingLife(_)
+        | Amount::CommanderCasts(_)
+        | Amount::IdentityColors(_)
+        | Amount::Tally(..)
+        | Amount::TimesResolvedThisTurn
+        | Amount::SpellsCastBefore
+        | Amount::YourInstantsAndSorceriesCastBefore
+        | Amount::ModesChosen
+        | Amount::TriggeringX
+        | Amount::TriggeringTargets
+        | Amount::PermanentAndSpellColorsThisTurn
+        | Amount::ChosenNumber
+        | Amount::TimesReplicated
+        | Amount::TimesKicked
+        | Amount::TimesKickedOf(_)
+        | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageBySourceThisTurn(_)
+        | Amount::AttacksThisTurn(_)
+        | Amount::DamageDealtByThisToPlayerThisTurn(_)
+        | Amount::AsCast(_)
+        | Amount::CrewersThisTurn
+        | Amount::Difference(..)
+        | Amount::AbsoluteDifference(..)
+        | Amount::ColorsSpent
+        | Amount::ColorsSpentOf(_)
+        | Amount::ActivationColorsSpent
+        | Amount::ManaSpentFrom { .. }
+        | Amount::ManaSpentFromType { .. }
+        | Amount::SnowManaSpent
+        | Amount::UpkeepManaSpent(_)
+        | Amount::ManaSpentOnEntrants
+        | Amount::WereAttached(_)
+        | Amount::WerePermanents(_)
+        | Amount::BushidoPoints(_)
+        | Amount::ColorSpent(..)
+        | Amount::ManaSpent(_)
+        | Amount::Greatest(..)
+        | Amount::Least(..)
+        | Amount::Distinct(..)
+        | Amount::Party(_) => false,
+    }
+}
+
+/// Whether the layers' reading of `amount` counts cards in graveyards.
+#[allow(clippy::too_many_lines, reason = "one arm per amount")]
+pub(super) fn reads_graveyards(amount: &Amount) -> bool {
+    match amount {
+        Amount::Count(objects) | Amount::Greatest(vellum_card::Stat::ManaValue, objects) => {
+            graveyard_cards(objects).is_some()
+        }
+        Amount::ManaSymbols { objects, .. } => graveyard_cards(objects).is_some(),
+        Amount::Distinct(vellum_card::Quality::CardType, objects) => {
+            GraveyardScope::of(objects).is_some()
+        }
+        Amount::Times(_, amount)
+        | Amount::Plus(_, amount)
+        | Amount::AtMost(_, amount)
+        | Amount::DividedBy { of: amount, .. }
+        | Amount::Half { of: amount, .. }
+        | Amount::Fraction { of: amount, .. } => reads_graveyards(amount),
+        Amount::Sum(a, b) => reads_graveyards(a) || reads_graveyards(b),
+        Amount::PlayersWho(..) => graveyards_with(amount).is_some(),
+        Amount::Fixed(_)
+        | Amount::X
+        | Amount::ThatMany
+        | Amount::CountersPaid
+        | Amount::TotalPowerPaid
+        | Amount::KeptOnTop
+        | Amount::NontokensExiledThisWay
+        | Amount::DestroyedMatching(_)
+        | Amount::PowerExiledMatching(_)
+        | Amount::Votes(_)
+        | Amount::DestroyedThisWay
+        | Amount::Carried
+        | Amount::ThoseOf(_)
+        | Amount::ShuffledFor(_)
+        | Amount::DiscardedThisWayBy(_)
+        | Amount::LifePaidThisWayBy(_)
+        | Amount::Power(_)
+        | Amount::Toughness(_)
+        | Amount::Devoured(_)
+        | Amount::DevouredMatching(..)
+        | Amount::TimesMutated(_)
+        | Amount::CastsOfCommander(_)
+        | Amount::Divided { .. }
+        | Amount::DividedEvenly { .. }
+        | Amount::PlayersAttacked
+        | Amount::UnspentMana(_)
+        | Amount::UnspentManaOf(..)
+        | Amount::ExcessDamage(_)
+        | Amount::GreatestSharingCreatureType(_)
+        | Amount::AbilitiesAmong(..)
+        | Amount::UnlockedDoors(_)
+        | Amount::ManaValue(_)
+        | Amount::TotalToxic(_)
+        | Amount::ColorsOf(_)
+        | Amount::ChosenColorsOf(_)
+        | Amount::CreatureTypesOf(_)
+        | Amount::Counters(..)
+        | Amount::AllCounters(_)
+        | Amount::BasePower(_)
+        | Amount::OfEach(_)
+        | Amount::PlayerCounters(..)
+        | Amount::Life(_)
+        | Amount::Most(..)
+        | Amount::Fewest(..)
+        | Amount::PlayersWithMore(..)
+        | Amount::Devotion { .. }
+        | Amount::If { .. }
+        | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
+        | Amount::PlayerCount(_)
+        | Amount::NotedLifeTotal(_)
+        | Amount::StartingLife(_)
+        | Amount::CommanderCasts(_)
+        | Amount::IdentityColors(_)
+        | Amount::Tally(..)
+        | Amount::TimesResolvedThisTurn
+        | Amount::SpellsCastBefore
+        | Amount::YourInstantsAndSorceriesCastBefore
+        | Amount::ModesChosen
+        | Amount::TriggeringX
+        | Amount::TriggeringTargets
+        | Amount::PermanentAndSpellColorsThisTurn
+        | Amount::ChosenNumber
+        | Amount::TimesReplicated
+        | Amount::TimesKicked
+        | Amount::TimesKickedOf(_)
+        | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageBySourceThisTurn(_)
+        | Amount::AttacksThisTurn(_)
+        | Amount::DamageDealtByThisToPlayerThisTurn(_)
+        | Amount::AsCast(_)
+        | Amount::CrewersThisTurn
+        | Amount::Difference(..)
+        | Amount::AbsoluteDifference(..)
+        | Amount::ColorsSpent
+        | Amount::ColorsSpentOf(_)
+        | Amount::ActivationColorsSpent
+        | Amount::ManaSpentFrom { .. }
+        | Amount::ManaSpentFromType { .. }
+        | Amount::SnowManaSpent
+        | Amount::UpkeepManaSpent(_)
+        | Amount::ManaSpentOnEntrants
+        | Amount::WereAttached(_)
+        | Amount::WerePermanents(_)
+        | Amount::BushidoPoints(_)
+        | Amount::ColorSpent(..)
+        | Amount::ManaSpent(_)
+        | Amount::Greatest(..)
+        | Amount::Least(..)
+        | Amount::Distinct(..)
+        | Amount::Party(_) => false,
+    }
+}

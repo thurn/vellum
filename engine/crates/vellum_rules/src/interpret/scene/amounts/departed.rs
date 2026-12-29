@@ -9,6 +9,7 @@ use vellum_kernel::last_known::asks_of_attackers;
 
 use super::{Layout, Scene, color_count, known_mana_value};
 use crate::departed::departed_matches_x;
+use crate::layout::Queue as _;
 use crate::query::Copiable;
 use crate::table::Capability;
 
@@ -250,6 +251,25 @@ impl<L: Layout> Scene<'_, L> {
             .and_then(|spell| self.s.spell_entry(spell))
             .or_else(|| self.s.departed_spell(object).map(|row| &row.entry))
             .map_or(0, |entry| entry.x.to_i64())
+    }
+
+    /// Number of targets of the spell the ability triggered on, as it is on the stack or as it was
+    /// when it left without resolving (see [CR 115.1] and [CR 608.2h]).
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub(super) fn triggering_spells_targets(&self) -> i64 {
+        let Some(object) = self.subject.info.object else {
+            return 0;
+        };
+        (self.s.spell(object))
+            .and_then(|spell| self.s.spell_entry(spell))
+            .or_else(|| self.s.departed_spell(object).map(|row| &row.entry))
+            .map_or(0, |entry| {
+                i64::try_from(entry.targets.len()).unwrap_or(i64::MAX)
+            })
     }
 
     /// The number of times the spell the ability triggered on was kicked: read of the spell while it

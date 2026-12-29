@@ -18665,5 +18665,26 @@
     "extra": [
       "opponent"
     ]
+  },
+  "Shiko and Narset, Unified": {
+    "reason": "wording",
+    "note": "Copying the spell when it targets a permanent or player and otherwise drawing a card is equivalent to copying it if it targets a permanent or player and drawing if you do not copy a spell this way.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Stridehangar Automaton": {
+    "reason": "wording",
+    "note": "Artifact tokens you would create are the artifact tokens that would be created under your control.",
+    "missing": [
+      "control",
+      "your"
+    ],
+    "extra": [
+      "you"
+    ]
   }
 }

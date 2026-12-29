@@ -459,6 +459,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
         | Amount::TriggeringX
+        | Amount::TriggeringTargets
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
         | Amount::TimesReplicated

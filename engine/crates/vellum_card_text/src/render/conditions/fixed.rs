@@ -433,6 +433,7 @@ impl Ctx {
             | Amount::AbilitiesAmong(..)
             | Amount::ModesChosen
             | Amount::TriggeringX
+            | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated
