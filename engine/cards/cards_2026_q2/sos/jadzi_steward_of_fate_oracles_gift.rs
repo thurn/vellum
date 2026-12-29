@@ -12,6 +12,7 @@
 //! Create X 0/0 green and blue Fractal creature tokens, then put X +1/+1 counters on each Fractal
 //! you control.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -43,5 +44,26 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Oracle's Gift counts an existing Fractal")
+        .battlefield(P0, &[Card::Island; 9])
+        .battlefield(P0, &[Card::Forest; 3])
+        .hand(
+            P0,
+            &[Card::Biomathematician, Card::JadziStewardOfFateOraclesGift],
+        )
+        .library(P0, &[Card::Island; 3])
+        .actions(&[
+            ME.casts(Card::Biomathematician),
+            Resolve,
+            Resolve,
+            ME.casts("Jadzi, Steward of Fate"),
+            Resolve,
+            Resolve,
+            ME.picks(Card::Island),
+            ME.picks(Card::Island),
+            ME.casts_face("Oracle's Gift", FaceIx::BACK),
+            ME.x(1),
+            Resolve,
+            ME.controls("Fractal Token", 2),
+        ])];
 }

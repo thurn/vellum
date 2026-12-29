@@ -47,5 +47,29 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Emeritus of Woe is prepared after two deaths")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::EmeritusOfWoeDemonicTutor,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .battlefield(P1, &[Card::GrizzlyBears; 2])
+                .hand(P0, &[Card::Shock; 2])
+                .actions(&[
+                    ME.casts(Card::Shock),
+                    ME.targets(Card::GrizzlyBears),
+                    Resolve,
+                    ME.casts(Card::Shock),
+                    ME.targets(Card::GrizzlyBears),
+                    Resolve,
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.has(Zone::Exile, "Demonic Tutor", 1),
+                ]),
+        ];
 }

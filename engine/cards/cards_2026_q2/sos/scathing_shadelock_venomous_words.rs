@@ -45,5 +45,18 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Scathing Shadelock is prepared in your first main phase")
+                .battlefield(P0, &[Card::ScathingShadelockVenomousWords])
+                .library(P0, &[Card::Swamp; 2])
+                .library(P1, &[Card::Island; 2])
+                .actions(&[
+                    advance_to(2, TurnStep::Upkeep),
+                    ME.has(Zone::Exile, "Venomous Words", 0),
+                    advance_to(3, TurnStep::PrecombatMain),
+                    Resolve,
+                    ME.has(Zone::Exile, "Venomous Words", 1),
+                ]),
+        ];
 }

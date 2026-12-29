@@ -39,5 +39,29 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Abigale is prepared once by two creature spells")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::AbigalePoetLaureateHeroicStanza,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .hand(P0, &[Card::GrizzlyBears; 2])
+                .actions(&[
+                    ME.has(Zone::Exile, "Heroic Stanza", 0),
+                    ME.casts(Card::GrizzlyBears),
+                    Resolve,
+                    ME.has(Zone::Exile, "Heroic Stanza", 1),
+                    Resolve,
+                    ME.casts(Card::GrizzlyBears),
+                    Resolve,
+                    ME.has(Zone::Exile, "Heroic Stanza", 1),
+                ]),
+        ];
 }

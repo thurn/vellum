@@ -44,5 +44,19 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sanar makes a Treasure only after an instant")
+                .battlefield(P0, &[Card::SanarUnfinishedGeniusWildIdea, Card::Mountain])
+                .hand(P0, &[Card::Shock])
+                .actions(&[
+                    ME.can_activate("Sanar, Unfinished Genius", false),
+                    ME.casts(Card::Shock),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.activates("Sanar, Unfinished Genius", 1),
+                    Resolve,
+                    ME.controls("Treasure Token", 1),
+                ]),
+        ];
 }

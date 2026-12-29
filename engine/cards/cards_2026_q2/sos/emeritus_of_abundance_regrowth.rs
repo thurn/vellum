@@ -50,5 +50,23 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Emeritus of Abundance attacking with eight lands is prepared")
+            .battlefield(P0, &[Card::EmeritusOfAbundanceRegrowth])
+            .battlefield(P0, &[Card::Forest; 8])
+            .actions(&[
+                ME.attacks_with("Emeritus of Abundance"),
+                ME.done_attacking(),
+                Resolve,
+                ME.has(Zone::Exile, "Regrowth", 1),
+            ]),
+        Scenario::new("Emeritus of Abundance attacking with seven lands is not prepared")
+            .battlefield(P0, &[Card::EmeritusOfAbundanceRegrowth])
+            .battlefield(P0, &[Card::Forest; 7])
+            .actions(&[
+                ME.attacks_with("Emeritus of Abundance"),
+                ME.done_attacking(),
+                ME.has(Zone::Exile, "Regrowth", 0),
+            ]),
+    ];
 }

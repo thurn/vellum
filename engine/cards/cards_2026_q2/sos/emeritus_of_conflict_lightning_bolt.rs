@@ -40,5 +40,31 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Emeritus of Conflict is prepared by the third spell")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::EmeritusOfConflictLightningBolt,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::Shock; 3])
+                .actions(&[
+                    ME.casts(Card::Shock),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.casts(Card::Shock),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.has(Zone::Exile, "Lightning Bolt", 0),
+                    ME.casts(Card::Shock),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.has(Zone::Exile, "Lightning Bolt", 1),
+                ]),
+        ];
 }

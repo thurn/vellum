@@ -49,5 +49,22 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Secret Rendezvous draws three for each of the two players")
+                .battlefield(P0, &[Card::JoinedResearchersSecretRendezvous])
+                .battlefield(P0, &[Card::Plains; 3])
+                .hand(P1, &[Card::Island; 2])
+                .library(P0, &[Card::Plains; 6])
+                .library(P1, &[Card::Island; 6])
+                .actions(&[
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.has(Zone::Exile, "Secret Rendezvous", 1),
+                    advance_to(3, TurnStep::PrecombatMain),
+                    ME.casts_face("Secret Rendezvous", FaceIx::BACK),
+                    Resolve,
+                    ME.has_cards(Zone::Hand, 4),
+                ]),
+        ];
 }

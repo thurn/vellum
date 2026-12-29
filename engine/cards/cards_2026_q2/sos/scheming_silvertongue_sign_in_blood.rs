@@ -51,5 +51,17 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Scheming Silvertongue is prepared after gaining life")
+                .battlefield(P0, &[Card::SchemingSilvertongueSignInBlood, Card::Plains])
+                .hand(P0, &[Card::ChaplainsBlessing])
+                .actions(&[
+                    ME.casts(Card::ChaplainsBlessing),
+                    Resolve,
+                    advance_to(1, TurnStep::PostcombatMain),
+                    Resolve,
+                    ME.has(Zone::Exile, "Sign in Blood", 1),
+                ]),
+        ];
 }

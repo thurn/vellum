@@ -11,6 +11,7 @@
 //!
 //! Target creature gains flying until end of turn.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -41,5 +42,13 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[Scenario::new("Encouraging Aviator attacking is prepared")
+            .battlefield(P0, &[Card::EncouragingAviatorJump])
+            .actions(&[
+                ME.attacks_with("Encouraging Aviator"),
+                ME.done_attacking(),
+                Resolve,
+                ME.has(Zone::Exile, "Jump", 1),
+            ])];
 }

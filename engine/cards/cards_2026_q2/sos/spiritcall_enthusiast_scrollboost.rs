@@ -46,5 +46,23 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Spiritcall Enthusiast is prepared once by two tokens")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::SpiritcallEnthusiastScrollboost,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[Card::RaiseTheAlarm])
+                .actions(&[
+                    ME.casts(Card::RaiseTheAlarm),
+                    Resolve,
+                    Resolve,
+                    ME.has(Zone::Exile, "Scrollboost", 1),
+                ]),
+        ];
 }

@@ -40,5 +40,15 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Tam is prepared by a land you control entering")
+                .battlefield(P0, &[Card::TamObservantSequencerDeepSight])
+                .hand(P0, &[Card::Forest])
+                .actions(&[
+                    ME.plays(Card::Forest),
+                    Resolve,
+                    ME.has(Zone::Exile, "Deep Sight", 1),
+                ]),
+        ];
 }

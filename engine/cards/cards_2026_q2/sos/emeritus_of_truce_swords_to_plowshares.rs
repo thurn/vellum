@@ -59,5 +59,18 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Emeritus of Truce counts the Inkling its target creates")
+                .battlefield(P0, &[Card::Plains; 3])
+                .battlefield(P1, &[Card::GrizzlyBears])
+                .hand(P0, &[Card::EmeritusOfTruceSwordsToPlowshares])
+                .actions(&[
+                    ME.casts("Emeritus of Truce"),
+                    Resolve,
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.has(Zone::Exile, "Swords to Plowshares", 1),
+                ]),
+        ];
 }

@@ -62,5 +62,18 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Grave Researcher surveils a third creature card and is prepared")
+                .battlefield(P0, &[Card::GraveResearcherReanimate])
+                .graveyard(P0, &[Card::GrizzlyBears; 2])
+                .library(P0, &[Card::GrizzlyBears, Card::Swamp, Card::Swamp])
+                .library(P1, &[Card::Island; 2])
+                .actions(&[
+                    advance_to(3, TurnStep::Upkeep),
+                    Resolve,
+                    ME.picks_up_to(Card::GrizzlyBears),
+                    ME.has(Zone::Exile, "Reanimate", 1),
+                ]),
+        ];
 }

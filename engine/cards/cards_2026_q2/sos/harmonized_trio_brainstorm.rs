@@ -38,5 +38,23 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Harmonized Trio taps itself and two other creatures")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::HarmonizedTrioBrainstorm,
+                        Card::GrizzlyBears,
+                        Card::GrizzlyBears,
+                    ],
+                )
+                .actions(&[
+                    ME.activates("Harmonized Trio", 0),
+                    ME.tapped("Harmonized Trio", 1),
+                    ME.tapped(Card::GrizzlyBears, 2),
+                    Resolve,
+                    ME.has(Zone::Exile, "Brainstorm", 1),
+                ]),
+        ];
 }
