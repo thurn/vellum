@@ -20,6 +20,8 @@ from .xmage_java import (
     java_string,
 )
 
+CHOSEN_CARD_TYPE = r"(?:artifact|battle|creature|enchantment|instant|kindred|land|planeswalker|sorcery)"
+
 
 def refuse_day_made_by_setup(setup: Json, oracle: Mapping[str, str]) -> None:
     """Refuses a setup that is neither day nor night with a permanent on the battlefield that
@@ -175,6 +177,12 @@ def entry_choices(
     elif "cast a creature spell of the chosen type" in oracle:
         # Vellum's setup chooses no type, which pays as a type no card names does: changelings.
         lines.append(f'setChoice({who}, "Kithkin");')  # As `creature_type` does.
+    elif re.search(
+        rf"enters, choose (?:{CHOSEN_CARD_TYPE}, )*{CHOSEN_CARD_TYPE},? or {CHOSEN_CARD_TYPE}\.",
+        oracle,
+    ):
+        # A printed list of card types has no "choose a card type" clause to match.
+        lines.append(f'setChoice({who}, "[choice_skip]");')
     elif re.search(r"enters, choose (?:[A-Z][a-z]+, ){2,}or [A-Z][a-z]+\.", oracle):
         # A printed list of creature types, as "choose Elf, Faerie, or Giant" says. Vellum's setup
         # chooses none of them.

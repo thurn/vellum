@@ -114,6 +114,31 @@ def yes_no_colors(card: str) -> tuple[str, str] | None:
     return (asked[1], asked[2]) if asked else None
 
 
+def yes_no_tokens(card: str) -> tuple[str, str] | None:
+    """The token subtypes XMage offers as the yes and no of a single question."""
+    path = card_source(card, checkout())
+    if path is None:
+        return None
+    asked = re.search(
+        r'\bchooseUse\(\s*\w+, "Create a \w+ token or a \w+ token\?",'
+        r'\s*null,\s*"([\w ]+)",\s*"([\w ]+)",\s*source,\s*game',
+        path.read_text(errors="replace"),
+    )
+    return (asked[1], asked[2]) if asked else None
+
+
+def mana_amount_with_remainder(card: str) -> str | None:
+    """The color XMage asks an amount for when all remaining mana goes to the other color."""
+    path = card_source(card, checkout())
+    if path is None:
+        return None
+    asked = re.search(
+        r'\bgetAmount\([^;]*?"How much <b>([A-Z]+)</b> mana[^;]*?another mana goes to',
+        path.read_text(errors="replace"),
+    )
+    return asked[1].title() if asked else None
+
+
 def takes_up_to_one(card: str) -> bool:
     """Whether XMage's class for `card` picks up to one card without a yes or no first."""
     return uses(card, "new TargetCard(0, 1") and not uses(card, "chooseUse")

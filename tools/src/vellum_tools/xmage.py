@@ -511,17 +511,7 @@ class Exporter:
             meld_partner(self, p)
             xmage_division.resolving(self, who, p)
             moved_counters.resolving(self, p)
-            self.lines.extend(
-                resolution_skips(
-                    self.cards,
-                    p,
-                    self.trace[self.index + 1 : self.index + 2],
-                    self.actions[self.index + 1 : self.index + 2],
-                    self.at(p),
-                    self.player,
-                    self.actions[: self.index],
-                )
-            )
+            self.lines.extend(resolution_skips(self, p))
             skip_absent_pick(self, p)
         elif kind == "PlayLand":
             who = self.player(action["player"])

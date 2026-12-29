@@ -5386,13 +5386,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Jacob Hauken, Inspector",
-    "scenario": "Hauken's Insight casts a card that Jacob Hauken, Inspector exiled",
-    "failure": "(Battlefield) PlayerA controls Hauken's Insight expected:<1> but was:<0>",
-    "gap": "XMage exiles the chosen card and leaves Jacob Hauken untransformed after the scripted payment."
-  },
-  {
-    "oracle": "xmage",
     "card": "Elspeth Resplendent",
     "scenario": "Elspeth Resplendent's card enters with a shield counter",
     "gap": "XMage picks the card as one optional target choice. The exporter gives it a choice command it never asks for."
@@ -13722,13 +13715,6 @@
     "card": "Eye of the Storm",
     "scenario": "A second Eye of the Storm copies its own cards once the spell is gone",
     "gap": "The Forge harness does not consume the scripted decision to decline the remaining copy, and the game ends with that decision pending."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Jacob Hauken, Inspector",
-    "scenario": "Hauken's Insight casts one spell for nothing on each of your turns",
-    "failure": "XMage did not offer Cast without paying its mana cost",
-    "gap": "The XMage script expects a free-cast option for the card placed in the transformed permanent's exile zone. The test player cannot find that option."
   },
   {
     "oracle": "xmage",

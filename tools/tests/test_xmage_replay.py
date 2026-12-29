@@ -960,6 +960,61 @@ def test_setup_hand_look_queues_one_opponent_and_one_type() -> None:
     ]
 
 
+def test_a_setup_battle_never_chooses_what_its_back_face_copies() -> None:
+    name = "Invasion of Amonkhet"
+    back = "Lazotep Convert"
+    cards = Cards(
+        {
+            name: {
+                "shape": "Transform",
+                "faces": [
+                    {"name": name},
+                    {"name": back, "abilities": [{"enters_as_copy": True}]},
+                ],
+            }
+        },
+        {},
+    )
+    faces = Faces({name: back}, {}, {}, {}, {})
+    permanent: Json = {"card": name, "tapped": False, "face": 0, "counters": None}
+    assert not any(
+        line.startswith("setChoice")
+        for line in battlefield_card(
+            faces, cards, "playerB", permanent, "PrecombatMain", 0
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "oracle", "expected"),
+    [
+        (
+            "Molten Sentry",
+            "As this creature enters, flip a coin. If the coin comes up heads, this creature "
+            "enters as a 5/2 creature with haste. If the coin comes up tails, this creature "
+            "enters as a 2/5 creature with defender.",
+            ['addCard(Zone.GRAVEYARD, playerB, "Molten Sentry");'],
+        ),
+        (
+            "Cloud Key",
+            "As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.",
+            [
+                'addCard(Zone.BATTLEFIELD, playerB, "Cloud Key", 1, false);',
+                'setChoice(playerB, "[choice_skip]");',
+            ],
+        ),
+    ],
+)
+def test_setup_skips_entry_effects(name: str, oracle: str, expected: list[str]) -> None:
+    cards = facts(name, oracle, [])
+    faces = Faces({}, {}, {}, {}, cards.oracle)
+    permanent: Json = {"card": name, "tapped": False, "face": 0, "counters": None}
+    assert (
+        battlefield_card(faces, cards, "playerB", permanent, "PrecombatMain", 0)
+        == expected
+    )
+
+
 def test_a_replay_ending_in_combat_stops_before_survival_triggers() -> None:
     entry: Json = {
         "setup": {

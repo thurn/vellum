@@ -48,7 +48,7 @@ from .xmage_optional import (
     forced_to_discard_next,
     granted_hand_put,
     may_discard,
-    optional_discard_cost,
+    optional_object_cost,
     offered_card,
     optional_answer,
     pays_without_asking,
@@ -153,7 +153,8 @@ def queue_answer(
         if n > 0:
             exporter.payments.float_for_unless(exporter, who, p)
         return
-    if named_choice(exporter, who, action.get("purpose", p.purpose), pick):
+    source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
+    if named_choice(exporter, who, asked, pick, source or ""):
         return
     if action.get("purpose", p.purpose) == "forage":
         # XMage's DoIfCostPaid asks `chooseUse` whether to forage. Its ForageCost asks which
@@ -170,7 +171,6 @@ def queue_answer(
         return
     if xmage_devour.answered(exporter, who, action, p):
         return
-    source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
     if action.get("purpose", p.purpose) == "blight" and card is not None:
         # The shared BlightCost uses choose, but older card-specific costs can use chooseTarget.
         command = (
@@ -724,10 +724,10 @@ def queue_answer(
             yes = "false" if what == "No" else "true"
             declines = what == "No" and may_discard(exporter.cards, resolving)
             unasked_yes = what == "Yes" and pays_without_asking(resolving)
-            discard_cost = purpose == "may" and optional_discard_cost(resolving)
+            object_cost = purpose == "may" and optional_object_cost(resolving)
             exporter.emit(
                 optional_answer(exporter, who, p, "No" if what == "No" else "Yes")
-                if declines or unasked_yes or discard_cost
+                if declines or unasked_yes or object_cost
                 else f"setChoice({who}, {yes});"
             )
     elif kind == "X" and what == "Number":

@@ -26,10 +26,11 @@ def may_discard(cards: Cards, card: str | None) -> bool:
     )
 
 
-def optional_discard_cost(card: str) -> bool:
-    """Whether XMage checks that a discard cost can be paid before it asks yes or no."""
-    return xmage_classes.uses(card, "new DoIfCostPaid(") and xmage_classes.uses(
-        card, "new DiscardCardCost("
+def optional_object_cost(card: str) -> bool:
+    """Whether XMage can skip a discard or blight offer when there is no object to choose."""
+    return xmage_classes.uses(card, "new DoIfCostPaid(") and any(
+        xmage_classes.uses(card, cost)
+        for cost in ("new DiscardCardCost(", "new BlightCost(")
     )
 
 

@@ -19,6 +19,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import mage.ApprovingObject;
+import mage.MageIdentifier;
 import mage.MageItem;
 import mage.MageObject;
 import mage.Mana;
@@ -222,6 +224,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final String TAP_CHANGED_MANA = "vellum:tapChangedMana:";
     private static final String TAP_REFLECTED_MANA = "vellum:tapReflectedMana:";
     private static final String NORMAL_COST = "Cast with no";
+    private static final String FREE_COST = "Cast without paying its mana cost";
 
     protected void setDungeonRoomChoice(TestPlayer player, String room) {
         setChoice(player, DUNGEON_ROOM + room);
@@ -347,6 +350,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private static final Pattern GENERIC_PAYMENT = Pattern.compile("Pay \\{([0-9]+)\\}\\?");
         private static final Pattern CREW_POWER = Pattern.compile("selected power (-?[0-9]+) of ([0-9]+)");
         private String castCost;
+        private UUID freeCast;
         private Integer castExileCount;
         private boolean skipOpeningUntap;
         // The colors left to pay the cost of the mana ability being tapped.
@@ -1981,14 +1985,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         boolean result = tryUnlistedZeroTargetCast(cast, game)
                                 || tryUnlistedPaidCast(cast, game) || super.priority(game);
                         if (!getActions().contains(cast)) {
-                            Assert.assertTrue("XMage did not offer " + castCost,
-                                    castCost == null || NORMAL_COST.equals(castCost));
+                            assertCastCost(game);
                             Assert.assertTrue("XMage did not finish the recorded payment",
                                     payment == null || payment.finished());
                         }
                         return result;
                     } finally {
                         castCost = null;
+                        freeCast = null;
                         castExileCount = null;
                         if (payment != null) {
                             getManaPool().setAutoPayment(automatic);
@@ -2189,18 +2193,25 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     result = super.priority(game);
                 }
                 if (!getActions().contains(command)) {
-                    Assert.assertTrue("XMage did not offer " + castCost,
-                            castCost == null || NORMAL_COST.equals(castCost));
+                    assertCastCost(game);
                     Assert.assertTrue("XMage did not spend " + spending, spending.isEmpty());
                 }
                 return result;
             } finally {
                 castCost = null;
+                freeCast = null;
                 castExileCount = null;
                 payment = null;
                 spending.clear();
                 getManaPool().setAutoPayment(automatic);
             }
+        }
+
+        private void assertCastCost(Game game) {
+            Assert.assertTrue("XMage did not offer " + castCost,
+                    castCost == null || NORMAL_COST.equals(castCost)
+                            || (FREE_COST.equals(castCost) && freeCast != null
+                                    && game.getStack().getSpell(freeCast) != null));
         }
 
         private boolean tryUnlistedPaidCast(CastCommand cast, Game game) {
@@ -2383,6 +2394,51 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     /** Answers the last scheduled cast's alternative-cost menu if XMage opens it. */
     protected void setCastCost(TestPlayer player, String cost) {
         lastCast(player).cost = cost;
+        if (FREE_COST.equals(cost) && !watchingCastCost) {
+            watchingCastCost = true;
+            currentGame.getState().addAbility(new SimpleStaticAbility(Zone.ALL, new CastCostObserver()), null);
+        }
+    }
+
+    private boolean watchingCastCost;
+
+    /** Observes the selected permission before XMage consumes its recorded cost. */
+    private static final class CastCostObserver extends ContinuousRuleModifyingEffectImpl {
+        CastCostObserver() {
+            super(Duration.EndOfGame, Outcome.Neutral, false, false);
+        }
+
+        private CastCostObserver(CastCostObserver effect) {
+            super(effect);
+        }
+
+        @Override
+        public CastCostObserver copy() {
+            return new CastCostObserver(this);
+        }
+
+        @Override
+        public boolean checksEventType(GameEvent event, Game game) {
+            return event.getType() == GameEvent.EventType.CAST_SPELL && !game.isSimulation();
+        }
+
+        @Override
+        public boolean applies(GameEvent event, Ability source, Game game) {
+            // A permission can waive the base cost without opening the alternative-cost menu.
+            if (game.getPlayer(event.getPlayerId()) instanceof VellumTestPlayer test
+                    && FREE_COST.equals(test.castCost)) {
+                var costs = test.getCastSourceIdManaCosts().getOrDefault(event.getSourceId(), Map.of());
+                ApprovingObject approving = event.getApprovingObject();
+                MageIdentifier identifier = approving == null
+                        ? MageIdentifier.Default : approving.getApprovingAbility().getIdentifier();
+                if (!costs.containsKey(identifier)) {
+                    identifier = MageIdentifier.Default;
+                }
+                test.freeCast = costs.containsKey(identifier) && costs.get(identifier) == null
+                        ? event.getTargetId() : null;
+            }
+            return false;
+        }
     }
 
     /** Answers how many cards the last scheduled cast exiles to reduce its cost. */

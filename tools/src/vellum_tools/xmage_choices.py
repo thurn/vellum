@@ -40,15 +40,22 @@ def add_counter_kind(exporter: Exporter, who: str, kind: int) -> None:
     exporter.emit(f"setChoice({who}, {java_string(name[:1].upper() + name[1:])});")
 
 
-def named_choice(exporter: Exporter, who: str, purpose: object, pick: Json) -> bool:
+def named_choice(
+    exporter: Exporter, who: str, purpose: object, pick: Json, source: str
+) -> bool:
     """Answers a choice XMage offers by name, a kind of counter, a token, a card to
     copy or a keyword. Returns whether `purpose` is one of them."""
     if purpose == "add-counter-kind":
         add_counter_kind(exporter, who, cast(int, pick["n"]))
     elif purpose == "create-token-kind":
-        # XMage offers each token by its subtype, without the word "Token".
         name = cast(str, pick["name"]).removesuffix(" Token")
-        exporter.emit(f"setChoice({who}, {java_string(name)});")
+        asked = xmage_classes.yes_no_tokens(source) if source else None
+        if asked is not None and name in asked:
+            answer = "true" if name == asked[0] else "false"
+        else:
+            # Other XMage token menus offer each token by its subtype.
+            answer = java_string(name)
+        exporter.emit(f"setChoice({who}, {answer});")
     elif purpose == "card-to-copy":
         # XMage offers each card by its name.
         exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
@@ -68,12 +75,23 @@ def choose_player(exporter: Exporter, who: str, player: object) -> None:
 
 
 def combination(
-    exporter: Exporter, who: str, p: Position, offered: list[int], color: int
+    exporter: Exporter,
+    who: str,
+    p: Position,
+    source: str,
+    offered: list[int],
+    color: int,
 ) -> None:
-    """XMage asks a combination of some colors for the amount of each of those alone, so the
-    picks are counted and answered at the last."""
+    """Count all the picks and answer with the amounts XMage asks for."""
     exporter.mana_distribution.append(color)
     if p.mana_choices_remaining == 1:
+        if (
+            len(offered) == 2
+            and source
+            and (asked := xmage_classes.mana_amount_with_remainder(source))
+            and asked in (COLORS[n] for n in offered)
+        ):
+            offered = [COLORS.index(asked)]
         amounts = ", ".join(str(exporter.mana_distribution.count(n)) for n in offered)
         exporter.emit(f"setChoiceAmount({who}, {amounts});")
         exporter.mana_distribution.clear()
@@ -135,7 +153,9 @@ def color_choice(
     ):
         exporter.emit(f"setManaColorChoice({who}, {color});")
     else:
-        combination(exporter, who, p, offered or list(range(len(COLORS))), color)
+        combination(
+            exporter, who, p, resolving, offered or list(range(len(COLORS))), color
+        )
 
 
 def top_or_bottom_answered(

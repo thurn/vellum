@@ -460,7 +460,7 @@ class Cards(ScenarioCardData):
         """Whether `card` may enter as a copy of a permanent its controller chooses, which
         Vellum asks as one pick of the permanent or none, and XMage as a yes or no ("use the
         copy effect?") and then the permanent."""
-        return any(a.get("enters_as_copy") for a in self.abilities(card))
+        return any(a.get("enters_as_copy") for a in self.abilities(card, 0))
 
     def may_search(self, card: str) -> bool:
         """Whether resolving `card` may search a library: a yes or no and then the search,
@@ -605,11 +605,12 @@ class Cards(ScenarioCardData):
         return found[1] if found else None
 
     def is_formless_without_choice(self, card: str) -> bool:
-        """Whether `card` gets its power and toughness only from a form chosen as it enters,
-        as Corrupted Shapeshifter and Primal Clay do."""
+        """Whether `card` gets its power and toughness only from a form chosen or rolled as
+        it enters, as Primal Clay and Molten Sentry do."""
         return (
             re.search(
-                r"enters(?: or is turned face up)?, it becomes your choice of",
+                r"enters(?: or is turned face up)?, (?:it becomes your choice of|"
+                r"flip a coin\. If the coin comes up heads, .* enters as a \d+/\d+ creature)",
                 self.oracle.get(card, ""),
             )
             is not None

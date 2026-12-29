@@ -370,6 +370,110 @@ def choice_position(card: str, kind: str, purpose: str, **details: object) -> Po
     )
 
 
+def test_a_blight_offer_can_go_unasked_without_a_creature(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "BoggartMischief.java"
+    source.write_text("new DoIfCostPaid(new CreateTokenEffect(), new BlightCost(1))")
+    monkeypatch.setattr(xmage_classes, "card_source", lambda *_: source)
+    card = "Boggart Mischief"
+    exporter = choice_exporter(card, [], [])
+    exporter.answer(
+        {"player": 0, "kind": "YesNo", "pick": {"pick": "No"}},
+        choice_position(
+            card,
+            "YesNo",
+            "may",
+            stack=[{"name": card, "spell": False, "controller": 0}],
+        ),
+    )
+    assert exporter.lines == [
+        'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'
+    ]
+
+
+@pytest.mark.parametrize(("name", "answer"), [("Food", "true"), ("Treasure", "false")])
+def test_token_types_can_be_the_two_answers_to_one_question(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str, answer: str
+) -> None:
+    source = tmp_path / "TokenMaker.java"
+    source.write_text(
+        'chooseUse(outcome, "Create a Food token or a Treasure token?", '
+        'null, "Food", "Treasure", source, game)'
+    )
+    monkeypatch.setattr(xmage_classes, "card_source", lambda *_: source)
+    card = "Ant-Man's Army"
+    exporter = choice_exporter(card, [], [])
+    exporter.answer(
+        {
+            "player": 0,
+            "kind": "Mode",
+            "pick": {"pick": "Named", "name": f"{name} Token"},
+        },
+        choice_position(card, "Mode", "create-token-kind"),
+    )
+    assert exporter.lines == [f"setChoice(playerA, {answer});"]
+
+
+def test_xmage_can_make_the_second_mana_color_from_the_remainder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "XenagosTheReveler.java"
+    source.write_text(
+        'player.getAmount(0, x, "How much <b>RED</b> mana add to pool? (available: " + x '
+        '+ ", another mana goes to <b>GREEN</b>)?", source, game)'
+    )
+    monkeypatch.setattr(xmage_classes, "card_source", lambda *_: source)
+    card = "Xenagos, the Reveler"
+    exporter = choice_exporter(
+        card,
+        [{"instructions": [{"kind": "AddManaInAnyCombination", "colors": [3, 4]}]}],
+        [],
+    )
+    for color, remaining in [(3, 2), (4, 1)]:
+        exporter.answer(
+            {
+                "player": 0,
+                "kind": "ChooseObject",
+                "pick": {"pick": "Number", "n": color},
+            },
+            choice_position(
+                card, "ChooseObject", "mana-color", mana_choices_remaining=remaining
+            ),
+        )
+    assert exporter.lines == ["setChoiceAmount(playerA, 1);"]
+
+
+def test_resolution_checks_for_a_payment_after_an_earlier_pick() -> None:
+    card = "Jacob Hauken, Inspector"
+    instructions = [
+        {"kind": "Choose"},
+        {"kind": "MayPay", "player": "You", "cost": {"mana": "{4}{U}{U}"}},
+    ]
+    stack = [{"name": card, "spell": False, "controller": 0}]
+    before = choice_position(card, "Priority", "priority", stack=stack)
+    pick = choice_position(card, "ChooseObject", "choose", stack=stack)
+    pay = choice_position(card, "YesNo", "may-pay", stack=stack)
+    later = choice_position(card, "Priority", "priority", stack=[])
+    for positions, expected in [
+        ([before, pick, pay, later], []),
+        (
+            [before, pick, later, pay],
+            ['setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'],
+        ),
+    ]:
+        exporter = choice_exporter(
+            card,
+            [{"kind": "Activated", "instructions": instructions}],
+            [{"action": "Resolve"}],
+        )
+        exporter.trace = positions
+        exporter.act(exporter.actions[0], before)
+        assert [
+            line for line in exporter.lines if "setOptionalChoice" in line
+        ] == expected
+
+
 @pytest.mark.parametrize(
     ("pick", "command"),
     [

@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
+from itertools import takewhile
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import ESCAPE, Cards, Json, Unsupported
@@ -447,33 +448,28 @@ def waterbend_payment(
     )
 
 
-def resolution_skips(
-    cards: Cards,
-    before: Position,
-    following: Sequence[Position],
-    actions: Sequence[Json],
-    at: str,
-    player: Callable[[object], str],
-    earlier: Sequence[Json] = (),
-) -> Iterable[str]:
-    """Supply declines that XMage can ask for even when Vellum has no choice to offer.
-    `earlier` is the scenario's actions before the one that resolves the object."""
+def resolution_skips(exporter: Exporter, before: Position) -> Iterable[str]:
+    """Supply declines that XMage can ask for even when Vellum has no choice to offer."""
     if not before.stack:
         return
+    cards, at, player = exporter.cards, exporter.at(before), exporter.player
+    start = exporter.index + 1
+    following = exporter.trace[start] if start < len(exporter.trace) else None
     top = before.stack[-1]
     name = cast(str, top["name"])
     if cards.instruction(name, "Wish") is not None and (
-        not following or following[0].purpose != "wish"
+        following is None or following.purpose != "wish"
     ):
         yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'
     # XMage's learn asks whether to reveal a Lesson and then whether to discard a card to draw
     # one, where Vellum asks nothing when it has neither to offer.
     # The spell of a permanent resolves without it; its triggered ability is what learns.
+    abilities = _resolving_abilities(cards, top, exporter.actions[: exporter.index])
     learns = any(
         any(i["kind"] == "Learn" for i in cast(list[Json], a.get("instructions", [])))
-        for a in _resolving_abilities(cards, top, earlier)
+        for a in abilities
     )
-    if learns and (not following or following[0].purpose != "learn"):
+    if learns and (following is None or following.purpose != "learn"):
         for _ in range(2):
             yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'
     # XMage asks whether to pay a "you may pay" of mana alone even of a player who cannot
@@ -483,17 +479,24 @@ def resolution_skips(
     may_pay = next(
         (
             i
-            for a in _resolving_abilities(cards, top, earlier)
+            for a in abilities
             for i in cast(list[Json], a.get("instructions", []))
             if i["kind"] == "MayPay"
         ),
         None,
     )
+    # An ability can ask for another choice before offering its payment.
+    decisions = (exporter.trace[i] for i in range(start, len(exporter.trace)))
     if (
         may_pay is not None
         and may_pay.get("player") == "You"
         and not cast(Json, may_pay.get("cost") or {}).get("parts")
-        and (not following or following[0].purpose != "may-pay")
+        and not any(
+            p.purpose == "may-pay"
+            for p in takewhile(
+                lambda p: p.kind != "Priority" and p.stack == before.stack, decisions
+            )
+        )
     ):
         yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'
     # A trigger that is optional for the cards it takes from exile (`EntersBattlefieldTriggeredAbility`
@@ -504,17 +507,20 @@ def resolution_skips(
         and any(
             part.get("action") == "Process" for part in cast(list[Json], paid or [])
         )
-        and (not following or following[0].purpose != "may")
+        and (following is None or following.purpose != "may")
     ):
         yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'
     if not cards.search_by_each_player(name):
         return
-    if actions and actions[0].get("kind") == "ChooseUpTo":
+    if (
+        start < len(exporter.actions)
+        and exporter.actions[start].get("kind") == "ChooseUpTo"
+    ):
         return
-    if not following:
+    if following is None:
         raise Unsupported("a search by each player who lost objects, at the end")
     for seat, (old_count, count) in enumerate(
-        zip(before.creatures, following[0].creatures)
+        zip(before.creatures, following.creatures)
     ):
         if count < old_count:
             yield f"addTarget({player(seat)}, TestPlayer.TARGET_SKIP);"

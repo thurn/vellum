@@ -569,7 +569,7 @@ def battlefield_card(
         return f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, {tapped});"
 
     if permanent["counters"] is None and cards.is_formless_without_choice(name):
-        # Vellum's setup makes no choice of form, so the creature is 0/0 and state-based
+        # Vellum's setup skips entry effects, so the creature is 0/0 and state-based
         # actions put it into the graveyard before the scenario's first action (CR 704.5f).
         # XMage's `addCard` would ask for a form and keep the creature.
         if linked:
