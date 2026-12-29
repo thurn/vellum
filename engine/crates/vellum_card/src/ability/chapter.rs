@@ -14,15 +14,16 @@ static CHAPTERS: [Trigger; u8::MAX as usize] = {
     chapters
 };
 
-const MAX_CHAPTER_RANGE: usize = 6;
+const MAX_CHAPTER_RANGE: u8 = 6;
 
-static CHAPTER_RANGES: [[Trigger; MAX_CHAPTER_RANGE]; MAX_CHAPTER_RANGE] = {
-    let mut ranges = [[Trigger::chapters(1, 1); MAX_CHAPTER_RANGE]; MAX_CHAPTER_RANGE];
-    let mut first = 0usize;
+static CHAPTER_RANGES: [[Trigger; MAX_CHAPTER_RANGE as usize]; MAX_CHAPTER_RANGE as usize] = {
+    let mut ranges =
+        [[Trigger::chapters(1, 1); MAX_CHAPTER_RANGE as usize]; MAX_CHAPTER_RANGE as usize];
+    let mut first = 0u8;
     while first < MAX_CHAPTER_RANGE {
         let mut last = first;
         while last < MAX_CHAPTER_RANGE {
-            ranges[first][last] = Trigger::chapters((first + 1) as u8, (last + 1) as u8);
+            ranges[first as usize][last as usize] = Trigger::chapters(first + 1, last + 1);
             last += 1;
         }
         first += 1;
@@ -75,7 +76,7 @@ impl Ability {
         let trigger = if first == last {
             &CHAPTERS[first as usize - 1]
         } else {
-            assert!((last as usize) <= MAX_CHAPTER_RANGE);
+            assert!(last <= MAX_CHAPTER_RANGE);
             &CHAPTER_RANGES[first as usize - 1][last as usize - 1]
         };
         Ability::triggered(trigger).choosing(modal)
