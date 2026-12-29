@@ -3556,9 +3556,7 @@ public final class VellumForgeHarness {
             }
         }
 
-        void checkPermanentState(JsonObject assertion) {
-            Card card = snapshotObject(assertion.getAsJsonObject("object"));
-            JsonObject state = assertion.getAsJsonObject("state");
+        static void checkCardCharacteristics(Card card, JsonObject state) {
             snapshotEquals("colors", strings(state.getAsJsonArray("colors")), colorNames(card));
             var type = card.getType();
             snapshotEquals("types", Set.copyOf(strings(state.getAsJsonArray("types"))),
@@ -3574,6 +3572,12 @@ public final class VellumForgeHarness {
                             // which has no bit in Vellum's game subtype set.
                             .filter(subtype -> expectedSubtypes.contains("Kithkin") || !subtype.equals("Kithkin"))
                             .collect(Collectors.toSet()));
+        }
+
+        void checkPermanentState(JsonObject assertion) {
+            Card card = snapshotObject(assertion.getAsJsonObject("object"));
+            JsonObject state = assertion.getAsJsonObject("state");
+            checkCardCharacteristics(card, state);
             Set<String> keywords = SNAPSHOT_KEYWORDS.stream().filter(card::hasKeyword)
                     .map(Enum::name).collect(Collectors.toSet());
             SNAPSHOT_LANDWALK.forEach((keyword, script) -> {
@@ -3639,6 +3643,10 @@ public final class VellumForgeHarness {
             if (!java.util.Objects.equals(host, card.getEntityAttachedTo())) {
                 throw new StepFailed("attached to " + card.getEntityAttachedTo() + ", expected " + host);
             }
+            checkPowerToughness(card, state);
+        }
+
+        static void checkPowerToughness(Card card, JsonObject state) {
             if (!state.get("pt").isJsonNull()) {
                 JsonArray pt = state.getAsJsonArray("pt");
                 snapshotEquals("power", pt.get(0).getAsInt(), card.getNetPower());
@@ -3646,25 +3654,40 @@ public final class VellumForgeHarness {
             }
         }
 
-        void checkStackObject(JsonObject assertion) {
-            int depth = assertion.get("depth").getAsInt();
+        SpellAbilityStackInstance stackAt(int depth) {
             int left = depth;
             for (SpellAbilityStackInstance item : game.getStack()) {
                 if (left-- == 0) {
-                    snapshotEquals("is a spell", assertion.get("spell").getAsBoolean(), item.isSpell());
-                    snapshotEquals("stack controller", assertion.get("controller").getAsInt(), seat(item.getActivatingPlayer()));
-                    String expected = assertion.get("name").getAsString();
-                    Card source = item.getSourceCard();
-                    // An ability that waits for the rest of the turn is on a stand-in card that Forge
-                    // names "Electric Seaweed (1)'s Effect", after the permanent that made it.
-                    if (!expected.equals(source.getName()) && source.isImmutable() && source.getEffectSource() != null) {
-                        source = source.getEffectSource();
-                    }
-                    snapshotEquals("stack name", expected, source.getName());
-                    return;
+                    return item;
                 }
             }
             throw new StepFailed("empty stack at depth " + depth);
+        }
+
+        void checkStackObject(JsonObject assertion) {
+            SpellAbilityStackInstance item = stackAt(assertion.get("depth").getAsInt());
+            snapshotEquals("is a spell", assertion.get("spell").getAsBoolean(), item.isSpell());
+            snapshotEquals("stack controller", assertion.get("controller").getAsInt(), seat(item.getActivatingPlayer()));
+            String expected = assertion.get("name").getAsString();
+            Card source = item.getSourceCard();
+            // An ability that waits for the rest of the turn is on a stand-in card that Forge
+            // names "Electric Seaweed (1)'s Effect", after the permanent that made it.
+            if (!expected.equals(source.getName()) && source.isImmutable() && source.getEffectSource() != null) {
+                source = source.getEffectSource();
+            }
+            snapshotEquals("stack name", expected, source.getName());
+        }
+
+        void checkSpellState(JsonObject assertion) {
+            SpellAbilityStackInstance item = stackAt(assertion.get("depth").getAsInt());
+            snapshotEquals("is a spell", true, item.isSpell());
+            // The ability's host is the card as cast (CR 716.3b): "While on the stack as
+            // an Adventure, the spell has only its alternative characteristics."
+            Card spell = item.getSpellAbility().getHostCard();
+            JsonObject state = assertion.getAsJsonObject("state");
+            checkCardCharacteristics(spell, state);
+            snapshotEquals("mana value", state.get("mana_value").getAsInt(), spell.getCMC());
+            checkPowerToughness(spell, state);
         }
 
         /**
@@ -3935,6 +3958,10 @@ public final class VellumForgeHarness {
                     }
                     case "PermanentState" -> {
                         checkPermanentState(a);
+                        return;
+                    }
+                    case "SpellState" -> {
+                        checkSpellState(a);
                         return;
                     }
                     case "StackObject" -> {

@@ -2423,8 +2423,9 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
   value (including the chosen X) and creature power and toughness. A cast that
   never reaches such a decision has no checkpoint. Each checkpoint and the final
   snapshot include face-up permanents' mana values and whether creatures with
-  monstrosity are monstrous. The default dump stays unchanged. The exporters
-  skip spell characteristics until their harnesses can check them.
+  monstrosity are monstrous. The default dump stays unchanged. Forge checks
+  spell characteristics on the stack, including the face used to cast an
+  Adventure. The XMage exporter skips spell characteristics.
 - Of a card's generated scenarios (`vellum_cards::derive`), the dump exports
   only its witnesses (`vellum_cards::mutation::witnesses`): a greedy cover of
   the mutants they kill that its hand-written scenarios don't, as the oracles

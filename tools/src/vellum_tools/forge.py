@@ -110,8 +110,8 @@ COLORS: Mapping[str, str] = {
     "Colorless": "COLORLESS",
 }
 
-# Forge asks its own questions and cannot yet check spell characteristics.
-UNCHECKED_ASSERTS: frozenset[str] = frozenset({"Decision", "SpellState"})
+# Forge asks its own questions.
+UNCHECKED_ASSERTS: frozenset[str] = frozenset({"Decision"})
 
 
 @dataclass(frozen=True)
@@ -508,7 +508,6 @@ def export(
             refuse_random_piles(described, entry)
             steps: list[JsonObject] = []
             unchecked = 0
-            reasons: list[str] = []
             snapshot = cast("int | None", entry.get("snapshot"))
             paid_as_made = False
             # The players whose pool Forge's AI may have left otherwise than Vellum did.
@@ -765,8 +764,6 @@ def export(
                     steps.append(snapshot_advance[1])
                 if converted is None:
                     unchecked += 1
-                    if assertion.get("assert") == "SpellState":
-                        reasons.append("SpellState: no Forge harness check yet")
                 else:
                     resolve_cast_before(steps, converted, actions, trace, i)
                     place(converted, position)
@@ -796,8 +793,6 @@ def export(
                 "unchecked": unchecked,
                 **{key: setup[key] for key in ("day_night",) if key in setup},
             }
-            if reasons:
-                scenario["unchecked_reasons"] = reasons
             if sick := sick_setup(setup):
                 scenario["sick"] = sick
             if trace and (last := last_setup_choice(steps, trace[0])) is not None:

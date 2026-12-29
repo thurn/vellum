@@ -178,6 +178,36 @@ def test_the_trigger_of_a_players_speed_has_forges_name() -> None:
     ] == ["Start Your Engines!", "Speed"]
 
 
+def test_spell_state_checkpoint_is_sent_to_the_harness() -> None:
+    entry = dumped()[0]
+    assertion = {
+        "assert": "SpellState",
+        "depth": 0,
+        "state": {
+            "colors": ["Blue"],
+            "types": ["CREATURE"],
+            "subtypes": ["Merfolk", "Rogue"],
+            "all_creature_types": False,
+            "mana_value": 2,
+            "pt": [2, 1],
+        },
+    }
+    actions = cast(list[Json], entry["actions"])
+    after_x = next(
+        i + 1 for i, action in enumerate(actions) if action.get("kind") == "X"
+    )
+    actions.insert(after_x, {"action": "Assert", "assertion": assertion})
+    [scenario], skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    exported_steps = steps(scenario)
+    check = exported_steps.index({"op": "assert", "assertion": assertion})
+    cast_step = next(i for i, step in enumerate(exported_steps) if step["op"] == "cast")
+    resolve_step = next(
+        i for i, step in enumerate(exported_steps) if step["op"] == "resolve"
+    )
+    assert cast_step < check < resolve_step
+
+
 def test_counter_setup_and_missing_counter_in_mixed_batch() -> None:
     supported = dumped()[2]
     supported["name"] = "supported-lifelink"
