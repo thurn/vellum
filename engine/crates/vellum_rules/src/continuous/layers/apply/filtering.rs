@@ -109,6 +109,11 @@ pub(super) fn passes<L: Layout>(
             cmp,
             value: StatValue::Number(n),
         } => s.layer_stat_matches(t, i, stat, cmp, n),
+        Filter::Stat {
+            stat: Stat::Power,
+            cmp: vellum_card::Comparison::Equal,
+            value,
+        } => super::host_quality::power_parity(d, value),
         Filter::Greatest(Stat::ManaValue, types) => has_greatest_mana_value(s, t, types, i),
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         Filter::ManaCostHasX => filter::mana_cost_has_x(s, t, s.battlefield()[i]),

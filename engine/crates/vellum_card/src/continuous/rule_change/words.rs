@@ -352,6 +352,12 @@ impl RuleChange {
                     spells(filter)
                 )
             }
+            (Governed::LifeForManaValueOnce { spells: filter, .. }, _) => {
+                format!(
+                    "casting {} by paying life equal to their mana value, once on each of their turns",
+                    spells(filter)
+                )
+            }
             (Governed::CollectEvidenceInstead { spells: filter, .. }, _) => {
                 format!("casting {} by collecting evidence", spells(filter))
             }

@@ -4,7 +4,7 @@ use super::super::{Kind, Neighbours, costs, here, leak, noted, operands};
 use super::combat::combat_neighbours;
 use super::keyed::{
     evidence_neighbours, free_once_neighbours, granted_emerge_neighbours,
-    granted_payment_neighbours, keyed_cost_neighbours, life_neighbours,
+    granted_payment_neighbours, keyed_cost_neighbours, life_neighbours, life_once_neighbours,
 };
 use super::same::bans_the_same_attackers;
 use super::small::{
@@ -243,6 +243,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GraveyardKeyed { .. } => keyed::graveyard_keyed_neighbours(what),
         G::GrantWarp { .. } | G::GrantEvoke { .. } => keyed::given_cost_neighbours(what),
         G::CastFreeOnceEachTurn { spells, from } => free_once_neighbours(spells, from),
+        G::LifeForManaValueOnce { spells, from } => life_once_neighbours(spells, from),
         G::CollectEvidenceInstead { spells, evidence } => evidence_neighbours(spells, evidence),
         G::GrantPayment { spells, keyword } => granted_payment_neighbours(spells, keyword),
         G::LifeForMana(_)

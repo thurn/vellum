@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Applies the parent module's rules to one comparison.
 
+use vellum_card::{StatValue, Types};
+use vellum_kernel::Number as _;
 use vellum_kernel::derive::Rederive;
 
 use super::Reader;
@@ -35,4 +37,11 @@ pub(super) fn shares_with_host<L: Layout>(
             vellum_kernel::filter::subtypes_share_creature_type(t, host.subtypes, d.subtypes)
         }
     })
+}
+
+/// Whether a creature's derived power matches `StatValue::Odd` or `StatValue::Even`.
+pub(super) fn power_parity<L: Layout>(d: &Derived<L>, value: StatValue) -> bool {
+    matches!(value, StatValue::Even | StatValue::Odd)
+        && d.types.intersects(Types::CREATURE)
+        && (d.power.to_i64().rem_euclid(2) != 0) == (value == StatValue::Odd)
 }

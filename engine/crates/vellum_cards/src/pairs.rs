@@ -217,6 +217,7 @@ fn reads_spell(face: &Face, filter: Filter) -> bool {
                 | Governed::AlternativeCost { spells, .. }
                 | Governed::KeyedCost { spells, .. }
                 | Governed::CastFreeOnceEachTurn { spells, .. }
+                | Governed::LifeForManaValueOnce { spells, .. }
                 | Governed::CollectEvidenceInstead { spells, .. }
                 | Governed::GrantPayment { spells, .. } => spells == filter,
                 _ => false,

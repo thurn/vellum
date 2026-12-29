@@ -684,10 +684,9 @@ fn cast_candidate<L: Layout>(
         Some(Msg::prompt_candidate_face_down())
     } else if let Some(card) = obs.card(slot) {
         let (cast_face, face) = (face, t.def(card).face(face));
-        // "Without paying its mana cost", offered once each turn: the words of any free cast.
-        let offer = (costs.granted_keyed())
-            .and_then(|number| t.keyed_grants().get(number))
-            .filter(|grant| grant.is_free())
+        let granted = (costs.granted_keyed()).and_then(|number| t.keyed_grants().get(number));
+        let offer = granted
+            .filter(|grant| grant.is_free() || grant.pays_life_for_mana_value())
             .map(|grant| grant.option(face.cost));
         let options = (costs.paid(face, t.keyed_grants())).filter(|&option| Some(option) != offer);
         let flashback = granted_flashback(t, obs, slot, face, costs);
@@ -717,6 +716,10 @@ fn cast_candidate<L: Layout>(
             })
         } else if let Some((kind, count)) = counters {
             let (cost, words) = for_counters(kind, count, casting_options(options));
+            casting_costs.push(cost);
+            Some(words)
+        } else if granted.is_some_and(vellum_card::KeyedGrant::pays_life_for_mana_value) {
+            let (cost, words) = for_life(face.cost.mana_value(), casting_options(options));
             casting_costs.push(cost);
             Some(words)
         } else if costs.is_free()

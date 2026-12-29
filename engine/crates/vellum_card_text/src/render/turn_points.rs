@@ -345,6 +345,13 @@ impl Ctx {
                 format!("during {whose} turn, {}", before(step))
             }
             (None, TurnPoint::BeforeStep(step)) => before(step),
+            (Some(whose), TurnPoint::AfterStep(step)) if turn == Some(Players::EachOpponent) => {
+                format!("during {whose} turn after their {}", step_noun(step))
+            }
+            (Some(whose), TurnPoint::AfterStep(step)) => {
+                format!("during {whose} turn after the {}", step_noun(step))
+            }
+            (None, TurnPoint::AfterStep(step)) => format!("after the {}", step_noun(step)),
         }
     }
 

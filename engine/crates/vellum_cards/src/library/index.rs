@@ -309,6 +309,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     owners_emblems_and_relics::BY_CARD,
     paid::BY_CARD,
     paid_instead::BY_CARD,
+    life_for_mana_once::BY_CARD,
     eld_casting_mana::BY_CARD,
     party::BY_CARD,
     pawprints::BY_CARD,

@@ -104,6 +104,10 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
     // Each permanent that offers it remembers that it was used this turn.
     found |= if let Governed::CastFreeOnceEachTurn { .. } = rule.what {
         Capability::KeyedCostRule.bit() | Capability::AbilityUsedThisTurn.bit()
+    } else if let Governed::LifeForManaValueOnce { .. } = rule.what {
+        Capability::KeyedCostRule.bit()
+            | Capability::AbilityUsedThisTurn.bit()
+            | Capability::LifeForManaValue.bit()
     } else {
         Capabilities::NONE
     };

@@ -86,6 +86,16 @@
 //! cost and no permission: that card may be cast for it only where another effect lets the
 //! player cast it. Made with [`When::AsUsual`].
 //!
+//! # `LifeForManaValueOnce`
+//!
+//! "Once during each of your turns, you may cast a [spell] [from zones] by paying life equal to
+//! its mana value rather than paying its mana cost." An alternative cost ([CR 118.9]), so X is 0
+//! (see CR 107.3b), additional costs and cost increases still apply (see CR 601.2f), and no other
+//! alternative cost may be combined with it (see CR 118.9a). The permanent that says it offers it
+//! for one spell on each of its controller's turns, spent as a spell is cast for it. It gives a
+//! cost and no permission: a card outside the hand may be cast for it only where another effect
+//! lets the player cast it. Made with [`When::AsUsual`].
+//!
 //! # `CollectEvidenceInstead`
 //!
 //! The spells a filter accepts may be cast by collecting evidence N rather than for their mana

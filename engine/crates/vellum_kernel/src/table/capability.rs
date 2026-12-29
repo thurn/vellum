@@ -333,4 +333,7 @@ with_first_capabilities! {
     /// ([`Condition::DamagedAnotherCreatureThisTurn`]), so each that does is marked
     /// ([`crate::Memo::DamagedAnotherCreature`]).
     DamagedAnotherCreature = 350,
+    /// A rule change lets a player cast a spell by paying life equal to its mana value
+    /// rather than its mana cost ([`vellum_card::Governed::LifeForManaValueOnce`]).
+    LifeForManaValue = 352,
 }

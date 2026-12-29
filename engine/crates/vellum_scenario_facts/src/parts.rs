@@ -237,6 +237,7 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                     | GrantedKeyword::Cost
                     | GrantedKeyword::CostFrom(_)
                     | GrantedKeyword::FreeFrom(_)
+                    | GrantedKeyword::LifeForManaValueFrom(_)
                     | GrantedKeyword::Evidence(_)
                     | GrantedKeyword::Foretell
                     | GrantedKeyword::BeamMeUp { .. }

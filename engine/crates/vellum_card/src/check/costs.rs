@@ -537,6 +537,12 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
                 .union(crate::ZoneSet::EXILE)
                 .includes(from)
     } else if let Some(rule) = rule
+        && let crate::Governed::LifeForManaValueOnce { from, .. } = rule.what
+    {
+        matches!(rule.when, crate::When::AsUsual)
+            && matches!(rule.players, crate::Players::You)
+            && !from.is_empty()
+    } else if let Some(rule) = rule
         && let crate::Governed::CollectEvidenceInstead { evidence, .. } = rule.what
     {
         // Evidence 0 would be a free cast in other words.

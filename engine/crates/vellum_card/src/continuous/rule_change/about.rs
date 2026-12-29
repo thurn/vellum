@@ -290,6 +290,7 @@ impl Governed {
             | Governed::GrantWarp { .. }
             | Governed::GrantEvoke { .. }
             | Governed::CastFreeOnceEachTurn { .. }
+            | Governed::LifeForManaValueOnce { .. }
             | Governed::CollectEvidenceInstead { .. }
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }

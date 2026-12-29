@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Validates conditions for the callers of the parent module.
 
-use vellum_card::{Amount, Condition, Filter, Node, Objects};
+use vellum_card::{Amount, Comparison, Condition, Filter, Node, Objects, Stat, StatValue};
 
 use super::counted::{Counted, counted, different_powers};
 use super::library_top::asked_of_top;
@@ -68,6 +68,16 @@ pub(crate) fn supported_after_layers(condition: &Condition) -> bool {
     let amount = |amount: &Amount| counted(amount).is_some() || different_powers(amount).is_some();
     if let Condition::Compare(left, _, right) = condition {
         amount(left) && amount(right)
+    } else if let Condition::Is(
+        Objects::This,
+        Filter::Stat {
+            stat: Stat::Power,
+            cmp: Comparison::Equal,
+            value: StatValue::Even | StatValue::Odd,
+        },
+    ) = condition
+    {
+        true
     } else if let Condition::Not(condition) = condition {
         supported_after_layers(condition)
     } else if let Condition::All(conditions) | Condition::Any(conditions) = condition {

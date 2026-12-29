@@ -76,7 +76,8 @@ impl RuleKind {
                     once_each_turn: true,
                     ..
                 }
-                | Governed::CastFreeOnceEachTurn { .. },
+                | Governed::CastFreeOnceEachTurn { .. }
+                | Governed::LifeForManaValueOnce { .. },
                 _,
             ) if !matches!(rule.players, Players::You) => Err(Unchecked::Players),
             // A resolving effect may say it of the player an event named: "spells they cast this
@@ -99,6 +100,7 @@ impl RuleKind {
                 | Governed::GrantWarp { cards: spells, .. }
                 | Governed::GrantEvoke { filter: spells, .. }
                 | Governed::CastFreeOnceEachTurn { spells, .. }
+                | Governed::LifeForManaValueOnce { spells, .. }
                 | Governed::CollectEvidenceInstead { spells, .. }
                 | Governed::PayManaValueInstead(spells),
                 When::AsUsual,
@@ -727,6 +729,7 @@ impl RuleKind {
                 | Governed::GrantEvoke { .. }
                 | Governed::PayManaValueInstead(_)
                 | Governed::CastFreeOnceEachTurn { .. }
+                | Governed::LifeForManaValueOnce { .. }
                 | Governed::CollectEvidenceInstead { .. }
                 | Governed::KeyedCost { .. }
                 | Governed::GrantPayment { .. }

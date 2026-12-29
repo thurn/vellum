@@ -20,6 +20,9 @@ pub enum TurnPoint {
     /// activated only before the declare attackers step of the first one (its 2013-09-20
     /// ruling).
     BeforeStep(TurnStep),
+    /// "After their upkeep step": the first such step of the turn has already ended. Reset uses it
+    /// ("Cast this spell only during an opponent's turn after their upkeep step.").
+    AfterStep(TurnStep),
 }
 
 /// "During your upkeep", "during combat", "during your turn, before attackers are declared":

@@ -169,6 +169,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::GrantWarp { .. }
         | Governed::GrantEvoke { .. }
         | Governed::CastFreeOnceEachTurn { .. }
+        | Governed::LifeForManaValueOnce { .. }
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }

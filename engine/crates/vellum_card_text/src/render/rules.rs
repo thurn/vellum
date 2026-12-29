@@ -9,6 +9,7 @@ mod combat;
 mod costs;
 mod equip;
 mod joined;
+mod life_once;
 mod limits;
 use limits::{morph_cost, unlock_costs};
 mod objects;
@@ -471,6 +472,9 @@ impl Ctx {
             }
             Governed::CastFreeOnceEachTurn { spells, from } => {
                 return self.free_once_each_turn(spells, from);
+            }
+            Governed::LifeForManaValueOnce { spells, from } => {
+                return self.life_for_mana_value_once(spells, from);
             }
             Governed::CollectEvidenceInstead { spells, evidence } => {
                 return self.evidence_instead(rule.players, spells, evidence, &who);

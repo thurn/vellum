@@ -617,6 +617,9 @@ impl<L: Layout> Scene<'_, L> {
                         TurnPoint::BeforeStep(step) => {
                             self.s.compare_named_step(now.number(), step) == Ordering::Less
                         }
+                        TurnPoint::AfterStep(step) => {
+                            self.s.compare_named_step(now.number(), step) == Ordering::Greater
+                        }
                     }
             }
             Condition::FirstOfTurn(step) => self.s.is_first_of_turn(step),

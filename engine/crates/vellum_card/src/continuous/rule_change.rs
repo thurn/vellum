@@ -173,6 +173,9 @@ pub enum Governed {
     GrantWarp { cards: Filter, cost: ManaCost },
     /// A free cast once each of your turns. [Rules](cost_docs#castfreeonceeachturn).
     CastFreeOnceEachTurn { spells: Filter, from: ZoneSet },
+    /// Paying life equal to mana value instead of mana cost once each of your turns.
+    /// [Rules](cost_docs#lifeformanavalueonce).
+    LifeForManaValueOnce { spells: Filter, from: ZoneSet },
     /// Collect evidence 10 rather than pay. [Rules](cost_docs#collectevidenceinstead).
     CollectEvidenceInstead { spells: Filter, evidence: u8 },
     /// "Spells you cast have delve." [Rules](cost_docs#grantpayment).

@@ -31,6 +31,23 @@ pub(in crate::rollout) fn special_choice<L: Layout>(
     }
 }
 
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the mana value of the face being cast (see CR 709.3b)"
+)]
+fn granted_life_cost<L: Layout>(p: &Policy<'_, L>, o: Opt<L>) -> Option<u8> {
+    let Opt::Cast { slot, face, costs } = o else {
+        return None;
+    };
+    costs
+        .granted_keyed()
+        .and_then(|number| p.t.keyed_grants().get(number))
+        .is_some_and(vellum_engine::card::KeyedGrant::pays_life_for_mana_value)
+        .then(|| p.obs.card(slot))
+        .flatten()
+        .map(|card| p.t.def(card).face(face).cost.mana_value())
+}
+
 /// Scores a priority or cast-offer candidate in a game with an alternative-cost rule or
 /// Phyrexian mana: skips paid casts offered free, and skips priority casts or activations
 /// whose least Phyrexian life payment leaves life at five or less. Out of line.
@@ -62,6 +79,14 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
         && p.t.can(Capability::Dungeons)
         && p.t.can(Capability::AlternativeCostRule)
         && super::super::dungeon::repeated_venture(p, slot)
+    {
+        return None;
+    }
+    // A cast for life from a once-per-turn rule (Access Maze, Demon of Fate's Design) is held
+    // back when it would leave the player at five life or less (including lethal payments).
+    if p.t.can(Capability::LifeForManaValue)
+        && let Some(life) = granted_life_cost(p, o)
+        && p.obs.player(p.me).life().quantity_i64() - i64::from(life) <= 5
     {
         return None;
     }

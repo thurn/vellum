@@ -313,6 +313,19 @@ impl Ctx {
         if let Some(said) = self.said_of_damage(objects, filter) {
             return said;
         }
+        if let Filter::Stat {
+            stat: crate::Stat::Power,
+            cmp: crate::Comparison::Equal,
+            value: value @ (crate::StatValue::Even | crate::StatValue::Odd),
+        } = filter
+        {
+            let parity = if value == crate::StatValue::Odd {
+                "odd"
+            } else {
+                "even"
+            };
+            return format!("{}'s power is {parity}", self.objects(objects));
+        }
         // "If a land was destroyed this way": asked of the permanents that left the battlefield
         // during the preceding destroy instruction (see CR 608.2h).
         if objects == Objects::DestroyedBySpell {

@@ -27,6 +27,8 @@ pub enum GrantedKeyword {
     /// No keyword, and nothing to pay: one spell on each of a player's turns, cast from one of
     /// these zones ([`crate::Governed::CastFreeOnceEachTurn`]).
     FreeFrom(crate::ids::ZoneSet),
+    /// Life equal to mana value instead of mana cost ([`crate::Governed::LifeForManaValueOnce`]).
+    LifeForManaValueFrom(crate::ids::ZoneSet),
     /// No keyword, and no mana: collecting this evidence
     /// ([`crate::Governed::CollectEvidenceInstead`]).
     Evidence(u8),
@@ -132,7 +134,10 @@ impl KeyedGrant {
                 cost: self.cost,
                 parts: self.parts,
             },
-            GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) | GrantedKeyword::FreeFrom(_) => {
+            GrantedKeyword::Cost
+            | GrantedKeyword::CostFrom(_)
+            | GrantedKeyword::FreeFrom(_)
+            | GrantedKeyword::LifeForManaValueFrom(_) => {
                 CastingOption::alternative(self.cost, self.parts)
             }
             GrantedKeyword::Evidence(n) => {
@@ -155,6 +160,7 @@ impl KeyedGrant {
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
+            | GrantedKeyword::LifeForManaValueFrom(_)
             | GrantedKeyword::Evidence(_)
             | GrantedKeyword::ManaValue => None,
         }
@@ -173,6 +179,7 @@ impl KeyedGrant {
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
+            | GrantedKeyword::LifeForManaValueFrom(_)
             | GrantedKeyword::Evidence(_)
             | GrantedKeyword::ManaValue => None,
         }
@@ -183,14 +190,16 @@ impl KeyedGrant {
         matches!(self.keyword, GrantedKeyword::FreeFrom(_))
     }
 
-    /// Whether a spell may be cast for it from a graveyard, under a permission or for a retrace
-    /// cost (see CR 702.81a): warp is cast from a hand (see CR 702.185a), a foretold card from exile,
-    /// and a cost of spells cast from another zone is not paid there.
+    /// Whether a cast for it pays life equal to mana value instead of mana cost.
+    pub const fn pays_life_for_mana_value(self) -> bool {
+        matches!(self.keyword, GrantedKeyword::LifeForManaValueFrom(_))
+    }
+
+    /// Whether a spell may be cast for it from a graveyard (see CR 702.81a).
     pub const fn from_graveyard(self) -> bool {
-        matches!(
-            self.keyword,
-            GrantedKeyword::Keyed(_) | GrantedKeyword::Cost | GrantedKeyword::ManaValue
-        )
+        use GrantedKeyword as K;
+        matches!(self.keyword, K::Keyed(_) | K::Cost | K::ManaValue)
+            || matches!(self.keyword, K::LifeForManaValueFrom(z) if z.contains(crate::ids::Zone::Graveyard))
     }
 
     /// The places it may have among a game's grants ([`KeyedGrants`]), the first that is free
@@ -205,6 +214,7 @@ impl KeyedGrant {
             GrantedKeyword::CostFrom(_)
             | GrantedKeyword::Evoke
             | GrantedKeyword::FreeFrom(_)
+            | GrantedKeyword::LifeForManaValueFrom(_)
             | GrantedKeyword::Evidence(_)
             | GrantedKeyword::Foretell
             | GrantedKeyword::BeamMeUp { .. }

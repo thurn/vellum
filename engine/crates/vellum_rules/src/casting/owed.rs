@@ -228,9 +228,10 @@ pub(super) fn beside_cast<L: Layout>(
 ) -> u64 {
     let choice = cost_choice::life_of_least(s, t, player, slot, face.additional_cost, life_added);
     let parts = life(face.cost_parts(costs, t.keyed_grants()), 0);
-    let for_mana = if costs.is_free()
-        && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
-        && super::legal::face_costs_life(s, t, player, slot, face)
+    let for_mana = if super::life_for_mana::is_granted(t, costs)
+        || (costs.is_free()
+            && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+            && super::legal::face_costs_life(s, t, player, slot, face))
     {
         face.cost.mana_value()
     } else {

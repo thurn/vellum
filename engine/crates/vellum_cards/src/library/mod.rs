@@ -230,6 +230,7 @@ mod library_statics;
 pub mod life;
 pub mod life_causes;
 mod life_for_colors;
+pub mod life_for_mana_once;
 mod life_gain_loss;
 pub mod linked;
 pub mod linked_emblems_and_wishes;

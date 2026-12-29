@@ -65,6 +65,11 @@ fn numbers<L: Layout, const TARGETS: bool>(
                         && from.contains(zone)
                         && (zone != Zone::Library || is_top(s, now.player, slot))
                         && unused(s, t, now.player, id).is_some()
+                } else if let Governed::LifeForManaValueOnce { from, .. } = what {
+                    let zone = s.object(slot).zone();
+                    s.turn().active() == now.player
+                        && from.contains(zone)
+                        && unused(s, t, now.player, id).is_some()
                 } else if let Governed::GrantEvoke { from, .. } = what {
                     // "From your hand": each player's exiled cards share one zone.
                     let object = s.object(slot);
@@ -113,6 +118,7 @@ fn accepts<L: Layout>(
     | Governed::GrantWarp { cards: spells, .. }
     | Governed::GrantEvoke { filter: spells, .. }
     | Governed::CastFreeOnceEachTurn { spells, .. }
+    | Governed::LifeForManaValueOnce { spells, .. }
     | Governed::CollectEvidenceInstead { spells, .. }
     | Governed::PayManaValueInstead(spells)
     | Governed::AlternativeCost { spells, .. }) = what
@@ -340,6 +346,7 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
                 once_each_turn: true,
                 ..
             } | Governed::CastFreeOnceEachTurn { .. }
+                | Governed::LifeForManaValueOnce { .. }
         )
     };
     let spelled = Spelled::of(s, t, player, object.slot, face, costs);

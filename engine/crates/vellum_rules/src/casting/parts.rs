@@ -302,9 +302,9 @@ fn other_parts_payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Result<bool, Full> {
-    // A cast for life uses the same free option as a cast that pays nothing (see CR 119.4).
-    if costs.is_free()
-        && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+    // A cast for life uses the same free option or a granted life-for-mana-value option (see CR 119.4).
+    if super::life_for_mana::in_game(t)
+        && (costs.is_free() || super::life_for_mana::is_granted(t, costs))
         && !super::life_for_mana::payable(s, t, player, slot, face, costs)
     {
         return Ok(false);

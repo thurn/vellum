@@ -685,6 +685,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::GrantWarp { .. }
         | Governed::GrantEvoke { .. }
         | Governed::CastFreeOnceEachTurn { .. }
+        | Governed::LifeForManaValueOnce { .. }
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }

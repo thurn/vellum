@@ -63,6 +63,44 @@ pub(super) fn free_once_neighbours(spells: Filter, from: ZoneSet) -> Neighbours<
     out
 }
 
+/// Other spells cast for life equal to mana value once each turn, or cast free once each turn.
+pub(super) fn life_once_neighbours(spells: Filter, from: ZoneSet) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::LifeForManaValueOnce { spells, from }))
+        .collect();
+    if from == ZoneSet::ALL {
+        out.push((
+            "only from hand".to_owned(),
+            G::LifeForManaValueOnce {
+                spells,
+                from: ZoneSet::HAND,
+            },
+        ));
+    } else {
+        out.push((
+            "from any zone".to_owned(),
+            G::LifeForManaValueOnce {
+                spells,
+                from: ZoneSet::ALL,
+            },
+        ));
+    }
+    let free_zones = if from == ZoneSet::ALL {
+        ZoneSet::HAND
+    } else {
+        from
+    };
+    out.push((
+        "without paying life".to_owned(),
+        G::CastFreeOnceEachTurn {
+            spells,
+            from: free_zones,
+        },
+    ));
+    out
+}
+
 /// Other cards in a graveyard given the keyword, one generic mana more or less, and casting them for
 /// their own costs.
 pub(super) fn graveyard_keyed_neighbours(what: Governed) -> Neighbours<Governed> {

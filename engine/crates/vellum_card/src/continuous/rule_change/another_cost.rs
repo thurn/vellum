@@ -127,6 +127,12 @@ impl Governed {
                 cost: ManaCost::NONE,
                 parts: &[],
             })
+        } else if let Governed::LifeForManaValueOnce { from, .. } = *self {
+            Some(KeyedGrant {
+                keyword: GrantedKeyword::LifeForManaValueFrom(from),
+                cost: ManaCost::NONE,
+                parts: &[],
+            })
         } else if let Governed::AlternativeCost {
             from,
             cost: Some(cost),
@@ -343,6 +349,18 @@ impl RuleChange {
         RuleChange {
             players: Players::You,
             what: Governed::CastFreeOnceEachTurn { spells, from },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "Once during each of your turns, you may cast a [spell] [from zones] by paying life equal
+    /// to its mana value rather than paying its mana cost" ([`Governed::LifeForManaValueOnce`]).
+    /// Pass [`crate::ids::ZoneSet::ALL`] when the ability names no zone, or
+    /// [`crate::ids::ZoneSet::HAND`] for spells cast from your hand.
+    pub const fn life_for_mana_value_once(spells: Filter, from: crate::ids::ZoneSet) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::LifeForManaValueOnce { spells, from },
             when: When::AsUsual,
         }
     }

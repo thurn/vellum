@@ -81,6 +81,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::GrantWarp { .. }
         | Governed::GrantEvoke { .. }
         | Governed::CastFreeOnceEachTurn { .. }
+        | Governed::LifeForManaValueOnce { .. }
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }

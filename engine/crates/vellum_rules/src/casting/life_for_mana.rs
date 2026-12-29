@@ -11,17 +11,40 @@
 //! costs and cost increases, is paid as any spell's is. The life is paid as the first of the
 //! parts that are not mana, as the life for Phyrexian mana is ([`super::phyrexian`]).
 
-use crate::card::{Castings, CostPart, Face, FaceIx};
+use crate::card::{Castings, CostPart, Face, FaceIx, KeyedGrant};
 use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{Continuous, CostChange, Duration, StackEntry, StackItem, State, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 use vellum_kernel::reference::Spell;
 
 use super::steps::top;
+
+/// Whether the game has any rule change that lets a player pay life equal to a spell's mana value
+/// instead of its mana cost.
+#[inline]
+pub(super) fn in_game(t: &GameTable) -> bool {
+    const CAPS: Capabilities = Capabilities::any_of([
+        Capability::LibraryTop,
+        Capability::CastsExiled,
+        Capability::LifeForManaValue,
+    ]);
+    t.can_any(CAPS)
+}
+
+/// Whether `costs` uses a granted alternative cost that pays life equal to the spell's mana value
+/// ([`vellum_card::Governed::LifeForManaValueOnce`]).
+#[inline]
+pub(super) fn is_granted(t: &GameTable, costs: Castings) -> bool {
+    t.can(Capability::LifeForManaValue)
+        && costs
+            .granted_keyed()
+            .and_then(|number| t.keyed_grants().get(number))
+            .is_some_and(KeyedGrant::pays_life_for_mana_value)
+}
 
 /// Whether the cast of `face` of the card in `slot` with `costs`, which is still where it is
 /// cast from, is one for life.
@@ -34,9 +57,10 @@ pub(super) fn chosen<L: Layout>(
     face: FaceIx,
     costs: Castings,
 ) -> bool {
-    costs.is_free()
-        && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
-        && super::legal::costs_life(s, t, player, slot, face)
+    is_granted(t, costs)
+        || (costs.is_free()
+            && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+            && super::legal::costs_life(s, t, player, slot, face))
 }
 
 /// Notes on `spell`, just put on the stack, that it is cast for life.
@@ -64,19 +88,23 @@ pub(super) fn payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> bool {
-    debug_assert!(costs.is_free());
-    let owed = match s.object(slot).zone() {
-        Zone::Stack => s.has_cost_change(s.object_ref(slot), CostChange::LifeForMana),
-        Zone::Library | Zone::Exile | Zone::Graveyard => {
-            super::legal::face_costs_life(s, t, player, slot, face)
+    debug_assert!(costs.is_free() || is_granted(t, costs));
+    let owed = if is_granted(t, costs) {
+        true
+    } else {
+        match s.object(slot).zone() {
+            Zone::Stack => s.has_cost_change(s.object_ref(slot), CostChange::LifeForMana),
+            Zone::Library | Zone::Exile | Zone::Graveyard => {
+                super::legal::face_costs_life(s, t, player, slot, face)
+            }
+            Zone::Hand
+            | Zone::Battlefield
+            | Zone::Nowhere
+            | Zone::Merged
+            | Zone::Outside
+            | Zone::Ante
+            | Zone::Command => false,
         }
-        Zone::Hand
-        | Zone::Battlefield
-        | Zone::Nowhere
-        | Zone::Merged
-        | Zone::Outside
-        | Zone::Ante
-        | Zone::Command => false,
     };
     if !owed {
         return true;
@@ -100,9 +128,8 @@ pub(super) fn owed<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>
     else {
         return None;
     };
-    (t.can_either(Capability::LibraryTop, Capability::CastsExiled)
-        && s.has_cost_change(object, CostChange::LifeForMana))
-    .then(|| t.def(card).face(face).cost.mana_value())
+    (in_game(t) && s.has_cost_change(object, CostChange::LifeForMana))
+        .then(|| t.def(card).face(face).cost.mana_value())
 }
 
 /// Pays the life of the spell being cast, if it is cast for life, and says whether it is. The
