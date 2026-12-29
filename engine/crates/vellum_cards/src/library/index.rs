@@ -261,6 +261,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     library::BY_CARD,
     library_acts::BY_CARD,
     library_statics::BY_CARD,
+    library_order::BY_CARD,
     color_refusals::BY_CARD,
     prevented_this_way::BY_CARD,
     life::BY_CARD,

@@ -36,7 +36,8 @@ mod zones_searched;
 
 use found::{exile_face_down_with_source, exile_with_source, purpose};
 pub(crate) use outside_split::outside_split;
-use placed::{by_type, enters_instead_of_hand, shuffle_then_put_on_top, split};
+pub(crate) use placed::shuffle_then_put_on_top;
+use placed::{by_type, enters_instead_of_hand, split};
 pub(crate) use zones_searched::zones_instruction;
 
 /// `player` searches `owner`'s library for `n` cards that pass `filter`

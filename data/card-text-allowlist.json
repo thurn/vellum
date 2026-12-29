@@ -20442,5 +20442,21 @@
       "among"
     ],
     "order": "exile, shuffle -> exile, exile, shuffle"
+  },
+  "Oath of Druids": {
+    "reason": "wording",
+    "note": "\"That player\" is the player the card calls \"the first player\", and the next instruction puts the revealed creature onto the battlefield only when they revealed, so \"if the first player does\" adds nothing.",
+    "missing": [
+      "first"
+    ],
+    "extra": []
+  },
+  "Urza's Bauble": {
+    "reason": "wording",
+    "note": "\"Draw a card\" with no subject is the controller's draw, the same as \"you draw a card\".",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

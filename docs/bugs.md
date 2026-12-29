@@ -33,6 +33,17 @@ was not found and fixed in the same session. Newest first.
   scenarios for offers and picks cover a replaced draw and a creature picked
   twice; the other three have no guard beyond the review, because no generic
   check knows which choices must stay distinct.
+- A "one or more cards are put into your graveyard" ability that counts the card
+  types among those cards read them when it resolved, so a card that had left
+  the graveyard since was not counted. The count is now taken as the cards
+  arrive. Guard: a rules-library scenario mills and returns a creature before
+  the ability resolves.
+
+- "Exile any number of cards with four or more card types among them" offered a
+  card only if it added a type, until the types were reached, so some legal sets
+  could not be chosen. None can be expressed as a type or lint: the guard is the
+  comment on `casting::parts::totals::options`, which says when every card that
+  can still complete the total is offered.
 
 - A mana ability implemented with a custom Rust body (`Behavior::Custom`) was
   excluded from tap-for-mana payment planning and skipped during resolution,

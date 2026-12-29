@@ -5,13 +5,13 @@
 //!
 //! Implements: none. It asks for what those modules' rules say.
 
-use vellum_card::{CostPart, Objects};
+use vellum_card::{Chosen, CostAction, CostPart, Objects};
 use vellum_kernel::UnsignedNumber as _;
 
 use super::has_left;
 use crate::bitboard::Bitboard;
 use crate::card::{Players, Prompt, Purpose, Stop};
-use crate::casting::parts::{Total, total_options, total_payable};
+use crate::casting::parts::{Offers, Total, total_options, total_payable};
 use crate::decision::Opt;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -39,7 +39,7 @@ pub(in crate::casting::payment) fn may_collect_evidence<L: Layout>(
     if !total_payable(game.state, game.table, able, Total::ManaValue(n)) {
         return Ok(Outcome::NOTHING);
     }
-    let picked = pick_evidence(game, resolution, player, n, able)?;
+    let picked = pick_toward(game, resolution, player, Total::ManaValue(n), able)?;
     if picked.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -95,7 +95,7 @@ pub(crate) fn may_collect_evidence_x<L: Layout>(
     let picked = if n == 0 {
         Bitboard::EMPTY
     } else {
-        pick_evidence(game, resolution, player, n, able)?
+        pick_toward(game, resolution, player, Total::ManaValue(n), able)?
     };
     if n > 0 && picked.is_empty() {
         return Ok(Outcome::NOTHING);
@@ -144,7 +144,7 @@ pub(crate) fn may_exile_and_collect_evidence<L: Layout>(
     if !total_payable(game.state, game.table, able, Total::ManaValue(n)) {
         return Ok(Outcome::NOTHING);
     }
-    let picked = pick_evidence(game, resolution, player, n, able)?;
+    let picked = pick_toward(game, resolution, player, Total::ManaValue(n), able)?;
     if picked.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -162,17 +162,49 @@ fn graveyard_cards<L: Layout>(game: &Game<'_, L>, player: Seat) -> Bitboard<L::S
         .filter(|slot| game.state.card_behind(slot).is_some())
 }
 
+/// "You may exile any number of cards from your graveyard with `n` or more card types among
+/// them" (see [CR 608.2d]): the first pick offers the end, which declines, and no card is exiled
+/// until the cards picked have `n` types between them. The outcome is the cards exiled.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+#[cold]
+#[inline(never)]
+pub(crate) fn may_exile_card_types<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    (action, chosen): (CostAction, &Chosen),
+    n: u8,
+) -> Result<Outcome<L>, Stop> {
+    let (game, resolution) = run.resolving();
+    let total = Total::CardTypes(n);
+    let able = graveyard_cards(game, player);
+    if !total_payable(game.state, game.table, able, total) {
+        return Ok(Outcome::NOTHING);
+    }
+    let picked = pick_toward(game, resolution, player, total, able)?;
+    if picked.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    crate::casting::parts::pay_with_all(
+        game.state, game.table, game.sink, action, chosen, player, picked,
+    )?;
+    Ok(Outcome {
+        did: true,
+        ..Outcome::of(picked, picked.count())?
+    })
+}
+
 /// The cards of `able`, in `player`'s graveyard, that they pick one at a time, bottom up,
-/// until they reach `n`. The first pick offers the end, which picks none, and once some card
+/// until they reach the `total`. The first pick offers the end, which picks none, and once some card
 /// is picked the end comes back only when the cards reach `n`.
-fn pick_evidence<L: Layout>(
+fn pick_toward<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
-    n: u8,
+    total: Total,
     able: Bitboard<L::Slot>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let prompt = Prompt::new(Purpose::ExileCost).count(u16::from(n));
+    let prompt = Prompt::new(Purpose::ExileCost).count(u16::from(total.n()));
     let mut picked = Bitboard::EMPTY;
     loop {
         let graveyard = game.state.graveyard(player);
@@ -183,11 +215,15 @@ fn pick_evidence<L: Layout>(
         let list = total_options(
             game.state,
             game.table,
-            Total::ManaValue(n),
+            total,
             &graveyard[start..],
             able & !picked,
             picked,
-            picked.is_empty(),
+            Offers {
+                decline: picked.is_empty(),
+                // "Any number": a permanent to put back may add no type.
+                any_card: matches!(total, Total::CardTypes(_)),
+            },
         )?;
         let Opt::Object(slot) = choices::pick_among(game, resolution, player, list, prompt)? else {
             return Ok(picked);

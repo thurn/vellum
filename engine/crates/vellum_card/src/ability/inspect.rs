@@ -416,6 +416,27 @@ impl Ability {
             )
     }
 
+    /// "Whenever one or more cards are put into your graveyard from your library, each opponent
+    /// loses 1 life for each card type among those cards": the batch is counted as it arrives,
+    /// so a card that has left since still counts (see CR 608.2h).
+    pub fn counts_card_types_of_the_batch(&self) -> bool {
+        matches!(
+            self.trigger(),
+            Some(trigger) if trigger.batched
+                && matches!(
+                    trigger.event,
+                    crate::TriggerEvent::PutIntoGraveyard { .. }
+                        | crate::TriggerEvent::PutIntoGraveyardFrom(_)
+                )
+        ) && matches!(
+            self.body(),
+            Behavior::Data(&Effect::LoseLife {
+                amount: crate::Amount::Distinct(crate::Quality::CardType, &Objects::TriggeredOn),
+                ..
+            })
+        )
+    }
+
     /// "Whenever one or more ... enter, put that many counters on this creature."
     /// The batch carries one number. Keep this form unconditional so it cannot also
     /// ask how much mana was spent on the entrants.

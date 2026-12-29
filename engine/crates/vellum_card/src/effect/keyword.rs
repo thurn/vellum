@@ -647,6 +647,11 @@ pub enum KeywordEffect {
     ExileAndGrantCombatCast { cards: Objects, host: Objects },
     /// Paradigm's final spell instruction (CR 702.192a).
     Paradigm,
+    /// "Look at the top `n` cards of your library. As many times as you choose, you may pay
+    /// `life` life, put those cards on the bottom of your library in any order, then look at the
+    /// top `n` cards of your library. Then shuffle and put the last cards you looked at this way
+    /// on top in any order." Lim-Dûl's Vault.
+    LookAgainForLife { n: u8, life: u8 },
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures

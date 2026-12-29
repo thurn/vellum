@@ -369,3 +369,15 @@ pub(super) fn spend_any_mana(clauses: &mut Vec<String>, several: bool) {
     };
     clauses.push(format!("mana of any type can be spent to cast {spells}"));
 }
+
+/// "Look at the top five cards of your library. As many times as you choose, you may pay 1
+/// life ..." ([`crate::KeywordEffect::LookAgainForLife`]).
+pub(super) fn looked_again(n: u8, life: u8) -> String {
+    let n = super::words::number(n);
+    format!(
+        "look at the top {n} cards of your library. As many times as you choose, you may pay \
+         {life} life, put those cards on the bottom of your library in any order, then look at \
+         the top {n} cards of your library. Then shuffle and put the last cards you looked at \
+         this way on top in any order"
+    )
+}

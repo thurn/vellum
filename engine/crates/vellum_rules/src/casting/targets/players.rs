@@ -3,9 +3,10 @@
 //! Implements: none. Applies the parent module's rules to players.
 
 use crate::card::{Players, TargetKind, TargetSpec};
+use crate::continuous::layers::controlling_more;
 use crate::filter::{self, Filter};
 use crate::ids::Seat;
-use vellum_card::Span;
+use vellum_card::{CarriedChoice, Span};
 use vellum_kernel::Number as _;
 use vellum_kernel::trackers::Count;
 
@@ -23,6 +24,11 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
     you: Seat,
     carried: Option<Seat>,
 ) -> bool {
+    // "Their opponent", of the player who chooses, not of the ability's controller. See CR
+    // 608.2b: counted again as the ability resolves.
+    if let Some(CarriedChoice::OpponentsControllingMore(types)) = spec.chosen_by_carried {
+        return carried.is_some_and(|that| controlling_more(s, that, types).contains(player));
+    }
     match spec.kind {
         TargetKind::Player => match spec.filter {
             Filter::Any => true,

@@ -153,6 +153,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Learn(players) => learn::instruction(run, players),
         KeywordEffect::Clash { opponent } => clash::instruction(run, opponent),
         KeywordEffect::Exploit => exploit::instruction(run),
+        KeywordEffect::LookAgainForLife { n, life } => {
+            crate::zones::library::look_again::instruction(run, n, life)
+        }
         KeywordEffect::Fabricate { count, token } => fabricate::instruction(run, count, token),
         KeywordEffect::BecomeRenowned(objects) => Ok(renown::instruction(run, objects)?),
         KeywordEffect::Pair { with } => pair::instruction(run, with),

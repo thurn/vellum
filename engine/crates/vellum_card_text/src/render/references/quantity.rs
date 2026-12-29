@@ -1,7 +1,7 @@
 //! An amount of something measured, with its unit: "3 life", "that much damage".
 
 use super::super::Ctx;
-use crate::effect::{Amount, Objects, Players, Span, Tally};
+use crate::effect::{Amount, Objects, Players, Quality, Span, Tally};
 use crate::mana::ManaColor;
 
 impl Ctx {
@@ -39,6 +39,10 @@ impl Ctx {
             Amount::CountersPaid if self.names_number_removed() => format!("that much {unit}"),
             Amount::Times(n, Amount::CountersPaid) if let Some(each) = self.for_each_removed() => {
                 format!("{n} {unit} {each}")
+            }
+            // "Loses 1 life for each card type among those cards": the cards of one batch.
+            Amount::Distinct(Quality::CardType, &Objects::TriggeredOn) if unit == "life" => {
+                format!("1 {unit} for each card type among those cards")
             }
             Amount::Count(objects) => {
                 format!("1 {unit} for each {}", self.one_of_counted(*objects))

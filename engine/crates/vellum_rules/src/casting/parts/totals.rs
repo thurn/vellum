@@ -175,6 +175,15 @@ fn left<L: Layout>(s: &State<L>, t: &GameTable, picked: Bitboard<L::Slot>, total
     u8::try_from(u64::from(total.n()).saturating_sub(have)).expect("at most the total")
 }
 
+/// What a pick toward a [`Total`] offers beyond what paying the total needs.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Offers {
+    /// [`Opt::Done`] before the total is reached: an optional payment with nothing picked.
+    pub(crate) decline: bool,
+    /// A card that adds nothing toward the total yet.
+    pub(crate) any_card: bool,
+}
+
 /// The answers of one pick toward `total`, given the cards `picked` so far: [`Opt::Done`], then
 /// the cards of `above` that may be picked next.
 ///
@@ -186,9 +195,11 @@ fn left<L: Layout>(s: &State<L>, t: &GameTable, picked: Bitboard<L::Slot>, total
 /// (without it the set would still reach the total), so every smallest set can still be
 /// picked in this order. Once the total is reached, [`Opt::Done`] ends the payment, first, so
 /// that a rollout, which takes the first answer, exiles no more than it must; any card above
-/// may still be added, since the cost takes "any number". `decline` offers [`Opt::Done`] before
-/// the total is reached too: the end of an optional payment with nothing picked. Interchangeable
-/// cards are one answer.
+/// may still be added, since the cost takes "any number". [`Offers::decline`] offers [`Opt::Done`] before
+/// the total is reached too: the end of an optional payment with nothing picked. With
+/// [`Offers::any_card`], a card that adds nothing yet is offered too, where the cards above can still
+/// complete the total: the player may want that card among them for what follows.
+/// Interchangeable cards are one answer.
 pub(crate) fn options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -196,12 +207,12 @@ pub(crate) fn options<L: Layout>(
     above: &[L::Slot],
     able: Bitboard<L::Slot>,
     picked: Bitboard<L::Slot>,
-    decline: bool,
+    offers: Offers,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let have = Tally::of(s, t, picked, total);
     let met = have.reaches(total);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    if met || decline {
+    if met || offers.decline {
         out.push(Opt::Done)?;
     }
     let offered = collapse_in_order(
@@ -215,7 +226,8 @@ pub(crate) fn options<L: Layout>(
                 rest.fold(have, |all, &card| all.with(s, t, card, total))
                     .reaches(total)
             };
-            (met || (have.grows(s, t, slot, total) && completes())).then_some(slot)
+            (met || ((offers.any_card || have.grows(s, t, slot, total)) && completes()))
+                .then_some(slot)
         }),
     );
     Candidates::<L>::extend_options(&mut out, offered, |out, slot| out.push(Opt::Object(slot)))?;
@@ -241,7 +253,7 @@ pub(super) fn answers<L: Layout>(
     let above = graveyard
         .get(graveyard_start(graveyard, &paying)..)
         .unwrap_or_default();
-    let options = options(s, t, total, above, able, paying.chosen, false)?;
+    let options = options(s, t, total, above, able, paying.chosen, Offers::default())?;
     leaving_the_rest(s, t, c, total, options)
 }
 

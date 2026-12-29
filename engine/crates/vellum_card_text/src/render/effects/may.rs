@@ -50,6 +50,7 @@ impl Ctx {
     /// creatures and/or Treasures you control", "you may sacrifice three other nonland permanents",
     /// "you may exile two cards from your graveyard", or "you may pay {4}{U}{U}{B}{B} and exile
     /// eight cards from your graveyard".
+    #[allow(clippy::too_many_lines, reason = "one arm for each cost")]
     pub(in crate::render) fn may_pay(&mut self, player: Players, cost: Cost) -> Vec<String> {
         self.may = true;
         let (verb, what) = match cost.parts() {
@@ -101,6 +102,24 @@ impl Ctx {
                     },
                 ),
             ] => (("put", "puts"), super::super::costs::processed(*n)),
+            // "Exile any number of cards from your graveyard with four or more card types
+            // among them", as the part of a casting cost says it.
+            [
+                part @ CostPart::Chosen(
+                    CostAction::Exile,
+                    Chosen {
+                        measure: Measure::CardTypes(_),
+                        ..
+                    },
+                ),
+            ] => {
+                let exiled = self.cost_part(*part).unwrap_or_default();
+                self.plural = true;
+                (
+                    ("exile", "exiles"),
+                    exiled.trim_start_matches("exile ").to_owned(),
+                )
+            }
             [CostPart::Chosen(CostAction::Exile, chosen)] => {
                 let mut cards = self.exiled_cards(*chosen);
                 // "That player may exile a card from their graveyard."

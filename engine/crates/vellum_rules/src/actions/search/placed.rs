@@ -63,7 +63,7 @@ pub(super) fn split<L: Layout>(
 /// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
 #[cold]
 #[inline(never)]
-pub(super) fn shuffle_then_put_on_top<L: Layout>(
+pub(crate) fn shuffle_then_put_on_top<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,

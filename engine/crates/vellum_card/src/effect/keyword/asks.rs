@@ -47,7 +47,9 @@ impl KeywordEffect {
             | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::MoveBlocker { .. }
-            | KeywordEffect::CopyEachAndOfferCast(_) => true,
+            | KeywordEffect::CopyEachAndOfferCast(_)
+            // Whether to pay for another look, and the order of the cards.
+            | KeywordEffect::LookAgainForLife { .. } => true,
             KeywordEffect::Players(effect) => effect.asks(),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)

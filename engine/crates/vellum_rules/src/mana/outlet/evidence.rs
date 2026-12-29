@@ -8,7 +8,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Chosen, Prompt, Purpose};
-use crate::casting::parts::{Total, total_options, total_payable};
+use crate::casting::parts::{Offers, Total, total_options, total_payable};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -43,7 +43,7 @@ pub(crate) fn evidence_options<L: Layout>(
     let graveyard = s.graveyard(player);
     let above = above(graveyard, paid);
     let total = Total::ManaValue(n);
-    let mut options = total_options(s, t, total, above, able & !paid, paid, false)?;
+    let mut options = total_options(s, t, total, above, able & !paid, paid, Offers::default())?;
     if paid.count() == u32::from(MOST_OUTLET_CARDS) {
         options.retain(|&option| option == Opt::Done);
     }

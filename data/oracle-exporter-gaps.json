@@ -31,6 +31,48 @@
   },
   {
     "oracle": "xmage",
+    "card": "Arthur, Marigold Knight",
+    "scenario": "the creature put in attacking returns at end of combat",
+    "gap": "XMage asks for the zero or one creature card directly, and the script queues no matching answer for Vellum's look, so XMage's test player reports a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arthur, Marigold Knight",
+    "scenario": "a creature that left and came back before then stays",
+    "gap": "XMage asks for the zero or one creature card directly, and the script queues no matching answer for Vellum's look, so XMage's test player reports a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arthur, Marigold Knight",
+    "scenario": "generated 48: attack on the battlefield with filter partners",
+    "gap": "XMage asks for the zero or one creature card directly, and the script queues no matching answer for Vellum's look, so XMage's test player reports a wrong choice command."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lim-Dûl's Vault",
+    "scenario": "paying once bottoms a short library and looks at it again",
+    "gap": "The script does not pass Vellum's picks of the order of the cards put back by this effect to the oracle, which keeps its own order."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lim-Dûl's Vault",
+    "scenario": "declining to pay keeps the cards in the order chosen",
+    "gap": "The script does not pass Vellum's picks of the order of the cards put back by this effect to the oracle, which keeps its own order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lim-Dûl's Vault",
+    "scenario": "paying once bottoms a short library and looks at it again",
+    "gap": "The script does not pass Vellum's picks of the order of the cards put back by this effect to the oracle, which keeps its own order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lim-Dûl's Vault",
+    "scenario": "declining to pay keeps the cards in the order chosen",
+    "gap": "The script does not pass Vellum's picks of the order of the cards put back by this effect to the oracle, which keeps its own order."
+  },
+  {
+    "oracle": "xmage",
     "card": "Primordial Mist",
     "scenario": "Primordial Mist exiles a manifested land face up and plays it this turn",
     "gap": "XMage prompts for a target choice on the sole face-down permanent when paying Primordial Mist's exile cost, whereas Vellum suppresses the forced choice, leaving an unscripted choice in XMage."

@@ -64,7 +64,8 @@ pub(super) fn target_chooser<L: Layout>(
     let chooser = match choice {
         CarriedChoice::OpponentsControl
         | CarriedChoice::TheyControl
-        | CarriedChoice::CarriedPlayer => entry.info().map(|info| info.player()),
+        | CarriedChoice::CarriedPlayer
+        | CarriedChoice::OpponentsControllingMore(_) => entry.info().map(|info| info.player()),
         CarriedChoice::ItsController => {
             (entry.info().and_then(|info| info.object)).and_then(|object| {
                 if s.permanent(object).is_some() {

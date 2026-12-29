@@ -143,6 +143,7 @@ impl KeywordEffect {
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
             | KeywordEffect::Recover
+            | KeywordEffect::LookAgainForLife { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
             | KeywordEffect::ReflectPrevented
