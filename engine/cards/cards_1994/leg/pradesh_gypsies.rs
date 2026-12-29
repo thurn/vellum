@@ -9,11 +9,13 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PradeshGypsies
-    .abilities(&[Ability::activated(Cost::of(mana("{1}{G}"), &[CostPart::TAP]))
-        .target(&TargetSpec::creature())
-        .effect(&modify(
-            target(),
-            &[Modification::ModifyPt(-2, 0)],
-            Duration::EndOfTurn,
-        ))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{1}{G}"), &[CostPart::TAP]))
+            .target(&TargetSpec::creature())
+            .effect(&modify(
+                target(),
+                &[Modification::ModifyPt(-2, 0)],
+                Duration::EndOfTurn,
+            )),
+    ])
     .card();
