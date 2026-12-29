@@ -48,7 +48,10 @@ pub mod scenarios {
         Scenario::new(name)
             .battlefield(P1, theirs)
             .hand(P0, hand)
-            .battlefield(P0, &[Card::Island, Card::Forest, Card::Plains, Card::Island])
+            .battlefield(
+                P0,
+                &[Card::Island, Card::Forest, Card::Plains, Card::Island],
+            )
     }
 
     pub const SCENARIOS: &[Scenario] = &[
@@ -112,7 +115,10 @@ pub mod scenarios {
             .at(3, P2, TurnStep::PrecombatMain)
             .battlefield(P0, &[PREJUDICE])
             .battlefield(P1, &[Card::Forest, Card::Forest])
-            .battlefield(P2, &[Card::Island, Card::Island, Card::Island, Card::Island])
+            .battlefield(
+                P2,
+                &[Card::Island, Card::Island, Card::Island, Card::Island],
+            )
             .hand(P2, &[Prop::Vanilla])
             .actions(&[
                 Player(P2).casts(Prop::Vanilla),
