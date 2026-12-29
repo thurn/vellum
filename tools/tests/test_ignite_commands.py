@@ -118,6 +118,8 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
     assert gate["scope_dependents"] == ["ignite_cli"]
     selector = "tools/src/vellum_tools/ignite/gate_targets.py"
     assert selector in products[gate["needs"][0]]["inputs"]
+    assert selector in products[tip["needs"][0]]["inputs"]
+    assert products[tip["needs"][0]].get("reuse_packages") is True
     for family in (gate, tip):
         assert "ignite/crates/*/Cargo.toml" in family["inputs"]
         assert "crate-closure" in family["inputs"]
@@ -152,23 +154,36 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
     # selects just the CLI. When features differ, Ignite selects the workspace.
     cli = "-p ignite_cli"
     scopes = (
-        (f"-p ignite_daemon {cli}", "--bin ignite --lib"),
-        (cli, "--bin ignite"),
-        ("--workspace", "--bin ignite --lib --test trees"),
+        (
+            f"-p ignite_daemon {cli}",
+            "--bin ignite --lib",
+            "--lib --test integration -p ignite_daemon -p ignite_cli",
+        ),
+        (cli, "--bin ignite", "--test integration -p ignite_cli"),
+        (
+            "--workspace",
+            "--bin ignite --lib --test trees",
+            "--lib --test integration -p ignite_daemon -p ignite_cli",
+        ),
     )
-    for scope, targets in scopes:
+    for scope, gate_flags, tip_flags in scopes:
         for verb in ("build", "list", "run"):
             ordinary = args(gate, verb, scope)
             full = args(tip, verb, scope)
-            assert full[:3] == ["cargo", "nextest", "list" if verb == "list" else "run"]
-            assert ("--no-run" in full) == (verb == "build")
-            assert "--tests" in full
             script = ordinary.index(f"../{selector}")
+            tip_script = full.index(f"../{selector}")
             with patch("subprocess.check_output", return_value=metadata):
-                actual = gate_targets.command(ordinary[script + 1 :])
-            expected = full[:3] + targets.split() + full[3:]
-            expected.remove("--tests")
-            assert actual == expected
+                actual_gate = gate_targets.command(ordinary[script + 1 :])
+                actual_tip = gate_targets.command(full[tip_script + 1 :])
+            sub = "list" if verb == "list" else "run"
+            assert actual_gate[:3] == ["cargo", "nextest", sub]
+            assert actual_tip[:3] == ["cargo", "nextest", sub]
+            assert ("--no-run" in actual_gate) == (verb == "build")
+            assert ("--no-run" in actual_tip) == (verb == "build")
+            assert actual_gate[3 : 3 + len(gate_flags.split())] == gate_flags.split()
+            assert actual_tip[3 : 3 + len(tip_flags.split())] == tip_flags.split()
+            assert "--workspace" not in actual_tip
+            assert "ignite_git" not in actual_tip
 
     # Express keeps workspace feature resolution for both CLI and daemon edits.
     wrapped = ["--", "cargo", "nextest", "run", "--workspace", "--profile", "express"]

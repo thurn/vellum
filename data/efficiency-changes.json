@@ -5620,5 +5620,10 @@
     "label": "Single-worker cloud builds reclaim unused incremental caches, idle outside caches and idle configured targets while another build is running, and disk-space reclaim wakes waiting builds immediately via room_epoch.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The cloud pack producer publishes a separate on-demand `cloud-ignite` pack (`ignite/target/debug` and `ignite/target/clippy`) mirrored to R2, and `ignite-integration-tests` compiles only `ignite_cli::integration` and `ignite_daemon`'s unit test binary via `gate_targets.py integration` instead of all ~60 workspace test binaries. Touching `ignite_core/src/lib.rs` dropped `ignite-integration-tests` from 299.49 CPU seconds (169.13 s wall) to 21.99 CPU seconds (47.83 s wall) on a warm tree while keeping identical 3,622-test discovery.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

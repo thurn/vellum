@@ -61,7 +61,7 @@ for part in "$work/$name.part-"*; do
 done > "$index"
 put "$name.parts" "$index" || exit $?
 
-[[ "$name" =~ ^(cloud-target|ignite-linux)-([0-9a-f]{40})\.tar\.zst$ ]] || exit 0
+[[ "$name" =~ ^(cloud-target|cloud-ignite|ignite-linux)-([0-9a-f]{40})\.tar\.zst$ ]] || exit 0
 RECENT=${BASH_REMATCH[1]}-recent-v1.txt
 commit=${BASH_REMATCH[2]}
 status=$(mirror_status "$name.parts" "$work/public.parts") || exit 1

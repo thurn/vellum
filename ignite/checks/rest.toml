@@ -410,14 +410,15 @@ adapter = "nextest"
 platforms = ["macos", "linux"]
 defer_platforms = ["linux"]
 needs = ["ignite-integration-tests"]
-list = "cargo nextest list --locked {packages} --tests --cargo-message-format json-render-diagnostics --message-format json -E binary_id(=ignite_cli::integration)|(binary_id(=ignite_daemon)&test(/^(trees::(tests|seed_pack)|build::tests::(waits|room)|checks::tests::cloud_room|idle::tests::preempt::nightly_progress::retry)::|^doctor::tests::(an_unreachable_hub_and_a_missing_tree_each_get_a_line_with_a_fix|doctor_does_not_probe_a_hub_it_cannot_reach)$/))"
+list = "uv run --quiet --no-project python ../tools/src/vellum_tools/ignite/gate_targets.py integration list --locked {packages} --cargo-message-format json-render-diagnostics --message-format json -E binary_id(=ignite_cli::integration)|(binary_id(=ignite_daemon)&test(/^(trees::(tests|seed_pack)|build::tests::(waits|room)|checks::tests::cloud_room|idle::tests::preempt::nightly_progress::retry)::|^doctor::tests::(an_unreachable_hub_and_a_missing_tree_each_get_a_line_with_a_fix|doctor_does_not_probe_a_hub_it_cannot_reach)$/))"
 listing_ignores_comments = true
-run = "cargo nextest run --locked --cargo-quiet {packages} --tests --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
+run = "uv run --quiet --no-project python ../tools/src/vellum_tools/ignite/gate_targets.py integration run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
 # Cargo can unify features requested by a different member. A kept test name
 # says nothing about the features or rustflags its binary was built with.
 # Observed compile reads omit product path globs, so name the configs here too.
 inputs = [
   "crate-closure",
+  "tools/src/vellum_tools/ignite/gate_targets.py",
   "ignite/.config/nextest.toml",
   "ignite/crates/*/Cargo.toml",
   ".cargo/config.toml",
@@ -616,15 +617,18 @@ inputs = ["crate-closure", ".cargo/config.toml", "ignite/.cargo/config.toml", "t
 outputs = ["ignite/target/debug"]
 cold_gb = 11
 
-# Tip verification and named integration tests also need the CLI integration
-# suite and the executable it launches. Keep the full test selection here.
+# Tip verification and named integration tests need only `ignite_cli`'s integration
+# suite (and the `ignite` executable Cargo builds for it) plus `ignite_daemon`'s unit
+# test binary, selected via `gate_targets.py integration` so the other ~60 workspace
+# test binaries are not compiled or linked. Shares the debug profile with `ignite-tests`.
 [product.ignite-integration-tests]
-build = "cargo nextest run --no-run --locked --cargo-quiet {packages} --tests"
+build = "uv run --quiet --no-project python ../tools/src/vellum_tools/ignite/gate_targets.py integration run --no-run --locked --cargo-quiet {packages}"
 dir = "ignite"
-inputs = ["crate-closure", ".cargo/config.toml", "ignite/.cargo/config.toml"]
+reuse_packages = true
+inputs = ["crate-closure", ".cargo/config.toml", "ignite/.cargo/config.toml", "tools/src/vellum_tools/ignite/gate_targets.py"]
 outputs = ["ignite/target/debug"]
-# No build pack holds `ignite/target`, so this build is cold in every new cloud container. From
-# nothing it added 8.5 GB there on 2026-12-25; this is that plus a quarter.
+# From nothing on Linux this build added 8.5 GB before scoping and on-demand packing;
+# keep the conservative cold estimate for containers that cannot fetch `cloud-ignite`.
 cold_gb = 11
 
 # Only the three test targets `ignite-platform` selects (`ignite_os`, `ignite_daemon`, and

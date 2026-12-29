@@ -202,7 +202,22 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
     # The nightly fuzz and exhaustive batches start on idle containers, so their test builds
     # are in the pack too (a cold build of `fuzz-tests` took 2,200 CPU seconds).
     assert "fuzz-tests" in builds and "exhaust-tests" in builds
+    # Ignite builds live in the separate on-demand `cloud-ignite` pack, not `cloud-target`.
     assert "ignite-tests" not in builds
+    assert "ignite-integration-tests" not in builds
+
+    ignite_builds = {b.product: b for b in cloud_builds.declared_ignite_builds(REPO)}
+    assert {
+        "ignite-tests",
+        "ignite-integration-tests",
+        "ignite-platform-tests",
+        "ignite-clippy",
+    } <= set(ignite_builds)
+    for name in ("ignite-tests", "ignite-integration-tests"):
+        assert ignite_builds[name].dir == "ignite"
+        assert "--workspace" in ignite_builds[name].command
+        assert "--exclude" not in ignite_builds[name].command
+    assert ignite_builds["ignite-clippy"].outputs == ("ignite/target/clippy",)
 
 
 def test_cloud_runs_the_client_families_and_refuses_no_client_path() -> None:
@@ -560,7 +575,12 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
     monkeypatch.setattr(cloud_pack, "GATE_TARGET", tmp_path / cloud_pack.GATE_PACKED)
     monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(
-        cloud_pack, "artifacts", lambda: [{"name": cloud_pack.ignite_name(commit)}]
+        cloud_pack,
+        "artifacts",
+        lambda: [
+            {"name": cloud_pack.ignite_name(commit)},
+            {"name": cloud_pack.ignite_pack_name(commit)},
+        ],
     )
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "reexec_if_changed", lambda commit: None)
@@ -808,7 +828,12 @@ def test_failed_upload_retries_with_engine_and_count_gate(
     monkeypatch.setattr(cloud_pack, "STARTED", tmp_path / "pack-started.json")
     monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(
-        cloud_pack, "artifacts", lambda: [{"name": cloud_pack.ignite_name(commit)}]
+        cloud_pack,
+        "artifacts",
+        lambda: [
+            {"name": cloud_pack.ignite_name(commit)},
+            {"name": cloud_pack.ignite_pack_name(commit)},
+        ],
     )
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "reexec_if_changed", lambda commit: None)
@@ -2231,3 +2256,88 @@ def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an
         output = capfd.readouterr().err
         assert "error: unneeded `return` statement" in output
         assert "clippy::needless_return" in output
+
+
+def test_upload_ignite_pack_writes_scoped_manifest_and_preserves_started(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "vellum"
+    (root / "engine/crates/a").mkdir(parents=True)
+    (root / "engine/crates/a/lib.rs").write_text("// engine\n")
+    (root / "ignite/crates/ignite_core").mkdir(parents=True)
+    (root / "ignite/crates/ignite_core/lib.rs").write_text("// ignite\n")
+    (root / "ignite/Cargo.toml").write_text('[workspace]\nmembers = []\n')
+    (root / "ignite/checks").mkdir(parents=True)
+    (root / "ignite/checks/rest.toml").write_text(
+        """
+[family.ignite]
+kind = "regression"
+platforms = ["macos", "linux"]
+needs = ["ignite-tests"]
+
+[family.ignite-clippy]
+kind = "regression"
+platforms = ["macos", "linux"]
+needs = ["python-env"]
+
+[product.ignite-tests]
+dir = "ignite"
+build = "cargo nextest run --no-run --locked {packages}"
+outputs = ["ignite/target/debug"]
+"""
+    )
+    (root / "ignite.toml").write_text("[pool.cloud]\n")
+    git(root, "init", "-q")
+    git(root, "add", ".")
+    commit = "b" * 40
+    started_file = tmp_path / "pack-started.json"
+    started_file.write_text(json.dumps({cloud_pack.pack_name("a" * 40): 100.0}))
+
+    captured_manifest: dict[str, object] = {}
+    uploaded: list[str] = []
+
+    def fake_build(step: str, command: list[str], cwd: Path, env: object, target: Path) -> None:
+        (root / "ignite/target/debug").mkdir(parents=True, exist_ok=True)
+        (root / "ignite/target/debug/unit.rlib").write_bytes(b"1234")
+        if step == "ignite-clippy":
+            (root / "ignite/target/clippy").mkdir(parents=True, exist_ok=True)
+            (root / "ignite/target/clippy/clippy.rmeta").write_bytes(b"56")
+
+    def fake_pack(
+        pack_root: Path, out: Path, folders: tuple[str, ...], include_gate: bool = True
+    ) -> None:
+        assert folders == ("ignite/target",)
+        assert include_gate is False
+        captured_manifest.update(json.loads((pack_root / cloud_pack.MANIFEST).read_text()))
+        out.write_bytes(b"pack")
+
+    monkeypatch.setattr(cloud_pack, "CLONE", root)
+    monkeypatch.setattr(cloud_pack, "STARTED", started_file)
+    monkeypatch.setattr(cloud_pack, "build_retrying_link", fake_build)
+    monkeypatch.setattr(cloud_pack, "pack", fake_pack)
+    monkeypatch.setattr(
+        cloud_pack, "upload", lambda name, *args: uploaded.append(name)
+    )
+
+    name = cloud_pack.upload_ignite_pack(root, commit, tmp_path / "cargo", 200.0)
+    assert name == cloud_pack.ignite_pack_name(commit)
+    assert uploaded == [name]
+    assert captured_manifest["outside"] == []
+    assert dict(captured_manifest["parts"]) == {"ignite/target/clippy": 2}  # type: ignore[arg-type]
+    timed_paths = {path for path, _ in captured_manifest["times"]}  # type: ignore[misc]
+    assert "ignite/crates/ignite_core/lib.rs" in timed_paths
+    assert "engine/crates/a/lib.rs" not in timed_paths
+    recorded = cloud_pack.pack_started(started_file)
+    assert recorded[cloud_pack.pack_name("a" * 40)] == 100.0
+    assert recorded[name] == 200.0
+
+
+def test_cloud_ignite_pack_is_configured_for_mirror_and_retention() -> None:
+    config = tomllib.loads((REPO / "ignite.toml").read_text())
+    assert config["hub"]["artifact_keep"]["cloud-ignite"] == 1
+    assert config["hub"]["mirror"]["refresh_hours"]["cloud-ignite"] == 18
+    mirror = (REPO / "tools/cloud/r2_put.sh").read_text()
+    assert "cloud-ignite" in mirror
+    lifecycle = json.loads((REPO / "tools/cloud/r2_lifecycle.json").read_text())
+    prefixes = {rule["conditions"]["prefix"] for rule in lifecycle["rules"]}
+    assert "cloud-ignite-" in prefixes

@@ -82,7 +82,8 @@ def test_ignite_tip_lists_exactly_the_tests_left_out_of_the_release() -> None:
     for key in ("platforms", "defer_platforms", "scope_dependents"):
         assert tip[key] == release[key]
     selector = "tools/src/vellum_tools/ignite/gate_targets.py"
-    assert set(release["inputs"]) == {*tip["inputs"], selector}
+    assert selector in release["inputs"]
+    assert set(release["inputs"]) == set(tip["inputs"])
     selection = tip["list"].split(" -E ")[1]
     assert "binary_id(=ignite_cli::integration)" in selection
     assert release["list"].split(" -E ")[1] == f"!({selection})"
