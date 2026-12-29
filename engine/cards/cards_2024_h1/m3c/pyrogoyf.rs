@@ -7,6 +7,7 @@
 //! Whenever this creature or another Lhurgoyf creature you control enters, that creature deals
 //! damage equal to its power to any target.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

@@ -31,6 +31,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Cayth, Famed Mechanist",
+    "scenario": "generated 17: activate ability 2 on the battlefield with counters on creatures",
+    "gap": "XMage asks a CHOICE for which permanents and players proliferate gives another counter, which the exporter does not answer."
+  },
+  {
+    "oracle": "xmage",
     "card": "Primordial Mist",
     "scenario": "Primordial Mist exiles a manifested land face up and plays it this turn",
     "gap": "XMage prompts for a target choice on the sole face-down permanent when paying Primordial Mist's exile cost, whereas Vellum suppresses the forced choice, leaving an unscripted choice in XMage."

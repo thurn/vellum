@@ -8,6 +8,7 @@
 //! At the beginning of combat on your turn, if you control five or more Deserts, create that many
 //! 1/1 red, green, and white Sand Warrior creature tokens. They gain haste.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;

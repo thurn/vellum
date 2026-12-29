@@ -9,6 +9,7 @@
 //! Trample, haste, annihilator 1 (Whenever this creature attacks, defending player sacrifices a
 //! permanent of their choice.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

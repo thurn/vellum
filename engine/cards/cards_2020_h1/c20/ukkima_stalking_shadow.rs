@@ -8,6 +8,7 @@
 //! When Ukkima leaves the battlefield, it deals X damage to target player and you gain X life,
 //! where X is its power.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

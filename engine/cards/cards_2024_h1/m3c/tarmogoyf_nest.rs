@@ -7,6 +7,7 @@
 //! with "Tarmogoyf's power is equal to the number of card types among cards in all graveyards and
 //! its toughness is equal to that number plus 1.")
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

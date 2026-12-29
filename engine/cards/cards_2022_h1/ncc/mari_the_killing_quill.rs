@@ -7,6 +7,7 @@
 //! combat damage to a player, you may remove a hit counter from a card that player owns in exile.
 //! If you do, draw a card and create two Treasure tokens."
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

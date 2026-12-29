@@ -5,6 +5,7 @@
 //! Create X tokens that are copies of target creature you control, except they have "When this
 //! token enters, it fights up to one target creature you don't control."
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

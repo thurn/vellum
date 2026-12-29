@@ -6,6 +6,7 @@
 //! {3}, {T}: You may put a land card from your hand onto the battlefield tapped.
 //! {1}, {T}, Sacrifice this land: Draw a card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;

@@ -8,6 +8,7 @@
 //! Whenever this creature deals combat damage to a player, you may mill that many cards. If you do,
 //! you may put a creature card from among them into your hand.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! cost if it's a creature card.)
 //! Whenever a creature you control but don't own dies, its owner loses 2 life and you gain 2 life.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{FaceDownWay, Manifest};

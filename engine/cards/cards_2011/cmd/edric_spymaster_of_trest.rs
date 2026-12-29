@@ -5,6 +5,7 @@
 //! Whenever a creature deals combat damage to one of your opponents, its controller may draw a
 //! card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
