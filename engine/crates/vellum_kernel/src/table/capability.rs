@@ -371,4 +371,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::EnlistedThisCombat`]), so paying an enlist cost records
     /// [`crate::effects::damage_sources::TurnFact::Enlisted`].
     EnlistedThisCombat = 361,
+    /// A card asks which cards in a graveyard were milled this turn
+    /// ([`vellum_card::GraveArrival::Milled`]), so milling records the cards that reach a graveyard
+    /// ([`crate::Memo::MilledThisTurn`]).
+    ReadsMilledGraveyard = 363,
 }

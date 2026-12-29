@@ -701,6 +701,10 @@ pub enum Memo<L: Layout = Small> {
     /// that object ([`vellum_card::KeywordEffect::ExileOnResolve`]). A spell remembers each such
     /// object. Ends when the spell leaves the stack.
     ExilesAsResolves(Link<L>),
+    /// The card in a graveyard was milled this turn ([`vellum_card::GraveArrival::Milled`]). Ends when
+    /// the card leaves the graveyard (see CR 400.7) or as the next turn begins. Written only with
+    /// [`crate::Capability::ReadsMilledGraveyard`].
+    MilledThisTurn,
 }
 
 impl<L: Layout> Memo<L> {
@@ -783,6 +787,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::ExiledThisTurnBy(_)
             | Memo::SurveilledBy(_)
+            | Memo::MilledThisTurn
             | Memo::CombatDamaged(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)

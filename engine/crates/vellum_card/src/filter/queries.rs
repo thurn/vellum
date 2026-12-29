@@ -34,6 +34,7 @@ impl Filter {
         self.put_there_from().is_some()
             || self.requires(Filter::DiscardedByYouThisTurn)
             || self.requires(Filter::GraveArrival(super::GraveArrival::Surveilled))
+            || self.requires(Filter::GraveArrival(super::GraveArrival::Milled))
             || self.requires(Filter::GraveArrival(
                 super::GraveArrival::DiscardedOrFromLibrary,
             ))

@@ -193,6 +193,24 @@ impl<L: Layout> State<L> {
             .has(Kinds::USED_THIS_TURN, slot, Memo::SurveilledBy(player))
     }
 
+    /// Has each card of `cards`, which a player just milled, that is now in a graveyard remember it
+    /// until the turn ends or it leaves the graveyard ([`Memo::MilledThisTurn`]). A card that a
+    /// replacement effect moved elsewhere remembers nothing.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_milled_this_turn(&mut self, cards: Bitboard<L::Slot>) -> Result<(), Full> {
+        for slot in cards.iter() {
+            if self.object(slot).zone() == Zone::Graveyard {
+                self.remember(slot, Memo::MilledThisTurn)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Whether the card in `slot` matches `arrival` for `you`
     /// ([`vellum_card::Filter::GraveArrival`]).
     #[inline]
@@ -207,6 +225,9 @@ impl<L: Layout> State<L> {
         }
         match arrival {
             vellum_card::GraveArrival::Surveilled => self.surveilled_this_turn_by(slot, you),
+            vellum_card::GraveArrival::Milled => {
+                (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::MilledThisTurn)
+            }
             vellum_card::GraveArrival::DiscardedOrFromLibrary => {
                 self.discarded_this_turn_by(slot).is_some()
                     || self.put_into_graveyard_this_turn(slot, Some(Zone::Library))

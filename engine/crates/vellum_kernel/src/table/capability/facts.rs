@@ -412,6 +412,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::GraveArrival(vellum_card::GraveArrival::Surveilled)) => {
             Capability::ReadsSurveilledGraveyard.bit()
         }
+        Node::Filter(Filter::GraveArrival(vellum_card::GraveArrival::Milled)) => {
+            Capability::ReadsMilledGraveyard.bit()
+        }
         Node::Filter(Filter::GraveArrival(vellum_card::GraveArrival::DiscardedOrFromLibrary)) => {
             Capability::Mayhem.bit() | Capability::ReadsGraveyardArrivals.bit()
         }

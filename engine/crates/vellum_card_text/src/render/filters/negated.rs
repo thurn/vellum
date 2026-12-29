@@ -176,6 +176,9 @@ impl Ctx {
             Filter::GraveArrival(vellum_card::GraveArrival::Surveilled) => {
                 noun.suffix("that you didn't surveil this turn".to_owned());
             }
+            Filter::GraveArrival(vellum_card::GraveArrival::Milled) => {
+                noun.suffix("that wasn't milled this turn".to_owned());
+            }
             Filter::GraveArrival(vellum_card::GraveArrival::DiscardedOrFromLibrary) => {
                 noun.suffix(
                     "that wasn't discarded or put into a graveyard from a library this turn"

@@ -297,6 +297,7 @@ pub(super) const DISCARDED: &str = "that you cycled or discarded this turn";
 pub(super) const fn grave_arrival_suffix(arrival: vellum_card::GraveArrival) -> &'static str {
     match arrival {
         vellum_card::GraveArrival::Surveilled => "you've surveilled this turn",
+        vellum_card::GraveArrival::Milled => "that was milled this turn",
         vellum_card::GraveArrival::DiscardedOrFromLibrary => {
             "that was discarded or put into a graveyard from a library this turn"
         }
@@ -325,6 +326,9 @@ pub(super) fn put_there(filter: Filter, several: bool) -> Option<String> {
     }
     if filter.requires(Filter::GraveArrival(vellum_card::GraveArrival::Surveilled)) {
         return Some("you've surveilled this turn".to_owned());
+    }
+    if filter.requires(Filter::GraveArrival(vellum_card::GraveArrival::Milled)) {
+        return Some(format!("that {were} milled this turn"));
     }
     if filter.requires(Filter::GraveArrival(
         vellum_card::GraveArrival::DiscardedOrFromLibrary,

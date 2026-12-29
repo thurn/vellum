@@ -339,6 +339,7 @@ impl<L: Layout> State<L> {
                 | Memo::ExiledBy(_)
                 | Memo::ExiledThisTurnBy(_)
                 | Memo::SurveilledBy(_)
+                | Memo::MilledThisTurn
                 | Memo::PhyrexianLife(_)
                 | Memo::PaidCounters(..)
                 | Memo::GrantedReplicate(..)

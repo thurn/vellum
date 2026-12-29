@@ -50,6 +50,9 @@ pub fn mill_each<L: Layout>(
         let clamped = u32::try_from(n.to_u64()).unwrap_or(u32::MAX).min(limit);
         let top = library::top(game.state, player, clamped);
         zones::move_all_by(game, player, top, Zone::Graveyard, Reason::Mill)?;
+        if game.table.can(Capability::ReadsMilledGraveyard) {
+            game.state.note_milled_this_turn(top)?;
+        }
         let milled = top & !game.state.zone(ZoneKey::Of(player, Zone::Library));
         all |= milled;
         if heard && !milled.is_empty() {
