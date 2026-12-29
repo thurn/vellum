@@ -3,7 +3,7 @@
 //! as one set, then take all matches, any number of matches, or up to one card of each color
 //! among the named objects.
 //!
-//! Implements: CR 105.2, CR 608.2h, CR 701.20a, CR 701.24a.
+//! Implements: none. Delegates reveal, shuffle, and layer refresh to existing modules.
 
 use vellum_card::{Amount, Colors, Filter, Prompt, Purpose, PutTo, RevealSelection, prompt};
 
@@ -90,7 +90,7 @@ pub(super) fn instruction<L: Layout>(
                 Bitboard::EMPTY
             } else {
                 let total = u16::try_from(matched.count()).unwrap_or(u16::MAX);
-                let max = u32::try_from(matched.count()).unwrap_or(u32::MAX);
+                let max = matched.count();
                 let prompt = Prompt::new(Purpose::Look)
                     .count(total)
                     .most(total)

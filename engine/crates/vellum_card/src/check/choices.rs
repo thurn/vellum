@@ -131,7 +131,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ExilePiles { .. }
         | ChoiceEffect::MayCopyCardThatLeft { .. }
         | ChoiceEffect::ExileThroughValue { .. }
-        | ChoiceEffect::CastWithinOrHand { .. } => Ok(()),
+        | ChoiceEffect::CastWithinOrHand { .. }
+        | ChoiceEffect::RevealUntilMatches { .. } => Ok(()),
         ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),
         // One option has nothing to vote between, and a tally is kept for each.
         ChoiceEffect::Vote { options, .. } => {
@@ -171,7 +172,6 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Ok(())
             }
         }
-        ChoiceEffect::RevealUntilMatches { .. } => Ok(()),
         // One type has no order to choose.
         ChoiceEffect::SacrificeInChosenOrder { filters, .. } => orders_card_types(filters),
         // One filter is `Effect::SacrificeChosen`, and the walk reads two.
