@@ -133,6 +133,7 @@ import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
 import mage.target.common.TargetCardInYourGraveyard;
 import mage.target.common.TargetOpponent;
 import mage.target.common.TargetSpellOrPermanent;
+import mage.target.targetadjustment.TargetsCountAdjuster;
 import mage.target.targetadjustment.XTargetsCountAdjuster;
 import mage.util.CardUtil;
 import mage.utils.SystemUtil;
@@ -2079,9 +2080,23 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         /** Whether `ability` has X targets, no legal one, and other costs that can be paid. */
         private boolean omittedForTargets(ActivatedAbility ability, Game game) {
-            return ability.getTargetAdjuster() instanceof XTargetsCountAdjuster
-                    && !ability.getTargets().canChoose(getId(), ability, game)
-                    && ability.getCosts().canPay(ability, ability, getId(), game);
+            if (!(ability.getTargetAdjuster() instanceof TargetsCountAdjuster)
+                    || ability.getTargets().canChoose(getId(), ability, game)
+                    || !ability.getCosts().canPay(ability, ability, getId(), game)) {
+                return false;
+            }
+            if (ability.getTargetAdjuster() instanceof XTargetsCountAdjuster) {
+                return true;
+            }
+            // Some spells use the generic adjuster with GetXValue. Check that it
+            // actually leaves no targets at the recorded X of 0.
+            if (!(ability instanceof SpellAbility) || !queued("X=0"::equals)
+                    || ability.getManaCostsToPay().getVariableCosts().isEmpty()) {
+                return false;
+            }
+            ActivatedAbility probe = ability.copy();
+            probe.adjustTargets(game);
+            return probe.getTargets().isEmpty();
         }
 
         /** Casts a spell whose legal X of 0 XMage omits because it checks its targets before X. */

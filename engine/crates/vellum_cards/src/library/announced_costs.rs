@@ -34,6 +34,36 @@ const WHISPERER: &str = names::DRAGON_WHISPERER;
 const DRAGON_TOKEN: &str = "Dragon Token";
 const SWAMP: &str = names::SWAMP;
 const MOUNTAIN: &str = names::MOUNTAIN;
+const AVALANCHE: &str = names::AVALANCHE;
+const SILENCE: &str = names::SILENCE_THE_ECHO;
+const ROVER: &str = names::HEDRON_ROVER;
+
+const NO_SNOW_LANDS: &[Scenario] = &[Scenario::new("Avalanche for X of zero needs no snow lands")
+    .hand(P0, &[AVALANCHE])
+    .battlefield(P0, &[MOUNTAIN; 4])
+    .actions(&[
+        ME.casts(AVALANCHE),
+        stack(1),
+        Resolve,
+        ME.has(Zone::Graveyard, AVALANCHE, 1),
+    ])];
+
+const ONLY_SACRIFICE: &[Scenario] =
+    &[
+        Scenario::new("Silence the Echo can target the creature it sacrifices")
+            .hand(P0, &[SILENCE])
+            .battlefield(P0, &[SWAMP, SWAMP, ROVER])
+            .battlefield(P1, &[CREATURE])
+            .actions(&[
+                ME.casts(SILENCE),
+                ME.targets(ROVER),
+                stack(1),
+                ME.has(Zone::Graveyard, ROVER, 1),
+                Resolve,
+                ME.has(Zone::Graveyard, SILENCE, 1),
+                THEM.controls(CREATURE, 1),
+            ]),
+    ];
 
 /// The mode printed at `index`, counted from 0.
 const fn mode(index: u8) -> Action {
@@ -678,6 +708,8 @@ const COPIED_INVOCATION: &[Scenario] = &[
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (AVALANCHE, NO_SNOW_LANDS),
+    (SILENCE, ONLY_SACRIFICE),
     (RESISTANCE, ESCALATE),
     (RESISTANCE, ESCALATE_OF_A_FREE_SPELL),
     (DEFILER, BOTH_IF_KICKED),

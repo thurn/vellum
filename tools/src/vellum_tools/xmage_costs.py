@@ -75,14 +75,16 @@ def settled_first_cost(exporter: Exporter, action: Json, p: Position) -> None:
     if not blights and not optional and first != "Sacrifice":
         return
     sacrificed = False
-    at = exporter.index + 1
-    while at < len(exporter.actions) and exporter.actions[at]["action"] == "Answer":
-        if exporter.trace[at].kind == "Priority":
-            break
-        if exporter.trace[at].purpose == "cost-choice":
+    for at in range(exporter.index + 1, len(exporter.trace)):
+        position = exporter.trace[at]
+        purposes = {answer.get("purpose") for answer in position.forced}
+        if at < len(exporter.actions) and exporter.actions[at]["action"] == "Answer":
+            purposes.add(position.purpose)
+        if "cost-choice" in purposes:
             return
-        sacrificed = sacrificed or exporter.trace[at].purpose == "sacrifice"
-        at += 1
+        sacrificed = sacrificed or "sacrifice" in purposes
+        if position.kind == "Priority":
+            break
     who = exporter.player(action["player"])
     if optional:
         exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "Yes");')

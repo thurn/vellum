@@ -4138,6 +4138,12 @@ def test_the_stop_after_a_hand_pick_of_any_number_may_go_unasked() -> None:
             r"Chainer's Edict\tFlashback {1}{B}",
         ),
         (
+            "Firecat Blitz",
+            "Create X 1/1 red Elemental Cat creature tokens with haste.\n"
+            "Flashback—{R}{R}, Sacrifice X Mountains.",
+            r"Firecat Blitz\tFlashback Sacrifice X ",
+        ),
+        (
             "Open Communications",
             "Draw a card.\nBeam me up {2}{U} (You may cast this card from your graveyard.)",
             r"Open Communications\tBeam me up {2}{U}",

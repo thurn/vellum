@@ -187,8 +187,10 @@ def foretold(ex: Exporter, action: Json, p: Position) -> None:
 def _flashback_prefix(oracle: str) -> str | None:
     """The prefix of XMage's `FlashbackAbility.toString()` for a card's printed flashback
     ability. `CastFromGraveyardAbility` sets `name` to `"Flashback " + cost.getText()`, so
-    a mana or mana-plus-other cost starts with `"Flashback {mana}"` and a non-mana cost
-    starts with `"Flashback "`."""
+    a mana or mana-plus-other cost usually starts with `"Flashback {mana}"`. XMage
+    constructs flashback with a variable sacrifice from the sacrifice cost first."""
+    if re.search(r"(?m)^Flashback—(?:\{[^}]+\})+, Sacrifice X\b", oracle):
+        return "Flashback Sacrifice X "
     mana = re.search(r"(?m)^Flashback(?: |—)(\{[^\s(,]*)", oracle)
     if mana is not None:
         return f"Flashback {mana.group(1)}"
