@@ -43,6 +43,10 @@ pub struct SetupSource {
 /// script by turn and step rather than by decision, so the exporters place each action with
 /// this (§17.2).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "the flags describe separate facts in the exported trace"
+)]
 pub struct Position {
     /// Which game these turn and step numbers belong to.
     #[serde(skip_serializing_if = "is_main_game")]
@@ -175,6 +179,9 @@ pub struct Position {
     pub convoke_pair: Option<u8>,
     /// Whether the open decision chooses objects that pay a spell or ability cost.
     pub paying_objects: bool,
+    /// Whether the open decision divides an amount while casting or activating.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub dividing_before_payment: bool,
     /// The source zone of the spell or land this position is about to play.
     #[serde(
         serialize_with = "json::optional_variant",

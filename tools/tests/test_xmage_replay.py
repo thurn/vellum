@@ -227,6 +227,29 @@ def test_payment_replays_mana_after_target_and_activation_tap() -> None:
     assert payment_position(actions, trace, 0) == 3
 
 
+@pytest.mark.parametrize(("announcing", "payment_at"), [(True, 4), (False, 3)])
+def test_payment_crosses_division_only_during_announcement(
+    announcing: bool, payment_at: int
+) -> None:
+    target: Json = {"action": "Answer", "kind": "Target"}
+    actions: list[Json] = [
+        {"action": "Activate", "card": "Iron Fist, Hero for Hire"},
+        target,
+        target,
+        {
+            "action": "Answer",
+            "kind": "ChooseObject",
+            "pick": {"pick": "Number", "n": 1},
+        },
+        {"action": "Resolve"},
+    ]
+    division: Json = {"purpose": "divide-damage"}
+    if announcing:
+        division["dividing_before_payment"] = True
+    paid: Json = {"taps": ["City of Traitors"] * 3}
+    assert payment_position(actions, [{}, {}, {}, division, paid], 0) == payment_at
+
+
 def test_kicked_counters_are_not_ones_xmage_adds_in_setup() -> None:
     text = "If this creature was kicked, it enters with two +1/+1 counters on it."
     assert entering_counters(text, "PlusOne") == 0

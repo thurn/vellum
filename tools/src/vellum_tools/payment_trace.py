@@ -65,7 +65,13 @@ def before_mana_payment(action: Json, position: Json) -> bool:
     kind = action["kind"]
     return (
         kind in (*CAST_CHOICES, "PaymentPlan")
-        or (kind == "ChooseObject" and bool(position.get("paying_objects")))
+        or (
+            kind == "ChooseObject"
+            and bool(
+                position.get("paying_objects")
+                or position.get("dividing_before_payment")
+            )
+        )
         # A waterbend cost left to mana (CR 701.67a) does not tap a permanent.
         or (kind == "ManaPayment" and cast(Json, action["pick"])["pick"] == "Done")
     )

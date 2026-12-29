@@ -99,6 +99,7 @@ class Position:
     convoke_color: str | None = None
     convoke_pair: int | None = None
     paying_objects: bool = False
+    dividing_before_payment: bool = False
     sole_unless_candidate: str | None = None
     # At a choice of a permanent to sacrifice or a card to discard: the `permanents` and `cards`
     # offered, and how many picks are `left`.
@@ -259,6 +260,7 @@ class Position:
             convoke_color=cast(str | None, t.get("convoke_color")),
             convoke_pair=cast(int | None, t.get("convoke_pair")),
             paying_objects=cast(bool, t.get("paying_objects", False)),
+            dividing_before_payment=cast(bool, t.get("dividing_before_payment", False)),
             sole_unless_candidate=cast(str | None, t.get("sole_unless_candidate")),
             gives_up=cast(Json | None, t.get("gives_up")),
             pairs_entering=cast(bool, t.get("pairs_entering", False)),
