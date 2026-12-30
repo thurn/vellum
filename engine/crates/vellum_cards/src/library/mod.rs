@@ -293,6 +293,7 @@ mod locked_and_returned;
 mod looked_casts_and_shares;
 mod lose_hold_choose;
 mod loyalty_and_exile;
+mod loyalty_copies;
 pub mod loyalty_payments;
 pub mod mana;
 pub mod mana_colors;

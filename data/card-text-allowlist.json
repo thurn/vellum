@@ -116,6 +116,13 @@
       "+1/+1"
     ]
   },
+  "Jaya's Phoenix": {
+    "reason": "wording",
+    "note": "\"Copy the next loyalty ability you activate this turn when you activate it\" and \"when you next activate a loyalty ability this turn, copy it\" make the same delayed triggered ability.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, activate, activate -> deal, activate"
+  },
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
     "note": "\"He's a 3/4 Ninja creature\" replaces his types and sets his base power and toughness, which the renderer lists one by one under the same condition.",

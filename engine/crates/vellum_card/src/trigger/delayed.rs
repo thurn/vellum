@@ -130,6 +130,11 @@ impl Trigger {
     /// instruction earlier in the same resolution chose or noted
     /// ([`crate::ChoiceEffect::NoteUnnotedCreatureType`]). The ability keeps that type as
     /// [`crate::Effect::Delay`] makes it, so a later choice changes nothing.
+    ///
+    /// Or "until end of turn, whenever you activate an ability of a planeswalker of that type": a
+    /// trigger on activating until end of turn ([`Trigger::until`]), whose permanent must have the
+    /// planeswalker type an [`crate::Effect::ChooseValue`] chose earlier in the resolution, which
+    /// [`crate::Effect::GrantTrigger`] keeps in the same way. Leori, Sparktouched Hunter.
     #[must_use]
     pub const fn of_the_chosen_type(self) -> Trigger {
         Trigger {

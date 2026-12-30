@@ -192,7 +192,7 @@ impl Ctx {
     }
 
     /// "Ability you control from an enchantment source": an ability has no card types of its
-    /// own, so the ones `filter` names are its source's.
+    /// own, so what `filter` names, its types or that it is colorless, is its source's.
     pub(super) fn of_source(&mut self, noun: &mut Noun, filter: Filter) {
         let source = self.noun(filter, Kind::Source).singular(Kind::Source);
         noun.suffix(format!("from {}", with_article(&source)));

@@ -112,6 +112,40 @@ fn said_to_be_instant<L: Layout>(
     let of_itself = of_kind.without(t.group_rules_of(RuleKind::LoyaltyAsInstant));
     super::says_of_itself(s, t, slot, of_itself)
         || super::groups::includes(s, t, slot, RuleKind::LoyaltyAsInstant)
+        || an_emblem_says_it_is_instant(s, t, slot, of_kind)
+}
+
+/// Whether an emblem of the controller of the permanent in `slot` says its loyalty abilities may
+/// be activated as instants, among the rule changes `of_kind` (see [CR 114.4]): "Abilities of
+/// emblems function in the command zone."
+///
+/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+#[allow(clippy::disallowed_methods, reason = "an emblem's one face")]
+fn an_emblem_says_it_is_instant<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+) -> bool {
+    let holder = s.controller(slot);
+    let emblems = s.player(holder).emblems().iter();
+    let mut abilities = emblems
+        .flat_map(|&card| t.def(card).faces.iter())
+        .flat_map(|face| face.abilities);
+    abilities.any(|ability| {
+        let Some(rule) = ability.rule() else {
+            return false;
+        };
+        let vellum_card::Governed::ActivateLoyaltyAbilities(vellum_card::Objects::All {
+            filter,
+            ..
+        }) = rule.what
+        else {
+            return false;
+        };
+        t.rule_id(rule).is_some_and(|id| of_kind.contains(id))
+            && filter.matches_x(s, t, slot, holder, &vellum_card::Words::NONE, 0)
+    })
 }
 
 /// Whether `player` may activate one more loyalty ability of the permanent in `slot`, which had one

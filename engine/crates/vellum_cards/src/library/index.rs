@@ -16,6 +16,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     ability_copies::BY_CARD,
     unattach_from_source::BY_CARD,
     borrowed_loyalty::BY_CARD,
+    loyalty_copies::BY_CARD,
     die_and_loyalty::BY_CARD,
     grouped_rolls::BY_CARD,
     exile_return::BY_CARD,

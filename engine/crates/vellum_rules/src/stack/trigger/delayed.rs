@@ -198,7 +198,7 @@ pub(super) fn match_delayed<L: Layout>(
             }
         } else if let Some(info) = fires(s, t, trigger, &mut of, e, None)?
             && (!trigger.chosen_name || named(s, t, d.info.amount, info.object))
-            && (!trigger.chosen_type || of_type(s, t, d.info.amount, info.object))
+            && (!trigger.chosen_type || of_type(s, t, trigger.event, d.info.amount, info.object))
         {
             let mut info = if !carried {
                 info
@@ -604,23 +604,45 @@ fn named<L: Layout>(
         .is_some_and(|(name, object)| s.has_name(t, object.slot, name))
 }
 
-/// Whether `spell`, which a trigger "of that type" ([`vellum_card::Trigger::of_the_chosen_type`])
-/// saw cast, has the creature type numbered `number`, as it is on the stack once it is cast. A
-/// changeling has every type, one that no card of the game names included.
+/// Whether `object`, which a trigger "of that type" ([`vellum_card::Trigger::of_the_chosen_type`])
+/// saw, has the type numbered `number`: the creature type of a spell, as it is on the stack once
+/// it is cast, or the planeswalker type of the permanent whose ability was activated. A changeling
+/// has every creature type, one that no card of the game names included.
 #[cold]
 #[inline(never)]
 fn of_type<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    event: TriggerEvent,
     number: L::Count,
-    spell: Option<ObjectRef<L>>,
+    object: Option<ObjectRef<L>>,
 ) -> bool {
-    let kind = ChosenKind::CreatureType;
+    let kind = if matches!(event, TriggerEvent::Casts) {
+        ChosenKind::CreatureType
+    } else {
+        ChosenKind::PlaneswalkerType
+    };
     let value =
         (u8::try_from(number.to_i64()).ok()).and_then(|n| ChosenValue::<L>::of_number(kind, n));
-    value.zip(spell).is_some_and(|(value, spell)| {
-        let you = s.controller(spell.slot);
-        Filter::Chosen(kind).matches_x(s, t, spell.slot, you, &Words::NONE, value.x())
+    value.zip(object).is_some_and(|(value, object)| {
+        let you = s.controller(object.slot);
+        let filter = Filter::Chosen(kind);
+        // A planeswalker that its ability's cost removed is read as it last was (see CR 608.2h).
+        if !s.is_current(object)
+            && let Some(row) = s.last_known(object)
+        {
+            let source = (object.slot, row);
+            return crate::departed::departed_matches_x(
+                s,
+                t,
+                filter,
+                source,
+                you,
+                &Words::NONE,
+                value.x(),
+            );
+        }
+        filter.matches_x(s, t, object.slot, you, &Words::NONE, value.x())
     })
 }
 

@@ -180,6 +180,15 @@ fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
                 ..
             })
         );
+        // "You may activate loyalty abilities of planeswalkers you control on any player's turn
+        // any time you could cast an instant", which `permanent_rules` reads from the emblems.
+        let loyalty_timing = ability.condition().is_none()
+            && crate::rule_changes::RuleKind::of(rule)
+                == Ok(crate::rule_changes::RuleKind::LoyaltyAsInstant)
+            && matches!(
+                rule.what,
+                vellum_card::Governed::ActivateLoyaltyAbilities(Objects::All { .. })
+            );
         let spell_cost = ability.condition().is_none()
             && crate::rule_changes::RuleKind::of(rule)
                 == Ok(crate::rule_changes::RuleKind::SpellCost)
@@ -199,6 +208,7 @@ fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
                     && spells.shares_card_type_with().is_none()
             );
         if !about_creatures
+            && !loyalty_timing
             && !spell_cost
             && !crate::rule_changes::RuleKind::of(rule)
                 .is_ok_and(crate::rule_changes::RuleKind::of_players)

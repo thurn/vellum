@@ -402,7 +402,8 @@ fn departed_x<L: Layout>(run: &mut Run<'_, '_, L>, object: ObjectRef<L>) -> Opti
 ///
 /// "Whenever a creature with the chosen name ..." ([`Trigger::with_the_chosen_name`]) carries
 /// the number of the name this resolution chose, which the matcher compares and no later
-/// choice changes.
+/// choice changes. One "of that type" ([`Trigger::of_the_chosen_type`]) carries the planeswalker
+/// type it chose in the same way.
 ///
 /// An ability about `player` ([`vellum_card::effect::build::grant_trigger_about`]) carries that
 /// player, fixed now. An illegal target names no player, so nothing is created (see CR 608.2b).
@@ -413,6 +414,7 @@ fn departed_x<L: Layout>(run: &mut Run<'_, '_, L>, object: ObjectRef<L>) -> Opti
 ///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 /// [`Trigger::with_the_chosen_name`]: vellum_card::Trigger::with_the_chosen_name
+/// [`Trigger::of_the_chosen_type`]: vellum_card::Trigger::of_the_chosen_type
 #[cold]
 #[inline(never)]
 pub(crate) fn grant<L: Layout>(
@@ -437,14 +439,19 @@ pub(crate) fn grant<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let name = run.chosen_name_number();
+    let chosen = run.chosen_value();
     let (game, resolution) = run.resolving();
     let mut of = source(resolution, ability);
     trigger::name_one_token(game, &mut of)?;
-    let named = trigger::ability(game.table, &of)
-        .trigger()
-        .is_some_and(|trigger| trigger.chosen_name);
-    let carried = if named {
+    let trigger = trigger::ability(game.table, &of).trigger();
+    let carried = if trigger.is_some_and(|trigger| trigger.chosen_name) {
         name.into()
+    } else if trigger.is_some_and(|trigger| trigger.chosen_type) {
+        // As above, with no type chosen there is nothing to wait for.
+        let Some(value @ ChosenValue::PlaneswalkerType(_)) = chosen else {
+            return Ok(Outcome::NOTHING);
+        };
+        value.number().into()
     } else {
         L::Count::default()
     };

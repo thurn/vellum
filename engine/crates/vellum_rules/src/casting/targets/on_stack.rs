@@ -11,7 +11,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, StackEntry, StackItem, State, Zone};
 use crate::table::GameTable;
-use vellum_card::Types;
+use vellum_card::{Colors, Types};
 
 /// What a spec that targets abilities of `kinds` chooses from, for `itself`: out of line, so
 /// that a game without such a spec runs the object and player paths as before.
@@ -41,6 +41,9 @@ pub(super) fn ability_domain<L: Layout>(
             } else if let Filter::Types(types) = part {
                 // "From an enchantment source".
                 source_types(s, t, entry).intersects(types)
+            } else if part == Filter::Colorless {
+                // "From a colorless source".
+                source_colors(s, t, entry).is_empty()
             } else {
                 true
             }
@@ -83,6 +86,26 @@ fn source_types<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -
     s.last_known(source).map_or_else(
         || t.def(entry.card()).face(entry.face()).types,
         |row| row.derived.types,
+    )
+}
+
+/// The colors of the source of the ability `entry`, read when [`source_types`] reads its types.
+/// An emblem's ability has no source, and an emblem has no color.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed face of a source that has left and kept nothing"
+)]
+fn source_colors<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Colors {
+    let Some(source) = entry.source() else {
+        return Colors::NONE;
+    };
+    let object = s.object(source.slot);
+    if s.is_current(source) && object.zone() != Zone::Nowhere && !object.is_phased_out() {
+        return s.colors(t, source.slot);
+    }
+    s.last_known(source).map_or_else(
+        || t.def(entry.card()).face(entry.face()).colors,
+        |row| row.derived.colors,
     )
 }
 

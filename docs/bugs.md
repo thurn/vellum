@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Abstruse Archaic could copy the ability of a blue source, though it says "from
+  a colorless source". Targeting an ability on the stack read only whose it was
+  and its source's card types, and took every other part of the filter as met.
+  It now reads the source's colors. Review found it before the card landed.
+  Guard: the definition check (`of_abilities` in `vellum_card`'s
+  `check/scope.rs`) refuses any part that this targeting does not read, and the
+  scenario "Abstruse Archaic can't copy an ability from a blue source" in
+  `vellum_cards::library::loyalty_copies`.
+
+- Leori would not have copied the ability of a planeswalker whose cost removed
+  it, where its planeswalker type came from an effect or a copy: the type was
+  read of the card where it had gone. It is now read as the permanent last was.
+  Review found it before the card landed. Guard: none, because no two cards in
+  the pool give a planeswalker such a type and remove it as a cost.
+
 - Synthesis Pod counted the X of the spell exiled to pay for it as 0, so Blaze
   with an X of 2 found a card with mana value 2 rather than 4. The last-known
   row of a card that a cost took keeps no X. A spell that such a cost takes from
@@ -33,11 +48,13 @@ was not found and fixed in the same session. Newest first.
   a double-faced card with a costlier back face was. Guard: none for the class,
   since a filter on the cards a cast may choose among is often right. The limit
   belongs in `CastTerms::spell` or `free_below`.
+
 - A target limited to what a target player's opponents control offered one
   target for each player, so only one of two attackers could be chosen.
   `restricted::most` in `casting/targets/restricted.rs` counts by player for any
   limit it does not list. Guard: the three-player scenario of
   `Portal Manipulator` moves two attackers of one player.
+
 - An ability that only mana of a chosen color may pay for ("{3}, {T}: Draw two
   cards. Spend only mana of the chosen color") was offered for life when the
   color was black and K'rrik, Son of Yawgmoth let its controller pay 2 life for
@@ -345,6 +362,7 @@ was not found and fixed in the same session. Newest first.
   the two kinds of decision apart, since one `Decision` holds either. Guard: the
   tests in `multiplayer::secret_choices` in `vellum_rules_tests` and Negan's
   scenarios in `library/votes.rs`, which both oracles play too.
+
 - A copy of a spell that creatures had convoked treated no creature as having
   convoked it, so a copied Lethal Scheme had no creature connive. `put_copy`
   copied the choices made for the original and left out the objects that paid
