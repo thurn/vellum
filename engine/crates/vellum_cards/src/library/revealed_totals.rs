@@ -25,7 +25,7 @@ const ATLAS: &str = names::PLANAR_ATLAS;
 const OVER_BUDGET: Scenario =
     Scenario::new("Smelting Vat puts no pair over the sacrificed artifact's mana value")
         .interaction(&[DYNAMO, MANALITH, STONE, RING])
-        .battlefield(P0, &[VAT, DYNAMO, names::SWAMP])
+        .battlefield(P0, &[VAT, DYNAMO])
         .library(P0, &[MANALITH, STONE, RING, names::ISLAND])
         .actions(&[
             ME.activates(VAT, 0),
@@ -39,7 +39,7 @@ const OVER_BUDGET: Scenario =
 
 const NOTHING_TAKEN: Scenario = Scenario::new("Smelting Vat may put nothing onto the battlefield")
     .interaction(&[DYNAMO, STONE])
-    .battlefield(P0, &[VAT, DYNAMO, names::SWAMP])
+    .battlefield(P0, &[VAT, DYNAMO])
     .library(P0, &[STONE, names::ISLAND])
     .actions(&[
         ME.activates(VAT, 0),
@@ -67,7 +67,6 @@ const TWO_HITS: Scenario = Scenario::new("Muxus puts every Goblin it reveals ont
 
 const DECLINED_LOOK: Scenario =
     Scenario::new("A declined Planar Atlas look leaves the library as it was")
-        .interaction(&[ATLAS])
         .hand(P0, &[ATLAS])
         .battlefield(P0, &[names::ISLAND; 2])
         .library(P0, &[names::SWAMP, names::FOREST])
