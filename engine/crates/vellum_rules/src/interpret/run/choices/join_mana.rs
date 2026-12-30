@@ -32,6 +32,16 @@ pub(super) fn instruction<L: Layout>(
         total = total.checked_add(paid).ok_or(Full::here())?;
     }
     run.set_outcome(Outcome::of_count(Bitboard::EMPTY, total));
-    run.carry_out(then)?;
+    let outer = std::mem::replace(&mut run.registers.joined_total, true);
+    let done = run.carry_out(then);
+    run.registers.joined_total = outer;
+    done?;
     Ok(run.outcome())
+}
+
+impl<L: Layout> Run<'_, '_, L> {
+    /// Whether "that many" here is the card's X, the total that join forces raised.
+    pub(crate) fn has_joined_total(&self) -> bool {
+        self.registers.joined_total
+    }
 }

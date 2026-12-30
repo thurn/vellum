@@ -348,6 +348,7 @@ mod hideaway;
 mod host_colors;
 mod identical_triggers;
 mod invariants;
+mod join_forces;
 mod keep_by_type;
 mod keep_in_hand_shuffle_rest;
 mod keep_tapped;
