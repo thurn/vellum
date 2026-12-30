@@ -15765,5 +15765,17 @@
     "card": "Shattergang Brothers",
     "scenario": "generated 13: pay exactly for ability 0 on the battlefield",
     "gap": "XMage asks each other player to choose what to sacrifice as a target, and the exporter adds no answer for that player when they have several candidates."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ethereal Forager",
+    "scenario": "Ethereal Forager returns only a card that its own delve exiled",
+    "gap": "XMage asks which exiled card to return after the yes answer, and the script sets no choice for it because Vellum asks nothing where only one card can be returned."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tayam, Luminous Enigma",
+    "scenario": "Tayam pays with counters of two kinds from two creatures",
+    "gap": "Vellum has one way to pay and asks nothing, so the script names no counters, and the Forge harness takes the first ones it finds, which leaves Grizzly Bears its two +1/+1 counters."
   }
 ]
