@@ -87,3 +87,52 @@ fn every_card_spec_moment_opens_and_plays_to_its_end() {
         problems.join("\n")
     );
 }
+
+/// Changing the attackers of three blockers in one beat must leave the tapped
+/// creature that activated the ability in its resting place.
+#[test]
+fn only_the_exchanged_blockers_move() {
+    use app_client::driver::{Moment, Name};
+    use vellum_protocol::script::BLOCKER_CHANGES_ATTACKER;
+
+    for side in [Side::YOU, Side::OPPONENT] {
+        for class in [SizeClass::Regular, SizeClass::Compact] {
+            let size = Windows::Class(class).windows()[0].size;
+            let mut page = pages::page(
+                "general-jarkeld/exchanges-two-blockers-for-one",
+                side,
+                class,
+                size,
+            )
+            .expect("the two-for-one exchange");
+            let changes: Vec<_> = page
+                .timeline()
+                .into_iter()
+                .filter(|step| step.case.as_deref() == Some(BLOCKER_CHANGES_ATTACKER))
+                .collect();
+            assert_eq!(changes.len(), 3);
+            let first = &changes[0];
+            let exchange = page
+                .steps()
+                .into_iter()
+                .find(|step| {
+                    matches!(step.name, Name::Step(view, beat, index)
+                    if (view as usize, beat as usize, index as usize)
+                        == (first.view, first.beat, first.index))
+                })
+                .expect("the exchange plays");
+            let mut pose = |time| {
+                page.seek(&Moment::At(Duration(time)))
+                    .expect("a replay time");
+                let card = page.find(r#"card "General Jarkeld""#);
+                page.frame().resolved[card.index as usize]
+                    .pose
+                    .expect("a permanent")
+            };
+            let before = pose(exchange.from - 1);
+            for time in [exchange.from, exchange.middle, exchange.to] {
+                assert_eq!(pose(time), before, "{side:?} {class:?} at {time}");
+            }
+        }
+    }
+}

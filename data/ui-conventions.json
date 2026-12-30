@@ -5822,6 +5822,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Exchanging blockers",
+      "rule": "When two attackers exchange blockers, the reassigned blockers slide together and their lines point to the new attackers. Idle creatures and blockers still facing the same attacker stay in place. An illegal exchange moves nothing."
+    },
+    {
+      "kind": "not-seen",
       "name": "Exiling a red or black permanent",
       "rule": "Celestial Purge uses the standard battlefield targeting prompt. Only eligible red and black permanents can be picked. Both players see the target move to exile on resolution."
     },

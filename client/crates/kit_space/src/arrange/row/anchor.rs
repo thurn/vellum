@@ -59,6 +59,12 @@ impl Anchored<'_> {
             .filter(|&index| self.face[index].is_some())
             .collect();
         fixed.sort_by(|&a, &b| middle(a).total_cmp(&middle(b)));
+        if fixed.len() > 1
+            && fixed.len() < self.wants.len()
+            && let Some(placed) = self.in_openings(&fixed, step)
+        {
+            return placed;
+        }
         let free: Vec<usize> = (0..self.wants.len())
             .filter(|&index| self.face[index].is_none())
             .collect();
@@ -72,6 +78,53 @@ impl Anchored<'_> {
         self.visit((&fixed, &free, &natural), &mut before, step, &mut best);
         let best = best.expect("every row has at least one split");
         (best.order, best.lefts)
+    }
+
+    /// When several anchors can trade places, keep the other groups at their
+    /// ordinary left edges and layers. Settle each run of anchors between its
+    /// neighbours. If different widths or gaps make that impossible, let the
+    /// usual split search move the neighbours to make room.
+    fn in_openings(
+        &self,
+        fixed: &[usize],
+        step: &impl Fn(usize, usize) -> f32,
+    ) -> Option<(Vec<usize>, Vec<f32>)> {
+        let mut order: Vec<_> = (0..self.wants.len()).collect();
+        let mut lefts = self.wants.to_vec();
+        let mut anchors = fixed.iter().copied();
+        let mut start = 0;
+        while start < order.len() {
+            if self.face[start].is_none() {
+                start += 1;
+                continue;
+            }
+            let mut end = start;
+            while end < order.len() && self.face[end].is_some() {
+                order[end] = anchors.next().expect("one place per anchor");
+                end += 1;
+            }
+            let left = if start == 0 {
+                self.ends.0
+            } else {
+                lefts[start - 1] + step(order[start - 1], order[start])
+            };
+            let last = order[end - 1];
+            let right = if end == order.len() {
+                self.ends.1
+            } else {
+                lefts[end] - (step(last, order[end]) - self.widths[last])
+            };
+            let run = Anchored {
+                ends: (left, right),
+                ..*self
+            };
+            lefts[start..end].copy_from_slice(&run.settle(&order[start..end], step));
+            if lefts[end - 1] + self.widths[last] > right + f32::EPSILON {
+                return None;
+            }
+            start = end;
+        }
+        Some((order, lefts))
     }
 
     /// Tries each way of splitting the rest about the anchored groups that begins with

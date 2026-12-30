@@ -3212,6 +3212,10 @@ recordings do not show them.
   shows a line with the rule's words, built like the shadow line. Blockers that
   can't block an attacker are not offered for it, as with any ineligible
   blocker. Flanking's trigger plate is labelled "Flanking" alone.
+- **Exchanging blockers.** When two attackers exchange blockers, the reassigned
+  blockers slide together and their lines point to the new attackers. Idle
+  creatures and blockers still facing the same attacker stay in place. An
+  illegal exchange moves nothing.
 - **Exiling a red or black permanent.** Celestial Purge uses the standard
   battlefield targeting prompt. Only eligible red and black permanents can be
   picked. Both players see the target move to exile on resolution.

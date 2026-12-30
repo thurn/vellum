@@ -70,6 +70,12 @@ pub(super) fn retarget(
         last.from = from;
     }
     last.to = *to;
+    // Simultaneous assignments can move a neighbour in an intermediate
+    // layout and put it right back. Hold its exact pose instead of interpolating
+    // a rotation from itself to itself for the length of the slide.
+    if follower_slide && start == room.from && !last.moves() {
+        last.duration = 0;
+    }
     // The same segment in the records, which the interface checks read.
     if let Some(record) = records.iter_mut().rev().find(|record| {
         record.slot == slot
@@ -81,6 +87,7 @@ pub(super) fn retarget(
             record.segment.from = from;
         }
         record.segment.to = *to;
+        record.segment.duration = last.duration;
     }
     true
 }
