@@ -2,14 +2,8 @@
 //! apart: by their places in that player's own list, with the cards that are spells on one face
 //! and lands on another after the rest.
 //!
-//! Implements: CR 605.3a
-//!
-//! CR 605.3a: "A player may activate an activated mana ability whenever they have priority,
-//! whenever they are casting a spell or activating an ability that requires a mana payment, or
-//! whenever a rule or effect asks for a mana payment, even if it's in the middle of casting or
-//! resolving a spell or activating or resolving an ability."
-//!
-//! The rules leave the choice to the player, and a payment plan makes it for them. A game index
+//! The rules leave to the player which mana abilities to activate (see CR 605.3a), and a
+//! payment plan makes that choice for them. A game index
 //! depends on which seat's list named a card first, so it cannot make the choice: the same
 //! board would be paid for differently with the seats swapped. A card's place in the paying
 //! player's list moves with the player, and keeps the order the list was written in. A modal
