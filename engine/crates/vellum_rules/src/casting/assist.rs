@@ -25,9 +25,11 @@
 //! another action or pass."
 //!
 //! A spell whose caster needs the help is offered where another player could give it, as far as
-//! everybody can see ([`helped`]). Only a cast from a hand or the command zone, by a player with
-//! priority, is offered so: a card that goes back to another zone would lose the permission it was
-//! cast with. Any other spell with assist still asks its caster, who can pay for it alone.
+//! everybody can see ([`helped`]): as a spell or ability resolves, from any zone, since an undone
+//! cast there restores the state it began from ([`super::start::cast_during_resolution`]); and by a
+//! player with priority from a hand or the command zone only, since a card that goes back to another
+//! zone would lose the permission it was cast with. Any other spell with assist still asks its
+//! caster, who can pay for it alone.
 //!
 //! [CR 734.1]: https://yawgatog.com/resources/magic-rules/#R7341
 //! [CR 734.2]: https://yawgatog.com/resources/magic-rules/#R7342
@@ -138,7 +140,21 @@ fn beside<L: Layout>(mut cost: PaymentCost<L>, generic: u64) -> PaymentCost<L> {
     cost
 }
 
-/// What `player`, who may cast the card in `slot` with priority but can't pay `cost`, its total cost
+/// Whether casting the card in `slot` with `face` may be undone for want of help, so that a
+/// resolution keeps the state it began from.
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+pub(super) fn may_undo<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> bool {
+    t.can(Capability::Assist)
+        && has(s, t, player, slot, s.copiable(slot).turned(t, face).face(t))
+}
+
+/// What `player`, who may cast the card in `slot` but can't pay `cost`, its total cost
 /// by its own symbols, would have to pay beside the player who could help them most: `None` where
 /// nobody could help.
 #[cold]
@@ -152,35 +168,33 @@ pub(super) fn helped<L: Layout>(
     cost: PaymentCost<L>,
     probe: &CastProbe,
 ) -> Option<PaymentCost<L>> {
-    if !matches!(from, From::Priority | From::PriorityFree) {
-        return None;
-    }
-    rest_beside_help(s, t, player, way, from.free(), cost).unwrap_or_else(|_| {
+    rest_beside_help(s, t, player, way, from, cost).unwrap_or_else(|_| {
         probe.mark_incomplete();
         None
     })
 }
 
-/// [`helped`] of a cast by a player with priority.
+/// [`helped`], which may fail for want of room.
 fn rest_beside_help<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     (slot, face_index, face, costs): (L::Slot, FaceIx, &Face, Castings),
-    free: bool,
+    from: From,
     cost: PaymentCost<L>,
 ) -> Result<Option<PaymentCost<L>>, Full> {
+    let priority = matches!(from, From::Priority | From::PriorityFree);
     let generic = cost.generic.to_u64();
     if generic == 0
         || !has(s, t, player, slot, face)
-        || !returns_to(s.object(slot).zone())
+        || priority && !returns_to(s.object(slot).zone())
         || just_undone(s, t, player, slot)?
     {
         return Ok(None);
     }
     let paying = Paying::casting(s, t, slot, face_index)
         .cast_by(s, t, player)
-        .for_costs(t, face, costs, free);
+        .for_costs(t, face, costs, from.free());
     let mut most = 0;
     for helper in others(s, player) {
         most = most.max(most_seen(s, t, helper, generic, paying)?);
@@ -261,7 +275,7 @@ fn is_settled<L: Layout>(c: &Casting<L>) -> bool {
 
 /// Whether the cast `c` can be undone, so that its caster may rely on the help of another player.
 fn may_be_undone<L: Layout>(c: &Casting<L>) -> bool {
-    returns_to(c.from) && !c.resolving()
+    c.resolving() || returns_to(c.from)
 }
 
 /// Whether the caster of `c` can pay the total cost with nobody's help, or with none beyond what has

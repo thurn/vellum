@@ -363,7 +363,9 @@ fn offer_spell<L: Layout>(
         face: cast_face,
         costs,
     };
-    cast_during_resolution(game, resolution, player, option, terms)?;
+    if !cast_during_resolution(game, resolution, player, option, terms)? {
+        return Ok(None);
+    }
     if face == CastFace::DownTurnedUpWhenUsed {
         // The permanent the spell becomes is turned face up as it is used, after what cast it
         // has gone: the spell remembers it, and passes it on as it resolves.
@@ -500,6 +502,13 @@ pub(crate) fn search_cast_options<L: Layout>(
 /// A pause leaves the cast at its question in the replayed view. The committed state still
 /// holds the original resolution and its record.
 ///
+/// Returns whether the spell was cast. A cast with assist that its caster could not pay for in the
+/// end is undone (see [CR 734.1]), and then the game is as it was before: this state is the replayed
+/// one, so a copy of it taken here reverses everything, whatever zone the card was in and whatever
+/// permission let it be cast.
+///
+/// [CR 734.1]: https://yawgatog.com/resources/magic-rules/#R7341
+///
 /// # Errors
 ///
 /// Returns [`Stop::Pause`] for an unanswered choice and [`Stop::Full`] at a capacity limit.
@@ -513,7 +522,12 @@ pub fn cast_during_resolution<L: Layout>(
     player: Seat,
     option: Opt<L>,
     terms: CastTerms,
-) -> Result<(), Stop> {
+) -> Result<bool, Stop> {
+    let Opt::Cast { slot, face, .. } = option else {
+        unreachable!("a cast option");
+    };
+    let before = super::assist::may_undo(game.state, game.table, player, slot, face)
+        .then(|| (Box::new(game.state.clone()), game.sink.len()));
     // The resolving entry still occupies its original place in the event stream. The
     // spell goes above it; all of its casting steps belong to that new entry.
     game.sink.enter(|entry| Cause::Player {
@@ -527,7 +541,16 @@ pub fn cast_during_resolution<L: Layout>(
     let cast = answer_steps(game, resolution, player, option, terms);
     game.sink.resolving_for = resolving_for;
     game.sink.leave();
-    cast
+    cast?;
+    // Nothing takes a spell off the stack while it is being cast but undoing the cast.
+    if let Some((state, events)) = before
+        && game.state.object(slot).zone() != Zone::Stack
+    {
+        *game.state = *state;
+        game.sink.truncate(events);
+        return Ok(false);
+    }
+    Ok(true)
 }
 
 fn answer_steps<L: Layout>(

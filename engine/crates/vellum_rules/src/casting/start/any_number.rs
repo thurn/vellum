@@ -149,8 +149,9 @@ fn cast_each_if_able<L: Layout>(
             face,
             costs,
         };
-        cast_during_resolution(game, resolution, player, option, terms)?;
-        cast.insert(spell);
+        if cast_during_resolution(game, resolution, player, option, terms)? {
+            cast.insert(spell);
+        }
         cards.remove(slot);
     }
     Ok(cast)
