@@ -130,6 +130,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
+            | Amount::EmergeToughness
             | Amount::TwoToTheX
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)

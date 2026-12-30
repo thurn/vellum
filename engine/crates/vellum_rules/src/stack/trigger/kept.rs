@@ -63,6 +63,13 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::ExploresAfterLeaving) {
         keep_explorers(s, t, leaving.clone())?;
     }
+    if t.can(Capability::ReadsDepartedConvokers) {
+        for (slot, _) in leaving.clone() {
+            if let Some(permanent) = s.permanent_at(slot) {
+                s.keep_convoker(permanent)?;
+            }
+        }
+    }
     if t.can(Capability::SharingTargets) {
         keep_sharing_targets(s, t, leaving.clone())?;
     }

@@ -435,6 +435,9 @@ pub enum Amount {
     /// permanents its spell's own ability sacrificed ([`crate::KeywordEffect::RememberSacrificedOnSpell`]).
     /// It is 0 for a permanent that was not cast, a copy of the spell among them.
     SacrificedForSpell,
+    /// "The sacrificed creature's toughness": the last known toughness of the creature sacrificed
+    /// for its permanent's emerge cost (see CR 702.119a and CR 608.2h), 0 if none was.
+    EmergeToughness,
     /// "X +1/+1 counters on it, where X is [amount]", of a permanent whose spell's own ability
     /// found the amount as it resolved ([`crate::KeywordEffect::NoteNumberOnSpell`]). It reads the
     /// number noted, and the amount in it only says in words what that was. It is 0 for a

@@ -22,6 +22,7 @@ mod taken;
 mod target_life;
 mod unless_tap;
 mod waterbend;
+mod what_paid;
 pub use convoke::{CONVOKE, CONVOKED, COUNTED, DELVE_AND_CONVOKE};
 pub use cost_slots::{EQUIP_QUALITY, KICKER_SACRIFICE, TOP_X};
 pub use evidence_kinds::{EXAMINED, INCINERATED, MONITORED, REDUCED, RISEN, WARD};
@@ -643,6 +644,9 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::VENERATED_LOXODON, CONVOKED),
     (names::KNIGHT_ERRANT_OF_EOS, COUNTED),
     (names::HOGAAK_ARISEN_NECROPOLIS, DELVE_AND_CONVOKE),
+    (what_paid::ADIPOSE, what_paid::EMERGED),
+    (what_paid::DUST, what_paid::SPARED),
+    (what_paid::HATCHLING, what_paid::FROM_TWO_ZONES),
     (names::CRYSTAL_ROD, MAY_PAY),
     (names::DISRUPTOR_FLUTE, NAMED_SPELL_COSTS),
     (names::DAMPING_SPHERE, SPELL_TAX),

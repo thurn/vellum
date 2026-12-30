@@ -566,6 +566,7 @@ impl<L: Layout> State<L> {
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
+            | Amount::EmergeToughness
             | Amount::TwoToTheX
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)

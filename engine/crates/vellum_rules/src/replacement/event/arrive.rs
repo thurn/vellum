@@ -66,6 +66,9 @@ pub struct Entry<L: Layout = Small> {
     /// How many creatures convoked its spell (see CR 702.51a), which the permanent remembers
     /// ([`Memo::ConvokedBy`]) before any of its enters abilities reads the number.
     pub convoked: L::Count,
+    /// The toughness of the creature sacrificed for its spell's emerge cost (see CR 702.119a),
+    /// which the permanent remembers ([`Memo::EmergeToughness`]) before its enters abilities read it.
+    pub emerge_toughness: L::Count,
     /// The keywords of the creature cards its spell's delve exiled, which the permanent remembers
     /// ([`Memo::DelvedKeywords`]) before the layers first apply to it.
     pub delved: Keywords,
@@ -214,6 +217,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if !vellum_kernel::Number::is_zero(entry.convoked) {
         s.remember(slot, Memo::ConvokedBy(entry.convoked))?;
+    }
+    if !vellum_kernel::Number::is_zero(entry.emerge_toughness) {
+        s.remember(slot, Memo::EmergeToughness(entry.emerge_toughness))?;
     }
     if !entry.delved.is_empty() {
         s.remember_delved(slot, entry.delved)?;

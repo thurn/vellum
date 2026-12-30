@@ -152,6 +152,7 @@ fn numbers() {
         (CastingKind::Prowl, 29),
         (CastingKind::Teamwork, 30),
         (CastingKind::MoreThanMeetsTheEye, 31),
+        (CastingKind::Emerge, 32),
     ];
     for (kind, index) in casting {
         assert_eq!(kind.index(), index, "{kind:?}");
@@ -333,6 +334,8 @@ fn numbers() {
         ),
         (Memo::NotedManaOf(vellum_card::ManaColor::White, 1), 138),
         (Memo::LastExiled(link), 139),
+        (Memo::EmergeToughness(1), 140),
+        (Memo::ConvokerLeft(link), 141),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

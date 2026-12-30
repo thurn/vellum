@@ -78,6 +78,7 @@ use super::parts;
 use super::steps::top;
 
 mod both;
+mod emerge;
 mod offering;
 
 pub(super) use both::{Both, both, refusal_of_both};
@@ -847,6 +848,7 @@ pub(super) fn pay<L: Layout>(
         return Ok(());
     };
     let action = keyword.action();
+    emerge::note_toughness(s, t, keyword, spell, slot)?;
     parts::pay_with_all(s, t, sink, action, chosen, c.player, Bitboard::single(slot))?;
     // A tapped creature stays where it is, and so would its memo of the spell.
     if !matches!(action, CostAction::Sacrifice) {

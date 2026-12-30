@@ -80,10 +80,10 @@ impl Kinds {
     /// sharing bits 27 to 31, kind 13 (replicate) sharing bit 25, and every later kind sharing
     /// bit 26 with other memos. Readers match the variant, so a shared bit only makes them look
     /// further.
-    const fn of_kind_bits(bits: u32) -> u32 {
-        ((bits & 0xff) << 1)
-            | (((bits >> 8) & 0x1f) << 27)
-            | (((bits >> 13) & 1) << 25)
+    const fn of_kind_bits(bits: u64) -> u32 {
+        (((bits & 0xff) as u32) << 1)
+            | ((((bits >> 8) & 0x1f) as u32) << 27)
+            | ((((bits >> 13) & 1) as u32) << 25)
             | (((bits >> 14 != 0) as u32) << 26)
     }
 

@@ -99,6 +99,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::TimesReplicated
         | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
+        | Amount::EmergeToughness
         | Amount::TwoToTheX
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
@@ -230,6 +231,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::TimesReplicated
         | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
+        | Amount::EmergeToughness
         | Amount::TwoToTheX
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)

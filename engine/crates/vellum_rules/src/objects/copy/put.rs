@@ -17,7 +17,7 @@ use crate::layout::Layout;
 use crate::query::Copiable;
 use crate::replacement::event::{self, Event, EventKind, MatchedEvent, Reason};
 use crate::state::{ObjectRef, Shares, StackEntry, StackItem, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Puts a copy (or a batch of `batch_count` identical copies in `Large`) with the copiable values
 /// `what` and the entry `copy` (the original's, its targets chosen) on the stack under
@@ -95,6 +95,12 @@ pub(super) fn put_copy<L: Layout>(
         casting::gift::copy(s, t, original.slot, slot)?;
     } else if let Some(opponent) = departed_gift {
         s.remember(slot, Memo::GiftTo(opponent))?;
+    }
+    // Its effects read the objects that paid for the original.
+    if let Some(original) = original
+        && t.can_either(Capability::ReadsConvokers, Capability::ReadsEmergeToughness)
+    {
+        s.copy_what_paid(original, s.object_ref(slot))?;
     }
     // And the creature type chosen for its targets.
     casting::chosen_type::copy(s, chosen, slot)?;

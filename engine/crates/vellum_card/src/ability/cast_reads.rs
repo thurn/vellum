@@ -33,6 +33,19 @@ impl Ability {
         counts
     }
 
+    /// Whether it is a "when this enters" trigger that reads the toughness of the creature
+    /// sacrificed for its permanent's emerge cost ([`Amount::EmergeToughness`]). It keeps the
+    /// number as it triggers, for a permanent that has left before it resolves.
+    pub fn reads_emerge_toughness_as_it_enters(&self) -> bool {
+        let mut reads = false;
+        if self.triggers_as_it_enters() {
+            self.walk(&mut |node| {
+                reads |= matches!(node, Node::Amount(Amount::EmergeToughness));
+            });
+        }
+        reads
+    }
+
     /// Whether it triggers when its own permanent enters.
     fn triggers_as_it_enters(&self) -> bool {
         self.trigger().is_some_and(|trigger| {

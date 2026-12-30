@@ -185,6 +185,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::TimesReplicated
         | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
+        | Amount::EmergeToughness
         | Amount::TwoToTheX
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)

@@ -21414,5 +21414,24 @@
       "lose"
     ],
     "order": "exile, deal -> exile, lose, deal"
+  },
+  "Everything Comes to Dust": {
+    "reason": "wording",
+    "note": "\"All creatures except those that share a creature type with a creature that convoked this spell\" is every creature that isn't a permanent sharing one with any of the creatures that convoked it.",
+    "missing": [
+      "except"
+    ],
+    "extra": [
+      "not",
+      "permanent"
+    ]
+  },
+  "Adipose Offspring": {
+    "reason": "wording",
+    "note": "\"X of those tokens, where X is the sacrificed creature's toughness\" is that many of the same 2/2 white Alien token, which the renderer names in full.",
+    "missing": [],
+    "extra": [
+      "2/2"
+    ]
   }
 }

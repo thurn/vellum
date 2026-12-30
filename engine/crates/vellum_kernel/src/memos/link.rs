@@ -249,6 +249,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpentFrom(_, _)
             | Memo::NumberForSpell(_)
             | Memo::ConvokedBy(_)
+            | Memo::EmergeToughness(_)
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)
             | Memo::Drawn
@@ -335,6 +336,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReturnSource(link)
             | Memo::ExileOfferedBy(link)
             | Memo::ExilesAsResolves(link)
+            | Memo::ConvokerLeft(link)
             | Memo::SoleTarget(link)
             | Memo::EmblemOf(link)
             | Memo::WasBlocking(link)

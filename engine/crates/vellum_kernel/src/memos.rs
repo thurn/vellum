@@ -262,8 +262,8 @@ impl<L: Layout> Store<L> for Memos<L> {
             if let Memo::CrewedByKinds(kinds) = e.memo {
                 crate::fit::fits_number::<M::Count>("the kinds of crewer", kinds.to_i64())?;
             }
-            if let Memo::ConvokedBy(creatures) = e.memo {
-                crate::fit::fits_number::<M::Count>("convoking creatures", creatures.to_i64())?;
+            if let Memo::ConvokedBy(paid) | Memo::EmergeToughness(paid) = e.memo {
+                crate::fit::fits_number::<M::Count>("what paid for a spell", paid.to_i64())?;
             }
             if let Memo::NumberForSpell(count) = e.memo {
                 crate::fit::fits_number::<M::Count>("the number kept for a spell", count.to_i64())?;

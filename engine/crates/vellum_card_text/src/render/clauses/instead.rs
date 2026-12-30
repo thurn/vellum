@@ -776,7 +776,8 @@ const fn says_instead(condition: Condition) -> bool {
                 | CastingKind::Gift
                 | CastingKind::Evidence
                 | CastingKind::Bargain
-                | CastingKind::Teamwork,
+                | CastingKind::Teamwork
+                | CastingKind::Emerge,
         ) | Condition::ActivationSpentFrom(_)
             | Condition::Compare(crate::Amount::ActivationColorsSpent, ..)
     )

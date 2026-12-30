@@ -394,6 +394,14 @@ with_first_capabilities! {
     /// ([`vellum_card::Ability::retain_counters_except`]), so each move looks for that ability, and
     /// the counters on a card off the battlefield are read with its characteristics.
     KeepsCounters = 372,
+    /// A card reads the toughness of the creature sacrificed for a spell's emerge cost
+    /// ([`vellum_card::Amount::EmergeToughness`]), so paying that cost writes
+    /// [`crate::Memo::EmergeToughness`] and the permanent the spell becomes keeps it.
+    ReadsEmergeToughness = 370,
+    /// A card compares creature types with the creatures that convoked its spell
+    /// ([`vellum_card::Objects::Convoked`]), so one that leaves the battlefield before the spell
+    /// resolves is read as it last was, through [`crate::Memo::ConvokerLeft`].
+    ReadsDepartedConvokers = 371,
     /// An ability triggers on damage to a player being prevented
     /// ([`vellum_card::TriggerEvent::DamagePreventedTo`]), so what is prevented of the damage dealt
     /// to each player at one time is added up.

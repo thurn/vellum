@@ -245,6 +245,7 @@ pub(super) fn pay_both<L: Layout>(
     );
     for ((keyword, chosen), slot) in both.into_iter().zip(taken) {
         if let Some(slot) = slot {
+            super::emerge::note_toughness(s, t, keyword, spell, slot)?;
             let objects = Bitboard::single(slot);
             parts::pay_with_all(s, t, sink, keyword.action(), chosen, player, objects)?;
         }

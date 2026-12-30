@@ -336,6 +336,14 @@ was not found and fixed in the same session. Newest first.
   the two kinds of decision apart, since one `Decision` holds either. Guard: the
   tests in `multiplayer::secret_choices` in `vellum_rules_tests` and Negan's
   scenarios in `library/votes.rs`, which both oracles play too.
+- A copy of a spell that creatures had convoked treated no creature as having
+  convoked it, so a copied Lethal Scheme had no creature connive. `put_copy`
+  copied the choices made for the original and left out the objects that paid
+  for it, which the copy's effects read too (CR 707.10). `State::copy_what_paid`
+  now gives the copy the original's convoking creatures and their number, and
+  the toughness of the creature its emerge cost sacrificed. Guard: the scenarios
+  "a copy of the spell spares what the original does" and "a copy of the spell
+  counts the same creature" in `library/costs/what_paid.rs`.
 
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom

@@ -79,6 +79,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReturnSource(_)
             | Memo::ExileOfferedBy(_)
             | Memo::ExilesAsResolves(_)
+            | Memo::ConvokerLeft(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::InBlockThisTurnWith(_)
@@ -90,6 +91,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpentFrom(_, _)
             | Memo::NumberForSpell(_)
             | Memo::ConvokedBy(_)
+            | Memo::EmergeToughness(_)
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)
             | Memo::CostAttackedPlaneswalker(_)

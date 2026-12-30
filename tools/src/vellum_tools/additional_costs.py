@@ -84,6 +84,23 @@ def beholds_several(cards: Cards, card: str) -> bool:
     return any(part.get("action") in BEHOLDS_SEVERAL for each in parts for part in each)
 
 
+def escape_exiles_permanent(cards: Cards, card: str, face: int, costs: int) -> bool:
+    """Whether the cast pays an escape cost that also exiles a permanent its caster chooses, as
+    "Exile a land you control" does. Its picks have the purpose "exile-cost" and those of the
+    other cards, from the graveyard, "exile-other-cost"."""
+    return any(
+        option["keyword"] == "Escape"
+        and costs & (1 << cast(int, option["bit"]))
+        and any(
+            part.get("action") == "Exile" and part.get("zone") == "Battlefield"
+            for part in cast(
+                list[Json], cast(Json, option.get("cost") or {}).get("parts", [])
+            )
+        )
+        for option in cards.casting(card, face)
+    )
+
+
 def add_cost_picks(step: Json, cards: Cards, card: str, face: int, costs: int) -> None:
     """Give Forge's cast `step` an empty list for each cost whose objects its caster chooses. The
     picks of `forge_payment.record_payment_pick` join it, and it stays empty where Vellum asks
@@ -92,6 +109,8 @@ def add_cost_picks(step: Json, cards: Cards, card: str, face: int, costs: int) -
         step["tap-chosen"] = []
     if beholds_and_exiles(cards, card, face):
         step["behold"] = []
+    if escape_exiles_permanent(cards, card, face, costs):
+        step["escape-permanent"] = []
     chosen_exile = any(
         costs & (1 << cast(int, option["bit"]))
         and any(
