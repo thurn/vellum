@@ -19,6 +19,7 @@ was not found and fixed in the same session. Newest first.
   now keeps what a copy takes (`LastKnown::inherited`). No type makes a copy
   path pass it. Guard: scenarios on Cleaver Skaab and Mirage Phalanx that copy a
   departed token.
+
 - A permission to spend mana as any color "to activate this permanent's
   abilities" (`Filter::OneOf(&Objects::This)`) applied to nothing: the two
   readers of the rule matched the filter without the permanent that made it, so
