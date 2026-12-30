@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::DreamPillager
     .keywords(Keywords::FLYING)
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
-            exile(top_of_library_amount(&you(), &Amount::ThatMany)),
+            exile(top_of_library_amount(&you(), &Amount::Carried)),
             permit_cast(you(), those(), Duration::EndOfTurn, CastTerms::PLAIN),
         ])),
     ])

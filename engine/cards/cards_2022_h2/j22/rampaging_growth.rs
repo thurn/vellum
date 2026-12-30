@@ -5,6 +5,7 @@
 //! Search your library for a basic land card, put it onto the battlefield, then shuffle. Until end
 //! of turn, that land becomes a 4/3 Insect creature with reach and haste. It's still a land.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

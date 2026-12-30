@@ -8,6 +8,7 @@
 //! on it. If it's a Unicorn, put two +1/+1 counters on it instead. ({G/W} can be paid with either
 //! {G} or {W}.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};

@@ -8,6 +8,7 @@
 //! When this creature dies, put each permanent card exiled with it onto the battlefield under the
 //! control of that card's owner.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

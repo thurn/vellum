@@ -6,6 +6,7 @@
 //! you control.
 //! You may have Imaryll assign its combat damage as though it weren't blocked.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

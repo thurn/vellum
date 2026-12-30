@@ -7,6 +7,7 @@
 //! the amount of life you gained this turn. If you do, create an X/X black Demon creature token
 //! with flying.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SizedTokens;

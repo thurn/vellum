@@ -6,6 +6,7 @@
 //! 4 damage to that player.
 //! {1}{B}, Sacrifice a creature: You gain 4 life.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +2/+2, has flying, and can't attack you or planeswalkers you control.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

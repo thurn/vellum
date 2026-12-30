@@ -8,6 +8,7 @@
 //! At the beginning of your end step, create a 0/0 colorless Construct artifact creature token with
 //! "This token gets +1/+1 for each artifact you control."
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Urza, Chief Artificer

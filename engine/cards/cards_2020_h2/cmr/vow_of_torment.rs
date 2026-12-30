@@ -6,6 +6,7 @@
 //! Enchanted creature gets +2/+2, has menace, and can't attack you or planeswalkers you control.
 //! (It can't be blocked except by two or more creatures.)
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

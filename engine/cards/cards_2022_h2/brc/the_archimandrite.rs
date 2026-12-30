@@ -38,7 +38,7 @@ pub static CARD: CardDef = Printed::TheArchimandrite
                 permanents(ADVISORS_ARTIFICERS_AND_MONKS),
                 &[
                     Modification::AddKeywords(Keywords::VIGILANCE),
-                    Modification::plus_pt_by(&Amount::ThatMany, &Amount::Fixed(0)),
+                    Modification::plus_pt_by(&Amount::Carried, &Amount::Fixed(0)),
                 ],
                 Duration::EndOfTurn,
             )),

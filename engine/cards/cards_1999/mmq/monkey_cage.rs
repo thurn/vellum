@@ -5,6 +5,7 @@
 //! When a creature enters, sacrifice this artifact and create X 2/2 green Monkey creature tokens,
 //! where X is that creature's mana value.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static MONKEY: CardDef = unprinted_token(

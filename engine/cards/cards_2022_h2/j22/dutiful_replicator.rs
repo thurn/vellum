@@ -5,6 +5,7 @@
 //! When this creature enters, you may pay {1}. When you do, create a token that's a copy of target
 //! token you control not named Dutiful Replicator.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

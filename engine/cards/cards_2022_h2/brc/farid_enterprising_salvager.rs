@@ -9,6 +9,7 @@
 //! • Goad target creature.
 //! • Discard a card, then draw a card.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

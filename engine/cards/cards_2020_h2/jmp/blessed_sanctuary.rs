@@ -5,6 +5,7 @@
 //! Prevent all noncombat damage that would be dealt to you and creatures you control.
 //! Whenever a nontoken creature you control enters, create a 2/2 white Unicorn creature token.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Replaced;
