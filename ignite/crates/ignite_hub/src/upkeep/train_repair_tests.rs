@@ -544,6 +544,8 @@ fn a_staging_handoff_saves_the_original_author_and_notifies_a_dependent_once() {
     assert_eq!(saved["authors"][original.as_str()], "original-worker");
     assert_eq!(saved["group"]["tickets"][0][1], "acceptance");
     assert_eq!(saved["landed"], json!(["bbbb"]));
+    // `restorations` reads which train excluded the change from here.
+    assert_eq!(saved["decision"]["pin"], json!(train.pin));
     let landing = json!({"ticket": original, "machine": "m-1", "session": "local_repair",
         "work": {"commits":["eeee"], "files":["src/a.rs"], "note":"Repaired"},
         "restores_revert": true,

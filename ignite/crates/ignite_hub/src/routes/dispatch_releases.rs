@@ -34,7 +34,7 @@ use ignite_core::ids::{MachineId, SessionId, TicketId};
 use ignite_core::pins::{CONTENT_REFUSALS, machine_label};
 use ignite_core::protocol::emergency::{Emergency, EmergencyScope};
 use ignite_core::protocol::hub::{LastHolder, Release, ReleaseCause};
-use ignite_core::protocol::tickets::{Operation, Status, Ticket, TicketFields};
+use ignite_core::protocol::tickets::{Operation, REVERTED_KEY, Status, Ticket, TicketFields};
 use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
 use ignite_store::hub::releases::{self, Releases};
@@ -529,13 +529,26 @@ fn counted(
 }
 
 /// Records a counted release in the release's transaction, and returns the ticket's releases
-/// when it is now held back, for [`file_after`] once the transaction commits.
+/// when it is now held back, for [`file_after`] once the transaction commits. A release that
+/// follows a close refused for a revert mark holds the ticket back too, but files nothing here:
+/// the next upkeep pass first tries to prove that the change is restored
+/// (`upkeep::restorations`).
 fn record(
     tx: &Connection,
     ticket: &Ticket,
     release: &Release,
     now: Timestamp,
 ) -> Result<Option<Releases>, StoreError> {
+    if release.restoration_refused && ticket.metadata.contains_key(REVERTED_KEY) {
+        releases::record_restoration_refused(
+            tx,
+            ticket.id.as_str(),
+            release.session.as_str(),
+            &release.reason,
+            now,
+        )?;
+        return Ok(None);
+    }
     let releases = releases::record(
         tx,
         ticket.id.as_str(),

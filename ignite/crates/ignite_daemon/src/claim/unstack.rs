@@ -120,6 +120,7 @@ impl Claims {
             cause: self.release_cause(&parent, cause)?,
             recovery: None,
             hold: until,
+            restoration_refused: false,
         };
         let ended = match self.desk.release(&release) {
             Ok(()) => Ended::Taken,

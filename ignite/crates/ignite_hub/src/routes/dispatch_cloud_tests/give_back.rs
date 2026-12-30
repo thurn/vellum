@@ -175,6 +175,7 @@ fn cloud_release(
         files: Vec::new(),
         cause,
         hold,
+        restoration_refused: false,
     };
     let reply = release_for_cloud(conn, &worker, given, saved, at(1.0));
     reply.status
@@ -284,6 +285,7 @@ fn a_cloud_release_body_carries_the_cause_and_hold() {
         files: Vec::new(),
         cause: ReleaseCause::LandingFreeze,
         hold: Some(ReleaseHold::Freeze),
+        restoration_refused: true,
     };
     let text = serde_json::to_string(&release).unwrap();
     assert_eq!(

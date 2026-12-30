@@ -121,6 +121,7 @@ impl TicketDesk for HubDesk {
             cause: release.cause,
             recovery: release.recovery.clone(),
             hold: release.hold.clone(),
+            restoration_refused: release.restoration_refused,
         };
         if request.recovery.is_some() {
             // An older hub does not have this route, so it cannot ignore the lease guard.
@@ -802,6 +803,7 @@ mod tests {
                 cause: ReleaseCause::GaveUp,
                 recovery: None,
                 hold: None,
+                restoration_refused: false,
             })
             .unwrap();
             let request = hub.seen().pop().unwrap();

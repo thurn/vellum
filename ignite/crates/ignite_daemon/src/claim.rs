@@ -120,6 +120,8 @@ pub struct ReleaseRequest {
     pub recovery: Option<ignite_core::protocol::hub::ClaimRecovery>,
     /// `--hold-until`: how long the hub keeps the ticket from the pool.
     pub hold: Option<ignite_core::protocol::hub::ReleaseHold>,
+    /// `ignite close` refused this session because of the ticket's revert mark.
+    pub restoration_refused: bool,
 }
 
 /// The hub's hand-off routes as this module needs them.
@@ -283,6 +285,9 @@ struct State {
     /// Trees whose reset failed after their ticket was given up. Nobody holds them, so
     /// [`Claims::tick`] keeps retrying the reset until it works.
     reset_failed: BTreeSet<TreeId>,
+    /// Trees whose ticket `ignite close` refused to close because of its revert mark, until the
+    /// tree is freed (see [`Claims::close_was_refused`]).
+    close_refused: BTreeSet<TreeId>,
     /// The silence clock rows last written, so that only a change is written again.
     saved: BTreeMap<TreeId, rows::ClaimActivity>,
 }

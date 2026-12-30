@@ -7,6 +7,11 @@
 //! or a person releasing it again, forgets its releases ([`reset`]), and so does closing the
 //! justiciar ticket ([`forget_for_closed`]). Closing a ticket also clears its own releases so
 //! that a later reopen starts with none.
+//!
+//! One release is enough when `ignite close` had refused the worker because the ticket still
+//! carries the mark of a revert ([`RESTORATION_REFUSED`]). The worker found nothing left to land,
+//! so the next one would find the same. On December 29, 2026 a second cloud worker was sent to
+//! such a ticket and only repeated the first one's work.
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -26,6 +31,11 @@ pub const HOLD_AFTER_SESSIONS: usize = 2;
 /// held-back ticket's ID. The hub stores it at `ignite_fault.subject` in the justiciar ticket's
 /// metadata.
 pub const RELEASED_SUBJECT: &str = "released-repeatedly";
+
+/// The recorded cause of a release by a worker whose `ignite close` was refused because of the
+/// ticket's revert mark. `upkeep::restorations` in the hub then closes the ticket, when it can
+/// prove that the reverted change is back, or files its justiciar ticket.
+pub const RESTORATION_REFUSED: &str = "restoration-refused";
 
 /// One counted release.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,16 +64,34 @@ impl Releases {
             .collect()
     }
 
-    /// Whether enough different sessions released the ticket for it to be held back.
+    /// Whether a worker released the ticket after its close was refused for a revert mark.
+    #[must_use]
+    pub fn restoration_refused(&self) -> bool {
+        self.releases
+            .iter()
+            .any(|release| release.cause == RESTORATION_REFUSED)
+    }
+
+    /// Whether enough different sessions released the ticket for it to be held back, or one did
+    /// after a refused close ([`Releases::restoration_refused`]).
     #[must_use]
     pub fn held_back(&self) -> bool {
-        self.sessions().len() >= HOLD_AFTER_SESSIONS
+        self.restoration_refused() || self.sessions().len() >= HOLD_AFTER_SESSIONS
     }
 
     /// Why the ticket is held back, as `ignite ticket show` and the dashboard say it, or
     /// `None` while it is not.
     #[must_use]
     pub fn reason(&self) -> Option<String> {
+        if self.restoration_refused() {
+            return Some(
+                "its worker found nothing left to land and `ignite close` refused because of its \
+                 revert mark, so the pool is not offered it until upkeep proves the change is \
+                 back, its body or acceptance changes, a person releases it again or its \
+                 justiciar ticket closes"
+                    .to_owned(),
+            );
+        }
         self.held_back().then(|| {
             format!(
                 "released {} times by {} sessions ({}), so the pool is not offered it until its \
@@ -86,11 +114,33 @@ pub fn record(
     note: &str,
     now: Timestamp,
 ) -> Result<Releases> {
+    insert(conn, ticket, session, cause.as_str(), note, now)
+}
+
+/// As [`record`], for a release that follows a close refused for a revert mark.
+pub fn record_restoration_refused(
+    conn: &Connection,
+    ticket: &str,
+    session: &str,
+    note: &str,
+    now: Timestamp,
+) -> Result<Releases> {
+    insert(conn, ticket, session, RESTORATION_REFUSED, note, now)
+}
+
+fn insert(
+    conn: &Connection,
+    ticket: &str,
+    session: &str,
+    cause: &str,
+    note: &str,
+    now: Timestamp,
+) -> Result<Releases> {
     conn.execute(
         "INSERT INTO ticket_releases (ticket, n, session, cause, note, at)
          VALUES (?1, (SELECT coalesce(max(n), 0) + 1 FROM ticket_releases WHERE ticket = ?1),
                  ?2, ?3, ?4, ?5)",
-        params![ticket, session, cause.as_str(), note, now.to_string()],
+        params![ticket, session, cause, note, now.to_string()],
     )?;
     of(conn, ticket)
 }
@@ -142,7 +192,8 @@ pub fn forget_for_closed(conn: &Connection, metadata: &BTreeMap<String, Value>) 
 pub fn held_back(conn: &Connection) -> Result<HashSet<String>> {
     let mut statement = conn.prepare(&format!(
         "SELECT ticket FROM ticket_releases GROUP BY ticket \
-         HAVING count(DISTINCT session) >= {HOLD_AFTER_SESSIONS}"
+         HAVING count(DISTINCT session) >= {HOLD_AFTER_SESSIONS} \
+         OR max(cause = '{RESTORATION_REFUSED}')"
     ))?;
     let held = statement
         .query_map([], |row| row.get(0))?
@@ -238,5 +289,21 @@ mod tests {
         assert!(reset(&conn, "TA").unwrap());
         assert!(held_back(&conn).unwrap().is_empty());
         assert!(!reset(&conn, "TA").unwrap());
+    }
+
+    #[test]
+    fn one_release_after_a_refused_close_holds_a_ticket_back_until_it_is_reset() {
+        let mut conn = open_in_memory().unwrap();
+        let id = apply(
+            &mut conn,
+            &json!({"op": "create", "fields": {"title": "Menus"}}),
+        );
+        let refused =
+            record_restoration_refused(&conn, id.as_str(), "local_a", "Done", now()).unwrap();
+        assert!(refused.held_back());
+        assert!(refused.reason().unwrap().contains("revert mark"));
+        assert!(offerable(&conn, vec![id.clone()]).unwrap().is_empty());
+        assert!(reset(&conn, id.as_str()).unwrap());
+        assert_eq!(offerable(&conn, vec![id.clone()]).unwrap(), [id]);
     }
 }

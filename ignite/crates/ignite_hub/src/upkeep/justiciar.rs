@@ -558,10 +558,25 @@ pub fn released_repeatedly(
         .releases
         .last()
         .map_or_default(|release| release.session.clone());
+    let title = format!("{ticket} was released repeatedly: {title}");
+    file_held_back(conn, ticket, evidence, title, body, now)
+}
+
+/// Files the justiciar ticket for `ticket`, whose recorded releases hold it back from the pool, or
+/// adds a sighting to the open one. Closing it forgets those releases, so the pool is offered
+/// `ticket` again (`ignite_store::hub::releases::forget_for_closed`).
+pub(super) fn file_held_back(
+    conn: &mut Connection,
+    ticket: &str,
+    evidence: String,
+    title: String,
+    body: String,
+    now: Timestamp,
+) -> Result<Option<Filed>> {
     let filing = Filing {
         signature: Signature::of_subject(&format!("{RELEASED_SUBJECT}:{ticket}"), LABEL),
         evidence,
-        fields: fields(format!("{ticket} was released repeatedly: {title}"), body),
+        fields: fields(title, body),
         deps: Vec::new(),
         released: true,
         person: false,

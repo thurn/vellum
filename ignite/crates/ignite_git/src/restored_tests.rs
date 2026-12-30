@@ -122,3 +122,22 @@ fn an_abbreviated_commit_in_the_message_names_the_revert() {
         &revert
     ));
 }
+
+#[test]
+fn a_change_and_its_later_fix_are_each_looked_for() {
+    let repo = Repo::new("first-missing");
+    let feature = repo.commit("src/a.rs", "fn a() {}\nfn swap() {}\n", "feat: swap");
+    let fix = repo.commit("src/a.rs", "fn a() {}\nfn swap(x: u8) {}\n", "fix: swap");
+    let both = [feature.clone(), fix.clone()];
+    let missing = |commits: &[Commit]| first_missing(&repo.dir, &repo.head(), commits).unwrap();
+    repo.commit("src/b.rs", "fn b() {}\n", "feat: b");
+    assert_eq!(missing(&both), None);
+    // The feature alone is not on the branch as it landed, because the fix rewrote its line.
+    assert_eq!(missing(&both[..1]), Some(feature.clone()));
+    // Removing the fix leaves the feature, and removing the feature leaves neither.
+    repo.commit("src/a.rs", "fn a() {}\nfn swap() {}\n", "revert: fix");
+    assert_eq!(missing(&both), Some(fix.clone()));
+    assert_eq!(missing(&both[..1]), None);
+    repo.commit("src/a.rs", "fn a() {}\n", "revert: swap");
+    assert_eq!(missing(&both[..1]), Some(feature));
+}

@@ -7,7 +7,7 @@ use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     BranchDisposition::{Applied, Pending, Removed, Retained},
-    Disposition, Evidence, LandingGroup, Mutation, Operation, Record, TrainId,
+    Disposition, Evidence, LandingGroup, Mutation, Operation, Phase, Record, TrainId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -124,6 +124,72 @@ pub fn close(tx: &Transaction<'_>, owner: &TicketId, replaced_by: Option<&Commit
         return Err(reject(&format!("the landing {receipt} is itself excluded")));
     }
     replaced(tx, source, owner, &ticket, &receipt)
+}
+
+/// A release train's proof that a landing an earlier train excluded has shipped.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Shipped {
+    /// The newest decision about the excluded landing, which names the verified replacement.
+    pub decision: Disposition,
+    /// The commits of that replacement, oldest first. Empty when the excluded landing passed its
+    /// original checks unchanged and so stands as its own replacement.
+    pub replacement: Vec<Commit>,
+}
+
+/// The proof that `source`, which train `excluded_by` excluded and whose repair `owner` owns, has
+/// shipped: the newest decision about it verified a replacement on a later train, and that train
+/// has moved the release branch. `None` when a still later train excluded it or its replacement
+/// again, or when the replacement is only nominated or still under verification.
+pub fn shipped(
+    conn: &Connection,
+    excluded_by: TrainId,
+    source: &Commit,
+    owner: &TicketId,
+) -> Result<Option<Shipped>> {
+    let newest: Option<String> = conn
+        .query_row(
+            "SELECT disposition_json FROM train_dispositions WHERE source=?1
+             ORDER BY train DESC LIMIT 1",
+            [source.as_str()],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let Some(decision) = newest
+        .map(|text| decode::<Disposition>(&text))
+        .transpose()?
+    else {
+        return Ok(None);
+    };
+    let Some(receipt) = decision.verified_replacement.clone() else {
+        return Ok(None);
+    };
+    let train = decision.pin.train;
+    let promoted = super::record(conn, train)?.is_some_and(|record| {
+        record.pin.head == decision.pin.head
+            && matches!(record.phase, Phase::Reconciling | Phase::Complete)
+    });
+    if !promoted
+        || train <= excluded_by
+        || decision.owner != *owner
+        || exclusions(conn)?.iter().any(|d| d.source == receipt)
+    {
+        return Ok(None);
+    }
+    let replacement = if receipt == *source {
+        Vec::new()
+    } else {
+        let Some(group) = groups(conn, train)?
+            .into_iter()
+            .find(|g| g.receipt == receipt)
+        else {
+            return Ok(None);
+        };
+        group.commits
+    };
+    Ok(Some(Shipped {
+        decision,
+        replacement,
+    }))
 }
 
 /// Make `new_owner`'s landing `receipt` the replacement for the deferred landing `source` that

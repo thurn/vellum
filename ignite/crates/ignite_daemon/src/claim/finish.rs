@@ -207,6 +207,7 @@ impl Claims {
             cause: ReleaseCause::CloudEnvironment,
             recovery: None,
             hold,
+            restoration_refused: false,
         })
     }
 
@@ -236,6 +237,7 @@ impl Claims {
             cause,
             recovery: None,
             hold: None,
+            restoration_refused: false,
         };
         let given = self.give_back(&held, release, None)?;
         if let Some(error) = given.reset {
@@ -287,6 +289,7 @@ impl Claims {
             cause: self.release_cause(held, cause)?,
             recovery: None,
             hold: None,
+            restoration_refused: self.close_was_refused(held),
         })
     }
 
@@ -367,6 +370,7 @@ impl Claims {
                 version: current.version,
             }),
             hold: None,
+            restoration_refused: self.close_was_refused(&held),
         })?;
         if let Some(error) = self.free(&held, None) {
             eprintln!(
@@ -432,7 +436,10 @@ impl Claims {
         let reason = match Self::reverted_close(&held, ticket, reason, abandon_reverted.as_deref())
         {
             Ok(reason) => reason,
-            Err(refused) => return refused,
+            Err(refused) => {
+                lock(&self.state).close_refused.insert(held.tree.clone());
+                return refused;
+            }
         };
         if !allow_off {
             let off = off_checks::on_ticket(ctx, &held.ticket);
@@ -485,6 +492,13 @@ impl Claims {
         }
     }
 
+    /// Whether [`Claims::reverted_close`] refused a close of the ticket `held` names. The release
+    /// that follows says so, and the hub then keeps the ticket from other workers, who would find
+    /// the same finished work and the same refusal.
+    fn close_was_refused(&self, held: &Held) -> bool {
+        lock(&self.state).close_refused.contains(&held.tree)
+    }
+
     /// The close reason for a ticket a tip round reverted, or the refusal of its close. Closing
     /// such a ticket leaves its work reverted on the tip, so it needs `--abandon-reverted
     /// "<why>"`, and the reason recorded on the ticket says so. A landing that does not apply
@@ -512,7 +526,9 @@ impl Claims {
                     "refused  {ticket}'s work is no longer on the tip: {} reverted it. Apply it \
                      again with `{}`, fix the failure and run `ignite land`. If the work is back \
                      in another form or no longer wanted, run `ignite close -m \"<reason>\" \
-                     --abandon-reverted \"<why>\"`.",
+                     --abandon-reverted \"<why>\"`. If nothing is left to land and you cannot \
+                     say so, run `ignite release`: the hub then checks the branches itself \
+                     and sends the ticket to no other worker meanwhile.",
                     mark.revert,
                     mark.restore_command()
                 ),
@@ -614,6 +630,7 @@ impl Claims {
         {
             let mut state = lock(&self.state);
             state.held.remove(&held.tree);
+            state.close_refused.remove(&held.tree);
             state.dirty.remove(&held.ticket);
         }
         let _ = shown::clear(&lock(&self.db), held.tree.as_str());
@@ -679,6 +696,7 @@ impl Claims {
             }
             if !leased {
                 let mut state = lock(&self.state);
+                state.close_refused.remove(&tree);
                 if let Some(held) = state.held.remove(&tree) {
                     state.dirty.remove(&held.ticket);
                 }

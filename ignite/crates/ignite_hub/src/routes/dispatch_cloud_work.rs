@@ -346,6 +346,7 @@ pub fn release_for_cloud(
         cause,
         recovery: None,
         hold: release.hold,
+        restoration_refused: release.restoration_refused,
     };
     super::releasing::release(conn, &release, now).unwrap_or_else(|response| response)
 }

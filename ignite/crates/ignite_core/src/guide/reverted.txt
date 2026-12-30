@@ -29,6 +29,10 @@ Your own ticket came back reverted (its brief has a reverted line):
   of the fix alone leaves the ticket open with its work still reverted.
   If the work is already back in another form, or is no longer wanted,
   run ignite close -m "<reason>" --abandon-reverted "<why>" instead.
+- When ignite close was refused and nothing is left to land, run
+  ignite release. The hub closes the ticket if a later release train
+  shipped the change and both branches still hold it. Otherwise a
+  justiciar looks at it. No other worker is sent to it meanwhile.
 
 You were told that a ticket yours depends on was reverted:
 - Its code is gone from the tip, and your tree may not build. Commit what

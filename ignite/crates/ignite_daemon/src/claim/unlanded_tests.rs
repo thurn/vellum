@@ -5,7 +5,7 @@ use ignite_core::protocol::client::{Exit, Reply};
 use ignite_git::unique::Unique;
 
 use super::fakes::{World, id, ticket};
-use super::{CloseVerb, StartVerb, lock};
+use super::{CloseVerb, ReleaseVerb, StartVerb, lock};
 use crate::server::Verb;
 use crate::trees::tests::{Fixture, git};
 
@@ -329,6 +329,7 @@ fn a_close_of_a_reverted_ticket_needs_abandon_reverted() {
         reply.text
     );
     assert!(reply.text.contains("--abandon-reverted"), "{}", reply.text);
+    assert!(reply.text.contains("`ignite release`"), "{}", reply.text);
     assert!(lock(&world.desk.closes).is_empty());
 
     let reply = close(
@@ -349,6 +350,35 @@ fn a_close_of_a_reverted_ticket_needs_abandon_reverted() {
             "Not needed. (left reverted by 391a7ec16d: the owner dropped the feature)".to_owned()
         )
     );
+}
+
+/// The hub sends the ticket to no other worker when the release says that a close was refused, so
+/// a release says it only for the ticket and the lease whose close was.
+#[test]
+fn a_release_after_a_refused_close_says_so() {
+    for refused in [true, false] {
+        let world = holding_a_reverted_ticket();
+        if refused {
+            let reply = close(&world, &["-m", "The work is back."]);
+            assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+        }
+        let release = || {
+            let note = ["-m", "Only close was refused."];
+            let req = world.request("release", &note, "/trees/tree-01", WORKER);
+            let reply = ReleaseVerb(world.claims.clone()).run(&world.ctx, &req);
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        };
+        release();
+        world.desk.add(ticket("Tq.52", "Other work", ""));
+        let start = world.request("start", &["Tq.52"], "/repo", WORKER);
+        StartVerb(world.claims.clone()).run(&world.ctx, &start);
+        release();
+        let sent: Vec<bool> = lock(&world.desk.releases)
+            .iter()
+            .map(|release| release.restoration_refused)
+            .collect();
+        assert_eq!(sent, [refused, false]);
+    }
 }
 
 /// `--replaced-by` reaches the hub, which decides whether the ticket owes a deferred landing's

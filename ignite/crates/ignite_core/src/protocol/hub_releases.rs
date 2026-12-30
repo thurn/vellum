@@ -41,6 +41,11 @@ pub struct Release {
     /// blocked by another ticket, is not followed by another one that meets the same obstacle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hold: Option<ReleaseHold>,
+    /// Whether `ignite close` refused this session because the ticket carries a revert mark
+    /// ([`crate::protocol::reverted`]). The hub then offers the ticket to no other worker until it
+    /// has proved the change restored or a justiciar has looked at it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoration_refused: bool,
 }
 
 /// How long a released ticket is kept from the pool. Without a hold, the next idle worker may

@@ -688,6 +688,7 @@ fn a_stale_observation_and_a_voluntary_continuation_keep_the_cloud_pin() {
         files: vec![],
         cause: ignite_core::protocol::hub::ReleaseCause::GaveUp,
         hold: None,
+        restoration_refused: false,
     };
     assert_eq!(
         dispatch::release_for_cloud(&mut db, &worker, continued, None, clock.now()).status,

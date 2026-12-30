@@ -5795,5 +5795,10 @@
     "label": "When a timed train lists required and optional checks together in one tree, Cargo can build both requested programs in one invocation even if each list needs only one of them.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A ticket whose change a release train excluded closes by itself once a later train has shipped the change with a verified fix and both branches still hold it. After one worker is refused `ignite close` on such a ticket and releases it, no second worker is sent to it. On December 29, 2026 two cloud workers spent 58 and 10 minutes on a ticket whose menus had already shipped.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

@@ -89,7 +89,7 @@ pub mod cloud_manual;
 mod landing_move;
 
 #[path = "dispatch_closing.rs"]
-pub(super) mod closing;
+pub(crate) mod closing;
 
 #[path = "dispatch_release_queue.rs"]
 mod release_queue;

@@ -117,6 +117,7 @@ pub mod reclaim;
 pub mod regressions;
 pub mod release_lag;
 mod resource_stalls;
+mod restorations;
 pub mod returning;
 pub mod reverted;
 pub mod schedules;
@@ -758,6 +759,10 @@ fn lapse_and_release(
             release_lag::file(conn, check, now).map(|filed| note(report, filed)),
         );
     }
+    steps.keep(
+        "restorations::settle",
+        restorations::settle(conn, staging.as_deref_mut(), now),
+    );
     steps.keep(
         "verifications::tend",
         verifications::tend(conn, staging, now, report),

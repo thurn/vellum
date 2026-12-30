@@ -443,6 +443,7 @@ fn a_release_keeps_its_cause_across_a_failed_write() {
         cause: ReleaseCause::LandingFreeze,
         recovery: None,
         hold: Some(ignite_core::protocol::hub::ReleaseHold::Freeze),
+        restoration_refused: true,
     };
     cloud_hub(hub.port).release(&release).unwrap();
     let seen = hub.seen.lock().unwrap();
@@ -459,6 +460,7 @@ fn a_release_keeps_its_cause_across_a_failed_write() {
         sent.hold,
         Some(ignite_core::protocol::hub::ReleaseHold::Freeze)
     );
+    assert!(sent.restoration_refused);
 }
 
 /// A landing's account of a pass that ended without landing goes to the ticket as a comment

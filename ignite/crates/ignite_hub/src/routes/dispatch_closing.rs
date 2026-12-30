@@ -26,7 +26,7 @@ use crate::upkeep::last_holder;
 
 /// The operations that close `ticket` with `reason` and forget its saved branch, which the
 /// closing session deletes from the remote.
-pub(super) fn closing(ticket: &Ticket, reason: &str) -> Vec<Operation> {
+pub(crate) fn closing(ticket: &Ticket, reason: &str) -> Vec<Operation> {
     let mut ops = forgetting(ticket, true);
     ops.push(Operation::Close {
         id: ticket.id.as_str().to_owned(),
@@ -92,7 +92,7 @@ pub(super) fn partly_fixed(
 /// to a regression ticket and switched off about a minute before that ticket's landing for
 /// another check pushed. The ticket closed, and the hang stayed switched off and unowned until a
 /// justiciar noticed it an hour later.
-fn unproven_off_checks(tx: &Transaction, ticket: &str) -> Result<Vec<String>, Response> {
+pub(crate) fn unproven_off_checks(tx: &Connection, ticket: &str) -> Result<Vec<String>, Response> {
     let mut stmt = tx
         .prepare(
             "SELECT r.check_name FROM regressions r JOIN checks c ON c.name = r.check_name

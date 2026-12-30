@@ -57,6 +57,7 @@ impl CloudHub {
             files: release.saved.files.clone(),
             cause: release.cause,
             hold: release.hold.clone(),
+            restoration_refused: release.restoration_refused,
         };
         self.report_work("/release", &report, RELEASE_TRIES)
     }

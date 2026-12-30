@@ -6034,7 +6034,24 @@ applies the work again; `ignite land` prints the same. A cloud landing that the
 hub finds on `staging` itself is checked the same way against the tip.
 `ignite close` refuses a ticket with `reverted` unless it is given
 `--abandon-reverted "<why>"`, for work that is back in another form or no longer
-wanted; the close reason then records the revert commit and why. Any write that
+wanted; the close reason then records the revert commit and why.
+
+Another ticket's landing can be nominated as the replacement for a change that a
+release train excluded, and that landing does not clear the mark. On December
+29, 2026 two cloud workers in turn found such a ticket's work already shipped,
+had `ignite close` refused, and released it. So each upkeep pass
+(`upkeep::restorations`) checks every marked ticket that no worker holds. It
+closes the ticket and clears `reverted` when a later train verified the
+replacement against the original failing checks and shipped, and git finds both
+the ticket's commits and the replacement's in the files of `master` and of
+`staging`. The close is dropped, and tried afresh on the next pass, if either
+branch, the ticket's version or the trains' decisions changed since the check.
+When `ignite close` was refused, the release that follows says so
+(`restoration_refused`), and that one release keeps the ticket from the pool. If
+upkeep then cannot prove that the change is back, for example because the fix is
+missing from one branch, it files a justiciar ticket at once.
+
+Any write that
 reopens a closed ticket (a reopen by the hub or a session, a defer, or an update
 of its status) drops its assignee unless the same write names one, because a
 claim refuses a ticket that names another session. Each upkeep pass also clears
