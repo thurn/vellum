@@ -1000,6 +1000,31 @@ public final class VellumForgeHarness {
             }
         }
 
+        /**
+         * The keywords printed on the creature card `name` among those that Animus of Predation
+         * lends, as Forge's note for it holds them. A variant such as "Hexproof:Card.White:white"
+         * stays as it is printed.
+         */
+        private java.util.List<String> keywordsForAnimus(String name) {
+            java.util.Set<String> lent = java.util.Set.of("Flying", "First Strike", "Double Strike",
+                    "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink", "Menace",
+                    "Reach", "Vigilance");
+            forge.item.PaperCard card = StaticData.instance().getCommonCards().getCard(name);
+            if (card == null) {
+                throw new StepFailed("Forge has no card " + name + " to remove from the draft");
+            }
+            java.util.List<String> found = new java.util.ArrayList<>();
+            if (!card.getRules().getMainPart().getType().isCreature()) {
+                return found;
+            }
+            for (String keyword : card.getRules().getMainPart().getKeywords()) {
+                if (lent.contains(keyword.split(":")[0])) {
+                    found.add(keyword);
+                }
+            }
+            return found;
+        }
+
         private void noteDraft(JsonElement element, java.util.Map<String, String> notes) {
             if (!element.isJsonObject()) {
                 return;
@@ -1012,7 +1037,9 @@ public final class VellumForgeHarness {
             java.util.List<String> names = new java.util.ArrayList<>();
             noted.getAsJsonArray("names").forEach(name -> names.add(name.getAsString()));
             if (!names.isEmpty()) {
-                notes.put("Aether Searcher", String.join(";", names));
+                for (String card : List.of("Aether Searcher", "Noble Banneret", "Smuggler Captain")) {
+                    notes.put(card, String.join(";", names));
+                }
             }
             int removed = noted.get("removed").getAsInt();
             if (removed > 0) {
@@ -1020,7 +1047,24 @@ public final class VellumForgeHarness {
             }
             int highest = noted.get("highest").getAsInt();
             if (highest > 0) {
-                notes.put("Lurking Automaton", Integer.toString(highest));
+                for (String card : List.of("Lurking Automaton", "Custodi Peacekeeper", "Garbage Fire", "Pyretic Hunter")) {
+                    notes.put(card, Integer.toString(highest));
+                }
+            }
+            java.util.List<String> types = new java.util.ArrayList<>();
+            noted.getAsJsonArray("creature_types").forEach(type -> types.add(type.getAsString()));
+            if (!types.isEmpty()) {
+                notes.put("Paliano Vanguard", String.join(",", types));
+            }
+            java.util.Set<String> keywords = new java.util.TreeSet<>();
+            noted.getAsJsonArray("removed_face_up")
+                    .forEach(name -> keywords.addAll(keywordsForAnimus(name.getAsString())));
+            if (!keywords.isEmpty()) {
+                notes.put("Animus of Predation", String.join(",", keywords));
+            }
+            if (noted.get("guessed").getAsBoolean()) {
+                // Forge asks only whether the note says anything: it holds the name guessed.
+                notes.put("Spire Phantasm", "guessed");
             }
             int players = noted.get("players").getAsInt();
             java.util.List<String> tracked = new java.util.ArrayList<>();

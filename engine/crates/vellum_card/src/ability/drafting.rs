@@ -6,8 +6,8 @@
 //! [CR 905.2c]: https://yawgatog.com/resources/magic-rules/#R9052c
 
 use super::{Ability, AbilityKind, OfKind};
-use crate::Colors;
 use crate::ids::ZoneSet;
+use crate::{Colors, Subtype};
 
 /// What a printed line about drafting says, one variant for each text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,6 +54,34 @@ pub enum Drafting {
     /// "During the draft, you may turn this card face down. If you do, look at any unopened
     /// booster pack in the draft or any booster pack not being looked at by another player."
     TurnDownToLookAtPack,
+    /// "As long as this card is face up during the draft, you can't look at booster packs and
+    /// must draft cards at random. After you draft three cards this way, turn this card face
+    /// down. (You may look at cards as you draft them.)"
+    DraftAtRandom,
+    /// "During the draft, you may turn this card face down. If you do, look at the next card
+    /// drafted by a player of your choice."
+    TurnDownToLookAtNext,
+    /// "As you draft a card, you may draft an additional card from that booster pack. If you
+    /// do, turn this card face down, then pass the next booster pack without drafting a card
+    /// from it. (You may look at that booster pack.)"
+    ExtraPickThenSkipPack,
+    /// "As you draft a card, you may remove it from the draft face up. (It isn't in your card
+    /// pool.)" The keywords of the creature cards removed are lent by
+    /// [`crate::LentFrom::RemovedFromDraft`].
+    RemoveDraftedFaceUp,
+    /// "As you draft a creature card, you may reveal it, note its name, then turn this card face
+    /// down." The names are read by [`crate::Filter::NameNotedInDraft`].
+    NoteCreatureName,
+    /// "As you draft a creature card, you may reveal it, note its creature types, then turn this
+    /// card face down." The types are read by [`crate::Filter::CreatureTypeNotedInDraft`].
+    NoteCreatureTypes,
+    /// "As you draft a card, you may reveal it, note its name, then turn this card face down."
+    /// The names are read by [`crate::Filter::NameNotedInDraft`].
+    NoteCardName,
+    /// "Reveal this card as you draft it. The next time a player drafts a card from this booster
+    /// pack, guess that card's name. Then that player reveals the drafted card." Whether a guess
+    /// was right is read by [`crate::Condition::GuessedInDraft`].
+    RevealAndGuessNext,
 }
 
 /// What a player noted as they drafted, which a scenario supplies and a game reads ([CR
@@ -74,6 +102,13 @@ pub struct DraftNotes {
     pub players: u8,
     /// The colors noted for the cards whose mana reads them, as Paliano, the High City does.
     pub mana_colors: Colors,
+    /// The creature types noted, as Paliano Vanguard does.
+    pub creature_types: &'static [Subtype],
+    /// The names of the cards removed from the draft face up, as Animus of Predation does, whose
+    /// creature cards lend the keywords printed on them.
+    pub removed_face_up: &'static [&'static str],
+    /// Whether a guess about the next card drafted was right, as for Spire Phantasm.
+    pub guessed: bool,
 }
 
 impl DraftNotes {
@@ -84,6 +119,9 @@ impl DraftNotes {
         highest: 0,
         players: 0,
         mana_colors: Colors::NONE,
+        creature_types: &[],
+        removed_face_up: &[],
+        guessed: false,
     };
 }
 

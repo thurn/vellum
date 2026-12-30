@@ -539,6 +539,7 @@ fn verdict(
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

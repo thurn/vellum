@@ -102,10 +102,12 @@ impl Ctx {
             Filter::Colorless => noun.adjectives.push("colored".to_owned()),
             Filter::Colored => noun.adjectives.push("colorless".to_owned()),
             Filter::NameNotedInDraft => {
-                noun.suffix(format!(
-                    "without a name noted as you drafted cards named {}",
-                    self.name
-                ));
+                let name = self.noted_name();
+                noun.suffix(format!("without {name}"));
+            }
+            Filter::CreatureTypeNotedInDraft => {
+                let noted = self.noted_type();
+                noun.suffix(format!("that aren't of {noted}"));
             }
             Filter::ColorNotedInDraft => {
                 let chosen = self.noted_colors();

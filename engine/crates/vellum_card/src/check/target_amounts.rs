@@ -35,6 +35,8 @@ impl Scope<'_> {
     ///   control": the counters of every kind on the permanents that pass the filter.
     /// - "With mana value less than or equal to the amount of life you lost this turn" or
     ///   "the amount of life you gained this turn": the controller's turn tally.
+    /// - "With power less than or equal to the highest number you noted for cards named [this
+    ///   card]": what the controller noted while drafting.
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
         if matches!(
             amount,
@@ -52,6 +54,7 @@ impl Scope<'_> {
         } else if matches!(
             amount,
             Amount::Life(Players::You)
+                | Amount::HighestNotedInDraft
                 | Amount::Tally(
                     Players::You,
                     Tally::LifeLost | Tally::LifeGained,

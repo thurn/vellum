@@ -576,14 +576,7 @@ fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format
         let rest = (rest.iter()).fold(String::new(), |all, color| all + ".union(" + color + ")");
         let _ = writeln!(text, "    .noted_draft_colors(P{p}, {first}{rest})");
     }
-    if player.draft_notes != vellum_card::DraftNotes::NONE {
-        let notes = player.draft_notes;
-        let _ = writeln!(
-            text,
-            "    .noted_draft(P{p}, DraftNotes {{ names: &{:?}, removed: {}, highest: {}, players: {}, mana_colors: Colors({}) }})",
-            notes.names, notes.removed, notes.highest, notes.players, notes.mana_colors.0
-        );
-    }
+    draft_notes_source(text, p, player.draft_notes);
     if player.commander_casts > 0 {
         let _ = writeln!(
             text,
@@ -596,6 +589,28 @@ fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format
             let _ = writeln!(text, "    .commander_damage(P{p}, P{owner}, {damage})");
         }
     }
+}
+
+/// What a player noted in a draft as its setup's builder writes it, if they noted anything.
+fn draft_notes_source(text: &mut String, p: Seat, notes: vellum_card::DraftNotes) {
+    if notes == vellum_card::DraftNotes::NONE {
+        return;
+    }
+    let types: Vec<String> = (notes.creature_types.iter())
+        .map(|noted| format!("Subtype::{noted:?}"))
+        .collect();
+    let _ = writeln!(
+        text,
+        "    .noted_draft(P{p}, DraftNotes {{ names: &{:?}, removed: {}, highest: {}, players: {}, mana_colors: Colors({}), creature_types: &[{}], removed_face_up: &{:?}, guessed: {} }})",
+        notes.names,
+        notes.removed,
+        notes.highest,
+        notes.players,
+        notes.mana_colors.0,
+        types.join(", "),
+        notes.removed_face_up,
+        notes.guessed
+    );
 }
 
 /// A permanent of a setup as its builder writes it.

@@ -53,6 +53,14 @@ was not found and fixed in the same session. Newest first.
   `the_controller_chooses_friend_or_foe_for_each_player` in `vellum_rules_tests`
   asserts whom each announcement names.
 
+- Animus of Predation had menace, deathtouch or hexproof from a card removed
+  from the draft, but one creature could block it, its damage destroyed nothing
+  larger, and opponents could target it. A game checks these keywords only when
+  one of its cards can have them, and a card removed from a draft is in no deck.
+  An effect that borrows from such cards now says it can give each keyword it
+  names. No type ties a source of keywords to that check. Guard: the scenarios
+  of Animus of Predation in which no other card has the keyword.
+
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
   instruction to exile skipped a card already in exile, so "if you do" was false
@@ -15066,6 +15074,7 @@ was not found and fixed in the same session. Newest first.
   it. Guard: `two_triggers_of_a_permanent_that_left_are_taken_once` in
   `vellum_rules_tests`, and the scenarios of a destroyed Priority Boarding in
   `engine/crates/vellum_cards/src/library/revealed_by_dice.rs`.
+
 - "Each player chooses an artifact, a creature, and a land" (Grenzo's Rebuttal)
   read the permanents once and collapsed identical ones together, so an artifact
   creature token from a stack could not be chosen twice, and the twin of a

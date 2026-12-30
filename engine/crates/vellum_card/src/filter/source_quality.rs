@@ -34,6 +34,7 @@ impl Filter {
                 | Filter::WithCounter(Some(_))
                 | Filter::Colored
                 | Filter::ColorNotedInDraft
+                | Filter::CreatureTypeNotedInDraft
                 | Filter::Multicolored
                 | Filter::InZone(Zone::Stack)
                 | Filter::RingBearer(_)

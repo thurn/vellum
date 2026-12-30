@@ -54,6 +54,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Colorless
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Whose(_)

@@ -288,6 +288,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AbilityNotUsedThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::ItIs(_)
+        | Condition::GuessedInDraft
         | Condition::Paid(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)

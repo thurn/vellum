@@ -103,6 +103,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::Colorless => known.colors.is_empty(),
         Filter::Colored => !known.colors.is_empty(),
         Filter::ColorNotedInDraft => known.colors.intersects(t.noted_draft_colors(you)),
+        Filter::CreatureTypeNotedInDraft => t.noted_draft_type(you, known.subtypes),
         Filter::Multicolored => known.colors.is_multicolored(),
         Filter::ColorCount(n) => known.colors.0.count_ones() == u32::from(n),
         Filter::Historic => Filter::is_historic(known.types, known.supertypes, || {

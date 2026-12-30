@@ -80,6 +80,12 @@ pub enum LentFrom {
     ///
     /// [CR 400.7d]: https://yawgatog.com/resources/magic-rules/#R4007d
     DelvePayment,
+    /// The creature cards that the lender's controller removed from the draft before the game, as
+    /// the game's setup says: "If you removed a creature card with flying from the draft with cards
+    /// named Animus of Predation, this creature has flying." They are in no zone of the game, so
+    /// each keyword is the one its card prints, and none in a game with no draft. Only
+    /// [`super::Modification::BorrowKeywords`] takes from it.
+    RemovedFromDraft,
     /// The card that the resolving delayed ability triggered on the casting of: "When you cast it
     /// this turn, this creature gains all activated abilities of that card until end of turn", as
     /// Havengul Lich says. The effect keeps which card it was as it begins and lends what the

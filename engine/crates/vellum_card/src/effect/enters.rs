@@ -20,6 +20,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

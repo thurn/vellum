@@ -420,6 +420,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Whose(_)

@@ -42,6 +42,9 @@ impl Ctx {
             Condition::ChoseOtherRingBearer => self.chose_other_ring_bearer(false),
             Condition::ItIs(crate::TimeOfDay::Neither) => "it's day or night".to_owned(),
             Condition::ItIs(time) => format!("it isn't {}", time_of_day(time)),
+            Condition::GuessedInDraft => {
+                format!("you didn't guess correctly for a card named {}", self.name)
+            }
             Condition::Paid(kind) => self.paid_condition(kind, false),
             Condition::WasCastWith(objects, kind) => self.was_cast_with(objects, kind, false),
             Condition::SpentMana(cost) => {

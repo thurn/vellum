@@ -92,6 +92,7 @@ pub(super) fn last_drop_in_filter(
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

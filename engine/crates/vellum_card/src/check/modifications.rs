@@ -308,6 +308,9 @@ impl Scope<'_> {
                 crate::LentFrom::DelvePayment => Err(Malformed::NotYet(
                     "abilities lent by the cards delve exiled",
                 )),
+                crate::LentFrom::RemovedFromDraft => Err(Malformed::NotYet(
+                    "abilities lent by the cards removed from a draft",
+                )),
                 crate::LentFrom::Carried => Err(Malformed::Carried),
                 crate::LentFrom::Target(_) => Err(Malformed::NotYet(
                     "abilities a static ability lends from a target",

@@ -8,7 +8,8 @@ use super::words::{colors, how_many, keywords, list, plural, supertypes, with_ar
 use crate::ability::Ability;
 use crate::characteristics::{Subtype, Types};
 use crate::continuous::{Duration, LayerSpec, Modification};
-use crate::effect::{Amount, Comparison, Effect, Objects};
+use crate::effect::build::permanents;
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -157,6 +158,8 @@ impl Ctx {
             .or_else(|| self.keywords_and_protection_borrowed(layer))
             .or_else(|| self.borrowed_from_opponents(layer))
             .or_else(|| self.keywords_delved(layer))
+            .or_else(|| self.keywords_removed_from_draft(layer))
+            .or_else(|| self.this_and_those_controlled(layer))
             .or_else(|| self.lent_by_library_top(layer))
             .or_else(|| self.while_each_controls_few(layer))
     }
@@ -165,6 +168,43 @@ impl Ctx {
     pub(super) fn few_controlled(&mut self, most: u8, counted: Filter) -> String {
         let noun = self.noun(counted, Kind::Permanent).plural(Kind::Permanent);
         format!("{} {noun}", how_many(Comparison::AtMost, most))
+    }
+
+    /// "As long as you control one or more [permanents], this creature and those creatures get
+    /// +1/+1", as Noble Banneret says: a change to the object itself and to what its own condition
+    /// counts.
+    fn this_and_those_controlled(&mut self, layer: &LayerSpec) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::AnyOf(&[Filter::OneOf(Objects::This), those]),
+        } = layer.affected
+        else {
+            return None;
+        };
+        let counted = permanents(those);
+        let Some(Condition::Compare(
+            Amount::Count(&objects),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )) = layer.condition
+        else {
+            return None;
+        };
+        if objects != counted {
+            return None;
+        }
+        let kinds = (self.noun_without_you(those, Kind::Permanent)?).plural(Kind::Permanent);
+        let everyone = LayerSpec {
+            affected: permanents(Filter::Any),
+            condition: None,
+            ..*layer
+        };
+        let changed = self.layered(&everyone);
+        let changed = changed.split_once("permanents ")?.1;
+        let this = &self.this;
+        Some(format!(
+            "as long as you control one or more {kinds}, {this} and those creatures {changed}"
+        ))
     }
 
     /// "Basic lands each player controls have shroud as long as that player controls three or fewer

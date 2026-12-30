@@ -397,3 +397,65 @@ fn a_subgame_carries_library_cards_from_the_pool_and_offers_no_wish() {
     }
     panic!("the wish should have resolved");
 }
+
+/// A player's draft notes are part of the match's setup and not of a game's state, so a subgame
+/// (see CR 730.1) and a restarted game (see CR 728.1) read the same ones.
+#[test]
+fn a_subgame_and_a_restarted_game_keep_what_was_noted_in_the_draft() {
+    use vellum_card::prelude::{LayerSpec, Modification, permanents};
+    use vellum_card::{DraftNotes, Subtype, Subtypes};
+
+    static BANNER: CardDef = CardDef {
+        name: "Test Noted Banner",
+        faces: &[Face {
+            types: Types::CREATURE,
+            subtypes: vellum_card::SubtypeWords::new(Subtypes::of(&[Subtype::Bear])),
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: permanents(Filter::CreatureTypeNotedInDraft),
+                condition: None,
+                modifications: &[Modification::ModifyPt(1, 1)],
+            })],
+            has_mana_cost: true,
+            ..Face::EMPTY.power_toughness(2, 2)
+        }],
+        ..SUBGAME
+    };
+    static CARDS: CardTable = CardTable::new(&[&SUBGAME, &LAND, &BANNER]);
+    let mut table = GameTable::new(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [&[(1, SUBGAME.name), (20, BANNER.name)], &[(21, LAND.name)]],
+    )
+    .unwrap();
+    let notes = DraftNotes {
+        creature_types: &[Subtype::Bear],
+        ..DraftNotes::NONE
+    };
+    table.note_draft(Seat::P0, notes, &CARDS).unwrap();
+
+    let power = |state: &mut State<Large>| {
+        let bear = (state.library(Seat::P0).iter().copied())
+            .find(|&slot| state.definition_name(&table, slot) == BANNER.name)
+            .unwrap();
+        state.board().place(bear, Zone::Battlefield).unwrap();
+        vellum_rules::continuous::layers::refresh(
+            state,
+            &table,
+            &mut crate::facade::replacement::event::Sink::off(),
+        )
+        .unwrap();
+        state.power(&table, bear)
+    };
+
+    let mut state = position(&table, Profile::EXACT).widen();
+    let mut scratch = Scratch::new();
+    cast_from_position(&mut state, &table, &mut scratch);
+    play_until_depth(&mut state, &table, &mut scratch, 1);
+    assert_eq!(power(&mut state), 3, "in the subgame");
+
+    let mut state = position(&table, Profile::EXACT).widen();
+    state
+        .restart(&table, Seat::P1, crate::facade::bitboard::Bitboard::EMPTY)
+        .unwrap();
+    assert_eq!(power(&mut state), 3, "in the restarted game");
+}

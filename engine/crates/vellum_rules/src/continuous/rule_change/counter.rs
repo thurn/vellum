@@ -182,6 +182,7 @@ fn matches_spell<L: Layout>(
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::ColorCount(_)
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_) | Filter::NameNotedInDraft

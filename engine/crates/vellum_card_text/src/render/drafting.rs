@@ -62,6 +62,41 @@ impl Ctx {
                      unopened booster pack in the draft or any booster pack not being looked at \
                      by another player."
                 }
+                Drafting::DraftAtRandom => {
+                    "As long as this card is face up during the draft, you can't look at booster \
+                     packs and must draft cards at random. After you draft three cards this way, \
+                     turn this card face down. (You may look at cards as you draft them.)"
+                }
+                Drafting::TurnDownToLookAtNext => {
+                    "During the draft, you may turn this card face down. If you do, look at the \
+                     next card drafted by a player of your choice."
+                }
+                Drafting::ExtraPickThenSkipPack => {
+                    "As you draft a card, you may draft an additional card from that booster \
+                     pack. If you do, turn this card face down, then pass the next booster pack \
+                     without drafting a card from it. (You may look at that booster pack.)"
+                }
+                Drafting::RemoveDraftedFaceUp => {
+                    "As you draft a card, you may remove it from the draft face up. (It isn't in \
+                     your card pool.)"
+                }
+                Drafting::NoteCreatureName => {
+                    "As you draft a creature card, you may reveal it, note its name, then turn \
+                     this card face down."
+                }
+                Drafting::NoteCreatureTypes => {
+                    "As you draft a creature card, you may reveal it, note its creature types, \
+                     then turn this card face down."
+                }
+                Drafting::NoteCardName => {
+                    "As you draft a card, you may reveal it, note its name, then turn this card \
+                     face down."
+                }
+                Drafting::RevealAndGuessNext => {
+                    "Reveal this card as you draft it. The next time a player drafts a card from \
+                     this booster pack, guess that card's name. Then that player reveals the \
+                     drafted card."
+                }
                 Drafting::RevealAndChooseColors => {
                     "Reveal this card as you draft it. The player to your right chooses a \
                      color, you choose another color, then the player to your left chooses a \
@@ -75,5 +110,58 @@ impl Ctx {
     /// The colors a draft noted for the cards with this one's name.
     pub(super) fn noted_colors(&self) -> String {
         format!("the colors chosen as you drafted cards named {}", self.name)
+    }
+
+    /// The names a draft noted for the cards with this one's name, worded after the line that has
+    /// them noted: Aether Searcher's are "noted as you drafted", and the others "you noted".
+    pub(super) fn noted_name(&self) -> String {
+        let as_drafted = self.face.is_some_and(|face| {
+            (face.abilities.iter())
+                .any(|a| a.drafting_line() == Some(&Drafting::RevealAndNoteNextName))
+        });
+        if as_drafted {
+            format!("a name noted as you drafted cards named {}", self.name)
+        } else {
+            format!("a name you noted for cards named {}", self.name)
+        }
+    }
+
+    /// The creature types a draft noted for the cards with this one's name.
+    pub(super) fn noted_type(&self) -> String {
+        format!("a type you noted for cards named {}", self.name)
+    }
+
+    /// "If you removed a creature card with flying from the draft with cards named [this card],
+    /// this creature has flying. The same is true for ..." ([`crate::LentFrom::RemovedFromDraft`]).
+    pub(super) fn keywords_removed_from_draft(
+        &mut self,
+        layer: &crate::LayerSpec,
+    ) -> Option<String> {
+        if layer.condition.is_some() {
+            return None;
+        }
+        let [
+            crate::Modification::BorrowKeywords {
+                keywords,
+                from: crate::LentFrom::RemovedFromDraft,
+            },
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        let card = self.name.clone();
+        self.has_each_of(layer.affected, *keywords, |first, _| {
+            format!(
+                "you removed a creature card with {first} from the draft with cards named {card}"
+            )
+        })
+    }
+
+    /// The creature cards removed from the draft with the cards of this one's name.
+    pub(super) fn removed_from_draft(&self) -> String {
+        format!(
+            "the creature cards you removed from the draft with cards named {}",
+            self.name
+        )
     }
 }

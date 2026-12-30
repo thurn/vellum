@@ -84,6 +84,7 @@ impl Scope<'_> {
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -499,6 +500,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

@@ -53,7 +53,9 @@ pub(super) fn accepts_composed(
         Filter::SharesColorWithThis => u64::from(colors().0) & x != 0,
         Filter::Colored => !colors().is_empty(),
         // No rule change for spells asks what a draft noted, and this has no game to ask.
-        Filter::ColorNotedInDraft | Filter::NameNotedInDraft => false,
+        Filter::ColorNotedInDraft | Filter::CreatureTypeNotedInDraft | Filter::NameNotedInDraft => {
+            false
+        }
         Filter::Multicolored => colors().is_multicolored(),
         Filter::ColorCount(n) => colors().0.count_ones() == u32::from(n),
         Filter::Not(filter) => !inner(*filter),

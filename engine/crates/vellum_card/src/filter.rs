@@ -41,6 +41,10 @@ pub enum Filter {
     /// (Regicide): the colors the game's setup notes for the player who is "you", which are
     /// none in a game with no draft. [Rules](identity_docs#noted-in-draft).
     ColorNotedInDraft,
+    /// "Of a type you noted for cards named [this card]" (Paliano Vanguard): one or more of the
+    /// creature types the game's setup notes for the player who is "you", which are none in a
+    /// game with no draft. [Rules](identity_docs#noted-type).
+    CreatureTypeNotedInDraft,
     /// "With a name noted as you drafted cards with this name" (Aether Searcher): the names
     /// the game's setup notes for the player who is "you", which are none in a game with no
     /// draft. [Rules](identity_docs#noted-in-draft).

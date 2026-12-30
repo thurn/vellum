@@ -44,6 +44,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
+        | Condition::GuessedInDraft
         | Condition::Did
         | Condition::DidEach
         | Condition::SharesProducedColor(_)

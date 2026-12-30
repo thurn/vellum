@@ -100,6 +100,9 @@ impl Ctx {
             Condition::WasBlockingAtDeath => "it was blocking".to_owned(),
             Condition::ChoseOtherRingBearer => self.chose_other_ring_bearer(true),
             Condition::ItIs(time) => format!("it's {}", time_of_day(time)),
+            Condition::GuessedInDraft => {
+                format!("you guessed correctly for a card named {}", self.name)
+            }
             Condition::Paid(kind) => self.paid_condition(kind, true),
             Condition::WasCastWith(objects, kind) => self.was_cast_with(objects, kind, true),
             // A spell is named: "if {W} was spent to cast this spell".

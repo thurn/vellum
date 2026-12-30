@@ -49,6 +49,7 @@ impl Condition {
                 | Condition::DeclareAttackersWithMultipleDefenders
                 | Condition::MostCommonColor(_)
                 | Condition::ItIs(_)
+                | Condition::GuessedInDraft
                 | Condition::Compare(..)
                 | Condition::Is(..)
                 | Condition::CardIs(..)

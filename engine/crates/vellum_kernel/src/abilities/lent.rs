@@ -722,6 +722,9 @@ impl<L: Layout> State<L> {
             LentFrom::DelvePayment => {
                 unreachable!("the definition check refuses abilities lent by a delve payment")
             }
+            LentFrom::RemovedFromDraft => {
+                unreachable!("the definition check refuses abilities lent by a draft's cards")
+            }
             LentFrom::Carried => {
                 unreachable!("the definition check refuses a carried card in a static ability")
             }

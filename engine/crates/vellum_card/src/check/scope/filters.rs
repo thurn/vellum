@@ -475,6 +475,7 @@ impl Scope<'_> {
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::OwnedByController
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers

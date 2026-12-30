@@ -65,6 +65,9 @@ fn lenders<L: Layout>(
         LentFrom::DelvePayment => {
             unreachable!("the permanent remembers the keywords, not the cards")
         }
+        LentFrom::RemovedFromDraft => {
+            unreachable!("the game's setup holds the keywords, and the cards are in no zone")
+        }
     };
     pool.filter(|slot| {
         !s.object(slot).face().is_face_down() && filter.matches(s, t, slot, by.you, &by.words)
@@ -89,6 +92,11 @@ pub(super) fn borrow_keywords<L: Layout>(
         return by.at.map_or(Keywords::NONE, |at| {
             asked_of(keywords, s.delved_keywords(s.battlefield()[at]))
         });
+    }
+    // "If you removed a creature card with flying from the draft": what the player who controls the
+    // permanent removed, so nothing for one who drafted none (see CR 109.5).
+    if from == LentFrom::RemovedFromDraft {
+        return asked_of(keywords, t.removed_draft_keywords(by.you));
     }
     let of_permanents = matches!(from, LentFrom::Battlefield(_));
     lenders(s, t, from, by).fold(Keywords::NONE, |borrowed, slot| {

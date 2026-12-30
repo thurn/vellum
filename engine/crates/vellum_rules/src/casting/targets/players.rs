@@ -75,6 +75,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Owned(_)
             | Filter::OwnedByController
             | Filter::Attacking
