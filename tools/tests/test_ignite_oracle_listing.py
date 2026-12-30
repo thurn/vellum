@@ -1053,3 +1053,42 @@ def test_the_groups_name_each_card_and_each_front_face_as_checks_do(
         "groups": ["Fire", "Fire+%2F%2F+Ice", "Generated", "Trinket+Mage"],
         "reserved": [],
     }
+
+
+def test_a_played_batch_reads_each_card_record_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entries: list[dict[str, object]] = json.loads(FIXTURE.read_text())
+    entries.append(dict(entries[0], name="one Vellum fails", failure="boom"))
+    fake = Fake(tmp_path, monkeypatch, entries)
+    cards = set(scenario_names.named_cards(entries))
+    write_store(fake.repo, {name: "Flying" for name in cards})
+    monkeypatch.setattr(card_store, "STORE", fake.repo / "data" / "card-store.tsv")
+    monkeypatch.setattr(adapter.oracles, "checkout", lambda _: tmp_path)
+    read_values: Callable[[card_store.Store, str], tuple[bytes, ...]] = (
+        card_store.Store._read_values
+    )
+    reads: list[str] = []
+
+    def lookup(store: card_store.Store, name: str) -> tuple[bytes, ...]:
+        reads.append(name)
+        return read_values(store, name)
+
+    monkeypatch.setattr(card_store.Store, "_read_values", lookup)
+
+    def prepare(exporter: str) -> tuple[oracle_exports.Exports, list[str]]:
+        reads.clear()
+        exports = adapter.oracle_prepared.prepare(
+            fake.repo, entries, entries, cards=lambda: cards, exporter=exporter
+        )
+        return exports, list(reads)
+
+    # A cache that holds nothing shows what the batch reads without sharing.
+    with monkeypatch.context() as patch:
+        patch.setattr(card_store, "READ_CACHE_SIZE", 0)
+        expected, unshared = prepare("unshared")
+    exports, shared = prepare("shared")
+    assert sorted(shared) == sorted(set(unshared))
+    assert len(shared) < len(unshared)
+    assert exports == expected
+    assert [e["name"] for e in exports.skipped].count("one Vellum fails") == 1

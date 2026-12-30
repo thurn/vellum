@@ -195,7 +195,10 @@ def start_read_cache() -> Token[ReadCache | None]:
 
 @contextmanager
 def cached_reads() -> Iterator[None]:
-    """Share reads across store handles in one listing, then discard them."""
+    """Share reads across store handles until the outermost of these blocks ends."""
+    if READ_CACHE.get() is not None:
+        yield
+        return
     token = start_read_cache()
     try:
         yield

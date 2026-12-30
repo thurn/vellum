@@ -104,6 +104,9 @@ def xmage_indices(entries: Sequence[Entry]) -> list[int]:
     return indices
 
 
+# The cache key, XMage's faces and Forge's faces each look up the batch's cards, through
+# store handles of their own.
+@card_store.cached_reads()
 def prepare(
     repo: Path | None,
     xmage: list[Entry],
