@@ -23,6 +23,7 @@ use crate::server::{Context, Verb};
 use crate::trees::TreeLease;
 use crate::trees::tests::{Fixture, git};
 
+mod kept_builds;
 mod refusal;
 mod retry;
 mod snapshot;

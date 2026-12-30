@@ -7,7 +7,7 @@ use ignite_core::traits::Error;
 
 use super::super::base::NO_FREE_TREE;
 use super::super::env::{CheckVerdict, GateTree, WaitGuard};
-use super::super::kept_tree::KeptTree;
+use super::super::kept_tree::{Kept, KeptTree};
 use super::super::stale::{self, Heeds, ReadPaths, Stale};
 use super::super::watch::Settled;
 use super::held;
@@ -121,6 +121,7 @@ impl Landing {
         let mut families = recheck.tree_families.to_vec();
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let mut partial_verdicts = Vec::new();
+        let mut cut_off = None;
         let mut moved = None;
         let mut answered = false;
         let ran = turns.limited(ctx, at_limit, || {
@@ -149,10 +150,12 @@ impl Landing {
                     Some((found, tree))
                 });
             if steps::stop_requested() {
-                if let Ok(Some((Ok((verdicts, ..)), _))) = &replay {
-                    partial_verdicts.clone_from(verdicts);
-                } else if let Ok(Some((Err(stale), _))) = &replay {
-                    partial_verdicts.clone_from(&stale.verdicts);
+                if let Ok(Some((found, tree))) = replay {
+                    partial_verdicts = match found {
+                        Ok((verdicts, ..)) => verdicts,
+                        Err(stale) => stale.verdicts,
+                    };
+                    cut_off = Some(tree);
                 }
                 return Err(stopped());
             }
@@ -176,6 +179,12 @@ impl Landing {
             return Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)));
         }
         let Some(ran) = ran else {
+            // The next pass continues the build that the limit stopped. A tree freed here may go
+            // to another landing, and a cloud container's checkout would return to the ticket's
+            // branch, which gives every file that landed since its base a new modification time.
+            if let Some(tree) = cut_off.or(kept) {
+                turns.kept.set(tree);
+            }
             turns.remember_verdicts(&candidate.onto, &partial_verdicts, 0.0);
             return Ok(Err(turns.over_limit("recheck")));
         };
@@ -224,6 +233,51 @@ impl Landing {
                 Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)))
             }
         }
+    }
+
+    /// Runs the checks that failed on a replay at `commit`, the staging commit it was replayed
+    /// onto, in a tree from [`Landing::wait_for_tree_until`]. Returns `Ok(None)` when comparison
+    /// evidence arrives while waiting, otherwise the seconds they ran and the tree. When that is
+    /// the tree in `kept`, it goes from the replay to `commit` without being freed between them.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn run_at_base(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        commit: &Commit,
+        checks: &[CheckName],
+        options: &RunOptions,
+        kept: &mut Kept,
+        settled: &mut dyn FnMut() -> bool,
+    ) -> Result<Option<Ran>, Error> {
+        let mut answered = false;
+        let tree = self.wait_for_tree_until(ctx, holder, commit, &[], TREE_WAIT_S, |polls| {
+            if polls > 0 && settled() {
+                answered = true;
+                return true;
+            }
+            false
+        })?;
+        if answered {
+            return Ok(None);
+        }
+        let tree = tree.ok_or_else(|| Error::Conflict(self.tree_wait_timeout(TREE_WAIT_S)))?;
+        if let Some(kept) = kept.take() {
+            kept.leased_again(&tree);
+        }
+        let started = ctx.clock.now();
+        let verdicts = self
+            .gate
+            .run_checks_and_families(ctx, &tree, checks, &[], None, options);
+        let seconds = ctx.clock.now().seconds_since(started);
+        Ok(Some(Ran {
+            verdicts,
+            held: CheckRun::default(),
+            held_s: 0.0,
+            seconds,
+            reads: HashSet::new(),
+            tree: KeptTree::new(self.trees.clone(), tree, commit.clone()),
+        }))
     }
 
     /// Runs `recheck` in the leased `tree`, for a replay onto `onto`. `Err` when `staging` moved

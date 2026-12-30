@@ -6095,5 +6095,10 @@
     "label": "`just clippy` lints `vellum_cards` in the same prepared check as the other crates it names, instead of a separate `cargo clippy` that compiled every set crate. In one cloud container the separate run used 482 CPU-seconds and compiled 196 units, against 76 CPU-seconds and 3 units for `vellum_rules`.",
     "metric": "CPU-seconds per `just clippy` run",
     "expect": "down"
+  },
+  {
+    "label": "A cloud landing keeps its checkout, and so its build, after a turn that was cut off at 4 minutes and after a check that failed on its replay. Both used to return the checkout to the ticket's branch, which gave every file landed since its base a new modification time, so Cargo compiled those crates again. One landing compiled 58 units (929 CPU-seconds) again for the same staging commit.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

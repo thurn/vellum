@@ -14,14 +14,12 @@ use super::super::base::{ConfirmError, file_confirmed_failures, verify_supersede
 use super::super::comparison::{Compared, Question, Retry, fails_by_regression};
 use super::super::env::CheckVerdict;
 use super::super::evidence::{self, Passes};
-use super::super::kept_tree::KeptTree;
 use super::super::possibly_fixed::Doubted;
 use super::super::publish::is_cloud;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
 use super::super::watch;
 use super::held;
-use super::in_tree::{Ran, TREE_WAIT_S};
 use super::lines::{already_fails, does_not_compile};
 use super::on_staging::{MovedTipCheck, OnStaging};
 pub(super) use super::planned::Recheck;
@@ -94,49 +92,12 @@ impl Landing {
             } else {
                 turns.forget_reads();
             }
-            if keep && passed {
+            // The comparison of a failure with `staging`, and the pass after it, use the only tree
+            // next, so a failure does not free it either.
+            if (keep && passed) || self.trees.lends_only_tree() {
                 turns.kept.set(ran.tree);
             }
             (ran.verdicts, ran.held)
-        }))
-    }
-
-    /// Runs the checks that failed on a replay at `commit`, the staging commit it was replayed
-    /// onto, in a tree from [`Landing::wait_for_tree_until`]. Returns `Ok(None)` when comparison
-    /// evidence arrives while waiting, otherwise the seconds they ran and the tree.
-    fn run_at_base(
-        &self,
-        ctx: &Context,
-        holder: &str,
-        commit: &Commit,
-        checks: &[CheckName],
-        options: &RunOptions,
-        settled: &mut dyn FnMut() -> bool,
-    ) -> Result<Option<Ran>, Error> {
-        let mut answered = false;
-        let tree = self.wait_for_tree_until(ctx, holder, commit, &[], TREE_WAIT_S, |polls| {
-            if polls > 0 && settled() {
-                answered = true;
-                return true;
-            }
-            false
-        })?;
-        if answered {
-            return Ok(None);
-        }
-        let tree = tree.ok_or_else(|| Error::Conflict(self.tree_wait_timeout(TREE_WAIT_S)))?;
-        let started = ctx.clock.now();
-        let verdicts = self
-            .gate
-            .run_checks_and_families(ctx, &tree, checks, &[], None, options);
-        let seconds = ctx.clock.now().seconds_since(started);
-        Ok(Some(Ran {
-            verdicts,
-            held: CheckRun::default(),
-            held_s: 0.0,
-            seconds,
-            reads: HashSet::new(),
-            tree: KeptTree::new(self.trees.clone(), tree, commit.clone()),
         }))
     }
 
@@ -427,14 +388,21 @@ impl Landing {
             let compare = || {
                 self.compare_once(ctx, &question, |left, settled| {
                     let holder = format!("{holder}:replay");
+                    let kept = &mut turns.kept;
+                    let onto = &candidate.onto;
                     let Some(ran) =
-                        self.run_at_base(ctx, &holder, &candidate.onto, left, options, settled)?
+                        self.run_at_base(ctx, &holder, onto, left, options, kept, settled)?
                     else {
                         return Ok(super::super::comparison::RunOutcome::Settled);
                     };
                     // With checks left over, the landing may wait for the one that compares them,
-                    // which may itself wait for a tree. So this one is freed now.
-                    compared_in = (left.len() == uncompared.len()).then_some(ran.tree);
+                    // which may itself wait for a tree. So this one is freed now, unless it is
+                    // the only one, which no other landing can wait for.
+                    if self.trees.lends_only_tree() {
+                        turns.kept.set(ran.tree);
+                    } else {
+                        compared_in = (left.len() == uncompared.len()).then_some(ran.tree);
+                    }
                     turns.note_on_staging(ran.seconds);
                     Ok(super::super::comparison::RunOutcome::Ran(ran.verdicts))
                 })

@@ -38,7 +38,10 @@ use super::env::{GateTree, LandTrees};
 
 /// A landing tree kept leased between two passes. It is freed when this is dropped.
 ///
-/// A cloud container's checkout is kept so after every pass (see [`LandTrees::lends_only_tree`]).
+/// A cloud container's checkout is kept so after every pass (see [`LandTrees::lends_only_tree`]),
+/// also one whose checks failed. On any machine the tree of a turn that its limit cut off is kept,
+/// so that the next pass continues the build. On 2026-12-30 a cloud landing lost its checkout that
+/// way and compiled 58 units, 929 CPU-seconds, for the commit it had just spent its turn building.
 pub(crate) struct KeptTree {
     trees: Arc<dyn LandTrees>,
     tree: Option<GateTree>,

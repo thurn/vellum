@@ -21,15 +21,25 @@ impl Fixture {
 
     /// Returns a closure that pushes a commit to `main` from a hook while a gate is running.
     pub(crate) fn land_other_hook(&self) -> impl Fn(&[(&str, &str)], &str) + Send + Sync + 'static {
+        let (push, repo) = (self.push_other_hook(), self.repo.clone());
+        move |changes, message| {
+            push(changes, message);
+            git(&repo, &["fetch", "--quiet", "origin"]);
+        }
+    }
+
+    /// [`Fixture::land_other_hook`] without the fetch, for use while the landing itself watches
+    /// the tip: two fetches at once fail on the lock of the tracking ref.
+    pub(crate) fn push_other_hook(
+        &self,
+    ) -> impl Fn(&[(&str, &str)], &str) + Send + Sync + 'static {
         let seed = self.seed.clone();
-        let repo = self.repo.clone();
         move |changes, message| {
             for (path, text) in changes {
                 write(&seed, path, text);
             }
             commit_all(&seed, message);
             git(&seed, &["push", "--quiet", "origin", "main"]);
-            git(&repo, &["fetch", "--quiet", "origin"]);
         }
     }
 }
