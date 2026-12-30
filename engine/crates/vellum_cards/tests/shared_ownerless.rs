@@ -38,6 +38,34 @@ fn a_player_orders_the_hand_they_put_into_the_shared_library() {
     assert!(library.ends_with(&[names::FOREST, names::ISLAND, names::PLAINS]));
 }
 
+/// Aetherspouts puts each attacking creature on the top or bottom of "their library", the
+/// shared one here. P0 held both attackers, so P0 orders them, not the caster.
+#[test]
+fn a_player_orders_the_creatures_aetherspouts_put_into_the_shared_library() {
+    const BEARS: &str = names::GRIZZLY_BEARS;
+    const GIANT: &str = names::HILL_GIANT;
+    const SCENARIO: Scenario = Scenario::new("Aetherspouts in a shared-deck game")
+        .battlefield(P0, &[BEARS, GIANT])
+        .battlefield(P1, &[names::ISLAND; 5])
+        .hand(P1, &[names::AETHERSPOUTS])
+        .shared_library(&[names::PLAINS])
+        .actions(&[
+            THEM.passes(),
+            THEM.passes(),
+            ME.attacks_with(BEARS),
+            ME.attacks_with(GIANT),
+            THEM.casts(names::AETHERSPOUTS),
+            Resolve,
+            ME.no(),
+            ME.no(),
+            ME.picks(GIANT),
+            // The next turn has begun by now, and its player drew the Plains.
+            ME.library_top(&[GIANT, BEARS]),
+        ]);
+
+    run(&CARDS, &SCENARIO).unwrap();
+}
+
 /// A card in the shared graveyard is nobody's, so a rule about what can't be targeted, which
 /// also asks whether an effect restricts each candidate, must not ask who controls it.
 #[test]
