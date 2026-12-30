@@ -385,10 +385,6 @@ impl Landing {
                 formatted = self.format_changes(ctx, held, &mut rebased, &mut changed)?;
             }
             protection.cover(&held.path, &rebased.head);
-            let format_onto = |reply: Reply| match &formatted {
-                Some(done) => Box::new(done.onto(reply)),
-                None => Box::new(reply),
-            };
             let set_aside = !turns.fails_on_staging.is_empty();
             let express = if off.any() || !repairs.is_empty() || set_aside {
                 None
@@ -493,11 +489,10 @@ impl Landing {
                         Judged::Refused(gated) => {
                             let failed =
                                 failed_gate(&staging, &rebased, &gated, &gate_tree.path, false);
-                            return Err(format_onto(timeline.onto(
-                                ctx.clock.now(),
-                                failed,
-                                gated.seconds,
-                            )));
+                            return Err(Formatted::refusal(
+                                formatted.as_ref(),
+                                timeline.onto(ctx.clock.now(), failed, gated.seconds),
+                            ));
                         }
                     }
                 }
@@ -593,7 +588,7 @@ impl Landing {
                 && !run.passed()
             {
                 let refused = self.refused_express(ctx, &rebased, section, run, &options);
-                return Err(format_onto(refused));
+                return Err(Formatted::refusal(formatted.as_ref(), refused));
             }
             // A saved gate has already updated the claim history and recorded its verdict.
             if !resumed {
@@ -602,7 +597,14 @@ impl Landing {
             let gated_head = rebased.head.clone();
             if !resumed
                 && expressed.is_none()
-                && self.fix_lints(ctx, held, &mut rebased, &mut changed, &gated, &mut formatted)?
+                && self.fix_lints(
+                    ctx,
+                    held,
+                    &mut rebased,
+                    &mut changed,
+                    &gated,
+                    &mut formatted,
+                )?
             {
                 last_cause = "the lints the checks reported were fixed".to_owned();
                 // What the gate left out as set aside must be judged again, and a family that
@@ -624,7 +626,7 @@ impl Landing {
                 );
                 if let Some(failed) = failed {
                     let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);
-                    return Err(format_onto(failed));
+                    return Err(Formatted::refusal(formatted.as_ref(), failed));
                 }
                 let saved = SavedGate::new(ctx, &rebased, off, &gated, &excused, None);
                 self.records.save_gate(&ticket, saved);
