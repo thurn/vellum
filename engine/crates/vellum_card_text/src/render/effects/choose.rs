@@ -7,8 +7,8 @@ use super::super::filters::Kind;
 use super::super::words::{list, number, types as type_words, with_article};
 use crate::Cost;
 use crate::characteristics::{Keywords, Types};
-use crate::effect::{ChoiceEffect, Regeneration};
 use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players, Recipients};
+use crate::effect::{ChoiceEffect, Regeneration};
 use crate::filter::Filter;
 use vellum_card::KeepEffect;
 
@@ -481,7 +481,10 @@ impl Ctx {
     /// "For each opponent, choose a nonland permanent that player controls. Destroy one of them
     /// chosen at random." An indestructible permanent is never the one picked, by the card's
     /// ruling, which its text does not say.
-    pub(in crate::render) fn one_chosen_destroyed_at_random(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+    pub(in crate::render) fn one_chosen_destroyed_at_random(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
         let [
             Effect::Choice(choice @ ChoiceEffect::ChooseOneForEachPlayer { .. }),
             Effect::ChooseAtRandom(Objects::Matching(

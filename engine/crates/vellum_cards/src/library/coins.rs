@@ -349,32 +349,32 @@ const VORTEX: &str = names::MUTALITH_VORTEX_BEAST;
 
 /// "Flip a coin for each opponent you have", with two of them: the first flip, for the next player,
 /// is won and the second is lost, so one card is drawn and only the second opponent is damaged.
-const VORTEX_OF_THREE: &[Scenario] = &[POD
-    .titled("Each flip is paired with its opponent")
-    .seed(HEADS_TAILS)
-    .interaction(COMMANDERS)
-    .battlefield(
-        P0,
-        &[
-            names::ISLAND,
-            names::ISLAND,
-            names::ISLAND,
-            names::MOUNTAIN,
-            names::MOUNTAIN,
-            names::MOUNTAIN,
-        ],
-    )
-    .hand(P0, &[VORTEX])
-    .library(P0, &[names::SWAMP])
-    .actions(&[
-        ME.casts(VORTEX),
-        Resolve,
-        Resolve,
-        ME.has(Zone::Hand, names::SWAMP, 1),
-        ME.life(40),
-        Player(P1).life(40),
-        Player(P2).life(37),
-    ]),
+const VORTEX_OF_THREE: &[Scenario] = &[
+    POD.titled("Each flip is paired with its opponent")
+        .seed(HEADS_TAILS)
+        .interaction(COMMANDERS)
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[VORTEX])
+        .library(P0, &[names::SWAMP])
+        .actions(&[
+            ME.casts(VORTEX),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Hand, names::SWAMP, 1),
+            ME.life(40),
+            Player(P1).life(40),
+            Player(P2).life(37),
+        ]),
     POD.titled("An opponent who left before the trigger resolves gets no coin")
         .seed(HEADS_TAILS)
         .interaction(COMMANDERS)
@@ -402,7 +402,8 @@ const VORTEX_OF_THREE: &[Scenario] = &[POD
             Resolve,
             ME.has(Zone::Hand, names::SWAMP, 1),
             Player(P2).life(40),
-        ])];
+        ]),
+];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).

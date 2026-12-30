@@ -4,8 +4,8 @@ use super::Ctx;
 use super::words::{number, plural, with_article};
 use crate::KeywordEffect;
 use crate::effect::{
-    Amount, ChoiceEffect, CoinFlips, Condition, DieResult, Effect, NextTime, Parity, Players, Roll,
-    Stop,
+    Amount, ChoiceEffect, CoinFlips, Condition, DieResult, Effect, NextTime, Parity, Players,
+    Recipients, Roll, Stop,
 };
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
