@@ -225,18 +225,18 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
-        // "Sacrifice up to three permanents", which may be none.
-        | CostPart::Chosen(
-            CostAction::Sacrifice,
-            Chosen { zone: Zone::Battlefield, measure: Measure::UpTo(_), .. },
-        )
         // "Sacrifice one or more artifacts", as many as the player likes.
         | CostPart::Chosen(
             CostAction::Sacrifice,
             Chosen {
                 zone: Zone::Battlefield,
-                // Or "three artifact tokens with different names", or "a Swamp and a Forest".
-                measure: Measure::AtLeast(1..) | Measure::DifferentNames(2..) | Measure::EachOf(_),
+                // Or "three artifact tokens with different names", or "a Swamp and a Forest", or
+                // "up to three permanents", which may be none.
+                measure:
+                    Measure::AtLeast(1..)
+                    | Measure::DifferentNames(2..)
+                    | Measure::EachOf(_)
+                    | Measure::UpTo(_),
                 ..
             },
         ) => context == CostContext::Activation,
