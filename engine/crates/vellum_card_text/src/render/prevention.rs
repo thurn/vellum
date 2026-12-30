@@ -204,6 +204,16 @@ impl Ctx {
             let (to, amount) = (self.player(players), self.amount(amount));
             return vec![format!("{source} deals damage to {to} equal to {amount}")];
         }
+        // "It deals damage equal to its power to you and any target": one amount, said once.
+        if let [(first, amount), (second, other)] = *parts
+            && from == Objects::This
+            && amount == other
+            && amount == Amount::Power(from)
+        {
+            let to = [self.recipients(first), self.recipients(second)];
+            let to = list(&to, "and");
+            return vec![format!("{source} deals damage equal to its power to {to}")];
+        }
         let mut x = None;
         let mut dealt = Vec::new();
         for &(to, amount) in parts {

@@ -386,6 +386,38 @@ impl Ctx {
             ) if self.discarded == Some(false) => {
                 self.reflexive_led("you discard a card this way", ability, false)
             }
+            // "Target opponent gains control of ~. When they do, ...".
+            (
+                Some(Effect::Modify {
+                    // Only of the source: "you may have target opponent gain control of
+                    // target permanent ... When you do" is the controller's doing.
+                    objects: Objects::This,
+                    modifications: [Modification::ControlBy(whom)],
+                    ..
+                }),
+                &Effect::Reflexive {
+                    condition: Some(Condition::Did),
+                    ability,
+                    carrying: None,
+                    ..
+                },
+            ) if matches!(**whom, Players::Target(_)) => {
+                // The reflexive ability is joined and worded by its own marks.
+                let own = self
+                    .face
+                    .and_then(|face| face.wording_of(face.abilities.get(ability.index())?));
+                let saved = own.map(|own| {
+                    (
+                        self.wording.replace(own),
+                        std::mem::take(&mut self.joins_written),
+                    )
+                });
+                let clauses = self.reflexive_led("they do", ability, false);
+                if let Some((wording, written)) = saved {
+                    (self.wording, self.joins_written) = (wording, written);
+                }
+                clauses
+            }
             // "Target creature gets -2/-2 until end of turn. It gets an additional -1/-1 until
             // end of turn for each Desert you control."
             (

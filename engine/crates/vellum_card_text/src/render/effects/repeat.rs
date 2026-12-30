@@ -103,7 +103,7 @@ impl Ctx {
             )];
         }
         // "For each five counters removed this way, take an extra turn after this one."
-        if let Some(said) = self.repeat_per_counters_removed(stop, &clauses) {
+        if let Some(said) = self.repeat_per_counters(body, stop, &clauses) {
             return said;
         }
         if let Stop::Times(times) = stop {
@@ -163,7 +163,16 @@ impl Ctx {
         clauses
     }
 
-    fn repeat_per_counters_removed(&self, stop: Stop, clauses: &[String]) -> Option<Vec<String>> {
+    /// The wording of a pass made once for every few counters, removed or put.
+    fn repeat_per_counters(
+        &self,
+        body: &Effect,
+        stop: Stop,
+        clauses: &[String],
+    ) -> Option<Vec<String>> {
+        if made_every_few(body, stop) {
+            return Some(clauses.to_vec());
+        }
         let Stop::Times(&Amount::DividedBy {
             of: &Amount::CountersPaid,
             by,
@@ -184,4 +193,19 @@ impl Ctx {
             clauses.join(" and ")
         )])
     }
+}
+
+/// A reflexive ability made once for every few counters put still reads "When you do" (see
+/// CR 603.12a): the count is left to the rulings.
+fn made_every_few(body: &Effect, stop: Stop) -> bool {
+    matches!(
+        (stop, body),
+        (
+            Stop::Times(Amount::DividedBy {
+                of: Amount::ThatMany,
+                ..
+            }),
+            Effect::Reflexive { .. }
+        )
+    )
 }
