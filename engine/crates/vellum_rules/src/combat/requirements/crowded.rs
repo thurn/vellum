@@ -9,6 +9,10 @@
 //! from the creatures through the places, found by adding the path that gains the most until none
 //! gains anything. Creatures that obey the same number at each place are counted together.
 //!
+//! A requirement that one matching attacker sets off is measured in each [scene](Scene). The
+//! maximum for a scene considers all creatures. Its picks leave home the ones that would set
+//! off another requirement.
+//!
 //! A creature that can't attack alone, or without two others, is counted only with as many that have a
 //! place beside it, and one that can only attack alone only by itself (see CR 508.1c).
 //!
@@ -25,6 +29,7 @@
 
 use super::hosts::{self, attacked, obeyed_at};
 use super::solitary::{company_to_attack, may_join, only_attacks_alone};
+use super::together::{self, Scene};
 use super::{Also, attack_limit, needs_greater_power_to_attack, one_attacker, toll};
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost;
@@ -83,6 +88,8 @@ struct Class<L: Layout> {
     company: (u16, bool),
     /// How many of the requirements in `toward` count only once some creature attacks ([`toll`]).
     conditional: u32,
+    /// Attacking would set off a requirement outside this scene.
+    left_out: bool,
     many: u64,
     members: Bitboard<L::Slot>,
 }
@@ -110,6 +117,7 @@ impl<L: Layout> Field<L> {
         t: &GameTable,
         others: Bitboard<L::Slot>,
         declared: Bitboard<L::Slot>,
+        scene: &Scene<L::Slot>,
     ) -> Result<Field<L>, Full> {
         let count = s.count_objects(declared);
         let unmet = hosts::unmet(s, t, others);
@@ -134,17 +142,19 @@ impl<L: Layout> Field<L> {
             if !may_join(s, t, declared, slot) {
                 continue;
             }
-            let toward = Self::toward(s, t, &places, slot)?;
+            let toward = Self::toward(s, t, &places, slot, scene)?;
             let company = (
                 company_to_attack(s, t, slot),
                 only_attacks_alone(s, t, slot),
             );
             let conditional = toll::conditional(s, t, slot);
+            let left_out = scene.leaves_out(slot);
             let many = s.multiplicity(slot).min(UNLIMITED);
             if let Some(class) = (classes.iter_mut()).find(|class| {
                 class.toward == toward
                     && class.company == company
                     && class.conditional == conditional
+                    && class.left_out == left_out
             }) {
                 class.many = class.many.saturating_add(many).min(UNLIMITED);
                 class.members.insert(slot);
@@ -153,6 +163,7 @@ impl<L: Layout> Field<L> {
                     toward,
                     company,
                     conditional,
+                    left_out,
                     many,
                     members: Bitboard::single(slot),
                 });
@@ -182,12 +193,13 @@ impl<L: Layout> Field<L> {
         t: &GameTable,
         places: &[Place<L>],
         slot: L::Slot,
+        scene: &Scene<L::Slot>,
     ) -> Result<Vec<Option<u32>>, Full> {
         let mut toward = vec![None; places.len()];
         for &opt in attackable::targets(s, t, slot)?.as_slice() {
             let target = attack_cost::target_of(s, opt);
             if let Some(at) = places.iter().position(|place| place.target == target) {
-                toward[at] = Some(obeyed_for_free(s, t, slot, target)?);
+                toward[at] = Some(obeyed_for_free(s, t, slot, target, scene)?);
             }
         }
         Ok(toward)
@@ -260,6 +272,61 @@ impl<L: Layout> Field<L> {
         } else {
             Some(more.unwrap_or(0).max(0))
         }
+    }
+
+    /// The requirements still needed to reach this scene's maximum. An earlier pick may have
+    /// left too little room to reach it in this scene, even though it can reach another's maximum.
+    fn scene_goal(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        scene: &Scene<L::Slot>,
+        start: Option<&State<L>>,
+        already: Bitboard<L::Slot>,
+    ) -> Result<Option<i128>, Full> {
+        let Some(start) = start else {
+            return Ok(self.goal());
+        };
+        let empty = Bitboard::EMPTY;
+        let initial = Field::of(start, t, empty, empty, &scene.at_the_start())?;
+        let hosts = |field: &Field<L>| field.hosts.iter().copied().map(i128::from).sum::<i128>();
+        let mut obeyed = hosts(&initial) - hosts(self);
+        for &slot in s.battlefield() {
+            if already.contains(slot)
+                && let Some(target) = s.object(slot).attack_target()
+            {
+                let own = obeyed_for_free(s, t, slot, target, scene)?;
+                obeyed += i128::from(own) * i128::from(s.multiplicity(slot));
+            }
+        }
+        Ok(initial.goal().map(|goal| (goal - obeyed).max(0)))
+    }
+
+    fn with_target(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        opt: Opt<L>,
+        scene: &Scene<L::Slot>,
+    ) -> Result<Option<i128>, Full> {
+        let target = attack_cost::target_of(s, opt);
+        let Some(at) = self.places.iter().position(|place| place.target == target) else {
+            return Ok(None);
+        };
+        let own = obeyed_for_free(s, t, slot, target, scene)?;
+        let value = self.send(None, own, at, s.multiplicity(slot));
+        Ok(value.and_then(|(obeyed, rest)| Some(obeyed + rest.goal()?)))
+    }
+
+    fn whole_stack_fits(&self, slot: L::Slot, many: u64) -> bool {
+        many <= self.left
+            && self.classes.iter().any(|class| {
+                class.members.contains(slot)
+                    && (class.company.0 < 3 || many >= u64::from(class.company.0))
+                    && (class.toward.iter().zip(&self.places))
+                        .any(|(own, place)| own.is_some() && place.room >= many)
+            })
     }
 
     /// The same without the requirements that count only once some creature attacks ([`toll`]).
@@ -437,9 +504,15 @@ fn obeyed_for_free<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     target: AttackTarget<L>,
+    scene: &Scene<L::Slot>,
 ) -> Result<u32, Full> {
     if attacks_for_free(s, t, slot, target)? {
-        obeyed_at(s, t, slot, target)
+        let own = obeyed_at(s, t, slot, target)?;
+        let more = scene.more(slot);
+        if more > 0 && !attackable::always_pays(s, t, slot)? {
+            return Ok(own + more);
+        }
+        Ok(own)
     } else {
         Ok(0)
     }
@@ -456,26 +529,42 @@ pub(super) fn attack_options<L: Layout>(
 ) -> Result<(), Full> {
     let attackers = collapse(s, eligible_attackers::<L, false>(s, t).collect());
     let declared = attack_cost::attacking(s);
-    let field = Field::of(s, t, declared, declared)?;
-    // A creature that can't attack alone is offered only while another has a place beside it.
-    let legal = field.goal();
-    let goal = legal.unwrap_or(0);
-    // Requirements that count only once some creature attacks leave no attack at all legal.
-    let can_stay_home = || {
-        field.count == 0
-            && toll::conditional_possible(s, t)
-            && field.unconditional().goal() == Some(0)
+    let scenes = if together::possible(t) {
+        together::scenes(s, t, declared)
+    } else {
+        vec![Scene::default()]
     };
-    let mut done = legal.is_none() || (!field.short() && (goal == 0 || can_stay_home()));
-    if done && one_attacker::demanded(s, t, usize::try_from(field.count).unwrap_or(usize::MAX)) {
-        let unpaid = field.unpaid(s, t)?;
-        done = (0..unpaid.classes.len()).all(|of| unpaid.with_one_of(of).is_none());
-    }
+    let start = (!declared.is_empty() && scenes.iter().any(Scene::has_requirements))
+        .then(|| together::before_attackers(s, declared));
+    let mut fields = Vec::new();
+    let mut done = false;
     let mut kept = Bitboard::EMPTY;
-    for (of, class) in field.classes.iter().enumerate() {
-        if field.with_one_of(of).is_some_and(|most| most >= goal) {
-            kept |= class.members.filter(|slot| attackers.contains(slot));
+    for scene in &scenes {
+        let mut field = Field::of(s, t, declared, declared, scene)?;
+        let legal = field.scene_goal(s, t, scene, start.as_ref(), declared)?;
+        let goal = legal.unwrap_or(0);
+        if scene.is_plain() {
+            // Requirements that only count once some creature attacks still allow no attack.
+            let can_stay_home = || {
+                declared.is_empty()
+                    && toll::conditional_possible(s, t)
+                    && field.unconditional().goal() == Some(0)
+            };
+            done = legal.is_none() || (!field.short() && (goal == 0 || can_stay_home()));
+            if done
+                && one_attacker::demanded(s, t, usize::try_from(field.count).unwrap_or(usize::MAX))
+            {
+                let unpaid = field.unpaid(s, t)?;
+                done = (0..unpaid.classes.len()).all(|of| unpaid.with_one_of(of).is_none());
+            }
         }
+        field.classes.retain(|class| !class.left_out);
+        for (of, class) in field.classes.iter().enumerate() {
+            if field.with_one_of(of).is_some_and(|most| most >= goal) {
+                kept |= class.members & attackers;
+            }
+        }
+        fields.push((field, goal));
     }
     let priced = attack_cost::possible(t);
     if priced {
@@ -494,37 +583,38 @@ pub(super) fn attack_options<L: Layout>(
     Candidates::<L>::extend_options(list, kept, |out, slot| {
         out.push(Opt::attack(slot))?;
         let many = s.multiplicity(slot);
-        if L::Multiplicity::SUPPORTED && many > 1 && !priced && goal == 0 && many <= field.left {
-            let class = field
-                .classes
+        if L::Multiplicity::SUPPORTED
+            && many > 1
+            && !priced
+            && fields
                 .iter()
-                .find(|class| class.members.contains(slot));
-            let fits = class.is_some_and(|class| {
-                (class.toward.iter().zip(&field.places))
-                    .any(|(own, place)| own.is_some() && place.room >= many)
-                    // The whole stack may still be too few for what each of them needs.
-                    && (class.company.0 < 3 || many >= u64::from(class.company.0))
-            });
-            if fits {
-                out.push(Opt::AttackAll(slot))?;
-            }
+                .any(|(field, goal)| *goal == 0 && field.whole_stack_fits(slot, many))
+        {
+            out.push(Opt::AttackAll(slot))?;
         }
         Ok(())
     })?;
     if t.can(Capability::Banding) {
         banding::append_attack_options(s, t, kept, list, |slot, first| {
-            // The creature attacks what the band does.
-            let at = (s.object(first).attack_target())
-                .and_then(|target| field.places.iter().position(|place| place.target == target));
-            let of = (field.classes.iter()).position(|class| class.members.contains(slot));
-            let (Some(at), Some(of)) = (at, of) else {
-                return Ok(false);
-            };
-            let most = (field.classes[of].toward[at])
-                .and_then(|own| field.send(Some(of), own, at, 1))
-                .and_then(|(obeyed, rest)| Some(obeyed + rest.goal()?));
-            Ok(most.is_some_and(|most| most >= goal)
-                && (!priced || attack_cost::pays_to_join(s, t, slot, first)?))
+            let fits = fields.iter().any(|(field, goal)| {
+                // The creature attacks what the band does.
+                let most = || {
+                    let target = s.object(first).attack_target()?;
+                    let at = field
+                        .places
+                        .iter()
+                        .position(|place| place.target == target)?;
+                    let of = field
+                        .classes
+                        .iter()
+                        .position(|class| class.members.contains(slot))?;
+                    let (obeyed, rest) =
+                        field.send(Some(of), field.classes[of].toward[at]?, at, 1)?;
+                    Some(obeyed + rest.goal()?)
+                };
+                most().is_some_and(|most| most >= *goal)
+            });
+            Ok(fits && (!priced || attack_cost::pays_to_join(s, t, slot, first)?))
         })?;
     }
     Ok(())
@@ -542,19 +632,44 @@ pub(super) fn keep_targets<L: Layout>(
 ) -> Result<(), Full> {
     let declared = attack_cost::attacking(s);
     let others = declared.filter(|slot| slot != attacker);
-    let field = Field::of(s, t, others, declared)?;
-    let many = s.multiplicity(attacker);
+    let scenes = if together::possible(t) && applies(s, t) {
+        together::scenes(s, t, declared)
+    } else {
+        Vec::new()
+    };
+    if scenes.iter().any(Scene::has_requirements) {
+        let start = together::before_attackers(s, declared);
+        let mut allowed = vec![false; targets.len()];
+        for scene in scenes {
+            let mut field = Field::of(s, t, others, declared, &scene)?;
+            let goal = field
+                .scene_goal(s, t, &scene, Some(&start), others)?
+                .unwrap_or(0);
+            field.classes.retain(|class| !class.left_out);
+            for (i, &opt) in targets.as_slice().iter().enumerate() {
+                allowed[i] |= field
+                    .with_target(s, t, attacker, opt, &scene)?
+                    .is_some_and(|value| value >= goal);
+            }
+        }
+        let mut kept: L::Queue<Opt<L>, OPTIONS> = Default::default();
+        for (&opt, allowed) in targets.as_slice().iter().zip(allowed) {
+            if allowed {
+                kept.push(opt)?;
+            }
+        }
+        if !kept.is_empty() {
+            *targets = kept;
+            return Ok(());
+        }
+    }
+
+    let scene = Scene::default();
+    let field = Field::of(s, t, others, declared, &scene)?;
     let mut values: Vec<(Opt<L>, i128)> = Vec::new();
     for &opt in targets.as_slice() {
-        let target = attack_cost::target_of(s, opt);
-        let Some(at) = field.places.iter().position(|place| place.target == target) else {
-            continue;
-        };
-        let own = obeyed_for_free(s, t, attacker, target)?;
-        if let Some((obeyed, rest)) = field.send(None, own, at, many)
-            && let Some(more) = rest.goal()
-        {
-            values.push((opt, obeyed + more));
+        if let Some(value) = field.with_target(s, t, attacker, opt, &scene)? {
+            values.push((opt, value));
         }
     }
     let Some(most) = values.iter().map(|&(_, value)| value).max() else {

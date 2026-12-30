@@ -50,6 +50,13 @@ was not found and fixed in the same session. Newest first.
   `replacement/damage/modifiers.rs` now passes that choice to every such filter.
   Guard: none in general, because a filter read without its choice accepts
   nothing and says nothing. Prismatic Ward is the first card to use it.
+- With Magnetic Web and a one-attacker limit, the declaration omitted creatures
+  with magnet counters even when attacking with one obeyed as many requirements
+  as the other legal choice. The search now measures each set of matching
+  requirements from the start of the declaration, including requirements an
+  attacker would set off by attacking (see CR 508.1d). Guard: the combat toll
+  tests compare every offered declaration with the reference model under
+  one-attacker and two-attacker limits.
 
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved

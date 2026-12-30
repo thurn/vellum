@@ -143,6 +143,11 @@ impl<S: SlotId> Scene<S> {
         self.more.is_empty() && self.each == 0
     }
 
+    /// Whether a matching requirement applies or could still be set off.
+    pub(super) fn has_requirements(&self) -> bool {
+        !self.is_plain() || !self.begun.is_empty() || self.leaves_some_out()
+    }
+
     /// Whether the creature in `slot` stays home.
     pub(super) fn leaves_out(&self, slot: S) -> bool {
         self.out.contains(slot)
@@ -181,6 +186,19 @@ impl<S: SlotId> Scene<S> {
             each,
         }
     }
+}
+
+/// The declaration before any attacker had taken a place.
+pub(super) fn before_attackers<L: Layout>(s: &State<L>, declared: Bitboard<L::Slot>) -> State<L> {
+    let mut start = s.clone();
+    for &slot in s.battlefield() {
+        if declared.contains(slot)
+            && let Some(permanent) = s.permanent_at(slot)
+        {
+            start.remove_from_combat(permanent);
+        }
+    }
+    start
 }
 
 /// Each way that the declaration with the attackers `declared` can end up, the one that sets off
