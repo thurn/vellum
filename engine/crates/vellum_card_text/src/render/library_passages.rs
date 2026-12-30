@@ -7,7 +7,7 @@ use super::words::number;
 use crate::cost::CostPart;
 use crate::effect::{Amount, Condition, Effect, Found, Objects, Players, Recipients};
 use crate::filter::Filter;
-use crate::{ChosenKind, Cost, Duration, Governed, TurnStep, When, Zone};
+use crate::{Behavior, CastingKind, ChosenKind, Cost, Duration, Governed, TurnStep, When, Zone};
 
 impl Ctx {
     /// The clauses of `effects` when they are one of the passages of this module.
@@ -20,6 +20,7 @@ impl Ctx {
             .or_else(|| self.searches_instead_of_drawing(effects))
             .or_else(|| self.counts_the_chosen_color(effects))
             .or_else(|| self.returns_one_exiled_at_random(effects))
+            .or_else(|| self.gains_the_combat_damage_if_kicked(effects))
     }
 
     /// "Target player reveals their hand, then you choose a card other than a basic land card
@@ -288,5 +289,41 @@ impl Ctx {
             format!("choose a card at random that was exiled with {}", self.this),
             "put that card into its owner's hand".to_owned(),
         ])
+    }
+
+    /// "Whenever that creature deals combat damage this turn, if this spell was kicked, you
+    /// gain life equal to that damage", after the instruction before it.
+    fn gains_the_combat_damage_if_kicked(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            first,
+            kicked @ Effect::If {
+                condition: Condition::Paid(CastingKind::Kicker),
+                then: Effect::Delay { ability, .. },
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let delayed = self.face?.abilities.get(ability.index())?;
+        if !matches!(
+            delayed.body(),
+            Behavior::Data(Effect::GainLife {
+                player: Players::You,
+                amount: Amount::Carried,
+            })
+        ) {
+            return None;
+        }
+        let mut clauses = self.effect(first);
+        let said = self.effect(kicked).join(", ");
+        let condition = format!("if {} was kicked, ", self.this);
+        let trigger = (said.strip_prefix(&condition))
+            .and_then(|rest| rest.strip_suffix(", you gain that much life"));
+        clauses.push(match trigger {
+            Some(trigger) => format!("{trigger}, {condition}you gain life equal to that damage"),
+            None => said,
+        });
+        Some(clauses)
     }
 }
