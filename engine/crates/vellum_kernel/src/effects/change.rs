@@ -382,6 +382,9 @@ impl<L: Layout> LayerChange<L> {
                     return Ok(Resolved::Skip);
                 };
                 match (kind, value) {
+                    (ChosenKind::Keywords, ChosenValue::Keywords { first, second }) => {
+                        LayerChange::AddKeywords(Keywords(1 << first | 1 << second))
+                    }
                     (ChosenKind::Color, ChosenValue::Color(colors)) => {
                         if set {
                             LayerChange::SetColors(colors)

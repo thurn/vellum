@@ -252,7 +252,7 @@ static MIMICRY: CardDef = CardDef {
     faces: &[Face {
         grants: &[Ability::rule_change(&vellum_card::RuleChange {
             players: Players::You,
-            what: vellum_card::Governed::MustAttack(Objects::This),
+            what: vellum_card::Governed::MustAttack(Objects::AttachedTo),
             when: vellum_card::When::AsUsual,
         })],
         excepts: &[vellum_card::CopyException(&[vellum_card::CopyChange::Has(

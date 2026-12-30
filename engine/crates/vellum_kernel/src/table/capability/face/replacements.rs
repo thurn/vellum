@@ -86,6 +86,7 @@ pub(super) fn replacement_capabilities(
             | Capability::SpellsCast.bit()
             | Capability::PlayerMarks.bit();
     }
+    found |= chosen_keywords(replacement.rewrite);
     if let Replaced::Draw(_, draws) = replacement.replaces {
         found |= draw_counts(draws);
     }
@@ -124,6 +125,18 @@ pub(super) fn replacement_capabilities(
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }
     found
+}
+
+/// The keywords a permanent may choose as it enters are ones the game may grant.
+fn chosen_keywords(rewrite: Rewrite) -> Capabilities {
+    let among = if let Rewrite::ChooseKeywords { among, .. } = rewrite {
+        among
+    } else {
+        &[]
+    };
+    among.iter().fold(Capabilities::NONE, |found, &keyword| {
+        found | crate::table::capability::keywords::granted_keyword_capabilities(keyword)
+    })
 }
 
 /// What a permanent that does something as it transforms, becomes attached or is turned face up

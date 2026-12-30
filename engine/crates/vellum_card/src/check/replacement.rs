@@ -226,6 +226,7 @@ impl Scope<'_> {
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChooseCard(_)
                 | Rewrite::ChooseSharedCardType(_)
+                | Rewrite::ChooseKeywords { .. }
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
                 | Rewrite::SplitOpponentDraw

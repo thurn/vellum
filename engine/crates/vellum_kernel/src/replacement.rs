@@ -151,7 +151,9 @@ fn kinds(
             // As above: a land being played asks for one value alone, among those printed.
             (
                 Replaced::ThisEnters,
-                Rewrite::ChooseNamesWithOpponent { .. } | Rewrite::ChooseSharedCardType(_),
+                Rewrite::ChooseNamesWithOpponent { .. }
+                | Rewrite::ChooseSharedCardType(_)
+                | Rewrite::ChooseKeywords { .. },
             )
                 if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
             {
@@ -248,6 +250,10 @@ fn kinds(
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChooseSharedCardType(1..)
+                | Rewrite::ChooseKeywords {
+                    count: 1..=2,
+                    ..
+                }
                 | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }

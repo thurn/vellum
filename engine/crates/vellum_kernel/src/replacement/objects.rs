@@ -355,6 +355,7 @@ pub(super) fn with_objects(
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::ChooseCard(_)
             | Rewrite::ChooseSharedCardType(_)
+            | Rewrite::ChooseKeywords { .. }
             | Rewrite::Multiply(_)
             | Rewrite::Plus(_)
             | Rewrite::OneThenChangeRule

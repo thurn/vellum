@@ -56,7 +56,8 @@ impl KnownChoices {
         for value in chosen {
             // Only a static ability reads the words the players chose, and a permanent that has left
             // has none.
-            if value.kind() == ChosenKind::WordOfEach {
+            // The same is true of keywords a permanent chose.
+            if matches!(value.kind(), ChosenKind::WordOfEach | ChosenKind::Keywords) {
                 continue;
             }
             if let ChosenValue::Player(seat) = value {

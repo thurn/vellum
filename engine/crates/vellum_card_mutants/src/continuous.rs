@@ -426,7 +426,8 @@ pub(super) fn replacements(
         | Rewrite::ChooseNamesWithOpponent { .. }
         | Rewrite::ChooseRandomNumber { .. }
         | Rewrite::EnterWithRolledCounters(_)
-        | Rewrite::ChooseSharedCardType(_) => {
+        | Rewrite::ChooseSharedCardType(_)
+        | Rewrite::ChooseKeywords { .. } => {
             if let Some((name, other)) = small::chosen_rewrite(replacement.rewrite) {
                 out.push((
                     "replacement rewrite",

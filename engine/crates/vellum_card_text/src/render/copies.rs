@@ -446,6 +446,23 @@ impl Ctx {
         let mut clauses = Vec::new();
         let mut rest = changes;
         while let [first, after @ ..] = rest {
+            // "It's a Vehicle artifact with crew 3 and it loses all other card types".
+            if let [
+                CopyChange::SetCardTypes(types),
+                CopyChange::AddSubtype(subtype),
+                CopyChange::Has(ix),
+                tail @ ..,
+            ] = rest
+            {
+                let types = super::words::types(*types).join(" ");
+                let what = with_article(&format!("{} {types}", subtype.name()));
+                let granted = self.granted(*ix);
+                clauses.push(format!(
+                    "it's {what} with {granted} and it loses all other card types"
+                ));
+                rest = tail;
+                continue;
+            }
             // "It's a Shapeshifter Rogue in addition to its other types": one clause.
             if let CopyChange::AddSubtype(one) = *first {
                 let mut names = vec![one.name()];

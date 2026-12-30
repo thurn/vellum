@@ -356,7 +356,8 @@ impl Scope<'_> {
                 kind:
                     crate::ChosenKind::Color
                     | crate::ChosenKind::BasicLandType
-                    | crate::ChosenKind::CreatureType,
+                    | crate::ChosenKind::CreatureType
+                    | crate::ChosenKind::Keywords,
                 ..
             }
             | Modification::SwitchPt

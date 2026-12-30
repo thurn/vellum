@@ -106,6 +106,7 @@ impl Count {
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::ChooseCard(_)
             | Rewrite::ChooseSharedCardType(_)
+            | Rewrite::ChooseKeywords { .. }
             | Rewrite::Madness
             | Rewrite::DealtTo(_)
             | Rewrite::DealtToItsController

@@ -5807,6 +5807,22 @@ public final class VellumForgeHarness {
                     }
                 }
             }
+            // "As this enters, choose two abilities from among ...": Vellum asks for one keyword
+            // at a time, and Forge offers each pair as one option named by its two keywords.
+            if (sa.getApi() == ApiType.GenericChoice && num == 1 && run.peekFor(player, "choose-keyword") != null) {
+                List<String> names = new ArrayList<>();
+                JsonObject keyword;
+                while (names.size() < 2 && (keyword = run.takeFollowingFor(player, "choose-keyword")) != null) {
+                    names.add(keyword.get("name").getAsString().toLowerCase(Locale.ROOT));
+                }
+                return List.of(spells.stream()
+                        .filter(spell -> {
+                            List<String> said = List.of(spell.getDescription().toLowerCase(Locale.ROOT).split(", "));
+                            return said.size() == names.size() && said.containsAll(names);
+                        })
+                        .findFirst()
+                        .orElseThrow(() -> new StepFailed("keywords " + names + " among " + spells)));
+            }
             // "As this creature enters, it becomes your choice of ...": an ability for each form,
             // in the order the card says them.
             JsonObject form = run.takeFollowingFor(player, "form");

@@ -590,6 +590,7 @@ impl Filter {
                     | ChosenKind::TwoPlayers
                     | ChosenKind::Word
                     | ChosenKind::WordOfEach
+                    | ChosenKind::Keywords
                     | ChosenKind::Number { .. }
             ),
             Filter::ChosenNumberIs(stats) => stats.is_empty(),

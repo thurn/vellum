@@ -191,15 +191,24 @@ pub(super) fn name_first(changes: &[CopyChange]) -> (String, &[CopyChange]) {
 /// The exceptions of a permanent that enters as a copy, as one phrase. One about the copy's size is
 /// set off by a comma, as Oracle sets it, and a condition on one is set off after the "and": "and,
 /// if it's a creature, ...". "It's an artifact" says by itself that it has no other card type, since
-/// one that keeps them is an artifact "in addition to its other types".
+/// one that keeps them is an artifact "in addition to its other types". One that also says what
+/// the copy has, "it's a Vehicle artifact with crew 3", says so in full.
 pub(super) fn entering(clauses: &[String]) -> String {
-    joined(clauses)
+    let clauses: Vec<String> = (clauses.iter())
+        .map(|clause| {
+            if clause.contains(" with ") {
+                clause.clone()
+            } else {
+                clause.replace(" and it loses all other card types", "")
+            }
+        })
+        .collect();
+    joined(&clauses)
         .replace(
             " and its power and toughness",
             ", and its power and toughness",
         )
         .replace(" and if it's a creature", " and, if it's a creature")
-        .replace(" and it loses all other card types", "")
 }
 
 /// The clauses of an exception, as one phrase: "it's a 4/4 and it has haste". Three or more that begin

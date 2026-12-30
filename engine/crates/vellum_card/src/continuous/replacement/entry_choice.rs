@@ -147,6 +147,16 @@ impl Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::CardName, Some(among)))
     }
 
+    /// "As this enters, choose [count] abilities from among [keywords]"
+    /// ([`Rewrite::ChooseKeywords`]). A static ability gives the chosen ones with
+    /// [`crate::Modification::Chosen`] of [`ChosenKind::Keywords`].
+    pub const fn choose_keywords_as_enters(
+        among: &'static [crate::Keywords],
+        count: u8,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::ChooseKeywords { among, count })
+    }
+
     /// "As this enters, choose a card type other than creature": a card type, offered only
     /// among those `among` accepts, a filter of card types and nothing else. The permanent
     /// remembers the type for as long as it stays ([`Replacement::choose_as_enters`]).
@@ -548,6 +558,7 @@ impl Rewrite {
             self,
             Rewrite::Choose(..)
                 | Rewrite::ChooseSharedCardType(_)
+                | Rewrite::ChooseKeywords { .. }
                 | Rewrite::ChooseByOpponent(_)
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::EntersAttachedToChosen(_)

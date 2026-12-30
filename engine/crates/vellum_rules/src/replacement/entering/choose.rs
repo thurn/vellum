@@ -16,7 +16,9 @@
 //!
 //! Implements: none. Asks the choice the parent module's rule makes.
 
-use vellum_card::{ChosenKind, Colors, Face, Filter, Prompt, Purpose, Rewrite, Words};
+use vellum_card::{
+    ChosenKind, Colors, Face, Filter, Keywords, Prompt, Purpose, Rewrite, Words,
+};
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_kernel::memos::{LinkKind, Memo};
 use vellum_kernel::query::Copiable;
@@ -218,6 +220,54 @@ pub(crate) fn two_players<L: Layout>(
         }
     }
     Ok(Some(ChosenValue::TwoPlayers(chosen)))
+}
+
+/// The `count` keywords among `among` that `chooser` chooses for the permanent in `slot` as it
+/// enters ([`Rewrite::ChooseKeywords`]): one question for each, which leaves out the earlier
+/// answers (see CR 614.12a at [`by_opponent`]). The permanent keeps them as one value.
+///
+/// Out of line: only a game with a card that chooses keywords comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn keywords<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    chooser: Seat,
+    (among, count): (&'static [Keywords], u8),
+) -> Result<(), Full> {
+    let mut chosen = Keywords::NONE;
+    let (mut first, mut second) = (None, None);
+    for _ in 0..count {
+        let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
+        for &keyword in among.iter().filter(|&&keyword| !chosen.intersects(keyword)) {
+            options.push(Opt::Number(L::Count::from(keyword_bit(keyword))))?;
+        }
+        let prompt = Prompt::new(Purpose::ChooseKeyword);
+        let d = Decision::options(chooser, DecisionKind::Mode, options, prompt)
+            .about(Bitboard::single(slot));
+        let Some(Opt::Number(n)) = d.candidates.option(answer(s, sink, &d)?) else {
+            unreachable!("a mode is answered with one of its numbers")
+        };
+        let bit = vellum_kernel::UnsignedNumber::to_u8_saturating(n);
+        chosen = chosen.union(Keywords(1 << bit));
+        if first.is_none() {
+            first = Some(bit);
+        } else {
+            second = Some(bit);
+        }
+    }
+    if let Some(first) = first {
+        let second = second.unwrap_or(first);
+        sink.chosen
+            .push((slot, ChosenValue::Keywords { first, second }))?;
+    }
+    Ok(())
+}
+
+/// The bit of the one keyword in `keyword`.
+fn keyword_bit(keyword: Keywords) -> u8 {
+    u8::try_from(keyword.0.trailing_zeros()).expect("a keyword's bit fits a byte")
 }
 
 /// The two colors `chooser` chooses for the permanent in `slot` as it enters
