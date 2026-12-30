@@ -13,6 +13,7 @@ import subprocess
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -31,6 +32,7 @@ from vellum_tools import (
     nearest,
     paths,
     provisional,
+    rule_ownership,
     rulings,
     set_check,
     set_debt,
@@ -340,6 +342,70 @@ def test_mark_names_the_source_failures_of_changed_files_only(
     assert "move a part of it to another file" in printed
     assert f"{changed}:1: CR 999.9: no such rule" in printed
     assert "untouched.rs" not in printed
+
+
+def test_mark_checks_rule_ownership_only_when_an_input_changes(
+    sources: card.Sources,
+    tree: HandCommands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    card_path = "engine/cards/test/card.rs"
+    module = "engine/crates/vellum_rules/src/combat"
+    shared = f"{module}/shared.rs"
+    for rel, contents in {
+        card_path: "// A card.\n",
+        f"{module}/mod.rs": "//! Implements: CR 601.2\n",
+        shared: "// CR 601.2\n",
+        rule_ownership.ALLOWLIST: "[]",
+        "data/file-length-allowlist.json": "{}",
+    }.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents)
+    monkeypatch.setattr(
+        file_length, "ALLOWLIST", tmp_path / "data/file-length-allowlist.json"
+    )
+    citations.pin(tmp_path, citations.Version("today", "url"))
+    release = citations.parse_rules(
+        "601.2. Casting a spell.\n602.1. Activate an ability.\n"
+    )
+    load = Mock(return_value=(release, ""))
+    monkeypatch.setattr(citations, "step_rules", load)
+    audit = Mock(wraps=rule_ownership.check)
+    monkeypatch.setattr(rule_ownership, "check", audit)
+    changes = {card_path: None}
+    monkeypatch.setattr(git_changes, "changed_paths", lambda r, b: changes)
+
+    assert check(sources, KEPT, mark=True) == 0
+    audit.assert_not_called()
+    capsys.readouterr()
+
+    load.reset_mock()
+    changes[shared] = None
+    assert check(sources, KEPT, mark=True) == 0
+    load.assert_called_once()
+    audit.assert_called_once_with(tmp_path, release)
+    capsys.readouterr()
+
+    (tmp_path / shared).write_text("// CR 601.2\n// CR 602.1\n")
+    assert check(sources, KEPT, mark=True) == 1
+    printed = capsys.readouterr().out
+    assert "`source:rule-ownership` will refuse the landing" in printed
+    assert (
+        f"{shared}:2: CR 602.1 is outside the module's Implements declaration; "
+        "use 'see' for a cross-reference" in printed
+    )
+    assert "source:citations" not in printed
+    assert provisional.read(tree.path(KEPT)) == ("ui",)
+
+    (tmp_path / shared).unlink()
+    assert check(sources, KEPT, mark=True) == 1
+    assert (
+        f"{module}/mod.rs:1: declares CR 601.2 without an implementation citation"
+        in (capsys.readouterr().out)
+    )
 
 
 def test_fast_stops_before_the_oracles(

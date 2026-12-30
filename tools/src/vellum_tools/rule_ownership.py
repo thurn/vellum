@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,6 +13,12 @@ from . import card_names, citations, paths
 
 SOURCE_ROOTS = ("engine/crates/vellum_kernel/src", "engine/crates/vellum_rules/src")
 ALLOWLIST = "data/rule-ownership-allowlist.json"
+INPUT_FILES = (
+    ALLOWLIST,
+    citations.VERSION_FILE,
+    "tools/src/vellum_tools/rule_ownership.py",
+    "tools/src/vellum_tools/citations.py",
+)
 HEADER = "//! Implements:"
 SEE: re.Pattern[str] = re.compile(r"\bsee[\s(]*$", re.IGNORECASE)
 
@@ -20,6 +27,11 @@ SEE: re.Pattern[str] = re.compile(r"\bsee[\s(]*$", re.IGNORECASE)
 class Declaration:
     line: int
     ranges: dict[str, set[str]]
+
+
+def inputs_changed(changed: Iterable[str]) -> bool:
+    roots = tuple(f"{root}/" for root in SOURCE_ROOTS)
+    return any(rel in INPUT_FILES or rel.startswith(roots) for rel in changed)
 
 
 def source_files(root: Path) -> list[Path]:

@@ -420,12 +420,19 @@ def test_divergences_and_rule_ownership_run_on_the_cached_release(
     write(root, "data/oracle-divergences.json", "[]")
     write(root, "data/oracle-unconfirmed.json", "[]")
     write(root, "data/rule-ownership-allowlist.json", "[]")
-    write(root, f"{RULES}/mod.rs", "//! Implements: CR 601.2\n// CR 601.2\n")
+    write(root, f"{RULES}/casting/mod.rs", "//! Implements: CR 601.2\n")
+    shared = f"{RULES}/casting/shared.rs"
+    write(root, shared, "// CR 601.2\n")
     assert passes("divergences", root) and passes("rule-ownership", root)
     write(root, "data/oracle-divergences.json", "{}")
     assert outcome("divergences", root)["outcome"] == "fail"
-    write(root, f"{RULES}/other.rs", "//! Implements: CR 999.9\n")
-    assert outcome("rule-ownership", root)["outcome"] == "fail"
+    write(root, shared, "// CR 601.2\n// CR 601\n")
+    result = outcome("rule-ownership", root)
+    assert result["outcome"] == "fail" and result["at"] == f"{shared}:2"
+    assert result["message"] == (
+        f"{shared}:2: CR 601 is outside the module's Implements declaration; "
+        "use 'see' for a cross-reference"
+    )
 
 
 HAVE_JUST: bool = shutil.which("just") is not None
@@ -568,6 +575,9 @@ def test_a_documentation_change_reruns_only_the_markdown_checks() -> None:
         "rule-ownership",
     } <= code
     assert not code & {"markdown-conflict-markers", "citations-docs"}
+    assert "rule-ownership" not in reading(
+        "engine/cards/cards_1993/lea/grizzly_bears.rs"
+    )
     # A change in vellum_cards triggers `banned`, while an unrelated crate does not.
     assert "banned" in reading("engine/crates/vellum_card_mutants/src/targets.rs")
     assert "banned" not in reading("engine/crates/vellum_kernel/src/state.rs")
