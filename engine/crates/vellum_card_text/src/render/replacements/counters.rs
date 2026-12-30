@@ -41,6 +41,12 @@ impl Ctx {
                 "{this} enters with {counters} on it for each creature that convoked it"
             );
         }
+        // The Swarmlord's "two +1/+1 counters on it for each time you've cast your commander".
+        if let Amount::Times(times, &Amount::CommanderCasts(players)) = n {
+            let counters = super::super::words::counted(times, &singular, &format!("{singular}s"));
+            let cast = self.has_cast_commander(players);
+            return format!("{this} enters with {counters} on it for each time {cast}");
+        }
         // Gluttonous Hellkite's "two +1/+1 counters on it for each creature sacrificed this way".
         if let Amount::Times(times, &Amount::SacrificedForSpell) = n {
             let counters = super::super::words::counted(times, &singular, &format!("{singular}s"));

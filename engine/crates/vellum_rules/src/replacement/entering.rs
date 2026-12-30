@@ -333,6 +333,7 @@ pub(super) fn entering<L: Layout>(
                 | Amount::PlayersWithMore(..)
                 | Amount::PlayersWithAtLeastMore(..)
                 | Amount::PlayersWho(..)
+                | Amount::CommanderCasts(..)
                 | Amount::Greatest(..)
                 | Amount::Least(..)
                 // Count the battlefield before this permanent enters, including when

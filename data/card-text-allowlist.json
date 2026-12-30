@@ -100,6 +100,17 @@
     ],
     "extra": []
   },
+  "Fallaji Wayfarer": {
+    "reason": "wording",
+    "note": "\"This ability doesn't affect its color identity\" is a deck-building statement: color identity comes from the card store, which lists this card as green, and no game effect reads the ability for it.",
+    "missing": [
+      "ability",
+      "affect",
+      "identity",
+      "not"
+    ],
+    "extra": []
+  },
   "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",

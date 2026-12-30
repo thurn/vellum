@@ -83,6 +83,15 @@ impl Ctx {
             // The player already named, not each of them again: "each opponent loses life equal
             // to the life that player lost this turn" (Gul Dukat, Colonial Prefect), where "the
             // amount of life each opponent lost" would be their total.
+            // Abaddon the Despoiler's "where X is the total amount of life your opponents have
+            // lost this turn".
+            Tally::LifeLost
+                if self.where_x
+                    && players == Players::EachOpponent
+                    && span == Span::ThisTurn =>
+            {
+                "the total amount of life your opponents have lost this turn".to_owned()
+            }
             Tally::LifeLost if players == Players::ThatPlayer => {
                 format!("the life that player lost {when}")
             }
