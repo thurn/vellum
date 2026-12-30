@@ -9,7 +9,9 @@ use kit_ui::input::{KeyCode, Size};
 use vellum_card_records::{TokenMakers, fixture_message};
 use vellum_messages::Msg;
 use vellum_protocol::ipc::FixtureMessage;
-use vellum_protocol::prompt::{ButtonId, Click, Marked, Pile, PromptView, Purpose, ShapeBody};
+use vellum_protocol::prompt::{
+    ButtonId, Click, Marked, Pile, PlaceName, PromptView, Purpose, ShapeBody,
+};
 use vellum_protocol::protocol::{Facing, ObjectId, Side, ZoneName};
 use vellum_protocol::script::{Mark, Subject};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
@@ -269,4 +271,65 @@ fn separating_permanents_keeps_each_land_on_the_table() {
             on: Subject::Object { slot: cards[2] }
         })
     );
+}
+
+/// Putting the left and right chooser aside lets the player inspect the attacker the choice is for.
+#[test]
+fn battlefield_view_keeps_the_attacker_marked_during_a_pile_choice() {
+    let mut builder = ViewBuilder::sample();
+    builder.script(ScriptBuilder::reset().build());
+    let attacker = builder
+        .card(ZoneName::Battlefield, Side::YOU, "Grizzly Bears")
+        .slot;
+    let blocker = builder
+        .card(ZoneName::Battlefield, Side::OPPONENT, "Hill Giant")
+        .slot;
+    let mut left = pile("", &[], false, true);
+    left.place = Some(PlaceName::LeftPile);
+    let mut right = pile("", &[blocker], false, true);
+    right.place = Some(PlaceName::RightPile);
+    let mut asks = prompt(
+        Purpose::ChooseRevealedPile,
+        "Choose left or right for Grizzly Bears.",
+        vec![
+            button(ButtonId::Option { index: 0 }, "Left", true, true),
+            button(ButtonId::Option { index: 1 }, "Right", true, true),
+        ],
+        ShapeBody::Mode {
+            about: Vec::new(),
+            piles: vec![left, right],
+            selection: None,
+            displays: Vec::new(),
+        },
+    );
+    asks.marks = vec![Marked {
+        on: Subject::Object { slot: attacker },
+        mark: Mark::Selected,
+    }];
+
+    let mut client = client();
+    client.handle(deciding(&builder, asks, Vec::new()));
+    client.frame(0);
+    client.frame(5_000 * MS);
+    let frame = client.frame(10_000 * MS);
+    assert!(drawn(frame, attacker).state.has(StateBits::SELECTED));
+    let held = bounds(&drawn(frame, blocker));
+    let show_table = bounds(&named(frame, Role::Button, "View Battlefield"));
+    assert_eq!(press(&mut client, show_table.centre()), None);
+
+    client.frame(15_000 * MS);
+    let frame = client.frame(20_000 * MS);
+    assert!(drawn(frame, attacker).state.has(StateBits::SELECTED));
+    assert_ne!(bounds(&drawn(frame, blocker)), held);
+    assert!(!frame.resolved.iter().any(|element| {
+        element.role == Role::Button && frame.name(element.name) == "choose pile 1"
+    }));
+
+    let show_piles = bounds(&named(frame, Role::Button, "View Browser"));
+    assert_eq!(press(&mut client, show_piles.centre()), None);
+    client.frame(25_000 * MS);
+    let frame = client.frame(30_000 * MS);
+    assert!(drawn(frame, attacker).state.has(StateBits::SELECTED));
+    assert!(named(frame, Role::Button, "choose pile 1").interactive);
+    assert!(named(frame, Role::Button, "choose pile 2").interactive);
 }
