@@ -1504,6 +1504,7 @@ def test_forge_stops_at_the_recorded_stack_depth_after_a_resolution_choice(
         ("mode", {"op": "resolve", "stack": 1}),
         ("choose-pile", None),
         ("choose-revealed-pile", None),
+        ("sector", None),
         ("search-zone", None),
         ("bid-life", None),
     ],
