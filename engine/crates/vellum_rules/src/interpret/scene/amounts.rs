@@ -607,6 +607,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Toughness(Objects::This) if self.objects(Objects::This).is_empty() => {
                 self.departed_this(|row| row.derived.toughness.to_i64())
             }
+            Amount::Power(Objects::MovedForPlayer(players)) => self.power_moved_for(*players),
             Amount::Power(objects) => self.total_power(objects),
             Amount::BasePower(objects) => self.base_power_of(objects),
             // Read for one permanent at a time (`Run::amount_of_each`).

@@ -75,6 +75,7 @@ impl GraveyardScope {
             | Objects::Milled
             | Objects::Discarded
             | Objects::DiscardedBy(_)
+            | Objects::MovedForPlayer(_)
             | Objects::ExiledThisWay
             | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay

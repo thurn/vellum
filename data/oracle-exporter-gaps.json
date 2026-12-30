@@ -49,6 +49,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Battle at the Helvault",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "XMage asks the caster one 0..1 target for each player. The player chooses a creature of their own and none of the opponent's, and the exporter does not say to skip the opponent's, so the test player finds no answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Call Damage Control",
     "scenario": "The spell can be cast with an empty graveyard",
     "gap": "XMage does not offer to cast the spell with no card to target, though CR 700.2d lets a player choose no mode of \"choose up to two\". Forge plays the scenario."
@@ -725,6 +731,12 @@
     "card": "Thanos, the Mad Titan",
     "scenario": "generated 7: activate ability 0 on the battlefield with regeneration shields",
     "gap": "XMage asks for odd or even as a named choice, and the script answers it with Yes or No, which XMage does not find."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Balrog of Moria",
+    "scenario": "The Balrog of Moria exiles itself, then a creature of each opponent",
+    "gap": "XMage asks for one target of each of two opponents in its own player order, and the exporter names them in Vellum's, so an opponent's creature is offered where it is not legal and is not exiled. Forge plays the scenario."
   },
   {
     "oracle": "xmage",

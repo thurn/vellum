@@ -12,6 +12,21 @@ impl Ctx {
     /// "Shuffle this card into its owner's library", or "choose target artifact or
     /// enchantment. Its owner shuffles it into their library" of a card that says so.
     pub(super) fn shuffle_into_owners(&mut self, cards: Objects) -> Vec<String> {
+        // "For each player, choose target permanent that player controls. Those permanents'
+        // owners shuffle them into their libraries."
+        if let Objects::Target(n) = cards
+            && let Some(&spec) = (self.targets.get(n.index())).filter(|spec| spec.one_each())
+            && spec.kind == crate::TargetKind::Permanent
+        {
+            let lead = self.per_lead(cards);
+            let chosen = self.target_phrase(spec);
+            let things = (self.noun(Filter::Any, Kind::Permanent)).plural(Kind::Permanent);
+            self.other_subject = true;
+            return vec![
+                format!("{lead}choose {chosen}"),
+                format!("those {things}' owners shuffle them into their libraries"),
+            ];
+        }
         if let Objects::Target(spec) = cards
             && (self.wording).is_some_and(|wording| wording.names_owner_shuffling())
             && (self.targets.get(spec.index()))

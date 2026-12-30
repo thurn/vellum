@@ -219,7 +219,8 @@ impl Objects {
             | Objects::AllButLibraryBottom { players, .. }
             | Objects::RevealedBy(players)
             | Objects::CardsIn { players, .. }
-            | Objects::DiscardedBy(players) => players.names_paid(),
+            | Objects::DiscardedBy(players)
+            | Objects::MovedForPlayer(players) => players.names_paid(),
             Objects::This
             | Objects::Target(_)
             | Objects::TopOfYourGraveyard(_)

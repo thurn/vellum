@@ -57,6 +57,7 @@ impl Objects {
             | Objects::RevealedBy(_)
             | Objects::RevealedAsNamed
             | Objects::DiscardedBy(_)
+            | Objects::MovedForPlayer(_)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
             | Objects::BlockedThisTurnBy(_)

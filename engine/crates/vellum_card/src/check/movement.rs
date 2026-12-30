@@ -365,6 +365,7 @@ impl Moved {
             | Objects::Milled
             | Objects::Discarded
             | Objects::DiscardedBy(_)
+            | Objects::MovedForPlayer(_)
             | Objects::ExiledThisWay
             | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
@@ -423,6 +424,7 @@ impl Moved {
             | Objects::Milled
             | Objects::Discarded
             | Objects::DiscardedBy(_)
+            | Objects::MovedForPlayer(_)
             | Objects::ExiledThisWay
             | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay
@@ -536,6 +538,7 @@ impl super::Scope<'_> {
             | Objects::Milled
             | Objects::Discarded
             | Objects::DiscardedBy(_)
+            | Objects::MovedForPlayer(_)
             | Objects::ExiledThisWay
             | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay

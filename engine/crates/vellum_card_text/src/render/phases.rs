@@ -90,6 +90,15 @@ impl Ctx {
         let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
         let mut clauses = self.delayed(delayed);
         self.carried_tokens_plural = saved;
+        // "Up to two other target planeswalkers you control phase out at the beginning of the
+        // next end step": the targets are named where the delayed ability acts on them.
+        if let Some(Objects::Target(spec)) = object
+            && matches!(delayed.body(), Behavior::Data(&Effect::PhaseOut(Objects::Carried)))
+            && let Some(chosen) = self.target(spec)
+            && let Some(first) = clauses.first_mut()
+        {
+            *first = first.replacen("them phases out", &format!("{chosen} phase out"), 1);
+        }
         if let Some(target) = &target
             && super::watched::when_unblocked(delayed, target, &mut clauses)
         {

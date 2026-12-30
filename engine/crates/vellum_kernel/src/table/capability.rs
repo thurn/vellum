@@ -503,4 +503,7 @@ with_first_capabilities! {
     /// battlefield ([`vellum_card::Ability::lingering`]), so each batch of moves looks for such a
     /// permanent, and the layers look for effects that outlived theirs.
     Lingers = 390,
+    /// A card names what was exiled for each player ([`vellum_card::Objects::MovedForPlayer`]),
+    /// so a resolution notes whom each card it exiles was exiled for.
+    ReadsMovedForPlayer = 393,
 }

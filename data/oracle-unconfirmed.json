@@ -3643,5 +3643,21 @@
       "object or player multiple times), the current state of that spell or ",
       "ability's target is checked as described in rule 115.9b.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Guff Rewrites History",
+    "scenario": "generated 12: cast from hand with a stolen creature",
+    "kind": "harmless",
+    "reason": [
+      "Each player's library is shuffled before they exile from it, so which ",
+      "nonland card is exiled is random, and Forge's shuffle differs from ",
+      "Vellum's. XMage plays the scenario."
+    ],
+    "cr": [
+      "CR 701.24a (https://yawgatog.com/resources/magic-rules/#R70124a): \"To ",
+      "shuffle a library or a face-down pile of cards, randomize the cards ",
+      "within it so that no player knows their order.\""
+    ]
   }
 ]

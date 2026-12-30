@@ -219,6 +219,11 @@ impl Ctx {
                 let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 format!("{noun} tapped this way")
             }
+            // "The nonland card they exiled".
+            Objects::Matching(&Objects::MovedForPlayer(_), filter) => {
+                let noun = self.noun(filter, Kind::Card(None)).singular(Kind::Card(None));
+                format!("the {noun} they exiled")
+            }
             // "The creature cards among the top ten cards of your library".
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);
@@ -227,6 +232,7 @@ impl Ctx {
             }
             Objects::DiscardedBy(Players::You) => "the card you discarded".to_owned(),
             Objects::DiscardedBy(_) => "the card they discarded".to_owned(),
+            Objects::MovedForPlayer(_) => "the creature they exiled".to_owned(),
             Objects::RevealedBy(players) => super::revealed::by(*players).to_owned(),
             Objects::RevealedAsNamed => {
                 "each revealed card with the name its player chose".to_owned()
@@ -375,6 +381,7 @@ impl Ctx {
             | Objects::Milled
             | Objects::Discarded
             | Objects::DiscardedBy(_)
+            | Objects::MovedForPlayer(_)
             | Objects::ExiledThisWay
             | Objects::ExiledForThisCost
             | Objects::PutIntoGraveyardThisWay

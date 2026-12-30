@@ -332,6 +332,7 @@ impl<L: Layout> Scene<'_, L> {
                 .filter(|slot| matches!(s.object(slot).zone(), Zone::Graveyard | Zone::Exile)),
             Objects::Discarded => self.discarded(),
             Objects::DiscardedBy(players) => self.discarded_by(self.players(*players)),
+            Objects::MovedForPlayer(players) => self.moved_for(self.players(*players)),
             Objects::ExiledThisWay => self
                 .still_there(&self.registers.exiled)
                 .filter(|slot| s.object(slot).zone() == Zone::Exile),

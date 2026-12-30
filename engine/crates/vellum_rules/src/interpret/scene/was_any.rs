@@ -7,7 +7,7 @@ use super::Scene;
 use super::amounts::known_mana_value;
 use crate::layout::Layout;
 use crate::state::ObjectRef;
-use vellum_card::{Amount, Filter};
+use vellum_card::{Amount, Filter, Players};
 use vellum_kernel::Number as _;
 
 impl<L: Layout> Scene<'_, L> {
@@ -49,6 +49,19 @@ impl<L: Layout> Scene<'_, L> {
                 let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
                 sum.saturating_add(each.saturating_mul(tokens))
             })
+    }
+
+    /// The total power of what was exiled for `players` and is still in exile
+    /// ([`vellum_card::Objects::MovedForPlayer`]), each permanent's as it last was on the
+    /// battlefield (see CR 608.2h): "the effect uses the object's last known information."
+    #[cold]
+    #[inline(never)]
+    pub(super) fn power_moved_for(&self, players: Players) -> i64 {
+        let cards = self.moved_for(self.players(players));
+        (self.registers.exiled_permanents.iter())
+            .filter(|(object, _)| cards.contains(object.slot))
+            .filter_map(|&(object, _)| self.s.last_known(object))
+            .fold(0i64, |sum, row| sum.saturating_add(row.derived.power.to_i64()))
     }
 
     /// [`Amount::ManaValueDestroyed`]: the mana values that the destroyed permanents last had,
