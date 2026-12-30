@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::ProwlingGeistcatcher
         .effect(&sequence(&[
             exile_linked(that_card()),
             if_then(
-                Condition::Is(Objects::TriggeredOn, Filter::Token),
+                Condition::Token(Objects::TriggeredOn),
                 &add_counters(this(), CounterKind::PlusOne, 1),
             ),
         ])),
