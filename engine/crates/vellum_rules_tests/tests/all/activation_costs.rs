@@ -3,12 +3,12 @@
 mod added;
 
 use vellum_card::definition::card;
-use vellum_card::effect::build::{gain_life, you};
+use vellum_card::effect::build::{create_copies_arriving, gain_life, you};
 use vellum_card::prelude::mana_value_is_x;
 use vellum_card::{
-    Ability, AbilityCost, AbilitySources, Amount, CardDef, Cost, CostPart, CostedAbilities,
-    CounterKind, Effect, Face, Filter, ManaColor, ObjectAbility, Objects, Players, Purpose,
-    Recipients, RuleChange, SpecIx, Supertypes, TargetSpec, Types, mana,
+    Ability, AbilityCost, AbilitySources, Amount, Arrival, CardDef, Cost, CostAction, CostPart,
+    CostedAbilities, CounterKind, Effect, Face, Filter, ManaColor, ObjectAbility, Objects, Players,
+    Purpose, Recipients, RuleChange, SpecIx, Supertypes, TargetSpec, Types, mana,
 };
 
 use super::LAND;
@@ -369,6 +369,29 @@ const fn costing(cost: &str) -> Face {
 static TWO_DROP: CardDef = card("Test Two Drop", &[costing("{2}")]);
 static FIVE_DROP: CardDef = card("Test Five Drop", &[costing("{5}")]);
 
+/// "{X}, Exile a card with mana value X from your graveyard: Create a token that's a copy of the
+/// exiled card."
+static RECALLER: CardDef = card(
+    "Test Recaller",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::of(
+            mana("{X}"),
+            &[CostPart::exile(1, Zone::Graveyard, mana_value_is_x())],
+        ))
+        .x_from_cost()
+        .effect(&create_copies_arriving(
+            you(),
+            Objects::Paid(CostAction::Exile),
+            Amount::Fixed(1),
+            None,
+            &Arrival::NONE,
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static INVOKING_CARDS: CardTable = CardTable::new(&[
     &INVOCATION,
     &TAX,
@@ -378,6 +401,7 @@ static INVOKING_CARDS: CardTable = CardTable::new(&[
     &LAND,
     &ISLAND,
     &EXHUMER,
+    &RECALLER,
 ]);
 const INVOKING_DECK: &Decklist = &[
     (2, INVOCATION.name),
@@ -386,8 +410,9 @@ const INVOKING_DECK: &Decklist = &[
     (4, FIVE_DROP.name),
     (4, GUIDE.name),
     (10, LAND.name),
-    (14, ISLAND.name),
+    (12, ISLAND.name),
     (2, EXHUMER.name),
+    (2, RECALLER.name),
 ];
 
 /// A game with the Invocation, `islands` untapped Islands and the cards of `hand`.
@@ -457,6 +482,35 @@ fn discarding_a_land_makes_x_zero() {
     aim_at_them(&mut game);
     assert_eq!(game.s.object(hand[0]).zone(), Zone::Graveyard);
     assert_eq!(game.s.player(game.them).life(), 20);
+}
+
+/// An ability that copies the card it exiled still charges that card's mana value.
+#[test]
+fn copying_the_exiled_card_charges_its_mana_value() {
+    let (mut game, _, _) = invoking(3, &[]);
+    let slot = game.give(game.me, RECALLER.name, Zone::Battlefield);
+    let activate = Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(0),
+    };
+    let two = game.give(game.me, TWO_DROP.name, Zone::Graveyard);
+    game.pick(activate);
+    if game.current().kind == DecisionKind::ChooseObject {
+        game.pick_object(two);
+    }
+    while game.current().kind != DecisionKind::Priority {
+        game.choose(crate::facade::Choice(0));
+    }
+    let tapped = |game: &Game| {
+        let battlefield = game.s.battlefield().iter();
+        battlefield
+            .filter(|&&slot| game.s.object(slot).is_tapped())
+            .count()
+    };
+    assert_eq!(tapped(&game), 2, "two Islands paid the two");
+    game.pass_both();
+    assert_eq!(game.s.battlefield().iter().count(), 6, "the copy arrived");
+    assert_eq!(game.s.object(two).zone(), Zone::Exile);
 }
 
 /// The card exiled from a graveyard sets X too, and only one whose mana value can be paid is

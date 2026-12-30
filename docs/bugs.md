@@ -75,6 +75,14 @@ was not found and fixed in the same session. Newest first.
   removed the ability even when it had a stated duration (CR 603.7b). Guard: the
   Ghired's Belligerence scenario in which two damaged creatures die at once.
 
+- An activated ability that took its X from the exiled card and then used that
+  card ("copies of the exiled card") charged {1} whatever the card's mana value
+  was, and crashed the game when that {1} could not be paid. The cost kept the
+  exiled card as a group of one, and the group's number is stored where the X
+  is; no type separates the two. Such an ability now keeps the one card alone.
+  Guard: the test `copying_the_exiled_card_charges_its_mana_value` in
+  `vellum_rules_tests`.
+
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
   battlefield. A search that found one card revealed none. The destination that
