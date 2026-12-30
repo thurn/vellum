@@ -983,21 +983,22 @@ caller cannot establish what arbitrary library code does.
 
 ### Work during play
 
-`module-idle` checks where the code can run. Only the app entry points can reach
-the registry. Resolve the chosen mode and its active callbacks once at setup.
-Pass the table only its active contributions. Load a module's text when it is
-first used. A small fixture registers an inactive module whose callbacks fail if
-called. Selecting a different mode must leave those callbacks out of the game
-and its table view.
+Ignite runs `source:module-idle` when a manifest, the lockfile or one of
+the guarded game and frame declarations changes. It follows the locked
+dependency graph across dependency kinds and targets. Only the final app
+assemblies may reach the registry from outside it.
 
-Keep the kernel's existing compile-time assertion on the size of `State<Small>`.
-Keep setup state out of both engine layouts. If hooks are added, the hook store
-for `Small` must be `()` and dispatch must exist only for `Large`. Check the
-dependency graph for paths from search, rules or frames to the registry. Keep
-the registry type private to the app. The session receives only the selected
-mode and the active contributions. A source check rejects a registry field on a
-game or frame. These checks catch access to inactive modules. They cannot rule
-out extra work inside a permitted call.
+The installed feed resolves the chosen mode at setup. The table receives
+contributions computed from the selected provider and the viewer's projection.
+It reads those contributions when drawing badges and labels. Module text loads
+on first use. An in-memory fixture registers an inactive mode whose callbacks
+panic and verifies that the chosen provider alone supplies the badge.
+
+The check guards the compile-time and layout-test size assertions for
+`State<Small>`. It rejects module catalogs and setup types in the game and
+frame declarations it checks. Version one has no in-game hooks. If hooks are
+added, the hook store for `Small` must be `()` and dispatch must exist only
+for `Large`. Review the Rust code for behavior within permitted calls.
 
 ### Testing the checks
 

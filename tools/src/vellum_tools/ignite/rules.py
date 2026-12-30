@@ -68,6 +68,7 @@ from .. import (
     two_player,
 )
 
+from ..modules import idle
 from .rule_files import Incomplete, RuleFiles, SELF, SOURCE_MANIFEST, git
 from .rule_files import landing_changes as landing_changes
 
@@ -394,6 +395,13 @@ def scenario_guards_check(files: RuleFiles) -> list[str]:
     return scenario_guards.check(files.root, files.landing(module("scenario_guards")))
 
 
+def module_idle_check(root: Path) -> list[str]:
+    try:
+        return idle.check(root)
+    except idle.Incomplete as error:
+        raise Incomplete(str(error)) from error
+
+
 def test_modules_check(files: RuleFiles) -> list[str]:
     return test_modules.check(
         files.root, files.landing(module("test_modules"), module("card_names_lex"))
@@ -561,6 +569,12 @@ CHECKS: tuple[Check, ...] = (
         scenario_guards_check,
         ("engine/cards/**", module("scenario_guards")),
         file_local=True,
+    ),
+    whole(
+        "module-idle",
+        "source",
+        module_idle_check,
+        (*idle.INPUTS, module("modules/idle")),
     ),
     Check(
         "test-modules",
