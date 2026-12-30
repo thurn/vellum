@@ -201,7 +201,7 @@ impl Landing {
         self.finish_verdicts(ctx, candidate, recheck, on_replay, limit_s, turns, ran)
     }
 
-    #[allow(clippy::type_complexity)]
+    #[allow(clippy::type_complexity, clippy::too_many_arguments)]
     fn finish_verdicts(
         &self,
         ctx: &Context,
