@@ -106,7 +106,8 @@ pub enum PagerMessage {
 /// designation's (`hud::badges`), the size of `pager`'s badge, with the opponent's life total
 /// over its middle (the float `floats::LIFE`, anchored to the badge as to an orb), the number of
 /// cards in their hand at its lower left, their speed in the middle while they have one, and the
-/// commander damage they have dealt the viewer at its lower right. A gold ring marks the active player, and the opponent whose board the
+/// any counts supplied by the active mode at its lower right. A gold ring marks the active
+/// player, and the opponent whose board the
 /// table shows has a lighter plate. A press on it shows that opponent's board. MTG Arena has no
 /// game of more than two players, so this is listed under "Not seen in Arena".
 fn badge(
@@ -120,9 +121,6 @@ fn badge(
     let shown = input.played.unwrap_or(view).players.at(side);
     let active = view.turn.active == side;
     let focused = pager.focus == side;
-    let damage: u64 = commander_damage(view, side);
-    // Both counts are plain numbers, so a hand of three cards and three commander damage would
-    // be two siblings of one role and name; each gets the name of what it counts.
     let small = |words: String, color: [u8; 4], name: &str| {
         text(&words)
             .name(name)
@@ -144,16 +142,40 @@ fn badge(
                 .map(|(speed, tint)| small(speed.to_string(), tint, "speed")),
         )
         .children(
-            (damage > 0).then(|| small(damage.to_string(), color::STAT_DOWN, "commander damage")),
-        )
-        .children(input.played.unwrap_or(view).seat_badges(side).map(|badge| {
-            let tint = if badge.warning {
-                color::STAT_DOWN
-            } else {
-                color::TEXT
-            };
-            small(input.words.format(&badge.text), tint, &badge.key)
-        }));
+            view.seat_badges(side)
+                .filter(|badge| {
+                    matches!(
+                        badge.placement,
+                        vellum_protocol::protocol::BadgePlacement::Pager { .. }
+                    )
+                })
+                .chain(
+                    input
+                        .played
+                        .unwrap_or(view)
+                        .seat_badges(side)
+                        .filter(|badge| {
+                            matches!(
+                                badge.placement,
+                                vellum_protocol::protocol::BadgePlacement::Both
+                            )
+                        }),
+                )
+                .filter_map(|badge| {
+                    use vellum_protocol::protocol::BadgePlacement;
+                    let name = match &badge.placement {
+                        BadgePlacement::Both => badge.key.clone(),
+                        BadgePlacement::Pager { name } => input.words.format(name),
+                        BadgePlacement::Plate { .. } => return None,
+                    };
+                    let tint = if badge.warning {
+                        color::STAT_DOWN
+                    } else {
+                        color::TEXT
+                    };
+                    Some(small(input.words.format(&badge.text), tint, &name))
+                }),
+        );
     // The room is along the sides only: with room above and below as well, the life total and
     // the counts were taller than the strip's 44 points, and the badge grew over the first row
     // of the focused opponent's permanents.
@@ -199,23 +221,6 @@ fn badge(
 
 /// The room between a badge's side edges and the counts along its foot, in logical points.
 const BADGE_PADDING: f32 = 2.0;
-
-/// The commander damage opponent `side`'s commanders have dealt the viewer in `view`
-/// (CR 903.10a), summed over their commanders.
-fn commander_damage(view: &PlayerView, side: Side) -> u64 {
-    let theirs = |slot| {
-        view.objects
-            .iter()
-            .any(|object| object.slot == slot && object.owner == side)
-    };
-    view.players
-        .you()
-        .commander_damage
-        .iter()
-        .filter(|damage| theirs(damage.from))
-        .map(|damage| u64::from(damage.amount))
-        .sum()
-}
 
 /// `side`'s orb as `view` shows it: one element the size of the web's orb art, showing the art
 /// (`Shown::Layers`).
@@ -474,34 +479,4 @@ fn incoming_text(
         .color(ink);
     element.style.padding = [padding_y, padding_x, padding_y, padding_x];
     element
-}
-
-#[cfg(test)]
-mod place_tests {
-    use super::*;
-    use vellum_protocol::protocol::{CommanderDamage, ObjectId, ObjectView, ZoneName};
-
-    #[test]
-    fn active_places_keep_pager_damage_by_owner() {
-        let mut view = PlayerView::neutral(PlayerState::neutral(40), PlayerState::neutral(40));
-        for (index, owner, amount) in [
-            (1, Side::OPPONENT, 7),
-            (2, Side::OPPONENT, 4),
-            (3, Side::YOU, 9),
-        ] {
-            let slot = ObjectId(index);
-            view.objects.push(ObjectView::card(
-                slot,
-                "Leader",
-                ZoneName::Battlefield,
-                Side::YOU,
-                owner,
-            ));
-            view.players
-                .you_mut()
-                .commander_damage
-                .push(CommanderDamage { from: slot, amount });
-        }
-        assert_eq!(commander_damage(&view, Side::OPPONENT), 11);
-    }
 }

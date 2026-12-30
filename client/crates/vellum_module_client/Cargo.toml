@@ -20,6 +20,8 @@ workspace = true
 vellum_module = { path = "../../../engine/crates/vellum_module" }
 vellum_protocol.workspace = true
 vellum_messages.workspace = true
+# The app installs these sources in its lazy Fluent formatter.
+vellum_words.workspace = true
 
 [dev-dependencies]
 # Match the shared client's features in a standalone test build.

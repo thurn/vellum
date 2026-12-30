@@ -109,7 +109,8 @@ fn run_in(
         not(any(target_os = "ios", target_os = "android"))
     ))]
     let saver_present = installed.saver.is_some();
-    let client = build_client(data, &mut installed, (modes.menu)()?)?;
+    let mut client = build_client(data, &mut installed, (modes.menu)()?)?;
+    modes.install_words(&mut client);
     let Installed { saver, bugs, .. } = installed;
     let mut feed = AppFeed {
         source: None,

@@ -16,6 +16,21 @@ pub struct SeatBadge {
     pub text: Msg,
     pub tip: Msg,
     pub warning: bool,
+    pub placement: BadgePlacement,
+}
+
+/// Which shared layout draws a seat contribution.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub enum BadgePlacement {
+    #[default]
+    Both,
+    Plate {
+        fallback: Msg,
+        name: Msg,
+    },
+    Pager {
+        name: Msg,
+    },
 }
 
 /// Data for the shared table layout, in provider order. Badge keys are scoped to

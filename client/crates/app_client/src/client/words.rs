@@ -14,8 +14,19 @@ impl Client {
         &self.words
     }
 
+    /// Installs the app’s module sources, retaining them on locale changes.
+    pub fn set_module_words(&mut self, sources: Vec<vellum_words::ModuleWords>) {
+        self.module_words = sources;
+        self.set_words(self.words.clone());
+    }
+
     /// Replaces the client's formatter so subsequent frames draw messages in its locale.
     pub fn set_words(&mut self, words: Words) {
+        let words = if self.module_words.is_empty() {
+            words
+        } else {
+            words.with_modules(&self.module_words)
+        };
         self.show.set_words(&words);
         // A chooser open now has options whose faces are written in the locale before.
         if let Some(view) = self.show.latest().map(|update| update.view.clone()) {

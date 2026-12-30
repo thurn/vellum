@@ -3,7 +3,7 @@ use std::fmt::Write;
 use std::path::Path;
 
 use crate::generate::{argument, param, parameters};
-use crate::scan::{Constructor, constructors};
+use crate::scan::{self, Constructor, constructors};
 use crate::{entries, read_locale};
 
 /// Read a module's words, check its translations against English, and generate its constructors.
@@ -26,29 +26,44 @@ pub fn module_source(id: &str, words: &Path) -> Result<String, String> {
         .iter()
         .map(|item| (item.key.as_str(), item))
         .collect();
-    for locale in entries(words)? {
-        if locale != english && locale.is_dir() {
-            for item in read_constructors(&locale)? {
+    let mut source = rust(id, &fallback)?;
+    source.push_str("\n/// The validated Fluent files for an exact locale.\npub fn files(locale: &str) -> &'static [(&'static str, &'static str)] {\n    match locale {\n");
+    for folder in entries(words)?.into_iter().filter(|path| path.is_dir()) {
+        let locale = folder
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| format!("{}: invalid locale directory", folder.display()))?;
+        let data = read_locale(&folder)?;
+        if folder != english {
+            for item in checked_constructors(&data.messages)? {
                 validate_translation(&item, &by_key)?;
             }
         }
+        writeln!(source, "        {locale:?} => &[").unwrap();
+        for name in data.files {
+            let path = folder.join(&name);
+            let text = std::fs::read_to_string(&path)
+                .map_err(|error| format!("{}: {error}", path.display()))?;
+            writeln!(source, "            ({name:?}, {text:?}),").unwrap();
+        }
+        source.push_str("        ],\n");
     }
-    rust(id, &fallback)
+    source.push_str("        _ => &[],\n    }\n}\n");
+    Ok(source)
 }
 
 fn read_constructors(folder: &Path) -> Result<Vec<Constructor>, String> {
-    let locale = read_locale(folder)?;
-    if let Some(message) = locale
-        .messages
-        .iter()
-        .find(|message| !message.client.is_empty())
-    {
+    checked_constructors(&read_locale(folder)?.messages)
+}
+
+fn checked_constructors(messages: &[scan::Message]) -> Result<Vec<Constructor>, String> {
+    if let Some(message) = messages.iter().find(|message| !message.client.is_empty()) {
         return Err(format!(
             "{}: module messages take all variables as arguments. Remove # client from {}",
             message.location, message.id
         ));
     }
-    constructors(&locale.messages)
+    constructors(messages)
 }
 
 fn validate_translation(

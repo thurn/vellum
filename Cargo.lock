@@ -8624,6 +8624,7 @@ dependencies = [
  "vellum_messages",
  "vellum_module",
  "vellum_protocol",
+ "vellum_words",
 ]
 
 [[package]]
@@ -8635,6 +8636,15 @@ dependencies = [
  "vellum_module_client",
  "vellum_protocol",
  "vellum_words",
+]
+
+[[package]]
+name = "vellum_module_commander_client"
+version = "0.1.0"
+dependencies = [
+ "vellum_messages_build",
+ "vellum_module_client",
+ "vellum_module_client_testing",
 ]
 
 [[package]]
@@ -8660,6 +8670,7 @@ name = "vellum_module_registry_client"
 version = "0.1.0"
 dependencies = [
  "vellum_module_client",
+ "vellum_module_commander_client",
 ]
 
 [[package]]

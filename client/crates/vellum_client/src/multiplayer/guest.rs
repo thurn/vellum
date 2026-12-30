@@ -236,6 +236,7 @@ pub(super) fn join_failed(
 pub struct Remote {
     inbox: Inbox,
     guest: Arc<Mutex<Guest>>,
+    modes: crate::session::ModeFactory,
     /// The invite `begin` joins, if any.
     invite: Option<Invite>,
     joined: Option<Joined>,
@@ -343,6 +344,7 @@ impl Remote {
         Self {
             inbox,
             guest: Arc::new(Mutex::new(guest)),
+            modes: crate::session::ModeFactory::default(),
             invite: None,
             joined: None,
             next: 0,
@@ -350,6 +352,11 @@ impl Remote {
             local: None,
             kind: Kind::default(),
         }
+    }
+
+    pub(super) fn with_modes(mut self, modes: crate::session::ModeFactory) -> Self {
+        self.modes = modes;
+        self
     }
 
     /// The same session, whose joins are recorded as `kind`.
@@ -415,6 +422,8 @@ impl Remote {
             stopped,
             stop: stop.clone(),
             room: None,
+            modes: self.modes,
+            table: None,
             first: None,
         };
         let thread = spawn_named("multiplayer-guest", move || reader.run());

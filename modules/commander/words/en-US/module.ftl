@@ -19,3 +19,16 @@ rule-903-5c-marked-identity = A color marked on { $name } is outside the command
 rule-903-5c-identity = { $name } is outside the commander's color identity.
 rule-903-5c-extra-spell-colors = The instants and sorceries include more than one color outside the commander's color identity.
 rule-903-5d-land-type = { $name } has a basic land type for a color outside the commander's color identity.
+
+# Composed: Arena has no multiplayer Commander damage. The plate shows the
+# combat damage one commander has dealt to a seat.
+damage-tip = Commander damage
+damage-fallback = Commander
+unknown-damage-source = Commander { $slot }
+damage-count = { $amount }
+your-damage-plate = Your commander damage from { $source }
+opponent-damage-plate = Opponent's commander damage from { $source }
+numbered-damage-plate = Opponent { $seat }'s commander damage from { $source }
+pager-damage = commander damage
+# Brawl has no commander tax. The command zone label uses the style of "Copy".
+command-tax = +{ $tax }

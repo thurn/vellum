@@ -20,6 +20,7 @@ fn select(id: &str) -> Selection {
 const INSTALLED: AppModes = AppModes {
     menu: menu::installed,
     games: ModeFactory::new(select, MODULE_VERSIONS),
+    clients: REGISTRATIONS,
 };
 
 vellum_client::client_constructors!(super::INSTALLED, unsafe(no_mangle));

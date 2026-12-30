@@ -512,6 +512,14 @@ optional seat badge provider and an optional object label provider. Each reads
 one viewer's `PlayerView` and uses that view's seat or object identifiers. A
 registration with neither provider adds nothing to the table.
 
+A contribution can appear on a seat’s plate, on its phone pager badge, or on
+both. Commander supplies a plate on the recipient’s seat for each source of
+damage. The phone pager instead totals the damage dealt to the viewer by
+commanders owned by that opponent. The tax label uses the slot in the visible
+command zone, so another commander in the same seat can have a different tax.
+The table still owns the layout. The existing `commander-pod-4-damage` and
+`commander-pod-4-command` stories describe those placements.
+
 ### The canvas
 
 *Designed, not built.*

@@ -10,7 +10,7 @@ use crate::locale::LocaleOps;
 use crate::{Core, ENGLISH};
 
 /// The compiled Fluent files of one module, validated by its build script.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct ModuleWords {
     /// The stable module id used by its generated messages.
     pub module: &'static str,

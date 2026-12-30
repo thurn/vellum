@@ -5,9 +5,10 @@ use vellum_protocol::protocol::{ObjectLabel, TablePlaces};
 pub use vellum_messages::{Arg, ModuleMessage, Msg};
 pub use vellum_module::ModuleId;
 pub use vellum_protocol::protocol::{
-    CommanderDamage, ObjectId, ObjectView, PlayerState, PlayerView, Players, SeatBadge, Side,
-    ZoneName,
+    BadgePlacement, CommanderDamage, ObjectId, ObjectView, PlayerState, PlayerView, Players,
+    SeatBadge, Side, ZoneName,
 };
+pub use vellum_words::ModuleWords;
 
 /// The badges for a seat, in display order. Sides are relative to the viewer.
 pub type SeatBadgeProvider = fn(&PlayerView, Side) -> Vec<SeatBadge>;
@@ -21,6 +22,7 @@ pub struct ClientRegistration {
     pub id: ModuleId<'static>,
     pub seat_badges: Option<SeatBadgeProvider>,
     pub object_label: Option<ObjectLabelProvider>,
+    pub words: Option<ModuleWords>,
 }
 
 impl ClientRegistration {
@@ -37,6 +39,7 @@ impl ClientRegistration {
             id,
             seat_badges: None,
             object_label: None,
+            words: None,
         }
     }
 
