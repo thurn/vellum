@@ -112,6 +112,7 @@ fn refresh_question<L: Layout>(
         | CastStep::DivideTotal { .. }
         | CastStep::Replicate { .. }
         | CastStep::PayMoreForCounters { .. }
+        | CastStep::Repeated { .. }
         | CastStep::GrantedReplicate { .. }
         | CastStep::GrantedReplicateLife
         | CastStep::Splice
@@ -131,6 +132,10 @@ fn refresh_question<L: Layout>(
             if matches!(c.step, CastStep::Replicate { .. }) {
                 let most = super::replicate::max_replicates(s, t, c)?;
                 c.step = CastStep::Replicate { most };
+            }
+            if let CastStep::Repeated { index, .. } = c.step {
+                let most = super::repeated::most(s, t, c, index)?;
+                c.step = CastStep::Repeated { most, index };
             }
             Ok(!super::decision(s, t, sink, c)?.is_empty())
         }

@@ -118,6 +118,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Tapped
             | Filter::Token
             | Filter::Commander
+            | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
@@ -209,6 +210,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)

@@ -290,6 +290,17 @@ impl Ctx {
                 "that aren't of the chosen type".to_owned(),
             ),
             Filter::Named(name) => noun.suffix(format!("not named {name}")),
+            Filter::NameFirstPrintedIn(set) => noun.suffix(format!(
+                "with a name not originally printed in the {} expansion",
+                set.name
+            )),
+            Filter::TargetedByAbilityOf(source) => {
+                let from = self.ability_source(*source);
+                noun.numbered_suffix(
+                    format!("that isn't the target of an ability from {from}"),
+                    format!("that aren't the targets of abilities from {from}"),
+                );
+            }
             // "Target attacking creature without flying": a creature lacking one keyword. A
             // set of several keywords means having all of them, which "without a and b"
             // would misstate, so it keeps the general "that isn't ..." form.

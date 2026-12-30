@@ -554,4 +554,11 @@ with_first_capabilities! {
     /// A spell has assist ([`vellum_card::CastingOption::Assist`]), so paying for a spell asks
     /// whether another player helps, and what a player can pay for counts that help.
     Assist = 434,
+    /// A card triggers on who put a permanent onto the battlefield
+    /// ([`vellum_card::TriggerEvent::PutOntoBattlefieldBy`]), so each batch of entries names that
+    /// player and notes it ([`crate::State::note_put_onto_battlefield_by`]).
+    NotesPutters = 445,
+    /// A card asks which abilities on the stack target an object
+    /// ([`vellum_card::Filter::TargetedByAbilityOf`]), so a target's reader looks for that question.
+    ReadsTargetingAbilities = 435,
 }

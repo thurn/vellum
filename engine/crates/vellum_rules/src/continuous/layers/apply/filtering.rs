@@ -135,6 +135,9 @@ pub(super) fn passes<L: Layout>(
         Filter::Commander => s.is_commander(s.battlefield()[i]),
         // Names and mana costs are copiable values, settled before the layers this function serves.
         Filter::Named(name) => s.is_named(t, s.battlefield()[i], name),
+        Filter::NameFirstPrintedIn(set) => {
+            (set.names.iter()).any(|name| s.is_named(t, s.battlefield()[i], name))
+        }
         Filter::Nameless => s.permanent_name(t, s.battlefield()[i]).is_empty(),
         Filter::Stat {
             stat,
@@ -307,6 +310,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::InCombatWith(..)
@@ -520,6 +524,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
@@ -563,6 +568,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedToPlayer(_)

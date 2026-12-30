@@ -209,6 +209,7 @@ impl Scope<'_> {
             Objects::Everywhere(_) => Err(Malformed::Everywhere),
             Objects::Other(objects)
             | Objects::ExceptThose(objects)
+            | Objects::BandedWith(objects)
             | Objects::BlockedEarlierBy(objects)
             | Objects::BlockedOrWasBlockedByThisTurn(objects)
             | Objects::BlockedThisTurnBy(objects) => self.objects(objects),

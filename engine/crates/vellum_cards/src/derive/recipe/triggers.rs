@@ -44,7 +44,9 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
             }
             recipes
         }
-        TriggerEvent::Enters | TriggerEvent::EntersUntapped => {
+        TriggerEvent::Enters
+        | TriggerEvent::EntersUntapped
+        | TriggerEvent::PutOntoBattlefieldBy => {
             let mut recipes = on(event, |player| Recipe::PlayLand(player, filter));
             recipes.extend(on(event, |player| {
                 Recipe::Cast(player, filter, Zone::Battlefield, 1)

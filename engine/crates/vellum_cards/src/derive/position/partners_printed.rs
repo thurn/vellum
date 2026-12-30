@@ -223,6 +223,7 @@ pub(crate) fn printed(
                     .is_some_and(|card| card.shape.is_double_faced())
         }
         Filter::Named(name) => face.name == name,
+        Filter::NameFirstPrintedIn(set) => set.names.contains(&face.name),
         Filter::Stat {
             stat,
             cmp,
@@ -310,6 +311,7 @@ pub(crate) fn printed(
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

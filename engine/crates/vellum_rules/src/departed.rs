@@ -136,6 +136,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
@@ -144,6 +145,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::OneOf(_)

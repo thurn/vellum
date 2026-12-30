@@ -72,6 +72,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Tapped
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
@@ -80,6 +81,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

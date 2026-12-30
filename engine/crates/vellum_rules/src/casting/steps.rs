@@ -108,6 +108,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         CastStep::PayMoreForCounters { counter, left, .. } => {
             super::pay_more_for_counters::settle(s, t, c, counter, left)
         }
+        CastStep::Repeated { index, .. } => super::repeated::settle(s, t, c, index),
         CastStep::GrantedReplicate { left, .. } => super::given_replicate::settle(s, t, c, left),
         CastStep::X
         | CastStep::GrantedReplicateLife
@@ -204,6 +205,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::LifeForLess { .. }
             | CastStep::Replicate { .. }
             | CastStep::PayMoreForCounters { .. }
+            | CastStep::Repeated { .. }
             | CastStep::GrantedReplicate { .. }
             | CastStep::GrantedReplicateLife
             | CastStep::Modes(_)
@@ -246,6 +248,7 @@ pub(super) fn advance<L: Layout>(
                 }
                 if c.step == CastStep::TargetCount
                     && let Some(left) = replicate::kicked_targets(spec, c.replicates.to_u64())
+                        .or_else(|| super::repeated::paid_targets(s, entry, spec))
                 {
                     c.step = CastStep::Target { left };
                 }

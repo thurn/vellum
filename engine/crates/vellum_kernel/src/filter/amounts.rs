@@ -240,6 +240,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Commander
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
@@ -248,6 +249,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

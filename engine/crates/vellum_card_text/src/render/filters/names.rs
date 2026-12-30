@@ -119,6 +119,25 @@ impl Ctx {
         }
     }
 
+    /// The source of an ability ([`Filter::TargetedByAbilityOf`]): "another creature named
+    /// Wolves", where one part says "other" of the object the text is on.
+    pub(in crate::render) fn ability_source(&mut self, source: Filter) -> String {
+        const OTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
+        let kind = Kind::Permanent;
+        let Filter::All(parts) = source else {
+            return with_article(&self.noun(source, kind).singular(kind));
+        };
+        let mut noun = self.noun(Filter::Any, kind);
+        for &part in parts.iter().filter(|&&part| part != OTHER) {
+            self.add(&mut noun, part, kind);
+        }
+        if parts.contains(&OTHER) {
+            format!("another {}", noun.singular(kind))
+        } else {
+            with_article(&noun.singular(kind))
+        }
+    }
+
     /// What a permanent met earlier in the turn: "a legendary creature", and "a Spider you
     /// controlled" of one that was yours then, and may no longer be.
     pub(in crate::render) fn met_earlier(&mut self, other: Filter) -> String {

@@ -297,6 +297,13 @@ impl crate::RuleChange {
                 attackers.walk(visit);
                 blockers.walk(visit);
             }
+            Governed::AttackingDoesntTap {
+                creatures,
+                while_untapped,
+            } => {
+                creatures.walk(visit);
+                while_untapped.walk(visit);
+            }
             Governed::BlocksIfAble {
                 blockers: first,
                 attackers: second,
@@ -368,6 +375,10 @@ impl crate::RuleChange {
             Governed::PlayerProtection(protection) => protection.walk(visit),
             Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantTargetWithAbilities(objects) => objects.walk(visit),
+            Governed::CantBeTargetedByOnly(objects, only) => {
+                objects.walk(visit);
+                only.walk(visit);
+            }
             Governed::CantBeTargetedByOpponentsSpells { objects, spells }
             | Governed::CantBeTargetedByOpponentsAbilities {
                 objects,

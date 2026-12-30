@@ -90,6 +90,9 @@ pub enum TriggerEvent {
     /// abilities trigger when a permanent enters the battlefield." The subject says whose
     /// permanent. The Lost and the Damned.
     EntersFromOutsideHand,
+    /// "Whenever a player puts [a permanent] onto the battlefield": the player is the one who put it
+    /// there, whoever controls it ([`Trigger::whose`]).
+    PutOntoBattlefieldBy,
     /// "Whenever [subject] enters attacking" ([`Trigger::enters_attacking`]): a permanent is put
     /// onto the battlefield attacking. It was never declared as an attacker, so "whenever
     /// [subject] attacks" does not trigger on it ([CR 508.4]): "Such creatures are "attacking"

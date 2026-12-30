@@ -137,6 +137,7 @@ impl Ctx {
             | TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
+            | TriggerEvent::PutOntoBattlefieldBy
             | TriggerEvent::EntersUntapped
             | TriggerEvent::EntersUnplayed
             | TriggerEvent::EntersFromOutsideHand

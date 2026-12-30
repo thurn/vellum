@@ -425,6 +425,7 @@ impl<L: Layout> Scene<'_, L> {
             Objects::BlockedEarlierBy(&blockers) => {
                 self.met_in_blocks(blockers, &|blocker| s.blocked_earlier_by(blocker))
             }
+            Objects::BandedWith(&named) => self.banded_with(named),
             Objects::BlockedOrWasBlockedByThisTurn(&named) => {
                 self.met_in_blocks(named, &|creature| s.in_block_this_turn_with(creature))
             }

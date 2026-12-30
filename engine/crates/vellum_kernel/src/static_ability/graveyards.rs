@@ -99,6 +99,7 @@ impl GraveyardScope {
             | Objects::TopOfYourGraveyard(_)
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::BandedWith(_)
             | Objects::BlockedEarlierBy(_)
             | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)
@@ -393,6 +394,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::EnchantsCreature
         | Filter::HasCycling
         | Filter::DoubleFaced
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::SubtypeWord(_) => true,
         Filter::Not(filter) => reads_printed(*filter),
@@ -538,6 +540,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

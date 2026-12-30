@@ -2,8 +2,8 @@
 
 use vellum_engine::card::CardShape as Shape;
 use vellum_engine::card::{
-    Act, Amount, Behavior, CastingIx, CastingOption, CostKeyword, Door, Effect, FaceAbility,
-    FaceIx, Measure, ReducingKeyword, RewritingKeyword, TriggerEvent, Words,
+    Act, Amount, Behavior, CastingIx, CastingOption, Door, Effect, FaceAbility, FaceIx, Measure,
+    TriggerEvent, Words,
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
@@ -12,158 +12,9 @@ use vellum_engine::table::Capability;
 use vellum_engine::{CardId, GameTable, Layout, Observation, SlotId, UnsignedNumber as _};
 
 use super::build::{ability_order, name};
-use super::{DoorSide, ObjectId, PaidCost, StackItem, TargetRef, side};
+use super::{DoorSide, ObjectId, StackItem, TargetRef, side};
 
-/// Keep one marker for a spell kicked twice, but name each paid cost so a player can
-/// tell which abilities will trigger ([CR 702.33d]).
-///
-/// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
-fn kicker(face: &vellum_card::Face, costs: vellum_card::Castings) -> PaidCost {
-    let is_kicker = |option: &CastingOption| matches!(option, CastingOption::Kicker { .. });
-    if face
-        .casting
-        .iter()
-        .copied()
-        .filter(is_kicker)
-        .nth(1)
-        .is_none()
-    {
-        return PaidCost::Kicker;
-    }
-    let costs = costs
-        .listed(face)
-        .filter(is_kicker)
-        .map(|option| super::costs::option_cost(option, face).mana)
-        .collect::<Vec<_>>()
-        .join(" ");
-    PaidCost::KickerWith { costs }
-}
-
-/// The costs the spell `e` was cast with: a flashback cost, which is an alternative cost
-/// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)), or else the options of
-/// its face that were paid.
-fn paid_costs<L: Layout>(
-    t: &GameTable,
-    e: &StackEntry<L>,
-    flashback: bool,
-    squad: impl Fn() -> Option<PaidCost>,
-) -> Vec<PaidCost> {
-    let face = t.def(e.card()).face(e.face());
-    if flashback {
-        let mut paid = vec![PaidCost::Flashback];
-        paid.extend(e.costs().listed(face).filter_map(|option| match option {
-            CastingOption::Replicate { .. } => Some(PaidCost::Replicate),
-            CastingOption::Squad(_) | CastingOption::SquadCost(_) => squad(),
-            _ => None,
-        }));
-        paid.extend(conspired(t, e));
-        return paid;
-    }
-    let mut kicked = false;
-    let mut paid: Vec<_> = e
-        .costs()
-        .paid(face, t.keyed_grants())
-        .filter_map(|option| match option {
-            CastingOption::Kicker { .. } => (!kicked).then(|| {
-                kicked = true;
-                kicker(face, e.costs())
-            }),
-            CastingOption::Offspring(_) => Some(PaidCost::Offspring),
-            CastingOption::Impending { .. } => Some(PaidCost::Impending),
-            CastingOption::Awaken { .. } => Some(PaidCost::Awaken),
-            CastingOption::Rewritten { keyword, .. } => Some(match keyword {
-                RewritingKeyword::Overload => PaidCost::Overload,
-                RewritingKeyword::Cleave => PaidCost::Cleave,
-            }),
-            CastingOption::Evoke { .. } => Some(PaidCost::Evoke),
-            CastingOption::Replicate { .. } => Some(PaidCost::Replicate),
-            CastingOption::Squad(_) | CastingOption::SquadCost(_) => squad(),
-            CastingOption::Gift => Some(PaidCost::Gift),
-            // Without the article: "Dragon beheld".
-            CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. } => {
-                super::rules_text::optionally_beheld(option).map(|what| PaidCost::Beheld {
-                    what: (what.split_once(' ')).map_or(what.clone(), |(_, noun)| noun.to_owned()),
-                })
-            }
-            CastingOption::Keyed { keyword, .. }
-            | CastingOption::KeyedParts { keyword, .. } => Some(match keyword {
-                CostKeyword::Spectacle => PaidCost::Spectacle,
-                CostKeyword::Surge => PaidCost::Surge,
-                CostKeyword::WebSlinging => PaidCost::WebSlinging,
-                CostKeyword::Sneak => PaidCost::Sneak,
-                CostKeyword::JumpStart => PaidCost::JumpStart,
-                CostKeyword::Mayhem => PaidCost::Mayhem,
-                CostKeyword::Freerunning => PaidCost::Freerunning,
-                CostKeyword::Prowl => PaidCost::Prowl,
-                CostKeyword::BeamMeUp { .. } => PaidCost::BeamMeUp,
-            }),
-            CastingOption::Reduced {
-                keyword: ReducingKeyword::Harmonize,
-                ..
-            } => Some(PaidCost::Harmonize),
-            // No keyword names it, so Arena tags nothing: Force of Will cast for its
-            // alternative cost is a plain Force of Will on the stack. A mutating spell
-            // shows its target instead.
-            CastingOption::Alternative { .. }
-            | CastingOption::AlternativeAsInstant { .. }
-            // Tagged once below, however many instances were paid for ([`conspired`]).
-            | CastingOption::Conspire
-            | CastingOption::AlternativeFrom { .. }
-            | CastingOption::Dash(_)
-            | CastingOption::Warp { .. }
-            | CastingOption::Escape { .. }
-            // The flashback replacement on the spell tags it, printed or granted.
-            | CastingOption::Flashback { .. }
-            | CastingOption::FlashbackMinX { .. }
-            | CastingOption::Mutate { .. }
-            | CastingOption::Morph(_)
-            | CastingOption::Megamorph(_)
-            | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
-            | CastingOption::Fuse
-            | CastingOption::Prototype { .. }
-            | CastingOption::Miracle(_)
-            // No tag until each mechanism is built.
-            | CastingOption::Madness(_)
-            | CastingOption::Foretell(_)
-            | CastingOption::Blitz { .. }
-            | CastingOption::Reduced {
-                keyword: ReducingKeyword::Emerge | ReducingKeyword::Offering,
-                ..
-            }
-            | CastingOption::Bestow { .. }
-            | CastingOption::Disturb(_) | CastingOption::MoreThanMeetsTheEye(_)
-            | CastingOption::FromExile
-            | CastingOption::Retrace
-            | CastingOption::FromGraveyard { .. }
-            | CastingOption::FromGraveyardAlt { .. }
-            | CastingOption::FromGraveyardAltExiled { .. }
-            | CastingOption::Bargain
-            | CastingOption::Casualty(_)
-            | CastingOption::CasualtyX { .. }
-            | CastingOption::Evidence(_) | CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) | CastingOption::FlashUntilCleanup
-            | CastingOption::Buyback(_)
-            | CastingOption::BuybackParts { .. }
-            | CastingOption::Entwine { .. }
-            | CastingOption::Multikicker(_)
-            | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::Assist | CastingOption::RemoveCountersForReduction { .. }
-            | CastingOption::Aftermath => None,
-        })
-        .collect();
-    if e.costs().pays_escape(face, t.keyed_grants()) {
-        paid.push(PaidCost::Escape);
-    }
-    paid.extend(conspired(t, e));
-    paid
-}
-
-/// The one tag of a spell cast with conspire, printed or given by a rule change, whatever the number
-/// of its instances that were paid for.
-fn conspired<L: Layout>(t: &GameTable, e: &StackEntry<L>) -> Option<PaidCost> {
-    let face = t.def(e.card()).face(e.face());
-    (e.costs().paid(face, t.keyed_grants()))
-        .any(|option| matches!(option, CastingOption::Conspire))
-        .then_some(PaidCost::Conspire)
-}
+mod paid;
 
 /// A spell or ability on the stack as the viewer of `obs` sees it. Whether a flashback
 /// cost was paid for a spell is the game's to say while the spell is on the stack.
@@ -187,18 +38,6 @@ pub(super) fn stack_item_read<L: Layout>(
         .spell()
         .is_some_and(|spell| vellum_engine::flashback_paid(obs.shown(), spell));
     stack_item_cast(t, obs, e, flashback, None, words)
-}
-
-/// The squad payment of the spell in `slot`: `repeated` when its cast announced the count, or else the
-/// count the live spell holds
-/// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)).
-fn squad_paid<L: Layout>(
-    obs: Observation<'_, L>,
-    slot: L::Slot,
-    repeated: Option<u64>,
-) -> Option<PaidCost> {
-    let count = repeated.unwrap_or_else(|| obs.shown().times_kicked(slot).to_u64());
-    (count > 0).then_some(PaidCost::SquadWith { count })
 }
 
 /// The plate of the squad trigger `ability`, "Squad 2", whose X is the times the cost was paid
@@ -337,7 +176,7 @@ pub(super) fn stack_item_cast<L: Layout>(
             slot: source.expect("a spell's card"),
             targets,
             x: spell_x(t, obs, e),
-            paid: paid_costs(t, e, flashback, || squad_paid(obs, spell.slot, repeated)),
+            paid: paid::by_caster(t, obs, e, spell.slot, flashback, repeated),
             taps_to_pay: vellum_engine::waterbends(obs.shown(), t, e).then_some(true),
             count: e.batch.count(),
         };
@@ -662,6 +501,7 @@ fn ability_x_text<L: Layout>(
         Some(
             TriggerEvent::Enters
             | TriggerEvent::EntersOrTransformsInto
+            | TriggerEvent::PutOntoBattlefieldBy
             | TriggerEvent::EntersUntapped,
         ) => {
             let mut reads_x = false;

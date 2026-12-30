@@ -13,6 +13,7 @@ impl Amount {
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
             | Amount::EmergeToughness
+            | Amount::TimesPaid(_)
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::PermanentAndSpellColorsThisTurn

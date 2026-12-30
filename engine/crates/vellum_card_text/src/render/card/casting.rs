@@ -322,6 +322,14 @@ pub(super) fn casting_line(
              the beginning of the next cleanup step."
                 .to_owned(),
         ),
+        // Two of them share a sentence ([`super::repeated`]); this is one alone.
+        CastingOption::Repeated(cost) => (
+            true,
+            format!(
+                "As an additional cost to cast this spell, you may pay {} any number of times.",
+                mana_text(cost)
+            ),
+        ),
         CastingOption::Multikicker(cost) => (true, format!("Multikicker {}", mana_text(cost))),
         // Squad's line says its entering trigger too ([`crate::Ability::SQUAD`]).
         CastingOption::Squad(cost) => (true, format!("Squad {}", mana_text(cost))),

@@ -41,6 +41,7 @@ pub enum OptionKind {
     Buyback,
     Entwine,
     Multikicker,
+    Repeated,
     Aftermath,
     Gift,
     Megamorph,
@@ -109,6 +110,7 @@ impl CastingOption {
             CastingOption::Buyback(_) | CastingOption::BuybackParts { .. } => OptionKind::Buyback,
             CastingOption::Entwine { .. } => OptionKind::Entwine,
             CastingOption::Multikicker(_) => OptionKind::Multikicker,
+            CastingOption::Repeated(_) => OptionKind::Repeated,
             CastingOption::Aftermath => OptionKind::Aftermath,
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
                 OptionKind::Keyed(keyword)

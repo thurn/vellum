@@ -418,6 +418,14 @@ impl Holes<'_> {
                 confirm: Msg::prompt_pay_more_for_counters_confirm(0),
                 ..Said::default()
             },
+            Purpose::RepeatedCost => Said {
+                title: Msg::prompt_repeated_cost_title(),
+                subtitle: Msg::prompt_repeated_cost_subtitle(vellum_card_text::mana_text(
+                    prompt.cost,
+                )),
+                confirm: Msg::prompt_repeated_cost_confirm(0),
+                ..Said::default()
+            },
             Purpose::Multikicker => Said {
                 title: Msg::prompt_multikicker_title(),
                 confirm: Msg::prompt_multikicker_confirm(0),

@@ -63,6 +63,7 @@ impl Filter {
             | Filter::Tapped
             | Filter::Token
             | Filter::Commander
+            | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
@@ -150,6 +151,7 @@ impl Filter {
             Filter::CreatedWithThis
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedToPlayer(_)

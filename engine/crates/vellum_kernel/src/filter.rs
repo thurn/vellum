@@ -30,9 +30,11 @@ mod rebound;
 mod shared;
 mod split_second;
 mod suspend;
+mod targeted_by;
 mod toxic;
 mod warp;
 pub use parity::parity_holds;
+pub use targeted_by::reads_targeting_abilities;
 
 pub use vellum_card::Filter;
 use vellum_card::phrases::{ACTIVE_PLAYER, DEFENDING_PLAYERS};
@@ -255,6 +257,10 @@ impl Evaluate for Filter {
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
             Filter::Named(name) => s.is_named(t, slot, name),
+            // The name it has now (see CR 201.2), so a copy counts and a face-down one doesn't.
+            Filter::NameFirstPrintedIn(set) => {
+                set.names.iter().any(|name| s.is_named(t, slot, name))
+            }
             // Its copiable mana cost, which a face with no mana cost lacks (see CR 202.1b).
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
             Filter::ManaCostHasX => mana_cost_has_x(s, t, slot),
@@ -406,6 +412,7 @@ impl Evaluate for Filter {
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::SpellCastOrdinalThisTurn(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, wide),

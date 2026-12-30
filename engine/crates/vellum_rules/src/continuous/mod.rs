@@ -705,6 +705,7 @@ pub fn change_rule_about<L: Layout>(
             | Governed::MustBlockBy { .. }
             | Governed::BeSacrificed(Objects::Those)
             | Governed::GoadedMatching(_)
+            | Governed::AttackingDoesntTap { .. }
     ) {
         // A seat's index is below the most players a game seats.
         #[allow(clippy::cast_possible_truncation)]

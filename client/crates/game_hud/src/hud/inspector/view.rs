@@ -791,6 +791,10 @@ fn paid_word(cost: &PaidCost) -> Option<Msg> {
         PaidCost::SquadWith { count } => {
             Msg::hud_inspector_paid_squad_with(i64::try_from(*count).unwrap_or(i64::MAX))
         }
+        PaidCost::RepeatedWith { cost, count } => Msg::hud_inspector_paid_repeated_with(
+            cost.clone(),
+            i64::try_from(*count).unwrap_or(i64::MAX),
+        ),
         PaidCost::Harmonize => Msg::hud_inspector_paid_harmonize(),
         PaidCost::Gift => Msg::hud_inspector_paid_gift(),
         PaidCost::Conspire => Msg::hud_inspector_paid_conspire(),

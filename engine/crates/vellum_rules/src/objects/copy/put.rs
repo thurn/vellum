@@ -49,6 +49,9 @@ pub(super) fn put_copy<L: Layout>(
     let kicked = original.map_or(L::Count::ZERO, |original| {
         casting::times_kicked(s, t, original.slot)
     });
+    let repeated = original.map_or_else(Vec::new, |original| {
+        casting::repeated::paid(s, t, original.slot)
+    });
     let paid_counters = original.map_or_else(Vec::new, |original| {
         casting::pay_more_for_counters::paid(s, t, original.slot)
     });
@@ -83,6 +86,8 @@ pub(super) fn put_copy<L: Layout>(
     if !kicked.is_zero() {
         s.remember(slot, Memo::Kicked(kicked))?;
     }
+    // So are the numbers of times its other costs were paid.
+    casting::repeated::give(s, &repeated, slot)?;
     // So is the mana paid for more counters.
     casting::pay_more_for_counters::give(s, &paid_counters, slot)?;
     // So are the cards spliced onto it.

@@ -292,6 +292,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::NotedOnSpell(_)
             | Amount::EmergeToughness
             | Amount::TwoToTheX
+            | Amount::TimesPaid(_)
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)

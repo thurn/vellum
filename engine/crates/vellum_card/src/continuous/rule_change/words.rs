@@ -580,6 +580,9 @@ impl RuleChange {
             (Governed::ControlSearchAndExileFound, _) => {
                 "controlled while searching their libraries, exiling found cards".to_owned()
             }
+            (Governed::AttackingDoesntTap { .. }, _) => {
+                "with creatures that attacking doesn't cause to tap".to_owned()
+            }
             (Governed::BlockSameSector, _) => {
                 "able to block only creatures in the same sector".to_owned()
             }
@@ -611,6 +614,9 @@ impl RuleChange {
             }
             (Governed::CantBeTargetedByOpponentsAbilities { .. }, _) => {
                 "with objects some abilities opponents control can't target".to_owned()
+            }
+            (Governed::CantBeTargetedByOnly(..), _) => {
+                "with objects some spells and abilities can't target".to_owned()
             }
             (Governed::TargetedBySource(..), _) => {
                 "unable to target some objects from some sources".to_owned()

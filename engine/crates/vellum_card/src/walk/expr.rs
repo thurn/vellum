@@ -94,6 +94,7 @@ impl Filter {
             | Filter::Tapped
             | Filter::Token
             | Filter::Commander
+            | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
@@ -219,6 +220,7 @@ impl Filter {
                 crate::Recipients::RandomOpponent => {}
             },
             Filter::Not(filter)
+            | Filter::TargetedByAbilityOf(filter)
             | Filter::SharesNameWithAnother(filter)
             | Filter::SharesCreatureTypeWith(filter)
             | Filter::SharesColorWith(filter)
@@ -311,6 +313,7 @@ impl Objects {
             Objects::Other(objects)
             | Objects::AttachedToOf(objects)
             | Objects::ExceptThose(objects)
+            | Objects::BandedWith(objects)
             | Objects::BlockedEarlierBy(objects)
             | Objects::BlockedOrWasBlockedByThisTurn(objects)
             | Objects::BlockedThisTurnBy(objects) => objects.walk(visit),
@@ -431,6 +434,7 @@ impl Amount {
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
             | Amount::EmergeToughness
+            | Amount::TimesPaid(_)
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent

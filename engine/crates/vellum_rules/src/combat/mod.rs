@@ -28,6 +28,7 @@ pub(crate) mod attack_agreement;
 pub(crate) mod attack_choices;
 pub(crate) mod attack_cost;
 pub(crate) mod attack_parts;
+mod attack_untapped;
 pub(crate) mod attackable;
 pub(crate) mod attacks_others;
 pub(crate) mod attacks_permanent;

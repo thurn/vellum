@@ -107,6 +107,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Token
         | Filter::Nameless
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
@@ -115,6 +116,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

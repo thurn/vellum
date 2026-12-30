@@ -64,4 +64,20 @@ impl<L: Layout> Scene<'_, L> {
         }
         who
     }
+
+    /// The other members of the declared bands of the creatures `named` names (see CR 702.22e). A
+    /// band lasts for the rest of combat, and a creature removed from combat is in no band (see
+    /// CR 702.22f).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn banded_with(&self, named: Objects) -> Bitboard<L::Slot> {
+        let s = self.s;
+        let named = self.objects(named);
+        let bands = |slot| s.combat_band(slot);
+        let others = (s.band_members())
+            .filter(|&(member, band)| named.any(|slot| slot != member && bands(slot) == Some(band)))
+            .map(|(member, _)| member)
+            .collect::<Bitboard<L::Slot>>();
+        others & s.permanents().slots()
+    }
 }

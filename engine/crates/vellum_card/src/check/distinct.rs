@@ -160,11 +160,17 @@ pub(super) const fn kicked_targets(face: &Face, ability: &Ability) -> Checked {
         multikicker |= matches!(face.casting[i], CastingOption::Multikicker(_));
         i += 1;
     }
-    let allowed = multikicker && matches!(ability.kind(), AbilityKind::Spell);
+    // So are the payments of costs that no keyword names, of which the spell lists two.
+    let allowed = matches!(ability.kind(), AbilityKind::Spell);
+    let (kicks, payments) = (
+        allowed && multikicker,
+        allowed && face.repeated_costs() == 2,
+    );
     if let Some(modal) = ability.modes() {
         let mut mode = 0;
         while mode < modal.modes.len() {
-            if any_counts_kicks(modal.modes[mode].targets) {
+            let targets = modal.modes[mode].targets;
+            if any_counts_kicks(targets) || any_counts_payments(targets) {
                 return Err(KICKED_TARGETS);
             }
             mode += 1;
@@ -172,15 +178,28 @@ pub(super) const fn kicked_targets(face: &Face, ability: &Ability) -> Checked {
         return Ok(());
     }
     let targets = ability.targets();
-    if any_counts_kicks(targets) && !(allowed && targets.len() == 1) {
+    if (any_counts_kicks(targets) && !(kicks && targets.len() == 1))
+        || (any_counts_payments(targets) && !(payments && targets.len() == 1))
+    {
         return Err(KICKED_TARGETS);
     }
     Ok(())
 }
 
 const KICKED_TARGETS: Malformed = Malformed::NotYet(
-    "a target for each kick anywhere but as the only target of a spell with multikicker",
+    "a target for each kick or payment anywhere but as the only target of a spell with multikicker or two repeated costs",
 );
+
+const fn any_counts_payments(targets: &[TargetSpec]) -> bool {
+    let mut i = 0;
+    while i < targets.len() {
+        if targets[i].counts_payments() {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
 
 const fn any_counts_kicks(targets: &[TargetSpec]) -> bool {
     let mut i = 0;

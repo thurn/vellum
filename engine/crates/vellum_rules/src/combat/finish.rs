@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring attackers.
 
-use super::{attack_agreement, attack_cost, has, stacks};
+use super::{attack_agreement, attack_cost, attack_untapped, has, stacks};
 use vellum_card::Span;
 use vellum_kernel::memos::Met;
 use vellum_kernel::reference::Permanent;
@@ -161,6 +161,8 @@ fn tap_attackers<L: Layout>(
     sink: &mut Sink<L>,
     attackers: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
+    // An effect may keep some of them from tapping, which is not vigilance.
+    let kept = attack_untapped::kept_untapped(s, t, sink, attackers)?;
     // In battlefield order, never slot order: the taps' events are seen in this order, and a
     // slot number says nothing about a card (architecture §13). Tapping moves nothing. A
     // sole attacker has no order, and needs no walk of the battlefield.
@@ -176,7 +178,7 @@ fn tap_attackers<L: Layout>(
         };
         event::tap_attacker(s, t, sink, permanent)
     };
-    let mut untapped = attackers;
+    let mut untapped = attackers.filter(|slot| !kept.contains(slot));
     if attackers.count() > 1 {
         for i in 0..s.battlefield().len() {
             let slot = s.battlefield()[i];

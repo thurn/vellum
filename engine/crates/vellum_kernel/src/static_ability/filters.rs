@@ -78,6 +78,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::EnchantedByYou
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
@@ -189,6 +190,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

@@ -132,6 +132,9 @@ impl<L: Layout> Scene<'_, L> {
             Amount::GreatestDamageThisTurn => self.s.greatest_damage(self.t).to_i64(),
             // The times the source, a spell or the permanent it became, was kicked
             // (see CR 702.33d; see CR 702.157a), which the ability of one that has left kept.
+            Amount::TimesPaid(index) => {
+                (self.source()).map_or(0, |spell| self.s.times_paid(spell.slot, index).to_i64())
+            }
             Amount::TimesKicked => match self.source() {
                 Some(spell) => self.kicks(self.s.times_kicked(spell.slot)),
                 None => self.departed_kicks(),

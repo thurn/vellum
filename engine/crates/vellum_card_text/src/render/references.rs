@@ -235,6 +235,13 @@ impl Ctx {
             Objects::Matching(&Objects::Those, Filter::HasSuspend) => {
                 "each of those cards that has suspend".to_owned()
             }
+            // "Attacking creatures banded with this creature".
+            Objects::Matching(&Objects::BandedWith(&named), Filter::Attacking) => {
+                format!("attacking creatures banded with {}", self.objects(named))
+            }
+            Objects::BandedWith(&named) => {
+                format!("creatures banded with {}", self.objects(named))
+            }
             // "The creature cards among the top ten cards of your library".
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);
@@ -419,6 +426,7 @@ impl Ctx {
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BandedWith(_)
             | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)

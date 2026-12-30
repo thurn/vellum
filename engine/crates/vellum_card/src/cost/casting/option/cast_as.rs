@@ -70,6 +70,7 @@ impl CastingOption {
             | CastingOption::Buyback(_)
             | CastingOption::BuybackParts { .. }
             | CastingOption::Entwine { .. }
+            | CastingOption::Repeated(_)
             | CastingOption::Squad(_)
             | CastingOption::SquadCost(_)
             | CastingOption::ReducingSacrifice { .. }
@@ -149,6 +150,7 @@ impl CastingOption {
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
             | CastingOption::KeyedParts { .. }
+            | CastingOption::Repeated(_)
             | CastingOption::Squad(_)
             | CastingOption::SquadCost(_)
             | CastingOption::Evidence(_)

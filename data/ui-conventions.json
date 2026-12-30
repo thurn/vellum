@@ -5589,6 +5589,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Choosing how often to pay an additional cost",
+      "rule": "A spell with \"you may pay {1}{G} any number of times\" asks for the number as it is cast, with the stepper a replicate count has, \"Pay {1}{G} any number of times.\" under the title and Pay × 2 on its button. A spell with two such costs asks about one after the other, and a cost that can't be paid even once is not asked about. The inspector then lists each cost with its number, {1}{G} × 2, for both players."
+    },
+    {
+      "kind": "not-seen",
       "name": "Choosing new targets",
       "rule": "A spell whose targets may each be kept or changed asks \"Choose a target.\" for each one, with Decline keeping that target, the existing target prompt. A changed target's arrow moves to the new target."
     },

@@ -234,6 +234,7 @@ impl Ctx {
             | TriggerEvent::ControlChanges { .. }
             | TriggerEvent::DamagePreventedTo(_)
             | TriggerEvent::PlaysLand
+            | TriggerEvent::PutOntoBattlefieldBy
             | TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)
             | TriggerEvent::MainPhase

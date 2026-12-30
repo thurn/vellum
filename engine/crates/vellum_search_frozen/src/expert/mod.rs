@@ -1346,6 +1346,7 @@ impl Expert<'_> {
                 }
                 CastingOption::Offspring(c)
                 | CastingOption::Multikicker(c)
+                | CastingOption::Repeated(c)
                 | CastingOption::Squad(c)
                 | CastingOption::Buyback(c)
                 | CastingOption::BuybackParts { cost: c, .. }

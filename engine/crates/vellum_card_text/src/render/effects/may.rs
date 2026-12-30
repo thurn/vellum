@@ -4,7 +4,7 @@
 use super::super::Ctx;
 use super::super::clauses::prefix;
 use crate::Found;
-use crate::continuous::{Duration, Modification};
+use crate::continuous::{Duration, Governed, Modification, When};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
@@ -97,6 +97,11 @@ impl Ctx {
             [_] if let Some((life, mana)) = cost.life_or_mana() => {
                 let mana = super::super::words::mana_text(mana);
                 (("pay", "pays"), format!("{mana} or {life} life"))
+            }
+            // "You may pay {3} and sacrifice it", where the words before named the permanent.
+            [CostPart::This(CostAction::Sacrifice)] if self.this_is_it && !cost.mana.is_zero() => {
+                let mana = super::super::words::mana_text(cost.mana);
+                (("pay", "pays"), format!("{mana} and sacrifice it"))
             }
             // "You may sacrifice this enchantment and pay {2}{G}{G}."
             [CostPart::This(CostAction::Sacrifice)] => {
@@ -195,11 +200,6 @@ impl Ctx {
                 let discarded = self.cost_part(*part).unwrap_or_default();
                 let cards = discarded.trim_start_matches("discard ").to_owned();
                 (("discard", "discards"), cards)
-            }
-            // "You may pay {3} and sacrifice it."
-            [CostPart::This(CostAction::Sacrifice)] if !cost.mana.is_zero() => {
-                let mana = super::super::words::mana_text(cost.mana);
-                (("pay", "pays"), format!("{mana} and sacrifice it"))
             }
             // "You may pay {1} and discard a card" or "... and sacrifice an artifact".
             [part @ CostPart::Chosen(CostAction::Discard | CostAction::Sacrifice, _)]
@@ -339,6 +339,23 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "You may have this creature gain "this creature can't attack" until end of combat."
+    fn may_gain_cant_attack(&self, effect: &Effect) -> Option<String> {
+        let Effect::ChangeRule {
+            rule,
+            duration: Duration::EndOfCombat,
+        } = *effect
+        else {
+            return None;
+        };
+        let this = &self.this;
+        matches!(
+            (rule.what, rule.when),
+            (Governed::Attack(Objects::This), When::Never)
+        )
+        .then(|| format!("you may have {this} gain \"{this} can't attack\" until end of combat"))
+    }
+
     /// "You may tap or untap target creature" (Pestermite): a tapped permanent is untapped and
     /// an untapped one tapped, since the other choice would do nothing, as declining does.
     fn may_tap_or_untap(&mut self, effect: &Effect) -> Option<String> {
@@ -366,7 +383,8 @@ impl Ctx {
             return vec![clause];
         }
         if player == Players::You
-            && let Some(clause) = self.may_tap_or_untap(effect)
+            && let Some(clause) =
+                (self.may_gain_cant_attack(effect)).or_else(|| self.may_tap_or_untap(effect))
         {
             return vec![clause];
         }

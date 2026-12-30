@@ -59,7 +59,11 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
                 of_spells(spells, for_controller(RuleKind::SpendAsAnyColorToCast))
             }
         }
-        (Governed::MaximumHandSize(_), When::AsUsual) => for_players(RuleKind::MaximumHandSize),
+        // "The chosen player's maximum hand size is four.": of the player the permanent chose.
+        (Governed::MaximumHandSize(_), When::AsUsual) => (supported_players
+            || matches!(rule.players, Players::Chosen))
+        .then_some(RuleKind::MaximumHandSize)
+        .ok_or(Unchecked::Players),
         (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {
             for_players(RuleKind::ExtraLandPlays)
         }

@@ -137,6 +137,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)
+        | Objects::BandedWith(_)
         | Objects::BlockedEarlierBy(_)
         | Objects::BlockedThisTurnBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)
@@ -379,6 +380,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::CountersAtLeast(..)
             | Filter::Token
             | Filter::Commander
+            | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
@@ -471,6 +473,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)

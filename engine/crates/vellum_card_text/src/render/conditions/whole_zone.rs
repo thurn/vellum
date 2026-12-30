@@ -89,6 +89,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::TopOfYourGraveyard(_)
         | Objects::Matching(..)
         | Objects::ExceptThose(_)
+        | Objects::BandedWith(_)
         | Objects::BlockedEarlierBy(_)
         | Objects::BlockedThisTurnBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)

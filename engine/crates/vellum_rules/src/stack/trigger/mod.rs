@@ -4,7 +4,7 @@
 //! Implements: CR 107.3m, CR 603.2, CR 603.3, CR 603.4, CR 603.6a, CR 603.8, CR 603.10
 
 use vellum_kernel::memos::ObjectMarks;
-use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -25,6 +25,7 @@ mod attack;
 mod attacked;
 mod batches;
 mod blocked;
+mod carried;
 mod cast_number;
 mod caused;
 mod combat_batch;
@@ -36,6 +37,7 @@ mod delayed;
 pub(crate) mod destroyed;
 mod doors;
 mod draw;
+mod enqueue;
 mod entered;
 pub(crate) mod exile_grants;
 mod exiled;
@@ -57,6 +59,7 @@ mod paid_from;
 mod paid_kinds;
 mod permanents;
 mod player_targeted;
+pub(crate) mod put_by;
 mod secondary;
 pub(crate) mod spell_targets;
 mod state;
@@ -83,11 +86,14 @@ pub(crate) use acts::{
     randomized, rolled, tapped_for_mount, tapped_for_teamwork,
 };
 pub(crate) use batches::{damage_prevented, dealt_excess, discard_batch, discard_batch_of_one};
+pub(crate) use carried::trigger_x;
 pub(crate) use combat_batch::*;
 pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use craft::craft_materials;
 pub(crate) use delayed::{dealt_damage_by, name_one_token};
+pub(crate) use enqueue::{enqueue, enqueue_drawn, enqueue_reflexive, queue};
+use enqueue::{enqueue_caused, within_limit};
 pub(crate) use exiled::match_exiled_from_library;
 pub(crate) use exiled_plays::{
     forget_departed_permitters, hears_plays, played_exiled_with, played_this_way, triggers_this_way,
@@ -124,71 +130,6 @@ pub(crate) fn ability<L: Layout>(
     of: &AbilityRef<L, TriggeredAbility>,
 ) -> &'static Ability {
     of.ability.of_face(t.def(of.card).face(of.face))
-}
-
-/// The X of a triggered ability, captured as it triggered: an enters ability's X is its
-/// spell's ([CR 107.3m]): "If an object's enters-the-battlefield triggered ability or replacement
-/// effect refers to X, and the spell that became that object as it resolved had a value of X
-/// chosen for any of its costs, the value of X for that ability is the same as the value of X
-/// for that spell". A "becomes monstrous" ability's is the monstrosity's (see CR 701.37c), a "when
-/// this is turned face up" ability's is the X chosen for that cost (see CR 702.168e), and a
-/// "when you cycle" ability's is the X paid in the cycling cost (see CR 702.29c), and a
-/// "when you cast this spell" ability's is the spell's own X (see CR 107.3i). That of an
-/// ability whose target is compared with the number it carries, as "target permanent with mana
-/// value X or less" of a reflexive ability is, is that number ([`bounds_by_carried`]). Zero for
-/// any other. Its intervening "if" reads the same X as it triggers as its stack entry does as it
-/// resolves, as ravenous's "if X is 5 or more" does.
-///
-/// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
-#[inline]
-pub(crate) fn trigger_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
-    if vellum_kernel::Number::is_zero(tr.info.amount) {
-        return tr.info.amount;
-    }
-    carried_x(t, tr)
-}
-
-/// [`trigger_x`] for a trigger that carries a nonzero amount, out of line: most triggers carry
-/// none.
-#[cold]
-#[inline(never)]
-fn carried_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
-    let carries_x = (ability(t, &tr.of).trigger()).is_some_and(|trigger| {
-        trigger.is_this(TriggerEvent::Enters)
-            || trigger.is_this(TriggerEvent::EntersUntapped)
-            || (matches!(
-                trigger.event,
-                TriggerEvent::EntersFrom(_) | TriggerEvent::EntersFromOrCastFrom(_)
-            ) && matches!(trigger.subject, vellum_card::Subject::This))
-            || trigger.is_this(TriggerEvent::BecomesMonstrous)
-            || trigger.is_this(TriggerEvent::TurnedFaceUp)
-            || trigger.event == TriggerEvent::Cycles
-            || trigger.is_this(TriggerEvent::Casts)
-    });
-    if carries_x || bounds_by_carried(t, ability(t, &tr.of)) {
-        tr.info.amount
-    } else {
-        <L::Count as vellum_kernel::Number>::ZERO
-    }
-}
-
-/// Whether a target of `ability`, or of one of its modes, is compared with the number the ability
-/// carries ([`vellum_card::Amount::Carried`], the permanents counted as its source left or the
-/// players attacked), which the choice of targets reads as its X (`casting::targets::amounts`).
-fn bounds_by_carried(t: &GameTable, ability: &Ability) -> bool {
-    use vellum_card::Amount;
-    if !t.can(Capability::BoundsTargets) {
-        return false;
-    }
-    let modes = ability.modes().into_iter().flat_map(|modal| modal.modes);
-    (ability.targets().iter())
-        .chain(modes.flat_map(|mode| mode.targets))
-        .any(|spec| {
-            matches!(
-                spec.filter.reads_amount(),
-                Some(Amount::Carried | Amount::WerePermanents(_) | Amount::PlayersAttacked)
-            )
-        })
 }
 
 /// The triggered ability `ability` of the face `face` of `card`, as the permanent in `slot`
@@ -539,121 +480,6 @@ fn visit_kind_for<L: Layout>(
         other_zones::visit_designations(s, t, k, &mut visit)?;
     }
     Ok(())
-}
-
-/// Records a triggered ability, if its intervening "if" holds now ([CR 603.4]): "When the trigger
-/// event occurs, the ability checks whether the stated condition is true. The ability triggers only
-/// if it is; otherwise it does nothing." It triggers as many times as the effects in force say
-/// ([`times::additional`]). An ability that triggers only once each turn, or says "Do this only
-/// once each turn", is also held to its limit ([`within_limit`]), as every dies, leaves and
-/// sacrifice trigger is matched before the event and comes here.
-///
-/// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
-#[inline]
-pub(crate) fn enqueue<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    pending: PendingTrigger<L>,
-) -> Result<(), Full> {
-    enqueue_caused(s, t, pending, times::Caused::Otherwise)
-}
-
-/// [`enqueue`] for an ability that `caused` made trigger, which an effect that has it trigger
-/// an additional time may ask.
-fn enqueue_caused<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    mut pending: PendingTrigger<L>,
-    caused: times::Caused<L>,
-) -> Result<(), Full> {
-    let a = ability(t, &pending.of);
-    if !crate::interpret::condition_holds(s, t, &pending, a) {
-        return Ok(());
-    }
-    let mut times = times::additional(s, t, &pending.of, || caused) + 1;
-    if t.can(Capability::AbilityUsedThisTurn) && a.limit() != crate::card::Limit::None {
-        times = within_limit(s, t, &mut pending, a.limit(), times)?;
-    }
-    for _ in 0..times {
-        queue(s, t, pending)?;
-    }
-    Ok(())
-}
-
-/// [`enqueue`] for an ability that a player drawing a card made trigger
-/// ([`vellum_card::TriggerCause::CardDrawn`]).
-pub(crate) fn enqueue_drawn<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    pending: PendingTrigger<L>,
-) -> Result<(), Full> {
-    enqueue_caused(s, t, pending, times::Caused::Drew)
-}
-
-/// [`enqueue`] for a delayed triggered ability, or a reflexive one, which follows the same rules (see
-/// CR 603.12): no permanent has it, so nothing makes "a triggered ability of" one trigger again.
-pub(crate) fn enqueue_reflexive<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    pending: PendingTrigger<L>,
-) -> Result<(), Full> {
-    if !crate::interpret::condition_holds(s, t, &pending, ability(t, &pending.of)) {
-        return Ok(());
-    }
-    queue(s, t, pending)
-}
-
-/// How many of the `times` that the ability `pending` is of would trigger it still may this turn
-/// under its `limit`, recording them if it "triggers only once each turn" or twice, and then
-/// cutting its batch to one trigger for each member of its source's stack, however many
-/// permanents left at once.
-#[cold]
-#[inline(never)]
-fn within_limit<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    pending: &mut PendingTrigger<L>,
-    limit: crate::card::Limit,
-    times: u64,
-) -> Result<u64, Full> {
-    if let Some(most) = limit.most_triggers() {
-        return if L::Batch::SUPPORTED && t.batches() {
-            limits::claim_batch(s, t, &pending.of, most, (&mut pending.batch, times))
-        } else {
-            limits::claim(s, t, &pending.of, most, times)
-        };
-    }
-    if limit == crate::card::Limit::Once {
-        return if L::Batch::SUPPORTED && t.batches() {
-            limits::claim_once_batch(s, &pending.of, (&mut pending.batch, times))
-        } else {
-            limits::claim_once(s, &pending.of, times)
-        };
-    }
-    let refused =
-        limit == crate::card::Limit::DoOnceEachTurn && !limits::action_not_taken(s, &pending.of);
-    Ok(if refused { 0 } else { times })
-}
-
-/// Queues a triggered ability waiting for the stack (see CR 603.3). In a game whose table has no
-/// batches ([`GameTable::without_batches`]), each trigger waits apart even where the layout could
-/// merge identical ones, so that the game asks the same questions in both layouts.
-#[inline]
-pub(crate) fn queue<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    mut pending: PendingTrigger<L>,
-) -> Result<(), Full> {
-    if t.can(Capability::CountsResolutions)
-        && let Some(source) = pending.of.source
-        && ability(t, &pending.of).counts_resolutions()
-    {
-        pending.info.amount = s.resolutions(source.slot, pending.of.ability.number());
-    }
-    if L::Batch::SUPPORTED && !t.batches() {
-        return s.queue_trigger_apart(pending);
-    }
-    s.queue_trigger(pending)
 }
 
 pub(crate) use paid_kinds::entered_with;

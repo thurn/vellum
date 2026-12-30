@@ -12,6 +12,7 @@ mod flavor_word;
 mod loyalty;
 mod prevented;
 mod room;
+mod set_code;
 mod wording;
 pub use bestow::BESTOW_ENCHANT;
 pub use face::{Face, FaceUse};
@@ -22,6 +23,7 @@ pub use face_down::{
 };
 pub use flavor_word::{FlavorWord, WordPlace};
 pub use room::{Door, Halves, doors, halves, room};
+pub use set_code::SetCode;
 pub use wording::{Join, Reference, ReferenceNoun, Wording};
 
 /// How a card's printed characteristics are divided. Sagas, Classes, Cases and levelers

@@ -602,6 +602,13 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::Creator) => Capability::NamesCreator.bit(),
         Node::Objects(Objects::AssimilatedWithThis) => Capability::NamesAssimilated.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
+        // A target's reader passes the source as X, and a source that left is read as it was.
+        Node::Filter(Filter::TargetedByAbilityOf(_)) => {
+            Capability::SameName.bit()
+                | Capability::ManaValueAmount.bit()
+                | Capability::ReadsTargetingAbilities.bit()
+                | Capability::ReadsSourceStats.bit()
+        }
         Node::Filter(Filter::CreatedWithThis) => {
             Capability::SameName.bit() | Capability::LinksCreatedTokens.bit()
         }

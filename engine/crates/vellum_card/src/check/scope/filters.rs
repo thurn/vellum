@@ -417,6 +417,15 @@ impl Scope<'_> {
             Filter::DealtDamageByMatchingThisTurn(other)
             | Filter::BlockedOrBlockedByMatchingThisTurn(other)
             | Filter::ControlledByDealtCombatDamageBy { sources: other, .. } => self.met(other),
+            Filter::TargetedByAbilityOf(source) => {
+                if of_ability_source(source) {
+                    Ok(())
+                } else {
+                    Err(Malformed::NotYet(
+                        "an ability's source by more than its name, types, subtypes and \"another\"",
+                    ))
+                }
+            }
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
             Filter::SpellCastOrdinalThisTurn(
@@ -502,6 +511,7 @@ impl Scope<'_> {
             | Filter::Commander
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
+            | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
@@ -588,4 +598,28 @@ const fn any_of_a_filter_alone(stats: &[Stat]) -> bool {
         i += 1;
     }
     false
+}
+
+/// Whether `filter` asks of an ability's source only what [`Filter::TargetedByAbilityOf`] can read
+/// of one that has left.
+const fn of_ability_source(filter: &Filter) -> bool {
+    if let Filter::All(parts) | Filter::AnyOf(parts) = filter {
+        let mut i = 0;
+        while i < parts.len() {
+            if !of_ability_source(&parts[i]) {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    } else if let Filter::Not(Filter::OneOf(crate::effect::Objects::This)) = filter {
+        true
+    } else if let Filter::Not(part) = filter {
+        of_ability_source(part)
+    } else {
+        matches!(
+            filter,
+            Filter::Any | Filter::Types(_) | Filter::SubtypeWord(_) | Filter::Named(_)
+        )
+    }
 }

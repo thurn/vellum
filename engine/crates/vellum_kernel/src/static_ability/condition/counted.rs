@@ -391,6 +391,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::NotedOnSpell(_)
         | Amount::EmergeToughness
         | Amount::TwoToTheX
+        | Amount::TimesPaid(_)
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

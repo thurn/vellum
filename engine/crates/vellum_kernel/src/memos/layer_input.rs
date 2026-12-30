@@ -67,6 +67,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Prepared(_)
             | Memo::CastFromGraveyard(_)
             | Memo::ControlledBy(_)
+            | Memo::PutOntoBattlefieldBy(_)
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
@@ -156,6 +157,7 @@ impl<L: Layout> Memo<L> {
             | Memo::MilledThisTurn
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
+            | Memo::TimesPaid(..)
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_)

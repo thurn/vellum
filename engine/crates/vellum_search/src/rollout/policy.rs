@@ -427,6 +427,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Conspire
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
+                | CastingOption::Repeated(_)
                 | CastingOption::Squad(_)
                 | CastingOption::SquadCost(_)
                 // Spectacle, surge, web-slinging, sneak and freerunning: the same spell for

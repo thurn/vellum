@@ -57,6 +57,7 @@ impl Ctx {
             | Objects::Matching(..)
             | Objects::And(..)
             | Objects::ExceptThose(_)
+            | Objects::BandedWith(_)
             | Objects::BlockedEarlierBy(_)
             | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)

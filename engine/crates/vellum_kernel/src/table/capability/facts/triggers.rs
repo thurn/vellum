@@ -43,6 +43,10 @@ pub(super) fn source_and_phase_facts(trigger: &Trigger) -> Capabilities {
     if trigger.is_about_the_caster() {
         found |= Capability::RemembersCast.bit();
     }
+    // A permanent spell's caster is named, also where another player took the spell.
+    if trigger.event == TriggerEvent::PutOntoBattlefieldBy {
+        found |= Capability::NotesPutters.bit() | Capability::RemembersCast.bit();
+    }
     if trigger.that_phase {
         found |= Capability::WaitsForAddedCombat.bit();
     }

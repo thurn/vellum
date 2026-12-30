@@ -323,6 +323,13 @@ prompt-pay-more-for-counters =
     .title = Choose options.
     .confirm = Pay { $count }
 
+# Composed: modelled on replicate's prompt above, for an additional cost with no keyword that may be
+# paid any number of times. A spell can ask about two such costs, so the subtitle says which.
+prompt-repeated-cost =
+    .title = Choose options.
+    .subtitle = Pay { $cost } any number of times.
+    .confirm = Pay × { $count }
+
 # Composed: modelled on replicate's prompt above, because no recording shows a multikicker
 # spell cast.
 prompt-multikicker =

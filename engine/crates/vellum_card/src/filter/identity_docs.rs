@@ -228,6 +228,17 @@
 //! [CR 716.3b]: https://yawgatog.com/resources/magic-rules/#R7163b
 //! [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
 //! [CR 903.3d]: https://yawgatog.com/resources/magic-rules/#R9033d
+//!
+//! # `TargetedByAbilityOf`
+//!
+//! "That isn't the target of an ability from another creature named Goblin Artisans": on the stack
+//! there is an activated or triggered ability that targets the object and whose source the inner
+//! filter accepts. The source is read as it is now, or as it last existed if it has left its zone
+//! ([CR 608.2h], see CR 113.7a). An ability is not a spell, so a spell that targets the object
+//! doesn't count. It is read as the target is chosen and again as the ability resolves
+//! (see CR 608.2b).
+//!
+//! [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 
 // The names that the sections link to.
 #[cfg(doc)]

@@ -58,6 +58,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Tapped
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::Stat {
             value: StatValue::Number(_) | StatValue::Odd | StatValue::Even,
@@ -250,6 +251,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

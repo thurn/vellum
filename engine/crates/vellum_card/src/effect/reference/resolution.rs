@@ -60,6 +60,7 @@ impl Objects {
             | Objects::DiscardedBy(_)
             | Objects::MovedForPlayer(_)
             | Objects::ExceptThose(_)
+            | Objects::BandedWith(_)
             | Objects::BlockedEarlierBy(_)
             | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)

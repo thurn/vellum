@@ -560,6 +560,9 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::Replicate => {
                 p.replicate_mode(d, pick)
             }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::RepeatedCost => {
+                p.repeated_mode(d, pick)
+            }
             // The fewest counters that the spell can be paid for with, where it is worth its mana.
             DecisionKind::Mode if d.prompt.purpose == Purpose::RemoveCountersForReduction => pick
                 .choose_fixed(d, |c| match c.option() {

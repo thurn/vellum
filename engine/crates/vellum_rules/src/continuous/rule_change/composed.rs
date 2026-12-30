@@ -93,6 +93,7 @@ pub(super) fn accepts_composed(
         Filter::HasPhyrexianMana => face.has_mana_cost && face.cost.phyrexian() > 0,
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::Named(name) => face.name == name,
+        Filter::NameFirstPrintedIn(set) => set.names.contains(&face.name),
         // "Creature spell with flying": a keyword the spell's own face has.
         Filter::Keywords(keywords) => face.keywords.matches(keywords),
         // "Permanent spells you cast that have an Adventure" (see CR 716.2a).
@@ -231,6 +232,7 @@ pub(super) fn accepts_composed(
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::HasActivatedAbility

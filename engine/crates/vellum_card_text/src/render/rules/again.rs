@@ -17,6 +17,9 @@ pub(in crate::render) fn suffix(what: Governed, duration: Duration, this: &str) 
         (Governed::ActivateAbilitiesOf(_) | Governed::Regenerate(_), Duration::EndOfTurn) => {
             " this turn".to_owned()
         }
+        (Governed::AttackingDoesntTap { .. }, Duration::EndOfCombat) => {
+            format!(" this combat if {this} is untapped")
+        }
         _ => crate::render::words::duration_suffix(duration, this),
     }
 }
@@ -31,6 +34,7 @@ pub(in super::super) fn says_how_long_last(what: Governed) -> bool {
             | Governed::AttackYouOrYourPlaneswalkers(Objects::Those)
             | Governed::AttackYouOrYourPermanents(Objects::Those)
             | Governed::Regenerate(_)
+            | Governed::AttackingDoesntTap { .. }
             | Governed::GetAnyCounters
             | Governed::OfPermanents {
                 rule: PermanentRule::CantGetAnyCounters,
@@ -59,6 +63,7 @@ pub(in super::super) const fn says_this_turn_last(what: Governed) -> bool {
             | Governed::Block(Objects::Target(_))
             | Governed::CantBeTargetedByOpponents(Objects::All { .. })
             | Governed::CantBeTargetedByOpponentsSpells { .. }
+            | Governed::CantBeTargetedByOnly(..)
             | Governed::CantBeTargetedBySpells { .. }
             | Governed::Counter(Objects::All {
                 zone: Zone::Stack,

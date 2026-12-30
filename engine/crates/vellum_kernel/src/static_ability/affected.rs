@@ -68,6 +68,7 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)
+        | Objects::BandedWith(_)
         | Objects::BlockedEarlierBy(_)
         | Objects::BlockedThisTurnBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)

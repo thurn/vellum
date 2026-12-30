@@ -272,6 +272,10 @@ impl<L: Layout> Relayout for Pending<L> {
                         counter,
                         left,
                     },
+                    CastStep::Repeated { most, index } => CastStep::Repeated {
+                        most: number(most),
+                        index,
+                    },
                     CastStep::GrantedReplicate { most, left } => CastStep::GrantedReplicate {
                         most: number(most),
                         left,

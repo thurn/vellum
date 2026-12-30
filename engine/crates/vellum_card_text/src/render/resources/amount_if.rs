@@ -141,6 +141,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::NotedOnSpell(_)
             | Amount::EmergeToughness
             | Amount::TwoToTheX
+            | Amount::TimesPaid(_)
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)

@@ -141,6 +141,7 @@ impl Filter {
             | Filter::Modified
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
             | Filter::OneOf(_)
             | Filter::CreatedWithThis
@@ -164,6 +165,7 @@ impl Filter {
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::SharesColorWithThis

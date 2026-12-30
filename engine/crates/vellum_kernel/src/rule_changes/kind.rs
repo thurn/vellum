@@ -6,14 +6,10 @@
 /// each read where the rule it changes is applied.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RuleKind {
-    /// Some players may cast some spells only when they could cast a sorcery (see [CR 307.1]).
-    ///
-    /// [CR 307.1]: https://yawgatog.com/resources/magic-rules/#R3071
+    /// Some players may cast some spells only when they could cast a sorcery (see CR 307.1).
     CastOnlyAsSorcery,
     /// Some players may cast some spells any time they could cast an instant, as though the spells
-    /// had flash (see [CR 702.8a]).
-    ///
-    /// [CR 702.8a]: https://yawgatog.com/resources/magic-rules/#R7028a
+    /// had flash (see CR 702.8a).
     CastAsInstant,
     /// Some players can't cast some spells (see [CR 601.3]): "A player can begin to cast a spell
     /// only if a rule or effect allows that player to cast it and no rule or effect prohibits
@@ -74,10 +70,8 @@ pub enum RuleKind {
     /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
     CantActivateNamedMana,
     /// Some players can't activate any activated ability but mana abilities and loyalty abilities,
-    /// of any source in any zone (see [CR 602.5]). Asked of each ability, where the other bans are
+    /// of any source in any zone (see CR 602.5). Asked of each ability, where the other bans are
     /// asked of each source.
-    ///
-    /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
     CantActivateExceptLoyalty,
     /// The spell can't be countered (see [CR 701.6a]): "To counter a spell or ability means to
     /// cancel it, removing it from the stack." The mask for this kind includes both rules
@@ -100,20 +94,15 @@ pub enum RuleKind {
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     AlternativeCost,
     /// The spells some players cast, or the cards in their hands, have a keyword that names
-    /// another way to pay for them ([`vellum_card::Governed::KeyedCost`], [`vellum_card::Governed::GrantWarp`]), an alternative cost too (see [CR 118.9]). Its cost is one of
+    /// another way to pay for them ([`vellum_card::Governed::KeyedCost`], [`vellum_card::Governed::GrantWarp`]), an alternative cost too (see CR 118.9). Its cost is one of
     /// the game's [`crate::GameTable::keyed_grants`].
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     KeyedCost,
     /// The spells some players cast have delve, convoke or improvise
     /// ([`vellum_card::Governed::GrantPayment`]), read as their total cost is paid (see CR 601.2h).
     GrantPayment,
     /// The spells some players cast have the indexed triggered ability on the stack as they are
-    /// cast ([`vellum_card::Governed::GrantCastAbility`]), such as demonstrate (see [CR 601.2i],
-    /// see [CR 702.144a]).
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-    /// [CR 702.144a]: https://yawgatog.com/resources/magic-rules/#R702144a
+    /// cast ([`vellum_card::Governed::GrantCastAbility`]), such as demonstrate (see CR 601.2i,
+    /// see CR 702.144a).
     GrantCastAbility,
     /// Some players may pay 2 life rather than each symbol of a color in a cost they pay
     /// ([`vellum_card::Governed::LifeForMana`]), read as the cost is paid (see CR 107.4f).
@@ -122,9 +111,7 @@ pub enum RuleKind {
     /// ([`vellum_card::Governed::PayLifeForMana`]), read as mana is sought (see CR 117.1d).
     PayLifeForMana,
     /// The spells some players cast have emerge, with an emerge cost equal to their mana cost
-    /// ([`vellum_card::Governed::GrantEmerge`]), an alternative cost (see [CR 118.9]).
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    /// ([`vellum_card::Governed::GrantEmerge`]), an alternative cost (see CR 118.9).
     GrantEmerge,
     /// The cards some players own, outside the battlefield, have madness, with a madness cost equal
     /// to their mana cost ([`vellum_card::Governed::GrantMadness`]), read as one is discarded (see
@@ -154,11 +141,8 @@ pub enum RuleKind {
     /// ([`vellum_card::Governed::GrantReplicateCost`]).
     GrantReplicate,
     /// A change to some players themselves ([`vellum_card::PlayerRules`]): their life totals
-    /// can't change (see [CR 119.8]), or they have protection from everything (see [CR 702.16j]). Each
+    /// can't change (see CR 119.8), or they have protection from everything (see CR 702.16j). Each
     /// rule asked about reads which changes it makes.
-    ///
-    /// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
-    /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
     Player,
     /// The creature with this ability can block any number of attackers (see CR 509.1a).
     BlockAnyNumber,
@@ -191,10 +175,8 @@ pub enum RuleKind {
     ///
     /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
     MustBlock,
-    /// The creature this is about must be blocked if able (see [CR 509.1c]), a requirement
+    /// The creature this is about must be blocked if able (see CR 509.1c), a requirement
     /// obeyed when one or more creatures block it.
-    ///
-    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
     MustBeBlocked,
     /// The creature this is about attacks each combat if able, or attacks some players this
     /// turn if able ([`vellum_card::Governed::AttacksPlayerIfAble`]) (see [CR 508.1d]): "The active
@@ -205,17 +187,11 @@ pub enum RuleKind {
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     MustAttack,
     /// The creature this is about can't attack alone, block alone, or either (see
-    /// [CR 508.1c], see [CR 509.1b]): restrictions on a declaration in which it is the only
+    /// CR 508.1c, see CR 509.1b): restrictions on a declaration in which it is the only
     /// creature. Or it can only attack alone: a restriction on one in which it isn't.
-    ///
-    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
     Alone,
-    /// No more than a number of creatures can attack, or block, each combat (see [CR 508.1c],
-    /// see [CR 509.1b]). A rule of every player, kept with the other players' rules.
-    ///
-    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    /// No more than a number of creatures can attack, or block, each combat (see CR 508.1c,
+    /// see CR 509.1b). A rule of every player, kept with the other players' rules.
     CombatLimit,
     /// Creatures can't attack the players this applies to unless their controller pays a cost
     /// for each (see [CR 508.1h]): "If any of the chosen creatures require paying costs to
@@ -233,14 +209,9 @@ pub enum RuleKind {
     BlockCost,
     /// The creature this is about can't attack or block unless its controller pays a cost
     /// ([`vellum_card::Governed::CombatCostOn`], [`vellum_card::Governed::CombatCostOnBy`]), or
-    /// can't attack unless its controller does ([`vellum_card::Governed::AttackCostOn`], see [CR 508.1h], see [CR 509.1d]).
-    ///
-    /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
-    /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+    /// can't attack unless its controller does ([`vellum_card::Governed::AttackCostOn`], see CR 508.1h, see CR 509.1d).
     CombatCostOn,
-    /// Each attacker assigned to this blocker must pass its filter (see [CR 509.1b]).
-    ///
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    /// Each attacker assigned to this blocker must pass its filter (see CR 509.1b).
     BlocksOnly,
     /// The players this applies to may play more lands each turn (see [CR 305.2]): "A player
     /// can normally play one land during their turn; however, continuous effects may increase
@@ -354,10 +325,7 @@ pub enum RuleKind {
     /// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
     IgnoresDefender,
     /// The creature this is about can attack only the named players as though it didn't have
-    /// defender (see [CR 702.3b], see [CR 508.1c]): asked of the creature for each defending player.
-    ///
-    /// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
-    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+    /// defender (see CR 702.3b, see CR 508.1c): asked of the creature for each defending player.
     IgnoresDefenderAgainst,
     /// The permanent this is about may stay tapped: its controller chooses whether it untaps
     /// during their untap step (see CR 502.3), as "You may choose not to untap this artifact
@@ -420,11 +388,9 @@ pub enum RuleKind {
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     AttacksOthers,
     /// The creatures a filter accepts station permanents using their toughness rather than their
-    /// power (see [CR 702.184c]), or a creature does as though its power were greater
+    /// power (see CR 702.184c), or a creature does as though its power were greater
     /// ([`vellum_card::Governed::StationsWithPowerTimes`]). Asked of the permanents that say it as a station ability
     /// resolves.
-    ///
-    /// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
     StationsWith,
     /// The players this applies to may cast the cards in their graveyard that the rule's filter
     /// accepts (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect
@@ -435,23 +401,17 @@ pub enum RuleKind {
     /// The cards in some players' graveyards have a keyword that names another way to pay for them,
     /// and those players may cast them from there for that keyword's costs alone
     /// ([`vellum_card::Governed::GraveyardKeyed`]). Asked only in the keyword's own window, as
-    /// sneak's in its caster's declare blockers step (see [CR 702.190a]).
-    ///
-    /// [CR 702.190a]: https://yawgatog.com/resources/magic-rules/#R702190a
+    /// sneak's in its caster's declare blockers step (see CR 702.190a).
     GraveyardKeyed,
     /// The creature with the ability saddles Mounts and crews Vehicles with an amount other than
-    /// its power (see [CR 702.122a]). Asked of each creature as a saddle or a crew cost counts it.
-    ///
-    /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
+    /// its power (see CR 702.122a). Asked of each creature as a saddle or a crew cost counts it.
     CrewsWith,
     /// The permanent with the ability, or each that its filter accepts, can't be sacrificed (see
     /// CR 101.2). Asked of a permanent wherever one is offered or taken for a sacrifice.
     CantBeSacrificed,
-    /// The Aura with the ability has umbra armor (see [CR 702.89a]): it is destroyed in place of
+    /// The Aura with the ability has umbra armor (see CR 702.89a): it is destroyed in place of
     /// the permanent it enchants. Asked of each Aura attached to a permanent about to be
     /// destroyed.
-    ///
-    /// [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
     UmbraArmor,
     /// Some players untap no more than a number of the permanents a filter accepts during their
     /// untap steps (see CR 502.3). Asked of the permanents that say it as an untap step begins.
@@ -462,15 +422,11 @@ pub enum RuleKind {
     CantTurnFaceUp,
     /// The permanents a filter accepts can be the targets of the spells and abilities of the
     /// controller of the permanent that says it, as though they didn't have hexproof (see
-    /// [CR 702.11b]). Asked of the permanents that say it as a hexproof permanent is refused as
+    /// CR 702.11b). Asked of the permanents that say it as a hexproof permanent is refused as
     /// a target.
-    ///
-    /// [CR 702.11b]: https://yawgatog.com/resources/magic-rules/#R70211b
     IgnoresHexproof,
-    /// The ward abilities of the permanents a filter accepts don't trigger (see [CR 702.21a]).
+    /// The ward abilities of the permanents a filter accepts don't trigger (see CR 702.21a).
     /// Asked of the permanents that say it as a ward ability would trigger.
-    ///
-    /// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
     WardNeverTriggers,
     /// The permanent this is on can be the target of one player's spells and abilities as though it
     /// didn't have shroud (see CR 702.18a). Only a resolving effect starts it, with that player's
@@ -598,12 +554,10 @@ pub enum RuleKind {
     /// as the mana that a player can make is found, and as one of those abilities is paid for.
     ManaAbilitiesCostLife,
     /// The creatures a filter accepts attack, each combat if able, the player who controls the
-    /// permanent that the one with the ability is attached to (see [CR 508.1d]). Only a static
+    /// permanent that the one with the ability is attached to (see CR 508.1d). Only a static
     /// ability makes it, and the declaration of attackers reads the permanents that say it. So too
     /// the creature with the ability attacks an opponent with the most life
     /// ([`vellum_card::Governed::AttackHighestLifeOpponent`]).
-    ///
-    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     AttacksHostsController,
     /// The controller of what says this draws a card during some other players' draw steps, right
     /// after them (see CR 504.1). Asked of the permanents and emblems that say it as each draw step
@@ -654,16 +608,10 @@ pub enum RuleKind {
     /// player would search, since a player may ignore one of them ([`RuleKind::Ignored`]), and of
     /// the resolved effects that do.
     CantSearchLibraries,
-    /// Control each affected player only while they search their library (see [CR 724.2],
-    /// see [CR 724.4], see [CR 724.5]). Exile each card they find and give this effect's
+    /// Control each affected player only while they search their library (see CR 724.2,
+    /// see CR 724.4, see CR 724.5). Exile each card they find and give this effect's
     /// controller permission to play it for as long as it remains exiled with flexible color (see
-    /// [CR 701.23a], see [CR 400.7]).
-    ///
-    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
-    /// [CR 701.23a]: https://yawgatog.com/resources/magic-rules/#R70123a
-    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
-    /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
-    /// [CR 724.5]: https://yawgatog.com/resources/magic-rules/#R7245
+    /// CR 701.23a, see CR 400.7).
     ControlSearchAndExileFound,
     /// The players this applies to can't cycle cards (see CR 702.29a, see CR 101.2).
     CantCycleCards,
@@ -726,10 +674,8 @@ pub enum RuleKind {
     /// mana (see CR 508.1h). Only a static ability makes it. Asked of each creature as attackers
     /// are declared, and of the attackers once they are chosen.
     AttackCostPart,
-    /// The permanent this is on can't be regenerated (see [CR 701.19c]): no regeneration shield
+    /// The permanent this is on can't be regenerated (see CR 701.19c): no regeneration shield
     /// on it is applied. Only a resolving effect starts it.
-    ///
-    /// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
     CantBeRegenerated,
     /// The Equipment with this ability can be attached only to the creatures a filter accepts (see
     /// CR 701.3b). Only a static ability makes it. Asked as the Equipment would be attached to
@@ -767,11 +713,8 @@ pub enum RuleKind {
     /// 509.1a). Only a static ability makes it.
     BlockThoughTapped,
     /// The controller of the permanent with this ability may look at face-down cards exiled with
-    /// it (see [CR 406.3] and see [CR 607.2a]). A player who was once allowed to look keeps that
+    /// it (see CR 406.3 and see CR 607.2a). A player who was once allowed to look keeps that
     /// permission while the card stays exiled.
-    ///
-    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
-    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     LookAtExiledWithThis,
     /// Some players can't activate any activated ability of any source in any zone, loyalty
     /// abilities among them, and mana abilities too unless the change leaves them (see [CR 602.5]): "A player can't begin to activate an
@@ -819,6 +762,11 @@ pub enum RuleKind {
     /// A creature in a sector can be blocked only by creatures in the same sector (see CR 509.1b, see
     /// CR 702.158e). Asked of each attacker with a sector as blockers are declared.
     BlocksSameSector,
+    /// Attacking doesn't cause the creatures a filter accepts to tap while the permanent this is on
+    /// is untapped ([`vellum_card::Governed::AttackingDoesntTap`], see CR 508.1f). Only a resolving
+    /// effect starts it, with the seat of its controller as its number. Asked once as attackers are
+    /// declared, before they tap.
+    AttackingDoesntTap,
     /// Only so many creatures can attack the controller of the permanent that says it each combat
     /// ([`vellum_card::Governed::AttackLimitAgainst`], see CR 508.1c). Only a static ability makes
     /// it. Asked of the permanents that say it as attackers are declared.

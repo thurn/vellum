@@ -43,7 +43,13 @@ pub(super) fn compared_with<L: Layout>(
             .and_then(|r| defender_of(s, r.slot));
         return Some(player.map_or(0, |player| u64::from(player.get()) + 1));
     }
-    if t.can(Capability::ReadsDepartedTriggeringSpell) && names_triggering(&spec.filter) {
+    if t.can(Capability::ReadsTargetingAbilities)
+        && crate::filter::reads_targeting_abilities(&spec.filter)
+    {
+        // "Another creature": other than the ability's source, even one that has left
+        // ([`vellum_card::Filter::TargetedByAbilityOf`]).
+        Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
+    } else if t.can(Capability::ReadsDepartedTriggeringSpell) && names_triggering(&spec.filter) {
         // "With the same name as that spell" reads the spell the ability triggered on, on the
         // stack or as it last was (see CR 608.2h).
         Some((itself.triggered_on).map_or(0, |r| u64::from(crate::filter::object_as_x(r))))

@@ -192,8 +192,6 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
             // "You may sacrifice this enchantment and pay {2}{G}{G}".
             | CostPart::This(CostAction::Sacrifice),
         ] if cost.mana.x == 0 => Ok(()),
-        // "You may pay {3} and sacrifice it."
-        [CostPart::This(CostAction::Sacrifice)] if !no_mana && cost.mana.x == 0 => Ok(()),
         _ => Err(Malformed::MayPayCost),
     }
 }

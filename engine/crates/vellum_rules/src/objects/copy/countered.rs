@@ -50,6 +50,7 @@ pub(crate) fn instruction<L: Layout>(
         Shares::default()
     };
     let kicked = casting::times_kicked(s, t, slot);
+    let repeated = casting::repeated::paid(s, t, slot);
     let paid_counters = casting::pay_more_for_counters::paid(s, t, slot);
     let spliced = casting::splice::kept(s, t, slot)?;
     let gift = casting::gift::promised(s, t, slot);
@@ -80,6 +81,7 @@ pub(crate) fn instruction<L: Layout>(
         if !kicked.is_zero() {
             s.remember(slot, Memo::Kicked(kicked))?;
         }
+        casting::repeated::give(s, &repeated, slot)?;
         casting::pay_more_for_counters::give(s, &paid_counters, slot)?;
         casting::splice::give(s, spliced.as_slice(), slot)?;
         if let Some(opponent) = gift

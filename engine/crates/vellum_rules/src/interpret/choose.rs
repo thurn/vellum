@@ -240,6 +240,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::AllButLibraryBottom { .. }
         | Objects::TopOfYourGraveyard(_)
         | Objects::ExceptThose(_)
+        | Objects::BandedWith(_)
         | Objects::BlockedEarlierBy(_)
         | Objects::BlockedThisTurnBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)

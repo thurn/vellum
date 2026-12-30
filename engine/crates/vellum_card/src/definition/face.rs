@@ -375,6 +375,17 @@ impl Face {
         false
     }
 
+    /// How many costs with no keyword the face lists that may be paid any number of times
+    /// ([`CastingOption::Repeated`]).
+    pub const fn repeated_costs(&self) -> u8 {
+        let (mut costs, mut i) = (0, 0);
+        while i < self.casting.len() {
+            costs += matches!(self.casting[i], CastingOption::Repeated(_)) as u8;
+            i += 1;
+        }
+        costs
+    }
+
     /// Whether the spell counts how many times it was kicked, as [`crate::Amount::TimesKicked`]:
     /// by a [`multikicked`](Face::multikicked) cost, or by the one or two kickers it lists
     /// ([`CastingOption::Kicker`]), each paid at most once

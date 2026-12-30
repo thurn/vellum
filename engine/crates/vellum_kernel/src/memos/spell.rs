@@ -276,6 +276,58 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// How many times the caster of the spell in `slot` paid its cost at `index` among those that
+    /// may be paid any number of times ([`Memo::TimesPaid`]), 0 if never.
+    pub fn times_paid(&self, slot: L::Slot, index: u8) -> L::Count {
+        self.all_times_paid(slot)
+            .find_map(|(at, times)| (at == index).then_some(times))
+            .unwrap_or(L::Count::ZERO)
+    }
+
+    /// How many times the caster of the spell in `slot` paid costs that may be paid any number of
+    /// times ([`Memo::TimesPaid`]), all of them together.
+    pub fn times_paid_total(&self, slot: L::Slot) -> u64 {
+        self.all_times_paid(slot)
+            .fold(0, |total, (_, times)| total.saturating_add(times.to_u64()))
+    }
+
+    /// Each cost that the caster of the spell in `slot` paid any number of times, by its index,
+    /// with the number ([`Memo::TimesPaid`]).
+    pub fn all_times_paid(&self, slot: L::Slot) -> impl Iterator<Item = (u8, L::Count)> + '_ {
+        let paid = |e: &super::Remembered<L>| {
+            if let Memo::TimesPaid(index, times) = e.memo {
+                Some((e.slot, index, times))
+            } else {
+                None
+            }
+        };
+        vellum_card::OneAtATime(
+            (self.memos.of(Kinds::X).iter())
+                .filter_map(paid)
+                .filter(move |&(of, ..)| of == slot)
+                .map(|(_, index, times)| (index, times)),
+        )
+    }
+
+    /// Makes the spell in `slot` remember one more payment of its cost at `index`
+    /// ([`Memo::TimesPaid`]).
+    #[cold]
+    #[inline(never)]
+    pub fn add_time_paid(&mut self, slot: L::Slot, index: u8) -> Result<(), Full> {
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot
+                && let Memo::TimesPaid(at, had) = &mut e.memo
+                && *at == index
+            {
+                *had = (had.to_u64().checked_add(1))
+                    .and_then(L::Count::try_from_u64)
+                    .ok_or_else(Full::here)?;
+                return Ok(());
+            }
+        }
+        self.remember(slot, Memo::TimesPaid(index, L::Count::from(1_u8)))
+    }
+
     /// Adds `count` paid counters of `counter` to the spell in `slot`
     /// ([`Memo::PaidCounters`]), accumulating across multiple payments of the same kind.
     #[cold]

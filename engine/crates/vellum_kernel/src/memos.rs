@@ -64,6 +64,7 @@ mod noted;
 mod paired;
 mod piles;
 mod preparation;
+mod put_by;
 mod reductions;
 mod secret;
 mod sector;

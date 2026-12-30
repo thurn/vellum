@@ -32,6 +32,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DevouredMatching(x)
             | Memo::Mutated(x)
             | Memo::PaidCounters(_, x)
+            | Memo::TimesPaid(_, x)
             | Memo::GrantedReplicate(x, _)
             | Memo::GrantedReplicateCost(_, x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
@@ -89,6 +90,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)
+            | Memo::PutOntoBattlefieldBy(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
             | Memo::CombatDamagedCreature
@@ -222,6 +224,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::EnteredFrom(_)
                     | Memo::Kicked(_)
                     | Memo::PaidCounters(..)
+                    | Memo::TimesPaid(..)
                     | Memo::GiftTo(_)
                     | Memo::AssistUndone(_)
                     | Memo::Chosen(ChosenValue::CreatureType(_))
@@ -306,6 +309,7 @@ impl<L: Layout> Memo<L> {
             (Memo::ManaSpentFrom(a, _), Memo::ManaSpentFrom(b, _))
             | (Memo::Resolutions(a, _), Memo::Resolutions(b, _))
             | (Memo::AmountAsCast(a, _), Memo::AmountAsCast(b, _))
+            | (Memo::TimesPaid(a, _), Memo::TimesPaid(b, _))
             | (Memo::Met(_, a), Memo::Met(_, b)) => a == b,
             (Memo::CastFromGraveyard(a), Memo::CastFromGraveyard(b)) => a == b,
             // A boast ability used twice in a turn has a memo for each use.
@@ -367,6 +371,7 @@ impl<L: Layout> Memo<L> {
             Memo::AssimilatedWith(link) => Memo::AssimilatedWith(link.relayout()),
             Memo::PhasedOutUnder(player) => Memo::PhasedOutUnder(player),
             Memo::ControlledBy(player) => Memo::ControlledBy(player),
+            Memo::PutOntoBattlefieldBy(player) => Memo::PutOntoBattlefieldBy(player),
             Memo::PartOf(of) => Memo::PartOf(slot(of)),
             Memo::ExiledFromPileOf(by) => Memo::ExiledFromPileOf(by.relayout()),
             Memo::FaceDownUnder(knew) => Memo::FaceDownUnder(knew),
@@ -494,6 +499,7 @@ impl<L: Layout> Memo<L> {
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::PaidCounters(counter, count) => Memo::PaidCounters(counter, number(count)),
+            Memo::TimesPaid(index, count) => Memo::TimesPaid(index, number(count)),
             Memo::GrantedReplicate(count, giver) => {
                 Memo::GrantedReplicate(number(count), giver.map(slot))
             }
@@ -545,6 +551,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PhasedOutUntil(_)
             | Memo::PhasesInTapped
             | Memo::ControlledBy(_)
+            | Memo::PutOntoBattlefieldBy(_)
             | Memo::FaceDownUnder(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
@@ -670,7 +677,8 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)
             | Memo::AddedParts(_)
-            | Memo::GrantedReplicateLife(_) => Zone::Stack,
+            | Memo::GrantedReplicateLife(_)
+            | Memo::TimesPaid(..) => Zone::Stack,
             Memo::Drawn
             | Memo::AssistUndone(_)
             | Memo::CostAttackedPlayer(_)

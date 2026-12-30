@@ -409,6 +409,9 @@ impl Ctx {
                 format!("whenever the final chapter ability of a Saga{owner} resolves")
             }
             TriggerEvent::PlaysLand => self.plays_land_text(trigger, &player_verb("play")),
+            TriggerEvent::PutOntoBattlefieldBy => {
+                self.puts_onto_battlefield_text(trigger, &player_verb("put"))
+            }
             TriggerEvent::PlaysExiledWithThis => {
                 format!(
                     "when {} a card exiled with {}",

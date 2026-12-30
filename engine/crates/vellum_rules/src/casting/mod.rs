@@ -74,6 +74,7 @@ mod plotted_spell;
 mod power_up;
 mod random_mode;
 mod reduced;
+pub(crate) mod repeated;
 mod replicate;
 mod spent;
 pub(crate) mod splice;

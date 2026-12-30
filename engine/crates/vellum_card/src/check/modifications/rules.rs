@@ -141,6 +141,26 @@ impl Scope<'_> {
                 Err(Malformed::SpellCap)
             };
         }
+        // "Attacking doesn't cause creatures you control to tap this combat if [this] is
+        // untapped": an effect's alone, for its controller, on the ability's own source.
+        if let Governed::AttackingDoesntTap {
+            creatures,
+            while_untapped,
+        } = rule.what
+        {
+            if let Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            } = creatures
+                && !matches!(self.ability.kind(), crate::AbilityKind::Static)
+                && matches!(while_untapped, Objects::This)
+                && matches!(rule.when, When::AsUsual)
+                && matches!(rule.players, crate::Players::You)
+            {
+                return self.filter(&filter);
+            }
+            return Err(Malformed::Rules);
+        }
         if let Some(objects) = rule.what.objects_it_must_have() {
             return self.objects(objects);
         }

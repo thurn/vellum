@@ -509,7 +509,9 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::CountersAtLeast(..)
             | Filter::Token
             | Filter::Commander
+            | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::HasWarp

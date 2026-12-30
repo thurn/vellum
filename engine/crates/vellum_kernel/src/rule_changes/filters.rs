@@ -37,6 +37,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::SpellCastOrdinalThisTurn(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)
@@ -73,6 +74,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
@@ -339,6 +341,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -421,6 +424,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

@@ -33,6 +33,7 @@ impl Ctx {
     ) -> Vec<String> {
         let spec = match self.targets[..] {
             [spec] if spec.counts_kicks() => spec,
+            [spec] if spec.counts_payments() => return self.effect_for_each_payment(effect),
             _ => return self.effect(effect),
         };
         let noun = if spec.kind == TargetKind::PermanentOrPlayer
@@ -95,6 +96,13 @@ impl Ctx {
     /// [`Self::target_phrase`] of a target that its controller chooses.
     #[allow(clippy::too_many_lines, reason = "one arm per target kind")]
     fn chosen_phrase(&mut self, spec: TargetSpec) -> String {
+        // The first of "destroy target artifact" and one more for each payment
+        // ([`Ctx::effect_for_each_payment`]).
+        let spec = if spec.counts_payments() {
+            TargetSpec::one(spec.kind, spec.filter)
+        } else {
+            spec
+        };
         let spec = self.for_each_one(spec);
         let (kind, prefix) = match spec.kind {
             TargetKind::Permanent

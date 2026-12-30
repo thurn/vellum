@@ -296,6 +296,7 @@ impl<L: Layout> State<L> {
                 | Memo::DelvedKeywords(_)
                 | Memo::DelvedHexproof(_)
                 | Memo::ControlledBy(_)
+                | Memo::PutOntoBattlefieldBy(_)
                 | Memo::Convoked(_)
                 | Memo::ChosenAsEntered(_)
                 | Memo::WasAttachedTo(_)
@@ -370,6 +371,7 @@ impl<L: Layout> State<L> {
                 | Memo::MilledThisTurn
                 | Memo::PhyrexianLife(_)
                 | Memo::PaidCounters(..)
+                | Memo::TimesPaid(..)
                 | Memo::GrantedReplicate(..)
                 | Memo::GrantedReplicateCost(..)
                 | Memo::GrantedReplicateLife(_)

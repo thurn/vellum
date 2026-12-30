@@ -643,6 +643,12 @@ pub enum Filter {
     SharesColorWithObjects(&'static crate::Objects),
     /// Has one of these qualities in common with one of these objects ([`SharedQuality`]).
     SharesOneOf(&'static &'static [SharedQuality], &'static crate::Objects),
+    /// Is the target of an ability on the stack whose source this filter accepts, as the source is now
+    /// or last was: "that isn't the target of an ability from another creature named Goblin Artisans".
+    /// [Rules](identity_docs#targetedbyabilityof).
+    TargetedByAbilityOf(&'static Filter),
+    /// "With a name originally printed in the Homelands expansion" ([`crate::SetCode`], CR 201.2).
+    NameFirstPrintedIn(&'static crate::SetCode),
     /// Could be every target of this spell or ability: "that spell could target" (see CR 707.10c).
     CouldBeTargetedBy(&'static crate::Objects),
     /// Is an Aura that could enchant one of these: "that could enchant it" ([`could_enchant`]).

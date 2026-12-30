@@ -179,7 +179,9 @@ pub(super) fn watched(
         // The permanent, or none for a player, and the player who puts them.
         | ClassifiedTrigger::CountersPutAnywhere
         // The permanent turned face up, and the player who turned it.
-        | ClassifiedTrigger::TurnedFaceUp => (About::Either, true),
+        | ClassifiedTrigger::TurnedFaceUp
+        // The permanent, and the player who put it onto the battlefield.
+        | ClassifiedTrigger::Enters(EntersTrigger::PutOntoBattlefieldBy) => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
         ClassifiedTrigger::Expended(_)
         // The player who cast the spell or activated the ability.

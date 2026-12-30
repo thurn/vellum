@@ -593,6 +593,7 @@ impl<L: Layout> State<L> {
             | Amount::NotedOnSpell(_)
             | Amount::EmergeToughness
             | Amount::TwoToTheX
+            | Amount::TimesPaid(_)
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)

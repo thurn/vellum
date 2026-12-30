@@ -40,6 +40,18 @@ impl Ctx {
         format!("{word} {play} {land}")
     }
 
+    /// "Whenever a player puts a permanent onto the battlefield"
+    /// ([`TriggerEvent::PutOntoBattlefieldBy`]).
+    pub(super) fn puts_onto_battlefield_text(&mut self, trigger: &Trigger, put: &str) -> String {
+        let permanent = match trigger.subject {
+            Subject::A(filter) if filter != crate::Filter::Any => self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+            _ => "a permanent".to_owned(),
+        };
+        format!("whenever {put} {permanent} onto the battlefield")
+    }
+
     /// Two events of one subject said with "or" between their verbs.
     pub(in crate::render) fn either_of_two_verbs(&mut self, trigger: &Trigger) -> Option<String> {
         self.gains_or_loses_life(trigger)

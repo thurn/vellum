@@ -312,6 +312,7 @@ impl Governed {
             | Governed::CantBeTargetedByOpponentsSpells { objects, .. }
             | Governed::CantBeTargetedBySpells { objects, .. }
             | Governed::TargetedBySource(objects, _)
+            | Governed::CantBeTargetedByOnly(objects, _)
             | Governed::CantTargetWithAbilities(objects)
             | Governed::OfPermanents {
                 permanents: objects,
@@ -322,6 +323,7 @@ impl Governed {
             | Governed::AllAttackIfThisDoes
             | Governed::CannotRepeatDefender
             | Governed::AttackOrBlockCostPart(_) => Some(Objects::This),
+            Governed::AttackingDoesntTap { while_untapped, .. } => Some(while_untapped),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)

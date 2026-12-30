@@ -195,7 +195,9 @@ impl From<CastingOption> for CastingName {
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Assist
-            | CastingOption::RemoveCountersForReduction { .. } => CastingName::Additional,
+            | CastingOption::RemoveCountersForReduction { .. }
+            // The numbers are asked during the cast, so no way of casting names it.
+            | CastingOption::Repeated(_) => CastingName::Additional,
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
                 match keyword {
                     CostKeyword::Spectacle => CastingName::Spectacle,

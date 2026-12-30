@@ -88,6 +88,9 @@ pub enum CastStep<L: Layout = Small> {
         counter: vellum_card::CounterKind,
         left: u8,
     },
+    /// Choosing how many times to pay the spell's cost at `index` among those that may be paid any
+    /// number of times ([`vellum_card::CastingOption::Repeated`], see CR 601.2b).
+    Repeated { most: L::Count, index: u8 },
     /// Choosing how many times to pay a granted replicate cost
     /// ([`vellum_card::Governed::GrantReplicate`]), with `left` remaining instances after this one.
     GrantedReplicate { most: L::Count, left: u8 },

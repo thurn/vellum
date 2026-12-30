@@ -99,6 +99,7 @@ pub(in crate::casting) fn only_sets<'a>(
                 | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Multikicker(_)
+                | CastingOption::Repeated(_)
                 | CastingOption::Squad(_)
                 | CastingOption::SquadCost(_)
                 | CastingOption::Keyed { .. }

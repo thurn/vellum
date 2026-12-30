@@ -175,6 +175,7 @@ impl PartialEq for TriggerEvent {
             ),
             TriggerEvent::Enters
             | TriggerEvent::PlaysLand
+            | TriggerEvent::PutOntoBattlefieldBy
             | TriggerEvent::EntersUntapped
             | TriggerEvent::EntersUnplayed
             | TriggerEvent::EntersFromOutsideHand
@@ -361,6 +362,7 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::IsDealtDamage { to, dealing } => (to, dealing).hash(h),
             TriggerEvent::Enters
             | TriggerEvent::PlaysLand
+            | TriggerEvent::PutOntoBattlefieldBy
             | TriggerEvent::EntersUntapped
             | TriggerEvent::EntersUnplayed
             | TriggerEvent::EntersFromOutsideHand

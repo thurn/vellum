@@ -215,6 +215,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound
+        | Governed::AttackingDoesntTap { .. }
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::MayVoteAgain
@@ -229,6 +230,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantBeTargetedByOpponentsAbilities { .. }
+        | Governed::CantBeTargetedByOnly(..)
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)

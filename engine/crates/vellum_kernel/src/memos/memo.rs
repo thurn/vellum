@@ -770,4 +770,11 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::SpellCost::PartPerSymbol`]): the number counted as its total cost was found
     /// (see CR 601.2f). The spell alone has it, and a copy has none.
     AddedParts(u8),
+    /// The number of times the caster of this spell paid its nth cost that may be paid any number of
+    /// times ([`vellum_card::CastingOption::Repeated`]), counted from 0. Written as the number is
+    /// announced (see CR 601.2b), and never 0. A copy of the spell keeps it (see CR 707.10).
+    TimesPaid(u8, L::Count),
+    /// The player who put this permanent onto the battlefield, where that is not the player it
+    /// entered under the control of. Written only with [`crate::Capability::NotesPutters`].
+    PutOntoBattlefieldBy(Seat),
 }

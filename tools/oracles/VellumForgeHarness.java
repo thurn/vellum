@@ -3538,6 +3538,7 @@ public final class VellumForgeHarness {
             if (replicate != null) {
                 pendingReplicate = replicate.get("n").getAsInt();
             }
+            announcePayments(player, sa);
             // Forge counts nothing in the opponent's graveyard before the spell is on the stack, so its
             // targets are chosen there.
             if (!scriptedModes(player, sa) && !announcesOpponent(sa)) {
@@ -3563,6 +3564,46 @@ public final class VellumForgeHarness {
         /** Whether an opponent is chosen as the spell `sa` is cast, as "X is the number of cards in an opponent's graveyard" has. */
         static boolean announcesOpponent(SpellAbility sa) {
             return sa.isSpell() && "Opponent".equals(sa.getParam("AnnounceType"));
+        }
+
+        /**
+         * How many times each cost with no keyword that "you may pay any number of times" is paid for
+         * the spell about to be cast, by the variable Forge announces for it. Empty for any other.
+         */
+        final Map<String, String> announcedPayments = new LinkedHashMap<>();
+
+        /**
+         * Settles how often each such cost of `sa` is paid, which Forge's AI never announces. Vellum
+         * asks of each cost in the printed order and leaves out one that can't be paid even once, so
+         * the answers name their costs only where each was asked about.
+         */
+        private void announcePayments(Player player, SpellAbility sa) {
+            announcedPayments.clear();
+            List<Integer> times = new ArrayList<>();
+            for (JsonObject pick = takeFollowingFor(player, "repeated-cost"); pick != null;
+                    pick = takeFollowingFor(player, "repeated-cost")) {
+                times.add(pick.get("n").getAsInt());
+            }
+            if (times.isEmpty()) {
+                return;
+            }
+            String[] variables = sa.getParamOrDefault("Announce", "").split(",");
+            if (variables.length != times.size()) {
+                throw new Unsupported("Vellum asked about " + times.size() + " of the "
+                        + variables.length + " costs that may be paid any number of times");
+            }
+            for (int i = 0; i < variables.length; i++) {
+                announcedPayments.put(variables[i].trim(), times.get(i).toString());
+            }
+            givePayments(sa);
+        }
+
+        /** Gives `sa` and its card, which is a new one once it is on the stack, what was announced. */
+        void givePayments(SpellAbility sa) {
+            announcedPayments.forEach((variable, times) -> {
+                sa.setSVar(variable, times);
+                sa.getHostCard().setSVar(variable, times);
+            });
         }
 
         /** Whether a creature type is chosen as `sa` is cast, for its targets or for its cost. */
@@ -4767,6 +4808,7 @@ public final class VellumForgeHarness {
                                         ? spell -> spell.getHostCard().setChosenType(run.announcedType)
                                 : Run.announcesOpponent(sa)
                                         ? spell -> run.chooseTargetsForOpponent(player, spell)
+                                : !run.announcedPayments.isEmpty() ? run::givePayments
                                 : Run.paysPrintedCostAsScripted(sa) ? Run::withoutPrintedCost : null);
                 if (played && run.exilePayment != null && !run.exilePayment.exile().isEmpty()) {
                     throw new StepFailed("unused exile picks for " + sa);

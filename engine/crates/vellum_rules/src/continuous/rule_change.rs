@@ -59,6 +59,7 @@ mod spend;
 mod stations;
 mod stays_tapped;
 mod suspicion;
+mod targets_only;
 mod umbra;
 mod untap_ban;
 mod worded;
@@ -137,6 +138,7 @@ pub use stations::{StationsBy, stations_by, stations_by_now};
 pub use stays_tapped::stays_tapped_in_untap;
 pub(crate) use stays_tapped::{static_untap_lock, untap_lock_apart};
 pub(crate) use suspicion::cant_become_suspected;
+pub(crate) use targets_only::can_target_only;
 pub(crate) use umbra::umbra_armors;
 pub(crate) use untap_ban::cant_untap;
 use worded::accepts_by_any_maker;
@@ -366,6 +368,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::Tapped
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -458,6 +461,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

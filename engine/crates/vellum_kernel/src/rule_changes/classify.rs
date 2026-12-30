@@ -446,6 +446,7 @@ impl RuleKind {
                 | Governed::ProtectTokensFromOwnTriggers
                 | Governed::SearchLibraries
                 | Governed::ControlSearchAndExileFound
+                | Governed::AttackingDoesntTap { .. }
                 | Governed::BlockSameSector
                 | Governed::CycleCards
                 | Governed::MayVoteAgain
@@ -470,6 +471,7 @@ impl RuleKind {
                 | Governed::CantBeTargetedByOpponents(_)
                 | Governed::CantBeTargetedByOpponentsSpells { .. }
                 | Governed::CantBeTargetedByOpponentsAbilities { .. }
+                | Governed::CantBeTargetedByOnly(..)
                 | Governed::CantBeTargetedBySpells { .. }
                 | Governed::IgnoreOpponentHexproof
                 | Governed::IgnoreOpponentHexproofFor(_),

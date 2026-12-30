@@ -19,6 +19,7 @@ mod cause;
 pub mod combat_docs;
 pub mod cost_docs;
 mod crew_power;
+pub mod crewing_docs;
 mod damaged_by_target;
 mod equip;
 pub mod exile_docs;
@@ -552,12 +553,12 @@ pub enum Governed {
     },
     /// These assign combat damage as `by` says. [Rules](combat_docs#assignscombatdamage).
     AssignsCombatDamage { creatures: Objects, by: Assigns },
-    /// These station as [`Assigns::Toughness`] says. [Rules](combat_docs#stationswith).
+    /// These station as [`Assigns::Toughness`] says. [Rules](crewing_docs#stationswith).
     StationsWith { creatures: Objects, by: Assigns },
     /// This creature stations Spacecraft as though its power were `factor` times as great.
-    /// [Rules](combat_docs#stationswithpowertimes).
+    /// [Rules](crewing_docs#stationswithpowertimes).
     StationsWithPowerTimes { creatures: Objects, factor: u8 },
-    /// These saddle and crew as [`CrewPower`] says. [Rules](combat_docs#crewswith).
+    /// These saddle and crew as [`CrewPower`] says. [Rules](crewing_docs#crewswith).
     CrewsWith { creatures: Objects, by: CrewPower },
     /// "This creature can't attack or block." [Rules](combat_docs#attackorblock).
     AttackOrBlock(Objects),
@@ -579,6 +580,12 @@ pub enum Governed {
     Transform(Objects),
     /// "The Aetherspark can't be attacked." [Rules](combat_docs#beattacked).
     BeAttacked(Objects),
+    /// "Attacking doesn't cause creatures you control to tap this combat if Johan is untapped."
+    /// [Rules](combat_docs#attackingdoesnttap).
+    AttackingDoesntTap {
+        creatures: Objects,
+        while_untapped: Objects,
+    },
     /// "They can't attack you or planeswalkers you control this turn.": no creature can be declared
     /// attacking the player this applies to or a planeswalker they control.
     /// [Rules](combat_docs#beattackedwithplaneswalkers).
@@ -744,6 +751,9 @@ pub enum Governed {
     CantBeTargetedByOpponentsAbilities { objects: Objects, sources: Filter },
     /// Objects can't be the targets of matching spells, whoever controls them ([rules](opponent_docs#cantbetargetedbyspells)).
     CantBeTargetedBySpells { objects: Objects, spells: Filter },
+    /// Objects can't be the targets of spells or abilities that can target only what the filter accepts
+    /// ([rules](opponent_docs#cantbetargetedbyonly)).
+    CantBeTargetedByOnly(Objects, &'static Filter),
     /// A source matching the filter cannot target these objects ([rules](opponent_docs#targetedbysource)).
     TargetedBySource(Objects, Filter),
     /// The affected players can't target these objects with abilities they control ([rules](opponent_docs#canttargetwithabilities)).

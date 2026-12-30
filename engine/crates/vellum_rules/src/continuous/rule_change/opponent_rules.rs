@@ -104,11 +104,12 @@ pub(crate) fn without_untargetable<L: Layout>(
     objects: Bitboard<L::Slot>,
     you: Seat,
     source: &dyn Fn() -> Targeting,
+    only: &dyn Fn(&Filter) -> bool,
 ) -> Bitboard<L::Slot> {
     if t.rules_of(RuleKind::CantBeTargeted).is_empty() || objects.is_empty() {
         return objects;
     }
-    filter_untargetable(s, t, objects, you, source)
+    filter_untargetable(s, t, objects, you, source, only)
 }
 
 /// Whether a rule of the game may ask for the colors and card types of a copy of a spell as its
@@ -137,6 +138,7 @@ fn filter_untargetable<L: Layout>(
     mut objects: Bitboard<L::Slot>,
     you: Seat,
     source: &dyn Fn() -> Targeting,
+    only: &dyn Fn(&Filter) -> bool,
 ) -> Bitboard<L::Slot> {
     let by = source();
     let Targeting {
@@ -166,6 +168,9 @@ fn filter_untargetable<L: Layout>(
             (objects, !ability && accepts(spells))
         } else if let Governed::TargetedBySource(objects, sources) = rule.what {
             (objects, accepts(sources))
+        } else if let Governed::CantBeTargetedByOnly(objects, what) = rule.what {
+            // Of the printed words, whoever controls the spell or ability (see CR 115.1).
+            (objects, only(what))
         } else {
             unreachable!("a rule about what can't be targeted");
         };

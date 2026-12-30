@@ -157,6 +157,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
+            | Filter::NameFirstPrintedIn(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
@@ -164,6 +165,7 @@ impl Filter {
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
@@ -344,6 +346,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
+            | Filter::NameFirstPrintedIn(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
@@ -351,6 +354,7 @@ impl Filter {
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
@@ -512,6 +516,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
+            | Filter::NameFirstPrintedIn(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
@@ -519,6 +524,7 @@ impl Filter {
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)

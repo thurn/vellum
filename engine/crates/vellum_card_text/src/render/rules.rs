@@ -322,6 +322,7 @@ impl Ctx {
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
             | Governed::CantBeTargetedByOpponentsAbilities { .. }
+            | Governed::CantBeTargetedByOnly(..)
             | Governed::CantBeTargetedBySpells { .. }
             | Governed::TargetedBySource(..)
             | Governed::IgnoreHexproof(_)
@@ -513,6 +514,10 @@ impl Ctx {
             | Governed::EndedFor(_) => return steps::search_ban(rule, &who),
             // "Creatures in each sector can be blocked only by creatures in the same sector."
             Governed::BlockSameSector => return super::sectors::same_sector_blocks(""),
+            // "Attacking doesn't cause creatures you control to tap", and `again` adds the rest.
+            Governed::AttackingDoesntTap { creatures, .. } => {
+                return format!("attacking doesn't cause {} to tap", self.group(creatures));
+            }
             // "Players can't cycle cards."
             Governed::CycleCards => {
                 if rule.players == Players::EachPlayer {

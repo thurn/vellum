@@ -224,6 +224,7 @@ const fn shields_a_group(rule: &RuleChange) -> bool {
         rule.what,
         Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
+            | Governed::CantBeTargetedByOnly(..)
             | Governed::CantBeTargetedBySpells { .. }
     ) && rule.what.started_group().is_some()
 }
@@ -521,7 +522,7 @@ fn number_for(
         (false, false) if matches!(kind, RuleKind::CantAttack) => {
             if matches!(
                 rule.what,
-                Governed::Attack(Objects::Target(_) | Objects::Those)
+                Governed::Attack(Objects::This | Objects::Target(_) | Objects::Those)
                     | Governed::AttackOrBlock(Objects::Target(_))
                     | Governed::OnlyTheseAttack(Objects::Those)
             ) {

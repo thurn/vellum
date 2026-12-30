@@ -447,6 +447,10 @@ pub enum Amount {
     ///
     /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
     TimesKicked,
+    /// "For each additional [cost] you paid": how many times the caster of the spell paid its nth
+    /// cost that may be paid any number of times ([`crate::CastingOption::Repeated`]), counted
+    /// from 0. A copy of the spell has the same number (see CR 707.10). Taste of Paradise.
+    TimesPaid(u8),
     /// "The number of times that spell was kicked", of the spell a cast trigger is about.
     TimesKickedOf(Objects),
     /// "For each creature sacrificed this way", of a permanent that enters with counters: how many

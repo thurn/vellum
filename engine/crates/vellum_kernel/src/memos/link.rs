@@ -222,6 +222,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)
+            | Memo::PutOntoBattlefieldBy(_)
             | Memo::ExileViewers(_)
             | Memo::FaceDownUnder(_)
             | Memo::Morphed
@@ -314,6 +315,7 @@ impl<L: Layout> Memo<L> {
             | Memo::MilledThisTurn
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
+            | Memo::TimesPaid(..)
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_)

@@ -135,14 +135,10 @@ fn a_player_may_pay_and_sacrifice_the_source_or_decline() {
         g.main(me);
         let life = g.s.player(me).life();
         g.pick(cast(offering));
-        while g.current().kind != DecisionKind::ChooseUpTo {
+        while g.current().kind != DecisionKind::YesNo {
             g.pass_both();
         }
-        g.pick(if pays {
-            Opt::Object(offering)
-        } else {
-            Opt::Done
-        });
+        g.pick(if pays { Opt::Yes } else { Opt::No });
         let (zone, gained) = if pays {
             (Zone::Graveyard, 3)
         } else {

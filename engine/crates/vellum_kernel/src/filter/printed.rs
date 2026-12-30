@@ -215,6 +215,9 @@ fn matches_printed(
         Filter::HasManaAbility => on_either(front, back, activated::prints_mana),
         Filter::Historic => on_either(front, back, combined::prints_historic),
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
+        Filter::NameFirstPrintedIn(set) => {
+            set.names.contains(&front.name) || back.is_some_and(|f| set.names.contains(&f.name))
+        }
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
         Filter::AnyOf(fs) => fs.iter().any(passes),
@@ -320,6 +323,7 @@ fn matches_printed(
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         // A card that is no spell on the stack was not cast.

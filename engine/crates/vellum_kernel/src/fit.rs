@@ -615,7 +615,9 @@ impl<L: Layout> State<L> {
                     <M::Queue<Opt<M>, OPTIONS> as Queue<_>>::CAPACITY,
                 );
             }
-            CastStep::PayMoreForCounters { most, .. } | CastStep::GrantedReplicate { most, .. } => {
+            CastStep::PayMoreForCounters { most, .. }
+            | CastStep::Repeated { most, .. }
+            | CastStep::GrantedReplicate { most, .. } => {
                 fits_number::<M::Count>("maximum extra payments", most.to_i64())?;
                 return room(
                     "extra payment options",

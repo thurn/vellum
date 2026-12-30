@@ -172,6 +172,7 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Buyback => "buyback",
         OptionKind::Entwine => "entwine",
         OptionKind::Multikicker => "multikicker",
+        OptionKind::Repeated => "additional",
         OptionKind::Squad => "squad",
         OptionKind::Conspire => "conspire",
         OptionKind::Evidence => "evidence",

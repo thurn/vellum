@@ -600,6 +600,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound
+        | Governed::AttackingDoesntTap { .. }
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::MayVoteAgain
@@ -614,6 +615,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantBeTargetedByOpponentsAbilities { .. }
+        | Governed::CantBeTargetedByOnly(..)
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)

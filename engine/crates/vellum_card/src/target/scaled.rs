@@ -51,6 +51,39 @@ impl TargetSpec {
         }
     }
 
+    /// "Destroy target artifact. For each additional [cost] you paid, destroy another target
+    /// artifact.": one target and one more for each payment of the spell's costs that may be paid any
+    /// number of times ([`crate::CastingOption::Repeated`]), all of them different. Like
+    /// [`TargetSpec::one_and_one_for_each_kick`]'s, the number is settled before the targets are
+    /// chosen, and there are no more payments than there are targets for them. It is only the one
+    /// target of a spell that lists two such costs. Primitive Justice.
+    pub const fn one_and_one_for_each_payment(kind: TargetKind, filter: Filter) -> TargetSpec {
+        TargetSpec {
+            minimum: 1,
+            ..TargetSpec::up_to_amount(
+                &Amount::Plus(
+                    1,
+                    &Amount::Sum(&Amount::TimesPaid(0), &Amount::TimesPaid(1)),
+                ),
+                kind,
+                filter,
+            )
+        }
+    }
+
+    /// Whether it is [`TargetSpec::one_and_one_for_each_payment`]'s, whose number is one more than
+    /// the payments and is not asked.
+    pub const fn counts_payments(&self) -> bool {
+        self.minimum == 1
+            && matches!(
+                self.up_to_amount,
+                Some(Amount::Plus(
+                    1,
+                    Amount::Sum(Amount::TimesPaid(0), Amount::TimesPaid(1))
+                ))
+            )
+    }
+
     /// Whether it is [`TargetSpec::one_and_one_for_each_kick`]'s, whose number is one more than
     /// the times its spell was kicked and is not asked.
     pub const fn counts_kicks(&self) -> bool {

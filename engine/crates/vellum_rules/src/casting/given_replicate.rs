@@ -159,12 +159,12 @@ fn written_cost(t: &GameTable, rule: RuleId) -> Option<ManaCost> {
     }
 }
 
-/// Adds `times` copies of the replicate cost `rep` to `cost`, without the `life` of
+/// Adds `times` copies of the cost `rep`, a replicate cost or one with no keyword, to `cost`, without the `life` of
 /// their Phyrexian symbols that are paid with life. Those are never added, since `cost` may have no
 /// room for them.
 #[cold]
 #[inline(never)]
-fn add_times<S: SymbolCount>(
+pub(super) fn add_times<S: SymbolCount>(
     rep: ManaCost<u64>,
     mut cost: ManaCost<u64, S>,
     times: u64,

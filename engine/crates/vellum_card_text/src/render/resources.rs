@@ -295,6 +295,7 @@ impl Ctx {
             | Amount::NotedOnSpell(_)
             | Amount::EmergeToughness
             | Amount::TwoToTheX
+            | Amount::TimesPaid(_)
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
@@ -437,6 +438,7 @@ impl Ctx {
             | Amount::NotedOnSpell(_)
             | Amount::EmergeToughness
             | Amount::TwoToTheX
+            | Amount::TimesPaid(_)
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
@@ -596,6 +598,7 @@ impl Ctx {
                         | Amount::NotedOnSpell(_)
                         | Amount::EmergeToughness
                         | Amount::TwoToTheX
+                        | Amount::TimesPaid(_)
                         | Amount::TimesKicked
                         | Amount::TimesKickedOf(_)
                         | Amount::DamageTakenThisTurn(_)

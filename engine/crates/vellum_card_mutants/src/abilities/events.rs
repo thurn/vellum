@@ -393,7 +393,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // One life more than the ability asks for.
         Event::LosesExactLife(n) => Event::LosesExactLife(n.saturating_add(1)),
         // Another event about a player and a permanent that names the player.
-        Event::Mana(ManaEvent::TappedForMana) => Event::PlaysLand,
+        Event::Mana(ManaEvent::TappedForMana) | Event::PutOntoBattlefieldBy => Event::PlaysLand,
         // The other event about one permanent that says how much of something there was.
         Event::Mana(ManaEvent::AbilityResolves) => Event::IsDealtDamage {
             to: vellum_card::DamageTaker::Permanent,

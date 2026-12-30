@@ -11,7 +11,7 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{TargetKind, TargetSpec};
 use crate::continuous::rule_change::{
-    cant_target_on_battlefield, targetable_in_graveyards, without_untargetable,
+    can_target_only, cant_target_on_battlefield, targetable_in_graveyards, without_untargetable,
 };
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -170,7 +170,17 @@ fn domain_of_kind<L: Layout>(
     } else {
         players
     };
-    within = without_untargetable(s, t, within, you, &|| targeting(s, t, source, itself));
+    within = without_untargetable(
+        s,
+        t,
+        within,
+        you,
+        &|| targeting(s, t, source, itself),
+        &|what| {
+            let face = itself.cast.map(|(face, _)| face);
+            can_target_only(s, t, spec, itself.spell.zip(face), source, what)
+        },
+    );
     if s.may_protect()
         || t.can_any(
             const {

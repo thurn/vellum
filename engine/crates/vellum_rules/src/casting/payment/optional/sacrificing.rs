@@ -25,8 +25,7 @@ use crate::state::Zone;
 /// permanent is sacrificed (see CR 118.12). The permanent may be tapped for that mana, but no
 /// mana ability of it that would move it is activated, so the whole cost is paid (see
 /// CR 118.3). One whose choice leaves the mana unpayable is not offered, and with none to
-/// offer nobody is asked. With `source_only`, only the ability's source is offered, while it is
-/// still the permanent the ability is from: "you may pay {3} and sacrifice it".
+/// offer nobody is asked.
 #[cold]
 #[inline(never)]
 pub(super) fn may_pay_and_sacrifice<L: Layout>(
@@ -34,18 +33,11 @@ pub(super) fn may_pay_and_sacrifice<L: Layout>(
     player: Seat,
     mana: ManaCost,
     chosen: &Chosen,
-    source_only: bool,
 ) -> Result<Outcome<L>, Stop> {
     let Measure::Count(n) = chosen.measure else {
         unreachable!("the load check accepts only a number of permanents");
     };
-    let mut able = sacrificed_by(run, player, chosen);
-    if source_only {
-        let source = (run.resolution().entry.object())
-            .filter(|&object| run.state().is_current(object))
-            .map(|object| object.slot);
-        able = able.filter(|slot| source == Some(slot));
-    }
+    let able = sacrificed_by(run, player, chosen);
     let (game, resolution) = run.resolving();
     let mut offered = Bitboard::EMPTY;
     for slot in able.sorted(|slot| slot) {
@@ -289,8 +281,8 @@ fn may_sacrifice_power<L: Layout>(
     })
 }
 
-/// "You may sacrifice this enchantment and pay {2}{G}{G}" as the effect resolves: both or
-/// neither (see [CR 118.12]). A player whose permanent is gone, or who can't pay the mana beside
+/// "You may sacrifice this enchantment and pay {2}{G}{G}" or "you may pay {3} and sacrifice it"
+/// as the effect resolves: both or neither (see [CR 118.12]). A player whose permanent is gone, or who can't pay the mana beside
 /// it, is not asked ([CR 118.3]): "A player can't pay a cost without having the necessary
 /// resources to pay it fully."
 ///

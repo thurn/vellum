@@ -313,6 +313,7 @@ impl Ctx {
                 );
             }
             Filter::CouldBeTargetedBy(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::WasCast
@@ -380,6 +381,10 @@ impl Ctx {
             Filter::RepresentedByCard => noun.card = true,
             Filter::Commander => noun.adjectives.push("commander".to_owned()),
             Filter::Named(name) => noun.suffix(format!("named {name}")),
+            Filter::NameFirstPrintedIn(set) => noun.suffix(format!(
+                "with a name originally printed in the {} expansion",
+                set.name
+            )),
             Filter::SameNameAs(objects) => {
                 let that = self.same_name_as(*objects);
                 noun.suffix(format!("with the same name as {that}"));

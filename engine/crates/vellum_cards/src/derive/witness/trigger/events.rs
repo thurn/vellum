@@ -103,6 +103,7 @@ fn enters_this_contrast(def: &'static CardDef, place: Place, face: &Face, out: &
                 && matches!(
                     t.event,
                     TriggerEvent::Enters
+                        | TriggerEvent::PutOntoBattlefieldBy
                         | TriggerEvent::EntersUntapped
                         | TriggerEvent::EntersCounting(_)
                         | TriggerEvent::EntersOrTransformsInto

@@ -600,6 +600,51 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
+    /// As many payments of a cost that may be paid any number of times as buy something. Where each
+    /// buys one more target ([`TargetSpec::counts_payments`]), those are other players' permanents
+    /// beside the first target and beside the ones earlier costs bought, so the spell takes none
+    /// of the caster's own.
+    #[cold]
+    #[inline(never)]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face of the top stack entry"
+    )]
+    pub(super) fn repeated_mode(
+        &self,
+        d: &vellum_engine::Decision<L>,
+        pick: &mut super::Pick<'_, '_>,
+    ) -> vellum_engine::Choice {
+        let want = (self.obs.stack().last())
+            .and_then(|entry| {
+                let face = self.t.def(entry.card()).face(entry.face());
+                let spec = self.cast_target(entry.ability_in(self.t)?, face, entry.costs())?;
+                let slot = entry.spell()?.slot;
+                spec.counts_payments().then_some((spec, slot))
+            })
+            .map_or(i32::from(u8::MAX), |(spec, spell)| {
+                let printed = &vellum_engine::card::Words::NONE;
+                let theirs = (self.obs.battlefield().iter())
+                    .filter(|&&slot| {
+                        self.obs.controller(slot) != self.me
+                            && self.obs.matches(self.t, &spec.filter, slot, printed)
+                    })
+                    .count();
+                let theirs = i32::try_from(theirs).unwrap_or(i32::from(u8::MAX));
+                let paid = (self.obs.memos(spell).iter()).fold(0, |total: i32, memo| {
+                    let vellum_engine::memos::Memo::TimesPaid(_, times) = memo else {
+                        return total;
+                    };
+                    total.saturating_add(times.quantity())
+                });
+                (theirs - 1).saturating_sub(paid).max(0)
+            });
+        pick.choose_fixed(d, |c| match c.option() {
+            Some(Opt::Number(n)) => Some(-(n.quantity() - want).abs()),
+            _ => None,
+        })
+    }
+
     /// How often life alone could pay a replicate cost equal to the spell's mana cost for its
     /// Phyrexian symbols and stay above five, as [`Self::phyrexian_mode`] keeps it: the question
     /// doesn't say which numbers only life makes payable.

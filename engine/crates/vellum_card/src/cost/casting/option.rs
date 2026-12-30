@@ -272,6 +272,14 @@ pub enum CastingOption {
     /// an additional [cost] any number of times as you cast this spell.' A multikicker cost is a
     /// kicker cost." Everflowing Chalice and Comet Storm have it.
     Multikicker(ManaCost),
+    /// "As an additional cost to cast this spell, you may pay [cost] any number of times", with no
+    /// keyword: it isn't a kicker, so the spell is never "kicked". A face may list it twice, "you
+    /// may pay [cost] and/or [cost] any number of times", and then its caster announces a number
+    /// for each, in order ([CR 601.2b]). [`crate::Amount::TimesPaid`] reads the numbers. Taste of
+    /// Paradise and Primitive Justice.
+    ///
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    Repeated(ManaCost),
     /// Aftermath ([CR 702.127a](https://yawgatog.com/resources/magic-rules/#R702127a)), listed on the half that has it:
     /// "'Aftermath' means 'You may cast this half of this split card from your graveyard,' 'This
     /// half of this split card can't be cast from any zone other than a graveyard,' and 'If this
@@ -598,6 +606,7 @@ impl CastingOption {
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
             | CastingOption::KeyedParts { .. }
+            | CastingOption::Repeated(_)
             | CastingOption::Squad(_)
             | CastingOption::SquadCost(_)
             | CastingOption::Evidence(_)
@@ -683,6 +692,7 @@ impl CastingOption {
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
             | CastingOption::KeyedParts { .. }
+            | CastingOption::Repeated(_)
             | CastingOption::Squad(_)
             | CastingOption::SquadCost(_)
             | CastingOption::Evidence(_)

@@ -20,6 +20,7 @@ impl Filter {
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::OneOf(_)
@@ -106,6 +107,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
+            | Filter::NameFirstPrintedIn(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX

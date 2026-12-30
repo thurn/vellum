@@ -394,6 +394,15 @@ impl Ctx {
         if !self.targets.get(spell.index())?.kind.spells() {
             return None;
         }
+        // Only where winning acts on the spell too: otherwise the text names it where it is
+        // countered.
+        let mut acts = false;
+        then.walk(&mut |node| {
+            acts |= matches!(node, crate::Node::Objects(&Objects::Target(of)) if of == spell);
+        });
+        if !acts {
+            return None;
+        }
         let phrase = self.target(spell)?;
         let mut clauses = vec![format!("choose {phrase}, then flip a coin")];
         clauses.extend(self.effect(&Effect::If {

@@ -430,6 +430,7 @@ impl Policy<'_> {
                 | CastingOption::BuybackParts { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
+                | CastingOption::Repeated(_)
                 | CastingOption::Squad(_)
                 | CastingOption::SquadCost(_)
                 | CastingOption::Keyed { .. }

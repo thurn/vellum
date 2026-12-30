@@ -632,6 +632,12 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     } else if s.is_derived_stale() {
         refresh_before_triggers(s, t, sink)?;
     }
+    if !arrived.is_empty() && t.can(Capability::NotesPutters) {
+        let entries = moves
+            .iter()
+            .map(|&(slot, from, dest, entry, _)| (slot, from, dest, entry.controller));
+        trigger::put_by::note(s, sink.taker, entries, reasons.ordinary)?;
+    }
     if !arrived.is_empty() && left::counts_entered(t) {
         left::note_entered(s, t, arrived.as_slice())?;
         if t.tallies().notes_putters() {

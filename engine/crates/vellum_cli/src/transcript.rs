@@ -454,6 +454,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Buyback(_) | CastingOption::BuybackParts { .. } => " with buyback",
         CastingOption::Entwine { .. } => " entwined",
         CastingOption::Multikicker(_) => " multikicked",
+        CastingOption::Repeated(_) => " with an additional cost",
         CastingOption::Squad(_) | CastingOption::SquadCost(_) => " with squad",
         CastingOption::Conspire => " conspired",
         CastingOption::Aftermath => " with aftermath",

@@ -288,6 +288,11 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         {
             return Err(err);
         }
+        if let CastingOption::Repeated(cost) = face.casting[i]
+            && let Err(err) = check_repeated_cost(cost, face)
+        {
+            return Err(err);
+        }
         if matches!(face.casting[i], CastingOption::Kicker { .. }) {
             kickers += 1;
             if kickers > 2 {
@@ -331,6 +336,7 @@ const fn check_counters_for_reduction(face: &Face) -> Checked {
             face.casting[i],
             CastingOption::Replicate { .. }
                 | CastingOption::Multikicker(_)
+                | CastingOption::Repeated(_)
                 | CastingOption::Squad(_)
                 | CastingOption::SquadCost(_)
                 | CastingOption::Reduced { .. }
@@ -579,6 +585,36 @@ const fn permits_self_cast(face: &Face, zone: crate::Zone) -> bool {
         if let Some(from) = face.abilities[i].self_cast_zone()
             && from as u8 == zone as u8
         {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// A cost paid any number of times is mana, and the count is kept only on a spell. The cast asks for
+/// it only where no keyword asks how often to pay another cost.
+const fn check_repeated_cost(cost: crate::ManaCost, face: &Face) -> Checked {
+    let spell = crate::Types::INSTANT.union(crate::Types::SORCERY);
+    if super::costs::no_mana(&Cost::mana(cost))
+        || cost.x > 0
+        || face.multikicked()
+        || asks_another_number(face)
+        || spell.intersection(face.types).is_empty()
+    {
+        return Err(Malformed::Cost);
+    }
+    Ok(())
+}
+
+/// Whether `face` has a keyword that asks how often to pay its cost: replicate or squad.
+const fn asks_another_number(face: &Face) -> bool {
+    let mut i = 0;
+    while i < face.casting.len() {
+        if matches!(
+            face.casting[i],
+            CastingOption::Replicate { .. } | CastingOption::Squad(_) | CastingOption::SquadCost(_)
+        ) {
             return true;
         }
         i += 1;

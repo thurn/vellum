@@ -341,6 +341,8 @@ fn numbers() {
         (Memo::ExiledByAbilityOf(crate::ids::CardIx::default()), 147),
         (Memo::AssistUndone(1), 148),
         (Memo::AddedParts(1), 149),
+        (Memo::TimesPaid(0, 1), 150),
+        (Memo::PutOntoBattlefieldBy(Seat::P0), 151),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

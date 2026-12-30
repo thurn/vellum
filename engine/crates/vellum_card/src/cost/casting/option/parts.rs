@@ -302,6 +302,7 @@ impl CastingOption {
             | CastingOption::Additional { cost, .. }
             | CastingOption::AdditionalForFlash { cost, .. }
             | CastingOption::Multikicker(cost)
+            | CastingOption::Repeated(cost)
             | CastingOption::Squad(cost)
             | CastingOption::Keyed { cost, .. } => cost,
             CastingOption::SquadCost(cost)
@@ -406,6 +407,7 @@ impl CastingOption {
             | CastingOption::MoreThanMeetsTheEye(_)
             | CastingOption::Buyback(_)
             | CastingOption::Multikicker(_)
+            | CastingOption::Repeated(_)
             | CastingOption::Squad(_)
             | CastingOption::Gift
             | CastingOption::FlashUntilCleanup

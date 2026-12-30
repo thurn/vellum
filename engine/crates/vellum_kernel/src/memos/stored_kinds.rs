@@ -12,6 +12,7 @@ impl<L: Layout> Memo<L> {
         match self {
             Memo::Paid(paid) => Kinds::paid(paid),
             Memo::X(_)
+            | Memo::TimesPaid(..)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
             | Memo::DevouredMatching(_)
@@ -103,6 +104,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstEntry(..)
             | Memo::FirstEntryLastTurn(..) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_)
+            | Memo::PutOntoBattlefieldBy(_)
             | Memo::Protector(_)
             | Memo::GiftTo(_)
             | Memo::ExiledBy(_)

@@ -72,12 +72,14 @@ pub(super) fn after_phyrexian<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
 ) -> CastStep<L> {
-    if t.can(Capability::Replicate) && option_of(t, entry).is_some() {
+    if !t.can(Capability::Replicate) {
+        super::given_replicate::after_printed(s, t, entry)
+    } else if option_of(t, entry).is_some() {
         CastStep::Replicate {
             most: L::Count::ZERO,
         }
     } else {
-        super::given_replicate::after_printed(s, t, entry)
+        super::repeated::step(s, t, entry, 0)
     }
 }
 

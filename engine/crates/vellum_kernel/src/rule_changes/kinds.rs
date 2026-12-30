@@ -303,6 +303,7 @@ impl RuleKind {
                 | RuleKind::Ignored
                 | RuleKind::EndedFor
                 | RuleKind::IgnoresShroud
+                | RuleKind::AttackingDoesntTap
         ) || (self.is_combat()
             && !self.of_players()
             && !matches!(

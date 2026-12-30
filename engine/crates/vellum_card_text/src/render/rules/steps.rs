@@ -162,6 +162,7 @@ pub(super) fn search_ban(rule: &RuleChange, who: &str) -> String {
 }
 
 /// Renders opponent-controlled rule restrictions and hexproof bypasses.
+#[allow(clippy::too_many_lines, reason = "one arm per rule change")]
 pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
     match what {
         Governed::CantSearchLibraryByOpponents => {
@@ -241,6 +242,14 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
             let spells = ctx.noun(spells, kind).plural(kind);
             format!(
                 "{} can't be the {targets} of {spells} your opponents control",
+                ctx.group(objects)
+            )
+        }
+        Governed::CantBeTargetedByOnly(objects, only) => {
+            let targets = targets(ctx, objects);
+            let only = ctx.noun(*only, Kind::Permanent).plural(Kind::Permanent);
+            format!(
+                "{} can't be the {targets} of spells that can target only {only} or of abilities that can target only {only}",
                 ctx.group(objects)
             )
         }

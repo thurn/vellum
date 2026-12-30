@@ -124,6 +124,9 @@ impl Ctx {
             }
             Objects::Those if self.plural => "one of them".to_owned(),
             Objects::Convoked => "a creature that convoked it".to_owned(),
+            Objects::BandedWith(&named) => {
+                format!("a creature banded with {}", self.objects(named))
+            }
             Objects::BlockedEarlierBy(&blockers) => {
                 format!(
                     "a creature that was blocked by {} this combat",

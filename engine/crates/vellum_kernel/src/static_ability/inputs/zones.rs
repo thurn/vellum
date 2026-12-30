@@ -110,6 +110,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::NotedOnSpell(_)
         | Amount::EmergeToughness
         | Amount::TwoToTheX
+        | Amount::TimesPaid(_)
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
@@ -253,6 +254,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::NotedOnSpell(_)
         | Amount::EmergeToughness
         | Amount::TwoToTheX
+        | Amount::TimesPaid(_)
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

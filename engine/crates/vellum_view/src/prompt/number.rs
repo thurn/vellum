@@ -114,6 +114,7 @@ impl Number {
                     Purpose::X
                         | Purpose::Replicate
                         | Purpose::PayMoreForCounters
+                        | Purpose::RepeatedCost
                         | Purpose::Multikicker
                         | Purpose::Squad
                         | Purpose::RemoveCountersForReduction
@@ -260,6 +261,7 @@ impl Number {
                 Purpose::PayMoreForCounters if value.n != 0 => {
                     Msg::prompt_pay_more_for_counters_confirm(count)
                 }
+                Purpose::RepeatedCost if value.n != 0 => Msg::prompt_repeated_cost_confirm(count),
                 Purpose::Multikicker if value.n != 0 => Msg::prompt_multikicker_confirm(count),
                 Purpose::Squad if value.n != 0 => Msg::prompt_squad_confirm(count),
                 Purpose::RemoveCountersForReduction if value.n != 0 => {
@@ -288,6 +290,7 @@ impl Number {
                 Purpose::PhyrexianCost
                 | Purpose::Replicate
                 | Purpose::PayMoreForCounters
+                | Purpose::RepeatedCost
                 | Purpose::Multikicker
                 | Purpose::Squad
                 | Purpose::RemoveCountersForReduction

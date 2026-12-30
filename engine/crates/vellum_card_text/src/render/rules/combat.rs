@@ -419,6 +419,7 @@ impl Ctx {
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
             | Governed::ControlSearchAndExileFound
+            | Governed::AttackingDoesntTap { .. }
             | Governed::BlockSameSector
             | Governed::CycleCards
             | Governed::MayVoteAgain
@@ -433,6 +434,7 @@ impl Ctx {
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
             | Governed::CantBeTargetedByOpponentsAbilities { .. }
+            | Governed::CantBeTargetedByOnly(..)
             | Governed::CantBeTargetedBySpells { .. }
             | Governed::TargetedBySource(..)
             | Governed::CantTargetWithAbilities(_)

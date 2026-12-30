@@ -392,6 +392,9 @@ pub(super) fn combined<L: Layout>(
         | Filter::BandedWithThis
         | Filter::Past(PastFact::DealtDamageByThis | PastFact::DealtDamageToThisThisTurn) => false,
         Filter::WithToxic => s.has_toxic(t, slot),
+        Filter::TargetedByAbilityOf(source) => {
+            super::targeted_by::targeted_by_ability(s, t, slot, source, you, words, x)
+        }
         Filter::NoAbilities => s.has_no_abilities(t, slot),
         Filter::HasActivatedAbility => s.has_activated_ability(t, slot),
         Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
@@ -445,6 +448,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::Tapped
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

@@ -584,6 +584,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
         | Amount::EmergeToughness
+        | Amount::TimesPaid(_)
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

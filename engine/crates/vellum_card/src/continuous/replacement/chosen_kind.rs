@@ -320,6 +320,7 @@ impl ChosenKind {
             | Purpose::PhyrexianCost
             | Purpose::Replicate
             | Purpose::PayMoreForCounters
+            | Purpose::RepeatedCost
             | Purpose::RemoveCountersForReduction
             | Purpose::Multikicker
             | Purpose::Squad

@@ -10,6 +10,7 @@ mod merged;
 mod modes;
 mod printed_word;
 mod reduction;
+pub(in crate::render) mod repeated;
 mod single;
 use crate::cost::CastingKind;
 pub use anchors::render_anchor;
@@ -446,6 +447,11 @@ fn opening_paragraphs(
                 ));
                 kicker_emitted = true;
             }
+            continue;
+        }
+        // Two costs that may be paid any number of times share a sentence, written at the first.
+        if matches!(option, CastingOption::Repeated(_)) {
+            lines.extend(repeated::line_at(face, index));
             continue;
         }
         if !omitted_alternative(costs, index, option)

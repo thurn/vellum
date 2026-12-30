@@ -117,6 +117,8 @@ impl TriggerEvent {
                 self,
                 Self::Discards
                     | Self::PlaysLand
+                    // The player who put the permanent there.
+                    | Self::PutOntoBattlefieldBy
                     // The player who cast or copied the spell.
                     | Self::CastsOrCopies
                     | Self::Copies

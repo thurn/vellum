@@ -17,6 +17,7 @@ impl Scope<'_> {
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
             | Amount::EmergeToughness
+            | Amount::TimesPaid(_)
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::CrewersThisTurn
@@ -126,10 +127,17 @@ impl Scope<'_> {
             Amount::CrewPaymentCount => Err(Malformed::NotYet(
                 "Amount::CrewPaymentCount outside a trigger on this becoming crewed",
             )),
+            // Read of the spell itself as it resolves, for one of the costs its face lists.
+            Amount::TimesPaid(index)
+                if matches!(self.ability.kind(), crate::AbilityKind::Spell)
+                    && *index < self.face.repeated_costs() =>
+            {
+                Ok(())
+            }
             // "For each time it was kicked" counts the payments of the face's kicker or
             // multikicker costs, and squad's trigger those of its squad cost.
             Amount::TimesKicked if self.face.counts_kicks() => Ok(()),
-            Amount::TimesKicked => Err(Malformed::Paid),
+            Amount::TimesPaid(_) | Amount::TimesKicked => Err(Malformed::Paid),
             Amount::SacrificedForSpell | Amount::NotedOnSpell(_) => Err(Malformed::NotYet(
                 "Amount::SacrificedForSpell or Amount::NotedOnSpell outside the counters a permanent enters with",
             )),

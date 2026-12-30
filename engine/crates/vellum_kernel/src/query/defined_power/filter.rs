@@ -85,6 +85,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -163,6 +164,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

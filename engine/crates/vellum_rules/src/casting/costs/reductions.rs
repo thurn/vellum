@@ -39,6 +39,7 @@ pub(super) fn optional_spell_cost<L: Layout>(
     let cost = crate::casting::phyrexian::paying_life(cost, c);
     let cost = crate::casting::pay_more_for_counters::add_cost(s, t, spell, cost);
     let cost = crate::casting::given_replicate::add_cost(s, t, spell, face, x, cost)?;
+    let cost = crate::casting::repeated::add_cost(s, t, spell, face, cost)?;
     let less = crate::casting::reduced::chosen_less(s, t, spell, face, costs, c).and(less);
     if c.replicates.is_zero() {
         let cost =

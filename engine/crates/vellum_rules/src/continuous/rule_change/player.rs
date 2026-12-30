@@ -297,7 +297,15 @@ fn adjusted_hand<L: Layout>(
     let mut ordered = Vec::new();
     for (slot, derived) in s.permanents_with_derived() {
         for id in object_rules(s, t, slot).common(active).iter() {
-            if crate::filter::is_for(&t.rule(id).players, player, derived.controller)
+            // "The chosen player" is the one this permanent chose as it entered (see CR 607.2d),
+            // whoever controls it now: nobody if it chose none or that player left.
+            let players = &t.rule(id).players;
+            let applies = if matches!(players, vellum_card::Players::Chosen) {
+                s.chosen_player(slot) == Some(player)
+            } else {
+                crate::filter::is_for(players, player, derived.controller)
+            };
+            if applies
                 && (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())
                 && own_condition_holds(s, t, slot, id)
             {

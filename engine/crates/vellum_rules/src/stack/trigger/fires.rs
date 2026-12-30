@@ -139,6 +139,12 @@ pub(super) fn fires<L: Layout>(
                 return Ok(None);
             }
             match kind {
+                // The player who put it there, whoever controls it (see CR 110.2a).
+                EntersTrigger::PutOntoBattlefieldBy => {
+                    let player = s.put_onto_battlefield_by(object.slot);
+                    (whose(player) && subject.matches_entering(object, words))
+                        .then(|| info(Some(object), player, L::Count::ZERO))
+                }
                 // A land played (see CR 305.1), never one put onto the battlefield (see CR 305.4).
                 EntersTrigger::PlaysLand => {
                     let player = s.controller(object.slot);

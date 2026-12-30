@@ -24,6 +24,7 @@ pub mod complete;
 pub mod deck_cards;
 pub mod families;
 pub mod files;
+mod first_printed;
 mod generate;
 pub mod names;
 pub mod printed;

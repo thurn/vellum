@@ -454,6 +454,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::NotedOnSpell(_)
             | Amount::EmergeToughness
             | Amount::TwoToTheX
+            | Amount::TimesPaid(_)
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
@@ -637,6 +638,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::NotedOnSpell(_)
         | Amount::EmergeToughness
         | Amount::TwoToTheX
+        | Amount::TimesPaid(_)
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

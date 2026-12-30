@@ -438,6 +438,7 @@ mod remembered_objects;
 pub mod remembered_turn;
 pub mod removed_counters;
 mod repaid_life_and_twins;
+mod repeated_costs;
 pub mod replaced_discards;
 pub mod replaced_events;
 pub mod replaced_moves;

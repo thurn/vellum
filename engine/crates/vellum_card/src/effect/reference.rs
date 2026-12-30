@@ -274,6 +274,13 @@ pub enum Objects {
     OtherExiledWithThis,
     /// The creatures these blockers blocked this combat, even if the block has ended.
     BlockedEarlierBy(&'static Objects),
+    /// "Creatures banded with [these]": the other members of the bands these were declared attacking
+    /// in, without these ([CR 702.22e]): "Once an attacking band has been announced, it lasts for the
+    /// rest of combat, even if something later removes banding or 'bands with other' from one or
+    /// more of the creatures in the band." Urza's Engine.
+    ///
+    /// [CR 702.22e]: https://yawgatog.com/resources/magic-rules/#R70222e
+    BandedWith(&'static Objects),
     /// The creatures on the battlefield that these creatures blocked, or that blocked them, at any
     /// time this turn, also in an earlier combat and once the block or these creatures are gone:
     /// "all creatures that blocked or were blocked by it this turn". Gaze of the Gorgon.

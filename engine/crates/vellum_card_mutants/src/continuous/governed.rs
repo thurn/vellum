@@ -181,6 +181,18 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             "opponents' spells".to_owned(),
             G::CantBeTargetedByOpponentsSpells { objects, spells },
         )],
+        // Only the opponents' spells and abilities, whatever else they can target.
+        G::CantBeTargetedByOnly(o, _) => vec![(
+            "opponents' spells and abilities".to_owned(),
+            G::CantBeTargetedByOpponents(o),
+        )],
+        G::AttackingDoesntTap {
+            creatures,
+            while_untapped,
+        } => objects_of(creatures, |creatures| G::AttackingDoesntTap {
+            creatures,
+            while_untapped,
+        }),
         G::CantTargetWithAbilities(o) => objects_of(o, G::CantTargetWithAbilities),
         G::BeAttacked(o) => objects_of(o, G::BeAttacked),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),

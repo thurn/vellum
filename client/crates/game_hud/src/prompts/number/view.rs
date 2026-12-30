@@ -22,6 +22,7 @@ pub(in crate::prompts) fn inline_confirm(prompt: &PromptView) -> Option<&PromptB
         Purpose::X
             | Purpose::Replicate
             | Purpose::PayMoreForCounters
+            | Purpose::RepeatedCost
             | Purpose::Multikicker
             | Purpose::Squad
             | Purpose::RemoveCountersForReduction
@@ -46,6 +47,7 @@ fn uses_large_steps(purpose: Purpose, range_max: Option<u64>, span: u64) -> bool
         Purpose::X
         | Purpose::Replicate
         | Purpose::PayMoreForCounters
+        | Purpose::RepeatedCost
         | Purpose::Multikicker
         | Purpose::Squad
         | Purpose::RemoveCountersForReduction => true,

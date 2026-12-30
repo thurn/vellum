@@ -57,6 +57,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::StationsWithPowerTimes { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)
+        | Governed::AttackingDoesntTap { .. }
         | Governed::BlockSameSector
         | Governed::BlockAdditional(..)
         | Governed::BlockAdditionalAmount(..)
@@ -135,6 +136,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantBeTargetedByOpponentsAbilities { .. }
+        | Governed::CantBeTargetedByOnly(..)
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)

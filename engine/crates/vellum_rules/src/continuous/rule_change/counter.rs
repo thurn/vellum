@@ -181,6 +181,7 @@ fn matches_spell<L: Layout>(
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::ColorCount(_)
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
@@ -252,6 +253,7 @@ fn matches_spell<L: Layout>(
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

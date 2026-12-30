@@ -61,6 +61,12 @@ pub enum PaidCost {
     SquadWith {
         count: u64,
     },
+    /// How many times a spell's additional `cost` with no keyword was paid, in symbols: "you may pay
+    /// {1}{G} any number of times".
+    RepeatedWith {
+        cost: String,
+        count: u64,
+    },
     /// Cast from a graveyard with harmonize
     /// ([CR 702.180a](https://yawgatog.com/resources/magic-rules/#R702180a)).
     Harmonize,

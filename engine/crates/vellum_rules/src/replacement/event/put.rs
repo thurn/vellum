@@ -27,7 +27,7 @@ pub(crate) fn put_batch<L: Layout>(
     reason: Reason,
     entry: Entry<L>,
 ) -> Result<(), Full> {
-    if t.tallies().notes_putters() {
+    if t.tallies().notes_putters() || t.can(crate::table::Capability::NotesPutters) {
         return named(s, t, sink, player, objects, Place::Top, reason, entry);
     }
     super::move_batch(s, t, sink, objects, Zone::Battlefield, reason, entry)

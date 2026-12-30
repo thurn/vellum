@@ -202,6 +202,7 @@ impl Objects {
             Objects::Other(objects)
             | Objects::AttachedToOf(objects)
             | Objects::ExceptThose(objects)
+            | Objects::BandedWith(objects)
             | Objects::BlockedEarlierBy(objects)
             | Objects::BlockedOrWasBlockedByThisTurn(objects)
             | Objects::BlockedThisTurnBy(objects)

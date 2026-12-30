@@ -78,7 +78,9 @@ pub(crate) fn move_batch_to_by<L: Layout>(
     if s.shares_zones() {
         return taken(s, t, sink, player, objects, to, place, reason, entry);
     }
-    if to == Zone::Battlefield && t.tallies().notes_putters() {
+    if to == Zone::Battlefield
+        && (t.tallies().notes_putters() || t.can(crate::table::Capability::NotesPutters))
+    {
         return put::named(s, t, sink, player, objects, place, reason, entry);
     }
     move_batch_to(s, t, sink, objects, to, place, reason, entry)

@@ -281,6 +281,7 @@ fn departed_original<L: Layout>(
         | Objects::TopOfYourGraveyard(_)
         | Objects::Matching(..)
         | Objects::ExceptThose(_)
+        | Objects::BandedWith(_)
         | Objects::BlockedEarlierBy(_)
         | Objects::BlockedThisTurnBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)
@@ -768,6 +769,8 @@ pub(crate) fn peel_spell_copy<L: Layout>(
     if !kicked.is_zero() {
         s.remember(new_slot, Memo::Kicked(kicked))?;
     }
+    let repeated = casting::repeated::paid(s, t, slot);
+    casting::repeated::give(s, &repeated, new_slot)?;
     casting::pay_more_for_counters::give(
         s,
         &casting::pay_more_for_counters::paid(s, t, slot),

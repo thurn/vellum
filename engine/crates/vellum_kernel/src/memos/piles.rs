@@ -107,6 +107,7 @@ impl<L: Layout> State<L> {
                 | Memo::PhasedOutUntil(_)
                 | Memo::PhasesInTapped
                 | Memo::ControlledBy(_)
+                | Memo::PutOntoBattlefieldBy(_)
                 | Memo::PartOf(_)
                 | Memo::ExileViewers(_)
                 | Memo::FaceDownUnder(_)
@@ -221,6 +222,7 @@ impl<L: Layout> State<L> {
                 | Memo::MilledThisTurn
                 | Memo::PhyrexianLife(_)
                 | Memo::PaidCounters(..)
+                | Memo::TimesPaid(..)
                 | Memo::GrantedReplicate(..)
                 | Memo::GrantedReplicateCost(..)
                 | Memo::GrantedReplicateLife(_)

@@ -287,6 +287,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::NotedOnSpell(_)
         | Amount::EmergeToughness
         | Amount::TwoToTheX
+        | Amount::TimesPaid(_)
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)

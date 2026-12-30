@@ -93,6 +93,9 @@ pub(crate) fn decision<L: Layout>(
         CastStep::PayMoreForCounters { most, .. } => {
             super::super::pay_more_for_counters::decision(c, most)?
         }
+        CastStep::Repeated { most, index } => {
+            super::super::repeated::decision(s, t, c, most, index)?
+        }
         CastStep::GrantedReplicate { most, left } => {
             super::super::given_replicate::decision(s, t, c, most, left)?
         }
@@ -287,6 +290,12 @@ pub(crate) fn perform<L: Layout>(
                 unreachable!("a paid counter count");
             };
             super::super::pay_more_for_counters::answer(s, t, &mut c, count, counter, left)?;
+        }
+        CastStep::Repeated { index, .. } => {
+            let Some(Opt::Number(count)) = option else {
+                unreachable!("a number of payments");
+            };
+            super::super::repeated::answer(s, t, &mut c, count, index)?;
         }
         CastStep::GrantedReplicate { left, .. } => {
             let Some(Opt::Number(count)) = option else {

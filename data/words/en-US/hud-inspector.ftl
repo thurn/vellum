@@ -140,6 +140,9 @@ hud-inspector-paid-cleave = cleave
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-squad = squad
 hud-inspector-paid-squad-with = squad { $count }
+# Composed: as `hud-inspector-paid-kicker`, for an additional cost with no keyword that may be paid
+# any number of times.
+hud-inspector-paid-repeated-with = { $cost } × { $count }
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-harmonize = harmonize
 # Composed: as `hud-inspector-paid-kicker`.

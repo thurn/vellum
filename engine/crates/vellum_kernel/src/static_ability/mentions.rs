@@ -108,6 +108,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -196,6 +197,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedToPlayer(_)
@@ -280,6 +282,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -365,6 +368,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedToPlayer(_)
@@ -489,6 +493,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -551,6 +556,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedToPlayer(_)

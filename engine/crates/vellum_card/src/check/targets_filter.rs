@@ -108,6 +108,7 @@ impl Scope<'_> {
             | Filter::CountersAtLeast(..)
             | Filter::Token
             | Filter::Commander
+            | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
@@ -116,6 +117,7 @@ impl Scope<'_> {
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
@@ -289,6 +291,7 @@ const fn allows_base_pt(event: TriggerEvent) -> bool {
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::EntersTransformed
+            | TriggerEvent::PutOntoBattlefieldBy
             | TriggerEvent::EntersUntapped
             | TriggerEvent::EntersUnplayed
             | TriggerEvent::EntersFromOutsideHand
@@ -510,6 +513,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
+        | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
@@ -518,6 +522,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)

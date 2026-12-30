@@ -264,3 +264,13 @@
 //! Objects can't be the targets of matching spells, whoever controls them, as "creatures you
 //! control can't be the targets of blue or black spells this turn" says of Autumn's Veil (see
 //! CR 115.4). Abilities still target them. Made with [`When::Never`].
+//!
+//! # `CantBeTargetedByOnly`
+//!
+//! "This creature can't be the target of spells that can target only Walls or of abilities that can
+//! target only Walls.": a spell or ability can't target these objects if each of its targets, in
+//! every mode it has, can be only a permanent that the filter accepts (see CR 115.1). That is a
+//! question about its text and not about what is on the battlefield, so "target creature" can target
+//! them even while every creature is a Wall. It holds for the controller's own spells too, and is
+//! read again as the spell or ability resolves (see CR 608.2b). Made with [`When::Never`] by a
+//! static ability. Wall of Shadows.

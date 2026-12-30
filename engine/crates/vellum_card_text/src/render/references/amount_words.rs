@@ -150,6 +150,9 @@ impl Ctx {
             // Of a target, which the instruction has just named.
             Amount::DamageTakenThisTurn(_) => "the damage already dealt to it this turn".to_owned(),
             Amount::TimesKicked => "the number of times it was kicked".to_owned(),
+            Amount::TimesPaid(index) => {
+                format!("the number of times you paid {}", self.repeated_cost(index))
+            }
             Amount::TimesKickedOf(_) => "the number of times that spell was kicked".to_owned(),
             Amount::SacrificedForSpell => "the number of creatures sacrificed this way".to_owned(),
             Amount::ManaValue(Objects::RevealedBy(Players::EachPlayer)) => {

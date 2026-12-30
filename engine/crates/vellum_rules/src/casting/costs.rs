@@ -171,7 +171,8 @@ pub(super) fn spell_cost<L: Layout>(
         && ((!t.rules_of(RuleKind::PayMoreForCounters).is_empty()
             && s.paid_counters_total(spell) != 0)
             || (!t.rules_of(RuleKind::GrantReplicate).is_empty()
-                && s.granted_replicate_total(spell) != 0));
+                && s.granted_replicate_total(spell) != 0)
+            || s.times_paid_total(spell) != 0);
     let optional = u64::from(cost.phyrexian()) | c.replicates.to_u64() | u64::from(extra_rules);
     if optional | c.activation_reduction.to_u64() | less != 0 {
         return optional_spell_cost(s, t, player, spell, face, costs, x, cost, c, less);

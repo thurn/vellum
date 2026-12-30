@@ -732,6 +732,7 @@ fn objects_read(objects: &Objects) -> Quantities {
     if let Objects::Matching(objects, _)
     | Objects::Other(objects)
     | Objects::ExceptThose(objects)
+    | Objects::BandedWith(objects)
     | Objects::BlockedEarlierBy(objects)
     | Objects::BlockedOrWasBlockedByThisTurn(objects)
     | Objects::BlockedThisTurnBy(objects)

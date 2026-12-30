@@ -12,6 +12,7 @@ pub use linked::TypesOfThat;
 mod scaled;
 
 mod one_each;
+mod only;
 
 use crate::characteristics::Types;
 use crate::cost::{CastingKind, CastingKinds};

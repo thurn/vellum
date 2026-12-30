@@ -30,6 +30,18 @@ pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, U
             };
         }
         (Governed::SearchLibraries, When::Never) => RuleKind::CantSearchLibraries,
+        // Started by an effect on the permanent that has to stay untapped.
+        (
+            Governed::AttackingDoesntTap {
+                creatures:
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter,
+                    },
+                while_untapped: Objects::This,
+            },
+            When::AsUsual,
+        ) if of_a_permanent(filter) => RuleKind::AttackingDoesntTap,
         (Governed::ControlSearchAndExileFound, When::AsUsual) => {
             RuleKind::ControlSearchAndExileFound
         }
@@ -84,6 +96,13 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
             Objects::This | Objects::AttachedTo | Objects::Target(_)
         ) || of_battlefield_or_graveyard(objects)
         {
+            Ok(RuleKind::CantBeTargeted)
+        } else {
+            Err(Unchecked::Filter)
+        };
+    }
+    if let (Governed::CantBeTargetedByOnly(objects, _), When::Never) = (what, when) {
+        return if objects == Objects::This || of_battlefield_or_graveyard(objects) {
             Ok(RuleKind::CantBeTargeted)
         } else {
             Err(Unchecked::Filter)
