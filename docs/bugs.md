@@ -13926,6 +13926,7 @@ was not found and fixed in the same session. Newest first.
   (`keep_modified`), and the departed-source condition reads it. Guard:
   `a_modified_creature_that_left_still_deals_its_last_power` in `vellum_cards`'
   `departed_modified` tests.
+
 - A card name that an ability chose while its source was phased out, as when its
   controller casts Teferi's Protection in response, was forgotten, so the
   source's later abilities did not know it. `interpret::named::link_chosen` kept
