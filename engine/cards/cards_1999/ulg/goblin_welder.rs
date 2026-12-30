@@ -59,5 +59,17 @@ pub mod scenarios {
                 THEM.controls(Prop::Artifact, 1),
                 ME.controls(Prop::Artifact, 0),
             ]),
+        // The sacrifice can't happen, and the card still returns (see CR 609.3).
+        Scenario::new("An artifact its controller can't be made to sacrifice stays")
+            .interaction(&[Card::TajuruPreserver])
+            .battlefield(P0, &[WELDER])
+            .battlefield(P1, &[Card::TajuruPreserver, Prop::Equipment])
+            .graveyard(P1, &[Prop::Artifact])
+            .actions(&[
+                ME.activates(WELDER, 0),
+                Resolve,
+                THEM.controls(Prop::Equipment, 1),
+                THEM.controls(Prop::Artifact, 1),
+            ]),
     ];
 }

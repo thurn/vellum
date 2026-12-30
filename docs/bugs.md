@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Goblin Welder, while being written, returned nothing when the artifact's
+  controller couldn't be made to sacrifice it, and first sacrificed it despite
+  such a rule. A new instruction that sacrifices has to ask what
+  `sacrifice::able` asks, which no type requires. Guard: the Welder scenario
+  with Tajuru Preserver.
+
+- Capricopian's reselection, while being written, was mandatory once another
+  effect had moved the creature onto a planeswalker: filtering the choices to
+  players removed the one that keeps what it attacks. No guard: the case needs a
+  second reselection in response to the first, which no scenario builds yet.
+
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
   701.50c). No type can require an instruction over several permanents to ask
