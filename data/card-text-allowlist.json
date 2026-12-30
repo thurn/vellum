@@ -25066,5 +25066,55 @@
     "extra": [
       "player"
     ]
+  },
+  "Robber Fly": {
+    "reason": "wording",
+    "note": "The hand that defending player discards is every card in it, and each of those cards is theirs, so \"the owners of the hand discard them\" means defending player discards all of it.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Saprazzan Breaker": {
+    "reason": "wording",
+    "note": "The condition reads the card this activation has just milled, while the ability is still resolving, so \"is milled\" and \"was milled\" name the same card.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Silent Assassin": {
+    "reason": "wording",
+    "note": "\"It\" is the target blocking creature, which the delayed ability carries to the next end of combat step.",
+    "missing": [
+      "blocking",
+      "creature",
+      "target"
+    ],
+    "extra": []
+  },
+  "Keldon Firebombers": {
+    "reason": "wording",
+    "note": "Choosing three lands and sacrificing the rest is sacrificing all lands except for three, and a player with three or fewer keeps them all.",
+    "missing": [
+      "except"
+    ],
+    "extra": [
+      "rest"
+    ]
+  },
+  "Mogg Toady": {
+    "reason": "wording",
+    "note": "During combat the active player is the attacking player, and controlling at least one more creature than the player being compared means controlling more creatures than that player.",
+    "missing": [
+      "attacking"
+    ],
+    "extra": [
+      "1",
+      "active",
+      "least",
+      "plu",
+      "unless"
+    ]
   }
 }

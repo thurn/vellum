@@ -16888,5 +16888,23 @@
     "card": "Surprise Deployment",
     "scenario": "generated 5: choose from hand with only P1 holding permanent cards from hand",
     "gap": "Forge offers no cast of Surprise Deployment when its caster's hand holds no creature card to put onto the battlefield, so the script cannot cast it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Silent Assassin",
+    "scenario": "generated 18: target an attacker on your turn on the battlefield",
+    "gap": "XMage words the activated ability \"At end of combat, destroy target blocking creature\", so the test player finds no ability that starts with Vellum's \"Destroy target blocking\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bog Elemental",
+    "scenario": "generated 10: wait for a step on the battlefield",
+    "gap": "The XMage exporter queues a [choice_skip] after declining to sacrifice a land, and XMage asks for no land once the player has declined, so one choice is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Keldon Firebombers",
+    "scenario": "generated 15: cast from hand with names apart",
+    "gap": "XMage asks each player which lands to sacrifice, while Vellum asks which three to keep, and the exporter does not turn one answer into the other, so a choice is missing."
   }
 ]
