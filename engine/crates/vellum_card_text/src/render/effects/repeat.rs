@@ -43,6 +43,15 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// How often a pass is made: "three times", and "that many times" of what the event
+    /// carried, which is a count here and not "that amount".
+    fn times_said(&mut self, times: Amount) -> String {
+        match self.amount(times) {
+            said if said == "that amount" => "that many times".to_owned(),
+            said => format!("{said} times"),
+        }
+    }
+
     /// "... You may repeat this process any number of times", or "... If [condition], repeat
     /// this process": the body's clauses, then the one that says when it is done again.
     pub(super) fn repeat(&mut self, player: Players, body: &Effect, stop: Stop) -> Vec<String> {
@@ -98,11 +107,7 @@ impl Ctx {
             return said;
         }
         if let Stop::Times(times) = stop {
-            // What the event carried is "that many" of a count, not "that amount".
-            let times = match self.amount(*times) {
-                said if said == "that amount" => "that many times".to_owned(),
-                said => format!("{said} times"),
-            };
+            let times = self.times_said(*times);
             // What every pass acted on is what "those" means next.
             self.plural = true;
             if let [clause] = &mut clauses[..] {
