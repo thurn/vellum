@@ -223,7 +223,8 @@ fn others_of_either_subtype_are_said_one_at_a_time_where_the_card_says_each() {
     use crate::prelude::Subtype;
 
     static OTHERS: Objects = permanents(Filter::All(&[
-        creature_you_control(),
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::You),
         Filter::AnyOf(&[
             Filter::Subtype(Subtype::Zombie),
             Filter::Subtype(Subtype::Mutant),
