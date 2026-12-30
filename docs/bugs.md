@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player attacked by a creature with menace and by another creature with a rule
+  about its blockers could not block the first with two tokens of one stack: no
+  block was offered. The search for legal blocks counted a stack of like tokens
+  as one creature unless a creature that can't block alone was in the game. It
+  now counts each token whenever an attacker needs several blockers. Guard:
+  `tokens_of_a_stack_are_the_several_blockers_an_attacker_asks_for`.
+
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and
