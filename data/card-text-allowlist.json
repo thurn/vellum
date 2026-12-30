@@ -50,6 +50,14 @@
       "1"
     ]
   },
+  "Daretti, Ingenious Iconoclast": {
+    "reason": "wording",
+    "note": "The renderer names the artifact card in a graveyard or artifact on the battlefield as the thing copied instead of choosing it in a sentence of its own. The one target is chosen at activation either way.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
   "Demolition Field": {
     "reason": "wording",
     "note": "\"That player\" after \"that land's controller\" is named again by the renderer as the player, and it is the controller of the destroyed land.",
@@ -242,6 +250,15 @@
     ],
     "extra": [
       "owner"
+    ]
+  },
+  "Tangle Wire": {
+    "reason": "wording",
+    "note": "The renderer says the player chooses that many of their untapped artifacts, creatures and lands and then taps them, which is what tapping one for each fade counter does.",
+    "missing": [],
+    "extra": [
+      "among",
+      "card"
     ]
   },
   "The One Ring": {
