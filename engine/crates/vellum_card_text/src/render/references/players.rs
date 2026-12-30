@@ -2,12 +2,12 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use crate::Types;
 use crate::effect::{NumberRank, Objects, Players, TurnDeed};
 use crate::filter::Filter;
 use crate::index::SpecIx;
 use crate::phrases::{ATTACKING_PLAYER, DEFENDING_PLAYERS};
 use crate::trigger::{Subject, TriggerEvent};
+use crate::{CounterKind, Types};
 
 impl Ctx {
     /// Oracle says "That opponent may put an artifact ... card from their hand onto the
@@ -314,17 +314,7 @@ impl Ctx {
                 crate::Amount::PlayerCounters(Players::You, kind),
                 crate::Comparison::Equal,
                 crate::Amount::Fixed(0),
-            ) => {
-                let who = if self.trigger.is_some() && players == Players::EachPlayer {
-                    "a player".to_owned()
-                } else {
-                    self.player(players)
-                };
-                format!(
-                    "{who} who doesn't have {} counter",
-                    super::super::words::with_article(kind.name())
-                )
-            }
+            ) => self.players_without_counter(players, *kind),
             // "Each other opponent", of an ability about an attack on that player or damage to them
             // (Shredder, Shadow Master).
             crate::Condition::Not(crate::Condition::IsPlayer(
@@ -375,6 +365,18 @@ impl Ctx {
                 self.condition(*condition)
             ),
         }
+    }
+
+    fn players_without_counter(&mut self, players: Players, kind: CounterKind) -> String {
+        let who = if self.trigger.is_some() && players == Players::EachPlayer {
+            "a player".to_owned()
+        } else {
+            self.player(players)
+        };
+        format!(
+            "{who} who doesn't have {} counter",
+            super::super::words::with_article(kind.name())
+        )
     }
 
     /// Whose things they are: "your", "their" in a clause about the same player, "target
