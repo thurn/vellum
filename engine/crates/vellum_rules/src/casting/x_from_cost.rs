@@ -191,7 +191,7 @@ pub(super) fn to_discard<L: Layout>(
     (ability.takes_x_from_cost()
         && s.current(paid).is_some()
         && matches!(s.object(paid.slot).zone(), Zone::Hand | Zone::Graveyard))
-        .then_some(paid.slot)
+    .then_some(paid.slot)
 }
 
 /// Whether `player` can pay the mana of `ability` of the object in `slot`, one with {X} in its mana
@@ -251,8 +251,7 @@ fn choices<L: Layout>(
     from.filter(|slot| {
         // The spell being cast is not in its caster's hand to be exiled or discarded.
         !((chosen.other || from_hand) && slot == itself)
-            && (cards
-                || s.controller(slot) == player && !cant_sacrifice_to_pay(s, t, player, slot))
+            && (cards || s.controller(slot) == player && !cant_sacrifice_to_pay(s, t, player, slot))
             && x_of(s, t, chosen, slot).is_some_and(|x| {
                 (chosen.filter).matches_wide(s, t, slot, player, &words, x)
                     && (!aimed || {

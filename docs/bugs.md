@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   offered is payable" because no card matched. Nothing tied the announced X to
   the card. `Ability::x_from_cost` now covers that cost, and the card load check
   refuses such a cost without it (`Malformed::XFromCost`).
+
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and
@@ -76,7 +77,6 @@ was not found and fixed in the same session. Newest first.
   amount without "other", and any amount it did not list counted the cards
   exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
   Acolyte with counters on creatures of both players.
-
 
 - A land sacrificed for its own mana did not count as tapped for mana: a player
   who used Crystal Vein's second ability took no damage from Manabarbs. The

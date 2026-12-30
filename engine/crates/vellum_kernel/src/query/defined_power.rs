@@ -430,9 +430,10 @@ impl<L: Layout> State<L> {
             {
                 self.greatest_graveyard_mana_value(t, scope, you, filter, words)
             }
-            Amount::Count(objects) if let Some((owners, quality)) = exiled_owned(objects) => {
-                you.map_or(0, |you| self.exiled_cards_of(t, you, owners, quality, words))
-            }
+            Amount::Count(objects) if let Some((owners, quality)) = exiled_owned(objects) => you
+                .map_or(0, |you| {
+                    self.exiled_cards_of(t, you, owners, quality, words)
+                }),
             Amount::Count(objects) if crate::filter::foretold_you_own(objects) => {
                 self.foretold_cards_owned(you)
             }
