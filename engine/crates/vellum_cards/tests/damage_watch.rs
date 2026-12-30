@@ -156,7 +156,8 @@ fn the_shield_checks_current_control_on_both_sides() {
             .battlefield(
                 P0,
                 &[
-                    WHITE, WHITE, WHITE, WHITE, WHITE, WHITE, RED, RED, RED, RED, RED, RED, RED, RED,
+                    WHITE, WHITE, WHITE, WHITE, WHITE, WHITE, RED, RED, RED, RED, RED, RED, RED,
+                    RED,
                 ],
             )
             .hand(P0, &[HARM, names::ACT_OF_TREASON, BOLT])
