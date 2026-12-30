@@ -4,7 +4,8 @@
 use super::{
     AIMED_REDUCTION, ANY_PLAYER, Ability, AbilityKind, Behavior, CANT_BE_COPIED,
     CONDITION_AT_TRIGGER_ONLY, Condition, Cost, Effect, Interface, ManaSet, Modal, ONLY_GRANTER,
-    OPPONENTS_ONLY, OWNER_ONLY, Players, RECIPIENT_FIRST, RuleChange, SHARES_PARAGRAPH, TargetSpec,
+    OPPONENTS_ONLY, OWNER_ONLY, Players, RECIPIENT_FIRST, RESOLVES_WITHOUT_TARGETS, RuleChange,
+    SHARES_PARAGRAPH, TargetSpec,
     Term, Timing, WHERE_X, X_FROM_COST, X_NOT_ZERO,
 };
 
