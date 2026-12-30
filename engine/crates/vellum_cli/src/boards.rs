@@ -3,6 +3,7 @@
 //! actions in order as the session asks its decisions, so a fixture built on a board shows the
 //! same game however the agents are tuned or the decks change.
 
+mod assist;
 mod behold;
 mod choices;
 mod coins;
@@ -53,6 +54,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     copies::COPIES,
     costs::COSTS,
     foretell::FORETELL,
+    assist::ASSIST,
     behold::BEHOLD,
     innistrad::INNISTRAD,
     landfall::LANDFALL,

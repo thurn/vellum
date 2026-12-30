@@ -44,16 +44,17 @@ impl<L: Layout> State<L> {
     /// If the memo store has no room.
     #[cold]
     #[inline(never)]
-    pub fn note_assisted_by(&mut self, slot: L::Slot, player: Seat) -> Result<(), Full> {
-        self.remember(slot, Memo::AssistedBy(player))
+    pub fn note_assisted_by(&mut self, slot: L::Slot, player: Seat, mana: u8) -> Result<(), Full> {
+        self.remember(slot, Memo::AssistedBy(player, mana))
     }
 
-    /// The player other than its caster who spent mana to cast the spell in `slot`, if one did.
+    /// The player other than its caster who spent mana to cast the spell in `slot`, if one did, and how much
+    /// they spent.
     #[inline]
-    pub fn assisted_by(&self, slot: L::Slot) -> Option<Seat> {
+    pub fn assisted_by(&self, slot: L::Slot) -> Option<(Seat, u8)> {
         self.memos.find(Kinds::MANA_SPENT, slot, |memo| {
-            if let Memo::AssistedBy(player) = memo {
-                Some(player)
+            if let Memo::AssistedBy(player, mana) = memo {
+                Some((player, mana))
             } else {
                 None
             }

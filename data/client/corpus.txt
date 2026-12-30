@@ -865,6 +865,10 @@ asphodel-wanderer/regenerates-from-get-lost-next-turn
 asphodel-wanderer/regenerates-from-get-lost-pass
 asphodel-wanderer/stops-main
 asphodel-wanderer/stops-their-end
+assist-four-choose
+assist-four-help
+assist-four-undone
+assist-four-watch
 atraxa-grand-unifier/atraxa-blocked-by-a-first-striker-with-enough-power-deals-no-deathtouch-damage
 atraxa-grand-unifier/atraxa-deals-deathtouch-damage-to-an-indestructible-creature
 atraxa-grand-unifier/atraxa-revealing-an-artifact-creature-a-creature-and-an-artifact-takes-at-most-two

@@ -508,7 +508,7 @@ pub(super) fn paid<L: Layout>(
         return undo(s, t, sink, &c);
     }
     let spell = top(s).object().expect("a spell").slot;
-    s.note_assisted_by(spell, helper)?;
+    s.note_assisted_by(spell, helper, n)?;
     // The locked cost is paid with mana alone.
     if locked.is_some() {
         return as_caster(s, t, sink, c, pay_mana);
@@ -601,6 +601,15 @@ pub(super) fn settle_departed<L: Layout>(
     }
     s.settle_question();
     pay_total(s, t, sink, again)
+}
+
+/// The mana that another player paid for assist to cast the spell in `slot`.
+#[inline]
+pub(super) fn paid_for<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u8 {
+    if !t.can(Capability::Assist) {
+        return 0;
+    }
+    s.assisted_by(slot).map_or(0, |(_, mana)| mana)
 }
 
 /// What is noted on the card in `slot` of a cast that was undone ([`State::undone_assist`]), as it is

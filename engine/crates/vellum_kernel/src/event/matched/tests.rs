@@ -179,6 +179,7 @@ fn a_cast_is_also_a_cast_or_copy() {
         costs: Castings::default(),
         flashback: false,
         replicates: 0,
+        assisted: 0,
     };
     assert_eq!(cast.kind(), Some(EventKind::Cast));
     assert!(matches!(

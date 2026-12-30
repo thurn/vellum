@@ -381,6 +381,7 @@ impl<'a> OnStack<'a> {
                         | PaidCost::Kicker
                         | PaidCost::KickerWith { .. }
                         | PaidCost::SquadWith { .. }
+                        | PaidCost::Assist { .. }
                 )
             }),
         }

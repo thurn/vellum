@@ -8,6 +8,7 @@
 use vellum_engine::card::{AbilityKind, Purpose};
 use vellum_engine::layout::Queue;
 use vellum_engine::state::Pending;
+use vellum_engine::table::Capability;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Number as _, Opt, Replay,
     Scratch, Seat, SlotId, State, Step, Zone, apply, apply_decided, apply_each, cost_being_cast,
@@ -201,7 +202,7 @@ fn payments<L: Layout>(
             let mut copy = forced(s);
             apply(&mut copy, t, scratch, &mut Replay, choice(i));
             let mut out = Vec::new();
-            walk(before, copy, t, scratch, &at, &mut out);
+            walk(before, copy, t, scratch, (d.player, &at), &mut out);
             out
         })
         .collect()
@@ -231,7 +232,7 @@ fn plan_payments<L: Layout>(
             }
         };
         let mut payments = Vec::new();
-        walk(before, paid, t, scratch, &at, &mut payments);
+        walk(before, paid, t, scratch, (d.player, &at), &mut payments);
         let taps = |payments: &[Payment]| payments.first().map(|p| p.taps.clone());
         let shown = taps(&payments);
         let repeated = searches_each && shown.is_some() && out.iter().any(|p| taps(p) == shown);
@@ -295,13 +296,13 @@ const PLANS_PREVIEWED: usize = 8;
 /// Answers the rest of the cast in `s`: every value of X, each payment plan of a cast with no
 /// X (the default alone past [`PLANS_PREVIEWED`]), each on a copy, and the first answer to anything else (targets cost the same whichever is
 /// chosen; a cast with an X takes its default plan).
-/// Pushes what each finished cast tapped, from `before` on.
+/// Pushes what `payer` tapped for each finished cast, from `before` on.
 fn walk<L: Layout>(
     before: &State<L>,
     mut s: State<L>,
     t: &GameTable,
     scratch: &mut Scratch<L>,
-    at: &Payment,
+    (payer, at): (Seat, &Payment),
     out: &mut Vec<Payment>,
 ) {
     while casting_in_progress(&s, t, scratch) {
@@ -354,17 +355,23 @@ fn walk<L: Layout>(
                 let at = priced(branch, shown, t);
                 let mut copy = s.clone();
                 apply_decided(&mut copy, t, scratch, &mut Replay, &d, choice(i));
-                walk(before, copy, t, scratch, &at, out);
+                walk(before, copy, t, scratch, (payer, &at), out);
             }
             return;
         }
         apply_decided(&mut s, t, scratch, &mut Replay, &d, Choice(0));
     }
     let after = vellum_engine::view(&s, t, scratch);
-    out.push(Payment {
-        taps: tapped(before, after, t),
-        ..at.clone()
-    });
+    let mut taps = tapped(before, after, t);
+    // Two players pay for one spell with assist, each by a payment of their own.
+    if t.can(Capability::Assist) {
+        let theirs: Vec<_> = (before.battlefield().iter())
+            .filter(|&&slot| before.controller(slot) == payer)
+            .map(|slot| ObjectId(slot.num()))
+            .collect();
+        taps.retain(|slot| theirs.contains(slot));
+    }
+    out.push(Payment { taps, ..at.clone() });
 }
 
 /// `at` with the total cost its X makes, announced at the X decision open in `s`

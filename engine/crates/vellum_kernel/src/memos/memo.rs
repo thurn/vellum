@@ -783,9 +783,9 @@ pub enum Memo<L: Layout = Small> {
     /// did. It outlives that object, and ends as the permanent leaves the battlefield. Written only
     /// in a game with [`crate::Capability::LinksCountersPut`].
     CounterPutBy(Link<L>),
-    /// This player spent mana to cast this spell, whose caster chose them for assist (see CR 702.132a).
-    /// Only the spell keeps it. Written only with [`crate::Capability::Assist`].
-    AssistedBy(Seat),
+    /// This player spent this much mana to cast this spell, whose caster chose them for assist (see CR
+    /// 702.132a). Only the spell keeps it. Written only with [`crate::Capability::Assist`].
+    AssistedBy(Seat, u8),
     /// The card whose name an effect noted as it put this permanent onto the battlefield
     /// ([`vellum_card::KeywordEffect::PutFaceDownWithNotedName`]). It is no copiable value (see CR
     /// 707.2), so a copy has none. Ends as the permanent leaves (see CR 400.7).

@@ -344,7 +344,7 @@ fn numbers() {
         (Memo::TimesPaid(0, 1), 150),
         (Memo::PutOntoBattlefieldBy(Seat::P0), 151),
         (Memo::CounterPutBy(link), 152),
-        (Memo::AssistedBy(Seat::P0), 153),
+        (Memo::AssistedBy(Seat::P0, 1), 153),
         (Memo::NotedCardName(crate::ids::CardIx::default()), 154),
         (Memo::ExilesInsteadFor(Seat::P0), 155),
     ];

@@ -159,6 +159,15 @@ fn mount_power(ability: &vellum_card::Ability) -> Option<u8> {
     }
 }
 
+/// What the event of a spell's cast says of its costs, which the spell may have forgotten since.
+#[derive(Clone, Copy)]
+pub(super) struct Announced {
+    /// How often a squad cost was paid.
+    pub repeated: u64,
+    /// The mana that another player paid for assist.
+    pub assisted: u8,
+}
+
 /// [`stack_item`] for a spell known to have been cast for a flashback cost or not, as its
 /// cast said.
 pub(super) fn stack_item_cast<L: Layout>(
@@ -166,7 +175,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     obs: Observation<'_, L>,
     e: &StackEntry<L>,
     flashback: bool,
-    repeated: Option<u64>,
+    announced: Option<Announced>,
     words: Words,
 ) -> StackItem {
     let targets = stack_targets(obs, e);
@@ -176,7 +185,7 @@ pub(super) fn stack_item_cast<L: Layout>(
             slot: source.expect("a spell's card"),
             targets,
             x: spell_x(t, obs, e),
-            paid: paid::by_caster(t, obs, e, spell.slot, flashback, repeated),
+            paid: paid::by_caster(t, obs, e, spell.slot, flashback, announced),
             taps_to_pay: vellum_engine::waterbends(obs.shown(), t, e).then_some(true),
             count: e.batch.count(),
         };

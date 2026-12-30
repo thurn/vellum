@@ -202,6 +202,9 @@ fn paid_word(cost: &PaidCost) -> Option<Msg> {
         PaidCost::Harmonize => Msg::hud_inspector_paid_harmonize(),
         PaidCost::Gift => Msg::hud_inspector_paid_gift(),
         PaidCost::Conspire => Msg::hud_inspector_paid_conspire(),
+        PaidCost::Assist { mana } => {
+            Msg::hud_inspector_paid_assist(i64::try_from(*mana).unwrap_or(i64::MAX))
+        }
         PaidCost::Beheld { .. } => return None,
     })
 }

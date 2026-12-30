@@ -3216,6 +3216,30 @@
       "name": "shared-ability-discard",
       "board": "shared-ability-discard",
       "until": "first chooseObject decision for seat 0"
+    },
+    {
+      "name": "assist-four-choose",
+      "board": "assist-four-choose",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Game Plan", "player 2", "press confirm"]
+    },
+    {
+      "name": "assist-four-help",
+      "board": "assist-four-help",
+      "stops": { "autoTap": false },
+      "until": "first mode decision for seat 0",
+      "clicks": ["number 3", "press confirm", "press auto"]
+    },
+    {
+      "name": "assist-four-watch",
+      "board": "assist-four-watch",
+      "until": "first priority decision for seat 0"
+    },
+    {
+      "name": "assist-four-undone",
+      "board": "assist-four-undone",
+      "stops": { "fullControl": true },
+      "until": "first priority decision for seat 0"
     }
   ]
 }

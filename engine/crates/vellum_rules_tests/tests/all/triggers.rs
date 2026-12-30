@@ -230,6 +230,7 @@ fn cast(t: &GameTable, s: &State, player: Seat, name: &str) -> Event {
         flashback: false,
         from: Zone::Hand,
         replicates: 0,
+        assisted: 0,
     }
 }
 

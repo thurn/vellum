@@ -134,6 +134,7 @@ fn triggered(watchers: &[&str], profile: Profile) -> (GameTable, State, Seat) {
         flashback: false,
         from: Zone::Hand,
         replicates: 0,
+        assisted: 0,
     };
     event::settle(&mut s, &t, &mut x.events, cast).unwrap();
     assert_eq!(s.triggers().len(), watchers.len());
