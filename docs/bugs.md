@@ -72,6 +72,7 @@ was not found and fixed in the same session. Newest first.
   scenarios in `engine/crates/vellum_cards/src/library/causes_and_batches.rs`,
   and `each_token_of_a_stack_causes_its_own_ability_once` in
   `vellum_rules_tests`.
+
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the
