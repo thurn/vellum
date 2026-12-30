@@ -340,6 +340,9 @@ pub enum Governed {
     /// "Creatures can't attack planeswalkers you control unless their controller pays" that much
     /// generic mana for each. [Rules](combat_docs#walkerattacktax).
     WalkerAttackTax(u8),
+    /// Charge this much life per attacking creature against you or the specified planeswalkers.
+    /// [Rules](combat_docs#attacklifecost).
+    AttackLifeCost { defended: Objects, life: u8 },
     /// Attack only the nearest remaining opponent in this direction or their planeswalkers.
     /// [Rules](combat_docs#attacknearest).
     AttackNearest(SeatDirection),

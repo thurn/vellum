@@ -51,6 +51,7 @@ pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<bool, Fu
 fn costs<L: Layout>(s: &State<L>, t: &GameTable) -> Result<bool, Full> {
     let attackers = attacking(s);
     Ok(!attack_cost::total(s, t, attackers)?.is_zero()
+        || attack_cost::life_owed(s, t, attackers)? > 0
         || attackers.any(|slot| attack_parts::owes(s, t, slot)))
 }
 
@@ -82,7 +83,10 @@ pub(super) fn note_all<L: Layout>(
 pub(crate) fn decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Decision<L>, Full> {
     let attackers = attacking(s);
     let cost = attack_cost::total(s, t, attackers)?;
-    let prompt = if cost.is_zero() {
+    let life = attack_cost::life_owed(s, t, attackers)?;
+    let prompt = if cost.is_zero() && life > 0 {
+        Prompt::new(Purpose::UnlessPaysLife).count(u16::try_from(life).unwrap_or(u16::MAX))
+    } else if cost.is_zero() {
         Prompt::new(Purpose::May)
     } else {
         Prompt::new(Purpose::MayPay).cost(cost.map_generic(UnsignedNumber::to_u8_saturating))
@@ -99,8 +103,8 @@ pub(crate) fn decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Decisio
 /// during the declaration of attackers, the active player is unable to comply with any of the steps
 /// listed below, the declaration is illegal; the game returns to the moment before the declaration".
 ///
-/// The next attack proposed costs less mana and fewer permanents than the larger number of the two
-/// in the one refused, so the refusals end with an attack that is free or paid for.
+/// The next attack proposed costs less mana, less life and fewer permanents than the largest number
+/// of the three in the one refused, so the refusals end with an attack that is free or paid for.
 ///
 /// [CR 508.1]: https://yawgatog.com/resources/magic-rules/#R5081
 #[cold]
@@ -118,11 +122,13 @@ pub(crate) fn answer<L: Layout>(
     let attackers = attacking(s);
     let mana = mana_owed(attack_cost::total(s, t, attackers)?);
     let permanents = u8::try_from(attack_parts::count_owed(s, t, attackers)).unwrap_or(u8::MAX);
+    let life = attack_cost::life_owed(s, t, attackers)?;
+    let life = u8::try_from(life).unwrap_or(u8::MAX);
     departed::withdraw(s, attackers);
     layers::refresh(s, t, sink)?;
     s.ask(Pending::DeclareAttackers {
         attacker: None,
-        most: mana.max(permanents).saturating_sub(1),
+        most: mana.max(permanents).max(life).saturating_sub(1),
     });
     Ok(())
 }

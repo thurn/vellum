@@ -337,6 +337,7 @@ impl Governed {
             | Governed::AttackCostWithPlaneswalkersBy(_)
             | Governed::AttackTaxPerCounter
             | Governed::WalkerAttackTax(_)
+            | Governed::AttackLifeCost { .. }
             | Governed::AttackNearest(_)
             | Governed::AttackHighestLifeOpponent
             | Governed::BlockCost(_)

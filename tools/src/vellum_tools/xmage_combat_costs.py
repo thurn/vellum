@@ -36,6 +36,14 @@ COUNTER_COST: re.Pattern[str] = re.compile(
 WALKER_COST: re.Pattern[str] = re.compile(
     r"can't attack planeswalkers you control unless their controller pays", re.I
 )
+# "Until your next turn, creatures can't attack you ...", said by a resolved ability and not by the
+# permanent, so it is owed only once the ability has resolved.
+LASTING_COST: re.Pattern[str] = re.compile(
+    r"until your next turn, creatures can't attack you( or planeswalkers you control)? "
+    r"unless their controller pays",
+    re.I,
+)
+ACTIVATED: re.Pattern[str] = re.compile(r'^[^:."\n]+: ')
 WHILE_UNTAPPED: re.Pattern[str] = re.compile(
     r"as long as this creature is untapped, creatures can't attack", re.I
 )
@@ -70,6 +78,7 @@ def attack_costs(
     count = 0
     for permanent in battlefield:
         text = oracle.get(cast(str, permanent["card"]), "")
+        text = LASTING_COST.sub("", text)
         cost = ATTACK_COST.search(text)
         if cost is None and counters:
             cost = COUNTER_COST.search(text)
@@ -81,6 +90,44 @@ def attack_costs(
         if permanent.get("tapped") and WHILE_UNTAPPED.search(text):
             continue
         count += 1
+    return count
+
+
+def lasting_attack_costs(
+    oracle: Mapping[str, str],
+    actions: Sequence[Json],
+    turns: Sequence[int],
+    seats: int,
+    turn: int,
+    seat: int,
+    planeswalker: bool,
+) -> int:
+    """How many abilities that the player in `seat` activated, or that triggered as a permanent they
+    cast entered, make attacking them cost something on `turn`, as "Until your next turn, creatures
+    can't attack you unless their controller pays {2}" does. For an attacked `planeswalker` of
+    theirs, how many name those too. `turns` has the turn of each of `actions`, and each of the
+    `seats` players takes one turn a round, so such a cost lasts for a round. An activated ability
+    is found by its place among the lines of its card's text, each of which is one ability.
+    """
+    count = 0
+    for action, made in zip(actions, turns):
+        kind = action.get("action")
+        if (
+            kind not in ("Activate", "Cast")
+            or action.get("player") != seat
+            or turn - made >= seats
+        ):
+            continue
+        lines = oracle.get(cast(str, action.get("card", "")), "").split("\n")
+        if kind == "Activate":
+            index = cast(Json, action["ability"]).get("Own")
+            said = lines[index : index + 1] if isinstance(index, int) else []
+        else:
+            said = [line for line in lines if not ACTIVATED.match(line)]
+        for line in said:
+            cost = LASTING_COST.search(line)
+            if cost is not None and not (planeswalker and cost.group(1) is None):
+                count += 1
     return count
 
 
@@ -259,6 +306,17 @@ def costs_to_attack(
     field = players[seat].get("battlefield", []) if seat < len(players) else []
     counters = starts_with_counters(players, seat, creature)
     costs = attack_costs(oracle, cast(list[Json], field), planeswalker, counters)
+    seen = export.trace[: export.index + 1]
+    turns = [position.turn for position in seen]
+    costs += lasting_attack_costs(
+        oracle,
+        export.actions[: export.index],
+        turns,
+        max(len(players), 2),
+        turns[-1] if turns else 0,
+        seat,
+        planeswalker,
+    )
     return costs + costs_on(export, oracle, creature)
 
 

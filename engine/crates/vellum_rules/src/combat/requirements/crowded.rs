@@ -30,7 +30,7 @@ use crate::bitboard::Bitboard;
 use crate::combat::attack_cost;
 use crate::combat::unattackable::declared_targets;
 use crate::combat::{attackable, banding, crowded, eligible_attackers};
-use crate::continuous::combat_rules::{attack_cost_of, attacks_for_free};
+use crate::continuous::combat_rules::{attack_prices, attacks_for_free};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
@@ -120,7 +120,7 @@ impl<L: Layout> Field<L> {
                 .and_then(|player| unmet.iter().position(|host| host.player == player));
             let mut room = crowded::room_at(s, t, target).unwrap_or(UNLIMITED);
             // A place that costs something has room for as many as can be paid for.
-            if priced && !attack_cost_of(s, t, target)?.is_zero() {
+            if priced && !attack_prices::is_free(s, t, target)? {
                 room = attack_cost::affordable(s, t, others, target, room.min(able))?;
             }
             places.push(Place { target, room, host });

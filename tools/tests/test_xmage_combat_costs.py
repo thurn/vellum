@@ -7,6 +7,7 @@ from vellum_tools.xmage_combat_costs import (
     attack_costs,
     block_costs,
     granted_combat_costs,
+    lasting_attack_costs,
     next_return,
     own_combat_costs,
     starts_with_counters,
@@ -125,6 +126,33 @@ def test_a_granted_cost_is_owed_only_on_the_turn_it_was_given() -> None:
     assert granted_combat_costs(oracle, actions, forced, turns, 3, "Bear") == 2
     assert granted_combat_costs(oracle, actions, forced, turns, 4, "Bear") == 0
     assert granted_combat_costs(oracle, actions, forced, turns, 3, "Lion") == 0
+
+
+def test_a_lasting_cost_is_owed_for_a_round_after_the_ability_that_made_it() -> None:
+    oracle: dict[str, str] = {
+        "Sivitri": "+1: Until your next turn, creatures can't attack you or planeswalkers you "
+        "control unless their controller pays 2 life for each of those creatures.\n"
+        "−3: Search your library for a Dragon card.",
+        "Spirit": "When this creature enters, until your next turn, creatures can't attack you "
+        "unless their controller pays {2} for each of those creatures.",
+    }
+    field: list[Json] = [{"card": "Sivitri"}, {"card": "Spirit"}]
+    assert attack_costs(oracle, field, planeswalker=False) == 0
+    actions: list[Json] = [
+        {"action": "Activate", "player": 0, "card": "Sivitri", "ability": {"Own": 0}},
+        {"action": "Activate", "player": 0, "card": "Sivitri", "ability": {"Own": 1}},
+        {"action": "Cast", "player": 0, "card": "Spirit"},
+    ]
+    turns: list[int] = [1, 1, 1]
+
+    def owed(turn: int, seat: int, seats: int = 2, walker: bool = False) -> int:
+        return lasting_attack_costs(oracle, actions, turns, seats, turn, seat, walker)
+
+    assert owed(2, 0) == 2
+    assert owed(2, 0, walker=True) == 1
+    assert owed(2, 1) == 0
+    assert owed(3, 0) == 0
+    assert owed(3, 0, seats=3) == 2
 
 
 def test_a_cost_for_counters_is_asked_of_an_attacker_with_counters() -> None:

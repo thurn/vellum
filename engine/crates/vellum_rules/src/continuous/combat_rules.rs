@@ -16,6 +16,7 @@ use super::rule_change::{
     groups, maker_of, object_rules, own_condition_holds, restricted_by_an_effect,
 };
 
+pub(crate) mod attack_prices;
 mod blocked_by;
 mod counted_cost;
 mod counter_tax;
@@ -491,12 +492,12 @@ pub(crate) fn attack_cost<L: Layout>(
     if in_force.is_empty() {
         return Ok(ManaCost::NONE);
     }
-    attack_cost_of_makers(s, t, defending, in_force, false)
+    attack_prices::mana(s, t, defending, in_force, false)
 }
 
 /// Whether some card of the game makes attacking a planeswalker cost something
 /// ([`Governed::AttackCostWithPlaneswalkers`], [`Governed::AttackTaxPerCounter`],
-/// [`Governed::WalkerAttackTax`]).
+/// [`Governed::WalkerAttackTax`], [`Governed::AttackLifeCost`]).
 #[inline]
 pub(crate) fn planeswalkers_may_cost(t: &GameTable) -> bool {
     t.rules_of(RuleKind::AttackCost).iter().any(|id| {
@@ -506,6 +507,7 @@ pub(crate) fn planeswalkers_may_cost(t: &GameTable) -> bool {
                 | Governed::AttackCostWithPlaneswalkersBy(_)
                 | Governed::AttackTaxPerCounter
                 | Governed::WalkerAttackTax(_)
+                | Governed::AttackLifeCost { .. }
         )
     })
 }
@@ -525,7 +527,7 @@ pub(crate) fn planeswalker_attack_cost<L: Layout>(
         return Ok(ManaCost::NONE);
     }
     let in_force = combat_rules_for(s, t, defending).common(t.rules_of(RuleKind::AttackCost));
-    attack_cost_of_makers(s, t, defending, in_force, true)
+    attack_prices::mana(s, t, defending, in_force, true)
 }
 
 /// What one creature attacking `target` costs its controller: a battle nothing, and neither does
@@ -641,41 +643,6 @@ fn any_combat_cost_on_player<L: Layout>(s: &State<L>, t: &GameTable, player: Sea
         derived.controller == player
             && derived.types.contains(vellum_card::Types::CREATURE)
             && combat_cost_on(s, t, slot).map_or(true, |cost| !cost.is_zero())
-    })
-}
-
-/// [`attack_cost`] while a cost to attack `defending` is in force: the permanents that make
-/// one of `in_force` for them, each counted once for each such rule it makes. A rule change
-/// is numbered once for the game, so the permanents are counted, not the rules. With
-/// `planeswalkers`, only the costs that attacking a planeswalker of `defending` has.
-#[cold]
-#[inline(never)]
-fn attack_cost_of_makers<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    defending: Seat,
-    in_force: Rules,
-    planeswalkers: bool,
-) -> Result<ManaCost, Full> {
-    cost_of_makers(s, t, in_force, |maker, controller, what| {
-        // The card table accepts attack costs only for the controller of the ability.
-        Ok(if controller != defending {
-            ManaCost::NONE
-        } else if let Governed::AttackCostWithPlaneswalkers(cost) = what {
-            cost
-        } else if let Governed::AttackCostWithPlaneswalkersBy(&amount) = what {
-            counted_cost::generic_of(s, t, maker, amount)?
-        } else if let Governed::WalkerAttackTax(cost) = what
-            && planeswalkers
-        {
-            ManaCost::generic(cost)
-        } else if let Governed::AttackCost(cost) = what
-            && !planeswalkers
-        {
-            cost
-        } else {
-            ManaCost::NONE
-        })
     })
 }
 

@@ -9,7 +9,7 @@ use crate::bitboard::Bitboard;
 use crate::combat::crowded::room_at;
 use crate::combat::unattackable::declared_targets;
 use crate::combat::{attack_cost, eligible_attackers};
-use crate::continuous::combat_rules::{attack_cost_of, attacks_for_free};
+use crate::continuous::combat_rules::{attack_prices, attacks_for_free};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{AttackTarget, State};
@@ -23,7 +23,7 @@ pub(super) fn free_places<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Opti
     let mut places = 0u64;
     for &opt in declared_targets(s, t)?.as_slice() {
         let place = attack_cost::target_of(s, opt);
-        if !attack_cost_of(s, t, place)?.is_zero() {
+        if !attack_prices::is_free(s, t, place)? {
             continue;
         }
         let Some(room) = room_at(s, t, place) else {

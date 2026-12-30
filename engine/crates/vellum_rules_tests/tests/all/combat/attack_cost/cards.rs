@@ -5,7 +5,7 @@ use crate::facade::card::{
     Ability, CardDef, Cost, CostPart, Face, Keywords, ManaColor, ManaCost, ManaSet, Objects,
     Players, RuleChange, Types,
 };
-use vellum_card::{Filter, Governed, PermanentRule, When};
+use vellum_card::{Filter, Governed, PermanentRule, When, Zone};
 
 static ATTACK_COST: RuleChange = RuleChange {
     players: Players::You,
@@ -29,6 +29,22 @@ static LIFE_FOR_BLUE: RuleChange = RuleChange {
 static WALKER_COST: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::AttackCostWithPlaneswalkers(ManaCost::generic(1)),
+    when: When::AsUsual,
+};
+/// "Creatures can't attack you or planeswalkers you control unless their controller pays 2 life for
+/// each of those creatures."
+pub(super) static LIFE_COST: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::AttackLifeCost {
+        defended: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[
+                Filter::Types(Types::PLANESWALKER),
+                Filter::Whose(&Players::You),
+            ]),
+        },
+        life: 2,
+    },
     when: When::AsUsual,
 };
 static MUST_ATTACK: RuleChange = RuleChange {
@@ -185,6 +201,15 @@ card!(
     &[]
 );
 
+card!(
+    THORN,
+    "Thorn",
+    Types::ENCHANTMENT,
+    None,
+    Keywords::NONE,
+    &[Ability::rule_change(&LIFE_COST)]
+);
+
 static WALKER: CardDef = CardDef {
     name: "Walker",
     shape: vellum_card::definition::Shape::Single,
@@ -237,5 +262,5 @@ card!(BAUBLE, "Bauble", Types::ARTIFACT, None, Keywords::NONE, &[]);
 
 pub(super) static CARDS: CardTable = CardTable::new(&[
     &TOLL, &ISLE, &PEAK, &PLAIN, &DORK, &WATCHER, &RECKLESS, &SHY, &WALKER, &FORGE, &BAUBLE,
-    &BANDER, &DRIVEN, &MOAT, &PACT, &GATE, &RECLUSE,
+    &BANDER, &DRIVEN, &MOAT, &PACT, &GATE, &RECLUSE, &THORN,
 ]);

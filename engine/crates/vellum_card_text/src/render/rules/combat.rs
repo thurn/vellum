@@ -208,6 +208,11 @@ impl Ctx {
                  {} for each creature they control that's attacking a planeswalker {who} control",
                 mana_text(ManaCost::generic(cost))
             ),
+            Governed::AttackLifeCost { defended, life } => format!(
+                "creatures can't attack {who} or {} unless their controller pays {life} life for \
+                 each of those creatures",
+                self.objects(defended).trim_start_matches("all ")
+            ),
             Governed::AttackNearest(direction) => {
                 nearest_only(who, &format!("to the {}", direction.word()))
             }

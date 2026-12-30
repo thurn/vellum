@@ -148,13 +148,15 @@ pub(crate) fn phyrexian_of<N: Copy, S: SymbolCount>(
 
 /// [`payable_so`] for a cost some of whose symbols are Phyrexian, those in `phyrexian`, which
 /// life may pay whether or not a rule says so
-/// (see [CR 107.4f](https://yawgatog.com/resources/magic-rules/#R1074f)).
+/// (see [CR 107.4f](https://yawgatog.com/resources/magic-rules/#R1074f)). `beside` is the life the
+/// cost takes besides, which `pays` is not given.
 pub(crate) fn payable_phyrexian<L: Layout, N, S>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     cost: ManaCost<N, S>,
     phyrexian: ManaCost<N, S>,
+    beside: u64,
     mut pays: impl FnMut(ManaCost<N, S>, u16) -> Result<bool, Full>,
 ) -> Result<bool, Full>
 where
@@ -162,14 +164,19 @@ where
     S: SymbolCount,
 {
     let Some((color, symbols)) = phyrexian_of(&phyrexian) else {
-        return payable_so(s, t, player, cost, 0, pays);
+        return payable_so(s, t, player, cost, beside, pays);
     };
-    for n in 0..=most(s, t, player, symbols, 0) {
+    for n in 0..=most(s, t, player, symbols, beside) {
         let paid = 2 * u16::from(n);
         let left = cost.paying_life_of(color, n);
-        if payable_so(s, t, player, left, paid.into(), |left, more| {
-            pays(left, paid.saturating_add(more))
-        })? {
+        if payable_so(
+            s,
+            t,
+            player,
+            left,
+            beside + u64::from(paid),
+            |left, more| pays(left, paid.saturating_add(more)),
+        )? {
             return Ok(true);
         }
     }

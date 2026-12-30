@@ -439,6 +439,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackCostWithPlaneswalkersBy(_)
         | G::AttackTaxPerCounter
         | G::WalkerAttackTax(_)
+        | G::AttackLifeCost { .. }
         | G::AttackNearest(_)
         | G::AttackHighestLifeOpponent
         | G::AttackCostPart { .. }

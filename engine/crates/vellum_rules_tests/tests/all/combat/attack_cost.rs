@@ -15,6 +15,7 @@ use crate::facade::{
 use vellum_kernel::format::Format;
 
 mod cards;
+mod life;
 mod own;
 mod parts;
 mod phyrexian;
@@ -70,6 +71,19 @@ fn choose(g: &mut Game, d: &Decision, opt: Opt) {
         .position(|&o| o == opt)
         .unwrap_or_else(|| panic!("{opt:?} not offered: {d:?}"));
     apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(i as u16));
+}
+
+/// Passes priority until combat is over, where the declaration has one legal answer, so that nothing
+/// is asked.
+fn past_combat(g: &mut Game) {
+    loop {
+        let d = g.decide();
+        assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
+        if g.s.turn().step() > TurnStep::DeclareAttackers {
+            break;
+        }
+        apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
+    }
 }
 
 fn tapped(g: &Game, slot: crate::facade::ids::Slot) -> bool {
@@ -471,9 +485,29 @@ fn a_planeswalker_with_room_for_one_attacker_matches_the_reference_on_200_seeded
     check_seeded_boards(&["Recluse", "Recluse"]);
 }
 
+/// The same with one or two costs of 2 life for each attacker, beside the costs in mana, where the
+/// attacking player has between 1 and 12 life.
+#[test]
+fn a_cost_in_life_matches_the_reference_on_200_seeded_boards() {
+    check_seeded_boards(&["Thorn", "Thorn"]);
+}
+
+/// Gives the attacking player one to four creatures, no more than three of a kind.
+fn put_creatures(g: &mut Game, rng: &mut u64) {
+    const CREATURES: [&str; 5] = ["Plain", "Dork", "Watcher", "Reckless", "Shy"];
+    let mut counts = [0usize; CREATURES.len()];
+    for _ in 0..=next_rng(rng) % 4 {
+        let mut i = (next_rng(rng) as usize) % CREATURES.len();
+        while counts[i] >= 3 {
+            i = (i + 1) % CREATURES.len();
+        }
+        counts[i] += 1;
+        g.put(g.attacker, CREATURES[i]);
+    }
+}
+
 /// Checks 200 boards, with up to each of `more` among the defending player's permanents.
 fn check_seeded_boards(more: &[&'static str]) {
-    const CREATURES: [&str; 5] = ["Plain", "Dork", "Watcher", "Reckless", "Shy"];
     let mut declared = 0;
     for seed in 0..200u64 {
         let mut rng = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(1);
@@ -483,20 +517,12 @@ fn check_seeded_boards(more: &[&'static str]) {
         if gates {
             deck.push((2, "Gate"));
         }
-        if !more.is_empty() {
-            deck.push((2, "Recluse"));
+        if let Some(&name) = more.first() {
+            deck.push((2, name));
         }
         let mut g = game_of(&deck, seed);
         let (active, defender) = (g.attacker, g.defender());
-        let mut counts = [0usize; CREATURES.len()];
-        for _ in 0..=next_rng(&mut rng) % 4 {
-            let mut i = (next_rng(&mut rng) as usize) % CREATURES.len();
-            while counts[i] >= 3 {
-                i = (i + 1) % CREATURES.len();
-            }
-            counts[i] += 1;
-            g.put(active, CREATURES[i]);
-        }
+        put_creatures(&mut g, &mut rng);
         for _ in 0..next_rng(&mut rng) % 6 {
             g.put(active, "Isle");
         }
@@ -516,6 +542,10 @@ fn check_seeded_boards(more: &[&'static str]) {
             if i == 0 || next_rng(&mut rng).is_multiple_of(2) {
                 g.put(defender, name);
             }
+        }
+        if more.contains(&"Thorn") {
+            let life = 1 + (next_rng(&mut rng) % 12) as i16;
+            g.s.board().set_life(active, life);
         }
         // A board with one pick asks nothing: Done for a lone creature that can't attack alone
         // or has no mana for the cost, or the one creature that must attack a planeswalker.
@@ -654,18 +684,6 @@ fn the_one_free_place_to_attack_goes_to_the_creature_that_must_attack() {
             g.put(g.defender(), name);
         }
         (g, slots)
-    };
-
-    // Passes priority until combat is over. The declaration has one legal answer, so nothing is asked.
-    let past_combat = |g: &mut Game| {
-        loop {
-            let d = g.decide();
-            assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
-            if g.s.turn().step() > TurnStep::DeclareAttackers {
-                break;
-            }
-            apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
-        }
     };
 
     let (mut g, slots) = board(&["Plain", "Reckless"]);

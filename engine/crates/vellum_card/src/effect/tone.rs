@@ -770,6 +770,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackTaxPerCounter
         | Governed::WalkerAttackTax(_)
+        | Governed::AttackLifeCost { .. }
         | Governed::AttackNearest(_)
         | Governed::AttackHighestLifeOpponent
         | Governed::AttackCostPart { .. }

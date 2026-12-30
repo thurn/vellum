@@ -606,6 +606,19 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 G::AttackCostWithPlaneswalkers(ManaCost::generic(cost)),
             )])
             .collect(),
+        // One life more or less, and a cost in mana.
+        G::AttackLifeCost { defended, life } => costs::unsigned(life)
+            .map(|life| {
+                (
+                    format!("attack cost {life} life"),
+                    G::AttackLifeCost { defended, life },
+                )
+            })
+            .chain([(
+                "mana for life".to_owned(),
+                G::AttackCostWithPlaneswalkers(ManaCost::generic(life)),
+            )])
+            .collect(),
         // The other way around the table, which no game of two players tells apart.
         G::AttackNearest(direction) => {
             let other = match direction {

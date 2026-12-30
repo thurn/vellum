@@ -20969,5 +20969,26 @@
       "power",
       "toughness"
     ]
+  },
+  "Dihada, Binder of Wills": {
+    "reason": "wording",
+    "note": "\"Put any number of legendary cards from among them into your hand\" lets the player put none, which the renderer says as \"you may put any number\".",
+    "missing": [],
+    "extra": [
+      "may",
+      "you"
+    ]
+  },
+  "Jared Carthalion": {
+    "reason": "wording",
+    "note": "\"Return target card. If that card was all colors, ...\" reads the colors the card had in the graveyard, so the definition tests them first and returns the card in both branches. \"All colors\" is exactly five colors.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "5",
+      "exactly",
+      "otherwise"
+    ]
   }
 }

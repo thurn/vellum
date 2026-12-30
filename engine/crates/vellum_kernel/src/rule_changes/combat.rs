@@ -416,6 +416,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackTaxPerCounter
         | Governed::WalkerAttackTax(_) => for_controller(rule, RuleKind::AttackCost),
+        // The planeswalkers are found by their controller, whom creatures attack beside them.
+        Governed::AttackLifeCost { defended, .. } => {
+            if defended == YOUR_PLANESWALKERS {
+                for_controller(rule, RuleKind::AttackCost)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
         // Of the creatures of the players it is for, as each player's attackers are declared.
         Governed::AttackNearest(_) => {
             if matches!(
@@ -676,6 +684,15 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CrewsWith { .. } => Err(Unchecked::Rule),
     }
 }
+
+/// "Planeswalkers you control", the only planeswalkers that a cost to attack in life names.
+const YOUR_PLANESWALKERS: Objects = Objects::All {
+    zone: vellum_card::Zone::Battlefield,
+    filter: Filter::All(&[
+        Filter::Types(vellum_card::Types::PLANESWALKER),
+        Filter::Whose(&Players::You),
+    ]),
+};
 
 /// `kind`, a change asked of the permanent it is about, if it is for "you", the permanent's
 /// controller.

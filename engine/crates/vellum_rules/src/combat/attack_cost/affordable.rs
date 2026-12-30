@@ -3,8 +3,7 @@
 //! Implements: none. The parent module declares what attacking costs.
 
 use super::{
-    Funds, Summed, attack_cost_of, attack_life_symbols_of, pays_total, plus, tapping, times,
-    total_with,
+    Funds, Summed, attack_cost_of, attack_life_of, pays_total, plus, tapping, times, total_with,
 };
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
@@ -24,10 +23,10 @@ pub(in crate::combat) fn affordable<L: Layout>(
     most: u64,
 ) -> Result<u64, Full> {
     let each = attack_cost_of(s, t, target)?;
-    if each.is_zero() {
+    let symbols = attack_life_of(s, t, target)?;
+    if each.is_zero() && symbols.is_zero() {
         return Ok(most);
     }
-    let symbols = attack_life_symbols_of(s, t, target)?;
     let funds = Funds::<L>::of(s, t, s.turn().active())?;
     let owed = total_with(s, t, attackers, None, Summed::Mana)?;
     let life = total_with(s, t, attackers, None, Summed::Life)?;
