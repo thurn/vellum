@@ -336,14 +336,13 @@ fn an_illegal_target_leaves_both_players_their_own_turns() {
     assert_eq!(g.s.decider(Seat::P1), Seat::P1);
 }
 
-/// Picks the first object the open decision offers.
+/// Picks the first object the open decision offers, listed as an option or among its objects.
 fn pick_first(g: &mut Game) {
     let d = g.current();
-    let slot = (0..d.len()).find_map(|i| match d.candidates.option(Choice(i as u16)) {
-        Some(Opt::Object(slot)) => Some(slot),
-        _ => None,
+    let first = (0..d.len()).map(|i| Choice(i as u16)).find(|&c| {
+        d.candidates.object(c).is_some() || matches!(d.candidates.option(c), Some(Opt::Object(_)))
     });
-    g.pick(Opt::Object(slot.expect("an object is offered")));
+    g.choose(first.expect("an object is offered"));
 }
 
 /// The lands `player` controls, and how many of them are tapped.
