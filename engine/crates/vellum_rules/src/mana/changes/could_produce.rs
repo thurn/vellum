@@ -169,11 +169,13 @@ fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<u8> {
             let amount = |of| amount_of(s, t, slot, (ability, a), of);
             let base = a.product().iter().fold((0u64, 0), |(total, kinds), term| {
                 let n = amount(term.amount);
-                let bits = match term.kinds {
-                    Kinds::Fixed(bits) if n > 0 => bits,
-                    Kinds::Fixed(_) => 0,
-                    _ if n > 0 => u8::MAX,
-                    _ => 0,
+                if n == 0 {
+                    return (total, kinds);
+                }
+                let bits = if let Kinds::Fixed(bits) = term.kinds {
+                    bits
+                } else {
+                    u8::MAX
                 };
                 (total.saturating_add(n), kinds | bits)
             });
