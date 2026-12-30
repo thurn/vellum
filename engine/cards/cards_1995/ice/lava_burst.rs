@@ -7,6 +7,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::LavaBurst
     .abilities(&[Ability::spell()

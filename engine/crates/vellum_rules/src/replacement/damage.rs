@@ -7,6 +7,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
+use vellum_card::Types;
 use crate::card::{Ability, AbilityKind, Effect};
 use crate::continuous::rule_change;
 use crate::fixed::Full;
@@ -67,14 +68,15 @@ pub(crate) enum Preventable {
 
 impl Preventable {
     /// Whether damage that `to` would be dealt is held by "can't be prevented or dealt instead".
-    fn holds<L: Layout>(self, s: &State<L>, to: Recipient<L>) -> bool {
+    fn holds<L: Layout>(self, s: &State<L>, t: &GameTable, to: Recipient<L>) -> bool {
         self == Self::UnlessCreature
-            && matches!(to, Recipient::Permanent(r) if s.is_current(r) && s.is_creature(r.slot))
+            && matches!(to, Recipient::Permanent(r)
+                if s.is_current(r) && s.types(t, r.slot).intersects(Types::CREATURE))
     }
 
     /// Whether damage that `to` would be dealt can be prevented.
-    pub(crate) fn of<L: Layout>(self, s: &State<L>, to: Recipient<L>) -> bool {
-        self != Self::No && !self.holds(s, to)
+    pub(crate) fn of<L: Layout>(self, s: &State<L>, t: &GameTable, to: Recipient<L>) -> bool {
+        self != Self::No && !self.holds(s, t, to)
     }
 }
 
@@ -569,6 +571,7 @@ fn candidates<L: Layout>(
 ) -> Result<Candidates<L>, Full> {
     let used_up = counters.spent();
     let mut found = Candidates::<L>::default();
+    let held = p.preventable.holds(s, t, p.to);
     let mut add = |c: Candidate<L::Slot>| {
         if applied.contains(&Some(c.key)) || (held && c.change.redirects()) {
             Ok(())
@@ -581,8 +584,7 @@ fn candidates<L: Layout>(
     // prevention effects of a shield counter and of an ability that puts counters are still
     // applied for their additional effects.
     // Damage replacements that aren't prevention still apply.
-    let preventable = p.preventable.of(s, p.to) && !modifiers::unpreventable(s, t, p);
-    let held = p.preventable.holds(s, p.to);
+    let preventable = p.preventable.of(s, t, p.to) && !modifiers::unpreventable(s, t, p);
     if t.can(Capability::CounterReplacements) && shield_counters(s, p) {
         add(Candidate {
             key: Key::ShieldCounter,

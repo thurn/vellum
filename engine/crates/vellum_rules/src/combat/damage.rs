@@ -137,7 +137,7 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
         return Ok((L::Count::ZERO, to, shielded, None));
     }
     let mut together = together;
-    if !combat && preventable.of(game.state(), to) {
+    if !combat && preventable.of(game.state(), game.table(), to) {
         shared_shield::deal_each(game, (source, Preventable::Yes), to, &mut |game, one| {
             let together = together.as_deref_mut();
             dealt(game, source, one, amount, false, false, together).map(|_| ())
@@ -231,7 +231,7 @@ fn replaced_stacked<L: Layout>(
     // A redirection of the next damage counts that of every token too.
     let whole = game.state().has_prevention_shields()
         || (mult > 1 && game.state().has_damage_effects())
-        || replacement::puts_counters(game.state(), game.table(), to, combat, preventable.of(game.state(), to));
+        || replacement::puts_counters(game.state(), game.table(), to, combat, preventable.of(game.state(), game.table(), to));
     let proposal = replacement::Damage {
         source,
         to,

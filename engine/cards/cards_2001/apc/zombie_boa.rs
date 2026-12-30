@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::ZombieBoa
         Ability::activated(Cost::mana(mana("{1}{B}")))
             .as_a_sorcery()
             .effect(&sequence(&[
-                choose_value(ChosenKind::Color),
+                choose_value(Players::You, ChosenKind::Color),
                 grant_trigger(1),
             ])),
         Ability::triggered(

@@ -466,7 +466,7 @@ impl<L: Layout> Gathered<L> {
                 }
             }
             for (source, to, per_token, mult) in assigned {
-                self.add(game, source, to, per_token, mult, true)?;
+                self.add(game, source, to, per_token, mult, Preventable::Yes)?;
             }
         }
         self.deal(

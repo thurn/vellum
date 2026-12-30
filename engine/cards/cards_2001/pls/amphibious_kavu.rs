@@ -11,7 +11,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::AmphibiousKavu
     .abilities(&[Ability::triggered(
         &Trigger::blocks_or_becomes_blocked_by_one_or_more_of(
-            Subject::This,
+            vellum_card::Subject::This,
             &Filter::Colors(Colors::BLUE.union(Colors::BLACK)),
         ),
     )

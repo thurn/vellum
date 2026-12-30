@@ -12,6 +12,7 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::combat::damage;
 use crate::fixed::Full;
+use crate::replacement::Preventable;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::{Dealers, Recipient};
@@ -82,7 +83,7 @@ fn deal_each<L: Layout>(
         let tokens = damage::tokens_of(game.state, source);
         let (dealt, to) = if let Some(gathered) = &mut gathered {
             // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
-            let (dealt, to) = gathered.add(game, source, intended, n, tokens, true)?;
+            let (dealt, to) = gathered.add(game, source, intended, n, tokens, Preventable::Yes)?;
             let mut of_source = SourceTotal::new(source);
             gathered.note_total(&mut of_source, to, dealt)?;
             totals.push(of_source);

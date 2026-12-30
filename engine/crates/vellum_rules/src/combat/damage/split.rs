@@ -81,7 +81,7 @@ pub(crate) fn target_and_creatures<L: Layout>(
             add::<L>(&mut hits, Recipient::Permanent(permanent.into()), others)?;
         }
     }
-    deal(run, source, &hits, Bitboard::EMPTY, true)
+    deal(run, source, &hits, Bitboard::EMPTY, Preventable::Yes)
 }
 
 /// [`Effect::DealDamageUnpreventable`](vellum_card::Effect::DealDamageUnpreventable): "it deals 10
@@ -274,7 +274,7 @@ fn split_excess<L: Layout>(
             }
         }
     }
-    let dealt = deal(run, source, &hits, Bitboard::EMPTY, true)?;
+    let dealt = deal(run, source, &hits, Bitboard::EMPTY, Preventable::Yes)?;
     run.match_life_lost(lost)?;
     Ok((dealt, any_excess))
 }

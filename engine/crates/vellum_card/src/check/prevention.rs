@@ -37,14 +37,12 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
             amount: Amount::Divided { .. },
             ..
         }
+        | Effect::DealDamageUnstoppable {
+            amount: Amount::Divided { .. },
+            ..
+        }
         | Effect::DealDamageUnpreventable {
             to: Recipients::AttackedBy(_),
-            ..
-        } => Err(Malformed::NotYet(
-            "divided damage, or damage to what a creature attacks, that can't be prevented",
-        )),
-        Effect::DealDamageUnstoppable {
-            amount: Amount::Divided { .. },
             ..
         }
         | Effect::DealDamageUnstoppable {
