@@ -241,9 +241,10 @@ pub fn player_view_after<L: Layout>(
     {
         stack.push(stack_item(t, obs, entry));
     }
-    finish_objects(t, obs, &mut objects);
+    let (damage_effects, shielded) = damage::waiting(t, obs);
+    finish_objects(t, obs, &mut objects, shielded);
     PlayerView {
-        damage_effects: damage::waiting(t, obs),
+        damage_effects,
         match_view: None,
         places: None,
         settlement: settlement(t, obs),
@@ -564,6 +565,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         combat: combat_view(obs, &o),
         named_counters: Vec::new(),
         doesnt_untap: objects::doesnt_untap(t, obs, slot),
+        shielded: false,
         skips_next_untap: on_battlefield && objects::skips_next_untap(t, obs, slot),
         renowned: on_battlefield && obs.shown().marks(slot).contains(ObjectMarks::RENOWNED),
         paired_with: on_battlefield

@@ -3,7 +3,7 @@
 //! creature that a player may be dealt instead ([`vellum_card::Rewrite::MayBeDealtToYou`]).
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::names;
@@ -59,45 +59,86 @@ const NEXT_ONE: &[Scenario] = &[
         ]),
 ];
 
-const NEXT_X: &[Scenario] =
-    &[
-        Scenario::new("Hazduhr the Abbot is dealt X damage instead of the creature")
-            .interaction(&[BOLT, LIONS])
-            .battlefield(P0, &[HAZDUHR, LIONS, PLAINS, PLAINS, PLAINS, MOUNTAIN])
-            .hand(P0, &[BOLT])
-            .actions(&[
-                ME.activates(HAZDUHR, 0),
-                ME.x(3),
-                ME.targets(LIONS),
-                Resolve,
-                ME.casts(BOLT),
-                ME.targets(LIONS),
-                Resolve,
-                ME.controls(LIONS, 1),
-                ME.controls(HAZDUHR, 1),
-            ]),
-    ];
+const SOLDIER: &str = "Soldier Token";
+
+const NEXT_X: &[Scenario] = &[
+    Scenario::new("Hazduhr the Abbot is dealt X damage instead of the creature")
+        .interaction(&[BOLT, LIONS])
+        .battlefield(P0, &[HAZDUHR, LIONS, PLAINS, PLAINS, PLAINS, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .actions(&[
+            ME.activates(HAZDUHR, 0),
+            ME.x(3),
+            ME.targets(LIONS),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(LIONS),
+            Resolve,
+            ME.controls(LIONS, 1),
+            ME.controls(HAZDUHR, 1),
+        ]),
+    Scenario::new("Hazduhr the Abbot still covers a token after taking less than X damage")
+        .interaction(&[BOLT, names::RAISE_THE_ALARM, SOLDIER])
+        .battlefield(P0, &[HAZDUHR, PLAINS, PLAINS, PLAINS, PLAINS, MOUNTAIN])
+        .permanents(P0, &[Permanent::token(SOLDIER)])
+        .graveyard(P0, &[names::RAISE_THE_ALARM])
+        .hand(P0, &[BOLT])
+        .actions(&[
+            ME.activates(HAZDUHR, 0),
+            ME.x(4),
+            ME.targets(SOLDIER),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(SOLDIER),
+            Resolve,
+            ME.controls(SOLDIER, 1),
+            ME.controls(HAZDUHR, 1),
+        ]),
+];
 
 /// The covered target is a player, and the creature that is dealt the damage is not a target.
-const GRANTED: &[Scenario] =
-    &[
-        Scenario::new("a creature given Martyrdom's ability is dealt damage meant for you")
-            .interaction(&[BOLT])
-            .battlefield(P0, &[BEARS, PLAINS, PLAINS, PLAINS, MOUNTAIN])
-            .hand(P0, &[MARTYRDOM, BOLT])
-            .actions(&[
-                ME.casts(MARTYRDOM),
-                Resolve,
-                ME.activates_granted(BEARS, 0),
-                ME.targets_player(ME),
-                Resolve,
-                ME.casts(BOLT),
-                ME.targets_player(ME),
-                Resolve,
-                ME.life(18),
-                ME.controls(BEARS, 1),
-            ]),
-    ];
+const GRANTED: &[Scenario] = &[
+    Scenario::new("a creature given Martyrdom's ability is dealt damage meant for you")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[BEARS, PLAINS, PLAINS, PLAINS, MOUNTAIN])
+        .hand(P0, &[MARTYRDOM, BOLT])
+        .actions(&[
+            ME.casts(MARTYRDOM),
+            Resolve,
+            ME.activates_granted(BEARS, 0),
+            ME.targets_player(ME),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(ME),
+            Resolve,
+            ME.life(18),
+            ME.controls(BEARS, 1),
+        ]),
+    Scenario::new("Martyrdom still lets its caster activate the stolen creature")
+        .interaction(&[names::ACT_OF_TREASON, BOLT])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[BEARS, PLAINS, PLAINS, PLAINS, MOUNTAIN])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[MARTYRDOM, BOLT])
+        .hand(P1, &[names::ACT_OF_TREASON])
+        .actions(&[
+            THEM.casts(names::ACT_OF_TREASON),
+            ME.casts(MARTYRDOM),
+            Resolve,
+            Resolve,
+            THEM.controls(BEARS, 1),
+            THEM.passes(),
+            ME.activates_granted(BEARS, 0),
+            ME.targets_player(ME),
+            Resolve,
+            THEM.passes(),
+            ME.casts(BOLT),
+            ME.targets_player(ME),
+            Resolve,
+            ME.life(18),
+            THEM.controls(BEARS, 1),
+        ]),
+];
 
 /// Only the damage of the creature that was the target is dealt to the Night Stalker.
 const ATTACKER: &[Scenario] =
@@ -129,6 +170,31 @@ const fn bolted(name: &'static str) -> Scenario {
 }
 
 const TAKEN: &[Scenario] = &[
+    Scenario::new("Blood of the Martyr asks for each creature before combat damage")
+        .interaction(&[LIONS, names::HILL_GIANT, names::GRAY_OGRE])
+        .battlefield(P0, &[BEARS, LIONS, PLAINS, PLAINS, PLAINS])
+        .battlefield(P1, &[names::HILL_GIANT, names::GRAY_OGRE])
+        .hand(P0, &[BLOOD])
+        .actions(&[
+            ME.casts(BLOOD),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            ME.attacks_with(LIONS),
+            THEM.chooses(DecisionKind::Blocker, names::HILL_GIANT),
+            THEM.chooses(DecisionKind::BlockTarget, BEARS),
+            THEM.chooses(DecisionKind::Blocker, names::GRAY_OGRE),
+            THEM.chooses(DecisionKind::BlockTarget, LIONS),
+            ME.yes(),
+            ME.yes(),
+            ME.yes(),
+            ME.yes(),
+            advance_to(1, TurnStep::EndOfCombat),
+            ME.life(11),
+            ME.controls(LIONS, 1),
+            THEM.controls(names::GRAY_OGRE, 1),
+        ]),
     bolted("the caster of Blood of the Martyr takes the damage of a creature").actions(&[
         ME.casts(BLOOD),
         Resolve,

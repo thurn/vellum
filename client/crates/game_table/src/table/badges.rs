@@ -496,6 +496,7 @@ impl Badges {
         // An earthbent land wears its mark while earthbend waits (`IEXcjBn3BXk` 57:06.0).
         let marks = [
             (object.doesnt_untap, self.lock),
+            (object.shielded, self.shield),
             (object.skips_next_untap, self.chain),
             (
                 designated(object, DesignationView::Earthbent),

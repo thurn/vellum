@@ -587,6 +587,9 @@ pub struct ObjectRecord {
     /// counter (CR 122.1d).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub doesnt_untap: bool,
+    /// This permanent wears a shield while damage is prevented or redirected this turn.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shielded: bool,
     /// On the battlefield: the permanent does not untap during its controller's next untap
     /// step ([CR 502.3]), because an effect marked it (Frost Breath, an exerted creature).
     /// MTG Arena shows an exerted creature with a mark of its own. A stun counter is

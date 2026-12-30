@@ -396,6 +396,7 @@ impl<L: Layout> Prevented<L> {
                 return self.shield_gain(you, Then::GainLife, amount);
             }
             ShieldFilter::Any
+            | ShieldFilter::CreatedBy(_)
             | ShieldFilter::Source(_)
             | ShieldFilter::SourceOfColors(..)
             | ShieldFilter::FromObject(_)

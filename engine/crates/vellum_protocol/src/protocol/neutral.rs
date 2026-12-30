@@ -166,6 +166,7 @@ impl ObjectView {
             combat: None,
             named_counters: Vec::new(),
             doesnt_untap: false,
+            shielded: false,
             skips_next_untap: false,
             renowned: false,
             paired_with: None,

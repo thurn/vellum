@@ -44,6 +44,9 @@ pub struct Shield<L: Layout = Small> {
 pub enum ShieldFilter<L: Layout = Small> {
     /// Nothing: it is about the player or permanent it is on, and damage from any source.
     Any,
+    /// As [`ShieldFilter::Any`], keeping the permanent that created a combat shield for
+    /// display. The shield still applies if that permanent leaves (see CR 611.2a).
+    CreatedBy(ObjectRef<L>),
     /// Damage from the source a player chose for it.
     Source(ChosenSource<L>),
     /// Damage from the source a player chose for it "that shares a color with" other objects:
@@ -177,6 +180,7 @@ impl<L: Layout> ShieldFilter<L> {
             Self::SourceDealsTo(rider) => Some((rider.spell(), Some(rider.target()))),
             Self::SourceDealsToPlayer(rider) => Some((rider.spell(), None)),
             Self::Any
+            | Self::CreatedBy(_)
             | Self::Source(_)
             | Self::SourceOfColors(..)
             | Self::FromObject(_)
@@ -194,6 +198,10 @@ impl<L: Layout> ShieldFilter<L> {
     fn relayout<M: Layout>(self) -> ShieldFilter<M> {
         match self {
             ShieldFilter::Any => ShieldFilter::Any,
+            ShieldFilter::CreatedBy(o) => ShieldFilter::CreatedBy(ObjectRef {
+                slot: slot(o.slot),
+                incarnation: o.incarnation,
+            }),
             ShieldFilter::Source(source) => ShieldFilter::Source(source.relayout()),
             ShieldFilter::OtherPermanents(but) => ShieldFilter::OtherPermanents(but.relayout()),
             ShieldFilter::FromObject(o) => ShieldFilter::FromObject(ObjectRef {
@@ -514,6 +522,7 @@ impl<L: Layout> State<L> {
                     continue;
                 }
                 ShieldFilter::Any
+                | ShieldFilter::CreatedBy(_)
                 | ShieldFilter::FromObject(_)
                 | ShieldFilter::Permanents(_)
                 | ShieldFilter::OtherPermanents(_)
@@ -582,6 +591,7 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::Reflects(_)
                             | ShieldFilter::Linked(_) => shield.scope.matches(true, true, combat),
                             ShieldFilter::Any
+                            | ShieldFilter::CreatedBy(_)
                             | ShieldFilter::Source(_)
                             | ShieldFilter::SourceOfColors(..)
                             | ShieldFilter::FromObject(_)
@@ -733,6 +743,7 @@ impl<L: Layout> ContinuousEffect<L> {
             ShieldFilter::DealsBack(rider) => Some(rider.source()),
             ShieldFilter::SourceDealsTo(rider) => Some(rider.source()),
             ShieldFilter::Any
+            | ShieldFilter::CreatedBy(_)
             | ShieldFilter::Permanents(_)
             | ShieldFilter::OtherPermanents(_)
             | ShieldFilter::Sources(_)
