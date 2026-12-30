@@ -146,15 +146,17 @@ impl<L: Layout> State<L> {
             let slot = ordered[index];
             let (mut counts_above, mut directly) = (false, None);
             t.def(self.card_really_is(slot)).walk(&mut |node| {
-                if let Node::Condition(condition) = node {
-                    match *condition {
-                        Condition::CardsAboveInGraveyard(Objects::This, ..) => counts_above = true,
-                        Condition::CardDirectlyAboveInGraveyard(Objects::This, filter) => {
-                            directly = Some(*filter);
-                        }
-                        _ => {}
-                    }
+                if let Node::Condition(&Condition::CardDirectlyAboveInGraveyard(
+                    Objects::This,
+                    filter,
+                )) = node
+                {
+                    directly = Some(*filter);
                 }
+                counts_above |= matches!(
+                    node,
+                    Node::Condition(Condition::CardsAboveInGraveyard(Objects::This, ..))
+                );
             });
             if counts_above {
                 ordered[below..=index].rotate_right(1);
