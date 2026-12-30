@@ -22577,5 +22577,16 @@
     "extra": [
       "among"
     ]
+  },
+  "Split Decision": {
+    "reason": "wording",
+    "note": "The renderer names this vote's ability word as council's dilemma, names the target in the counter instruction, and says \"otherwise\" for the tied or losing case of denial, which is the same as duplication getting more votes or a tie.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "vote, vote, vote, vote -> vote, vote"
   }
 }

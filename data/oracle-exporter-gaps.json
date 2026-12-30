@@ -103,6 +103,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Court of Bounty",
+    "scenario": "A player who lost the crown may put only a land onto the battlefield",
+    "gap": "XMage asks whether to put a card from the hand as a yes or no and then asks which card. The exporter does not recognise the hidden pick inside the monarch condition and leaves it unanswered, so XMage's test player puts nothing. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Court of Bounty",
+    "scenario": "The monarch may put a creature from their hand onto the battlefield",
+    "gap": "XMage asks whether to put a card from the hand as a yes or no and then asks which card. The exporter does not recognise the hidden pick inside the monarch condition and leaves it unanswered, so XMage's test player puts nothing. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Court of Bounty",
+    "scenario": "generated 23: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage asks whether to put a card from the hand as a yes or no and then asks which card. The exporter does not recognise the hidden pick inside the monarch condition and leaves it unanswered, so XMage's test player puts nothing. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Debt of Loyalty",
     "scenario": "Debt of Loyalty's shield is told apart once its card is gone",
     "gap": "Vellum's controller of the creature declines the one named shield, which means the shield that only regenerates. The exporter gives XMage no answer for that, and XMage takes Debt of Loyalty's shield or stops at the choice."
