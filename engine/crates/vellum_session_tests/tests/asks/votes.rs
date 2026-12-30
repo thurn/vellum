@@ -278,7 +278,7 @@ impl DecisionVisitor for FriendOrFoe {
         assert_eq!(english(&held.view().title), "Choose One");
         assert_eq!(english(&held.view().subtitle), about.label());
         assert_eq!(held.view().count, None);
-        assert_eq!(held.view().buttons.len(), 0);
+        assert_eq!(held.view().buttons.len(), 2);
 
         let other = player_view(
             t,
