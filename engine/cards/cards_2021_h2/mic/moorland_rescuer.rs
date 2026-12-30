@@ -9,7 +9,7 @@
 use crate::prelude::*;
 
 /// "Other creature cards from your graveyard".
-static OTHERS: Objects = Objects::Other(&cards_in(
+const OTHERS: Objects = Objects::Other(&cards_in(
     Zone::Graveyard,
     &Players::You,
     Filter::Types(Types::CREATURE),
@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::MoorlandRescuer
         .where_x()
         .effect(&sequence(&[
             Effect::Choice(ChoiceEffect::ReturnWithinPower {
-                among: &OTHERS,
+                among: OTHERS,
                 most: Amount::Power(Objects::This),
             }),
             exile(that_card_from_your_graveyard()),

@@ -139,7 +139,7 @@ pub enum ChoiceEffect {
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     ReturnWithinPower {
-        among: &'static Objects,
+        among: Objects,
         most: Amount,
     },
     /// [Rules](super::choice_rules#noteunnotedcreaturetype).

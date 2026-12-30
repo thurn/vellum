@@ -114,7 +114,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::ReturnOneOf { player, among } => own::return_one(run, player, among),
         ChoiceEffect::ReturnByPermanentType { player } => returns::by_permanent_type(run, player),
         ChoiceEffect::ReturnWithinPower { among, most } => {
-            returns::within_power(run, *among, most)
+            returns::within_power(run, among, most)
         }
         ChoiceEffect::ChooseOwnedFrom {
             from,

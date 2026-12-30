@@ -254,7 +254,7 @@ impl Ctx {
                 .replacen("return", "for each permanent type, return", 1)
             }
             &ChoiceEffect::ReturnWithinPower { among, most } => {
-                let cards = self.objects(*among);
+                let cards = self.objects(among);
                 let most = self.amount(most);
                 let cards = cards.strip_prefix("all ").unwrap_or(&cards);
                 let cards = cards.replacen(
