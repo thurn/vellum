@@ -32,9 +32,9 @@ pub mod scenarios {
         Scenario::new("Goblin Tinkerer is dealt damage by the artifact it destroys")
             .battlefield(P0, &[TINKERER, Card::Mountain])
             .battlefield(P1, &[Card::MindStone])
+            .interaction(&[Card::MindStone])
             .actions(&[
                 ME.activates(TINKERER, 0),
-                ME.targets(Card::MindStone),
                 Resolve,
                 THEM.has(Zone::Graveyard, Card::MindStone, 1),
                 ME.has(Zone::Graveyard, TINKERER, 1),
@@ -42,9 +42,9 @@ pub mod scenarios {
         Scenario::new("An indestructible artifact still deals Goblin Tinkerer damage")
             .battlefield(P0, &[TINKERER, Card::Mountain])
             .battlefield(P1, &[Card::DarksteelIngot])
+            .interaction(&[Card::DarksteelIngot])
             .actions(&[
                 ME.activates(TINKERER, 0),
-                ME.targets(Card::DarksteelIngot),
                 Resolve,
                 THEM.has(Zone::Battlefield, Card::DarksteelIngot, 1),
                 ME.has(Zone::Graveyard, TINKERER, 1),

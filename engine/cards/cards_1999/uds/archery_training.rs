@@ -50,7 +50,6 @@ pub mod scenarios {
             .battlefield(P0, &[Card::Plains, Prop::Vanilla])
             .actions(&[
                 ME.casts(TRAINING),
-                ME.targets(Prop::Vanilla),
                 Resolve,
                 advance_to(3, TurnStep::Upkeep),
                 Resolve,
@@ -58,7 +57,6 @@ pub mod scenarios {
                 ME.counters(TRAINING, CounterKind::Arrow, 1),
                 ME.attacks_with(Prop::Vanilla),
                 ME.activates_granted(Prop::Vanilla, 0),
-                ME.targets(Prop::Vanilla),
                 Resolve,
                 ME.has(Zone::Graveyard, Prop::Vanilla, 1),
             ]),
@@ -66,18 +64,16 @@ pub mod scenarios {
         Scenario::new("Archery Training counts its arrows after it has left")
             .hand(P0, &[TRAINING, Card::Disenchant])
             .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains, Prop::Vanilla])
+            .interaction(&[Card::Disenchant])
             .actions(&[
                 ME.casts(TRAINING),
-                ME.targets(Prop::Vanilla),
                 Resolve,
                 advance_to(3, TurnStep::Upkeep),
                 Resolve,
                 ME.yes(),
                 ME.attacks_with(Prop::Vanilla),
                 ME.activates_granted(Prop::Vanilla, 0),
-                ME.targets(Prop::Vanilla),
                 ME.casts(Card::Disenchant),
-                ME.targets(TRAINING),
                 Resolve,
                 Resolve,
                 ME.has(Zone::Graveyard, Prop::Vanilla, 1),

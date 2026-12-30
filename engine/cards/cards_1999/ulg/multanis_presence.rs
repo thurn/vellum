@@ -32,7 +32,6 @@ pub mod scenarios {
                 ME.casts(Prop::Vanilla),
                 ME.passes(),
                 THEM.casts(COUNTER),
-                THEM.targets(Prop::Vanilla),
                 Resolve,
                 Resolve,
                 ME.has(Zone::Hand, Card::Forest, 1),
@@ -48,7 +47,6 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(Prop::Vanilla),
                 ME.casts(COUNTER),
-                ME.targets(Prop::Vanilla),
                 Resolve,
                 Resolve,
                 ME.has(Zone::Hand, Card::Forest, 1),
@@ -72,9 +70,7 @@ pub mod scenarios {
             .battlefield(P1, &[Prop::GreenCreature])
             .actions(&[
                 ME.casts(Prop::Removal),
-                ME.targets(Prop::GreenCreature),
                 ME.casts(Prop::Removal),
-                ME.targets(Prop::GreenCreature),
                 Resolve,
                 Resolve,
                 ME.has(Zone::Hand, Card::Forest, 0),

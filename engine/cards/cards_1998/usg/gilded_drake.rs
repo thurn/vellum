@@ -14,11 +14,10 @@ pub static CARD: CardDef = Printed::GildedDrake
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .target(
-            &TargetSpec::permanent(Filter::All(&[
-                creature(),
-                Filter::Whose(&Players::EachOpponent),
-            ]))
-            .up_to_one(),
+            &TargetSpec::up_to_one(
+                TargetKind::Permanent,
+                Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)]),
+            ),
         )
         .resolves_without_targets()
         .effect(&sequence(&[
