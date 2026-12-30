@@ -223,6 +223,7 @@ fn comparison_workspace(library_tests: bool) -> staged_builds::Workspace {
                         {"name":"cards","kind":["lib"],"test":library_tests,"src_path":"/repo/game/cards/src/lib.rs"},
                         {"name":"first","kind":["test"],"src_path":"/repo/game/cards/../core/src/lib.rs"},
                         {"name":"second","kind":["test"],"src_path":"/repo/game/cards/src/lib.rs"},
+                        {"name":"third","kind":["test"],"src_path":"/repo/game/cards/src/lib.rs"},
                         {"name":"gated","kind":["test"],"required-features":["slow"],
                          "src_path":"/repo/game/cards/src/lib.rs"}
                      ]}
@@ -245,26 +246,130 @@ fn comparison_workspace(library_tests: bool) -> staged_builds::Workspace {
 }
 
 fn report_cases(world: &World, binaries: &[&str]) {
+    report_test_cases(
+        world,
+        binaries.iter().map(|binary| (format!("cards::{binary}"), "case")),
+    );
+}
+
+fn report_test_cases<'a>(world: &World, cases: impl IntoIterator<Item = (String, &'a str)>) {
     let mut suites = BTreeMap::new();
     let mut results = String::new();
-    for binary in binaries {
-        let id = format!("cards::{binary}");
-        suites.insert(
-            id.clone(),
+    for (id, case) in cases {
+        let package = id.split("::").next().unwrap();
+        let binary = id.rsplit("::").next().unwrap();
+        let suite = suites.entry(id.clone()).or_insert_with(|| {
             serde_json::json!({
-                "binary-id":id, "binary-name":binary, "package-name":"cards",
-                "testcases":{"case":{"ignored":false,"filter-match":{"status":"matches"}}}
-            }),
-        );
+                "binary-id":id, "binary-name":binary, "package-name":package,
+                "testcases":{}
+            })
+        });
+        suite["testcases"][case] =
+            serde_json::json!({"ignored":false,"filter-match":{"status":"matches"}});
+        let libtest = format!("{package}::{binary}");
         writeln!(
             results,
-            r#"{{"type":"test","event":"ok","name":"{id}$case"}}"#
+            r#"{{"type":"test","event":"ok","name":"{libtest}${case}"}}"#
         )
         .unwrap();
     }
     *world.launcher.listing.lock().unwrap() =
         serde_json::json!({"rust-suites": suites}).to_string();
     *world.launcher.nextest_run.lock().unwrap() = results;
+}
+
+#[test]
+fn overlapping_gate_batches_use_one_target_union_with_the_same_verdicts() {
+    let cases = [
+        ("cards", "unit::case"),
+        ("cards", "root_case"),
+        ("cards::first", "case"),
+        ("cards::second", "case"),
+        ("cards::third", "case"),
+    ];
+    let report = |world: &World, listing: &[(&str, &str)]| {
+        report_test_cases(
+            world,
+            listing.iter().map(|&(suite, case)| (suite.to_owned(), case)),
+        );
+    };
+    let tree_id = TreeId::new("tree-01").unwrap();
+    let (world, ctx, checks, _, compiler) = comparison_workspace(true);
+    report(&world, &cases);
+    let gate = ChecksGate { checks };
+    let inventory = gate.run_checks_and_families(
+        &ctx,
+        &GateTree {
+            tree: tree_id.clone(),
+            path: world.dir.clone(),
+        },
+        &[],
+        &["rs".into()],
+        None,
+        &landing(),
+    );
+    assert_eq!(inventory.len(), cases.len(), "{inventory:?}");
+    let full_builds = compiler.builds.lock().unwrap();
+    assert_eq!(full_builds.len(), 1, "{full_builds:?}");
+    assert!(full_builds[0].iter().any(|arg| arg == "--tests"));
+
+    let first = name("rs:cards::first::case");
+    let second = name("rs:cards::second::case");
+    let unit = name("rs:cards::unit::case");
+    for (last, targets, listing) in [
+        (
+            unit,
+            &["--lib", "--test", "first", "--test", "second"][..],
+            &cases[..4],
+        ),
+        (name("rs:cards::root_case"), &["--tests"][..], &cases[..]),
+    ] {
+        let (world, ctx, checks, builds, compiler) = comparison_workspace(true);
+        report(&world, listing);
+        let batches = [
+            (1, vec![first.clone(), last.clone()]),
+            (2, vec![first.clone(), second.clone()]),
+        ];
+        let callbacks = crate::checks::BatchCallbacks {
+            claim: &|_| true,
+            pair: None,
+            failed: &|_| {},
+            passed: &|_| {},
+            stop: None,
+        };
+        let (run, ran) = checks.run_batches(&ctx, &tree_id, "rs", &batches, &landing(), &callbacks);
+        assert_eq!(ran, batches.len());
+        let requested: BTreeSet<_> = batches.into_iter().flat_map(|(_, names)| names).collect();
+        let expected: BTreeMap<_, _> = inventory
+            .iter()
+            .filter(|verdict| requested.contains(&verdict.check))
+            .map(|verdict| (verdict.check.clone(), verdict.outcome))
+            .collect();
+        assert_eq!(expected.len(), requested.len());
+        assert_eq!(run.outcomes.into_iter().collect::<BTreeMap<_, _>>(), expected);
+
+        let builds_run = compiler.builds.lock().unwrap();
+        assert_eq!(builds_run.len(), 1, "{builds_run:?}");
+        let commands = world.launcher.commands("cargo");
+        assert_eq!(commands.len(), 3, "{commands:?}");
+        for command in builds_run.iter().chain(&commands) {
+            let mut actual = Vec::new();
+            let mut args = command.iter().map(String::as_str);
+            while let Some(arg) = args.next() {
+                match arg {
+                    "--lib" | "--tests" => actual.push(arg),
+                    "--test" => actual.extend([arg, args.next().unwrap()]),
+                    _ => {}
+                }
+            }
+            assert_eq!(actual, targets, "{command:?}");
+        }
+        if targets != ["--tests"] {
+            use ignite_core::traits::Builds as _;
+            assert!(!builds.current(&tree_id, "tests", &["cards".into()]));
+            assert!(checks.latest_listing("rs").is_none());
+        }
+    }
 }
 
 #[test]

@@ -514,8 +514,8 @@ fn join(dir: &str, name: &str) -> String {
     }
 }
 
-/// A selection belongs to one open comparison tree. A repair retry resolves
-/// the names again from the new base's Cargo metadata.
+/// One set of test targets for listing and running named checks in an open tree.
+/// A new open tree resolves the names again from its own Cargo metadata.
 pub(super) struct TestSelection {
     pub(super) product: String,
     package: String,
@@ -597,16 +597,32 @@ impl Checks {
             let [package] = packages.as_slice() else {
                 continue;
             };
-            if let Some(selection) = self.test_selection(tree, names, family, package) {
+            if let Some(selection) = self.test_selection(tree, names.iter(), family, package) {
                 tree.test_selections.insert(family.clone(), selection);
             }
         }
     }
 
-    fn test_selection(
+    /// Find a single package that holds the batch union from the names themselves.
+    /// The selector verifies every name before discovery can skip other harnesses.
+    pub(super) fn select_batch_tests<'a>(
+        &self,
+        tree: &mut OpenTree,
+        family: &str,
+        names: impl Iterator<Item = &'a CheckName>,
+    ) -> Option<String> {
+        let mut names = names.peekable();
+        let (_, path) = names.peek()?.as_str().split_once(':')?;
+        let (package, _) = path.split_once("::")?;
+        let selection = self.test_selection(tree, names, family, package)?;
+        tree.test_selections.insert(family.to_owned(), selection);
+        Some(package.to_owned())
+    }
+
+    fn test_selection<'a>(
         &self,
         tree: &OpenTree,
-        names: &[CheckName],
+        names: impl Iterator<Item = &'a CheckName>,
         name: &str,
         package: &str,
     ) -> Option<TestSelection> {
@@ -629,7 +645,7 @@ impl Checks {
         }
         let known = tree.graph.test_targets(package)?;
         let mut targets = inputs::TestTargets::new();
-        for check in names.iter().filter(|check| check.family() == name) {
+        for check in names.filter(|check| check.family() == name) {
             let (_, path) = check.as_str().split_once(':')?;
             let (member, path) = path.split_once("::")?;
             let (first, _) = path.split_once("::")?;
