@@ -1604,6 +1604,11 @@ Rules for trees:
   program in the output directory, which a copy does not replace. A product with
   no copy yet is read from its directory as above. A command that uses copies
   still shares the tree's lock, so a shell's Cargo command waits for it.
+  A machine-scoped product can name a larger one with `programs_from` when
+  both commands build identical versions of the requested programs. Ignite
+  checks that both products declare the same inputs and uses only a verified
+  copy in the same tree at the larger command's exact input hash. If the
+  copy is missing, the smaller command can still build on its own.
 - In a tip round, a listing whose own products are ready first waits for the
   builds that the round's other families have asked for of the directories it
   reads (`checks/builds_first.rs`). A landing's listings do not wait.

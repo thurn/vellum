@@ -75,6 +75,20 @@ pub(crate) fn can_share_listing_packages(product: &Product, command: &str) -> bo
     true
 }
 
+/// Both products must resolve exactly the same inputs. The repository declares
+/// that the larger command builds the same binaries as the smaller one.
+fn supplies_programs(source: &Product, wanted: &Product) -> bool {
+    source.program_scope == ProgramScope::Machine
+        && wanted.program_scope == ProgramScope::Machine
+        && source.dir == wanted.dir
+        && source.inputs == wanted.inputs
+        && source.compile_inputs == wanted.compile_inputs
+        && source.exclude == wanted.exclude
+        && source.outputs == wanted.outputs
+        && source.programs.len() > wanted.programs.len()
+        && wanted.programs.iter().all(|p| source.programs.contains(p))
+}
+
 /// The toolchain pin and repository Cargo configuration can change the artifacts
 /// even if a product only declares the crate sources as inputs.
 pub(super) fn product_hash(
@@ -437,8 +451,8 @@ impl BuildManager {
         packages: &[String],
         tests: Option<&TestTargets>,
     ) -> Result<Plan> {
-        let product = self
-            .manifest(tree)?
+        let manifest = self.manifest(tree)?;
+        let product = manifest
             .products
             .get(name)
             .ok_or_else(|| Error::NotFound(format!("no product named {name:?} is declared")))?
@@ -506,6 +520,16 @@ impl BuildManager {
             select_tests(&mut args, tests);
         }
         let hash = product_hash(&product, &args, &ids, &cargo_ids);
+        // Resolve the inputs only once. An edit between two reads must never let a
+        // snapshot from before the edit answer for a program built after it.
+        let program_source = product.programs_from.as_ref().and_then(|name| {
+            let source = manifest.products.get(name)?;
+            if !supplies_programs(source, &product) {
+                return None;
+            }
+            let args = command(&source.build, &[], &[]);
+            Some((name.clone(), product_hash(source, &args, &ids, &cargo_ids)))
+        });
         // The command hash distinguishes subsets. Never stamp the whole package
         // as built when Cargo only linked selected integration tests.
         let coverage = tests
@@ -522,6 +546,7 @@ impl BuildManager {
             product,
             path,
             hash,
+            program_source,
             args,
             reads: paths,
             coverage: coverage.map(Arc::new),

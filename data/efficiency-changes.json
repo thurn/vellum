@@ -5730,5 +5730,10 @@
     "label": "When a landing queues both the scenario program and integration tests that link it, Ignite lets the tests take the cores first. The deterministic replay ran two Cargo commands before and one after. It still runs two when an input changes during compilation or the tests leave the old executable in place.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Train verification reuses the recorder that the headless build already published at the same inputs. On release train 65, generation 2, jarvis and cygnus each ran a second build for that recorder.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

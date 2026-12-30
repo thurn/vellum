@@ -284,6 +284,8 @@ struct Plan {
     product: Product,
     path: PathBuf,
     hash: InputHash,
+    /// Another product that publishes these programs, hashed at the same inputs.
+    program_source: Option<(String, InputHash)>,
     args: Vec<String>,
     /// The files and directories the product's inputs name in the tree.
     reads: Vec<String>,

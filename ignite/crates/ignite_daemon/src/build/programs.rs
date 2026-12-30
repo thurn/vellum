@@ -501,17 +501,33 @@ impl super::BuildManager {
                 .map(|other| other.tree.clone())
                 .collect::<BTreeSet<_>>()
         };
+        if let Some((product, hash)) = &plan.program_source
+            && self
+                .share_from(plan, &plan.path, product, hash)
+                .unwrap_or(false)
+        {
+            return true;
+        }
         donors.iter().any(|tree| {
             self.trees.path(tree).is_some_and(|path| {
-                path != plan.path && self.share_from(plan, &path).unwrap_or(false)
+                path != plan.path
+                    && self
+                        .share_from(plan, &path, &request.product, &plan.hash)
+                        .unwrap_or(false)
             })
         })
     }
 
-    fn share_from(&self, plan: &Plan, donor: &Path) -> io::Result<bool> {
-        let programs = directory(donor).join(&plan.request.product);
+    fn share_from(
+        &self,
+        plan: &Plan,
+        donor: &Path,
+        product: &str,
+        hash: &InputHash,
+    ) -> io::Result<bool> {
+        let programs = directory(donor).join(product);
         // Most trees have no snapshot at these inputs, and no lock is taken for them.
-        if verified_at(&programs, &plan.hash)?.is_none() {
+        if verified_at(&programs, hash)?.is_none() {
             return Ok(false);
         }
         let donor_cleanup = crate::trees::command_lock(donor)?;
@@ -521,7 +537,7 @@ impl super::BuildManager {
         let request = &plan.request;
         let snapshot = {
             let _ordered = ordered(donor)?;
-            let Some(name) = verified_at(&programs, &plan.hash)? else {
+            let Some(name) = verified_at(&programs, hash)? else {
                 return Ok(false);
             };
             pin(donor, programs.join(name))?

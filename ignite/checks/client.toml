@@ -120,6 +120,9 @@ outputs = ["target", "client/target/debug"]
 used_outputs = ["client/target/debug"]
 programs = ["client/target/debug/record"]
 program_scope = "machine"
+# HEADLESS_BUILD in client_build.py adds only --bin client to RECORDER_BUILD.
+# The package selection, features and profile that build record are identical.
+programs_from = "client-headless"
 warm_gb = 5
 
 # Allocation and frame measurements play boards through gate, without the inspector CLI.

@@ -152,3 +152,82 @@ fn no_idle_prebuild_starts_while_a_train_verifies_on_the_machine() {
     assert_eq!(*seen.lock().unwrap(), [false]);
     assert!(crate::main::machine_is_quiet(&server, &idle));
 }
+
+/// On release train 65, generation 2, two hosts built a program separately after
+/// already building it with another program in the same tree. A repair can leave
+/// both programs unchanged or change the library they embed.
+#[test]
+fn a_train_reuses_the_bundled_program_only_at_matching_inputs() {
+    use crate::build::tests::programs_tests::{
+        bundled_programs, tool_contents_for_check, write_tool,
+    };
+    use crate::steps::{Kind, Steps, Work};
+    use ignite_core::protocol::Class;
+    use ignite_core::traits::{BuildResult, Builds};
+
+    for edited in [false, true] {
+        let fleet = Fleet::new();
+        let (builds, tree, path) = bundled_programs(&format!("train-bundle-{edited}"), false);
+        let steps = Steps::new(fleet.world.clock.clone());
+        let run = |head: &Commit, hash: char, expected: &'static str| {
+            // Both checks need new verdicts even when the repair only changes check inputs.
+            let checks = [check("both", hash), check("tool", hash)];
+            let work = &fleet.world.work;
+            work.set_checks(head, checks.to_vec());
+            let activity = steps.begin(
+                Kind::Verb("tip-round".into()),
+                Work {
+                    class: Some(Class::Tip),
+                    ..Work::default()
+                },
+            );
+            let (tip, manager, tree, path) = (
+                activity.clone(),
+                builds.manager.clone(),
+                tree.clone(),
+                path.clone(),
+            );
+            work.on_run.lock().unwrap().insert(
+                head.clone(),
+                Arc::new(move || {
+                    let _entered = tip.enter();
+                    let result = manager.ensure(&tree, "bundle", &[]);
+                    assert!(
+                        matches!(result, BuildResult::Built { .. } | BuildResult::Current),
+                        "{result:?}"
+                    );
+                    // Another command has replaced the live executable.
+                    write_tool(&path, "unrelated");
+                    assert!(matches!(
+                        manager.ensure(&tree, "programs", &[]),
+                        BuildResult::Current
+                    ));
+                    assert_eq!(tool_contents_for_check(&path), expected);
+                }),
+            );
+            assert_eq!(selection::verify(&fleet), Exit::Success);
+            assert!(!work.on_run.lock().unwrap().contains_key(head));
+            let pin = fleet.active().pin;
+            let evidence = journal::evidence(&fleet.db.lock().unwrap(), &pin)
+                .unwrap()
+                .into_iter()
+                .find(|e| e.platform == Os::Linux)
+                .unwrap();
+            assert_eq!(evidence.required.len(), checks.len());
+            for check in checks {
+                assert!(evidence.passed.contains(&check.key));
+            }
+            assert_eq!(activity.waited_for("build-outputs"), None);
+            assert_eq!(activity.waited_for("outputs-in-use"), None);
+        };
+        run(&commit(CUT), 'a', "original");
+        assert_eq!(builds.launched_builds(), 1);
+        let head = fleet.repair();
+        if edited {
+            builds.edit_program_input();
+            write_tool(&path, "repaired");
+        }
+        run(&head, 'b', if edited { "repaired" } else { "original" });
+        assert_eq!(builds.launched_builds(), 1 + usize::from(edited));
+    }
+}

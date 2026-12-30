@@ -261,6 +261,7 @@ fn product(build: &str, inputs: &[&str]) -> Product {
         skips_test_modules: false,
         programs: Vec::new(),
         program_scope: ProgramScope::Tree,
+        programs_from: None,
         test_programs: std::collections::BTreeMap::new(),
         compiles: false,
         grows: false,

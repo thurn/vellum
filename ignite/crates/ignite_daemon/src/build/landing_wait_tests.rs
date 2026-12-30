@@ -407,3 +407,68 @@ fn a_landing_returns_the_first_grant_to_let_tests_link_its_program() {
         }
     }
 }
+
+/// A request already waiting on the larger build can use its snapshot as soon
+/// as it finishes, without taking a second turn writing the same outputs.
+#[test]
+fn a_waiting_program_uses_the_bundle_that_just_finished() {
+    let (f, id, path) = programs_tests::bundled_programs("bundle-wait", true);
+    lock(&f.landing).push(id.clone());
+    let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+    let steps = Steps::new(clock.clone());
+    let land = steps.begin(
+        Kind::Verb("land".into()),
+        Work {
+            class: Some(Class::Land),
+            ..Work::default()
+        },
+    );
+    let manager = f.manager.clone();
+    let bundle = thread::spawn(move || manager.ensure(&id, "bundle", &[]));
+    f.launcher.wait_for(|s| s.active == 1);
+    let (manager, activity) = (f.manager.clone(), land.clone());
+    let tool = thread::spawn(move || {
+        let _entered = activity.enter();
+        manager.ensure(&tree(), "programs", &[])
+    });
+    until_waiting(&f.manager, (0, 1));
+    clock.advance(10.0);
+    f.launcher.release_one();
+    f.launcher.release_one();
+    assert!(matches!(bundle.join().unwrap(), BuildResult::Built { .. }));
+    assert!(matches!(tool.join().unwrap(), BuildResult::Current));
+    assert_eq!(land.waited_for("build-outputs"), Some(10.0));
+    assert_eq!(f.launched_builds(), 1);
+    assert_eq!(programs_tests::tool_contents_for_check(&path), "original");
+}
+
+/// A repair can need only the smaller product. Neither an edit to its own
+/// package nor an edit to the library it links may reuse the older bundle.
+#[test]
+fn a_program_builds_when_the_only_bundle_predates_an_edit() {
+    for package in ["a", "b"] {
+        let (f, id, path) =
+            programs_tests::bundled_programs(&format!("old-bundle-{package}"), false);
+        let steps = Steps::new(Arc::new(FakeClock::new(Timestamp::EPOCH)));
+        let tip = steps.begin(
+            Kind::Verb("tip-round".into()),
+            Work {
+                class: Some(Class::Tip),
+                ..Work::default()
+            },
+        );
+        let _entered = tip.enter();
+        assert!(matches!(
+            f.manager.ensure(&id, "bundle", &[]),
+            BuildResult::Built { .. }
+        ));
+        f.git.set_object(package, oid('2'));
+        programs_tests::write_tool(&path, "repaired");
+        assert!(matches!(
+            f.manager.ensure(&id, "programs", &[]),
+            BuildResult::Built { .. }
+        ));
+        assert_eq!(f.launched_builds(), 2);
+        assert_eq!(programs_tests::tool_contents_for_check(&path), "repaired");
+    }
+}

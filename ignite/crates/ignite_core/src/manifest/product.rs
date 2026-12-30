@@ -41,6 +41,10 @@ pub struct Product {
     /// Where landing, tip and idle checks may reuse a verified snapshot of the programs.
     #[serde(default, skip_serializing_if = "ProgramScope::is_tree")]
     pub program_scope: ProgramScope,
+    /// A product whose verified snapshot also supplies these programs. The manifest
+    /// promises the same features and profile for both commands.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programs_from: Option<String>,
     /// Program product to Cargo package whose integration tests build the same executable.
     /// The repository guarantees that the features and profile match. Only a program actually
     /// replaced by a successful test build can supply a snapshot of the named product.

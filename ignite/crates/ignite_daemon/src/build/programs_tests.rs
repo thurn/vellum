@@ -770,3 +770,23 @@ impl Fixture {
         self.git.set_object("a", oid(version));
     }
 }
+
+/// The larger command builds the tool with the same package and dependency as its own build.
+pub(crate) fn bundled_programs(name: &str, gated: bool) -> (Fixture, TreeId, PathBuf) {
+    let f = fixture(name, gated);
+    let mut manifest = (*f.manager.settings.manifest.get()).clone();
+    let tool = manifest.products.get_mut("programs").unwrap();
+    tool.inputs = vec![InputPattern::CrateLib("b".into())];
+    tool.program_scope = ProgramScope::Machine;
+    let mut bundle = tool.clone();
+    tool.programs_from = Some("bundle".into());
+    bundle.build.push_str(" --bin other");
+    bundle.programs.push("target/debug/other".into());
+    manifest.products.insert("bundle".into(), bundle);
+    f.manager.settings.manifest.set(manifest);
+    let path = f.dir.clone();
+    write_tool(&path, "original");
+    let other = format!("target/debug/other{}", std::env::consts::EXE_SUFFIX);
+    fs::write(path.join(other), "other").unwrap();
+    (f, tree(), path)
+}

@@ -287,7 +287,10 @@ impl BuildManager {
 
     /// What the builds that `plan` waited for have left it to build.
     fn left_after_wait(&self, plan: &Plan) -> Left {
-        if self.covered_by_other_product(plan) {
+        // The writer we waited for may have published a superset of our programs.
+        if (plan.program_source.is_some() && self.shares_programs(plan))
+            || self.covered_by_other_product(plan)
+        {
             return Left::Nothing;
         }
         // An overlapping selection may have built some or all of these packages.
