@@ -404,7 +404,8 @@ fn ignite_test_builds_only_the_binaries_that_can_hold_the_named_tests() {
     ] {
         let (world, ctx, checks, _, compiler) = comparison_workspace(true);
         let listing = serde_json::json!({"rust-suites": {suite: {
-            "binary-id": suite, "binary-name": suite, "package-name": "cards",
+            "binary-id": suite, "package-name": "cards",
+            "binary-name": suite.rsplit("::").next(),
             "testcases": {case: {"ignored": false, "filter-match": {"status": "matches"}}}
         }}});
         *world.launcher.listing.lock().unwrap() = listing.to_string();
