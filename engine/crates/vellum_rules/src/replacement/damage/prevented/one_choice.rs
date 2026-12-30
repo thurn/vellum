@@ -4,9 +4,10 @@
 //! Implements: none. The parent module keeps what each ability does for the damage.
 
 use super::super::{Candidate, Change, Key};
-use super::Prevented;
+use super::{Prevented, Removal};
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
+use vellum_kernel::Number as _;
 
 impl<L: Layout> Prevented<L> {
     /// Leaves out of `found` each ability that would put counters on its own permanent instead of the
@@ -28,6 +29,23 @@ impl<L: Layout> Prevented<L> {
             }
             _ => None,
         };
+        // An ability that prevents one damage for each counter it removes has nothing left to
+        // offer once damage dealt at the same time has claimed them all.
+        for place in found.iter_mut() {
+            if let Some(Candidate {
+                change:
+                    Change::PreventForRemoval {
+                        removes: (kind, Removal::EachPrevented),
+                        ..
+                    },
+                key: Key::Ability(by, ability),
+                ..
+            }) = *place
+                && self.unclaimed(s, (by, ability), kind).is_zero()
+            {
+                *place = None;
+            }
+        }
         let chosen = (found.iter().flatten().filter_map(on_this)).find(|&(by, ability)| {
             (self.rows.iter().flatten())
                 .any(|row| row.on == by && row.ability == ability && row.instead.is_some())

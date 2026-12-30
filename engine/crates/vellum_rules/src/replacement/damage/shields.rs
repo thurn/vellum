@@ -523,7 +523,11 @@ pub(super) fn candidate<L: Layout>(
         | ShieldFilter::Linked(_) => match shield.shield.limit {
             ShieldLimit::All => (Change::PreventAll, None),
             ShieldLimit::NextTime => (Change::PreventNextTime, None),
-            ShieldLimit::Next(_) => (Change::PreventSome, super::shown(s, t, shield.source)?),
+            ShieldLimit::Next(_)
+            | ShieldLimit::NextTimeAllBut(_)
+            | ShieldLimit::NextTimeUpTo(_) => {
+                (Change::PreventSome, super::shown(s, t, shield.source)?)
+            }
         },
     };
     Ok(Candidate {

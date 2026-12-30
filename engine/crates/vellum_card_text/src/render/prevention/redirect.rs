@@ -248,6 +248,13 @@ impl Ctx {
                     self.player(players)
                 )
             }
+            Some(whom @ Recipients::Permanents(Objects::Target(_))) if choose_source => {
+                let whom = self.recipients(whom);
+                let source = (self.noun(matching.source, Kind::Source)).indefinite(Kind::Source);
+                format!(
+                    "the next time {source} of your choice would deal {damage} to {whom} this turn, that source deals that damage to {instead} instead"
+                )
+            }
             Some(whom) => {
                 let whom = self.recipients(whom);
                 let source = (self.noun(matching.source, Kind::Source)).indefinite(Kind::Source);

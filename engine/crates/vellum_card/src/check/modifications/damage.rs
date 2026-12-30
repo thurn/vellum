@@ -218,12 +218,14 @@ const fn next_damage(
         Recipients::Players(Players::You | Players::Target(_))
             | Recipients::Permanents(Objects::Target(_))
             | Recipients::Both(Players::Target(_), Objects::Target(_))
-    ) || to_a_target && matches!(to, Recipients::Permanents(Objects::This));
+    ) || to_a_target && matches!(to, Recipients::Permanents(Objects::This))
+        // "... that would be dealt to this creature is dealt to its owner instead".
+        || matches!(to, Recipients::Players(Players::OwnerOf(Objects::This)));
     if !matches!(amount, crate::RedirectedAmount::Fixed(0)) && about && instead {
         Ok(())
     } else {
         Err(Malformed::NotYet(
-            "a redirection of the next damage other than from you and permanents you control, one permanent or a target, to you or a target, or from a target to this permanent",
+            "a redirection of the next damage other than from you and permanents you control, one permanent or a target, to you, its owner or a target, or from a target to this permanent",
         ))
     }
 }
@@ -249,7 +251,11 @@ const fn next_event(
     duration: Duration,
 ) -> Checked {
     let about = match (&matching.to, choose_source) {
-        (Some(Recipients::Players(Players::You)), true) => true,
+        // "... to you", or "... to target creature".
+        (
+            Some(Recipients::Players(Players::You) | Recipients::Permanents(Objects::Target(_))),
+            true,
+        ) => true,
         (Some(Recipients::Both(Players::You, Objects::This)), false) => {
             matches!(matching.source, crate::Filter::Any)
         }
@@ -268,7 +274,7 @@ const fn next_event(
         Ok(())
     } else {
         Err(Malformed::NotYet(
-            "a redirection of the next damage event this turn other than from you, from you and this permanent, or by this permanent, to you, this permanent or a target",
+            "a redirection of the next damage event this turn other than from you, from you and this permanent, from a target, or by this permanent, to you, this permanent or a target",
         ))
     }
 }

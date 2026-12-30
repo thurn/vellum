@@ -33,6 +33,11 @@ was not found and fixed in the same session. Newest first.
   card in exile may have. The note now has a memo of its own for permanents.
   Guard: the assertion in `State::remember` that found it, which the Lava Coil
   scenario of Hero of Bretagard reaches.
+- "When this creature dies, its owner ..." found no owner, so nobody lost or
+  gained anything: the player groups read "this creature's owner" only while the
+  permanent was still on the battlefield. No type tells an operand about a
+  permanent that left from one about a permanent that stayed. Guard:
+  `the_owner_of_a_creature_that_died_is_found` in `vellum_rules_tests`.
 
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR

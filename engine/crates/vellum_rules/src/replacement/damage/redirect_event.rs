@@ -54,12 +54,26 @@ pub(super) fn instruction<L: Layout>(
     if (choose_source || by_this) && from.is_none() {
         return Ok(Outcome::NOTHING);
     }
+    // "... to target creature": the one the effect is about, which may be gone already (see CR
+    // 608.2b).
+    let protected = match matching.to {
+        Some(about @ Recipients::Permanents(Objects::Target(_))) => {
+            match redirect_next::named(run, about) {
+                Some(Subject::Object(object)) if run.state().permanent(object).is_some() => {
+                    Some(object)
+                }
+                _ => return Ok(Outcome::NOTHING),
+            }
+        }
+        Some(Recipients::Both(_, Objects::This)) => this,
+        _ => None,
+    };
     let (stored, duration) = stored(run, matching, duration, 0);
     let (game, resolution) = run.resolving();
     let words = resolution.kept_words(game)?;
     let mut effect = stored.with_words(words).with_from(from);
-    if let (Some(Recipients::Both(_, Objects::This)), Some(this)) = (matching.to, this) {
-        effect = effect.with_protected(this);
+    if let Some(protected) = protected {
+        effect = effect.with_protected(protected);
     }
     continuous::start(game, resolution, Continuous::DamageTo(to, effect), duration)?;
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
@@ -82,9 +96,10 @@ pub(super) fn candidate<L: Layout>(
             Some(Recipients::Players(Players::You) | Recipients::Both(Players::You, _)),
             Recipient::Player(player),
         ) => player == you,
-        (Some(Recipients::Both(..)), Recipient::Permanent(r)) => {
-            at.effect.protected() == Some(r) && s.is_current(r)
-        }
+        (
+            Some(Recipients::Both(..) | Recipients::Permanents(Objects::Target(_))),
+            Recipient::Permanent(r),
+        ) => at.effect.protected() == Some(r) && s.is_current(r),
         _ => false,
     };
     let applies = to

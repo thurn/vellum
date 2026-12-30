@@ -301,6 +301,8 @@ const EXCEPT_IF_EMBALMED: u16 = 1 << 12;
 const ONLY_GRANTER: u16 = 1 << 13;
 /// Its effect outlasts its permanent until end of turn ([`Ability::lingering`]).
 const LINGERS: u16 = 1 << 14;
+/// Only the owner of its object activates it ([`Ability::owner_only`]).
+const OWNER_ONLY: u16 = 1 << 15;
 
 /// The builders: one for each kind of ability.
 impl Ability {
@@ -718,6 +720,25 @@ impl Ability {
         );
         Ability {
             flags: self.flags | OPPONENTS_ONLY,
+            ..self
+        }
+    }
+
+    /// "Only this creature's owner may activate this ability" ([CR 602.2]): "Only an object's
+    /// controller (or its owner, if it doesn't have a controller) can activate its activated
+    /// ability unless the object specifically says otherwise." A player who controls another
+    /// player's permanent can't activate it, and its owner can, controlling the ability.
+    /// Personal Incarnation.
+    ///
+    /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
+    #[must_use]
+    pub const fn owner_only(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated),
+            "only an activated ability says who may activate it"
+        );
+        Ability {
+            flags: self.flags | OWNER_ONLY,
             ..self
         }
     }

@@ -289,6 +289,10 @@ pub enum ShieldLimit<L: Layout = Small> {
     ///
     /// [CR 615.8]: https://yawgatog.com/resources/magic-rules/#R6158
     NextTime,
+    /// Prevents the next instance of damage but for this much of it, and is then used up.
+    NextTimeAllBut(L::Count),
+    /// Prevents up to this much of the next instance of damage, and is then used up.
+    NextTimeUpTo(L::Count),
     /// The remaining amount ([CR 615.7]): "Preventing 1 damage reduces the remaining shield
     /// by 1."
     ///
@@ -302,6 +306,8 @@ impl<L: Layout> ShieldLimit<L> {
             Self::All => ShieldLimit::All,
             Self::NextTime => ShieldLimit::NextTime,
             Self::Next(left) => ShieldLimit::Next(number(left)),
+            Self::NextTimeAllBut(dealt) => ShieldLimit::NextTimeAllBut(number(dealt)),
+            Self::NextTimeUpTo(most) => ShieldLimit::NextTimeUpTo(number(most)),
         }
     }
 }
@@ -688,6 +694,8 @@ impl<L: Layout> State<L> {
                 (prevented, left - prevented)
             }
             ShieldLimit::NextTime => (amount, L::Count::default()),
+            ShieldLimit::NextTimeAllBut(dealt) => (amount - amount.min(dealt), L::Count::default()),
+            ShieldLimit::NextTimeUpTo(most) => (amount.min(most), L::Count::default()),
         };
         if left > L::Count::default() {
             shield.limit = ShieldLimit::Next(left);

@@ -138,6 +138,27 @@ pub(super) fn preventing(
         )
         .collect(),
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],
+        // All of the next damage, and one more or less left over.
+        Prevention::NextTimeAllBut(n) => {
+            let mut near = vec![
+                ("all of it".to_owned(), Prevention::NextTime),
+                (
+                    format!("all but {}", n + 1),
+                    Prevention::NextTimeAllBut(n + 1),
+                ),
+            ];
+            if n > 0 {
+                near.push((
+                    format!("all but {}", n - 1),
+                    Prevention::NextTimeAllBut(n - 1),
+                ));
+            }
+            near
+        }
+        // Each near amount.
+        Prevention::OfThisDamage(amount) => (amounts(*amount).into_iter())
+            .map(|(name, amount)| (name, Prevention::OfThisDamage(leak(amount))))
+            .collect(),
         // More or less of it, and damage from any source.
         Prevention::NextFrom(n, source) => {
             let mut near = vec![

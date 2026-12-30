@@ -343,6 +343,11 @@ pub enum Rewrite {
     PreventAndRemoveCounters(CounterKind, Option<AbilityIx>),
     /// Prevent all the damage and remove that many counters of this kind, even with none left.
     PreventAndRemoveUpTo(CounterKind),
+    /// "For each 1 damage, if it has such a counter, remove one and prevent that 1 damage": damage
+    /// beyond the counters is dealt. Sources that deal damage at the same time share the counters,
+    /// which come off once all of it has been replaced (see CR 510.2). Damage that can't be
+    /// prevented is dealt and removes them all the same (see CR 615.12). Rock Hydra.
+    PreventOnePerCounterRemoved(CounterKind),
     /// While this permanent has a counter of this kind, prevent all damage to it and remove
     /// one such counter per simultaneous damage event (see CR 615.5). Damage that can't be
     /// prevented is dealt and still removes one counter (see CR 615.12).

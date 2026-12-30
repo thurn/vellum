@@ -4,8 +4,8 @@
 use super::{
     AIMED_REDUCTION, ANY_PLAYER, Ability, AbilityKind, Behavior, CANT_BE_COPIED,
     CONDITION_AT_TRIGGER_ONLY, Condition, Cost, Effect, Interface, ManaSet, Modal, ONLY_GRANTER,
-    OPPONENTS_ONLY, Players, RECIPIENT_FIRST, RuleChange, SHARES_PARAGRAPH, TargetSpec, Term,
-    Timing, WHERE_X, X_FROM_COST, X_NOT_ZERO,
+    OPPONENTS_ONLY, OWNER_ONLY, Players, RECIPIENT_FIRST, RuleChange, SHARES_PARAGRAPH, TargetSpec,
+    Term, Timing, WHERE_X, X_FROM_COST, X_NOT_ZERO,
 };
 
 /// What an ability is and says, for whoever reads a definition.
@@ -273,6 +273,12 @@ impl Ability {
         self.flags & OPPONENTS_ONLY != 0
     }
 
+    /// Whether only the owner of its object may activate it ([`Ability::owner_only`]).
+    #[inline]
+    pub const fn is_for_owner(&self) -> bool {
+        self.flags & OWNER_ONLY != 0
+    }
+
     /// Whether any player may activate it ([`Ability::any_player`]).
     #[inline]
     pub const fn is_for_any_player(&self) -> bool {
@@ -282,7 +288,7 @@ impl Ability {
     /// Whether a player other than the controller of its object may activate it.
     #[inline]
     pub const fn is_for_others(&self) -> bool {
-        self.flags & (OPPONENTS_ONLY | ANY_PLAYER | ONLY_GRANTER) != 0
+        self.flags & (OPPONENTS_ONLY | ANY_PLAYER | ONLY_GRANTER | OWNER_ONLY) != 0
     }
 
     /// Whether its effect links the cards it exiles to the tokens it creates for them

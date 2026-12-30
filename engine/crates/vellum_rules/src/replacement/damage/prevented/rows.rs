@@ -15,6 +15,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
+use crate::state::State;
 use crate::state::{CounterKind, ObjectRef};
 use crate::zones::tokens::ReadToken;
 
@@ -140,7 +141,10 @@ impl<L: Layout> Prevented<L> {
         (kind, removal): (CounterKind, Removal),
         p: &super::super::Damage<L>,
     ) -> Result<(), Full> {
-        let (amount, combat) = (p.amount, p.combat);
+        let (mut amount, combat) = (p.amount, p.combat);
+        if removal == Removal::EachPrevented {
+            amount = amount.min(self.unclaimed(game.state(), (by, ability), kind));
+        }
         let change = match removal {
             Removal::ThatMany(then) => CounterChange::RemoveThatMany(
                 then.map(|then| reflexive(game, (by, ability), then, combat)),
@@ -151,6 +155,7 @@ impl<L: Layout> Prevented<L> {
                 self.for_each_dealt(game, (by, ability), then, (amount, combat))?;
                 CounterChange::RemoveThatMany(None)
             }
+            Removal::EachPrevented => CounterChange::RemoveThatMany(None),
             Removal::One => CounterChange::RemoveOne,
             Removal::ThatManyForPlayers(kind) => CounterChange::RemoveAndGiveEach(kind),
         };
@@ -163,6 +168,24 @@ impl<L: Layout> Prevented<L> {
             lethal: lethal_to_each(game, p),
             amount,
         })
+    }
+
+    /// How many of the counters of `kind` on `by` its ability `ability` has not claimed yet for
+    /// damage dealt at the same time (see CR 510.2).
+    pub(in super::super) fn unclaimed(
+        &self,
+        s: &State<L>,
+        (by, ability): (L::Slot, ObjectAbility),
+        kind: CounterKind,
+    ) -> L::Count {
+        let on = s.object_ref(by);
+        let claimed = (self.rows.iter().flatten())
+            .filter(|row| row.on == on && row.ability == Some(ability) && row.kind == kind)
+            .fold(L::Count::default(), |sum, row| {
+                sum.saturating_add(row.amount)
+            });
+        let held = s.counters_of(by, kind);
+        held - held.min(claimed)
     }
 
     /// Adds `new` to the row of its permanent and ability.

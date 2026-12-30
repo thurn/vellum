@@ -21,6 +21,7 @@ mod damage_from;
 mod gains;
 mod library;
 mod may;
+mod offers;
 mod payments;
 mod player_counters;
 mod repeat;

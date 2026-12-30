@@ -121,6 +121,15 @@ impl<L: Layout> Scene<'_, L> {
                 who.insert(before.unwrap_or_else(|| owner(object.slot)));
             }
         }
+        // "When this creature dies, its owner ..." asks of the permanent that left.
+        if matches!(objects, Objects::This)
+            && who.is_empty()
+            && self.source().is_none()
+            && let Some(gone) = self.subject.of.source
+            && let Some(owner) = self.owner_of_gone(gone)
+        {
+            who.insert(owner);
+        }
         if matches!(objects, Objects::TriggeredOn | Objects::TriggeredOnIn(_))
             && who.is_empty()
             && let Some(gone) = self.subject.info.object

@@ -147,6 +147,16 @@ impl Replacement {
         }
     }
 
+    /// "For each 1 damage that would be dealt to this creature, if it has a [kind] counter on it,
+    /// remove one and prevent that 1 damage" ([`Rewrite::PreventOnePerCounterRemoved`]). (Rock
+    /// Hydra)
+    pub const fn prevents_one_damage_per_counter_removed(kind: CounterKind) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventOnePerCounterRemoved(kind),
+        }
+    }
+
     /// "If damage would be dealt to this creature, prevent that damage, remove that many [kind]
     /// counters from it, and create that many [tokens]"
     /// ([`Rewrite::PreventRemoveAndCreateTokens`]). As many tokens are created as there was damage,

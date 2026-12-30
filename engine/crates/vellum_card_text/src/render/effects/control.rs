@@ -358,8 +358,38 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "That player may pay any amount of mana. This Aura deals 2 damage to that player. Prevent X
+    /// of that damage": the payment and then the prevention come before the damage in the
+    /// definition, since a shield begins before what it prevents, and Oracle text says the damage
+    /// first ([`crate::Prevention::OfThisDamage`]).
+    fn paid_to_prevent_this(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::MayPay { player, cost },
+            prevent @ Effect::PreventDamage {
+                prevention: crate::Prevention::OfThisDamage(crate::effect::Amount::X),
+                ..
+            },
+            dealt @ Effect::DealDamage { .. },
+        ] = *effects
+        else {
+            return None;
+        };
+        if !cost.parts().is_empty() {
+            return None;
+        }
+        self.may = true;
+        let mut clauses =
+            vec![self.clause(player, ("pay", "pays"), |_| "any amount of mana".into())];
+        clauses.extend(self.effect_clauses(&dealt));
+        clauses.extend(self.effect_clauses(&prevent));
+        Some(clauses)
+    }
+
     /// A sequence's clauses. "X can't be greater than ..." follows what is done with the X paid.
     pub(super) fn sequence_bounding_x(&mut self, effects: &[Effect]) -> Vec<String> {
+        if let Some(clauses) = self.paid_to_prevent_this(effects) {
+            return clauses;
+        }
         let mut clauses = self
             .taking_a_spell(effects)
             .unwrap_or_else(|| self.sequence(effects));

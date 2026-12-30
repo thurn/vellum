@@ -4,14 +4,16 @@
 //! dealt damage.
 
 use vellum_card::effect::build::{
-    add_counters, creature as a_creature, deal_damage_to_any_target, redirect_next_to_any_target,
+    add_counters, creature as a_creature, deal_damage_to, deal_damage_to_any_target,
+    prevent_damage, redirect_next_event_from_chosen_source_to_target, redirect_next_to_any_target,
+    sequence,
 };
 use vellum_card::phrases::damage_times;
 use vellum_card::prelude::card;
 use vellum_card::{
     Ability, Amount, CardDef, Cost, CounterKind, DamageMatch, Duration, Effect, Face, Filter,
-    Keywords, ManaCost, ObjectAbility, Objects, Players, Recipients, Rewrite, SpecIx, TargetSpec,
-    Trigger, Types, Zone as CardZone,
+    Keywords, ManaCost, ObjectAbility, Objects, Players, PreventSide, Prevention, Recipients,
+    Replacement, Rewrite, SpecIx, TargetSpec, Trigger, Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -20,7 +22,7 @@ use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{Recipient, Sink};
 use crate::facade::state::Zone;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 const FREE: Face = Face {
     has_mana_cost: true,
@@ -113,6 +115,72 @@ static WITNESS: CardDef = card(
             .effect(&add_counters(Objects::This, CounterKind::PlusOne, 1))])],
 );
 
+/// "The next time a source of your choice would deal damage to target creature this turn, that
+/// source deals that damage to you instead."
+static MONOLITH: CardDef = card(
+    "Test Monolith",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&redirect_next_event_from_chosen_source_to_target(
+            Recipients::Players(Players::You),
+        ))])],
+);
+/// "The next time a source of your choice would deal damage to you this turn, prevent all but 1
+/// of that damage."
+static FIELD: CardDef = card(
+    "Test Field",
+    &[FREE
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&prevent_damage(
+            Recipients::Players(Players::You),
+            Prevention::NextTimeAllBut(1),
+            Some(&Filter::Any),
+            PreventSide::To,
+            false,
+        ))])],
+);
+/// "This spell deals 2 damage to you. Prevent 5 of that damage."
+static LEAK: CardDef = card(
+    "Test Leak",
+    &[FREE
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&sequence(&[
+            prevent_damage(
+                Recipients::Players(Players::You),
+                Prevention::OfThisDamage(&Amount::Fixed(5)),
+                None,
+                PreventSide::To,
+                false,
+            ),
+            deal_damage_to(Players::You, 2),
+        ]))])],
+);
+/// "For each 1 damage that would be dealt to this creature, if it has a +1/+1 counter on it,
+/// remove a +1/+1 counter from it and prevent that 1 damage."
+static HYDRA: CardDef = card(
+    "Test Hydra",
+    &[FREE
+        .types(Types::CREATURE)
+        .power_toughness(1, 9)
+        .abilities(&[Ability::replacing(
+            &Replacement::prevents_one_damage_per_counter_removed(CounterKind::PlusOne),
+        )])],
+);
+
+/// "When this creature dies, its owner loses 3 life."
+static MOURNER: CardDef = card(
+    "Test Mourner",
+    &[FREE
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[
+            Ability::triggered(&Trigger::DIES).effect(&Effect::LoseLife {
+                player: Players::OwnerOf(Objects::This),
+                amount: Amount::Fixed(3),
+            }),
+        ])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &DETOUR,
@@ -124,6 +192,11 @@ static CARDS: CardTable = CardTable::new(&[
     &HEALER,
     &QUAKE,
     &WITNESS,
+    &MONOLITH,
+    &FIELD,
+    &LEAK,
+    &HYDRA,
+    &MOURNER,
 ]);
 const DECK: &Decklist = &[
     (30, LAND.name),
@@ -136,6 +209,11 @@ const DECK: &Decklist = &[
     (1, HEALER.name),
     (1, QUAKE.name),
     (1, WITNESS.name),
+    (1, MONOLITH.name),
+    (1, FIELD.name),
+    (1, LEAK.name),
+    (1, HYDRA.name),
+    (1, MOURNER.name),
 ];
 
 fn game() -> Game {
@@ -329,4 +407,96 @@ fn a_doubled_damage_is_ordered_with_the_redirection() {
         assert_eq!(g.s.object(target).damage(), damage);
         assert_eq!(g.s.player(them).life(), 16);
     }
+}
+
+/// The creature is the target, not the source chosen: all of the next damage from that source to
+/// it is dealt to you, and nothing once it has left (see CR 614.9).
+#[test]
+fn all_the_next_damage_to_a_target_creature_is_dealt_to_you() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let source = g.give(them, BIG.name, Zone::Battlefield);
+    let other = g.give(them, BIG.name, Zone::Battlefield);
+    let target = g.give(them, SMALL.name, Zone::Battlefield);
+    let spell = g.give(me, MONOLITH.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pick_object(target);
+    g.pass_both();
+    g.pick_object(source);
+    let to_target = to(&g, target);
+    deal(&mut g, other, to_target, 1);
+    assert_eq!(g.s.object(target).damage(), 1);
+    deal(&mut g, source, to_target, 3);
+    assert_eq!(
+        (g.s.object(target).damage(), g.s.player(me).life()),
+        (1, 17)
+    );
+    deal(&mut g, source, to_target, 2);
+    assert_eq!(g.s.object(target).damage(), 3);
+}
+
+#[test]
+fn all_but_one_of_the_next_damage_is_prevented_and_the_shield_is_gone() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let source = g.give(them, BIG.name, Zone::Battlefield);
+    let spell = g.give(me, FIELD.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    g.pick_object(source);
+    deal(&mut g, source, Recipient::Player(me), 5);
+    assert_eq!(g.s.player(me).life(), 19);
+    deal(&mut g, source, Recipient::Player(me), 5);
+    assert_eq!(g.s.player(me).life(), 14);
+}
+
+/// "Prevent X of that damage" leaves no shield for other damage when X is more than was dealt.
+#[test]
+fn preventing_part_of_this_damage_leaves_nothing_behind() {
+    let mut g = game();
+    let me = g.me;
+    let spell = g.give(me, LEAK.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    assert_eq!(g.s.player(me).life(), 20);
+    assert!(!g.s.has_damage_effects());
+}
+
+/// Damage beyond the counters is dealt.
+#[test]
+fn one_damage_is_prevented_for_each_counter_removed() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let source = g.give(them, BIG.name, Zone::Battlefield);
+    let hydra = g.give(me, HYDRA.name, Zone::Battlefield);
+    g.s.board()
+        .set_counters(hydra, CounterKind::PlusOne, 3)
+        .unwrap();
+    let to_hydra = to(&g, hydra);
+    deal(&mut g, source, to_hydra, 2);
+    assert_eq!(g.s.object(hydra).damage(), 0);
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 1);
+    deal(&mut g, source, to_hydra, 4);
+    assert_eq!(g.s.object(hydra).damage(), 3);
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 0);
+}
+
+/// "Its owner" in a dies trigger is read of the permanent that left.
+#[test]
+fn the_owner_of_a_creature_that_died_is_found() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let source = g.give(them, BIG.name, Zone::Battlefield);
+    let mourner = g.give(me, MOURNER.name, Zone::Battlefield);
+    let to_mourner = to(&g, mourner);
+    deal(&mut g, source, to_mourner, 1);
+    crate::facade::sba::check(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    assert_eq!(g.s.object(mourner).zone(), Zone::Graveyard);
+    // The trigger of its death goes on the stack and resolves.
+    // The first answer of each decision: the trigger's order, then passing until it resolves.
+    for _ in 0..4 {
+        g.current();
+        g.choose(Choice(0));
+    }
+    assert_eq!(g.s.player(me).life(), 17);
 }

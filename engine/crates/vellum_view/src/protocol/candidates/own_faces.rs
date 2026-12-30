@@ -43,6 +43,7 @@ pub fn own_activated<L: Layout>(
     let controls = zone != Zone::Battlefield || obs.controller(slot) == obs.viewer();
     (abilities.iter().enumerate())
         .filter(|(_, a)| a.kind() == AbilityKind::Activated && a.zones().contains(zone))
+        .filter(|(_, a)| !a.is_for_owner() || object.owner() == Some(obs.viewer()))
         .filter(|(_, a)| {
             if controls {
                 !a.is_for_opponents()

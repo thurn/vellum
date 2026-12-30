@@ -95,6 +95,9 @@ pub(crate) enum Removal {
     /// One for each damage. The reflexive ability at this place of the same face, if there is one,
     /// triggers for the number removed ([`Rewrite::PreventAndRemoveCounters`]).
     ThatMany(Option<AbilityIx>),
+    /// One for each damage prevented, which is no more than the counters that no damage dealt at
+    /// the same time has claimed ([`Rewrite::PreventOnePerCounterRemoved`]).
+    EachPrevented,
     /// One for each damage, and its controller creates this token for each
     /// ([`Rewrite::PreventRemoveAndCreateTokens`]).
     ThatManyForTokens(vellum_card::AddedToken),

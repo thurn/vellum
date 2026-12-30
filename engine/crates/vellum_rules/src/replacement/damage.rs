@@ -234,7 +234,15 @@ fn replaced<L: Layout>(
         Some(together) => together,
         None => own.insert(Prevented::new(game.state())),
     };
+    let (to, source, combat) = (p.to, p.source, p.combat);
     let p = rewritten(game, p, counters, Applied::<L>::default())?;
+    // "Prevent X of that damage" says nothing about other damage, so a shield on this damage ends
+    // with it even where another effect left nothing for it to prevent.
+    for shield in game.state().shields_for(subject(to), source, combat) {
+        if matches!(shield.shield.limit, ShieldLimit::NextTimeUpTo(_)) {
+            counters.used_up(shield.timestamp);
+        }
+    }
     if let Some(own) = own {
         own.put(game)?;
     }
@@ -328,10 +336,18 @@ fn rewritten<L: Layout>(
                 left(prevents)
             }
             Change::PreventForRemoval { removes, prevents } => {
+                let mut kept = left(prevents);
                 if let Key::Ability(by, ability) = c.key {
+                    // Only as much is prevented as there are counters to remove for it.
+                    if let (kind, prevented::Removal::EachPrevented) = removes
+                        && prevents
+                    {
+                        let unclaimed = counters.unclaimed(game.state(), (by, ability), kind);
+                        kept = p.amount - p.amount.min(unclaimed);
+                    }
                     counters.remove(game, (by, ability), removes, &p)?;
                 }
-                left(prevents)
+                kept
             }
             Change::PreventForTrigger { then } => {
                 if let Key::Ability(by, ability) = c.key {
