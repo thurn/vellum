@@ -2,9 +2,10 @@
 //! spells, and cards or permanents of several zones.
 
 use super::super::Ctx;
-use super::target::how_many;
+use super::super::words::number;
+use super::target::{how_many, opponent_or_theirs};
 use super::{Filter, Kind, TargetKind, TargetSpec, Zone, list};
-use crate::Types;
+use crate::{PerPlayer, Types};
 
 impl Ctx {
     /// The phrases that are worded whole, apart from a noun for the filter.
@@ -102,7 +103,7 @@ impl Ctx {
 
     /// "Target player, planeswalker, or Sliver creature": a player, a planeswalker or a
     /// permanent of another kind, the player first. A subtype stands before its card type.
-    fn player_or_permanents(&mut self, spec: TargetSpec) -> Option<String> {
+    pub(super) fn player_or_permanents(&mut self, spec: TargetSpec) -> Option<String> {
         let Filter::AnyOf(branches) = spec.filter else {
             return None;
         };
@@ -129,7 +130,7 @@ impl Ctx {
 
     /// "Target activated ability, triggered ability, or noncreature spell": a filter that
     /// says which spells follows the abilities.
-    fn abilities_or_spell(&mut self, spec: TargetSpec) -> Option<String> {
+    pub(super) fn abilities_or_spell(&mut self, spec: TargetSpec) -> Option<String> {
         if spec.kind != TargetKind::SpellOrAbility
             || matches!(spec.filter, Filter::Any | Filter::Whose(_))
             || spec.several()
@@ -144,7 +145,7 @@ impl Ctx {
 
     /// "Instant or sorcery card from your graveyard or exiled card with flashback you own": a
     /// filter of two branches, each naming its zone ([`Filter::InZone`]).
-    fn graveyard_or_exiled(&mut self, spec: TargetSpec) -> String {
+    pub(super) fn graveyard_or_exiled(&mut self, spec: TargetSpec) -> String {
         let (graveyard, exiled) =
             zone_branches(spec.filter).expect("a graveyard-or-exile target names both zones");
         let kind = Kind::Card(None);
@@ -155,7 +156,7 @@ impl Ctx {
 
     /// "Up to X other target creatures from the battlefield and/or creature cards from
     /// graveyards", or of one target "another target creature or creature card from a graveyard".
-    fn permanent_or_graveyard(&mut self, spec: TargetSpec) -> String {
+    pub(super) fn permanent_or_graveyard(&mut self, spec: TargetSpec) -> String {
         let card = Kind::Card(None);
         let permanent = self.noun(spec.filter, Kind::Permanent);
         let buried = self.noun(spec.filter, card);
@@ -181,7 +182,7 @@ impl Ctx {
     }
 
     /// "Target nonland permanent or suspended card".
-    fn permanent_or_exiled(&mut self, spec: TargetSpec) -> String {
+    pub(super) fn permanent_or_exiled(&mut self, spec: TargetSpec) -> String {
         let (permanents, cards) =
             on_battlefield_or_exiled(spec.filter).expect("the filter says what each zone's are");
         let card = Kind::Card(None);
@@ -197,7 +198,7 @@ impl Ctx {
 
     /// "Target spell, nonland permanent, or card in a graveyard": one filter for all three,
     /// which lets every card in a graveyard be chosen.
-    fn any_of_three_zones(&mut self, spec: TargetSpec) -> String {
+    pub(super) fn any_of_three_zones(&mut self, spec: TargetSpec) -> String {
         let permanents = match spec.filter {
             Filter::AnyOf([Filter::InZone(Zone::Graveyard), permanents]) => *permanents,
             filter => filter,
