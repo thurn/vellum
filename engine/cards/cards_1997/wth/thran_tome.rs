@@ -10,18 +10,20 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ThranTome
-    .abilities(&[Ability::activated(Cost::of(mana("{5}"), &[CostPart::TAP]))
-        .target(&TargetSpec::opponent())
-        .effect(&sequence(&[
-            reveal(top_of_library(&Players::You, 3)),
-            choose(
-                target_player(),
-                Objects::RevealedBy(&Players::You),
-                Prompt::new(Purpose::Choose)
-                    .most(1)
-                    .places(Place::Graveyard, Place::None),
-            ),
-            Effect::PutIntoGraveyard(those()),
-            draw(you(), 2),
-        ]))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{5}"), &[CostPart::TAP]))
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                reveal(top_of_library(&Players::You, 3)),
+                choose(
+                    target_player(),
+                    Objects::RevealedBy(&Players::You),
+                    Prompt::new(Purpose::Choose)
+                        .most(1)
+                        .places(Place::Graveyard, Place::None),
+                ),
+                Effect::PutIntoGraveyard(those()),
+                draw(you(), 2),
+            ]))],
+    )
     .card();

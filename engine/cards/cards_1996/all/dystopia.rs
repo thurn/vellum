@@ -28,14 +28,15 @@ pub static CARD: CardDef = Printed::Dystopia
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("the player whose upkeep it is sacrifices a green permanent")
-            .battlefield(P0, &[Card::Dystopia])
-            .battlefield(P1, &[Prop::GreenCreature, Prop::Vanilla])
-            .actions(&[
-                advance_to(2, TurnStep::Draw),
-                THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
-                THEM.controls(Prop::Vanilla, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the player whose upkeep it is sacrifices a green permanent")
+                .battlefield(P0, &[Card::Dystopia])
+                .battlefield(P1, &[Prop::GreenCreature, Prop::Vanilla])
+                .actions(&[
+                    advance_to(2, TurnStep::Draw),
+                    THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
+                    THEM.controls(Prop::Vanilla, 1),
+                ]),
+        ];
 }

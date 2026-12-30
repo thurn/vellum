@@ -34,26 +34,27 @@ pub static CARD: CardDef = Printed::SongOfSerenity
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("an enchanted creature can't be declared as an attacker")
-            .interaction(&[Card::HolyStrength])
-            .battlefield(
-                P0,
-                &[
-                    Card::SongOfSerenity,
-                    Card::Plains,
-                    Prop::GreenCreature,
-                    Prop::Vanilla,
-                ],
-            )
-            .hand(P0, &[Card::HolyStrength])
-            .actions(&[
-                ME.casts(Card::HolyStrength),
-                ME.targets(Prop::GreenCreature),
-                Resolve,
-                ME.passes(),
-                // The one creature that isn't enchanted, or done.
-                ME.deciding(DecisionKind::Attacker, 2),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("an enchanted creature can't be declared as an attacker")
+                .interaction(&[Card::HolyStrength])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::SongOfSerenity,
+                        Card::Plains,
+                        Prop::GreenCreature,
+                        Prop::Vanilla,
+                    ],
+                )
+                .hand(P0, &[Card::HolyStrength])
+                .actions(&[
+                    ME.casts(Card::HolyStrength),
+                    ME.targets(Prop::GreenCreature),
+                    Resolve,
+                    ME.passes(),
+                    // The one creature that isn't enchanted, or done.
+                    ME.deciding(DecisionKind::Attacker, 2),
+                ]),
+        ];
 }

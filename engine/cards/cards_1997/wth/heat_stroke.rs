@@ -9,10 +9,12 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HeatStroke
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer)).effect(
-        &destroy(permanents(Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::BlockedOrBlockedByMatchingThisTurn(&Filter::Types(Types::CREATURE)),
-        ]))),
-    )])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer)).effect(
+            &destroy(permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::BlockedOrBlockedByMatchingThisTurn(&Filter::Types(Types::CREATURE)),
+            ]))),
+        ),
+    ])
     .card();

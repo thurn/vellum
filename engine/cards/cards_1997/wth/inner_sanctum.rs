@@ -15,15 +15,15 @@ pub static CARD: CardDef = Printed::InnerSanctum
     .abilities(&[
         Ability::cumulative_upkeep(Cost::of_parts(&[CostPart::Life(2)])),
         Ability::replacing(&Replacement {
-        replaces: Replaced::Damage(&DamageMatch {
-            source: Filter::Any,
-            to: Some(Recipients::Permanents(permanents(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::You),
-            ])))),
-            combat: None,
+            replaces: Replaced::Damage(&DamageMatch {
+                source: Filter::Any,
+                to: Some(Recipients::Permanents(permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ])))),
+                combat: None,
+            }),
+            rewrite: Rewrite::PreventAll,
         }),
-        rewrite: Rewrite::PreventAll,
-    }),
     ])
     .card();

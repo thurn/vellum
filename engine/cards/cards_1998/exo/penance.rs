@@ -23,8 +23,8 @@ pub static CARD: CardDef = Printed::Penance
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("the next damage of a red spell is prevented")
+    pub const SCENARIOS: &[Scenario] =
+        &[Scenario::new("the next damage of a red spell is prevented")
             .interaction(&[Card::LightningBolt])
             .battlefield(P0, &[Card::Penance])
             .hand(P0, &[Card::Island])
@@ -39,6 +39,5 @@ pub mod scenarios {
                 Resolve,
                 ME.life(20),
                 ME.library_top(&[Card::Island]),
-            ]),
-    ];
+            ])];
 }
