@@ -382,6 +382,9 @@ fn rewrite_after_vote(
         ChoiceEffect::SecretVote { options, then } => {
             inner(then).map(|then| Effect::secret_vote(options, then))
         }
+        ChoiceEffect::WithOpponent { eligible, then } => {
+            inner(then).map(|then| Effect::Choice(ChoiceEffect::WithOpponent { eligible, then }))
+        }
         ChoiceEffect::SecretVoteForPlayers { then } => {
             inner(then).map(Effect::secret_vote_for_players)
         }

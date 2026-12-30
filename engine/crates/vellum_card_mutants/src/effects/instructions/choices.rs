@@ -153,6 +153,8 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::RedistributeLifeTotals
         | ChoiceEffect::LookThenOffer { .. }
         | ChoiceEffect::TemptWithTokens { .. }
+        | ChoiceEffect::OfferTokensTogether { .. }
+        | ChoiceEffect::WithOpponent { .. }
         | ChoiceEffect::AlternateExileFromHand { .. }
         | ChoiceEffect::DistinctByOpponents(_)
         | ChoiceEffect::EachChoosesOwn { .. }

@@ -83,6 +83,10 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(reward, shape, out);
             }
         }
+        Effect::Choice(ChoiceEffect::WithOpponent { then, .. }) => {
+            out.push(instruction("WithOpponent", shape));
+            walk(then, shape, out);
+        }
         // "Each player votes for past or present", then what the votes do.
         Effect::Choice(
             ChoiceEffect::Vote { then, .. }

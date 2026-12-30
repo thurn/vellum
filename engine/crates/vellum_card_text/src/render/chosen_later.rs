@@ -9,7 +9,7 @@ use super::filters::Kind;
 use super::votes::SECRET_PAIR;
 use super::words::{list, with_article};
 use crate::characteristics::BasicLandTypes;
-use crate::effect::{Amount, Arrival, ChoiceEffect, CounterChoice, Effect, Objects};
+use crate::effect::{Amount, Arrival, ChoiceEffect, CounterChoice, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -55,6 +55,14 @@ impl Ctx {
                     "each opponent may create {tokens}. For each opponent who does, create {tokens}"
                 )
             }
+            ChoiceEffect::OfferTokensTogether { token, count } => {
+                let tokens = self.created_tokens(token, count, Arrival::NONE);
+                format!(
+                    "each opponent may create {tokens}. For each opponent who does, you create \
+                     {tokens}"
+                )
+            }
+            ChoiceEffect::WithOpponent { eligible, then } => self.with_opponent(eligible, then),
             ChoiceEffect::SecretCreatureVote => Self::secret_creature_vote(),
             ChoiceEffect::SecretCreaturePair => SECRET_PAIR.to_owned(),
             ChoiceEffect::SecretPlayerVote { opponent, you } => {
@@ -200,5 +208,32 @@ impl Ctx {
             "for each {each}, create {made}. Each of those tokens fights a different one of those \
              creatures"
         )]
+    }
+}
+
+impl Ctx {
+    /// "Choose an opponent who controls more lands than you. [Then what is done about them]."
+    fn with_opponent(&mut self, eligible: Players, then: &Effect) -> String {
+        let opponent = match eligible {
+            Players::OpponentsControllingMore(types) => {
+                let what = self
+                    .noun(Filter::Types(types), Kind::Permanent)
+                    .plural(Kind::Permanent);
+                format!("an opponent who controls more {what} than you")
+            }
+            _ => "an opponent".to_owned(),
+        };
+        let done = self.effect(then);
+        let done: Vec<String> = (done.iter())
+            .map(|sentence| {
+                // "You and that player each sacrifice a creature": the two named players each
+                // choose their own, which these cards don't say.
+                let sentence = sentence
+                    .replace("the chosen player", "that player")
+                    .replace(" of their choice", "");
+                super::words::capitalized(&sentence)
+            })
+            .collect();
+        format!("choose {opponent}. {}", done.join(". "))
     }
 }

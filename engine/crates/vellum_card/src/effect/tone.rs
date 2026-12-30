@@ -437,7 +437,10 @@ impl Effect {
             | Effect::ForEachTarget { effect, .. }
             | Effect::ForEachColor(effect)
             | Effect::WithSavedCount(_, effect)
-            | Effect::Choice(crate::ChoiceEffect::ExilePiles { then: effect, .. })
+            | Effect::Choice(
+                crate::ChoiceEffect::ExilePiles { then: effect, .. }
+                | crate::ChoiceEffect::WithOpponent { then: effect, .. },
+            )
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => effect.tone_acc(target, kind),

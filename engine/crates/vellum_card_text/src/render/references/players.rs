@@ -290,6 +290,22 @@ impl Ctx {
             {
                 "the player with the most life".to_owned()
             }
+            // "Each player who controls fewer lands than the player who controls the most lands."
+            crate::Condition::Compare(
+                left @ crate::Amount::Count(Objects::All {
+                    zone: crate::Zone::Battlefield,
+                    filter: Filter::All([Filter::Types(types), Filter::Whose(Players::You)]),
+                }),
+                crate::Comparison::LessThan,
+                crate::Amount::Most(Players::EachPlayer, most),
+            ) if players == Players::EachPlayer && *most == left => {
+                let what = self
+                    .noun(Filter::Types(*types), Kind::Permanent)
+                    .plural(Kind::Permanent);
+                format!(
+                    "each player who controls fewer {what} than the player who controls the most {what}"
+                )
+            }
             _ if super::super::random_opponent::attacks_that_player(condition) => {
                 format!("{} attacking that player", self.player(players))
             }

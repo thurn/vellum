@@ -42,6 +42,8 @@ impl Ctx {
             | ChoiceEffect::SecretVoteForCreatures { .. }
             | ChoiceEffect::SecretBinary { .. }
             | ChoiceEffect::CollectOptions { .. }
+            | ChoiceEffect::OfferTokensTogether { .. }
+            | ChoiceEffect::WithOpponent { .. }
             | ChoiceEffect::Counters(
                 CounterChoice::PutChosenCounterKind { .. }
                 | CounterChoice::MoveChosenCounters { .. }
@@ -243,6 +245,27 @@ impl Ctx {
                 let returned = self.return_to_battlefield(objects, false, None).join(", ");
                 let there = "to the battlefield";
                 returned.replacen(there, &format!("{there} face up or face down"), 1)
+            }
+            // "That player returns a creature card from their graveyard to the battlefield."
+            &ChoiceEffect::ReturnOneOf {
+                player,
+                among:
+                    Objects::InZoneOf {
+                        zone: crate::Zone::Graveyard,
+                        filter,
+                        ..
+                    },
+            } => {
+                let kind = super::filters::Kind::Card(None);
+                let card = self.noun(filter, kind).indefinite(kind);
+                self.clause(player, ("return", "returns"), |_| {
+                    let own = if player == Players::You {
+                        "your"
+                    } else {
+                        "their"
+                    };
+                    format!("{card} from {own} graveyard to the battlefield")
+                })
             }
             &ChoiceEffect::ReturnOneOf { player, among } => {
                 // "The exiled cards": what the ability carries while it lasts.

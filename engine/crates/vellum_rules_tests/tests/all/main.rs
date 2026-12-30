@@ -118,6 +118,7 @@ mod chosen_filters;
 mod chosen_hand_size;
 mod chosen_lands;
 mod chosen_players;
+mod chosen_players_offers;
 mod class_level;
 mod class_protection;
 mod cleave;
