@@ -718,6 +718,14 @@ opus = "claude-opus-5-6"
 sonnet = "claude-sonnet-5-6"
 haiku = "claude-haiku-5-5"
 
+# The third Claude account, with the same models.
+[pool.models.claude-c]
+high = "claude-opus-5-6"
+light = "claude-sonnet-5-6"
+opus = "claude-opus-5-6"
+sonnet = "claude-sonnet-5-6"
+haiku = "claude-haiku-5-5"
+
 # `light` runs Sol because the operator does not trust Terra's results, and Codex usage is far
 # below its weekly limit. `tier:terra` still names Terra. The newest Terra that Codex runs with a
 # ChatGPT account is 6.1: `gpt-6.2-terra` is refused.
@@ -783,6 +791,15 @@ require_file = ".claude-b/.claude.json"
 program = "claude"
 dialect = "claude"
 env = { CLAUDE_CONFIG_DIR = "~/.claude-b", CLAUDE_CODE_OAUTH_TOKEN = "" }
+args = ["--dangerously-skip-permissions", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", '{"mcpServers": {"playwright": {"command": "npx", "args": ["@playwright/mcp@latest"]}}}', "--settings", '{"effortLevel": "medium", "thinkingBudget": "high", "modelSettings": {"opus": {"autoCompactWindow": "auto"}, "sonnet": {"autoCompactWindow": "auto"}}}']
+
+# A third Claude account, set up like `claude-b`. A machine signs in with
+# `CLAUDE_CONFIG_DIR=~/.claude-c claude auth login`.
+[pool.cli.claude-c]
+require_file = ".claude-c/.claude.json"
+program = "claude"
+dialect = "claude"
+env = { CLAUDE_CONFIG_DIR = "~/.claude-c", CLAUDE_CODE_OAUTH_TOKEN = "" }
 args = ["--dangerously-skip-permissions", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", '{"mcpServers": {"playwright": {"command": "npx", "args": ["@playwright/mcp@latest"]}}}', "--settings", '{"effortLevel": "medium", "thinkingBudget": "high", "modelSettings": {"opus": {"autoCompactWindow": "auto"}, "sonnet": {"autoCompactWindow": "auto"}}}']
 
 [pool.cli.codex]
