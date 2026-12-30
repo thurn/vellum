@@ -52,9 +52,15 @@ pub enum PaidCost {
     /// Cast for its cleave cost, without the words in square brackets
     /// ([CR 702.148a](https://yawgatog.com/resources/magic-rules/#R702148a)).
     Cleave,
-    /// A creature spell whose squad cost was paid at least once
-    /// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)).
+    /// A squad payment in a recording made before the view reported its count.
     Squad,
+    /// The times a spell's squad cost was paid ([CR 702.157a]):
+    /// "As an additional cost to cast this spell, you may pay [cost] any number of times."
+    ///
+    /// [CR 702.157a]: https://yawgatog.com/resources/magic-rules/#R702157a
+    SquadWith {
+        count: u64,
+    },
     /// Cast from a graveyard with harmonize
     /// ([CR 702.180a](https://yawgatog.com/resources/magic-rules/#R702180a)).
     Harmonize,

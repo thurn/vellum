@@ -42,16 +42,20 @@ fn kicker(face: &vellum_card::Face, costs: vellum_card::Castings) -> PaidCost {
 /// The costs the spell `e` was cast with: a flashback cost, which is an alternative cost
 /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)), or else the options of
 /// its face that were paid.
-fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> Vec<PaidCost> {
+fn paid_costs<L: Layout>(
+    t: &GameTable,
+    e: &StackEntry<L>,
+    flashback: bool,
+    squad: impl Fn() -> Option<PaidCost>,
+) -> Vec<PaidCost> {
     let face = t.def(e.card()).face(e.face());
     if flashback {
         let mut paid = vec![PaidCost::Flashback];
-        if e.costs()
-            .listed(face)
-            .any(|option| matches!(option, CastingOption::Replicate { .. }))
-        {
-            paid.push(PaidCost::Replicate);
-        }
+        paid.extend(e.costs().listed(face).filter_map(|option| match option {
+            CastingOption::Replicate { .. } => Some(PaidCost::Replicate),
+            CastingOption::Squad(_) | CastingOption::SquadCost(_) => squad(),
+            _ => None,
+        }));
         paid.extend(conspired(t, e));
         return paid;
     }
@@ -73,7 +77,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             }),
             CastingOption::Evoke { .. } => Some(PaidCost::Evoke),
             CastingOption::Replicate { .. } => Some(PaidCost::Replicate),
-            CastingOption::Squad(_) | CastingOption::SquadCost(_) => Some(PaidCost::Squad),
+            CastingOption::Squad(_) | CastingOption::SquadCost(_) => squad(),
             CastingOption::Gift => Some(PaidCost::Gift),
             // Without the article: "Dragon beheld".
             CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. } => {
@@ -182,7 +186,7 @@ pub(super) fn stack_item_read<L: Layout>(
     let flashback = e
         .spell()
         .is_some_and(|spell| vellum_engine::flashback_paid(obs.shown(), spell));
-    stack_item_cast(t, obs, e, flashback, words)
+    stack_item_cast(t, obs, e, flashback, None, words)
 }
 
 fn stack_targets<L: Layout>(obs: Observation<'_, L>, e: &StackEntry<L>) -> Vec<TargetRef> {
@@ -300,16 +304,21 @@ pub(super) fn stack_item_cast<L: Layout>(
     obs: Observation<'_, L>,
     e: &StackEntry<L>,
     flashback: bool,
+    repeated: Option<u64>,
     words: Words,
 ) -> StackItem {
     let targets = stack_targets(obs, e);
     let source = e.object().map(|r| ObjectId(r.slot.num()));
-    if e.spell().is_some() {
+    if let Some(spell) = e.spell() {
+        let squad = || {
+            let count = repeated.unwrap_or_else(|| obs.shown().times_kicked(spell.slot).to_u64());
+            (count > 0).then_some(PaidCost::SquadWith { count })
+        };
         return StackItem::Spell {
             slot: source.expect("a spell's card"),
             targets,
             x: spell_x(t, obs, e),
-            paid: paid_costs(t, e, flashback),
+            paid: paid_costs(t, e, flashback, squad),
             taps_to_pay: vellum_engine::waterbends(obs.shown(), t, e).then_some(true),
             count: e.batch.count(),
         };
@@ -378,6 +387,10 @@ pub(super) fn stack_item_cast<L: Layout>(
         vellum_card_text::render_ability_of_read(def, up, ability, &words)
     });
     let replicate = replicate_text(def, e.face(), ability);
+    let squad = ability.is_squad().then(|| {
+        let count = i64::try_from(e.x.to_u64()).unwrap_or(i64::MAX);
+        crate::english().format(&vellum_messages::Msg::prompt_squad_confirm(count))
+    });
     let (source, name, title, text) = earthbend_plate(t, obs, e).map_or_else(
         || (source, ability_name(t, obs, e), None, text),
         |(land, name, words)| (land, name, Some("Earthbend".to_owned()), Some(words)),
@@ -404,7 +417,10 @@ pub(super) fn stack_item_cast<L: Layout>(
         station: ability.is_station(),
         speed,
         nth,
-        text: replicate.or_else(|| plate_text(t, obs, e, face)).or(text),
+        text: squad
+            .or(replicate)
+            .or_else(|| plate_text(t, obs, e, face))
+            .or(text),
         title,
         controller: side(obs, e.controller()),
         targets,

@@ -131,3 +131,128 @@ fn a_replicated_spell_shows_the_paid_option_to_both_players() {
         "neither view reported the paid replicate option: {seen:?}"
     );
 }
+
+#[test]
+fn squad_count_and_exile_payment_are_public_only_on_commit() {
+    use crate::play::Play;
+    use vellum_cards::names::{ISLAND, MOUNTAIN, RUTHLESS_RADRAT, SWAMP};
+    use vellum_engine::TurnStep;
+    use vellum_engine::card::Purpose;
+    use vellum_scenario::{P0, P1, Scenario};
+    use vellum_session::Status;
+    use vellum_session::prompt::{ButtonId, Click, ShapeBody};
+    use vellum_session::protocol::{Candidate, GameEvent, Side, ZoneName};
+
+    let board = Scenario::new("Choose eight cards to pay squad twice")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[RUTHLESS_RADRAT])
+        .battlefield(P0, &[SWAMP; 3])
+        .graveyard(
+            P0,
+            &[
+                SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, MOUNTAIN,
+            ],
+        )
+        .graveyard(P1, &[ISLAND])
+        .library(P0, &[SWAMP; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::with(&board, None, StopsSetting::EXACT);
+    let spell = play.named(RUTHLESS_RADRAT, ZoneName::Hand, Side::YOU)[0];
+    let foreign = play.named(ISLAND, ZoneName::Graveyard, Side::OPPONENT)[0];
+    let payment = play.named(SWAMP, ZoneName::Graveyard, Side::YOU);
+    let cast = |play: &mut Play| {
+        play.choose(|c| matches!(c, Candidate::Cast { .. }));
+        let prompt = &play.decision().prompt;
+        assert!(prompt.is(Purpose::Squad));
+        assert!(matches!(
+            &prompt.body,
+            ShapeBody::Number { values, value: 0, .. } if values == &[0, 1, 2]
+        ));
+        let before = play.prompt();
+        assert_eq!(
+            play.click(Click::Number { n: 3, on: None }).as_deref(),
+            Some(before.as_str()),
+        );
+        play.click(Click::Number { n: 2, on: None });
+        assert!(play.prompt().contains("Squad 2"));
+        play.press(ButtonId::Confirm);
+        assert!(play.decision().prompt.is(Purpose::ExileCost));
+    };
+    cast(&mut play);
+    let before = play.prompt();
+    assert_eq!(play.on(foreign).as_deref(), Some(before.as_str()));
+    play.on(payment[0]);
+    let opponent = play.game.opponent_view();
+    assert!(!matches!(opponent.status, Status::Deciding { .. }));
+    assert_eq!(opponent.players.at(Side::OPPONENT).graveyard.len(), 9);
+    assert!(
+        opponent
+            .stack
+            .iter()
+            .all(|item| { matches!(item, StackItem::Spell { paid, .. } if paid.is_empty()) })
+    );
+    assert!(
+        !opponent
+            .events
+            .iter()
+            .any(|event| matches!(event, GameEvent::Cast { .. }))
+    );
+
+    assert!(
+        play.decision()
+            .prompt
+            .buttons
+            .iter()
+            .any(|button| { button.id == ButtonId::Cancel && button.enabled })
+    );
+    play.view = play.game.cancel().unwrap();
+    assert_eq!(play.object(spell).zone, ZoneName::Hand);
+    assert_eq!(play.view.players.you().graveyard.len(), 9);
+    assert!(play.view.stack.is_empty());
+
+    cast(&mut play);
+    for slot in payment {
+        play.on(slot);
+    }
+    play.press(ButtonId::Confirm);
+    let opponent = play.game.opponent_view();
+    let count = |item: &StackItem| {
+        matches!(
+            item,
+            StackItem::Spell { paid, .. } if paid == &[PaidCost::SquadWith { count: 2 }]
+        )
+    };
+    for view in [&play.view, &opponent] {
+        assert!(view.stack.iter().any(count), "{:?}", view.stack);
+        assert!(
+            view.events
+                .iter()
+                .any(|event| { matches!(event, GameEvent::Cast { item, .. } if count(item)) })
+        );
+        assert_eq!(
+            view.objects
+                .iter()
+                .filter(|o| o.zone == ZoneName::Exile)
+                .count(),
+            8
+        );
+    }
+    play.choose(|c| matches!(c, Candidate::Pass));
+    let opponent = play.game.opponent_view();
+    for view in [&play.view, &opponent] {
+        assert!(view.stack.iter().any(|item| matches!(
+            item,
+            StackItem::Ability { triggered: true, text: Some(text), .. } if text == "Squad 2"
+        )));
+    }
+
+    play.choose(|c| matches!(c, Candidate::Pass));
+    let opponent = play.game.opponent_view();
+    for view in [&play.view, &opponent] {
+        assert!(
+            view.events
+                .iter()
+                .any(|event| matches!(event, GameEvent::TokensCreated { count: 2, .. }))
+        );
+    }
+}

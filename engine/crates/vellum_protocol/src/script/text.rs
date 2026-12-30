@@ -145,6 +145,7 @@ impl Display for Announced<'_> {
             for cost in paid {
                 match cost {
                     PaidCost::KickerWith { costs } => write!(f, " kicker {costs}")?,
+                    PaidCost::SquadWith { count } => write!(f, " squad {count}")?,
                     PaidCost::Beheld { what } => write!(f, " beheld {what}")?,
                     _ => write!(f, " {}", wire(cost))?,
                 }

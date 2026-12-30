@@ -3721,6 +3721,14 @@ recordings do not show them.
   every other badge.
 - **Split second.** The opponent is not stopped for priority while a
   split-second spell is on the stack; nothing new is drawn.
+- **Squad payments and copies.** The caster chooses how many times to pay under
+  "Choose options." The stepper starts at zero and stops at the highest
+  affordable count. Its button says "Squad N", and Cancel takes back the whole
+  cast. A cost paid by exiling or discarding cards opens the usual cost browser
+  for the total due. A zero-only choice is skipped. Once the cast is committed,
+  both players see the paid count on the spell. When the original enters, its
+  trigger shows the same count on the stack. The token copies enter together
+  when that trigger resolves.
 - **Strive.** A strive spell’s payment prompt shows the total cost including
   each target beyond the first. The target prompt offers only as many targets as
   the player can pay for.

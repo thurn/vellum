@@ -134,6 +134,8 @@ pub(super) struct Tags {
     foretold: Option<Line>,
     /// One line per distinct combination of paid kicker costs, also used during playback.
     kickers: BTreeMap<String, Line>,
+    /// One line per count of squad payments.
+    squads: BTreeMap<u64, Line>,
     /// Color changes share the status row, leaving any chosen value visible above it.
     colors: BTreeMap<u8, Line>,
     places: places::Labels,
@@ -190,8 +192,10 @@ impl Tags {
             .flat_map(|script| script.beats.iter().flatten())
             .filter_map(|step| step.act.stack_item());
         for item in view.stack_with_resolving().chain(scripted) {
-            if let StackItem::Spell { paid, .. } = item
-                && let Some(costs) = paid.iter().find_map(kicker_costs)
+            let StackItem::Spell { paid, .. } = item else {
+                continue;
+            };
+            if let Some(costs) = paid.iter().find_map(kicker_costs)
                 && !self.kickers.contains_key(costs)
             {
                 // Stack entries cover the right side of the card below them. Keep the
@@ -205,6 +209,17 @@ impl Tags {
                 let block = text.unscaled_block(&label, copy_style(tuning)).clone();
                 wanted.want(&block, scale);
                 self.kickers.insert(costs.to_owned(), whole(block));
+            }
+            if let Some(count) = paid.iter().find_map(|cost| match *cost {
+                PaidCost::SquadWith { count } => Some(count),
+                _ => None,
+            }) && let std::collections::btree_map::Entry::Vacant(slot) = self.squads.entry(count)
+            {
+                let count = i64::try_from(count).unwrap_or(i64::MAX);
+                let label = words.format(&Msg::prompt_squad_confirm(count));
+                let block = text.unscaled_block(&label, copy_style(tuning)).clone();
+                wanted.want(&block, scale);
+                slot.insert(whole(block));
             }
         }
         self.prepare_colors(view, text, wanted, (scale, tuning), words);
@@ -268,6 +283,7 @@ impl Tags {
             .chain(self.statuses.iter().flatten())
             .chain(&self.foretold)
             .chain(self.kickers.values())
+            .chain(self.squads.values())
             .chain(self.colors.values())
             .chain(self.places.lines())
             .map(|line| &line.block);
@@ -313,8 +329,11 @@ impl Tags {
         self.places.on(object)
     }
 
-    pub fn kicker(&self, cost: &PaidCost) -> Option<&Line> {
-        self.kickers.get(kicker_costs(cost)?)
+    pub fn casting_cost(&self, cost: &PaidCost) -> Option<&Line> {
+        match cost {
+            PaidCost::SquadWith { count } => self.squads.get(count),
+            _ => self.kickers.get(kicker_costs(cost)?),
+        }
     }
 
     /// The ellipsis a cut line ends with.

@@ -65,6 +65,7 @@ fn cast_item<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) ->
         x,
         costs,
         flashback,
+        replicates,
         ..
     } = e.clone()
     else {
@@ -98,6 +99,7 @@ fn cast_item<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) ->
         obs,
         &entry,
         flashback && obs.card(spell.slot).is_some(),
+        Some(vellum_engine::UnsignedNumber::to_u64(replicates)),
         words,
     )
 }

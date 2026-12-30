@@ -139,6 +139,7 @@ hud-inspector-paid-beam-me-up = beam me up
 hud-inspector-paid-cleave = cleave
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-squad = squad
+hud-inspector-paid-squad-with = squad { $count }
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-harmonize = harmonize
 # Composed: as `hud-inspector-paid-kicker`.

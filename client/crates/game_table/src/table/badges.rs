@@ -416,10 +416,10 @@ impl Badges {
                 self.top_label(line, &mut offset, (card, on), builder);
             }
         }
-        // A foretold card or a kicked spell has a label at the foot's left like a copy's.
+        // Foretell, kicker and squad use the same label position as a copy.
         let label = match object.zone {
             ZoneName::Exile => self.tags.status(object),
-            ZoneName::Stack => cast_for.and_then(|cost| self.tags.kicker(cost)),
+            ZoneName::Stack => cast_for.and_then(|cost| self.tags.casting_cost(cost)),
             _ => None,
         };
         let x = -corner.x + self.tuning().counter.left * self.em();

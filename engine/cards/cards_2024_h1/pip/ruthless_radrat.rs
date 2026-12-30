@@ -67,6 +67,37 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, Card::Swamp, 0),
                 ME.has(Zone::Exile, Card::Swamp, 8),
             ]),
+        // The bottom card can be left behind, so the player has a real exile choice.
+        Scenario::new("Ruthless Radrat chooses eight of nine cards for squad")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Prop::Vanilla])
+            .battlefield(P1, &[Card::Island, Prop::Flier])
+            .graveyard(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                ],
+            )
+            .graveyard(P1, &[Card::Island])
+            .hand(P0, &[RADRAT])
+            .actions(&[
+                ME.casts(RADRAT),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                ME.picks(Card::Swamp),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Graveyard, Card::Mountain, 1),
+                ME.has(Zone::Exile, Card::Swamp, 8),
+                THEM.has(Zone::Graveyard, Card::Island, 1),
+                ME.controls(RADRAT, 3),
+            ]),
         // Countered after paying squad: the four graveyard cards remain exiled and no tokens enter.
         Scenario::new("Countered Ruthless Radrat keeps exiled cards and makes no tokens")
             .battlefield(P0, &[Card::Swamp; 3])
