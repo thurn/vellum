@@ -10,6 +10,8 @@ use ignite_core::protocol::hub::DiskObservation;
 use super::*;
 use crate::build::{BuildManager, BuildSettings, DiskRoom, TreeFacts};
 use crate::steps::{Kind, Steps, Work};
+use crate::trees::RoomReclaim;
+use crate::trees::tests::count_size_scans;
 
 const GB: u64 = ignite_core::capacity::BYTES_PER_GB;
 const FREE: u64 = 1_800_000_000;
@@ -512,6 +514,38 @@ fn a_cloud_landing_reclaims_an_idle_target_beside_a_running_build_without_disk_s
     assert_eq!(*f.room.paused.lock().unwrap(), Duration::ZERO);
     let waits = f.waits();
     assert!(!waits.contains_key("land:disk-space"), "{waits:?}");
+}
+
+/// One request for room trims the target and then discards the lint target inside it. The
+/// gate above measures on other threads, so this asks for the room directly to count walks.
+#[test]
+fn a_request_for_room_walks_a_discarded_target_only_as_part_of_the_trim() {
+    let f = RebasingGate::new(3 * GB, false, false);
+    let trees = &f.build_tree.trees;
+    let lint = BTreeSet::from(["target/clippy".to_owned()]);
+    let request = || {
+        count_size_scans(|| {
+            trees
+                .reclaim_for_room(&f.tree, (FREE, GB), &lint, || true)
+                .unwrap()
+        })
+    };
+
+    let reader = crate::trees::command_lock(&f.build_tree.repo).unwrap();
+    reader.lock_shared().unwrap();
+    let (held, scans) = request();
+    assert!(matches!(held, RoomReclaim::Blocked(_)));
+    assert!(scans.is_empty(), "{scans:?}");
+    assert!(f.room.lint_cache.is_file());
+    drop(reader);
+
+    let (result, scans) = request();
+    assert!(matches!(result, RoomReclaim::Cleaned(3072)));
+    assert!(!f.room.lint_cache.exists());
+    let target = f.build_tree.repo.join("target");
+    assert!(target.join("debug/kept-test").is_file());
+    assert!(scans.contains(&target), "{scans:?}");
+    assert!(!scans.contains(&target.join("clippy")), "{scans:?}");
 }
 
 #[cfg(unix)]

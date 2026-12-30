@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::{fs, io};
 
-use super::super::{CleanupMode, Eviction, Size, reclaim};
+use super::super::{CleanupMode, Eviction, Known, Size, reclaim};
 use super::{DEV, FINGERPRINT_SCANS, Target, set_dir_modified};
 
 pub(super) fn clean<E: From<io::Error>>(
@@ -48,6 +48,7 @@ fn reclaim_scans_each_fingerprint_once_and_keeps_live_dependencies() {
         &BTreeSet::new(),
         Size::Logical,
         Eviction::Largest,
+        &mut Known::default(),
         |stage, bytes| passes.push((stage, bytes)),
     )
     .unwrap();
@@ -123,6 +124,7 @@ fn cleanup_deletes_replaced_incremental_sessions_before_any_whole_cache() {
         &BTreeSet::new(),
         Size::Logical,
         Eviction::Oldest,
+        &mut Known::default(),
         |stage, bytes| {
             stages.push((stage, bytes));
         },

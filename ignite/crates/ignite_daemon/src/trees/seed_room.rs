@@ -14,7 +14,7 @@ use ignite_core::ids::{Commit, TreeId};
 use serde::{Deserialize, Serialize};
 
 use super::super::Trees;
-use super::super::disk::profile_dirs;
+use super::super::disk::{Known, profile_dirs};
 use super::super::seed::Seeding;
 use super::super::store_error;
 use super::fit::is_required;
@@ -199,8 +199,14 @@ impl Trees {
                 .ok_or_else(|| format!("tree {tree} has no row"))?;
             self.directories(&locked, &row)
         };
-        self.reclaim_locked(tree, &dirs, missing, "the cloud build pack")
-            .map_err(|error| error.to_string())
+        self.reclaim_locked(
+            tree,
+            &dirs,
+            missing,
+            "the cloud build pack",
+            &mut Known::default(),
+        )
+        .map_err(|error| error.to_string())
     }
 
     /// Whether `tree` holds Cargo's outputs for a workspace that `required` (`[pool.cloud]

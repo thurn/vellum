@@ -272,13 +272,15 @@ fn unchanged_reclaim_passes_reuse_the_tree_size() {
         assert_eq!(reclaimed, if enough { 10 } else { 20 });
         assert_eq!(reclaimed >= needed, enough);
         assert_eq!(
-            fs::read_dir(incremental).unwrap().count(),
+            fs::read_dir(&incremental).unwrap().count(),
             usize::from(enough)
         );
         assert!(kept.is_file());
-        // Previously this walked the whole output five times, including after three no-op
-        // passes. The initial measurement and the one after removing caches still run.
+        // The whole output is walked before the passes and after the one that removes caches,
+        // not after a pass that deletes nothing. The first walk also sizes each cache, so none
+        // is walked on its own.
         assert_eq!(scans.iter().filter(|path| **path == output).count(), 2);
+        assert!(!scans.iter().any(|path| path.starts_with(&incremental)));
     }
 }
 

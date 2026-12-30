@@ -8,9 +8,10 @@ use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 
 use super::super::seed::tree_locks;
+use super::known::measure_noting;
 use super::{
-    children, objects, profile_dirs, remove_output, removed::sweep_removed, sweep_superseded,
-    sweep_unused, traced_units,
+    Known, children, objects, profile_dirs, remove_output, removed::sweep_removed,
+    sweep_superseded, sweep_unused, traced_units,
 };
 
 pub(in crate::trees) struct Measurement {
@@ -94,44 +95,9 @@ impl Size {
 
 fn measure(
     dirs: &[PathBuf],
-    mut file_bytes: impl FnMut(&Path, &fs::Metadata) -> u64,
+    file_bytes: impl FnMut(&Path, &fs::Metadata) -> u64,
 ) -> io::Result<u64> {
-    dirs.iter()
-        .filter(|path| {
-            !dirs
-                .iter()
-                .any(|parent| parent != *path && path.starts_with(parent))
-        })
-        .try_fold(0_u64, |sum, path| {
-            #[cfg(test)]
-            crate::trees::tests::record_size_scan(path);
-            bytes(path, &mut file_bytes).map(|bytes| sum.saturating_add(bytes))
-        })
-}
-
-fn bytes(path: &Path, file_bytes: &mut impl FnMut(&Path, &fs::Metadata) -> u64) -> io::Result<u64> {
-    let meta = match fs::symlink_metadata(path) {
-        Ok(meta) => meta,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(0),
-        Err(error) => return Err(error),
-    };
-    if meta.is_dir() {
-        // A build measuring another product's output can see Cargo replace a directory
-        // between reading its metadata and opening it.
-        let mut entries = match fs::read_dir(path) {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(0),
-            Err(error) => return Err(error),
-        };
-        return entries.try_fold(0_u64, |sum, entry| {
-            bytes(&entry?.path(), file_bytes).map(|bytes| sum.saturating_add(bytes))
-        });
-    }
-    Ok(if meta.is_file() {
-        file_bytes(path, &meta)
-    } else {
-        0
-    })
+    measure_noting(dirs, file_bytes, &mut |_, _| ())
 }
 
 /// File sizes, with files that share an inode counted once. Cargo hard-links top-level outputs
@@ -249,7 +215,7 @@ impl Pass {
         dirs: &[PathBuf],
         used: &BTreeSet<PathBuf>,
         (before, target): (u64, u64),
-        size: Size,
+        (size, known): (Size, &Known),
         eviction: Eviction,
         before_delete: &mut impl FnMut() -> Result<(), E>,
     ) -> Result<bool, E> {
@@ -259,7 +225,7 @@ impl Pass {
             Self::Sessions => return Ok(sweep_sessions(&incremental_caches(dirs)?)?),
             Self::Incremental => {
                 let caches = incremental_caches(dirs)?;
-                return Ok(trim_incremental(caches, excess, size, eviction)?);
+                return Ok(trim_incremental(caches, excess, size, eviction, known)?);
             }
             Self::Profiles => {
                 return trim_profiles(dirs, used, excess, target, size, before_delete);
@@ -392,7 +358,7 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
             dirs,
             used,
             (before, target),
-            size,
+            (size, &Known::default()),
             eviction,
             &mut before_delete,
         );
@@ -418,12 +384,13 @@ pub(in crate::trees) fn reclaim(
     used: &BTreeSet<PathBuf>,
     size: Size,
     eviction: Eviction,
+    known: &mut Known,
     mut log: impl FnMut(&'static str, u64),
 ) -> io::Result<u64> {
     if needed == 0 {
         return Ok(0);
     }
-    let start = size.measure(dirs)?;
+    let start = known.walk(size, dirs)?;
     let target = start.saturating_sub(needed);
     let mut before = start;
     let mut noop = || -> io::Result<()> { Ok(()) };
@@ -436,13 +403,14 @@ pub(in crate::trees) fn reclaim(
         if before <= target {
             break;
         }
-        let result = pass.clean(dirs, used, (before, target), size, eviction, &mut noop);
+        let goal = (before, target);
+        let result = pass.clean(dirs, used, goal, (size, known), eviction, &mut noop);
         // The caller holds the output locks. A pass that made no changes leaves the
         // previous measurement valid. An error can follow a partial deletion.
         if matches!(result, Ok(false)) {
             continue;
         }
-        let after = size.measure(dirs)?;
+        let after = known.walk(size, dirs)?;
         log(pass.label(), before.saturating_sub(after));
         result?;
         before = after;
@@ -475,7 +443,8 @@ pub(in crate::trees) fn reclaim_unused_caches(
         }
     }
     let caches = profile_caches(idle)?;
-    let start = Size::Logical.measure(&caches)?;
+    let mut known = Known::default();
+    let start = known.walk(Size::Logical, &caches)?;
     let mut freed = 0;
     for pass in [Pass::Sessions, Pass::Incremental] {
         if freed >= needed {
@@ -485,12 +454,13 @@ pub(in crate::trees) fn reclaim_unused_caches(
             sweep_sessions(&caches)?
         } else {
             let excess = needed - freed;
-            trim_incremental(caches.clone(), excess, Size::Logical, Eviction::Largest)?
+            let caches = caches.clone();
+            trim_incremental(caches, excess, Size::Logical, Eviction::Largest, &known)?
         };
         if !changed {
             continue;
         }
-        let total = start.saturating_sub(Size::Logical.measure(&caches)?);
+        let total = start.saturating_sub(known.walk(Size::Logical, &caches)?);
         if total > freed {
             log(pass.label(), total - freed);
         }
@@ -568,14 +538,15 @@ fn trim_incremental(
     excess: u64,
     size: Size,
     eviction: Eviction,
+    known: &Known,
 ) -> io::Result<bool> {
     let mut before_delete = || Ok(());
     match eviction {
-        Eviction::Oldest => remove_oldest(caches, excess, size, &mut before_delete),
+        Eviction::Oldest => remove_oldest(caches, excess, (size, known), &mut before_delete),
         Eviction::Largest => remove_in_order(
             caches,
             excess,
-            size,
+            (size, known),
             |_, bytes| Reverse(bytes),
             None,
             &mut before_delete,
@@ -702,7 +673,7 @@ fn remove_profiles<E: From<io::Error>>(
     remove_in_order(
         paths,
         excess,
-        size,
+        (size, &Known::default()),
         |path, bytes| (is_shared_debug_profile(path), last_written(path), bytes),
         Some(goal),
         before_delete,
@@ -714,7 +685,7 @@ fn remove_profiles<E: From<io::Error>>(
 fn remove_oldest<E: From<io::Error>>(
     paths: Vec<PathBuf>,
     excess: u64,
-    size: Size,
+    size: (Size, &Known),
     before_delete: &mut impl FnMut() -> Result<(), E>,
 ) -> Result<bool, E> {
     remove_in_order(
@@ -736,14 +707,17 @@ fn remove_oldest<E: From<io::Error>>(
 fn remove_in_order<K: Ord, E: From<io::Error>>(
     paths: Vec<PathBuf>,
     excess: u64,
-    size: Size,
+    (size, known): (Size, &Known),
     key: impl Fn(&Path, u64) -> K,
     verified_goal: Option<(&[PathBuf], u64)>,
     before_delete: &mut impl FnMut() -> Result<(), E>,
 ) -> Result<bool, E> {
     let mut entries = Vec::new();
     for path in paths {
-        let bytes = size.measure(std::slice::from_ref(&path))?;
+        let bytes = match known.get(&path) {
+            Some(bytes) => bytes,
+            None => size.measure(std::slice::from_ref(&path))?,
+        };
         if bytes > 0 {
             entries.push((key(&path, bytes), path, bytes));
         }

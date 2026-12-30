@@ -5740,5 +5740,10 @@
     "label": "Train verification reuses the recorder that the headless build already published at the same inputs. On release train 65, generation 2, jarvis and cygnus each ran a second build for that recorder.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A cleanup that makes room for a build sizes each incremental cache and discardable output directory during its first walk of the outputs, and no longer walks them again before deleting them.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

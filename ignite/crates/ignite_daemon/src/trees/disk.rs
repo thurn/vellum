@@ -16,6 +16,7 @@ use super::{Trees, store_error};
 
 #[cfg(test)]
 mod cargo_tests;
+mod known;
 mod largest;
 mod objects;
 mod removed;
@@ -127,10 +128,13 @@ impl Trees {
         let _reclaiming = reclaiming(tree, free, needed);
         let mut released = 0;
         let mut fruitless = false;
+        // The trim walks the discardable outputs too, and the exclusive lock keeps them as
+        // that walk found them.
+        let mut known = Known::noting(discardable.clone());
         if trim {
             let mut result = None;
             self.releasing_outputs(&mut || {
-                result = Some(self.reclaim_locked(tree, &dirs, needed, "the build"));
+                result = Some(self.reclaim_locked(tree, &dirs, needed, "the build", &mut known));
             });
             released = result.transpose()?.unwrap_or_default();
             fruitless = released < needed;
@@ -143,7 +147,10 @@ impl Trees {
             if !is_dir(&dir) {
                 continue;
             }
-            let bytes = Size::Logical.measure(std::slice::from_ref(&dir))?;
+            let bytes = match known.get(&dir) {
+                Some(bytes) => bytes,
+                None => Size::Logical.measure(std::slice::from_ref(&dir))?,
+            };
             if !may_discard() {
                 break;
             }
@@ -240,6 +247,7 @@ impl Trees {
         dirs: &[PathBuf],
         needed: u64,
         purpose: &str,
+        known: &mut Known,
     ) -> Result<u64> {
         let _step = crate::steps::during(format!("reclaiming outputs in {tree} for disk space"));
         let mut passes = Vec::new();
@@ -254,6 +262,7 @@ impl Trees {
             &BTreeSet::new(),
             Size::Logical,
             eviction,
+            known,
             |stage, bytes| {
                 passes.push(stage);
                 self.report_cleanup(format!(
@@ -646,4 +655,5 @@ pub(super) use ceiling::{
     CleanupMode, Eviction, Measurement, Size, clean, directories, reclaim, reclaim_unused_caches,
     size,
 };
+pub(super) use known::Known;
 pub(crate) use largest::largest_directories;
