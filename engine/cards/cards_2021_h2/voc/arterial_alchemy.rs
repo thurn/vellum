@@ -7,7 +7,7 @@
 //! Blood tokens you control are Equipment in addition to their other types and have "Equipped
 //! creature gets +2/+0" and equip {2}.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::BLOOD;
@@ -90,6 +90,21 @@ pub mod scenarios {
                 THEM.targets(ALCHEMY),
                 ME.pt(Prop::Vanilla, 2, 1),
                 ME.controls(BLOOD_TOKEN, 1),
+            ]),
+        CAST.titled("a Blood that is Equipment still pays {1} and a discard to draw")
+            .hand(P0, &[ALCHEMY, Card::Island, Card::Plains])
+            .library(P0, &[Card::Swamp])
+            .actions(&[
+                ME.casts(ALCHEMY),
+                Resolve,
+                Resolve,
+                ME.activates(BLOOD_TOKEN, 0),
+                ME.picks(Card::Island),
+                Resolve,
+                ME.controls(BLOOD_TOKEN, 0),
+                ME.has(Zone::Graveyard, Card::Island, 1),
+                ME.has(Zone::Hand, Card::Plains, 1),
+                ME.has(Zone::Hand, Card::Swamp, 1),
             ]),
         CAST.titled("two Alchemies give each Blood +4/+0 for one equip of {2}")
             .hand(P0, &[ALCHEMY, ALCHEMY])

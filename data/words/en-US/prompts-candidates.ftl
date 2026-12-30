@@ -169,6 +169,8 @@ prompt-candidate-exile-granter = Exile { $card }
 prompt-candidate-sacrifice-granter = Sacrifice { $card }
 # Composed: as `prompt-candidate-tap-granter`, for a cost that unattaches it.
 prompt-candidate-unattach-granter = Unattach { $card }
+# Composed: a cost that discards any one card, as Oracle text writes it.
+prompt-candidate-discard-a-card = Discard a card
 # Composed: a cost that discards the card, as Oracle text writes it.
 prompt-candidate-discard-this = Discard this card
 # Composed: a cost that removes a counter, as Oracle text writes it. `$counter` is the
