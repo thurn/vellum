@@ -29,7 +29,11 @@ pub(in crate::prompts) fn instruction(prompt: &PromptView) -> Option<Msg> {
 
 pub(super) fn view(prompt: &PromptView, _input: &HudIn<'_>, bar: Element) -> Element {
     bar.children(prompt.combat_shares.iter().map(|share| {
-        let mut label = text(&share.amount.to_string())
+        let amount = share.amount.to_string();
+        // Equal amounts are valid. The probe name also identifies the recipient.
+        let name = format!("{amount} ({})", share.on);
+        let mut label = text(&amount)
+            .name(&name)
             .style(type_style::TITLE)
             .text_align(TextAlign::Center)
             .background(color::PANEL)
