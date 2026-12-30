@@ -92,23 +92,27 @@ pub mod scenarios {
             .battlefield(P0, &[SLICER])
             .battlefield(P1, &[BOMBARDMENT])
             .actions(&[
+                ME.done_attacking(),
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
                 ME.yes(),
                 THEM.controls(SLICER, 1),
                 THEM.can_activate(BOMBARDMENT, false),
+                THEM.attacks_with(SLICER),
+                THEM.done_attacking(),
                 advance_to(3, TurnStep::Upkeep),
                 ME.controls(SLICER, 1),
             ]),
         Scenario::new("A declined Slicer converts, and converts back after combat damage")
             .battlefield(P0, &[SLICER])
             .actions(&[
+                ME.done_attacking(),
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
                 ME.no(),
                 ME.controls(SLICER, 1),
                 ME.creature(SLICER, false),
-                advance_to(3, TurnStep::DeclareAttackers),
+                advance_to(3, TurnStep::PrecombatMain),
                 ME.attacks_with(SLICER),
                 ME.done_attacking(),
                 advance_to(3, TurnStep::PostcombatMain),

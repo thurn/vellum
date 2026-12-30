@@ -90,11 +90,9 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Ultra Magnus brings an attacker and converts, then has too little power")
-            .interaction(&[THOPTER])
             .battlefield(P0, &[MAGNUS])
             .hand(P0, &[THOPTER])
             .actions(&[
-                advance_to(1, TurnStep::DeclareAttackers),
                 ME.attacks_with(MAGNUS),
                 ME.done_attacking(),
                 Resolve,
@@ -102,23 +100,22 @@ pub mod scenarios {
                 ME.attacking(THOPTER, 1),
                 advance_to(1, TurnStep::PostcombatMain),
                 ME.pt(MAGNUS, 4, 7),
-                advance_to(3, TurnStep::DeclareAttackers),
+                advance_to(3, TurnStep::PrecombatMain),
                 ME.attacks_with(MAGNUS),
                 ME.done_attacking(),
                 Resolve,
                 ME.pt(MAGNUS, 4, 7),
             ]),
         Scenario::new("Ultra Magnus converts when the attackers have 8 or more total power")
-            .interaction(&[THOPTER, WURM])
+            .interaction(&[WURM])
             .battlefield(P0, &[MAGNUS, WURM])
             .hand(P0, &[THOPTER])
             .actions(&[
-                advance_to(1, TurnStep::DeclareAttackers),
                 ME.attacks_with(MAGNUS),
                 ME.done_attacking(),
                 Resolve,
                 ME.picks(THOPTER),
-                advance_to(3, TurnStep::DeclareAttackers),
+                advance_to(3, TurnStep::PrecombatMain),
                 ME.attacks_with(MAGNUS),
                 ME.attacks_with(WURM),
                 ME.done_attacking(),

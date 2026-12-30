@@ -22375,13 +22375,16 @@
   },
   "Slicer, Hired Muscle // Slicer, High-Speed Antagonist": {
     "reason": "wording",
-    "note": "\"If you don't\" and \"Otherwise\" both convert Slicer when you do not hand it over.",
+    "note": "\"Otherwise\" is \"If you don't\", and \"you can't sacrifice those creatures this turn\" is how the effect on the one Slicer handed over renders: no player can sacrifice it.",
     "missing": [
-      "not"
+      "not",
+      "sacrificed"
     ],
     "extra": [
-      "otherwise"
-    ]
+      "otherwise",
+      "sacrifice"
+    ],
+    "order": "untap, goad, convert -> untap, goad, sacrifice, convert"
   },
   "Ultra Magnus, Tactician // Ultra Magnus, Armored Carrier": {
     "reason": "wording",
