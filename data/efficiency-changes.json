@@ -10,6 +10,11 @@
     "expect": "down"
   },
   {
+    "label": "After a refusal, Ignite’s early checks and the full gate share the listing of edited files when its inputs still match.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite integration builds skip packages without integration tests, and named batches link only the test suites they run.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
