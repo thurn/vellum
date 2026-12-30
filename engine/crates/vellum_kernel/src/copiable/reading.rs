@@ -17,7 +17,8 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
 use vellum_card::{
-    BasicLandTypes, Colors, CopyChange, Face, Keywords, Subtype, SubtypeWord, Types, Words,
+    BasicLandTypes, Colors, CopyChange, Face, Keywords, Subtype, SubtypeWord, Subtypes, Types,
+    Words,
 };
 
 use super::Copiable;
@@ -191,9 +192,7 @@ impl<L: Layout> Copiable<L> {
                 .own_subtypes_named(t)
                 .fold(GameSubtypes::NONE, |set, subtype| {
                     let read = SubtypeWord::new(subtype).read(words);
-                    t.subtypes()
-                        .number_of(read)
-                        .map_or(set, |n| set.with_numbered(n))
+                    set.union(t.subtypes().of(Subtypes::NONE.with(read)))
                 });
         }
         if words.is_none() {

@@ -33,6 +33,29 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
+        // The Human Officer's two types and one that no card of the game names.
+        Scenario::new("A creature type that no card of the game names counts for a Faerie")
+            .interaction(&[Card::ScrybSprites, Card::UnnaturalSelection])
+            .battlefield(
+                P0,
+                &[
+                    Card::JeanLucMonCapitaine,
+                    Card::UnnaturalSelection,
+                    Prop::GreenCreature,
+                    Card::Forest,
+                    Card::Island,
+                ],
+            )
+            .hand(P0, &[Card::ScrybSprites])
+            .actions(&[
+                ME.activates(Card::UnnaturalSelection, 0),
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                ME.chooses_named("Another creature type"),
+                ME.casts(Card::ScrybSprites),
+                Resolve,
+                ME.counters(Card::ScrybSprites, CounterKind::PlusOne, 3),
+            ]),
         Scenario::new("Only the creature types already present count for the entering Faerie")
             .interaction(&[Card::ScrybSprites])
             .battlefield(

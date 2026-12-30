@@ -83,8 +83,8 @@ impl<C: CardId> Addition<C> {
     const READ_WORDS: u8 = Addition::<C>::READ_SUBTYPE - 1;
     /// How many exceptions of a face the byte numbers.
     const EXCEPTIONS: u8 = Addition::<C>::READ_WORDS;
-    /// The number [`Addition::chosen`] keeps for no creature type and [`Addition::read_subtype`]
-    /// for one that no card of the game names: the game numbers its subtypes below it.
+    /// The number [`Addition::chosen`] and [`Addition::read_subtype`] keep for a creature type
+    /// that no card of the game names: the game numbers its subtypes below it.
     const NO_TYPE: usize = 254;
     /// What a defined number is stored above, so that the least of them is the card index 0:
     /// a [`Small`](crate::Small) game's card indices end at 254.
@@ -204,7 +204,7 @@ impl<C: CardId> Addition<C> {
     }
 
     /// The color and the creature type, by the game's number for it, that a token's creator chose
-    /// for it (see CR 111.3). With no type the token has none. A color that is no single one is
+    /// for it (see CR 111.3), or none for a type that no card of the game names. A color that is no single one is
     /// kept as the first.
     #[must_use]
     pub fn chosen(color: Colors, creature_type: Option<u8>) -> Addition<C> {

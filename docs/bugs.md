@@ -18,6 +18,15 @@ was not found and fixed in the same session. Newest first.
   now keeps what a copy takes (`LastKnown::inherited`). No type makes a copy
   path pass it. Guard: scenarios on Cleaver Skaab and Mirage Phalanx that copy a
   departed token.
+- Embiggen gave +2/+2 instead of +3/+3 to a legendary creature that Unnatural
+  Selection had made a creature type no card of the game names. The set of a
+  permanent's subtypes numbers only the types that the game's cards name, so
+  choosing another one removed the old types and recorded nothing. One bit of
+  the set now stands for such a type: it counts as a creature type, and no
+  filter for a named type finds it. Guard:
+  `an_unnamed_creature_type_counts_and_matches_nothing` in `vellum_kernel` and
+  the scenarios of Embiggen in
+  `engine/crates/vellum_cards/src/library/type_words.rs`.
 
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
