@@ -20,6 +20,7 @@ const THINK_TWICE: &str = names::THINK_TWICE;
 const BALLISTA: &str = names::WALKING_BALLISTA;
 const ISLAND: &str = names::ISLAND;
 const FOREST: &str = names::FOREST;
+const CLONE: &str = names::CLONE;
 const CREATURE: &str = props::VANILLA.card;
 const ANGEL: &str = "Angel Token";
 const SPAWN: &str = "Spawn Token";
@@ -127,6 +128,39 @@ const COST_WITH_X: &[Scenario] = &[
         .actions(&[
             advance_to(3, TurnStep::PrecombatMain),
             Resolve,
+            ME.picks_up_to(CREATURE),
+            ME.counters(CREATURE, CounterKind::PlusOne, 0),
+        ]),
+    Scenario::new("A Clone copying a creature with X gets a counter for each land")
+        .interaction(&[CLONE, BALLISTA])
+        .battlefield(P0, &[FOREST, FOREST, FOREST])
+        .permanents(P0, &[Permanent::new(WAR)])
+        .permanents(
+            P1,
+            &[Permanent::new(BALLISTA).counters(CounterKind::PlusOne, 1)],
+        )
+        .hand(P0, &[CLONE])
+        .library(P0, &[ISLAND; 3])
+        .library(P1, &[ISLAND; 3])
+        .actions(&[
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            ME.picks_up_to(CLONE),
+            ME.picks_up_to(BALLISTA),
+            ME.counters(BALLISTA, CounterKind::PlusOne, 3),
+        ]),
+    Scenario::new("A Clone copying a creature without X gets no counters")
+        .interaction(&[CLONE])
+        .battlefield(P0, &[FOREST, FOREST, FOREST])
+        .permanents(P0, &[Permanent::new(WAR)])
+        .permanents(P1, &[Permanent::new(CREATURE)])
+        .hand(P0, &[CLONE])
+        .library(P0, &[ISLAND; 3])
+        .library(P1, &[ISLAND; 3])
+        .actions(&[
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            ME.picks_up_to(CLONE),
             ME.picks_up_to(CREATURE),
             ME.counters(CREATURE, CounterKind::PlusOne, 0),
         ]),

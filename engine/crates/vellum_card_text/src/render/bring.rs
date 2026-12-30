@@ -155,6 +155,16 @@ impl Ctx {
             ..*put
         }));
         let said = self.hidden_put(choose, &Effect::PutOntoBattlefield(bare))?;
+        // "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it".
+        if let &[(kind, Filter::ManaCostHasX)] = only
+            && let &[(given, amount)] = put.counters
+            && given == kind
+        {
+            let counters = self.arrival_counters(&[(kind, amount)]);
+            return Some(format!(
+                "{said}. If its mana cost contains {{X}}, it enters with {counters} on it"
+            ));
+        }
         let counters = self.additional_counters(put, only);
         Some(format!("{said}. It enters with {counters}"))
     }

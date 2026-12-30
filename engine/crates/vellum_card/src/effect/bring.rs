@@ -94,8 +94,9 @@ pub enum Bring {
     },
     /// [`Bring::ReturnCountedByType`] whose conditions are filters: "It enters with X additional
     /// +1/+1 counters on it if it's a creature and X additional charge counters on it if it's a
-    /// Spacecraft". A filter is one card type or several ([`Filter::Types`]) or one subtype
-    /// ([`Filter::Subtype`]), read of the permanent as it would exist on the battlefield
+    /// Spacecraft". A filter is one card type or several ([`Filter::Types`]), one subtype
+    /// ([`Filter::Subtype`]) or "its mana cost contains {X}" ([`Filter::ManaCostHasX`], The
+    /// First Tyrannic War), read of the permanent as it would exist on the battlefield
     /// ([CR 614.12]). A permanent that is both gets both. Chief Montgomery Scott.
     ///
     /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
