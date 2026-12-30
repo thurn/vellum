@@ -169,9 +169,12 @@ impl<L: Layout> Scene<'_, L> {
     /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer
     /// in that zone ... the effect uses the object's last known information."
     pub(crate) fn departed_source_copiable(&self) -> Option<Copiable<L>> {
-        self.s
-            .last_known(self.subject.of.source?)
-            .map(|row| row.copiable)
+        self.departed_source_row().map(|row| row.copiable)
+    }
+
+    /// The last-known information of the source that has left.
+    pub(crate) fn departed_source_row(&self) -> Option<&vellum_kernel::state::LastKnown<L>> {
+        self.s.last_known(self.subject.of.source?)
     }
 
     /// The object an activated ability's cost chose, where its effect reads what the cost took

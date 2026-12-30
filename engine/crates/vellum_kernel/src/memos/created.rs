@@ -4,6 +4,7 @@
 
 use super::{Full, Kinds, Layout, Link, Memo, State};
 use crate::layout::{Number as _, Small};
+use crate::relayout::{Relayout, number};
 
 /// What a permanent remembers that the abilities among its copiable values read, so that a copy of
 /// the permanent remembers it too.
@@ -31,6 +32,17 @@ impl<L: Layout> Inherited<L> {
     #[inline]
     pub const fn x(x: L::Count) -> Self {
         Inherited { x, creator: None }
+    }
+}
+
+impl<L: Layout> Relayout for Inherited<L> {
+    type In<M: Layout> = Inherited<M>;
+
+    fn relayout<M: Layout>(&self) -> Inherited<M> {
+        Inherited {
+            x: number(self.x),
+            creator: self.creator.map(Link::relayout),
+        }
     }
 }
 

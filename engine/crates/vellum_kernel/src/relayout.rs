@@ -186,6 +186,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             chosen: self.chosen,
             other_names: crate::last_known::relayout_names(&self.other_names),
             paid: self.paid,
+            inherited: self.inherited.relayout(),
 
             copiable: self.copiable.relayout(),
         }

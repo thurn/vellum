@@ -37,11 +37,9 @@ pub(crate) fn create_copy_attacking_each<L: Layout>(
     let source = run.permanents(Objects::This).slots().min(|slot| slot);
     let (what, remembered) = match source {
         Some(slot) => (run.state().copiable(slot), run.state().inherited(slot)),
-        None => (
-            run.scene()
-                .departed_source_copiable()
-                .unwrap_or_else(|| this_card(run)),
-            Inherited::NOTHING,
+        None => (run.scene().departed_source_row()).map_or_else(
+            || (this_card(run), Inherited::NOTHING),
+            |row| (row.copiable, row.inherited),
         ),
     };
     let (game, resolution) = run.resolving();

@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A copy of an X/X token that had left the battlefield (Cleaver Skaab
+  sacrificing Stitcher Geralf's Zombie) entered as a 0/0 and died. The token's X
+  is a memo that ends as it leaves, and its last-known row did not keep it, so
+  each path that copied from the row passed that it remembered nothing. The row
+  now keeps what a copy takes (`LastKnown::inherited`). No type makes a copy
+  path pass it. Guard: scenarios on Cleaver Skaab and Mirage Phalanx that copy a
+  departed token.
+
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
   token one counter for each token of the stack. The list of events that each

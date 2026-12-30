@@ -252,7 +252,7 @@
 //! | a card exiled with a permanent, or until it leaves | Memos: a memo of the exiled card naming what exiled it by slot and incarnation ([`memos::Memo::ExiledWith`], [`memos::Memo::ExiledUntil`]; "Duration and expiry" says how the first outlives that object), read by [`State::linked`] and [`State::exiled_until`]. One exiled so from a hand has [`memos::ObjectMarks::RETURNS_TO_HAND`] too. A permanent phased out until another leaves has [`memos::Memo::PhasedOutUntil`], and [`State::waiting_for`] finds both |
 //! | the creature an Aura put onto the battlefield | Memos: a memo of the creature naming the Aura by slot and incarnation ([`memos::Memo::PutOntoBattlefieldWith`]), which outlives the Aura as [`memos::Memo::ExiledWith`] does, read by [`State::linked`] |
 //! | a permanent an ability assimilated, where another ability of its source names it | Memos: a memo of the permanent naming the source by slot and incarnation ([`memos::Memo::AssimilatedWith`]), written only in a game with [`table::Capability::NamesAssimilated`] and read by [`State::linked`] |
-//! | the permanent whose ability created a token, where the token's own ability names it, also for a copy of that token | Memos: a memo of the token naming the creator by slot and incarnation ([`memos::Memo::CreatedBy`]), written as the token enters and copied with the X of an X/X token ([`memos::Inherited`]), read by [`State::created_by`] |
+//! | the permanent whose ability created a token, where the token's own ability names it, also for a copy of that token | Memos: a memo of the token naming the creator by slot and incarnation ([`memos::Memo::CreatedBy`]), written as the token enters and copied with the X of an X/X token ([`memos::Inherited`]), kept with that X in [`state::LastKnown::inherited`] once the token has left, read by [`State::created_by`] |
 //! | the controller a static ability gave a permanent, which the next layer results are compared with | Memos: [`memos::Memo::ControlledBy`], kept only where that controller is not the base controller and only in a game with [`table::Capability::StaticControl`] or an ability that triggers on a control change, written by [`State::note_control_changes`] |
 //! | a loyalty ability activated this turn, a permanent that entered this turn | Trackers, keyed by permanent: a kind of [`trackers::Tracker`] each, noted with [`State::track`] and read with [`State::tracked`] |
 //! | counters of a kind no object keeps in a field | the counters table ([`counters::CounterTable`]), a row for each kind on each object, beside the three kinds the rules themselves read, which stay fields of the object. The kinds are the vocabulary's list (`vellum_card::counter_kinds`), and [`State::add_counters`], [`State::remove_counters`] and [`State::counters_of`] take any of them |
@@ -305,7 +305,7 @@
 //! abilities do not fit the index, still read their donors from the zones. A mask names the
 //! rows that may grant mana, so the mana solver checks the borrower's mask against it.
 //!
-//! `size_of::<State<Small>>()` is 21,408 bytes, which [`State`] asserts exactly. A change
+//! `size_of::<State<Small>>()` is 21,672 bytes, which [`State`] asserts exactly. A change
 //! that grows it reports the new size when it lands. New card state goes to a store, so a
 //! mechanism that needs a field of its own must take bytes back first.
 //!

@@ -45,6 +45,9 @@ pub mod scenarios {
 
     const PHALANX: &str = Card::MiragePhalanx;
     const BEAR: &str = Prop::Vanilla;
+    const GERALF: &str = Card::StitcherGeralf;
+    const CORPSE: &str = Card::WalkingCorpse;
+    const ZOMBIE: &str = "Zombie Token";
 
     pub const SCENARIOS: &[Scenario] = &[
         // Each paired creature gets the combat trigger. The Phalanx's copy has haste and no
@@ -122,6 +125,47 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(PHALANX, 2),
                 ME.controls(BEAR, 1),
+            ]),
+        // The X/X token has left by the time its trigger resolves: the copy keeps its X.
+        Scenario::new("Mirage Phalanx's X/X token partner is copied with its X after it has died")
+            .interaction(&[Card::Murder, Card::StitcherGeralf])
+            .hand(P0, &[Card::Murder])
+            .battlefield(
+                P0,
+                &[
+                    PHALANX,
+                    GERALF,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .library(P0, &[CORPSE, CORPSE, Card::Island])
+            .library(P1, &[Card::Island, Card::Island, Card::Island])
+            .actions(&[
+                ME.activates(GERALF, 0),
+                Resolve,
+                ME.picks_up_to(CORPSE),
+                ME.picks_up_to(CORPSE),
+                stack(1),
+                Resolve,
+                ME.picks_up_to(ZOMBIE),
+                ME.passes(),
+                Action::order_trigger(P0, PHALANX, 128),
+                ME.casts(Card::Murder),
+                ME.targets(ZOMBIE),
+                Resolve,
+                stack(2),
+                Resolve,
+                stack(2),
+                Resolve,
+                ME.picks_up_to(ZOMBIE),
+                Resolve,
+                ME.controls(ZOMBIE, 1),
+                ME.token_pt(ZOMBIE, 4, 4),
             ]),
     ];
 }

@@ -202,15 +202,15 @@ fn collect_departed_source<L: Layout>(
     copy: CopyCollector<'_, L>,
 ) -> Result<(), Full> {
     if matches!(of, Objects::This) {
-        let what = run
-            .scene()
-            .departed_source_copiable()
-            .unwrap_or_else(|| this_card(run));
-        copy(what, count, Inherited::NOTHING, source_pt(run))?;
+        let (what, kept) = (run.scene().departed_source_row()).map_or_else(
+            || (this_card(run), Inherited::NOTHING),
+            |row| (row.copiable, row.inherited),
+        );
+        copy(what, count, kept, source_pt(run))?;
     }
     if matches!(of, Objects::TriggeredOn | Objects::TriggeringSpellTarget) {
         if let Some(row) = run.scene().departed_triggered_on_row() {
-            copy(row.copiable, count, Inherited::NOTHING, Some(row_pt(row)))?;
+            copy(row.copiable, count, row.inherited, Some(row_pt(row)))?;
         } else if of == Objects::TriggeredOn
             && let Some(what) = discarded_triggered_on(run, table)
         {
@@ -224,7 +224,7 @@ fn collect_departed_source<L: Layout>(
         && !run.state().is_current(source)
         && let Some(host) = run.state().departed_host(source)
     {
-        copy(host.copiable, count, Inherited::NOTHING, Some(row_pt(host)))?;
+        copy(host.copiable, count, host.inherited, Some(row_pt(host)))?;
     }
     Ok(())
 }
@@ -242,9 +242,9 @@ fn collect_non_battlefield_and_moved<L: Layout>(
     if matches!(of, Objects::Paid(CostAction::Exile | CostAction::Sacrifice))
         && let Some(paid) = run.scene().paid_object()
         && !run.state().is_current(paid)
-        && let Some(what) = run.state().last_known(paid).map(|row| row.copiable)
+        && let Some(row) = run.state().last_known(paid)
     {
-        copy(what, count, Inherited::NOTHING, None)?;
+        copy(row.copiable, count, row.inherited, None)?;
     }
     // The cards an instruction before moved (see CR 400.7j), cards exiled with this object
     // (see CR 607.2a), cards exiled by the ability's cost (see CR 608.2k), and matching cards in

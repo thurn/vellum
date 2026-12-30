@@ -204,14 +204,14 @@ fn copied_off_battlefield<L: Layout>(
         return Ok(source
             .and_then(|source| run.state().last_known(source))
             .filter(|row| row.was_permanent())
-            .map(|row| (row.copiable, Inherited::NOTHING)));
+            .map(|row| (row.copiable, row.inherited)));
     }
     if matches!(of, Objects::Paid(_)) {
         let Some(paid) = scene.paid_object() else {
             return Ok(None);
         };
         return Ok(if let Some(row) = run.state().last_known(paid) {
-            Some((row.copiable, Inherited::NOTHING))
+            Some((row.copiable, row.inherited))
         } else {
             run.state()
                 .current(paid)
@@ -247,11 +247,8 @@ fn copied_off_battlefield<L: Layout>(
     if matches!(of, Objects::TriggeredOn) {
         let left = (scene.departed_triggered_on_row())
             .filter(|row| row.was_permanent())
-            .map(|row| row.copiable);
-        let Some(values) = left.or_else(|| triggering_spell(run)) else {
-            return Ok(None);
-        };
-        return Ok(Some((values, Inherited::NOTHING)));
+            .map(|row| (row.copiable, row.inherited));
+        return Ok(left.or_else(|| Some((triggering_spell(run)?, Inherited::NOTHING))));
     }
     Ok(None)
 }
