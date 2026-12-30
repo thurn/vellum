@@ -1,10 +1,10 @@
 //! Ward takes only the costs its effect can ask for as it resolves.
 
+use crate::CounterKind;
 use crate::ability::Ability;
 use crate::check::Malformed;
 use crate::cost::{Cost, CostPart};
 use crate::definition::{CardDef, Face, Shape};
-use crate::CounterKind;
 use crate::effect::{Amount, Effect, Players, StackEffect};
 use crate::filter::Filter;
 use crate::mana::ManaCost;

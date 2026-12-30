@@ -20,13 +20,11 @@ static CHEAPER: RuleChange = RuleChange::spell_costs(
 );
 
 pub static CARD: CardDef = Printed::CommanderLiaraPortyr
-    .abilities(&[
-        Ability::triggered(&Trigger::attack(Players::You))
-            .where_x()
-            .effect(&sequence(&[
-                change_rule(&CHEAPER, Duration::EndOfTurn),
-                exile(top_of_library_amount(&you(), &PLAYERS_BEING_ATTACKED)),
-                permit_cast(you(), those(), Duration::EndOfTurn, CastTerms::PLAIN),
-            ])),
-    ])
+    .abilities(&[Ability::triggered(&Trigger::attack(Players::You))
+        .where_x()
+        .effect(&sequence(&[
+            change_rule(&CHEAPER, Duration::EndOfTurn),
+            exile(top_of_library_amount(&you(), &PLAYERS_BEING_ATTACKED)),
+            permit_cast(you(), those(), Duration::EndOfTurn, CastTerms::PLAIN),
+        ]))])
     .card();

@@ -134,7 +134,8 @@ def search_put_in_play_skips_may(card: str) -> bool:
     """Whether XMage's class for `card` uses `SearchLibraryPutInPlayEffect` without its
     optional flag (and without an optional trigger or `chooseUse`), so XMage searches
     directly without asking yes or no. "Do this only once each turn" makes a trigger optional
-    too (`TriggeredAbilityImpl.setDoOnlyOnceEachTurn`), as Deep Gnome Terramancer's is."""
+    too (`TriggeredAbilityImpl.setDoOnlyOnceEachTurn`), as Deep Gnome Terramancer's is.
+    """
     path = card_source(card, checkout())
     if path is None:
         return False

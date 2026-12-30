@@ -86,28 +86,30 @@ const HAD_TO_ATTACK: &[Scenario] = &[
         ]),
     // CR 603.4 and CR 608.2h: the condition is checked again as the ability resolves, of the
     // creature as it last was.
-    Scenario::new("Firkraag's ability still resolves once the creature that had to attack has left")
-        .interaction(&[BRUTE])
-        .at(1, P0, TurnStep::BeginningOfCombat)
-        .battlefield(P0, &[FIRKRAAG, BRUTE])
-        .battlefield(P1, &[ISLAND, ISLAND, ISLAND])
-        .hand(P1, &[BOUNCE])
-        .library(P0, &[ISLAND, ISLAND])
-        .actions(&[
-            THEM.passes(),
-            ME.attacks_with(BRUTE),
-            ME.done_attacking(),
-            advance_to(1, TurnStep::CombatDamage),
-            stack(1),
-            ME.passes(),
-            THEM.casts(BOUNCE),
-            THEM.targets(BRUTE),
-            Resolve,
-            ME.has(Zone::Hand, BRUTE, 1),
-            stack(0),
-            ME.counters(FIRKRAAG, CounterKind::PlusOne, 1),
-            ME.has(Zone::Hand, ISLAND, 1),
-        ]),
+    Scenario::new(
+        "Firkraag's ability still resolves once the creature that had to attack has left",
+    )
+    .interaction(&[BRUTE])
+    .at(1, P0, TurnStep::BeginningOfCombat)
+    .battlefield(P0, &[FIRKRAAG, BRUTE])
+    .battlefield(P1, &[ISLAND, ISLAND, ISLAND])
+    .hand(P1, &[BOUNCE])
+    .library(P0, &[ISLAND, ISLAND])
+    .actions(&[
+        THEM.passes(),
+        ME.attacks_with(BRUTE),
+        ME.done_attacking(),
+        advance_to(1, TurnStep::CombatDamage),
+        stack(1),
+        ME.passes(),
+        THEM.casts(BOUNCE),
+        THEM.targets(BRUTE),
+        Resolve,
+        ME.has(Zone::Hand, BRUTE, 1),
+        stack(0),
+        ME.counters(FIRKRAAG, CounterKind::PlusOne, 1),
+        ME.has(Zone::Hand, ISLAND, 1),
+    ]),
 ];
 
 /// A creature that had to attack in one combat phase and not in the next one of the turn.
@@ -158,30 +160,31 @@ const NEXT_COMBAT: &[Scenario] = &[Scenario::new(
 ])];
 
 /// Firkraag goads a creature of the player attacked, which must then attack the third player.
-const GOADED: &[Scenario] = &[Scenario::new(
-    "a creature Firkraag goaded had to attack the third player",
-)
-.seats(3)
-.at(1, P0, TurnStep::BeginningOfCombat)
-.battlefield(P0, &[FIRKRAAG])
-.battlefield(P1, &[ELK])
-.library(P0, &[ISLAND, ISLAND])
-.library(P1, &[ISLAND, ISLAND])
-.library(P2, &[ISLAND, ISLAND])
-.actions(&[
-    ME.attacks_with(FIRKRAAG),
-    attacks(ME, THEM),
-    Resolve,
-    advance_to(2, TurnStep::BeginningOfCombat),
-    THEM.life(17),
-    // Attacking the third player is the only declaration that obeys both requirements.
-    THEM.passes(),
-    advance_to(2, TurnStep::PostcombatMain),
-    Player(P2).life(18),
-    ME.life(20),
-    ME.counters(FIRKRAAG, CounterKind::PlusOne, 1),
-    ME.has(Zone::Hand, ISLAND, 1),
-])];
+const GOADED: &[Scenario] =
+    &[
+        Scenario::new("a creature Firkraag goaded had to attack the third player")
+            .seats(3)
+            .at(1, P0, TurnStep::BeginningOfCombat)
+            .battlefield(P0, &[FIRKRAAG])
+            .battlefield(P1, &[ELK])
+            .library(P0, &[ISLAND, ISLAND])
+            .library(P1, &[ISLAND, ISLAND])
+            .library(P2, &[ISLAND, ISLAND])
+            .actions(&[
+                ME.attacks_with(FIRKRAAG),
+                attacks(ME, THEM),
+                Resolve,
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.life(17),
+                // Attacking the third player is the only declaration that obeys both requirements.
+                THEM.passes(),
+                advance_to(2, TurnStep::PostcombatMain),
+                Player(P2).life(18),
+                ME.life(20),
+                ME.counters(FIRKRAAG, CounterKind::PlusOne, 1),
+                ME.has(Zone::Hand, ISLAND, 1),
+            ]),
+    ];
 
 /// "Whenever this Vehicle becomes crewed for the first time each turn, if it was crewed by exactly
 /// two creatures".
@@ -339,24 +342,25 @@ const ATTACKED_NOW: &[Scenario] = &[
         ]),
 ];
 
-const ATTACKED_BY_YOU: &[Scenario] = &[
-    Scenario::new("Astral Confrontation costs {2} less while you attack two opponents")
-        .seats(3)
-        .at(1, P0, TurnStep::BeginningOfCombat)
-        .battlefield(P0, &[ELK, BEARS, PLAINS, PLAINS, PLAINS])
-        .battlefield(P1, &[WOLF])
-        .hand(P0, &[CONFRONTATION])
-        .actions(&[
-            ME.attacks_with(ELK),
-            attacks(ME, THEM),
-            ME.attacks_with(BEARS),
-            attacks(ME, Player(P2)),
-            ME.casts(CONFRONTATION),
-            ME.targets(WOLF),
-            Resolve,
-            THEM.has(Zone::Exile, WOLF, 1),
-        ]),
-];
+const ATTACKED_BY_YOU: &[Scenario] =
+    &[
+        Scenario::new("Astral Confrontation costs {2} less while you attack two opponents")
+            .seats(3)
+            .at(1, P0, TurnStep::BeginningOfCombat)
+            .battlefield(P0, &[ELK, BEARS, PLAINS, PLAINS, PLAINS])
+            .battlefield(P1, &[WOLF])
+            .hand(P0, &[CONFRONTATION])
+            .actions(&[
+                ME.attacks_with(ELK),
+                attacks(ME, THEM),
+                ME.attacks_with(BEARS),
+                attacks(ME, Player(P2)),
+                ME.casts(CONFRONTATION),
+                ME.targets(WOLF),
+                Resolve,
+                THEM.has(Zone::Exile, WOLF, 1),
+            ]),
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as that card's
 /// ([`crate::library::by_card`]).
