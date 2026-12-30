@@ -84,7 +84,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Choice(
             crate::ChoiceEffect::ReturnEitherFace(objects)
             | crate::ChoiceEffect::ReturnOneOf { among: objects, .. }
-            | crate::ChoiceEffect::ReturnWithinPower { among: &objects, .. },
+            | crate::ChoiceEffect::ReturnWithinPower { among: &ref objects, .. },
         )
         | Effect::PutOntoBattlefield(PutOnto { objects, .. })
         | Effect::PutOntoAttached {
