@@ -1925,15 +1925,15 @@ below say how the engine carries it.
   that, so the zone rule is a byte of the state. A rule that only a shared game
   needs sits behind the mask or in a `#[cold]` function.
 
-**Commander** (CR 903) seats two to six players, each with
-a 100-card deck led by a commander, at 40 life. The format's `seats()` is a
-`SeatRange` (2 to 6 for constructed and Commander, exactly 2 for the shared
-deck), and `GameTable::for_seats` builds a table of that many seats; a table
-that seats more than two, or has commanders, only fits `Large`
-(`Misfit::TooManySeats`, `Misfit::Commanders`). A game of two in `Small` is
-unchanged: every hash, and `size_of::<State<Small>>()`, are as before seats
-grew. The product plays two to four seats (humans and AI seats, or all AI); five
-and six run but get no AI or layout tuning.
+**Commander** (CR 903) seats two to six players, each with a 100-card deck led
+by a commander, at 40 life. The format's `seats()` is a `SeatRange` (2 to 6 for
+constructed and Commander, exactly 2 for the shared deck), and
+`GameTable::for_seats` builds a table of that many seats; a table that seats
+more than two, or has commanders, only fits `Large` (`Misfit::TooManySeats`,
+`Misfit::Commanders`). A game of two in `Small` is unchanged: every hash, and
+`size_of::<State<Small>>()`, are as before seats grew. The product plays two to
+four seats (humans and AI seats, or all AI); five and six run but get no AI or
+layout tuning.
 
 - **Seats and turn order.** A `Seat` is `P0` to `P5` (`Seat::MAX`).
   `State::players()` is everyone still in the game, `State::seated()` everyone
@@ -3171,16 +3171,16 @@ against any one agent.
 **The deck choice.** A `StartRequest` names a mode and a deck by key.
 Constructed accepts a random deck and defaults to a mirror match. Other modes
 supply their deck lists and seat assignments. In Dandân, `decks[0]` holds the
-80-card shared list and the session leaves `decks[1]` and
-both sideboards empty; a fair deal, which compares two opening hands, is not
-offered for it. In a shared game `PlayerView::shared` holds the two shared piles
-(`library` and `graveyard`, bottom first) and both players' own `library` and
-`graveyard` are empty; the client never reads the owner or side of an object in
-a shared pile, and a locator that names a side (a shuffle, a scry) names the
-player who acted. `script::Table::shared` holds the same piles for a script. The
-AI champion plays a deck the overlay tunes no card of (`overlay::tunes`, which
-ignores basic lands) with the derived values of `Knowledge::Estimate` at every
-tier and no override, so it needs no entry for the shared deck.
+80-card shared list and the session leaves `decks[1]` and both sideboards empty;
+a fair deal, which compares two opening hands, is not offered for it. In a
+shared game `PlayerView::shared` holds the two shared piles (`library` and
+`graveyard`, bottom first) and both players' own `library` and `graveyard` are
+empty; the client never reads the owner or side of an object in a shared pile,
+and a locator that names a side (a shuffle, a scry) names the player who acted.
+`script::Table::shared` holds the same piles for a script. The AI champion plays
+a deck the overlay tunes no card of (`overlay::tunes`, which ignores basic
+lands) with the derived values of `Knowledge::Estimate` at every tier and no
+override, so it needs no entry for the shared deck.
 
 **Objects kept between views.** A step changes few objects, so a view draws
 again only those that may have changed and keeps the rest from the seat's view

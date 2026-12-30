@@ -239,14 +239,14 @@ this way leaves the ordinary opening hand rule unchanged.
 A request identifies a mode by its stable ID. The app resolves that ID against
 the installed registry. Only Constructed can start without a descriptor.
 Compatibility readers translate old spellings such as `"sharedDeck"` and infer
-the shared mode from a historical request that supplied only a deck key.
-Replays preserve the recorded lists and assignments.
+the shared mode from a historical request that supplied only a deck key. Replays
+preserve the recorded lists and assignments.
 
 ### The kernel's `Format`
 
 A mode builds its `Format` from the choices in `FormatRules`. The engine reads
-the relevant capability, such as the zone rule or deck roles. The original
-three sets of rules retain their hash bytes for existing games.
+the relevant capability, such as the zone rule or deck roles. The original three
+sets of rules retain their hash bytes for existing games.
 
 A mode may choose:
 
