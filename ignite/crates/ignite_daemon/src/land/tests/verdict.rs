@@ -31,6 +31,7 @@ mod known_failures;
 mod lease_outage;
 mod moving_tip;
 mod named_listing;
+mod ended_passes;
 mod older_base;
 mod owed;
 mod rebased;
