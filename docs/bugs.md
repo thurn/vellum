@@ -33,6 +33,7 @@ was not found and fixed in the same session. Newest first.
   card in exile may have. The note now has a memo of its own for permanents.
   Guard: the assertion in `State::remember` that found it, which the Lava Coil
   scenario of Hero of Bretagard reaches.
+
 - "When this creature dies, its owner ..." found no owner, so nobody lost or
   gained anything: the player groups read "this creature's owner" only while the
   permanent was still on the battlefield. No type tells an operand about a
