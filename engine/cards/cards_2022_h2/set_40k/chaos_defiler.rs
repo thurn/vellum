@@ -35,3 +35,45 @@ pub static CARD: CardDef = Printed::ChaosDefiler
     ])
     .flavor_words(&[FlavorWord::new(0, "Battle Cannon")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DEFILER: &str = Card::ChaosDefiler;
+    const BEARS: &str = Card::GrizzlyBears;
+    const MYR: &str = Card::DarksteelMyr;
+    const LANDS: &[&str] = &[
+        Card::Swamp,
+        Card::Mountain,
+        Card::Mountain,
+        Card::Mountain,
+        Card::Mountain,
+    ];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("the one nonland permanent an opponent has is destroyed")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, LANDS)
+            .hand(P0, &[DEFILER])
+            .battlefield(P1, &[BEARS, Card::Island])
+            .actions(&[
+                ME.casts(DEFILER),
+                Resolve,
+                Resolve,
+                THEM.has(Zone::Graveyard, BEARS, 1),
+            ]),
+        Scenario::new("an indestructible permanent is left, and nothing is destroyed")
+            .interaction(&[MYR])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, LANDS)
+            .hand(P0, &[DEFILER])
+            .battlefield(P1, &[MYR, Card::Island])
+            .actions(&[
+                ME.casts(DEFILER),
+                Resolve,
+                Resolve,
+                THEM.has(Zone::Graveyard, MYR, 0),
+            ]),
+    ];
+}
