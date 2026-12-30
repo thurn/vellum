@@ -20,6 +20,11 @@
     "expect": "down"
   },
   {
+    "label": "Overlapping Rust gate batches in one package share the test harnesses that can hold their named checks. The regression fixture builds three harnesses instead of four with the same verdicts.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite Clippy and nextest skip the simulator's empty binary harness. Its integration tests still use the regular executable.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

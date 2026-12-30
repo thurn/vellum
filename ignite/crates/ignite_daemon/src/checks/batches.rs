@@ -229,7 +229,14 @@ impl Checks {
         // between discovery and running a batch.
         tree.signals.required.extend(only.iter().cloned());
         let among: Vec<_> = checks.families().filter(|(n, _)| *n == family).collect();
-        let scopes = checks.scopes_with(ctx, &BTreeMap::new(), only.iter(), options);
+        let mut scopes = checks.scopes_with(ctx, &BTreeMap::new(), only.iter(), options);
+        // Use the same target union for discovery and every batch on this tree.
+        // Otherwise discovery links every test harness before the first batch runs.
+        if let std::collections::btree_map::Entry::Vacant(scope) = scopes.entry(family.to_owned())
+            && let Some(package) = checks.select_batch_tests(&mut tree, family, only.iter())
+        {
+            scope.insert(vec![package]);
+        }
         let prepared = checks.prepare_families(
             ctx,
             &tree,
