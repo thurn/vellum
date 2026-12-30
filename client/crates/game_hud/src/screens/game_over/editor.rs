@@ -99,9 +99,10 @@ impl Editor {
         } else {
             0.0
         };
+        // Let text rows grow with the font scale. The two scrolling piles share the space left.
         let header = row()
             .margin([0.0, tools, 0.0, 0.0])
-            .height(size::BUTTON_HEIGHT)
+            .min_height(size::BUTTON_HEIGHT)
             .shrink(0.0)
             .align_items(Align::Center)
             .gap(space::S)
@@ -109,7 +110,7 @@ impl Editor {
                 column().min_width(0.0).grow(1.0).basis(0.0).children(
                     self.scores
                         .iter()
-                        .map(|s| label(s).height(size::BUTTON_HEIGHT / 2.0)),
+                        .map(|s| label(s).min_height(size::BUTTON_HEIGHT / 2.0)),
                 ),
             )
             .children(self.clock.as_ref().map(|s| label(s).shrink(0.0)))
@@ -131,7 +132,7 @@ impl Editor {
             .child(
                 label(&details.join("   ·   "))
                     .color(color::GOLD)
-                    .height(size::BUTTON_HEIGHT / 2.0)
+                    .min_height(size::BUTTON_HEIGHT / 2.0)
                     .shrink(0.0),
             );
         if let Some(draft) = state.sideboard().filter(|d| !d.waiting()) {
@@ -198,7 +199,7 @@ impl Editor {
             Msg::hud_game_over_side(i64::from(side), i64::from(self.limits.max_sideboard));
         let main_title = Msg::hud_game_over_main(i64::from(main), i64::from(self.limits.min_main));
         let mut divider = row()
-            .height(size::BUTTON_HEIGHT / 2.0)
+            .min_height(size::BUTTON_HEIGHT / 2.0)
             .shrink(0.0)
             .child(count(
                 &words.format(&main_title),
@@ -215,7 +216,7 @@ impl Editor {
             divider = divider.child(count(&words.format(&title), chosen < short));
         }
         let mut footer = row()
-            .height(size::BUTTON_HEIGHT)
+            .min_height(size::BUTTON_HEIGHT)
             .shrink(0.0)
             .align_items(Align::Center)
             .justify_content(Justify::End);
@@ -237,7 +238,7 @@ impl Editor {
             .child(
                 count(&words.format(&side_title), side > self.limits.max_sideboard)
                     .grow(0.0)
-                    .height(size::BUTTON_HEIGHT / 2.0)
+                    .min_height(size::BUTTON_HEIGHT / 2.0)
                     .shrink(0.0),
             )
             .child(self.pile(input, Pile::Sideboard, &preview.split.sideboard, target))
