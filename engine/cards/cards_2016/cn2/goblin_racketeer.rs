@@ -38,10 +38,7 @@ pub mod scenarios {
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(RACKETEER),
-                Player(P0).answers(
-                    DecisionKind::AttackTarget,
-                    Pick::Player { player: P1 },
-                ),
+                Player(P0).answers(DecisionKind::AttackTarget, Pick::Player { player: P1 }),
                 stack(0),
             ]),
     ];

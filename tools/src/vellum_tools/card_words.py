@@ -74,7 +74,10 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bshuffle all other cards revealed this way into your library\b",
         "the rest back into your library",
     ),
-    (r"\bif you reveal a card named ([^.,]+?) this way ?,", r"if it's a card named \1 ,"),
+    (
+        r"\bif you reveal a card named ([^.,]+?) this way ?,",
+        r"if it's a card named \1 ,",
+    ),
     # A card found in your own library is yours, so your hand is its owner's.
     (
         r"(\bsearch your library for .*?\botherwise ?, )put that card into your hand\b",

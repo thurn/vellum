@@ -15,8 +15,8 @@ use super::super::zone_moves::put_there;
 use super::owners;
 use crate::continuous::Modification;
 use crate::effect::{
-    Amount, Attacking, Choose, Defenders, Found, LibraryRest, Objects, Players, PutOnto,
-    PutTo, Quality, Revealed,
+    Amount, Attacking, Choose, Defenders, Found, LibraryRest, Objects, Players, PutOnto, PutTo,
+    Quality, Revealed,
 };
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};

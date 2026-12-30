@@ -253,9 +253,9 @@ impl Ctx {
                 }
             )
         };
-        self.ability.is_some_and(|ability| {
-            matches!(ability.body(), crate::Behavior::Data(effect) if effect.any(&holds))
-        })
+        self.ability.is_some_and(
+            |ability| matches!(ability.body(), crate::Behavior::Data(effect) if effect.any(&holds)),
+        )
     }
 
     /// Whether this ability chooses at random among the cards that a search of the face
