@@ -6,7 +6,7 @@
 
 use vellum_engine::card::{Colors, ManaColor};
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -15,6 +15,8 @@ const BEARS: &str = props::GREEN_CREATURE.card;
 const TUNDRA: &str = props::NONBASIC_LAND.card;
 const FIELD: &str = names::FIELD_OF_THE_DEAD;
 const TILE: &str = names::WHITE_LOTUS_TILE;
+const COLOSSUS: &str = names::CHAMELEON_COLOSSUS;
+const WATCHWOLF: &str = props::GREEN_WHITE_CREATURE.card;
 const MATZALANTLI: &str = names::MATZALANTLI_THE_GREAT_DOOR;
 
 /// Fungal Sprouting with creatures of power 2 and 4 creates four Saprolings: the greatest
@@ -164,6 +166,63 @@ pub const SHARING_A_CREATURE_TYPE: &[Scenario] = &[
             ME.chooses_color(Colors::BLUE),
             ME.mana(ManaColor::Blue, 2),
         ]),
+    // The Bears become a type no card of the game names, which the changeling has too. The
+    // second land pays for Unnatural Selection.
+    Scenario::new("White Lotus Tile counts a changeling with a creature type no card names")
+        .interaction(&[names::UNNATURAL_SELECTION, COLOSSUS])
+        .battlefield(
+            P0,
+            &[
+                TILE,
+                names::UNNATURAL_SELECTION,
+                names::FOREST,
+                BEARS,
+                COLOSSUS,
+            ],
+        )
+        .actions(&[
+            ME.activates(names::UNNATURAL_SELECTION, 0),
+            ME.targets(BEARS),
+            ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+            Resolve,
+            ME.chooses_named("Another creature type"),
+            ME.activates(TILE, 1),
+            ME.chooses_color(Colors::BLUE),
+            ME.mana(ManaColor::Blue, 2),
+        ]),
+];
+
+/// Coat of Arms: "Each creature gets +1/+1 for each other creature on the battlefield that
+/// shares at least one creature type with it."
+const SHARING_WITH_EACH: &[Scenario] = &[
+    // The changeling counts both, and neither of them counts the other.
+    Scenario::new("Coat of Arms counts a changeling for a creature type that no card names")
+        .interaction(&[names::UNNATURAL_SELECTION, COLOSSUS])
+        .battlefield(
+            P0,
+            &[
+                names::COAT_OF_ARMS,
+                names::UNNATURAL_SELECTION,
+                names::FOREST,
+                names::FOREST,
+                BEARS,
+                WATCHWOLF,
+                COLOSSUS,
+            ],
+        )
+        .actions(&[
+            ME.activates(names::UNNATURAL_SELECTION, 0),
+            ME.targets(BEARS),
+            Resolve,
+            ME.chooses_named("Another creature type"),
+            ME.activates(names::UNNATURAL_SELECTION, 0),
+            ME.targets(WATCHWOLF),
+            Resolve,
+            ME.chooses_named("Another creature type"),
+            ME.pt(BEARS, 3, 3),
+            ME.pt(WATCHWOLF, 4, 4),
+            ME.pt(COLOSSUS, 6, 6),
+        ]),
 ];
 
 /// Matzalantli's "Activate only if there are four or more permanent types among cards in your
@@ -223,5 +282,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FUNGAL_SPROUTING, GREATEST_POWER),
     (names::FIELD_OF_THE_DEAD, DIFFERENT_NAMES),
     (names::WHITE_LOTUS_TILE, SHARING_A_CREATURE_TYPE),
+    (names::COAT_OF_ARMS, SHARING_WITH_EACH),
     (MATZALANTLI, PERMANENT_TYPES),
 ];

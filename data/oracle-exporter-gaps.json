@@ -157,6 +157,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Coat of Arms",
+    "scenario": "Coat of Arms counts a changeling for a creature type that no card names",
+    "gap": "The harness stands Kithkin in for every creature type no card of the game names, so two creatures given such types share one there, where Vellum's two may have different types."
+  },
+  {
+    "oracle": "forge",
     "card": "Collision of Realms",
     "scenario": "generated 1: cast from hand",
     "gap": "The card puts whichever creature its shuffled library shows first onto the battlefield. Forge shuffles from its own random source, which the exporter cannot set, so it reveals another creature."
@@ -1259,6 +1265,18 @@
     "card": "Romana II",
     "scenario": "generated 3: activate ability 0 on the battlefield with a creature token",
     "gap": "The script puts the starting token onto the battlefield without marking it as having entered this turn, so Forge finds no legal target for Romana II. Vellum counts it as entered this turn, and XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Secret Tunnel",
+    "scenario": "Two creatures that each have a type no card names share none",
+    "gap": "The harness stands Kithkin in for every creature type no card of the game names, so two creatures given such types share one there, where Vellum's two may have different types."
+  },
+  {
+    "oracle": "forge",
+    "card": "Secret Tunnel",
+    "scenario": "Two creatures that each have a type no card names share none",
+    "gap": "The harness stands Kithkin in for every creature type no card of the game names, so two creatures given such types share one there, where Vellum's two may have different types."
   },
   {
     "oracle": "xmage",

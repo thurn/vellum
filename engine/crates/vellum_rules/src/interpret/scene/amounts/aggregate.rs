@@ -170,7 +170,9 @@ impl<L: Layout> Scene<'_, L> {
     /// "The greatest number of [objects] that have a creature type in common"
     /// ([`vellum_card::Amount::GreatestSharingCreatureType`]): of the creature types the game's
     /// cards name, the one the most objects have. An object with every creature type has each of
-    /// them, and also those no card names (see CR 702.73a), so such objects always share one.
+    /// them, and also those no card names (see CR 702.73a), so such objects always share one. A
+    /// type no card names that an effect gave another object may differ from the next object's,
+    /// so it adds one object to them.
     #[cold]
     #[inline(never)]
     pub(super) fn greatest_sharing_creature_type(&self, objects: Objects) -> i64 {
@@ -181,9 +183,15 @@ impl<L: Layout> Scene<'_, L> {
             self.s.object(slot).on_battlefield()
                 && self.s.derived(slot).subtypes.every_creature_type()
         };
+        let unnamed = slots.any(|slot| {
+            self.s.object(slot).on_battlefield() && {
+                let types = self.s.derived(slot).subtypes;
+                types.unnamed_creature_type() && !types.every_creature_type()
+            }
+        });
         (self.t.subtypes().creature_types())
             .map(|(_, subtype)| sharing(&|slot| self.s.has_subtype(self.t, slot, subtype)))
-            .fold(sharing(&every), i64::max)
+            .fold(sharing(&every) + i64::from(unnamed), i64::max)
     }
 
     /// "The number of abilities from among [keywords] found among [objects]"
