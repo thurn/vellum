@@ -468,6 +468,11 @@ impl<L: Layout> Run<'_, '_, L> {
                 arrival,
             } => tokens::create_instruction(self, player, token, count, arrival)?,
             Effect::CreateTokensTogether(by, kinds) => tokens::create_group(self, by, kinds)?,
+            Effect::CreateTokensOfEach {
+                player,
+                tokens,
+                count,
+            } => tokens::create_of_each(self, player, tokens, count)?,
             Effect::CreateSizedTokens(sized) => {
                 tokens::create_sized_instruction(self, sized, Arrival::NONE)?
             }

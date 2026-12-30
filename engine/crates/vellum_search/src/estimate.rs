@@ -247,7 +247,8 @@ impl Effects {
             Effect::CreateTokens { .. }
             | Effect::CreateTokensBlocking(_)
             | Effect::CreateTokensAttachedToPlayer { .. }
-            | Effect::CreateTokensTogether(..) => e.tokens = token_body(instruction),
+            | Effect::CreateTokensTogether(..)
+            | Effect::CreateTokensOfEach { .. } => e.tokens = token_body(instruction),
             Effect::Choice(ChoiceEffect::CreateOneOf { tokens }) => {
                 e.tokens = (tokens.iter().copied().map(creature_body).max()).unwrap_or(0);
             }

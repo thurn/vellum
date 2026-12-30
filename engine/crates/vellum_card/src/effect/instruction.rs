@@ -436,6 +436,13 @@ pub enum Effect {
     },
     /// Create several kinds of token in one event.
     CreateTokensTogether(Players, &'static [(&'static CardDef, u8)]),
+    /// "Create [count] [first] tokens and [count] [second] tokens", all in one event
+    /// (`build::create_tokens_of_each`).
+    CreateTokensOfEach {
+        player: Players,
+        tokens: &'static [&'static CardDef],
+        count: Amount,
+    },
     /// Create token copies as [`super::build::create_copies_arriving`] specifies.
     CreateCopies {
         player: Players,

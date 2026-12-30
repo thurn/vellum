@@ -344,6 +344,7 @@ impl Effect {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateTokensTogether(..)
+            | Effect::CreateTokensOfEach { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)

@@ -309,6 +309,7 @@ impl Effect {
             )
             | Effect::CreateTokens { player, .. }
             | Effect::CreateTokensTogether(player, _)
+            | Effect::CreateTokensOfEach { player, .. }
             | Effect::ExtraTurn(player, _)
             | Effect::WinGame(player) => {
                 if is_target_player(player, target) {

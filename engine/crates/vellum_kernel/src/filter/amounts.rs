@@ -12,12 +12,13 @@ use super::Filter;
 
 /// Whether every comparison "equal to" an amount ([`equals_amount`]) on `def` appears as a single
 /// direct term of a cast trigger's subject filter, of the filter of a search, of the set a
-/// "destroy each", "each [permanent] gains" or "discards all cards" instruction names or a player
-/// chooses from, or of the kind of spell an offer to cast a card names, or is the spells that an
-/// effect stops players casting ([`Filter::is_mana_value_of_that_spell`]), whose number is kept as
-/// the effect begins. Only the cast-trigger matcher, the search
-/// instructions, the offer of a cast and the resolution's reading of a set evaluate its amount;
-/// everywhere else [`Evaluate::matches_x`] would silently compare against `x` (usually 0).
+/// "destroy each", "each [permanent] gains", "return to their owners' hands" or "discards all
+/// cards" instruction names or a player chooses from, or of the kind of spell an offer to cast a
+/// card names, or is the spells that an effect stops players casting
+/// ([`Filter::is_mana_value_of_that_spell`]), whose number is kept as the effect begins. Only the
+/// cast-trigger matcher, the search instructions, the offer of a cast and the resolution's reading
+/// of a set evaluate its amount; everywhere else [`Evaluate::matches_x`] would silently compare
+/// against `x` (usually 0).
 pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
     let mut total = 0usize;
     def.filters(&mut |filter| {
@@ -104,6 +105,9 @@ fn instructions_for_amount(ability: &Ability) -> usize {
             {
                 found.set(found.get() + direct_equals_amount(filter));
             }
+            if let Effect::ReturnToHand(objects) = instruction {
+                found.set(found.get() + returned_equals_amount(objects));
+            }
             if let Effect::MayCast { terms, .. } = instruction
                 && let Some(kind) = terms.spell
             {
@@ -132,9 +136,28 @@ fn instructions_for_amount(ability: &Ability) -> usize {
     found.get()
 }
 
+/// The comparisons "equal to" an amount in the sets a "return to their owners' hands" instruction
+/// names, alone or joined to a target, as "target nonland permanent and each other nonland
+/// permanent with the same mana value as that permanent".
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "only these shapes hold such a set"
+)]
+fn returned_equals_amount(objects: &Objects) -> usize {
+    match objects {
+        Objects::All { filter, .. } => direct_equals_amount(filter),
+        Objects::Other(inner) => returned_equals_amount(inner),
+        Objects::And(first, second) => {
+            returned_equals_amount(first) + returned_equals_amount(second)
+        }
+        _ => 0,
+    }
+}
+
 /// Whether `filter` is itself a comparison "equal to" an amount ([`StatValue::Amount`]), as
 /// Chalice of the Void's cast trigger says, which only the cast-trigger matcher, a search, a
-/// reveal of a library until a card is found, an offer to cast a card, a destroyed or changed set and a choice among objects evaluate.
+/// reveal of a library until a card is found, an offer to cast a card, a destroyed, changed or
+/// returned set and a choice among objects evaluate.
 const fn equals_amount(filter: &Filter) -> bool {
     matches!(
         filter,

@@ -46,6 +46,9 @@ pub(super) const fn held(effect: &Effect) -> Operands<'_> {
             others: Some(attacking.players()),
             ..Operands::of_players(player).amount(count)
         },
+        Effect::CreateTokensOfEach { player, count, .. } => {
+            Operands::of_players(player).amount(count)
+        }
         Effect::CreateCopies {
             player,
             of: objects,

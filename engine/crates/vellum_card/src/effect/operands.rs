@@ -447,6 +447,7 @@ impl Effect {
                 ..Operands::NONE
             },
             Effect::CreateTokens { .. }
+            | Effect::CreateTokensOfEach { .. }
             | Effect::CreateCopies { .. } => tokens::held(self),
             Effect::ShuffleInto {
                 player,

@@ -73,6 +73,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateTokensTogether(..)
+            | Effect::CreateTokensOfEach { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)

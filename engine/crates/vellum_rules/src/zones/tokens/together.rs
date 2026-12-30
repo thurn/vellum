@@ -59,13 +59,39 @@ pub(crate) fn create_group<L: Layout>(
     player: Players,
     tokens: &[(&'static CardDef, u8)],
 ) -> Result<Outcome<L>, Stop> {
+    let listed = (tokens.iter())
+        .filter(|(_, count)| *count != 0)
+        .map(|&(token, count)| (token, Amount::Fixed(count)));
+    create_kinds(run, player, listed)
+}
+
+/// Creates `count` tokens of each of `tokens` in one event, as "create X 1/1 white Halfling
+/// creature tokens and X Food tokens" does (see CR 701.7a: "To create one or more tokens with
+/// certain characteristics, put the specified number of tokens with the specified
+/// characteristics onto the battlefield.").
+pub(crate) fn create_of_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    tokens: &[&'static CardDef],
+    count: Amount,
+) -> Result<Outcome<L>, Stop> {
+    create_kinds(run, player, tokens.iter().map(|&token| (token, count)))
+}
+
+fn create_kinds<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    tokens: impl Iterator<Item = (&'static CardDef, Amount)>,
+) -> Result<Outcome<L>, Stop> {
     let mut kinds = Kinds::<L>::default();
     let players = run.scene().players(player);
-    for &(token, count) in tokens.iter().filter(|(_, count)| *count != 0) {
+    for (token, count) in tokens {
         let what = super::defined(run, token)?;
         let kept = super::creator_kept(super::entry_link(run, token));
-        let count = run.scene().amount(Amount::Fixed(count))?;
-        add_kind(&mut kinds, what, count, kept)?;
+        let count = run.scene().amount(count)?;
+        if !count.is_zero() {
+            add_kind(&mut kinds, what, count, kept)?;
+        }
     }
     let tokens = create_for(run, players, kinds.as_slice(), Arrival::NONE)?;
     Ok(super::created(run, tokens)?)

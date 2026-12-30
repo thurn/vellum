@@ -227,6 +227,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::SetLife { .. }
         | Effect::CreateTokens { .. }
         | Effect::CreateTokensTogether(..)
+        | Effect::CreateTokensOfEach { .. }
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)

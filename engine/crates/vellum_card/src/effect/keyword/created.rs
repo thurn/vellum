@@ -139,11 +139,24 @@ impl Effect {
         } else {
             (Players::You, &[][..])
         };
-        self.created_tokens().into_iter().chain(
-            kinds
-                .iter()
-                .map(move |&(token, count)| (player, token, Amount::Fixed(count))),
-        )
+        let (each_player, each, amount) = if let Effect::CreateTokensOfEach {
+            player,
+            tokens,
+            count,
+        } = *self
+        {
+            (player, tokens, count)
+        } else {
+            (Players::You, &[][..], Amount::Fixed(0))
+        };
+        self.created_tokens()
+            .into_iter()
+            .chain(
+                kinds
+                    .iter()
+                    .map(move |&(token, count)| (player, token, Amount::Fixed(count))),
+            )
+            .chain(each.iter().map(move |&token| (each_player, token, amount)))
     }
 
     /// The count and recipient for the named predefined token.
