@@ -6,13 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- Red Elemental Blast could not counter a green spell that Thoughtlace had turned
-  blue, and Blue Elemental Blast could not counter Fork's red copy of a blue
-  spell. The filter for a named color read the printed face of a spell, while
-  every other color filter asked `State::colors`, which also reads copy
+- Red Elemental Blast could not counter a green spell that Thoughtlace had
+  turned blue, and Blue Elemental Blast could not counter Fork's red copy of a
+  blue spell. The filter for a named color read the printed face of a spell,
+  while every other color filter asked `State::colors`, which also reads copy
   exceptions and the effects on that one spell. The filter now asks it too, so
   no color filter reads colors in its own way. Guard: the scenarios of Red
   Elemental Blast and Fork that counter such a spell.
+
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
   instruction to exile skipped a card already in exile, so "if you do" was false
