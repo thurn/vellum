@@ -204,12 +204,13 @@ static NO_UPKEEP: CardDef = permanent!(
         when: When::Never,
     })],
 );
-/// "At the beginning of your cleanup step, you gain 1 life."
+/// "At the beginning of your cleanup step, you gain 1 life. This ability triggers only once each turn."
 static CLEANUP_WATCH: CardDef = permanent!(
     "Test Cleanup Watch",
     Types::ARTIFACT,
     &[
         Ability::triggered(&const { Trigger::step(TurnStep::Cleanup, Players::You) })
+            .triggers_once_each_turn()
             .effect(&const { gain_life(you(), 1) })
     ],
 );
@@ -258,7 +259,7 @@ const DECK: &[(u8, &str)] = &[
     (3, PLAIN.name),
     (3, SHAPER.name),
     (3, OLD_MAN.name),
-    (3, PUMP.name),
+    (4, PUMP.name),
     (3, FREEZE.name),
     (3, DREAMER.name),
     (3, PHOENIX.name),
