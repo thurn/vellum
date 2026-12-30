@@ -6,6 +6,7 @@
 //! Whenever this creature deals combat damage to a player, roll a d20. Draw cards equal to the
 //! result. You have no maximum hand size for the rest of the game.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

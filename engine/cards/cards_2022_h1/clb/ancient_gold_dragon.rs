@@ -6,6 +6,7 @@
 //! Whenever this creature deals combat damage to a player, roll a d20. You create a number of 1/1
 //! blue Faerie Dragon creature tokens with flying equal to the result.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
