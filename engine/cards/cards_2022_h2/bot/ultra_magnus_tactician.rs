@@ -53,7 +53,8 @@ pub static CARD: CardDef = card_with_shape(
                 ])),
                 Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next())
                     .effect(&Effect::Keyword(&KeywordEffect::Convert(Objects::Carried))),
-            ]),
+            ])
+            .wordings(&[Wording::of(1).refers(&[(1, Reference::Name)])]),
         Printed::UltraMagnusArmoredCarrier
             .casting(MORE_THAN_MEETS_THE_EYE)
             .keywords(Keywords::HASTE)

@@ -55,7 +55,10 @@ pub static CARD: CardDef = card_with_shape(
                     ]),
                     &Effect::Keyword(&KeywordEffect::Convert(this())),
                 ),
-            ]))]),
+            ]))])
+            .wordings(&[Wording::of(0)
+                .joined(&[Join::Stop, Join::And, Join::And])
+                .refers(&[(2, Reference::It), (3, Reference::It), (4, Reference::It)])]),
         Printed::SlicerHighSpeedAntagonist
             .casting(MORE_THAN_MEETS_THE_EYE)
             .keywords(Keywords::FIRST_STRIKE.union(Keywords::HASTE))
