@@ -59,7 +59,7 @@ fn only_a_bonus_to_the_attacker_counts_for_the_defending_player() {
                 modifications: &[Modification::ModifyPtBy {
                     power: THEIRS,
                     toughness: Amount::Fixed(0),
-                    signs: crate::Signs::PlusPlus,
+                    signs: crate::continuous::PtSigns::Plus,
                 }],
             })]
         };
