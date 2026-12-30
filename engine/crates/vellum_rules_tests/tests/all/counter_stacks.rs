@@ -2,7 +2,8 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    add_counters, create_tokens, may_pay_cost, modify, sequence, that_card, you,
+    add_counters, create_tokens, exists, if_then, may_pay_cost, modify, permanents, sequence,
+    that_card, you,
 };
 use vellum_card::{
     Ability, CardDef, Cost, CostPart, CounterKind, Duration, Face, Filter, Keywords, ManaCost,
@@ -155,13 +156,39 @@ static DRUMMER: CardDef = CardDef {
     tokens: &[],
 };
 
-static MUSTER_CARDS: CardTable =
-    CardTable::new(&[&LAND, &WHITE_TOKEN_SOURCE, &GREETER, &DRUMMER, &MUSTER]);
+/// The same trigger, asking first: "... put a +1/+1 counter on that creature if you control a
+/// creature."
+static WARDEN: CardDef = CardDef {
+    name: "Test Warden",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        abilities: &[Ability::triggered(&ANOTHER_ENTERS).effect(&if_then(
+            exists(&permanents(Filter::Types(Types::CREATURE))),
+            &add_counters(that_card(), CounterKind::PlusOne, 1),
+        ))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static MUSTER_CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &WHITE_TOKEN_SOURCE,
+    &GREETER,
+    &DRUMMER,
+    &WARDEN,
+    &MUSTER,
+]);
 
 const MUSTER_DECK: &Decklist = &[
-    (44, "Test Land"),
+    (40, "Test Land"),
     (4, "Test Greeter"),
     (4, "Test Drummer"),
+    (4, "Test Warden"),
     (4, "Test Muster"),
 ];
 
@@ -195,4 +222,10 @@ fn each_token_entering_together_gets_one_counter_from_that_creature() {
 #[test]
 fn the_token_that_got_the_counter_is_the_one_that_gains_haste() {
     assert_eq!(muster_beside(&DRUMMER), [(1, true); 3]);
+}
+
+/// A trigger behind an "if" gives each token its own counter too.
+#[test]
+fn a_conditional_counter_on_that_creature_reaches_one_token() {
+    assert_eq!(muster_beside(&WARDEN), [(1, false); 3]);
 }

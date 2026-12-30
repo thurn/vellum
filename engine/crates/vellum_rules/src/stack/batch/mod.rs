@@ -453,6 +453,8 @@ fn resolve_linear<L: Layout>(
             // are put" ability once, where the copies resolving apart trigger it each time.
             if !amount_is_invariant(&amt)
                 || kind == CounterKind::Lore
+                // Each copy takes its own token off a stack that triggered it.
+                || objects == Objects::TriggeredOn && each_token_triggers(ability)
                 || replaces.replaces(ReplacementKind::Counters)
                 || s.has_lasting_replacements()
                 || counters::listened(t)
