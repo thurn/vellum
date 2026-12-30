@@ -469,7 +469,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut enchanted = 0;
     let mut who_chose = 0;
     let mut of_a_pair = 0;
-    let mut extreme_life = 0;
+    let mut chosen_among = 0;
     let mut active_opponent = 0;
     let mut targeted = 0;
     let mut seated_beside = 0;
@@ -508,8 +508,11 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             targeted += 1;
         } else if *filter == Filter::ACTIVE_OPPONENT {
             active_opponent += 1;
-        } else if let Filter::Whose(Players::LeastLife | Players::MostLife) = filter {
-            extreme_life += 1;
+        } else if let Filter::Whose(
+            Players::LeastLife | Players::MostLife | Players::EachOther(Players::You),
+        ) = filter
+        {
+            chosen_among += 1;
         } else if let Filter::Whose(Players::NextSeated(..)) = filter {
             seated_beside += 1;
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
@@ -549,7 +552,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         && (targeted == 0 || targeted == players::players_in_protections(def, true))
         && (active_opponent == 0 || active_opponent == players::active_opponent_targets(def))
         && (seated_beside == 0 || seated_beside == players::seated_beside_in_targets(def))
-        && (extreme_life == 0 || extreme_life == players::extreme_life_choices(def))
+        && (chosen_among == 0 || chosen_among == players::chosen_among_choices(def))
 }
 
 /// How many sets of `def` are "a card that player milled this way" ([`Objects::Milled`] owned by

@@ -58,12 +58,16 @@ impl Ctx {
         let Amount::Tally(Players::You, tally, span) = *inner else {
             return None;
         };
-        happened(comparison, n).is_none().then_some(())?;
         let who = if players == Players::EachPlayer {
             "a player"
         } else {
             "an opponent"
         };
+        // "An opponent discarded a card this turn".
+        if tally == Tally::CardsDiscarded && happened(comparison, n) == Some(true) {
+            return Some(format!("{who} discarded a card {}", span_words(span)));
+        }
+        happened(comparison, n).is_none().then_some(())?;
         if let Tally::ZoneMoves(moves) = tally {
             return Some(self.most_moves_compared(who, moves, span_words(span), comparison, n));
         }

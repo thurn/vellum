@@ -24157,5 +24157,37 @@
     "extra": [
       "owner"
     ]
+  },
+  "Mohiam, Imperial Truthsayer": {
+    "reason": "wording",
+    "note": "The top card of each targeted player's library is exiled, and each nonland card exiled this way costs its owner life and becomes plotted.",
+    "diff": [
+      "Mohiam, Imperial Truthsayer: at the beginning of your end step , you may pay {2} . when you do , {+two target players each+} exile the top card of [-two target players' libraries-] {+their library+} . for each nonland card exiled this way , its owner loses life equal to its mana value [-and-] {+.+} it becomes plotted ."
+    ]
+  },
+  "Reverend Mother Jessica": {
+    "reason": "wording",
+    "note": "'With lesser power' is power less than this creature's, and the goad is of the creature tapped.",
+    "diff": [
+      "Reverend Mother Jessica: whenever ~ attacks , for each opponent , tap up to one target creature {+with power less than ~'s power+} that player controls [-with lesser power and-] {+.+} goad [-it-] {+them+} ."
+    ]
+  },
+  "Shai-Hulud": {
+    "reason": "wording",
+    "note": "One search for as many cards as there are players who lost a permanent, then the cards enter tapped and the library is shuffled.",
+    "diff": [
+      "Shai-Hulud: whenever ~ enters , destroy all artifacts and enchantments . for each player who controlled a permanent destroyed this way , search your library for a basic land card or Desert card [-.-] {+,+} put [-those cards-] {+them+} onto the battlefield tapped , then shuffle ."
+    ]
+  },
+  "Stardew Valley": {
+    "reason": "wording",
+    "note": "The permanent is targeted as the ability is activated. As it resolves its controller draws, then picks another player, who decides whether to gain control of it.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": [
+      "chosen"
+    ]
   }
 }

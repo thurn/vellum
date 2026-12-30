@@ -79,6 +79,8 @@ impl Ctx {
             .or_else(|| self.tails_destroyed(effects))
             .or_else(|| Self::aimed_one_destroyed(effects))
             .or_else(|| self.kicked_lands_become_creatures(effects))
+            .or_else(|| self.searches_for_each_who_lost_one(effects))
+            .or_else(|| self.may_bury_what_was_looked_at(effects))
             .or_else(|| self.least_one_destroyed(effects))
             .or_else(|| self.chosen_returned_to_hand(effects))
             .or_else(|| self.put_from_revealed_hand(effects))

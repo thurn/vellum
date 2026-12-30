@@ -57,6 +57,9 @@ impl Ctx {
             (ChosenKind::Player, Some(&Filter::Whose(&Players::MostLife))) => {
                 "a player with the most life or tied for most life".to_owned()
             }
+            (ChosenKind::Player, Some(&Filter::Whose(&Players::EachOther(&Players::You)))) => {
+                "another player".to_owned()
+            }
             (ChosenKind::Player, Some(&Filter::Whose(&Players::EachOpponent))) => {
                 "an opponent".to_owned()
             }
