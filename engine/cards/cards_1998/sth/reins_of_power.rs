@@ -53,5 +53,17 @@ pub static CARD: CardDef = Printed::ReinsOfPower
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("An opponent with no creatures still gets all of yours")
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
+            .battlefield(P0, &[Prop::Vanilla])
+            .hand(P0, &[Card::ReinsOfPower])
+            .actions(&[
+                ME.casts(Card::ReinsOfPower),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.controls(Prop::Vanilla, 1),
+                ME.controls(Prop::Vanilla, 0),
+            ]),
+    ];
 }
