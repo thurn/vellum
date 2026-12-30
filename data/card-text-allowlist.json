@@ -23617,5 +23617,15 @@
       "you"
     ],
     "extra": []
+  },
+  "Monster Manual // Zoological Study": {
+    "reason": "wording",
+    "note": "\"Put a creature card from among them into your hand\" moves one of the milled cards from the graveyard to your hand, which is returning a creature card milled this way.",
+    "missing": [
+      "milled"
+    ],
+    "extra": [
+      "among"
+    ]
   }
 }
