@@ -49,13 +49,15 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "Each opponent's top card is exiled, and its owner loses life when you cast it",
     )
-    .interaction(&[BEARS])
     .seats(3)
     .battlefield(P0, &[DRAGON, Card::Island, Card::Island])
     .library(P0, &[Card::Island, Card::Island])
     .library(P1, &[BEARS, Card::Island, Card::Island])
     .library(P2, &[Card::Forest, Card::Island, Card::Island])
     .actions(&[
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.done_attacking(),
         advance_to(1, TurnStep::End),
         Resolve,
         Player(P1).has(Zone::Exile, BEARS, 1),
