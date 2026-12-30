@@ -107,6 +107,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DealtCombatDamage
             | Memo::Drawn
             | Memo::CombatBand(_)
+            | Memo::LeftRight(_)
             // The planeswalker may have left since: the creature then attacks nothing.
             | Memo::CostAttackedPlayer(_)
             | Memo::CostAttackedPlaneswalker(_)
@@ -299,6 +300,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::GrantedReplicate(..), Memo::GrantedReplicate(..)) => false,
             // The payments of one written replicate cost are counted together.
             (Memo::GrantedReplicateCost(a, _), Memo::GrantedReplicateCost(b, _)) => a == b,
+            // Each division of creatures into piles labels an object by itself.
+            (Memo::LeftRight(a), Memo::LeftRight(b)) => a.replaces(b),
             // A source may hold several effects, one memo for each timestamp.
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // An object may have had several modes chosen, one memo for each.
@@ -351,6 +354,7 @@ impl<L: Layout> Memo<L> {
             Memo::AttackedBattle => Memo::AttackedBattle,
             Memo::DealtCombatDamage => Memo::DealtCombatDamage,
             Memo::Marks(marks) => Memo::Marks(marks),
+            Memo::LeftRight(mark) => Memo::LeftRight(mark),
             Memo::CombatBand(band) => Memo::CombatBand(slot(band)),
             Memo::Prepared(copy) => Memo::Prepared(copy.map(slot)),
             Memo::CastFromGraveyard(card_type) => Memo::CastFromGraveyard(card_type),
@@ -514,6 +518,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Cast
             | Memo::ClassLevel(_)
             | Memo::CombatBand(_)
+            | Memo::LeftRight(_)
             | Memo::Solved
             | Memo::Sector(_)
             | Memo::WorldRank(_)

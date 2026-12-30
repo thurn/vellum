@@ -49,6 +49,7 @@ pub mod mana;
 pub mod mana_notation;
 pub mod naming;
 pub mod phrases;
+mod pile_side;
 pub mod player_designation;
 pub mod prompt;
 mod sector;
@@ -120,8 +121,8 @@ pub use effect::{
     TurnPoint, TwoColorMana, UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{
-    ByType, CastBudget, Choose, ChooseTotal, NumberRank, PutTo, RevealCapped, RevealSelection,
-    Revealed, fraction,
+    ByType, CastBudget, Choose, ChooseTotal, LeftRight, NumberRank, PutTo, RevealCapped,
+    RevealSelection, Revealed, fraction,
 };
 pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use facts::Quantities;
@@ -138,6 +139,7 @@ pub use phrases::{
     Army, COMMANDERS_IN_COMMAND_ZONE_OR_GRAVEYARD, COMMANDERS_IN_PLAY_OR_COMMAND_ZONE,
     not_creature_below_devotion, your_commander_in_command_zone,
 };
+pub use pile_side::PileSide;
 pub use player_designation::PlayerDesignation;
 pub use prompt::{Part, Place, Prompt, Purpose, Shape};
 pub use sector::Sector;

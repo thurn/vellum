@@ -87,9 +87,12 @@ fn picks(place: Option<PlaceName>) -> Picks {
     match place {
         PlaceName::Top | PlaceName::Bottom => Picks::Down,
         PlaceName::OnTop => Picks::Up,
-        PlaceName::Hand | PlaceName::Graveyard | PlaceName::Exile | PlaceName::Battlefield => {
-            Picks::Any
-        }
+        PlaceName::Hand
+        | PlaceName::Graveyard
+        | PlaceName::Exile
+        | PlaceName::Battlefield
+        | PlaceName::LeftPile
+        | PlaceName::RightPile => Picks::Any,
     }
 }
 
@@ -167,7 +170,8 @@ impl Split {
         let [to, rest] = table.record.places.map(PlaceName::of);
         // An order of one pile has the words of its ends where a split has its piles' names.
         let rising = end_words(record).is_some();
-        let [to_label, rest_label] = if rising {
+        let labelled = record.labels_piles();
+        let [to_label, rest_label] = if rising || labelled {
             record.places.map(|place| pile_word(purpose, place))
         } else {
             prompt.words.piles.clone()
@@ -180,8 +184,9 @@ impl Split {
             purpose != Purpose::Surveil && first && stays && matches!(picks(to), Picks::Any);
         let dealt = cards.clone();
         let mut chosen = Vec::new();
-        if on_battlefield && purpose == Purpose::SeparateRevealed && first {
-            // Every permanent begins in pile one. Submit can leave either pile empty.
+        if on_battlefield && purpose == Purpose::SeparateRevealed && first && !labelled {
+            // Every permanent begins in pile one. Submit can leave either pile empty. With piles
+            // labelled "left" and "right", a creature nobody placed is in the right one.
             std::mem::swap(&mut chosen, &mut cards);
         }
         Some(Split {

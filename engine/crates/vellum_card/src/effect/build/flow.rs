@@ -4,7 +4,8 @@
 use crate::continuous::ChosenKind;
 use crate::cost::Cost;
 use crate::effect::{
-    Amount, ChoiceEffect, Condition, Effect, KeywordEffect, Objects, PickLimit, Players, Stop,
+    Amount, ChoiceEffect, Condition, Effect, KeywordEffect, LeftRight, Objects, PickLimit, Players,
+    Stop,
 };
 use crate::filter::{Filter, Stat};
 use crate::index::AbilityIx;
@@ -506,6 +507,19 @@ pub const fn separate_permanents(whose: Players, among: Filter) -> Effect {
         among,
         chooser: whose,
     })
+}
+
+/// [`LeftRight::Divide`]: "each defending player divides all [creatures `among` accepts] they
+/// control into a "left" pile and a "right" pile".
+pub const fn divide_left_right(among: Filter) -> Effect {
+    Effect::Choice(ChoiceEffect::LeftRight(LeftRight::Divide { among }))
+}
+
+/// [`LeftRight::LabelAttackers`]: "for each [of the attackers], choose "left" or "right"".
+pub const fn label_attackers(attackers: Objects) -> Effect {
+    Effect::Choice(ChoiceEffect::LeftRight(LeftRight::LabelAttackers {
+        attackers,
+    }))
 }
 
 /// [`ChoiceEffect::SeparatePermanentsRandom`]: "starting with you, each player separates all

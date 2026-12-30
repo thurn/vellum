@@ -324,6 +324,13 @@ fn numbers() {
         (Memo::ExilesAsResolves(link), 134),
         (Memo::MilledThisTurn, 135),
         (Memo::PhasesInTapped, 136),
+        (
+            Memo::LeftRight(crate::memos::PileMark::attacker(
+                1,
+                vellum_card::PileSide::Left,
+            )),
+            132,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

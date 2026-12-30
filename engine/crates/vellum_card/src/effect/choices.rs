@@ -185,6 +185,9 @@ pub enum ChoiceEffect {
     /// one as likely, is chosen, and all of those permanents are sacrificed at once. The outcome is
     /// the permanents that left the battlefield. Whims of the Fates.
     SeparatePermanentsRandom { piles: u8, among: Filter },
+    /// Creatures divided into a "left" and a "right" pile, and attackers labelled with one of the
+    /// two ([`super::LeftRight`]). Raging River.
+    LeftRight(super::LeftRight),
     /// "For each [of the permanents], choose a player at random. Then each player gains control
     /// of each permanent for which they were chosen." Each permanent, and each token of a
     /// stack, has its own player, any player in the game, its controller included. The control
@@ -856,4 +859,4 @@ pub enum ChoiceEffect {
 }
 
 mod types;
-pub use types::{NumberRank, RevealCapped, RevealSelection};
+pub use types::{LeftRight, NumberRank, RevealCapped, RevealSelection};

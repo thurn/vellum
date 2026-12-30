@@ -670,6 +670,10 @@ pub enum PlaceName {
     Graveyard,
     Exile,
     Battlefield,
+    /// The pile labelled "left" of two that creatures are divided into on the battlefield.
+    LeftPile,
+    /// The pile labelled "right".
+    RightPile,
 }
 
 impl PlaceName {
@@ -684,6 +688,8 @@ impl PlaceName {
             Place::Graveyard => PlaceName::Graveyard,
             Place::Exile => PlaceName::Exile,
             Place::Battlefield => PlaceName::Battlefield,
+            Place::LeftPile => PlaceName::LeftPile,
+            Place::RightPile => PlaceName::RightPile,
         })
     }
 }

@@ -21,10 +21,19 @@ impl Scope<'_> {
                 "\"creatures with power less than this creature's power can't block\" of a resolving effect",
             ));
         }
+        // The labels are given by the resolution that starts the effect.
+        if matches!(by, BlockedBy::OnlyMatchingOrInPile(_))
+            && matches!(self.ability.kind(), crate::AbilityKind::Static)
+        {
+            return Err(Malformed::NotYet(
+                "a static \"can't be blocked except by creatures in a pile with the chosen label\"",
+            ));
+        }
         match by {
             BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) => Err(Malformed::BlockedBy),
             BlockedBy::Matching(filter)
             | BlockedBy::OnlyMatching(filter)
+            | BlockedBy::OnlyMatchingOrInPile(filter)
             | BlockedBy::DefendingPlayerControls(filter) => self.filter(filter),
             BlockedBy::AtLeast(_)
             | BlockedBy::AtMost(_)

@@ -14,6 +14,11 @@
       "at": "end",
       "shows": "text \"Choose a sector for Grizzly Bears.\""
     },
+    "Dividing blockers into a left and a right pile": {
+      "recording": "raging-river/lets-only-the-chosen-pile-and-flyers-block-ask-1",
+      "at": "end",
+      "shows": "text \"Choose left or right for Grizzly Bears.\""
+    },
     "Taking back a pawprint pick": {
       "recording": "pawprints-picked",
       "at": "end",

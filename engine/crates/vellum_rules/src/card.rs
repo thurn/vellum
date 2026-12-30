@@ -18,7 +18,7 @@ pub use vellum_card::{
     FilterIx, Finish, Found, Governed, GrantIx, Hybrid, INTRINSIC_MANA, KeepEffect, KeywordEffect,
     Keywords, Layer, LayerSpec, Limit, ManaColor, ManaCost, ManaGain, ManaSet, Measure, Modal,
     Mode, ModeIx, ModePicks, Modification, Node, ObjectAbility, Objects, OneAtATime, OptionKind,
-    OptionTrigger, Part, Place, Players, Prompt, Protection, Purpose, PutTo, Quantities,
+    OptionTrigger, Part, PileSide, Place, Players, Prompt, Protection, Purpose, PutTo, Quantities,
     Recipients, Replaced, Replacement, Rewrite, RuleChange, Says, Shape, ShortcutDef,
     ShortcutOutcome, ShortcutPick, ShortcutStep, Span, SpecIx, StackEffect, StatValue, Subject,
     Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes, Tally, TargetKind, TargetSpec,

@@ -845,7 +845,10 @@ impl Holes<'_> {
                     Place::Battlefield => Msg::prompt_move_battlefield(card, from),
                     Place::Top | Place::OnTop => Msg::prompt_move_top(card, whose, from),
                     Place::Bottom => Msg::prompt_move_bottom(card, whose, from),
-                    Place::None => Msg::prompt_move_none(card, from),
+                    // A labelled pile is no place a card moves to.
+                    Place::None | Place::LeftPile | Place::RightPile => {
+                        Msg::prompt_move_none(card, from)
+                    }
                 })
             }
             _ => return None,

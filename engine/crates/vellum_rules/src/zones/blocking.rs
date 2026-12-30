@@ -101,7 +101,7 @@ fn block_with<L: Layout>(
 /// The defending player for the creature in `slot`, one still attacking though the planeswalker or
 /// battle it attacked has left (see CR 506.4c): the player who controlled the planeswalker, or the
 /// one defending player.
-fn defending<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<Seat> {
+pub(crate) fn defending<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<Seat> {
     if let Some(AttackTarget::RemovedPlaneswalker(player)) = s.object(slot).attack_target() {
         return Some(player);
     }

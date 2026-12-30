@@ -201,6 +201,16 @@ was not found and fixed in the same session. Newest first.
   `prevented_to_distribute.rs`, since the removal functions return nothing that
   a type could make the caller read.
 
+- `Raging River` gave an attacker the label "right" without asking its
+  controller when the planeswalker it attacked had left the battlefield, or when
+  only another defending player had creatures in a pile. `label_attackers`
+  skipped the question whenever `State::defending_player` named nobody or that
+  player's piles were empty, though such an attacker stays in combat (CR 506.4c)
+  and an effect can make it attack another player. It now skips the question
+  only when no creature is in any pile. Guard:
+  `an_attacker_whose_planeswalker_left_is_labelled` and
+  `each_defending_player_divides_their_own_creatures` in `vellum_rules_tests`.
+
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
   tapped creature as the object it is about (`TriggerInfo::object`), but

@@ -47,6 +47,10 @@ pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg
     match d.prompt.purpose {
         Purpose::Learn => Some(wording::learn_option(option)),
         Purpose::SearchZone => Some(wording::search_zone_option(option)),
+        Purpose::ChooseRevealedPile if d.prompt.labels_piles() => {
+            let place = d.prompt.places.get(usize::from(option))?;
+            Some(wording::pile_word(d.prompt.purpose, *place))
+        }
         Purpose::ChoosePile | Purpose::ChooseRevealedPile | Purpose::ExiledPiles => {
             Some(wording::pile_option(option))
         }

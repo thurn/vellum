@@ -257,6 +257,7 @@ mod lasting_effects;
 pub mod lasting_replacements;
 pub mod layer_amounts;
 pub mod layer_conditions;
+mod left_and_right_piles;
 mod left_this_way;
 mod legendary_spells;
 #[expect(

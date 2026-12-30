@@ -233,6 +233,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Cast
             | Memo::ClassLevel(_)
             | Memo::CombatBand(_)
+            | Memo::LeftRight(_)
             | Memo::Solved
             | Memo::Sector(_)
             | Memo::WorldRank(_)

@@ -5,6 +5,7 @@
 //!
 //! Implements: none. The rules on piles belong to the module that separates a library's cards.
 
+use vellum_card::prompt::Place;
 use vellum_card::{ChoiceEffect, Filter, Objects, Part, Players, Prompt, Purpose};
 
 use crate::actions::sacrifice;
@@ -17,6 +18,9 @@ use crate::layout::{Layout, PerPlayer, Table};
 use crate::replacement::event::Reason;
 use crate::state::Zone;
 use crate::zones;
+
+/// The places of a separation into piles with no labels ([`next_pile`]).
+pub(super) const UNLABELLED: [Place; 2] = [Place::None; 2];
 
 /// "Exile up to five target creature cards from graveyards. An opponent separates those cards
 /// into two piles. Put all cards from the pile of your choice onto the battlefield under your
@@ -94,17 +98,20 @@ pub(super) fn left<L: Layout>(
 /// Asks `separator` which of the permanents of `player` that are [`left`] go into the next pile,
 /// one at a time until they are done (see CR 700.3a). It may stay empty (see CR 700.3d). The
 /// question names those already in a pile, so that the client can leave them out: one of several
-/// permanents that are alike may be in a pile while another of them is offered.
+/// permanents that are alike may be in a pile while another of them is offered. `places` labels the
+/// pile and what is left, or is [`UNLABELLED`].
 pub(super) fn next_pile<L: Layout>(
     run: &mut Run<'_, '_, L>,
     separator: Seat,
     player: Seat,
     among: Filter,
     taken: Bitboard<L::Slot>,
+    [to, rest]: [Place; 2],
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let count = |slots: Bitboard<L::Slot>| u16::try_from(slots.count()).unwrap_or(u16::MAX);
     let prompt = Prompt::new(Purpose::SeparateRevealed)
         .part(Part::First)
+        .places(to, rest)
         .count(count(left(run, player, among, taken)));
     let mut pile = Bitboard::EMPTY;
     // Read again after each pick, which takes one token of a stack out of it.
@@ -158,7 +165,7 @@ pub(super) fn sacrifice_random_pile<L: Layout>(
             *pile = if index + 1 == piles {
                 left(run, player, among, taken)
             } else {
-                next_pile(run, player, player, among, taken)?
+                next_pile(run, player, player, among, taken, UNLABELLED)?
             };
             taken |= *pile;
         }

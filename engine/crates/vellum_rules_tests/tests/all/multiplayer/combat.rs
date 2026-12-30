@@ -38,6 +38,7 @@ mod crowded;
 mod defending;
 mod enchanted;
 mod hosted;
+mod left_right;
 mod myriad;
 mod nearest_and_walkers;
 mod obligations;
@@ -228,6 +229,10 @@ static CARDS: CardTable = CardTable::new(&[
     &promised::LEDGER,
     &sectors::SCULPTOR,
     &sectors::HORN,
+    &left_right::RIVER,
+    &left_right::KITE,
+    &left_right::LIFTER,
+    &left_right::GROUNDER,
     &protected_kind::SENTRY,
     &protected_kind::JACE,
     &nearest_and_walkers::KEEPER,

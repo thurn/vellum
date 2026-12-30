@@ -6,8 +6,8 @@
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
 use vellum_card::{
-    ChoiceEffect, ChosenKind, Filter, LibraryOrder, ManaCost, Objects, Players, Prompt, Purpose,
-    Subtype,
+    ChoiceEffect, ChosenKind, Filter, LeftRight, LibraryOrder, ManaCost, Objects, Players, Prompt,
+    Purpose, Subtype,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -34,6 +34,7 @@ mod joint;
 mod keep_color;
 mod keeps;
 mod kinds;
+mod left_right;
 mod look_offer;
 mod misc;
 mod multi_player;
@@ -130,6 +131,10 @@ pub(super) fn instruction<L: Layout>(
         } => separate_permanents(run, (separator, chooser), whose, among),
         ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
             piles::sacrifice_random_pile(run, usize::from(piles), among)
+        }
+        ChoiceEffect::LeftRight(LeftRight::Divide { among }) => left_right::divide(run, among),
+        ChoiceEffect::LeftRight(LeftRight::LabelAttackers { attackers }) => {
+            left_right::label_attackers(run, attackers)
         }
         ChoiceEffect::AddManaCostOf(of) => crate::mana::add_mana_cost_of(run, of),
         ChoiceEffect::ControlAtRandom(of) => Ok(crate::continuous::control_at_random(run, of)?),
@@ -522,7 +527,14 @@ fn separate_permanents<L: Layout>(
         if all.is_empty() {
             continue;
         }
-        let first = piles::next_pile(run, separator, player, among, Bitboard::EMPTY)?;
+        let first = piles::next_pile(
+            run,
+            separator,
+            player,
+            among,
+            Bitboard::EMPTY,
+            piles::UNLABELLED,
+        )?;
         let second = piles::left(run, player, among, first);
         let prompt = Prompt::pile_of_permanents(player, count(first | second));
         let (game, resolution) = run.resolving();

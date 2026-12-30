@@ -3131,6 +3131,15 @@ recordings do not show them.
 - **Distributing counters.** Distributing counters uses the distribute-damage
   prompt. A number badge appears on each target, and the title reads “Distribute
   counters among …” over a Submit button.
+- **Dividing blockers into a left and a right pile.** Each defending player
+  divides their creatures without flying with the prompt that separates
+  permanents into two piles, where each creature stays in its place and wears
+  Left or Right. All start as Right, a click moves one to the other pile, and
+  Submit may leave either empty. The attacking player then picks from two piles
+  once for each attacker, which is outlined and named, with the buttons Left and
+  Right. Both players see Left or Right at the foot of each creature divided and
+  each attacker until combat ends, and inspecting an attacker says which
+  creatures can block it. The usual outlines show legal blocks.
 - **Editing a deck after a game for ante.** Cards won enter the sideboard. Move
   a copy to the main deck if the sideboard overflows. When the whole pool falls
   short, choose exactly the missing basic lands in any mix beside the main

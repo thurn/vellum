@@ -19,8 +19,8 @@ use vellum_messages::Msg;
 
 use glam::Vec2;
 use vellum_protocol::protocol::{
-    DesignationView, Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerView, RefusalView,
-    SectorView, Side as SeatSide, StackItem, TargetRef, ZoneName,
+    DesignationView, Facing, Keyword, ObjectId, ObjectView, PaidCost, PileSideView, PlayerView,
+    RefusalView, SectorView, Side as SeatSide, StackItem, TargetRef, ZoneName,
 };
 
 use game_table::{
@@ -621,6 +621,27 @@ fn sector_line(object: &ObjectView, words: &Words) -> Option<String> {
     })
 }
 
+/// Why some creatures can't block this attacker: a line for each different label it has.
+fn pile_lines(object: &ObjectView, words: &Words) -> impl Iterator<Item = String> {
+    let blocked_from = |side| {
+        object
+            .designations
+            .contains(&DesignationView::BlockedFromPile { side })
+    };
+    [
+        (
+            blocked_from(PileSideView::Left),
+            Msg::hud_inspector_blocked_from_left(),
+        ),
+        (
+            blocked_from(PileSideView::Right),
+            Msg::hud_inspector_blocked_from_right(),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(labelled, line)| labelled.then(|| words.format(&line)))
+}
+
 /// Public designations and values chosen for this object.
 fn add_designations(input: &CardInputs<'_>, lines: &mut Vec<String>) {
     let object = input.object;
@@ -631,6 +652,7 @@ fn add_designations(input: &CardInputs<'_>, lines: &mut Vec<String>) {
             .map(|level| words.format(&Msg::hud_inspector_level(i64::from(level)))),
     );
     lines.extend(sector_line(object, words));
+    lines.extend(pile_lines(object, words));
     lines.extend(input.common.iter().map(|msg| words.format(msg)));
     if let Some(mask) = object.changed_colors() {
         lines.push(words.format(&super::colors::current(mask)));

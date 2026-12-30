@@ -23,6 +23,8 @@ pub fn pile_word(purpose: Purpose, place: Place) -> Msg {
         (Place::Bottom, _) => Msg::prompt_pile_bottom(),
         (Place::Graveyard, _) => Msg::prompt_pile_graveyard(),
         (Place::Exile, _) => Msg::prompt_pile_exile(),
+        (Place::LeftPile, _) => Msg::prompt_pile_left(),
+        (Place::RightPile, _) => Msg::prompt_pile_right(),
         (Place::Battlefield, _) => Msg::prompt_pile_battlefield(),
     }
 }

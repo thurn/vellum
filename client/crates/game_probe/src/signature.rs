@@ -392,10 +392,19 @@ fn card_group(group: &CardGroup<'_>, words: &mut Words) -> [Vec<(Value, usize)>;
     })
 }
 
-/// The sector the creature is assigned to, each of which has a corner mark of its own.
-fn sector(object: &ObjectView) -> Option<&DesignationView> {
+/// The sector and the "left" and "right" piles the creature is in, each of which has a corner mark
+/// of its own.
+fn corner_marks(object: &ObjectView) -> Vec<&DesignationView> {
     (object.designations.iter())
-        .find(|designation| matches!(designation, DesignationView::Sector { .. }))
+        .filter(|designation| {
+            matches!(
+                designation,
+                DesignationView::Sector { .. }
+                    | DesignationView::InPile { .. }
+                    | DesignationView::BlockedFromPile { .. }
+            )
+        })
+        .collect()
 }
 
 fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
@@ -489,7 +498,7 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         object.paired_with.is_some(),
         object.designations.contains(&DesignationView::Suspected),
         object.designations.contains(&DesignationView::Harnessed),
-        sector(object),
+        corner_marks(object),
         object.exhausts_left(),
         object.designations.contains(&DesignationView::Solved),
         object.designations.contains(&DesignationView::Unsolved),

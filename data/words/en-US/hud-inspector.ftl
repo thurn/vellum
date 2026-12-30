@@ -14,6 +14,10 @@ hud-inspector-transforms-into = Transforms Into
 hud-inspector-level = Level { $level }
 # Composed: `$sector` is the permanent's sector badge.
 hud-inspector-sector = Sector: { $sector }
+# Composed from the Oracle text of the effect that divides the defending creatures: the line on an
+# attacker whose label is left or right.
+hud-inspector-blocked-from-left = Can't be blocked this combat except by creatures with flying and creatures in the left pile
+hud-inspector-blocked-from-right = Can't be blocked this combat except by creatures with flying and creatures in the right pile
 # Composed: a color-changing effect replaces the colors printed on a spell or permanent.
 hud-inspector-colorless = Colorless
 hud-inspector-color = Current color { $colors }

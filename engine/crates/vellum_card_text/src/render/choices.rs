@@ -12,8 +12,8 @@ use super::words::{list, types, with_article};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::effect::{
-    Amount, Arrival, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, Players,
-    Recipients,
+    Amount, Arrival, ChoiceEffect, Comparison, Condition, Effect, Found, LeftRight, Objects,
+    Players, Recipients,
 };
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
@@ -250,6 +250,14 @@ impl Ctx {
                 let what = self.noun(among, kind).plural(kind);
                 let who = self.player(whose);
                 format!("separate all {what} {who} controls into two piles")
+            }
+            &ChoiceEffect::LeftRight(instruction) => {
+                let said = self.left_right(instruction);
+                if matches!(instruction, LeftRight::LabelAttackers { .. }) {
+                    format!("{said}\"")
+                } else {
+                    said
+                }
             }
             &ChoiceEffect::AddManaCostOf(objects) => {
                 format!(

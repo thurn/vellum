@@ -175,8 +175,8 @@ impl Ctx {
             BlockedBy::OnlyMatching(Filter::SubtypeWord(word)) => {
                 format!("except by {}", plural(word.read(&self.words).name()))
             }
-            BlockedBy::OnlyMatching(filter) => {
-                format!("except by {}", self.creatures_matching(*filter))
+            BlockedBy::OnlyMatching(_) | BlockedBy::OnlyMatchingOrInPile(_) => {
+                self.blocked_except(by)
             }
             BlockedBy::AtLeast(n) => format!("except by {} or more creatures", number(n)),
             BlockedBy::AtMost(1) => "by more than one creature".to_owned(),
@@ -198,6 +198,21 @@ impl Ctx {
             return format!("{attackers} can't be blocked {blockers}{when}");
         }
         format!("{attackers} can't be blocked{when} {blockers}")
+    }
+
+    /// "Except by creatures with flying", and "except by creatures with flying and creatures in a
+    /// pile with the chosen label". Empty of a restriction that has no exception for a quality.
+    pub(super) fn blocked_except(&mut self, by: BlockedBy) -> String {
+        match by {
+            BlockedBy::OnlyMatching(filter) => {
+                format!("except by {}", self.creatures_matching(*filter))
+            }
+            BlockedBy::OnlyMatchingOrInPile(filter) => format!(
+                "except by {} and creatures in a pile with the chosen label",
+                self.creatures_matching(*filter)
+            ),
+            _ => String::new(),
+        }
     }
 
     /// "This token can't block or be blocked by non-Spirit creatures.": the two rules that

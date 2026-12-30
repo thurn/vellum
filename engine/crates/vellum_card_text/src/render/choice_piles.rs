@@ -4,8 +4,8 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::{color_words, list, types, with_article};
 use crate::characteristics::Types;
-use crate::continuous::Modification;
-use crate::effect::{ChoiceEffect, Effect, Objects, Players, StackEffect, TargetChange};
+use crate::continuous::{BlockedBy, Duration, Governed, Modification};
+use crate::effect::{ChoiceEffect, Effect, LeftRight, Objects, Players, StackEffect, TargetChange};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -47,6 +47,58 @@ impl Ctx {
         }
         let kind = Kind::Permanent;
         with_article(&self.noun(excluding, kind).singular(kind))
+    }
+
+    /// "Each defending player divides all creatures without flying they control into a "left" pile
+    /// and a "right" pile. Then, for each attacking creature you control, choose "left" or
+    /// "right."": the quoted label ends its sentence, so the restriction that follows is joined to
+    /// it here.
+    pub(super) fn labelled_attackers_restricted(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(ChoiceEffect::LeftRight(divide @ LeftRight::Divide { .. })),
+            Effect::Choice(ChoiceEffect::LeftRight(label @ LeftRight::LabelAttackers { .. })),
+            Effect::ChangeRule { rule, duration },
+        ] = effects
+        else {
+            return None;
+        };
+        let Governed::BlockedBy {
+            attackers: Objects::Those,
+            by: by @ BlockedBy::OnlyMatchingOrInPile(_),
+        } = rule.what
+        else {
+            return None;
+        };
+        if *duration != Duration::EndOfCombat {
+            return None;
+        }
+        let divided = self.left_right(*divide);
+        let labelled = self.left_right(*label);
+        let except = self.blocked_except(by);
+        Some(vec![format!(
+            "{divided}. Then, {labelled}.\" That creature can't be blocked this combat {except}"
+        )])
+    }
+
+    /// An instruction of [`LeftRight`]. The choice of a label is left open at its last word, whose
+    /// quotation mark stands after what follows it.
+    pub(super) fn left_right(&mut self, instruction: LeftRight) -> String {
+        match instruction {
+            LeftRight::Divide { among } => {
+                let creatures = self.noun(among, Kind::Permanent).plural(Kind::Permanent);
+                format!(
+                    "each defending player divides all {creatures} they control into a \"left\" \
+                     pile and a \"right\" pile"
+                )
+            }
+            LeftRight::LabelAttackers { attackers } => {
+                let each = self.each_of(attackers);
+                format!("for {each}, choose \"left\" or \"right")
+            }
+        }
     }
 
     /// "Separate all permanents target player controls into two piles. That player sacrifices all

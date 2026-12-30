@@ -14037,6 +14037,22 @@
       "covered": "CostKeyword::Mayhem"
     }
   ],
+  "Raging River": [
+    {
+      "published_at": "2008-05-01",
+      "hash": "62f3ae3b2148",
+      "scenario": [
+        "Any creature can block an attacker that arrives after Raging River's piles"
+      ]
+    },
+    {
+      "published_at": "2008-05-01",
+      "hash": "ff42410e4646",
+      "scenario": [
+        "A creature that enters after Raging River's piles are made can't block"
+      ]
+    }
+  ],
   "Rampaging Ferocidon": [
     {
       "published_at": "2017-09-29",

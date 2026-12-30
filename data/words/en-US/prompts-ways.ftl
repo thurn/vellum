@@ -22,6 +22,9 @@ prompt-pile-graveyard = Graveyard
 prompt-pile-hand = Hand
 # Composed: as `prompt-pile-hand`.
 prompt-pile-exile = Exile
+# Composed: the labels Oracle text gives the two piles that creatures are divided into.
+prompt-pile-left = Left
+prompt-pile-right = Right
 # Composed: as `prompt-pile-hand`.
 prompt-pile-battlefield = Battlefield
 # Arena: UrGalw_f35w 56:30.5, iRr-GeSF0lI 1:01:01.0 (the left end of the order of triggers).

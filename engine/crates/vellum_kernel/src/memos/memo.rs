@@ -714,6 +714,9 @@ pub enum Memo<L: Layout = Small> {
     /// "Tap that creature as it phases in this way", of a permanent that another keeps phased out
     /// ([`Memo::PhasedOutUntil`]). It ends with that memo.
     PhasesInTapped,
+    /// The "left" or "right" pile this creature was put into, or the label chosen for this attacker
+    /// ([`vellum_card::LeftRight`]), one for each division. It ends with the combat.
+    LeftRight(super::PileMark),
 }
 
 impl<L: Layout> Memo<L> {
@@ -773,7 +776,9 @@ impl<L: Layout> Memo<L> {
             | Memo::Sector(_)
             | Memo::WorldRank(_)
             | Memo::RingBearer(_) => Kinds::SOLVED,
-            Memo::CombatBand(_) | Memo::RecentAttacks(..) => Kinds::COMBAT_BAND,
+            Memo::CombatBand(_) | Memo::LeftRight(_) | Memo::RecentAttacks(..) => {
+                Kinds::COMBAT_BAND
+            }
             Memo::Prepared(_) => Kinds::PREPARED,
             Memo::CastFromGraveyard(_)
             | Memo::DamageTaken(_)

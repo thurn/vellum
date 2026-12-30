@@ -2626,6 +2626,47 @@ def test_a_block_target_among_multiple_attackers_is_exported(forced: bool) -> No
     assert id(target) in writer.taken
 
 
+def test_a_token_that_entered_attacking_is_the_block_target() -> None:
+    declared, token, blocker = "Grizzly Bears", "Human Token", "Hill Giant"
+    blocker_pick: card_facts.Json = {
+        "player": 1,
+        "kind": "Blocker",
+        "pick": {"pick": "Card", "card": blocker},
+    }
+    target: card_facts.Json = {
+        "player": 1,
+        "kind": "BlockTarget",
+        "pick": {"pick": "Card", "card": token},
+    }
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [blocker_pick, target],
+        "cards": {},
+    }
+    export = xmage_java.Export(card=declared, scenario="blocks", method="blocks")
+    faces = xmage_java.Faces.load(card_store.STORE, [declared, blocker])
+    writer = xmage.Exporter(entry, faces, export)
+    position = xmage.Position(
+        turn=1,
+        step="DeclareBlockers",
+        decider=1,
+        kind="Blocker",
+        purpose="block",
+        stack=[],
+        flips=[],
+        taps=[],
+        forced=[],
+        flashback=[],
+        face_down=[],
+        creatures=[2, 1],
+    )
+    writer.trace = [position, position]
+    writer.combat.attackers[1] = [declared]
+    writer.answer(blocker_pick, position)
+    assert export.body == ['block(1, playerB, "Hill Giant", "Human Token");']
+    assert id(target) in writer.taken
+
+
 def test_a_face_down_blocker_is_named_as_xmage_names_it() -> None:
     attacker, blocker = "Wetland Sambar", "Island"
     blocker_pick: card_facts.Json = {

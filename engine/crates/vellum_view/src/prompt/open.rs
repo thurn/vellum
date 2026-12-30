@@ -1,14 +1,16 @@
 //! A decision's prompt as its seat is sent it ([`PromptView`]): the record the decision
 //! carries ([`Prompt`]) by public slot and relative to the viewer, worded by the table.
 
-use vellum_engine::card::{Measure, ModeIx, ModePicks, Part, Place, Prompt, Purpose, Types};
+use vellum_engine::card::{
+    Measure, ModeIx, ModePicks, Part, PileSide, Place, Prompt, Purpose, Types,
+};
 use vellum_engine::filter::Evaluate as _;
 use vellum_engine::memos::LinkKind;
 use vellum_engine::{
     Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Seat, State, Zone,
 };
 use vellum_messages::Msg;
-use vellum_protocol::prompt::{ModeOption, ModeSelection};
+use vellum_protocol::prompt::{ModeOption, ModeSelection, PlaceName};
 
 mod chooser;
 
@@ -383,7 +385,13 @@ fn show_piles<L: Layout>(
         return;
     };
     let exiled = d.prompt.purpose == Purpose::ExiledPiles;
+    let labelled = d.prompt.labels_piles();
     let up = match d.prompt.separated_permanents_of() {
+        Some(player) if labelled => {
+            let s = obs.shown();
+            let right = s.left_right_pile(s.newest_division(), player, PileSide::Right);
+            slots(crate::protocol::slots_by_id(right))
+        }
         Some(player) => slots(separated_permanents(t, obs, d, (controller, player))),
         None if exiled => slots(other_exiled_pile(obs, d)),
         None => slots(
@@ -392,9 +400,18 @@ fn show_piles<L: Layout>(
                 .filter(|&slot| !d.about.contains(slot)),
         ),
     };
-    let pile = |label, cards, face_down| Pile {
-        place: None,
-        label,
+    // The buttons under labelled piles say the labels themselves.
+    let label = |option| {
+        if labelled {
+            Msg::default()
+        } else {
+            crate::prompt::wording::pile_option(option)
+        }
+    };
+    let places = d.prompt.places.map(PlaceName::of);
+    let pile = |option: u8, cards, face_down| Pile {
+        place: places[usize::from(option)],
+        label: label(option),
         cards,
         exactly: None,
         closed: true,
@@ -404,12 +421,12 @@ fn show_piles<L: Layout>(
         about: view.about.clone(),
         piles: vec![
             pile(
-                crate::prompt::wording::pile_option(0),
+                0,
                 view.about.clone(),
                 d.prompt.purpose == Purpose::ChoosePile
                     || (exiled && d.prompt.part == Part::Second),
             ),
-            pile(crate::prompt::wording::pile_option(1), up, false),
+            pile(1, up, false),
         ],
         selection: None,
         displays: Vec::new(),

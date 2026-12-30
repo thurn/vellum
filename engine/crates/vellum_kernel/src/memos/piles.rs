@@ -145,6 +145,7 @@ impl<L: Layout> State<L> {
                 | Memo::DealtCombatDamage
                 | Memo::Marks(_)
                 | Memo::CombatBand(_)
+                | Memo::LeftRight(_)
                 | Memo::Prepared(_)
                 | Memo::Cast
                 | Memo::Convoked(_)

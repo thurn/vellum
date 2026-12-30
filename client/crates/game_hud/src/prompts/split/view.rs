@@ -214,7 +214,7 @@ fn plates(input: &HudIn, piles: &[vellum_protocol::prompt::Pile]) -> Vec<Element
     for (index, pile) in piles.iter().enumerate() {
         for &slot in &pile.cards {
             if !groups.iter().any(|(_, members)| members.contains(&slot)) {
-                plates.push(plate(slot, [index]));
+                plates.push(plate(slot, [mark(input, piles, index)]));
             }
         }
     }
@@ -230,18 +230,18 @@ fn plates(input: &HudIn, piles: &[vellum_protocol::prompt::Pile]) -> Vec<Element
             })
             .peekable();
         if indices.peek().is_some() {
-            plates.push(plate(top, indices));
+            plates.push(plate(top, indices.map(|index| mark(input, piles, index))));
         }
     }
     plates
 }
 
 /// The plate follows its permanent, including when a row viewer brings it forward.
-fn plate(slot: ObjectId, indices: impl IntoIterator<Item = usize>) -> Element {
+fn plate(slot: ObjectId, marks: impl IntoIterator<Item = Element>) -> Element {
     use crate::hud::anchors::anchor_target;
     use vellum_protocol::script::Subject;
 
-    let mut plate = row().passes(true).children(indices.into_iter().map(number));
+    let mut plate = row().passes(true).children(marks);
     plate.anchor = Some(Anchor::Object(
         anchor_target(Subject::Object { slot }),
         Vec2::splat(0.5),
@@ -249,8 +249,30 @@ fn plate(slot: ObjectId, indices: impl IntoIterator<Item = usize>) -> Element {
     plate
 }
 
-fn number(index: usize) -> Element {
+/// What a permanent's plate says of the pile it is in: the pile's label ("Left"), or its number
+/// where it has none.
+fn mark(input: &HudIn, piles: &[vellum_protocol::prompt::Pile], index: usize) -> Element {
+    let label = input.words.format(&piles[index].label);
+    if label.is_empty() {
+        number(index)
+    } else {
+        tag(&label)
+    }
+}
+
+fn tag(said: &str) -> Element {
     use kit_base::tokens::space;
+
+    text(said)
+        .style(type_style::BODY)
+        .text_align(TextAlign::Center)
+        .background(color::PANEL)
+        .radius(space::S)
+        .padding(space::S)
+        .passes(true)
+}
+
+fn number(index: usize) -> Element {
     use kit_frame::frame::Role;
     use kit_ui::element::{Align, Shown, column};
     use kit_ui::widgets::icons::{SMALL_CHEVRON_SIDE, SPEED_DOWN_SMALL, SPEED_UP_SMALL};
@@ -263,13 +285,7 @@ fn number(index: usize) -> Element {
     let up = index == 0;
     let icon = if up { SPEED_UP_SMALL } else { SPEED_DOWN_SMALL };
     arrow.shows = Some(Shown::Icon(icon, SMALL_CHEVRON_SIDE));
-    let number = text(&(index + 1).to_string())
-        .style(type_style::BODY)
-        .text_align(TextAlign::Center)
-        .background(color::PANEL)
-        .radius(space::S)
-        .padding(space::S)
-        .passes(true);
+    let number = tag(&(index + 1).to_string());
     let plate = column().align_items(Align::Center).passes(true);
     if up {
         plate.child(arrow).child(number)

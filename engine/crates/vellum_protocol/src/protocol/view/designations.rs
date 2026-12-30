@@ -98,9 +98,24 @@ pub enum DesignationView {
     /// The sector a creature is assigned to
     /// ([CR 702.158b](https://yawgatog.com/resources/magic-rules/#R702158b)).
     Sector { sector: SectorView },
+    /// The creature is in the pile with this label of those its controller divided creatures into
+    /// for this combat (see CR 700.3), one for each such division.
+    InPile { side: PileSideView },
+    /// The attacker can be blocked this combat only by creatures in a pile with this label, but for
+    /// those with flying ([CR 509.1b](https://yawgatog.com/resources/magic-rules/#R5091b)), one
+    /// for each effect that says so.
+    BlockedFromPile { side: PileSideView },
     /// A public color change on a permanent or spell, or the color chosen for a commander in the
     /// command zone (see [`ObjectView::changed_colors`]).
     ChangedColors { colors: u8 },
+}
+
+/// The two labels of the piles that creatures are divided into for a combat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PileSideView {
+    Left,
+    Right,
 }
 
 /// The three sectors that space sculptor divides the battlefield into.

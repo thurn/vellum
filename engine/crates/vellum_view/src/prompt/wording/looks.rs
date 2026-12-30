@@ -73,8 +73,8 @@ pub(super) fn of_them(to: Place, asks: bool, most: i64) -> Msg {
         (Place::Graveyard, true) => Msg::prompt_look_graveyard_to_whether(most),
         (Place::Battlefield, false) => Msg::prompt_look_battlefield_title(most),
         (Place::Battlefield, true) => Msg::prompt_look_battlefield_whether(most),
-        // A browser's heading.
-        (Place::None, _) => Msg::prompt_look_none_title(),
+        // A browser's heading. A look at cards has no labelled piles.
+        (Place::None | Place::LeftPile | Place::RightPile, _) => Msg::prompt_look_none_title(),
     }
 }
 
@@ -95,6 +95,6 @@ pub(super) fn of_what(to: Place, asks: bool, what: &str) -> Option<Msg> {
         (Place::Graveyard, true) => Msg::prompt_look_graveyard_to_named_whether(what),
         (Place::Battlefield, false) => Msg::prompt_look_battlefield_named(what),
         (Place::Battlefield, true) => Msg::prompt_look_battlefield_named_whether(what),
-        (Place::None, _) => return None,
+        (Place::None | Place::LeftPile | Place::RightPile, _) => return None,
     })
 }

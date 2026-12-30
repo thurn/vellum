@@ -140,7 +140,12 @@ impl Held {
             Shape::Mode => {
                 let counted = (d.zip(record.counters_of_player()))
                     .map(|(d, player)| crate::protocol::side_in(shown, d.decider, player));
-                Shaped::Mode(Mode::open(purpose, decision).counting(counted))
+                let attacker = (record.labelled_attacker()).map(ObjectId);
+                Shaped::Mode(
+                    Mode::open(purpose, decision)
+                        .counting(counted)
+                        .labelling(attacker),
+                )
             }
             Shape::Catalog => Shaped::Catalog(Catalog::open(&table, decision)?),
             Shape::Divide => Shaped::Divide(Divide::open(&table, purpose, decision)?),

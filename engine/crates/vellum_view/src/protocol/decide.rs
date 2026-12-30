@@ -22,6 +22,7 @@ use super::asker::{
 };
 use super::candidates::{additional_cost_label, asks_additional_cost};
 use super::costs::settles_x;
+use super::subject::{names_its_subject, one_subject};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
     Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, choice_label, name,
@@ -598,8 +599,8 @@ fn decision_what<L: Layout>(
         return entering_copy_what(t, obs, d.about.sole()?);
     }
     // Name the permanent that would take damage or receive a sector.
-    if matches!(d.prompt.purpose, Purpose::MayDamage | Purpose::Sector) {
-        return name(t, obs, d.about.sole()?).map(str::to_owned);
+    if names_its_subject(d) {
+        return name(t, obs, one_subject(d)?).map(str::to_owned);
     }
     if d.prompt.purpose == Purpose::May {
         return optional::words(t, obs, resolving?);

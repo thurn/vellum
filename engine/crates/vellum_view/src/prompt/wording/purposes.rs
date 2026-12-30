@@ -65,7 +65,12 @@ impl Holes<'_> {
             },
             Purpose::ChoosePile | Purpose::ChooseRevealedPile => Said {
                 title: Msg::prompt_choose_pile_title(),
-                subtitle: Msg::prompt_choose_pile_subtitle(),
+                subtitle: match self.what {
+                    Some(attacker) if prompt.labelled_attacker().is_some() => {
+                        Msg::prompt_choose_pile_attacker(attacker)
+                    }
+                    _ => Msg::prompt_choose_pile_subtitle(),
+                },
                 confirm: Msg::prompt_choose_pile_confirm(),
                 ..Said::default()
             },

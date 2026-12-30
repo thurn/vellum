@@ -29,7 +29,8 @@ impl<L: Layout> State<L> {
             .find_map(|(slot, band)| (slot == member).then_some(band))
     }
 
-    /// Removes a member from its band, or ends all bands when combat ends.
+    /// Removes a member from its band, or ends all bands when combat ends, with the labels of the
+    /// "left" and "right" piles ([`Memo::LeftRight`]), which last "this combat".
     /// Under [CR 702.22e], "Once an attacking band has been announced, it lasts for the
     /// rest of combat". Under [CR 702.22f], "An attacking creature that’s removed from
     /// combat is also removed from the band it was in." A zone change also ends its memo.
@@ -46,8 +47,9 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn end_combat_bands(&mut self, member: Option<L::Slot>) {
-        let done = self.memos.end(|e| {
-            !matches!(e.memo, Memo::CombatBand(_)) || member.is_some_and(|slot| slot != e.slot)
+        let done = self.memos.end(|e| match member {
+            Some(slot) => slot != e.slot || !matches!(e.memo, Memo::CombatBand(_)),
+            None => !matches!(e.memo, Memo::CombatBand(_) | Memo::LeftRight(_)),
         });
         self.settle_ended(done);
     }
@@ -259,6 +261,7 @@ impl<L: Layout> State<L> {
                 | Memo::DealtCombatDamage
                 | Memo::Marks(_)
                 | Memo::CombatBand(_)
+                | Memo::LeftRight(_)
                 | Memo::Prepared(_)
                 | Memo::DamageTaken(_)
                 | Memo::Damaged

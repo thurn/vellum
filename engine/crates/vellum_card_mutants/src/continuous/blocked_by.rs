@@ -30,6 +30,16 @@ pub(super) fn blocked_by_neighbours(attackers: Objects, by: BlockedBy) -> Neighb
             );
             out
         }
+        // Without the piles, evasive against every creature the filter refuses.
+        BlockedBy::OnlyMatchingOrInPile(filter) => {
+            let mut out = vec![with("no pile".to_owned(), BlockedBy::OnlyMatching(filter))];
+            out.extend(
+                targets::filters_in(*filter, targets::Scope::Battlefield)
+                    .into_iter()
+                    .map(|(name, f)| with(name, BlockedBy::OnlyMatchingOrInPile(leak(f)))),
+            );
+            out
+        }
         // The checker refuses fewer than two and more than none.
         BlockedBy::AtLeast(n) => costs::unsigned(n)
             .filter(|&n| n > 1)

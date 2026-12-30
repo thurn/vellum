@@ -17,6 +17,8 @@ use vellum_card::mana::parse_mana;
 use vellum_engine::card::{ManaCost, Part, Purpose};
 use vellum_messages::Msg;
 
+mod labels;
+
 use super::held::{Clicked, Run, Step, Want, labelled};
 use super::wording::{cast_caption, keyword_caption, payment_caption};
 use super::{ButtonId, ButtonKind, Click, Marked, Pile, PromptButton, PromptView, ShapeBody};
@@ -33,7 +35,7 @@ pub struct Mode {
     answers: Purpose,
     /// The cards the choice is about.
     about: Vec<ObjectId>,
-    /// The player whose counters the choice is about, marked as chosen.
+    /// The player whose counters the choice is about, or the attacker it labels, marked as chosen.
     counted: Option<Marked>,
     /// The piles the buttons choose between, one for each, where the choice is of a pile.
     piles: Vec<Pile>,
@@ -254,8 +256,9 @@ impl Mode {
                     Candidate::Yes if purpose == Purpose::Madness => &words.yes,
                     Candidate::No if purpose == Purpose::Madness => &words.no,
                     Candidate::Pass if !words.decline.is_empty() => &words.decline,
-                    // Each pile has its own label, and both buttons read "Choose".
-                    _ if purpose.chooses_pile() => &words.confirm,
+                    _ if purpose.chooses_pile() => {
+                        labels::pile_button(&piles, &words.confirm, candidate)
+                    }
                     option
                         if offers_cast(purpose)
                             && cast(option)

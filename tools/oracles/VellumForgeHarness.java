@@ -7046,6 +7046,9 @@ public final class VellumForgeHarness {
                 }
                 return new CardCollection(picks);
             }
+            if (sa != null && sa.hasParam("LeftRightPile") && sa.getParam("ValidCards").contains("attacking")) {
+                return attackersLabelledLeft(options);
+            }
             if (distributes(sa)) {
                 List<Card> remaining = new ArrayList<>(options);
                 CardCollection picked = new CardCollection();
@@ -7084,6 +7087,26 @@ public final class VellumForgeHarness {
             }
             List<Card> picked = pickMany(List.copyOf(options), isOptional ? 0 : min, max, "choose " + title);
             return picked != null ? new CardCollection(picked) : super.chooseCardsForEffect(options, sa, title, min, max, isOptional, params);
+        }
+
+        /**
+         * "For each attacking creature you control, choose "left" or "right"": Forge asks once for
+         * every attacker of the left label. Vellum asks about one attacker after another, in the
+         * order of the battlefield, with 0 for left, and asks nothing where no creature can be in
+         * a pile, when either label means the same.
+         */
+        private CardCollectionView attackersLabelledLeft(CardCollectionView attackers) {
+            CardCollection left = new CardCollection();
+            for (Card attacker : attackers) {
+                JsonObject label = run.takeFor(player, "choose-revealed-pile");
+                if (label == null) {
+                    break;
+                }
+                if (label.get("n").getAsInt() == 0) {
+                    left.add(attacker);
+                }
+            }
+            return left;
         }
 
         /** Whether the first of two piles is chosen: Vellum's pile 0, the face-down one. */

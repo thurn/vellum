@@ -271,6 +271,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     granted_storm::BY_CARD,
     empower_jace::BY_CARD,
     sectors::BY_CARD,
+    left_and_right_piles::BY_CARD,
     entered_together::BY_CARD,
     entering_ways::BY_CARD,
     chosen_copies_and_fights::BY_CARD,

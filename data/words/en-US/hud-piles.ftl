@@ -56,6 +56,12 @@ hud-control-sector-alpha = Alpha
 hud-control-sector-beta = Beta
 hud-control-sector-gamma = Gamma
 
+# Composed: the label a creature wears at the foot of its card for the pile it is in, and an
+# attacker for the pile that can block it, in the style of "Copy". The words of the Oracle text.
+# Dividing creatures so is not in the recordings.
+hud-control-pile-left = Left
+hud-control-pile-right = Right
+
 # Composed: the label a battle wears when the player who protects it is not an opponent of its
 # controller, which no two-player game with Sieges shows: "Protected by you" cut to half.
 hud-control-protector-you = You protect

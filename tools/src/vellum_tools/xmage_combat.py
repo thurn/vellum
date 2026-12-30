@@ -225,6 +225,14 @@ class Combat:
         attackers = self.attackers.get(p.turn, [])
         if len(attackers) == 1:
             attacker = attacker_now(export.cards, attackers[0], p.combatants)
+            # A creature put onto the battlefield attacking was never declared, and may be the
+            # only one this creature can block.
+            following = self.after_declaration(export, action, p)
+            if following is not None and following.get("kind") == "BlockTarget":
+                named = cast(str, cast(Json, following["pick"]).get("card"))
+                if named and named not in (attackers[0], attacker):
+                    export.taken.add(id(following))
+                    attacker = named
         elif len(attackers) > 1:
             following = self.after_declaration(export, action, p)
             if following is None or following.get("kind") != "BlockTarget":

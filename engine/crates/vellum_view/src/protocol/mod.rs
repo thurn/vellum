@@ -21,6 +21,7 @@ mod parity;
 mod progress;
 pub mod rules_text;
 mod stack;
+mod subject;
 mod undergrowth;
 mod way_keyword;
 

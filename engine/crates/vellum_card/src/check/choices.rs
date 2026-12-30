@@ -91,6 +91,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ReturnOneOf { .. }
         | ChoiceEffect::ChooseOwnedFrom { .. }
         | ChoiceEffect::ControlAtRandom(_)
+        | ChoiceEffect::LeftRight(_)
         | ChoiceEffect::DistributeControlToOpponents(_)
         | ChoiceEffect::AddManaCostOf(_)
         | ChoiceEffect::PutEachKindAmong { .. }

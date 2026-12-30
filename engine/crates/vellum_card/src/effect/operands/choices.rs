@@ -2,7 +2,7 @@
 
 use super::separated::separated;
 use super::{Operands, chosen};
-use crate::effect::{Amount, ChoiceEffect, JointChoice, Objects, Players, Span, Tally};
+use crate::effect::{Amount, ChoiceEffect, JointChoice, LeftRight, Objects, Players, Span, Tally};
 
 /// The expressions `choice` holds.
 #[allow(clippy::too_many_lines)] // A line or five per entry.
@@ -129,6 +129,10 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::AddCountersOfChoice { objects: on, .. }
         | ChoiceEffect::ModifyOneOf { objects: on, .. }
         | ChoiceEffect::CopyLandsOfChosenType { model: on } => Operands::of_objects(on),
+        ChoiceEffect::LeftRight(LeftRight::Divide { among }) => Operands::NONE.filter(Some(among)),
+        ChoiceEffect::LeftRight(LeftRight::LabelAttackers { attackers }) => {
+            Operands::of_objects(attackers)
+        }
         ChoiceEffect::LookThenOffer { first, second } => Operands {
             filter: Some(first),
             also: Some(second),

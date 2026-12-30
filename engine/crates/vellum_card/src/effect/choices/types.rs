@@ -20,6 +20,22 @@ impl ChoiceEffect {
     }
 }
 
+/// The two instructions of an effect that lets attackers be blocked from one of two labelled piles
+/// ([`ChoiceEffect::LeftRight`]). [`crate::BlockedBy::OnlyMatchingOrInPile`] is the restriction
+/// that reads the labels, which last until the combat ends.
+#[derive(Clone, Copy, Debug)]
+pub enum LeftRight {
+    /// "Each defending player divides all [creatures `among` accepts] they control into a
+    /// "left" pile and a "right" pile": in turn order, each defending player puts each of theirs
+    /// into one of the piles, either of which may be empty (see CR 700.3a and CR 700.3d). A
+    /// creature that comes under another player's control is in neither of that player's piles.
+    Divide { among: Filter },
+    /// "For each [of the attackers], choose "left" or "right"": the ability's controller chooses
+    /// a label for each attacker in turn, seeing the piles of the player it attacks, which the
+    /// [`LeftRight::Divide`] before it in the same resolution made. The outcome is the attackers.
+    LabelAttackers { attackers: Objects },
+}
+
 /// Where a player's number stands among those that the players revealed
 /// ([`Players::WithNumber`]), or which of several words was chosen by or for them. When all the numbers are equal,
 /// that number is both the highest and the lowest.

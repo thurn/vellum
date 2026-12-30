@@ -21,6 +21,13 @@ pub enum BlockedBy {
     Matching(&'static Filter),
     /// "Can't be blocked except by [filter]": Treetop Rangers (creatures with flying).
     OnlyMatching(&'static Filter),
+    /// "Can't be blocked except by [filter] and creatures in a pile with the chosen label", the
+    /// label that [`crate::LeftRight::LabelAttackers`] earlier in the same resolution gave the
+    /// attacker: Raging River (creatures with flying). An attacker with several labels is blocked
+    /// only by a creature that every one of them allows ([CR 509.1b]).
+    ///
+    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    OnlyMatchingOrInPile(&'static Filter),
     /// "Can't be blocked except by N or more creatures": Troll of Khazad-dûm (three). Menace
     /// is the same restriction with two ([CR 702.111b]), and the larger number governs.
     ///
@@ -104,6 +111,7 @@ impl BlockedBy {
 
     /// Whether this restriction is about each blocker on its own rather than about how many
     /// block: [`BlockedBy::Matching`], [`BlockedBy::OnlyMatching`],
+    /// [`BlockedBy::OnlyMatchingOrInPile`],
     /// [`BlockedBy::GreaterPower`], [`BlockedBy::LesserPower`], [`BlockedBy::SourceLesserPower`]
     /// and [`BlockedBy::DefendingPlayerControls`].
     pub const fn is_per_blocker(self) -> bool {
@@ -111,6 +119,7 @@ impl BlockedBy {
             self,
             BlockedBy::Matching(_)
                 | BlockedBy::OnlyMatching(_)
+                | BlockedBy::OnlyMatchingOrInPile(_)
                 | BlockedBy::GreaterPower
                 | BlockedBy::LesserPower
                 | BlockedBy::SourceLesserPower
@@ -124,6 +133,7 @@ impl BlockedBy {
         match self {
             BlockedBy::Matching(filter)
             | BlockedBy::OnlyMatching(filter)
+            | BlockedBy::OnlyMatchingOrInPile(filter)
             | BlockedBy::DefendingPlayerControls(filter) => Some(filter),
             BlockedBy::AtLeast(_)
             | BlockedBy::AtMost(_)
@@ -154,7 +164,7 @@ pub(super) fn blocked_by_words(by: BlockedBy) -> String {
             format!("with creatures that can't be blocked by more than {n} creatures")
         }
         BlockedBy::Matching(_) => "with creatures that some creatures can't block".to_owned(),
-        BlockedBy::OnlyMatching(_) => {
+        BlockedBy::OnlyMatching(_) | BlockedBy::OnlyMatchingOrInPile(_) => {
             "with creatures that only some creatures can block".to_owned()
         }
         BlockedBy::AllDefendingCreatures => {

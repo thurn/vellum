@@ -104,6 +104,13 @@ fn refused_in_force<L: Layout>(
                 !(filter.matches(s, t, blocker, you, words)
                     || (reaches(s, t, blocker, attacker) && accepts_reach(filter)))
             }
+            // The labels are those the attacker has now, and a blocker is in the piles it was put
+            // into and has not changed controller since.
+            BlockedBy::OnlyMatchingOrInPile(filter) => {
+                s.label_refuses(attacker, blocker)
+                    && !(filter.matches(s, t, blocker, you, words)
+                        || (reaches(s, t, blocker, attacker) && accepts_reach(filter)))
+            }
             BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),
             BlockedBy::LesserPower => s.power(t, blocker) < s.power(t, attacker),
             BlockedBy::SourceLesserPower => {
@@ -197,6 +204,7 @@ fn bounds_in_force<L: Layout>(
             BlockedBy::AllDefendingCreatures => least = least.max(defending_creatures(s, attacker)),
             BlockedBy::Matching(_)
             | BlockedBy::OnlyMatching(_)
+            | BlockedBy::OnlyMatchingOrInPile(_)
             | BlockedBy::GreaterPower
             | BlockedBy::LesserPower
             | BlockedBy::SourceLesserPower

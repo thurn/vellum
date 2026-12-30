@@ -1,9 +1,10 @@
 //! Additional [`ChoiceEffect`] neighbours and choice helpers split from `choices.rs`.
 
 use vellum_card::{
-    ChoiceEffect, CoinFlips, Effect, Filter, Modification, Objects, Players, Prompt,
+    ChoiceEffect, CoinFlips, Effect, Filter, LeftRight, Modification, Objects, Players, Prompt,
 };
 
+use super::super::super::super::targets::{Scope, filters_matching};
 use super::super::super::accepted;
 use super::super::super::leak_slice;
 use super::{Kind, objects_in};
@@ -30,6 +31,26 @@ pub(super) fn later_neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, 
             });
             if accepted(swapped) {
                 add(Kind::EffectPlayers, "roles swapped".to_owned(), swapped);
+            }
+        }
+        // The division of other creatures.
+        ChoiceEffect::LeftRight(LeftRight::Divide { among }) => {
+            let build =
+                |among| Effect::Choice(ChoiceEffect::LeftRight(LeftRight::Divide { among }));
+            let valid = |filter: Filter| accepted(build(filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+        }
+        // A label for other creatures.
+        ChoiceEffect::LeftRight(LeftRight::LabelAttackers { attackers }) => {
+            let build = |attackers| {
+                Effect::Choice(ChoiceEffect::LeftRight(LeftRight::LabelAttackers {
+                    attackers,
+                }))
+            };
+            for (name, attackers) in objects_in(attackers, &build) {
+                add(Kind::EffectObjects, name, build(attackers));
             }
         }
         // One card name fewer to choose, each in turn.

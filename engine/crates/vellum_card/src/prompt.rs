@@ -263,6 +263,11 @@ pub enum Place {
     Graveyard,
     Exile,
     Battlefield,
+    /// The pile labelled "left" of two that creatures are divided into, which stay on the
+    /// battlefield (see CR 700.3b).
+    LeftPile,
+    /// The pile labelled "right".
+    RightPile,
 }
 
 impl Place {
@@ -562,6 +567,24 @@ impl Prompt {
         Self::new(Purpose::ChooseRevealedPile)
             .count(count)
             .most(player as u16 + 1)
+    }
+
+    /// The choice of a label for the attacker in the slot numbered `attacker`, between the "left"
+    /// and the "right" pile of `player`'s creatures ([`crate::LeftRight::LabelAttackers`]): a
+    /// [`Prompt::pile_of_permanents`] whose count is the attacker's slot.
+    pub const fn label_for_attacker(player: crate::ids::Seat, attacker: u16) -> Prompt {
+        Self::pile_of_permanents(player, attacker).places(Place::LeftPile, Place::RightPile)
+    }
+
+    /// The number of the slot of the attacker a [`Prompt::label_for_attacker`] is about, or `None`
+    /// for any other prompt.
+    pub fn labelled_attacker(self) -> Option<u16> {
+        (self.purpose == Purpose::ChooseRevealedPile && self.labels_piles()).then_some(self.count)
+    }
+
+    /// Whether its two piles are labelled "left" and "right".
+    pub fn labels_piles(self) -> bool {
+        self.places == [Place::LeftPile, Place::RightPile]
     }
 
     /// The player whose permanents a [`Purpose::ChooseRevealedPile`] prompt separates, or `None`

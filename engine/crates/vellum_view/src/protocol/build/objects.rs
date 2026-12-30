@@ -1,6 +1,6 @@
 //! Per-object subviews: hand costs, combat roles, counters, and whether it stays tapped.
 
-use vellum_card::{Amount, Colors, Designation, FaceIx, Limit, Node, Players, Sector};
+use vellum_card::{Amount, Colors, Designation, FaceIx, Limit, Node, PileSide, Players, Sector};
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{
     AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
@@ -9,8 +9,8 @@ use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
 use super::super::{
-    Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId, SectorView,
-    StationView,
+    Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId, PileSideView,
+    SectorView, StationView,
 };
 
 /// The colors circled on the card in `slot`, or on the card it is a copy of, as its player built
@@ -247,6 +247,14 @@ pub(super) fn designations<L: Layout>(
             },
         });
     }
+    let side_view = |side| match side {
+        PileSide::Left => PileSideView::Left,
+        PileSide::Right => PileSideView::Right,
+    };
+    let in_piles = obs.shown().piles_of(slot).into_iter().map(side_view);
+    out.extend(in_piles.map(|side| DesignationView::InPile { side }));
+    let labels = obs.shown().attack_labels(slot).into_iter().map(side_view);
+    out.extend(labels.map(|side| DesignationView::BlockedFromPile { side }));
     let left = exhausts_left(t, obs, slot);
     if left > 0 {
         out.push(DesignationView::Exhaust { left });

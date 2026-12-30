@@ -60,6 +60,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
             | Memo::CombatBand(_)
+            | Memo::LeftRight(_)
             | Memo::Prepared(_)
             | Memo::CastFromGraveyard(_)
             | Memo::ControlledBy(_)
