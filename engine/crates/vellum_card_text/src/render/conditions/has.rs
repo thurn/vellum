@@ -5,6 +5,7 @@ use super::super::filters::{Kind, zone_name};
 use super::super::words::number;
 use super::without_you::without_you;
 use crate::effect::{Amount, Comparison, Objects, Players};
+use crate::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
@@ -52,6 +53,45 @@ impl Ctx {
         }
         let (verb, noun) = self.holding(left)?;
         Some(format!("you {verb} {than} {noun} than each opponent"))
+    }
+
+    /// "Defending player controls more lands than you": the same permanents counted for each
+    /// of the two players (see CR 508.5).
+    pub(super) fn defender_controls_more(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let (
+            Comparison::MoreThan,
+            Amount::Count(Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(theirs),
+            }),
+            Amount::Count(Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(yours),
+            }),
+        ) = (comparison, left, right)
+        else {
+            return None;
+        };
+        let defenders = Filter::Whose(&Players::DefendingPlayer);
+        let same_but_whose = theirs.len() == yours.len()
+            && theirs.contains(&defenders)
+            && theirs.iter().zip(yours.iter()).all(|(theirs, yours)| {
+                if *theirs == defenders {
+                    *yours == Filter::Whose(&Players::You)
+                } else {
+                    theirs == yours
+                }
+            });
+        if !same_but_whose {
+            return None;
+        }
+        let (_, noun) = self.holding(right)?;
+        Some(format!("defending player controls more {noun} than you"))
     }
 
     /// What a player has, as "[player] [controls] [lands]" says it, for an amount about

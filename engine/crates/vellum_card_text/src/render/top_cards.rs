@@ -203,13 +203,22 @@ impl Ctx {
             let whose = self.possessive(player);
             return format!("the {end} X cards of {whose} library, where X is their total power");
         }
-        // So is a domain count or a power, where the ability calls it X: "the top X cards of
-        // your library, where X is its power" (Necrosynthesis).
-        if let Amount::Distinct(..) | Amount::Power(_) = count
+        // So is a domain count, a power or a sacrificed creature's mana value, where the
+        // ability calls it X: "the top X cards of your library, where X is its power"
+        // (Necrosynthesis).
+        if let Amount::Distinct(..)
+        | Amount::Power(_)
+        | Amount::ManaValue(Objects::Sacrificed) = count
             && self.where_x
         {
             let whose = self.possessive(player);
-            let amount = self.amount(count);
+            let mut amount = self.amount(count);
+            // An instruction's sacrifice, unlike a cost's, makes it "that creature".
+            if let Amount::ManaValue(_) = count
+                && self.sacrificers.is_some()
+            {
+                amount = amount.replacen("the sacrificed", "that", 1);
+            }
             return format!("the {end} X cards of {whose} library, where X is {amount}");
         }
         // A counted number is said after the library, as X.

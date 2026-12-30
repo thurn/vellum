@@ -724,6 +724,14 @@ impl Ctx {
                 format!("for each {}", self.players_who(players, *condition).0)
             }
             Amount::X => "X times".to_owned(),
+            // "Investigate once for each nontoken attacking creature."
+            Amount::Count(&crate::Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter: filter @ crate::Filter::All(parts),
+            }) if parts.contains(&crate::Filter::Attacking) => {
+                let noun = self.noun(filter, Kind::Permanent);
+                format!("once for each {}", noun.singular(Kind::Permanent))
+            }
             Amount::NontokensExiledThisWay => {
                 "for each nontoken permanent exiled this way".to_owned()
             }

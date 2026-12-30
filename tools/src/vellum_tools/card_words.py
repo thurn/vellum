@@ -338,6 +338,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     # A permanent that enters tapped on other players' turns says so either way.
     (r"\benters tapped if it's not your turn\b", "enters tapped unless it's your turn"),
+    # Cards print both contractions of "if it is not a [kind]".
+    (r"\bif it's not (a|an)\b", r"if it isn't \1"),
     # A card exiled alone is "the exiled card" or "that card", and "this turn" is "until end
     # of turn" of a permission to cast it.
     (

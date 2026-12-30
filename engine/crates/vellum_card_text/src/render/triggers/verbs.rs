@@ -124,7 +124,7 @@ impl Ctx {
                 if trigger.whose == Players::EachOpponent
                     && matches!(
                         trigger.subject,
-                        Subject::A(crate::Filter::Types(crate::Types::CREATURE))
+                        Subject::A(filter) if any_players_creature(&filter)
                     ) =>
             {
                 "attacks one of your opponents".to_owned()
@@ -314,5 +314,19 @@ fn this_combat(trigger: &Trigger) -> &'static str {
         " this combat"
     } else {
         ""
+    }
+}
+
+/// Whether `filter` names creatures without saying who controls or owns them.
+fn any_players_creature(filter: &crate::Filter) -> bool {
+    let creature = crate::Filter::Types(crate::Types::CREATURE);
+    match filter {
+        crate::Filter::All(parts) => {
+            parts.contains(&creature)
+                && !parts
+                    .iter()
+                    .any(|part| matches!(part, crate::Filter::Whose(_) | crate::Filter::Owned(_)))
+        }
+        other => *other == creature,
     }
 }
