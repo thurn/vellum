@@ -13935,3 +13935,10 @@ was not found and fixed in the same session. Newest first.
   is the same object. Guard: the scenario "Day of the Moon remembers a name
   chosen while it is phased out" in
   `vellum_cards::library::guesses_and_x_modes`.
+
+- An effect that lasts until a player casts a spell hashed the same as one that
+  lasts until its source leaves, so the search could take two different
+  positions for one. Two changes that landed apart each gave their new
+  `Duration` variant the number 22 in `Duration::variant`. Each variant has its
+  own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
+  arms with one number.
