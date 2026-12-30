@@ -276,15 +276,6 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
-        // "At the beginning of the monarch's end step" (see CR 603.2): the monarch as the step
-        // begins.
-        Players::Monarch
-            if matches!(classified, ClassifiedTrigger::Step(_))
-                && !trigger.delayed
-                && zones == ZoneSet::BATTLEFIELD =>
-        {
-            Ok(())
-        }
         // "At the beginning of enchanted player's upkeep", "whenever enchanted player is dealt
         // damage", "whenever enchanted player casts a spell", "whenever enchanted opponent draws a
         // card": the player the Aura with the ability is attached to.
@@ -337,8 +328,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             Ok(())
         }
         // "At the beginning of the upkeep of enchanted creature's controller": whoever controls,
-        // as the step begins, what the permanent with the ability is attached to.
-        Players::ControllerOf(vellum_card::Objects::AttachedTo)
+        // as the step begins, what the permanent with the ability is attached to. And "at the
+        // beginning of the monarch's end step" (see CR 603.2): the monarch as the step begins.
+        Players::ControllerOf(vellum_card::Objects::AttachedTo) | Players::Monarch
             if matches!(classified, ClassifiedTrigger::Step(_))
                 && !trigger.delayed
                 && zones == ZoneSet::BATTLEFIELD =>
