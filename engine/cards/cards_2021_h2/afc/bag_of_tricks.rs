@@ -49,15 +49,16 @@ pub mod scenarios {
         Card::Forest,
     ];
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Bag of Tricks reveals a library with no such creature and keeps it")
-            .battlefield(P0, BOARD)
-            .library(P0, &[Card::Island])
-            .rolls(&[5])
-            .actions(&[
-                ME.activates(BAG, 0),
-                Resolve,
-                ME.has(Zone::Library, Card::Island, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Bag of Tricks reveals a library with no such creature and keeps it")
+                .battlefield(P0, BOARD)
+                .library(P0, &[Card::Island])
+                .rolls(&[5])
+                .actions(&[
+                    ME.activates(BAG, 0),
+                    Resolve,
+                    ME.has(Zone::Library, Card::Island, 1),
+                ]),
+        ];
 }

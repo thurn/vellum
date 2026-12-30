@@ -48,16 +48,17 @@ pub mod scenarios {
         Card::Island,
     ];
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Underdark Rift puts the permanent under a short library")
-            .battlefield(P0, BOARD)
-            .battlefield(P1, &[BEARS])
-            .library(P1, &[Card::Swamp])
-            .rolls(&[8])
-            .actions(&[
-                ME.activates(RIFT, 1),
-                Resolve,
-                THEM.library_top(&[Card::Swamp, BEARS]),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Underdark Rift puts the permanent under a short library")
+                .battlefield(P0, BOARD)
+                .battlefield(P1, &[BEARS])
+                .library(P1, &[Card::Swamp])
+                .rolls(&[8])
+                .actions(&[
+                    ME.activates(RIFT, 1),
+                    Resolve,
+                    THEM.library_top(&[Card::Swamp, BEARS]),
+                ]),
+        ];
 }

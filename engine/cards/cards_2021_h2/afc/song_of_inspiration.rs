@@ -16,7 +16,10 @@ pub static CARD: CardDef = Printed::SongOfInspiration
         .target(&TargetSpec::up_to(
             2,
             TargetKind::GraveyardCard,
-            Filter::All(&[Filter::Types(Types::PERMANENT), Filter::Whose(&Players::You)]),
+            Filter::All(&[
+                Filter::Types(Types::PERMANENT),
+                Filter::Whose(&Players::You),
+            ]),
         ))
         .effect(&Effect::roll_d_plus(
             20,

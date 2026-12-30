@@ -30,7 +30,7 @@ pub static CARD: CardDef = Printed::SwordOfHours
         Ability::triggered(&const { Trigger::of(TriggerEvent::Attacks, Subject::AttachedTo) })
             .effect(&add_counters(that_card(), CounterKind::PlusOne, 1)),
         Ability::triggered(&Trigger::deals_in_all(Subject::AttachedTo, Dealing::Combat))
-        .effect(&HOURS),
+            .effect(&HOURS),
         Ability::equip(mana("{2}")),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
@@ -42,8 +42,8 @@ pub mod scenarios {
 
     const SWORD: &str = Card::SwordOfHours;
     const BEARS: &str = Card::GrizzlyBears;
-    const BATTLE: Scenario = Scenario::setup()
-        .battlefield(P0, &[Card::Forest, Card::Forest, BEARS, SWORD]);
+    const BATTLE: Scenario =
+        Scenario::setup().battlefield(P0, &[Card::Forest, Card::Forest, BEARS, SWORD]);
     const ATTACK: [Action; 4] = [
         ME.activates(SWORD, 2),
         Resolve,
