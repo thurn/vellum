@@ -5168,6 +5168,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A payment offered to several players in turn",
+      "rule": "Keep the resolving spell or ability visible on the stack. Ask each eligible player in turn order, including its controller when any player can pay, and skip players who cannot pay. The payment prompt explains what happens if nobody pays. Waiting seats see whose decision it is, and with more than two players that player's portrait is marked. The first payment ends the offers, and every seat sees who paid. If everyone declines, the effect plays out immediately. On a phone the prompt keeps the stack and player portraits clear."
+    },
+    {
+      "kind": "not-seen",
       "name": "A payment owed at upkeep",
       "rule": "A delayed trigger created as a spell resolves waits as its own ability on the stack at the beginning of its controller's next upkeep. Its controller is asked \"Pay {cost}.\" with Pay and Decline, and the opponent sees the ability and then the result. A player who cannot pay is not asked, and the loss shows as any loss does. Arena's recording of an opponent's Pact of Negation shows the trigger on the stack but not the payment question."
     },
