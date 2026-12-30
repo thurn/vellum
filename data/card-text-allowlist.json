@@ -6608,17 +6608,6 @@
       "opponent"
     ]
   },
-  "Littjara Kinseekers": {
-    "reason": "wording",
-    "note": "The greatest number of your creatures sharing a creature type is at least 3 exactly when you control three or more that share one.",
-    "missing": [
-      "share"
-    ],
-    "extra": [
-      "common",
-      "greatest"
-    ]
-  },
   "Renegade Reaper": {
     "reason": "wording",
     "note": "\"An Angel card is milled this way\" holds exactly when at least one is.",
@@ -21180,14 +21169,6 @@
       "long",
       "player"
     ]
-  },
-  "Xavier Sal, Infested Captain": {
-    "reason": "wording",
-    "note": "The cost excludes Xavier Sal itself from the permanents a counter can be removed from. The renderer leaves \"another\" unsaid.",
-    "missing": [
-      "another"
-    ],
-    "extra": []
   },
   "Indoraptor, the Perfect Hybrid": {
     "reason": "wording",

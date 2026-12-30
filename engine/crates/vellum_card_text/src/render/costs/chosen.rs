@@ -216,7 +216,12 @@ impl Ctx {
         }
         let permanents = self.noun(chosen.filter, Kind::Permanent);
         if single {
-            let permanent = permanents.indefinite(Kind::Permanent);
+            // "From another creature you control".
+            let permanent = if chosen.other {
+                format!("another {}", permanents.singular(Kind::Permanent))
+            } else {
+                permanents.indefinite(Kind::Permanent)
+            };
             return Some(format!("{counters} from {permanent} you control"));
         }
         let other = if chosen.other { "other " } else { "" };

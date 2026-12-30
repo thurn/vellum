@@ -377,14 +377,15 @@ impl crate::render::Ctx {
             filter,
         }) = objects
             && filter.reads_amount().is_none()
-            && (self.trigger).is_none_or(|t| {
-                matches!(
-                    t.event,
-                    crate::TriggerEvent::Enters
-                        | crate::TriggerEvent::PlayerAttacks(_)
-                        | crate::TriggerEvent::Step(crate::TurnStep::BeginningOfCombat)
-                )
-            })
+            && (self.says_others_together()
+                || (self.trigger).is_none_or(|t| {
+                    matches!(
+                        t.event,
+                        crate::TriggerEvent::Enters
+                            | crate::TriggerEvent::PlayerAttacks(_)
+                            | crate::TriggerEvent::Step(crate::TurnStep::BeginningOfCombat)
+                    )
+                }))
         {
             let noun = self.noun(filter, Kind::Permanent);
             if !noun.speaks_of_it() {

@@ -366,6 +366,31 @@ impl Ctx {
         ))
     }
 
+    /// "You control at least two creatures that share a creature type".
+    pub(super) fn you_control_sharing_a_type(
+        &mut self,
+        objects: Objects,
+        comparison: Comparison,
+        n: u8,
+    ) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+        else {
+            return None;
+        };
+        if comparison != Comparison::AtLeast {
+            return None;
+        }
+        let kind = Kind::Permanent;
+        let creatures = self.noun_without_you(filter, kind)?.plural(kind);
+        let n = super::super::words::number(n);
+        Some(format!(
+            "you control at least {n} {creatures} that share a creature type"
+        ))
+    }
+
     /// "Defending player controls an artifact", "defending player controls no Walls", "defending
     /// player controls three or more artifacts": how many permanents the player that the creature
     /// attacks controls (see CR 508.5), or `None` where `objects` are no permanents of theirs.

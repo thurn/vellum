@@ -2,6 +2,8 @@
 //! despite defender, is goaded or becomes prepared.
 
 use super::super::Ctx;
+use super::super::filters::Kind;
+use crate::Zone;
 use crate::effect::Objects;
 use crate::filter::Filter;
 
@@ -47,6 +49,16 @@ impl Ctx {
 
     /// Renders goading ([`Effect::Goad`](crate::Effect::Goad)): "goad target creature".
     pub(in crate::render) fn goad(&mut self, objects: Objects) -> String {
+        // "Goad each creature target player controls": each permanent is goaded.
+        if let Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players,
+            filter,
+        } = objects
+        {
+            let noun = self.noun(filter, Kind::Permanent).each_one(Kind::Permanent);
+            return format!("goad each {noun} {}", self.controls(*players, true));
+        }
         format!("goad {}", self.objects(objects))
     }
 

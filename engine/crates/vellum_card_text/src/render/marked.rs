@@ -13,6 +13,18 @@ impl Ctx {
         self.wording.is_some_and(|wording| wording.names_each())
     }
 
+    /// Whether the card says [`Wording::says_others_together`](crate::Wording).
+    pub(super) fn says_others_together(&self) -> bool {
+        self.wording
+            .is_some_and(|wording| wording.names_others_together())
+    }
+
+    /// Whether the card says [`Wording::says_target_first`](crate::Wording).
+    pub(super) fn says_target_first(&self) -> bool {
+        self.wording
+            .is_some_and(|wording| wording.chooses_target_first())
+    }
+
     /// `said`, the words for every object `filter` accepts. One at a time, a creature lacking a
     /// kind of counter is "without a +1/+1 counter on it".
     pub(super) fn said_one_at_a_time(&self, filter: Filter, said: String) -> String {

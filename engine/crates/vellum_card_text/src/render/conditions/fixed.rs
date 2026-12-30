@@ -216,7 +216,8 @@ impl Ctx {
             // "Defending player controls three or more creatures that share a creature type".
             Amount::GreatestSharingCreatureType(objects) => self
                 .defender_controls(*objects, comparison, n)
-                .map(|said| format!("{said} that share a creature type")),
+                .map(|said| format!("{said} that share a creature type"))
+                .or_else(|| self.you_control_sharing_a_type(*objects, comparison, n)),
             // "If there are three or more basic land types among lands you control".
             Amount::Distinct(Quality::BasicLandType, objects)
                 if comparison == Comparison::AtLeast && n > 1 =>
