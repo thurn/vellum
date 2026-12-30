@@ -226,6 +226,8 @@ impl Effect {
             | Effect::Choice(
                 super::ChoiceEffect::ReturnEitherFace(_)
                 | super::ChoiceEffect::ReturnOneOf { .. }
+                | super::ChoiceEffect::ReturnByPermanentType { .. }
+                | super::ChoiceEffect::ReturnWithinPower { .. }
                 | super::ChoiceEffect::CreateCopyOfOne { .. },
             )
             | Effect::PutOntoBattlefield(_)

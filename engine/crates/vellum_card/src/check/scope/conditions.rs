@@ -257,10 +257,13 @@ impl Scope<'_> {
                 self.unmoved(objects),
                 both(self.objects(objects), self.filter(filter)),
             ),
+            // Whether what the ability triggered on was a token is read from its last-known
+            // information once it has left, so an earlier move changes nothing.
+            Condition::Token(objects @ Objects::TriggeredOn) => self.objects(objects),
             Condition::EnteredThisTurn(objects)
             | Condition::WasCastWith(objects, _)
-            | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
+            | Condition::Token(objects)
             | Condition::Cast(objects)
             | Condition::CastFrom(objects, _)
             | Condition::YouDiscarded(objects)

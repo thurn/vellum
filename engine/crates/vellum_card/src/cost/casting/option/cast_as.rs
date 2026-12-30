@@ -38,7 +38,7 @@ impl CastingOption {
             CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. } => {
                 CastingKind::Flashback
             }
-            CastingOption::Madness(_) => CastingKind::Madness,
+            CastingOption::Madness(_) | CastingOption::MadnessPaying { .. } => CastingKind::Madness,
             CastingOption::Blitz { .. } => CastingKind::Blitz,
             CastingOption::Foretell(_) => CastingKind::Foretell,
             CastingOption::MoreThanMeetsTheEye(_) => CastingKind::MoreThanMeetsTheEye,
@@ -129,6 +129,7 @@ impl CastingOption {
             | CastingOption::FlashbackMinX { .. }
             | CastingOption::Replicate { .. }
             | CastingOption::Madness(_)
+            | CastingOption::MadnessPaying { .. }
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
             | CastingOption::Reduced { .. }
@@ -189,6 +190,7 @@ impl CastingOption {
                 | CastingOption::Flashback { .. }
                 | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Madness(_)
+                | CastingOption::MadnessPaying { .. }
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Bestow { .. }

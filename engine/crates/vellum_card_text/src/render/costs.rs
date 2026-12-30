@@ -49,6 +49,7 @@ impl Ctx {
     }
 
     /// Timing, limits and cost changes printed after an activated ability's effect.
+    #[allow(clippy::too_many_lines, reason = "one arm per restriction")]
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
         if let Some(color) = ability.cost().spend_only_on_x()
@@ -119,6 +120,12 @@ impl Ctx {
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
         match (ability.condition(), ability.limit()) {
+            // "Activate only during your turn and only if there are at least three Zombie
+            // creature cards in your graveyard."
+            (Some(&Condition::All([Condition::TurnOf(Players::You), rest])), Limit::None) => {
+                let rest = at_least(&self.condition(*rest));
+                let _ = write!(text, " Activate only during your turn and only if {rest}.");
+            }
             // "You can't activate this ability during combat."
             (Some(&condition), Limit::None) if is_outside_combat(condition) => {
                 text.push_str(" You can't activate this ability during combat.");
@@ -637,4 +644,14 @@ const fn is_outside_combat(condition: Condition) -> bool {
             point: TurnPoint::Phase(TurnPhase::Combat),
         })
     )
+}
+
+/// "There are three or more ..." as a restriction words it: "there are at least three ...".
+fn at_least(condition: &str) -> String {
+    (condition.strip_prefix("there are "))
+        .and_then(|rest| rest.split_once(" or more "))
+        .map_or_else(
+            || condition.to_owned(),
+            |(number, what)| format!("there are at least {number} {what}"),
+        )
 }

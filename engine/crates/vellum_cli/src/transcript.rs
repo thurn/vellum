@@ -426,7 +426,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Fuse => " fused",
         CastingOption::Prototype { .. } => " prototyped",
         CastingOption::Miracle(_) => " for miracle",
-        CastingOption::Madness(_) => " for madness",
+        CastingOption::Madness(_) | CastingOption::MadnessPaying { .. } => " for madness",
         CastingOption::Foretell(_) => " for foretell",
         CastingOption::Blitz { .. } => " for blitz",
         CastingOption::Reduced { keyword, .. } => match keyword {

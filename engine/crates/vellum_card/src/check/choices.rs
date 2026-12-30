@@ -109,6 +109,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ReturnEitherFace(_)
         | ChoiceEffect::OneOfBy { .. }
         | ChoiceEffect::ReturnOneOf { .. }
+        | ChoiceEffect::ReturnByPermanentType { .. }
+        | ChoiceEffect::ReturnWithinPower { .. }
         | ChoiceEffect::ChooseOwnedFrom { .. }
         | ChoiceEffect::AttachToEach { .. }
         | ChoiceEffect::ControlAtRandom(_)

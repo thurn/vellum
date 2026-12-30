@@ -3,7 +3,7 @@
 //! Implements: none. Reads for later instructions what `scene.rs` keeps under CR 608.2h.
 //! It also finds the card that a cost sacrificed, by the rule `scene.rs` finds a moved source by.
 
-use vellum_card::{Amount, CounterKind, Filter, Objects, Types, Zone};
+use vellum_card::{Amount, CounterKind, Filter, Objects, Stat, Types, Zone};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::{creature_types, subtypes_share_creature_type};
 use vellum_kernel::subtypes::GameSubtypes;
@@ -30,6 +30,8 @@ pub(crate) struct Sacrificed<L: Layout> {
     power: i64,
     toughness: i64,
     mana_value: i64,
+    /// The greatest power, toughness and mana value among them, or `None` with none.
+    greatest: [Option<i64>; 3],
     /// The total number of colors they had.
     colors: i64,
     /// The card types and subtypes each of them had.
@@ -48,7 +50,19 @@ impl<L: Layout> Scene<'_, L> {
                 sum.saturating_add(of(slot).saturating_mul(copies(slot)))
             })
         };
+        let greatest = |of: &dyn Fn(L::Slot) -> i64| {
+            slots.fold(None, |most: Option<i64>, slot| {
+                Some(most.map_or(of(slot), |most| most.max(of(slot))))
+            })
+        };
         Sacrificed {
+            greatest: [
+                greatest(&|slot| self.s.power(self.t, slot).to_i64()),
+                greatest(&|slot| self.s.toughness(self.t, slot).to_i64()),
+                greatest(&|slot| {
+                    i64::try_from(self.s.mana_value(self.t, slot)).unwrap_or(i64::MAX)
+                }),
+            ],
             objects: slots,
             departed: Vec::new(),
             refs: Vec::new(),
@@ -73,6 +87,26 @@ impl<L: Layout> Scene<'_, L> {
                 all
             }),
         }
+    }
+
+    /// "The greatest [stat] among creatures sacrificed this way", each as it last was on the
+    /// battlefield (see CR 608.2h), and 0 with none.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn greatest_sacrificed(&self, stat: Stat) -> i64 {
+        let index = match stat {
+            Stat::Power => 0,
+            Stat::Toughness => 1,
+            Stat::ManaValue => 2,
+            // No amount asks the greatest of these.
+            Stat::PowerPlusToughness
+            | Stat::BasePower
+            | Stat::BaseToughness
+            | Stat::PowerParity => return 0,
+        };
+        (self.registers.sacrificed.as_ref())
+            .and_then(|kept| kept.greatest[index])
+            .unwrap_or(0)
     }
 
     /// "The sacrificed card" of a cost ([`vellum_card::Objects::Paid`]): the object the cost took,

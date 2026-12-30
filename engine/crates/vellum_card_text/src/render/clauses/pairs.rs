@@ -17,6 +17,9 @@ impl Ctx {
         effect: &Effect,
         next: &Effect,
     ) -> Option<String> {
+        if let Some(said) = self.constrained_pair(effect, next) {
+            return Some(said);
+        }
         self.hidden_put(effect, next)
             .or_else(|| Ctx::one_of_the_top_put(effect, next))
             .or_else(|| self.discards_one_of_their_choice(effect, next))

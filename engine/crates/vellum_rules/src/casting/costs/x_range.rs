@@ -66,6 +66,7 @@ fn given_least_x(face: &Face, costs: Castings, grants: &KeyedGrants) -> u8 {
 
 /// [`x_range_start`] for a cast with casting options or an additional cost.
 #[inline(never)]
+#[allow(clippy::too_many_lines, reason = "one arm per casting option")]
 fn x_range_with_costs(
     face: &Face,
     costs: Castings,
@@ -135,6 +136,7 @@ fn x_range_with_costs(
                 | CastingOption::Prototype { .. }
                 | CastingOption::Miracle(_)
                 | CastingOption::Madness(_)
+                | CastingOption::MadnessPaying { .. }
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced { .. }

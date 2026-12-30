@@ -141,6 +141,9 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         // Its rewards are mutated as the effects they are.
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         | ChoiceEffect::ChooseOneOfEach { .. }
+        // The players and the amount they hold are mutated as operands are.
+        | ChoiceEffect::ReturnByPermanentType { .. }
+        | ChoiceEffect::ReturnWithinPower { .. }
         | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
         | ChoiceEffect::BalanceToFewest
         // Each has only the players, filter and objects that its text names.

@@ -1,0 +1,111 @@
+//! Returning a set of cards chosen as the instruction is followed
+//! ([`vellum_card::ChoiceEffect::ReturnByPermanentType`] and
+//! [`vellum_card::ChoiceEffect::ReturnWithinPower`]).
+//!
+//! Implements: none. The rules on these choices and on moving cards belong to other modules.
+
+use vellum_card::prompt::Place;
+use vellum_card::{Amount, Objects, Players, Prompt, Purpose, Stat};
+
+use crate::bitboard::Bitboard;
+use crate::card::Stop;
+use crate::interpret::{Outcome, Run, choices};
+use crate::layout::Layout;
+use crate::state::{Zone, ZoneKey};
+
+fn prompt() -> Prompt {
+    Prompt::new(Purpose::Choose)
+        .most(1)
+        .places(Place::Battlefield, Place::None)
+}
+
+/// For each permanent type, `player` chooses up to one card of that type in their graveyard, and
+/// the chosen cards return together (see CR 608.2d). A card of two types is offered for its
+/// first type, and for the next only if it was not chosen.
+#[cold]
+#[inline(never)]
+pub(super) fn by_permanent_type<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+) -> Result<Outcome<L>, Stop> {
+    let Some(player) = run.one(player) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut chosen = Bitboard::EMPTY;
+    for filter in vellum_card::PERMANENT_TYPE_FILTERS {
+        let graveyard = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
+        // A card chosen for an earlier type is not offered again: it would enter no more
+        // than once, so choosing it again is the same as choosing none.
+        let candidates = run
+            .scene()
+            .passing(run.state().only_cards(graveyard), filter)
+            & !chosen;
+        if candidates.is_empty() {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let picked = resolution.described_by(filter, |resolution| {
+            choices::pick_or_end(game, resolution, player, candidates, prompt())
+        })?;
+        if let Some(slot) = picked {
+            chosen.insert(slot);
+        }
+    }
+    Ok(crate::zones::return_cards(run, chosen)?)
+}
+
+/// The controller chooses any number of the cards `among` names whose total power is `most` or
+/// less, and they return together (see CR 608.2d). A card is offered while the cards left of
+/// negative power could still bring the total down to the bound, and the choice may end only
+/// while the total is within it.
+#[cold]
+#[inline(never)]
+pub(super) fn within_power<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Objects,
+    most: Amount,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let most = run.scene().value(most)?;
+    let mut left = run.scene().objects(among);
+    // "Other" cards of a dies ability leave out the card its source became.
+    if matches!(among, Objects::Other(_)) {
+        left &= !run
+            .scene()
+            .objects(Objects::TriggeredOnIn(vellum_card::Zone::Graveyard));
+    }
+    let mut chosen = Bitboard::EMPTY;
+    let mut total = 0_i64;
+    loop {
+        let (mut lowering, mut offered) = (0_i64, Bitboard::EMPTY);
+        {
+            let (game, _) = run.resolving();
+            let (s, t) = (&*game.state, game.table);
+            for slot in left.sorted(|slot| slot) {
+                lowering = lowering.saturating_add(s.filter_stat(t, slot, Stat::Power).min(0));
+            }
+            for slot in left.sorted(|slot| slot) {
+                let power = s.filter_stat(t, slot, Stat::Power);
+                let others = lowering.saturating_sub(power.min(0));
+                if total.saturating_add(power).saturating_add(others) <= most {
+                    offered.insert(slot);
+                }
+            }
+        }
+        if offered.is_empty() {
+            break;
+        }
+        let (game, resolution) = run.resolving();
+        // Choosing none is always allowed: "any number" includes zero (see CR 107.1c).
+        let picked = if total <= most || chosen.is_empty() {
+            choices::pick_or_end(game, resolution, you, offered, prompt())?
+        } else {
+            Some(choices::pick(game, resolution, you, offered, prompt())?)
+        };
+        let Some(slot) = picked else { break };
+        total = total.saturating_add(game.state.filter_stat(game.table, slot, Stat::Power));
+        chosen.insert(slot);
+        left.remove(slot);
+    }
+    Ok(crate::zones::return_cards(run, chosen)?)
+}

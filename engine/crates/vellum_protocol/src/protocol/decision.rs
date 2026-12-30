@@ -151,7 +151,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. } => {
                 CastingName::Flashback
             }
-            CastingOption::Madness(_) => CastingName::Madness,
+            CastingOption::Madness(_) | CastingOption::MadnessPaying { .. } => CastingName::Madness,
             CastingOption::Foretell(_) => CastingName::Foretell,
             CastingOption::Blitz { .. } => CastingName::Blitz,
             CastingOption::Reduced { keyword, .. } => match keyword {

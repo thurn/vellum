@@ -288,6 +288,7 @@ impl CastingOption {
             | CastingOption::FlashbackMinX { cost, .. }
             | CastingOption::Miracle(cost)
             | CastingOption::Madness(cost)
+            | CastingOption::MadnessPaying { cost, .. }
             | CastingOption::Foretell(cost)
             | CastingOption::Blitz { cost, .. }
             | CastingOption::Reduced { cost, .. }
@@ -350,6 +351,7 @@ impl CastingOption {
     pub const fn parts(self) -> &'static [CostPart] {
         match self {
             CastingOption::Evoke { parts, .. }
+            | CastingOption::MadnessPaying { parts, .. }
             | CastingOption::Alternative { parts, .. }
             | CastingOption::AlternativeAsInstant { parts, .. }
             | CastingOption::Escape { parts, .. }

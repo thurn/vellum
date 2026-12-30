@@ -356,7 +356,7 @@ fn card_usable_after_discard(
         !blocked
             && f.casting
                 .iter()
-                .any(|opt| matches!(opt, CastingOption::Madness(c) if mana_helps_cost(colors, *c)))
+                .any(|opt| matches!(opt, CastingOption::Madness(c) | CastingOption::MadnessPaying { cost: c, .. } if mana_helps_cost(colors, *c)))
     })
 }
 

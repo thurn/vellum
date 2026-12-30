@@ -255,6 +255,7 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
                 // conspire's copy are abilities the paid option supplies. The opponent promised a gift is
                 // remembered as the spell becomes cast, and by the permanent it becomes.
                 CastingOption::Madness(_)
+                | CastingOption::MadnessPaying { .. }
                 | CastingOption::Blitz { .. }
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire

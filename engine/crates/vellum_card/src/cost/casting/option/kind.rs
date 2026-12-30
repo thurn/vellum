@@ -95,7 +95,7 @@ impl CastingOption {
                 OptionKind::Flashback
             }
             CastingOption::Replicate { .. } => OptionKind::Replicate,
-            CastingOption::Madness(_) => OptionKind::Madness,
+            CastingOption::Madness(_) | CastingOption::MadnessPaying { .. } => OptionKind::Madness,
             CastingOption::Foretell(_) => OptionKind::Foretell,
             CastingOption::Blitz { .. } => OptionKind::Blitz,
             CastingOption::Reduced { keyword, .. } => OptionKind::Reduced(keyword),
