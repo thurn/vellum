@@ -64,7 +64,6 @@ pub mod scenarios {
                 .library(P1, &[Card::Island, Card::Island])
                 .actions(&[
                     ME.casts(Card::BountyOfTheHunt),
-                    ME.targets(Prop::Vanilla),
                     Resolve,
                     ME.counters(Prop::Vanilla, CounterKind::PlusOne, 3),
                     advance_to(2, TurnStep::Upkeep),

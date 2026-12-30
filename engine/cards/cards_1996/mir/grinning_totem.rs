@@ -47,7 +47,7 @@ pub mod scenarios {
             .library(P1, &[Card::Mountain, Card::Island, Card::Island])
             .actions(&[
                 ME.activates(Card::GrinningTotem, 0),
-                ME.targets_player(P1),
+                ME.targets_player(THEM),
                 Resolve,
                 ME.picks(Card::Mountain),
                 THEM.has(Zone::Exile, Card::Mountain, 1),
@@ -60,7 +60,7 @@ pub mod scenarios {
             .library(P1, &[Card::Mountain, Card::Island, Card::Island])
             .actions(&[
                 ME.activates(Card::GrinningTotem, 0),
-                ME.targets_player(P1),
+                ME.targets_player(THEM),
                 Resolve,
                 ME.picks(Card::Mountain),
                 ME.plays(Card::Mountain),

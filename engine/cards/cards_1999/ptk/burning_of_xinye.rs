@@ -68,10 +68,6 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(Card::BurningOfXinye),
                 Resolve,
-                ME.picks(Card::Mountain),
-                ME.picks(Card::Mountain),
-                ME.picks(Card::Mountain),
-                ME.picks(Card::Mountain),
                 ME.controls(Card::Mountain, 2),
                 THEM.controls(Card::Island, 0),
                 THEM.controls(Prop::Vanilla, 0),

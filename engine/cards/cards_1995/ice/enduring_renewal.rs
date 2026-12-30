@@ -52,12 +52,13 @@ pub mod scenarios {
             )
             .actions(&[
                 ME.casts(Card::AncestralRecall),
-                ME.targets_player(P0),
+                ME.targets_player(ME),
                 Resolve,
                 ME.has(Zone::Graveyard, Prop::Vanilla, 1),
                 ME.has_cards(Zone::Hand, 2),
             ]),
         Scenario::new("Enduring Renewal returns your creature that dies")
+            .interaction(&[Card::LightningBolt])
             .battlefield(P0, &[Card::EnduringRenewal, Card::Mountain, Prop::Vanilla])
             .hand(P0, &[Card::LightningBolt])
             .actions(&[

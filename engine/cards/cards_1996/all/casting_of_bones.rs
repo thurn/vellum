@@ -34,6 +34,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         // The Forest already in hand is not among the three drawn, so it stays.
         Scenario::new("Casting of Bones: draw three and discard one of those")
+            .interaction(&[Card::LightningBolt])
             .battlefield(
                 P0,
                 &[
@@ -51,7 +52,6 @@ pub mod scenarios {
             .library(P0, &[Card::Island, Card::Plains, Card::Swamp])
             .actions(&[
                 ME.casts(Card::CastingOfBones),
-                ME.targets(Prop::Vanilla),
                 Resolve,
                 ME.casts(Card::LightningBolt),
                 ME.targets(Prop::Vanilla),

@@ -36,6 +36,7 @@ pub mod scenarios {
         // P1's creature dies; P0 picks a different creature card in P1's graveyard, which P1
         // then controls.
         Scenario::new("Reincarnation returns a card of the dead creature's owner to that owner")
+            .interaction(&[Card::LightningBolt])
             .battlefield(
                 P0,
                 &[Card::Forest, Card::Forest, Card::Forest, Card::Mountain],
@@ -45,7 +46,6 @@ pub mod scenarios {
             .graveyard(P1, &[Prop::Flier])
             .actions(&[
                 ME.casts(Card::Reincarnation),
-                ME.targets(Prop::Vanilla),
                 Resolve,
                 ME.casts(Card::LightningBolt),
                 ME.targets(Prop::Vanilla),

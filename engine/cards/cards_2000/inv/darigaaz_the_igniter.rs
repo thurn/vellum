@@ -41,6 +41,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Darigaaz deals damage for each card of the chosen color in hand")
+                .interaction(&[Card::LightningBolt])
                 .battlefield(
                     P0,
                     &[
@@ -56,8 +57,6 @@ pub mod scenarios {
                 )
                 .actions(&[
                     ME.attacks_with(Card::DarigaazTheIgniter),
-                    ME.done_attacking(),
-                    Resolve,
                     ME.yes(),
                     ME.chooses_color(Colors::RED),
                     THEM.life(12),
