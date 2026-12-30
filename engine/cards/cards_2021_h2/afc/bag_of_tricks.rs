@@ -10,7 +10,7 @@
 use crate::prelude::*;
 
 static FOUND: Revealed = Revealed::new(
-    PutTo::Battlefield,
+    PutTo::Battlefield { tapped: false },
     LibraryRest::Bottom,
     LibraryOrder::Random,
 );

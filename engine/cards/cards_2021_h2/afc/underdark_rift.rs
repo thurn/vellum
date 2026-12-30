@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::UnderdarkRift
                         .union(Types::PLANESWALKER),
                 ),
             ))
-            .sorcery()
+            .as_a_sorcery()
             .effect(&SWALLOW),
     ])
     .card();

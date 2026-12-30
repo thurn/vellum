@@ -20,7 +20,7 @@ const FALLEN: Objects = matching(&Objects::Sacrificed, Filter::Types(Types::CREA
 /// "Return a creature card put into a graveyard this way to the battlefield under your
 /// control."
 const ONE: &[Effect] = &[
-    choose_cards(you(), FALLEN, 1),
+    choose(you(), FALLEN, Prompt::new(Purpose::Choose)),
     put_onto_battlefield(&onto_battlefield_under(those(), you())),
 ];
 
