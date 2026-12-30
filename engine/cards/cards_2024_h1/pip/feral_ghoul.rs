@@ -6,6 +6,7 @@
 //! Whenever another creature you control dies, put a +1/+1 counter on this creature.
 //! When this creature dies, each opponent gets a number of rad counters equal to its power.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

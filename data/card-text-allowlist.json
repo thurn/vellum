@@ -21027,5 +21027,14 @@
     "extra": [
       "0"
     ]
+  },
+  "Megaton's Fate": {
+    "reason": "wording",
+    "note": "\"Disarm\" and \"Detonate\" are flavor words before each mode with no rules meaning (CR 207.2d), and the renderer leaves them out.",
+    "missing": [
+      "detonate",
+      "disarm"
+    ],
+    "extra": []
   }
 }

@@ -8,6 +8,7 @@
 //! counters among players.
 //! III — Put two +1/+1 counters on each creature you control that's a Zombie or Mutant.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

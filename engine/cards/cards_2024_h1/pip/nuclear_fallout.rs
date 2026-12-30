@@ -4,6 +4,7 @@
 //!
 //! Each creature gets twice -X/-X until end of turn. Each player gets X rad counters.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

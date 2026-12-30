@@ -7,6 +7,7 @@
 //! they don't have any rad counters. Otherwise, proliferate. (Choose any number of permanents
 //! and/or players, then give each another counter of each kind already there.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
