@@ -38,8 +38,28 @@ struct Place<L: Layout> {
     room: Option<u64>,
 }
 
-/// [`obeyed`] if the places are `counted` here, and otherwise [`hosts::obeyed`]. `more` counts the
-/// requirements a creature has because others it must attack together with do.
+/// The board before a declared attacker occupied a place a different attacker could have taken.
+pub(super) struct BeforeAttackers<L: Layout> {
+    pub state: State<L>,
+    pub eligible: Vec<L::Slot>,
+}
+
+impl<L: Layout> BeforeAttackers<L> {
+    pub(super) fn of(s: &State<L>, already: &[L::Slot], eligible: &[L::Slot]) -> Option<Self> {
+        let mut start = s.clone();
+        for &slot in already {
+            start.remove_from_combat(s.permanent_at(slot)?);
+        }
+        // Keep the original indexes so the same subset bits name the same creatures.
+        Some(Self {
+            state: start,
+            eligible: [eligible, already].concat(),
+        })
+    }
+}
+
+/// [`obeyed`] if the places are `counted` here, and otherwise [`hosts::obeyed`]. `more` counts this
+/// scene's requirements, including those the creatures in `added` would set off.
 pub(super) fn or_hosts<L: Layout>(
     s: &State<L>,
     t: &GameTable,

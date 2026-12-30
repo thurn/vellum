@@ -60,6 +60,13 @@ was not found and fixed in the same session. Newest first.
   source to the filter, on the battlefield or as it last was. Guard: the
   scenarios of Evil Twin and Callidus Assassin, and `Filter::reads_source_name`,
   which the definition check uses to refuse the comparison beside a number.
+- With Magnetic Web and a one-attacker limit, the declaration omitted creatures
+  with magnet counters even when attacking with one obeyed as many requirements
+  as the other legal choice. The search now measures each set of matching
+  requirements from the start of the declaration, including requirements an
+  attacker would set off by attacking (see CR 508.1d). Guard: the combat toll
+  tests compare every offered declaration with the reference model under
+  one-attacker and two-attacker limits.
 
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved

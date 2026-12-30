@@ -29,12 +29,15 @@ pub(super) struct Declarations {
     /// The most requirements one obeys without those that ask nothing of a declaration with no
     /// attacker.
     pub best_without_toll: usize,
+    /// The declarations before the first pick, when a pick may have taken a place needed to
+    /// reach this set of requirements' maximum.
+    pub initial: Option<Vec<Declared>>,
 }
 
 impl Declarations {
     /// The most requirements a declaration with all of `with` obeys, if one is measured.
     fn best(&self, with: u8) -> Option<usize> {
-        (self.payable.iter())
+        (self.initial.as_ref().unwrap_or(&self.payable).iter())
             .filter(|one| one.mask & with == with)
             .filter_map(|one| one.asks)
             .max()

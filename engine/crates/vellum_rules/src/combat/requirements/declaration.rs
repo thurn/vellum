@@ -170,14 +170,7 @@ impl<L: Layout> Declaration<'_, L> {
         t: &GameTable,
         scene: &Scene<L::Slot>,
     ) -> Result<u32, Full> {
-        let mut start = s.clone();
-        for &slot in s.battlefield() {
-            if self.declared.contains(slot)
-                && let Some(permanent) = s.permanent_at(slot)
-            {
-                start.remove_from_combat(permanent);
-            }
-        }
+        let start = together::before_attackers(s, self.declared);
         let costs = AttackCosts::of(&start, t)?;
         let declared = Bitboard::EMPTY;
         let declaration = Declaration {

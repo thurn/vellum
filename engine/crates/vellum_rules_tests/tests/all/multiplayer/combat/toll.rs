@@ -143,6 +143,16 @@ const WEB_DECK: &Decklist = &[
     (1, "Test Leader"),
 ];
 
+// Include no attack cost parts so the per-player limit uses the crowded search.
+const CROWDED_WEB_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (2, "Test Bear"),
+    (2, "Test Raider"),
+    (2, "Test Web"),
+    (2, "Test Gate"),
+    (1, "Test Exile"),
+];
+
 /// P0's Bear, with a magnet counter on each of the two and of the Raider that `magnets` says, and a
 /// Web of each player in `webs`.
 fn magnets(webs: &[Seat], magnets: [bool; 3]) -> (Pod, [Slot; 3]) {
@@ -150,7 +160,12 @@ fn magnets(webs: &[Seat], magnets: [bool; 3]) -> (Pod, [Slot; 3]) {
     for &player in webs {
         g.put(player, "Test Web");
     }
-    let creatures = ["Test Bear", "Test Bear", "Test Raider"].map(|name| g.put(Seat::P0, name));
+    let creatures = put_magnets(&mut g, ["Test Bear", "Test Bear", "Test Raider"], magnets);
+    (g, creatures)
+}
+
+fn put_magnets(g: &mut Pod, names: [&str; 3], magnets: [bool; 3]) -> [Slot; 3] {
+    let creatures = names.map(|name| g.put(Seat::P0, name));
     for (&slot, magnet) in creatures.iter().zip(magnets) {
         if magnet {
             g.s.board()
@@ -159,7 +174,54 @@ fn magnets(webs: &[Seat], magnets: [bool; 3]) -> (Pod, [Slot; 3]) {
         }
     }
     crate::facade::rederive(&mut g.s, &g.t).unwrap();
-    (g, creatures)
+    creatures
+}
+
+#[test]
+fn a_matching_creature_can_take_the_only_place() {
+    let mut g = pod_with(CROWDED_WEB_DECK, 2, Seat::P0);
+    g.put(Seat::P0, "Test Web");
+    g.put(Seat::P1, "Test Gate");
+    let [first, second, required] = put_magnets(
+        &mut g,
+        ["Test Bear", "Test Raider", "Test Exile"],
+        [true, true, false],
+    );
+
+    // Each single attacker obeys one requirement. Ending without one obeys none.
+    let (done, attackers) = offered(&mut g);
+    assert!(!done);
+    assert_eq!(attackers.len(), 3);
+    assert!(
+        [first, second, required]
+            .iter()
+            .all(|slot| attackers.contains(slot))
+    );
+}
+
+#[test]
+fn matching_creatures_cannot_share_two_places_with_the_other_attacker() {
+    let mut g = pod_with(CROWDED_WEB_DECK, 3, Seat::P0);
+    g.put(Seat::P0, "Test Web");
+    g.put(Seat::P0, "Test Web");
+    g.put(Seat::P1, "Test Gate");
+    g.put(Seat::P2, "Test Gate");
+    let [first, second, required] = put_magnets(
+        &mut g,
+        ["Test Bear", "Test Raider", "Test Exile"],
+        [true, true, false],
+    );
+
+    // Two matching attackers can obey four requirements. The required attacker can go alone
+    // because its attack sets off neither Web.
+    let (done, attackers) = offered(&mut g);
+    assert!(!done);
+    assert_eq!(attackers.len(), 3);
+    assert!(
+        [first, second, required]
+            .iter()
+            .all(|slot| attackers.contains(slot))
+    );
 }
 
 /// Whoever controls the Web, and however many there are, one attacker with a counter brings the

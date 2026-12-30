@@ -217,7 +217,13 @@ fn enumerate_attacks<L: Layout>(
     let brought: Vec<usize> = eligible.iter().map(brings).collect();
     // Creatures that must all attack once one of them does. Which of these requirements there are
     // depends on the declaration, so each choice of them is measured by itself.
-    let together = requirements::together(s, t);
+    let mut together = requirements::together(s, t);
+    together.retain(|group| !group.is_empty());
+    let start = if !already.is_empty() && !together.is_empty() {
+        Some(crowded::BeforeAttackers::of(s, already, eligible)?)
+    } else {
+        None
+    };
     let mut maximal = Vec::new();
     for asked in 0..1usize << together.len() {
         let asked: Vec<bool> = (0..together.len())
@@ -227,7 +233,17 @@ fn enumerate_attacks<L: Layout>(
             already.is_empty(),
             declared,
             &brought,
-            &|raised| declarations(s, t, already, eligible, raised, (&together, &asked)),
+            &|raised| {
+                declarations(
+                    s,
+                    t,
+                    already,
+                    eligible,
+                    raised,
+                    (&together, &asked),
+                    start.as_ref(),
+                )
+            },
         )?);
     }
     maximal.sort_unstable();
@@ -253,6 +269,7 @@ fn declarations<L: Layout>(
     eligible: &[L::Slot],
     raised: usize,
     (together, asked): (&[Vec<L::Slot>], &[bool]),
+    start: Option<&crowded::BeforeAttackers<L>>,
 ) -> Option<Declarations> {
     let active = s.turn().active();
     let limit = combat_rules_for(s, t, active)
@@ -416,9 +433,26 @@ fn declarations<L: Layout>(
             best_without_toll = best_without_toll.max(asks - tolls);
         }
     }
+    let initial = if let Some(start) = start.filter(|_| crowded) {
+        Some(
+            declarations(
+                &start.state,
+                t,
+                &[],
+                &start.eligible,
+                raised,
+                (together, asked),
+                None,
+            )?
+            .payable,
+        )
+    } else {
+        None
+    };
     Some(Declarations {
         payable,
         best_without_toll,
+        initial,
     })
 }
 
