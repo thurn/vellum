@@ -107,13 +107,18 @@ impl Table {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub(super) fn started(&self, session: SessionId, match_id: Option<MatchId>) {
+    pub(super) fn started(
+        &self,
+        session: SessionId,
+        match_id: Option<MatchId>,
+        restored: Option<&'static ClientRegistration>,
+    ) {
         let mut registrations = self.lock();
         // A later deal in the same match has a new session but no new start request.
         let client = if match_id.is_some() && match_id == registrations.match_id {
             registrations.current.map(|(_, client)| client)
         } else {
-            registrations.next.take()
+            registrations.next.take().or(restored)
         };
         registrations.current = client.map(|client| (session, client));
         registrations.match_id = match_id;
@@ -150,8 +155,8 @@ impl Live {
     ) -> Result<SessionId, SessionError> {
         self.table.lock().next = client;
         let result = start(&self.sessions);
-        // A failed start leaves the old game running. Its replacement may be a
-        // replay or playground game that has no selection of its own.
+        // A failed start leaves the old game running. Clear the pending selection
+        // so a subsequent launch cannot inherit it.
         self.table.lock().next = None;
         result
     }
@@ -198,11 +203,11 @@ mod tests {
         table.lock().next = Some(&CLIENT);
         table.bind(&mut update);
         assert!(update.view.places.is_none());
-        table.started(update.session, Some(MatchId(4)));
+        table.started(update.session, Some(MatchId(4)), None);
         table.bind(&mut update);
         assert_eq!(update.view.seat_badges(Side::YOU).count(), 1);
         update.view.places = None;
-        table.started(SessionId(2), Some(MatchId(4)));
+        table.started(SessionId(2), Some(MatchId(4)), None);
         table.bind(&mut update);
         assert!(update.view.places.is_none());
         update.session = SessionId(2);
@@ -210,9 +215,14 @@ mod tests {
         assert_eq!(update.view.seat_badges(Side::YOU).count(), 1);
         update.view.places = None;
         update.session = SessionId(3);
-        table.started(update.session, None);
+        table.started(update.session, None, None);
         table.bind(&mut update);
         assert!(update.view.places.is_none());
+
+        update.session = SessionId(4);
+        table.started(update.session, None, Some(&CLIENT));
+        table.bind(&mut update);
+        assert_eq!(update.view.seat_badges(Side::YOU).count(), 1);
     }
 
     const UNUSED: Mode = Mode {

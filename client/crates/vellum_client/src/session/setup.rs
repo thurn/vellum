@@ -87,11 +87,10 @@ impl Setup {
         inbox: Inbox,
         connect: impl FnOnce(Live, Option<PathBuf>) -> Live,
     ) -> Live {
-        let mut live = Live::new(self.data.clone(), inbox)
+        let mut live = Live::showing(self.data.clone(), inbox, self.modes, Some)
             .offering(&self.offered)
             .uploading(self.replays.clone())
             .with_recovery_mode(self.recovery);
-        live.modes = self.modes;
         if let Some(path) = &self.resume {
             live = live.resuming(path.clone());
         }

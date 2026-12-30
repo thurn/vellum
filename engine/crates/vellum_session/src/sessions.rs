@@ -64,8 +64,8 @@ type OnMoves = dyn Fn(SessionId, &AgentMove) + Send + Sync;
 /// What [`Sessions::with_finished`] registers.
 type OnFinished = dyn Fn(&Path) + Send + Sync;
 
-/// What [`Sessions::with_started`] registers.
-type OnStarted = dyn Fn(SessionId, Option<&Path>, bool, Option<MatchId>) + Send + Sync;
+/// What [`Sessions::with_mode_started`] registers.
+type OnStarted = dyn Fn(SessionId, Option<&Path>, bool, Option<MatchId>, &str) + Send + Sync;
 
 /// The game in progress, if any, and every view it emits, sent to one callback.
 pub struct Sessions {
@@ -345,8 +345,19 @@ impl Sessions {
     /// Like [`Self::with_started`], also identifies the match across successive deals.
     #[must_use]
     pub fn with_match_started(
-        mut self,
+        self,
         started: impl Fn(SessionId, Option<&Path>, bool, Option<MatchId>) + Send + Sync + 'static,
+    ) -> Self {
+        self.with_mode_started(move |session, replay, resumed, match_id, _| {
+            started(session, replay, resumed, match_id);
+        })
+    }
+
+    /// Like [`Self::with_match_started`], with the stable mode ID of the game being launched.
+    #[must_use]
+    pub fn with_mode_started(
+        mut self,
+        started: impl Fn(SessionId, Option<&Path>, bool, Option<MatchId>, &str) + Send + Sync + 'static,
     ) -> Self {
         self.on_started = Some(Arc::new(started));
         self
