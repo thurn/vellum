@@ -20,6 +20,16 @@ use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
 use crate::zones::tokens::stack::split_one;
 
+/// `permanent` alone, taken off its stack of like tokens: one token gets the counters.
+fn apart<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanent: Permanent<L>,
+) -> Result<Permanent<L>, Full> {
+    let game = run.game();
+    let slot = split_one(game.state, game.sink, permanent.slot())?;
+    Ok(game.state.permanent_at(slot).unwrap_or(permanent))
+}
+
 /// Whether the permanent in `slot` can be given a counter of `kind`.
 fn can_get<L: Layout>(run: &mut Run<'_, '_, L>, slot: L::Slot, kind: CounterKind) -> bool {
     let game = run.game();
@@ -49,6 +59,8 @@ pub(crate) fn move_chosen<L: Layout>(
     let Some(onto) = first(run, to) else {
         return Ok(Outcome::NOTHING);
     };
+    // "That creature" is one token of a stack, and the others of it may still give counters.
+    let onto = apart(run, onto)?;
     // A counter can't move onto the object it is on (see CR 122.5).
     let mut sources = run.permanents(from).slots();
     sources.remove(onto.slot());
@@ -257,7 +269,7 @@ pub(crate) fn substitute<L: Layout>(
     let Some(onto) = first(run, onto) else {
         return Ok(Outcome::NOTHING);
     };
-    let onto = onto.slot();
+    let onto = apart(run, onto)?.slot();
     let having = run.permanents(among).slots();
     let state = run.state();
     let kinds: Vec<CounterKind> = (CounterKind::ALL.iter().copied())

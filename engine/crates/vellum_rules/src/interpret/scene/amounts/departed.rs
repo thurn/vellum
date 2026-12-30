@@ -270,7 +270,10 @@ impl<L: Layout> Scene<'_, L> {
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
     #[inline(never)]
-    pub(super) fn departed_source_counters(&self, kind: vellum_card::CounterKind) -> i64 {
+    pub(in crate::interpret::scene) fn departed_source_counters(
+        &self,
+        kind: vellum_card::CounterKind,
+    ) -> i64 {
         match &self.registers.source_counters {
             Some(counters) => counters.get(kind).to_i64(),
             None => self.departed_this(|row| row.counters.get(kind).to_i64()),

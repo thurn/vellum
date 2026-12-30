@@ -9,6 +9,9 @@
 
 use crate::prelude::*;
 
+const NONTOKEN_YOURS: Filter = Filter::All(&[creature_you_control(), nontoken()]);
+const HAS_COUNTERS: Condition = Condition::Is(Objects::This, with_any_counter());
+
 pub static CARD: CardDef = Printed::DenryKlinEditorInChief
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_choice_of_counters(&[
@@ -20,11 +23,11 @@ pub static CARD: CardDef = Printed::DenryKlinEditorInChief
             &const {
                 Trigger::of(
                     vellum_card::TriggerEvent::Enters,
-                    vellum_card::Subject::A(Filter::All(&[creature_you_control(), nontoken()])),
+                    vellum_card::Subject::A(NONTOKEN_YOURS),
                 )
             },
         )
-        .only_if(&Condition::Is(this(), with_any_counter()))
+        .only_if(&HAS_COUNTERS)
         .effect(&put_counters_of(this(), Objects::TriggeredOn)),
     ])
     .card();
