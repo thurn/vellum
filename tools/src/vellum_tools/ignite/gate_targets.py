@@ -4,7 +4,8 @@ Run as a standalone script from ignite/. Keep the exact package arguments that
 Ignite checked against the workspace's unified features, including its fallback
 to --workspace. Cargo discovers new test files even without a manifest edit.
 Express spells out the wrapped command after -- so the daemon can account for
-it as nextest.
+it as nextest. The target selector and nextest share one workspace inventory
+for that native workspace run.
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 
@@ -97,22 +100,46 @@ def integration_command(args: list[str], packages: list[dict[str, Any]]) -> list
     ]
 
 
-def command(args: list[str]) -> list[str]:
+def command(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
     integration = False
     if args[:1] == ["integration"]:
         integration = True
         args = args[1:]
     if args[:3] == ["--", "cargo", "nextest"]:
         args = args[3:]
-    metadata = subprocess.check_output(
-        ["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"]
-    )
-    packages = json.loads(metadata)["packages"]
     if integration:
         return integration_command(args, packages)
     flags = targets(args, packages)
     return ["cargo", "nextest", args[0], *flags, *args[1:]]
 
 
+def main(args: list[str]) -> int:
+    metadata_args = ["cargo", "metadata", "--locked", "--format-version", "1"]
+    express = args[:4] == ["--", "cargo", "nextest", "run"]
+    if express:
+        # This command builds for the host. Nextest resolves all features for
+        # its package graph independently of the features Cargo builds below.
+        metadata_args.extend(["--all-features", "--filter-platform", "host-tuple"])
+    else:
+        metadata_args.append("--no-deps")
+    inventory = subprocess.check_output(metadata_args)
+    metadata = json.loads(inventory)
+    # Full metadata lists packages in a different order from --no-deps.
+    by_id = {package["id"]: package for package in metadata["packages"]}
+    packages = [by_id[member] for member in metadata["workspace_members"]]
+    nextest = command(args, packages)
+    if not express:
+        os.execvp(nextest[0], nextest)
+
+    # Supply the package graph only. Nextest still asks Cargo to build the
+    # selected tests so Cargo checks whether all its outputs are current.
+    with TemporaryDirectory(prefix="ignite-nextest-") as directory:
+        path = Path(directory) / "cargo-metadata.json"
+        path.write_bytes(inventory)
+        return subprocess.call(
+            [*nextest[:3], "--cargo-metadata", str(path), *nextest[3:]]
+        )
+
+
 if __name__ == "__main__":
-    os.execvp("cargo", command(sys.argv[1:]))
+    sys.exit(main(sys.argv[1:]))

@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "The express test target selector and nextest share one Cargo workspace inventory per run.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Core landings lint affected outside modules. Tip verification runs their tests once per module using cached results for unchanged inputs, and runs only Cargo tests in the deferred family.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

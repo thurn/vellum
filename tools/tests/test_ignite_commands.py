@@ -126,6 +126,7 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
 
     def package(name: str, *targets: tuple[str, str]) -> dict[str, Any]:
         return {
+            "id": name,
             "name": name,
             "targets": [
                 {"kind": [kind], "name": target, "test": True}
@@ -133,15 +134,11 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
             ],
         }
 
-    metadata = json.dumps(
-        {
-            "packages": [
-                package("ignite_cli", ("bin", "ignite"), ("test", "integration")),
-                package("ignite_daemon", ("lib", "ignite_daemon")),
-                package("ignite_git", ("lib", "ignite_git"), ("test", "trees")),
-            ]
-        }
-    )
+    packages = [
+        package("ignite_cli", ("bin", "ignite"), ("test", "integration")),
+        package("ignite_daemon", ("lib", "ignite_daemon")),
+        package("ignite_git", ("lib", "ignite_git"), ("test", "trees")),
+    ]
 
     def args(family: dict[str, Any], verb: str, scope: str) -> list[str]:
         source = products[family["needs"][0]] if verb == "build" else family
@@ -172,9 +169,8 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
             full = args(tip, verb, scope)
             script = ordinary.index(f"../{selector}")
             tip_script = full.index(f"../{selector}")
-            with patch("subprocess.check_output", return_value=metadata):
-                actual_gate = gate_targets.command(ordinary[script + 1 :])
-                actual_tip = gate_targets.command(full[tip_script + 1 :])
+            actual_gate = gate_targets.command(ordinary[script + 1 :], packages)
+            actual_tip = gate_targets.command(full[tip_script + 1 :], packages)
             sub = "list" if verb == "list" else "run"
             assert actual_gate[:3] == ["cargo", "nextest", sub]
             assert actual_tip[:3] == ["cargo", "nextest", sub]
@@ -185,11 +181,49 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
             assert "--workspace" not in actual_tip
             assert "ignite_git" not in actual_tip
 
-    # Express keeps workspace feature resolution for both CLI and daemon edits.
-    wrapped = ["--", "cargo", "nextest", "run", "--workspace", "--profile", "express"]
-    with patch("subprocess.check_output", return_value=metadata):
-        actual = gate_targets.command(wrapped)
-    assert actual == wrapped[1:4] + scopes[-1][1].split() + wrapped[4:]
+    # Express uses the same metadata for target selection and nextest. The
+    # dependency graph can reorder members and include test targets from
+    # outside the workspace.
+    inventory: bytes = json.dumps(
+        {
+            "workspace_members": [p["id"] for p in packages],
+            "packages": [*reversed(packages), package("outside", ("test", "foreign"))],
+        }
+    ).encode()
+    express = tomllib.loads((REPO / "ignite.toml").read_text())["express"]["commands"]
+    wrapped = next(
+        cmd.split(" -- ", 1)[1].split() for cmd in express if selector in cmd
+    )
+    expected_args: tuple[str, ...] = tuple(scopes[-1][1].split() + wrapped[3:])
+    metadata_files: list[Path] = []
+
+    def run_nextest(args: list[str]) -> int:
+        assert args[:4] == ["cargo", "nextest", "run", "--cargo-metadata"]
+        path = Path(args[4])
+        assert path.read_bytes() == inventory
+        metadata_files.append(path)
+        assert tuple(args[5:]) == expected_args
+        return 100
+
+    with (
+        patch("subprocess.check_output", return_value=inventory) as metadata,
+        patch("subprocess.call", side_effect=run_nextest),
+    ):
+        assert gate_targets.main(["--", *wrapped]) == 100
+    metadata.assert_called_once_with(
+        [
+            "cargo",
+            "metadata",
+            "--locked",
+            "--format-version",
+            "1",
+            "--all-features",
+            "--filter-platform",
+            "host-tuple",
+        ]
+    )
+    assert len(metadata_files) == 1
+    assert not metadata_files[0].exists()
 
 
 def test_fuzz_audit_prebuild_matches_both_runtime_harnesses() -> None:
