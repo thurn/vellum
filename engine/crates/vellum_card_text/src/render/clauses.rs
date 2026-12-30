@@ -219,7 +219,11 @@ impl Ctx {
             if let [next, rest @ ..] = remaining
                 && let Some(clause) = self.join_pair(previous, effect, next)
             {
-                remaining = rest;
+                // A third instruction the pair's clause already said.
+                remaining = match rest {
+                    [third, after @ ..] if Ctx::said_with_the_other(Some(next), third) => after,
+                    _ => rest,
+                };
                 let then = match previous.and_then(|_| self.next_join()) {
                     Some(join) => join == Join::Then,
                     None => previous.is_some_and(|before| joined_by_then(before, effect)),

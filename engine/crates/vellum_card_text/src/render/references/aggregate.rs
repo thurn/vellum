@@ -19,7 +19,9 @@ impl Ctx {
             );
         }
         if objects == Objects::Sacrificed {
-            let what = self.sacrificed.as_deref().unwrap_or("creature").to_owned();
+            // "Creature", of "a creature with the greatest power among ...".
+            let named = self.sacrificed.as_deref().unwrap_or("creature");
+            let what = named.split(" with ").next().unwrap_or(named).to_owned();
             return format!("the greatest {stat} among {what}s sacrificed this way");
         }
         format!(

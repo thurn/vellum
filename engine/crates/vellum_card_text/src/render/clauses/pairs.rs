@@ -113,9 +113,6 @@ impl Ctx {
         previous: Option<&Effect>,
         effect: &Effect,
     ) -> Option<Vec<String>> {
-        if Ctx::said_with_the_other(previous, effect) {
-            return Some(Vec::new());
-        }
         if let Some(clause) = self.another_token_for_each(previous, effect) {
             return Some(vec![clause]);
         }
