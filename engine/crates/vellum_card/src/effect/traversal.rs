@@ -71,8 +71,12 @@ impl Effect {
             | Effect::Choice(
                 super::ChoiceEffect::ExilePiles { then: effect, .. }
                 | super::ChoiceEffect::WithOpponent { then: effect, .. }
-                | super::ChoiceEffect::UnlessSacrifices { otherwise: effect, .. }
-                | super::ChoiceEffect::ControllersMayHaveYouDraw { otherwise: effect, .. },
+                | super::ChoiceEffect::UnlessSacrifices {
+                    otherwise: effect, ..
+                }
+                | super::ChoiceEffect::ControllersMayHaveYouDraw {
+                    otherwise: effect, ..
+                },
             ) => Branches::Within(effect),
             Effect::FirstWilling(_, accept, decline)
             | Effect::FirstToPay {

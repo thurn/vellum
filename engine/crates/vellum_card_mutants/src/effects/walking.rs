@@ -190,8 +190,12 @@ pub(super) fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             | ChoiceEffect::JoinMana { then: effect }
             | ChoiceEffect::ModifyInChosenOrder { then: effect, .. }
             | ChoiceEffect::WithOpponent { then: effect, .. }
-            | ChoiceEffect::UnlessSacrifices { otherwise: effect, .. }
-            | ChoiceEffect::ControllersMayHaveYouDraw { otherwise: effect, .. },
+            | ChoiceEffect::UnlessSacrifices {
+                otherwise: effect, ..
+            }
+            | ChoiceEffect::ControllersMayHaveYouDraw {
+                otherwise: effect, ..
+            },
         )
         | Effect::ReplaceNextDraw {
             instead: effect, ..

@@ -45,7 +45,6 @@ mod look_offer;
 mod misc;
 mod most_life;
 mod multi_player;
-mod unless;
 mod named_hand;
 mod no_stronger;
 mod own;
@@ -57,6 +56,7 @@ mod secret;
 mod secret_numbers;
 mod tap_for_each;
 mod tiebreak;
+mod unless;
 pub(crate) mod vote;
 mod with_opponent;
 

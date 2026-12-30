@@ -56,8 +56,7 @@ static CHOOSE_AND_RETURN: Effect = sequence(&[if_else(
 pub static CARD: CardDef = Printed::DawnbreakReclaimer
     .keywords(Keywords::FLYING)
     .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
-            .effect(&CHOOSE_AND_RETURN),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&CHOOSE_AND_RETURN),
     ])
     .card();
 
