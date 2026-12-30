@@ -3037,6 +3037,16 @@ def test_shared_scenario_is_unsupported() -> None:
     assert skipped[0]["reason"] == "no oracle plays a shared library"
 
 
+def test_a_setup_jihad_with_no_chosen_player_is_unsupported() -> None:
+    """Vellum keeps a Jihad that starts on the battlefield, and Forge and XMage sacrifice it."""
+    entry = dumped()[0]
+    setup = cast(Json, entry["setup"])
+    cast(list[Json], setup["players"])[0]["battlefield"] = [{"card": "Jihad"}]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert scenarios == []
+    assert "Jihad set up without the player" in str(skipped[0]["reason"])
+
+
 @pytest.mark.parametrize(
     ("cost", "production", "made", "symbols", "produces", "restricted"),
     [

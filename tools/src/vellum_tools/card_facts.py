@@ -618,6 +618,13 @@ class Cards(ScenarioCardData):
             return "[choice_skip]"
         return None
 
+    def refuse_unmade_player_choice(self, card: str) -> None:
+        """Refuses a setup permanent that is sacrificed over a player it chooses as it enters,
+        as Jihad is. Vellum's setup chooses no player and keeps it, while both oracles
+        sacrifice it."""
+        if "When the chosen player controls no" in self.oracle.get(card, ""):
+            raise Unsupported(f"{card} set up without the player it chooses as it enters")
+
     def mode_chosen_as_it_enters(self, card: str) -> str | None:
         """The first of the two modes `card` chooses between as it enters, such as Barrensteppe
         Siege's "choose Abzan or Mardu" (CR 614.12a), or None if it has no such choice.

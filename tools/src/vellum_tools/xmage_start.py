@@ -164,6 +164,7 @@ def entry_choices(
 ) -> list[str]:
     """Answers XMage asks when it places a permanent from the starting position. `costs` are the
     mana costs of the scenario's cards."""
+    cards.refuse_unmade_player_choice(name)
     quoted = java_string(name)
     oracle = cards.oracle.get(name, "")
     lines: list[str] = []
