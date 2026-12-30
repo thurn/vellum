@@ -3,7 +3,7 @@
 use crate::counter::CounterKind;
 use crate::effect::{Objects, Players, Span, Tally};
 use crate::index::SpecIx;
-use crate::{Colors, Keywords, Stat, Types};
+use crate::{Colors, Keywords, Stat};
 
 use super::{DividedTotal, Quality};
 
