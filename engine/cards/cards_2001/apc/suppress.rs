@@ -14,9 +14,9 @@ pub static CARD: CardDef = Printed::Suppress
         Ability::spell()
             .target(&TargetSpec::player())
             .effect(&sequence(&[
-                Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(hand_of(
-                    &target_player(),
-                ))),
+                Effect::Keyword(&KeywordEffect::FaceDown(
+                    FaceDownEffect::ExileFaceDownLinked(hand_of(&target_player())),
+                )),
                 delay_in_their_next_turn(1, target_player()),
             ])),
         Ability::triggered(&Trigger::during_their_next_turn(TurnStep::End))
