@@ -143,12 +143,11 @@ pub mod scenarios {
                     Card::Swamp,
                 ],
             )
-            .library(P0, &[CORPSE, CORPSE, Card::Island])
+            .library(P0, &[CORPSE, Card::Island, Card::Island])
             .library(P1, &[Card::Island, Card::Island, Card::Island])
             .actions(&[
                 ME.activates(GERALF, 0),
                 Resolve,
-                ME.picks_up_to(CORPSE),
                 ME.picks_up_to(CORPSE),
                 stack(1),
                 Resolve,
@@ -165,7 +164,7 @@ pub mod scenarios {
                 ME.picks_up_to(ZOMBIE),
                 Resolve,
                 ME.controls(ZOMBIE, 1),
-                ME.token_pt(ZOMBIE, 4, 4),
+                ME.token_pt(ZOMBIE, 2, 2),
             ]),
     ];
 }

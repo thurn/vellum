@@ -63,18 +63,17 @@ pub mod scenarios {
                     Card::Island,
                 ],
             )
-            .library(P0, &[CORPSE, CORPSE, Card::Island])
+            .library(P0, &[CORPSE, Card::Island, Card::Island])
             .library(P1, &[Card::Island, Card::Island, Card::Island])
             .actions(&[
                 ME.activates(GERALF, 0),
                 Resolve,
                 ME.picks_up_to(CORPSE),
-                ME.picks_up_to(CORPSE),
-                ME.token_pt(ZOMBIE, 4, 4),
+                ME.token_pt(ZOMBIE, 2, 2),
                 ME.activates(SKAAB, 0),
                 Resolve,
                 ME.controls(ZOMBIE, 2),
-                ME.token_pt(ZOMBIE, 4, 4),
+                ME.token_pt(ZOMBIE, 2, 2),
             ]),
     ];
 }
