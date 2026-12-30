@@ -124,11 +124,13 @@ non_build_commands = [
   "uv run --quiet --project ../tools mdformat --check --exclude target/** ../docs/ignite.md .",
 ]
 families = ["ignite", "ignite-lint", "ignite-clippy"]
-# A passing formatting check is reused while these files and the tool's version stay the same,
-# even when other files changed. `inputs` must name every file the formatter reads.
+# A passing formatting check is reused while these files and the `version` command's output stay
+# the same, even when other files changed. `inputs` must name every file the formatter reads.
+# `tools/uv.lock`, an input, pins mdformat and its plugins, so that check asks only for uv's
+# version: asking mdformat made uv discover and sync the tools project once more on every pass.
 formatting = [
   { command = "cargo fmt --check", version = "rustfmt --version", inputs = ["ignite/**/*.rs", "ignite/**/Cargo.toml", "ignite/**/rustfmt.toml", "ignite/**/.rustfmt.toml", "rustfmt.toml", ".rustfmt.toml", "rust-toolchain.toml", "ignite/rust-toolchain.toml"] },
-  { command = "uv run --quiet --project ../tools mdformat --check --exclude target/** ../docs/ignite.md .", version = "uv run --quiet --project ../tools mdformat --version", inputs = ["docs/ignite.md", "ignite/**/*.md", ".mdformat.toml", "ignite/**/.mdformat.toml", "tools/pyproject.toml", "tools/uv.lock"] },
+  { command = "uv run --quiet --project ../tools mdformat --check --exclude target/** ../docs/ignite.md .", version = "uv --version", inputs = ["docs/ignite.md", "ignite/**/*.md", ".mdformat.toml", "ignite/**/.mdformat.toml", "tools/pyproject.toml", "tools/uv.lock"] },
 ]
 # Files no express command builds or runs: the design document, which the Markdown check only
 # checks the formatting of after the landing's formatters rewrote it, the efficiency log, and

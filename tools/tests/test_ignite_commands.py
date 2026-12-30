@@ -271,6 +271,23 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
     assert queries == 6
 
 
+def test_express_formatting_probes_do_not_open_the_python_project() -> None:
+    # The lock file decides which formatter `uv run --project` runs, and it is
+    # part of the key a passing check is remembered by. So the version command
+    # needs only uv's own version, and need not discover and sync the project.
+    express = tomllib.loads((REPO / "ignite.toml").read_text())["express"]
+    locked = [
+        check
+        for check in express["formatting"]
+        if check["command"].startswith("uv run ")
+    ]
+    assert locked, "no formatting check runs through uv"
+    for check in locked:
+        assert check["command"] in express["commands"]
+        assert {"tools/pyproject.toml", "tools/uv.lock"} <= set(check["inputs"])
+        assert check["version"] == "uv --version"
+
+
 def test_named_ignite_integration_runs_build_only_the_requested_harnesses() -> None:
     run = families()["ignite-integration"]["run"].split()
     args = run[run.index("integration") :]
