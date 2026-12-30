@@ -4337,6 +4337,7 @@ fury/flickerwisp-exiles-evoked-fury-before-its-sacrifice-0
 fyndhorn-elves/pays-for-a-spell-on-its-controllers-next-turn
 gaeas-cradle/counts-an-earthbent-land-and-dryad-arbor
 gaeas-cradle/counts-dryad-arbor-when-paying-for-a-spell
+gaeas-herald/generated-1-cast-from-hand
 gaeas-herald/generated-2-cast-from-hand-with-filter-partners
 gaeas-herald/generated-3-counter-0s-matching-spell-ornithopter-on-the-battlefield
 gaeas-herald/generated-4-counter-1s-matching-spell-ornithopter-on-the-battlefield
