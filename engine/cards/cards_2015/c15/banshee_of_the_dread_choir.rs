@@ -36,25 +36,27 @@ pub mod scenarios {
     const AT_THEM: Action = ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P1 });
 
     pub const SCENARIOS: &[Scenario] = &[
-        POD.titled("The myriad token's combat damage makes its player discard a card of their choice")
-            .actions(&[
-                ME.attacks_with(BANSHEE),
-                AT_THEM,
-                Resolve,
-                ME.yes(),
-                ME.chooses(DecisionKind::TriggerOrder, BANSHEE),
-                advance_to(1, TurnStep::CombatDamage),
-                Resolve,
-                Player(P2).picks(SWAMP),
-                Resolve,
-                THEM.picks(ISLAND),
-                advance_to(1, TurnStep::PostcombatMain),
-                THEM.has(Zone::Graveyard, ISLAND, 1),
-                Player(P2).has(Zone::Graveyard, SWAMP, 1),
-                THEM.life(16),
-                Player(P2).life(16),
-                ME.controls(BANSHEE, 1),
-            ]),
+        POD.titled(
+            "The myriad token's combat damage makes its player discard a card of their choice",
+        )
+        .actions(&[
+            ME.attacks_with(BANSHEE),
+            AT_THEM,
+            Resolve,
+            ME.yes(),
+            ME.chooses(DecisionKind::TriggerOrder, BANSHEE),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            Player(P2).picks(SWAMP),
+            Resolve,
+            THEM.picks(ISLAND),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.has(Zone::Graveyard, ISLAND, 1),
+            Player(P2).has(Zone::Graveyard, SWAMP, 1),
+            THEM.life(16),
+            Player(P2).life(16),
+            ME.controls(BANSHEE, 1),
+        ]),
         POD.titled("Without the myriad token only the defending player discards")
             .actions(&[
                 ME.attacks_with(BANSHEE),
