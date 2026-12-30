@@ -224,8 +224,7 @@ const COUNTERS_AMONG_YOURS: &[Scenario] = &[
         .permanents(
             P1,
             &[
-                Permanent::new(THOPTER).counters(Quest, 3),
-                Permanent::new(ISLAND),
+                Permanent::new(ISLAND).counters(Quest, 3),
                 Permanent::new(ISLAND),
                 Permanent::new(ISLAND),
                 Permanent::new(ISLAND),

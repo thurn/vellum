@@ -7,6 +7,7 @@
 //! Whenever Agent Frank Horrigan enters or attacks, proliferate twice. (To proliferate, choose any
 //! number of permanents and/or players, then give each another counter of each kind already there.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
