@@ -349,12 +349,16 @@ fn a_flip_of_one_coin_triggers_only_for_the_winner() {
 fn a_coin_for_an_opponent_draws_or_damages() {
     for (won, drawn, lost) in [(true, 1, 0), (false, 0, 3)] {
         let (mut game, flipper) = game(PER_OPPONENT.name, &[won]);
-        let theirs = game.s.life(game.them).to_i64();
+        let theirs = vellum_kernel::Number::to_i64(game.s.player(game.them).life());
         let (hand, mine) = (hand_size(&game), life(&game));
         activate(&mut game, flipper);
         assert_eq!(hand_size(&game), hand + drawn, "won: {won}");
         assert_eq!(life(&game), mine);
-        assert_eq!(theirs - game.s.life(game.them).to_i64(), lost, "won: {won}");
+        assert_eq!(
+            theirs - vellum_kernel::Number::to_i64(game.s.player(game.them).life()),
+            lost,
+            "won: {won}"
+        );
     }
 }
 
