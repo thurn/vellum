@@ -24,6 +24,11 @@ was not found and fixed in the same session. Newest first.
   order changes nothing. Only counters alone counted as alike in any order.
   Guard: "Bounty of the Hunt divides its counters between two creatures", a
   scenario that fails on any decision it does not script.
+- Eight-and-a-Half-Tails's "target spell or permanent becomes white until end of
+  turn" did nothing to a spell. A change until a time started on a spell only
+  when a trigger or an earlier instruction was about it, not when it was a
+  target. No type ties a duration to the objects it reaches. Guard: a scenario
+  on Eight-and-a-Half-Tails that whitens a spell on the stack.
 
 - "Whenever a creature you control is dealt damage, put a +1/+1 counter on it"
   gave each of three identical tokens three counters, as did "is dealt N or more

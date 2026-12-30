@@ -266,7 +266,11 @@ pub(crate) fn instruction<L: Layout>(
     };
     if color.is_some()
         || matches!(duration, Duration::WhileControlled | Duration::Indefinite)
-        || (ends_at_a_time(duration) && matches!(objects, Objects::TriggeredOn | Objects::Those))
+        || (ends_at_a_time(duration)
+            && matches!(
+                objects,
+                Objects::Target(_) | Objects::TriggeredOn | Objects::Those
+            ))
     {
         on_spells(run, objects, modifications, duration, color)?;
     }
