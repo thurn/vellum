@@ -1,5 +1,6 @@
 //! The ticket service's lease behavior (`project-state.ts` and its tests), ported.
 
+use rusqlite::Connection;
 use serde_json::json;
 
 use super::*;
@@ -428,5 +429,89 @@ fn a_push_keeps_the_lease_as_its_turn_only_when_no_waiter_lost_more_passes() {
         assert_eq!(matches!(asked, LeaseReply::Held(_)), kept);
         let next = apply(&mut conn, "staging", &waiter, "m-2", START).unwrap();
         assert_eq!(matches!(next, LeaseReply::Held(_)), !kept);
+    }
+}
+
+/// [`landing`] with an estimate of its recheck.
+fn expecting(holder: &str, lost: u32, recheck_s: f64) -> LeaseOp {
+    let mut op = landing(holder, lost);
+    if let LeaseOp::Acquire { payload, .. } = &mut op {
+        *payload = Some(json!({"ticket": holder, "turn": lost > 1, "recheck_s": recheck_s}));
+    }
+    op
+}
+
+/// A lease held by `owner`'s turn, and where each asker lands in its queue.
+fn queue_behind_a_turn() -> (Connection, impl Fn(&mut Connection, &LeaseOp) -> Option<u32>) {
+    let mut conn = open_in_memory().unwrap();
+    held(apply(&mut conn, "staging", &landing("owner", 2), "m-1", START).unwrap());
+    let place = |conn: &mut Connection, op: &LeaseOp| {
+        busy(apply(conn, "staging", op, "m-2", START).unwrap()).position
+    };
+    (conn, place)
+}
+
+#[test]
+fn a_short_turn_goes_ahead_of_longer_ones_and_behind_pushes() {
+    let (mut conn, place) = queue_behind_a_turn();
+    assert_eq!(place(&mut conn, &landing("unknown", 9)), Some(1));
+    assert_eq!(place(&mut conn, &expecting("long", 8, 31.0)), Some(2));
+    assert_eq!(place(&mut conn, &expecting("short", 2, 30.0)), Some(1));
+    assert_eq!(place(&mut conn, &landing("push", 0)), Some(1));
+    assert_eq!(place(&mut conn, &expecting("short", 2, 30.0)), Some(2));
+    assert_eq!(place(&mut conn, &landing("unknown", 9)), Some(3));
+}
+
+/// A commit that lands while the landing waits can add checks to its recheck.
+#[test]
+fn a_waiter_whose_estimate_grows_loses_its_place_even_at_the_head() {
+    let (mut conn, place) = queue_behind_a_turn();
+    assert_eq!(place(&mut conn, &landing("other", 5)), Some(1));
+    assert_eq!(place(&mut conn, &expecting("grows", 2, 12.0)), Some(1));
+    held(apply(&mut conn, "staging", &release("owner"), "m-1", START).unwrap());
+
+    assert_eq!(place(&mut conn, &expecting("grows", 2, 200.0)), Some(2));
+    held(apply(&mut conn, "staging", &landing("other", 5), "m-2", START).unwrap());
+}
+
+#[test]
+fn a_landing_that_short_turns_passed_three_times_goes_ahead_of_the_next() {
+    let (mut conn, place) = queue_behind_a_turn();
+    assert_eq!(place(&mut conn, &landing("long", 2)), Some(1));
+    let mut holder = "owner".to_owned();
+    let mut machine = "m-1";
+    for turn in 1..=3 {
+        let short = format!("short-{turn}");
+        assert_eq!(place(&mut conn, &expecting(&short, 2, 5.0)), Some(1));
+        held(apply(&mut conn, "staging", &release(&holder), machine, START).unwrap());
+        held(apply(&mut conn, "staging", &expecting(&short, 2, 5.0), "m-2", START).unwrap());
+        (holder, machine) = (short, "m-2");
+        // It asks again while it waits, which keeps what has passed it.
+        assert_eq!(place(&mut conn, &landing("long", 2)), Some(1));
+    }
+    assert_eq!(place(&mut conn, &expecting("short-4", 9, 5.0)), Some(2));
+    held(apply(&mut conn, "staging", &release(&holder), machine, START).unwrap());
+    busy(apply(&mut conn, "staging", &expecting("short-4", 9, 5.0), "m-2", START).unwrap());
+    held(apply(&mut conn, "staging", &landing("long", 2), "m-2", START).unwrap());
+}
+
+/// The push found the tip moved. It went ahead of the waiter, so it may keep the lease only for a
+/// turn that the waiter does not go ahead of.
+#[test]
+fn a_push_keeps_the_lease_for_no_turn_that_a_short_one_goes_ahead_of() {
+    for (own, waiter, kept) in [
+        (expecting("push", 2, 100.0), expecting("waiter", 2, 10.0), false),
+        (expecting("push", 2, 10.0), landing("waiter", 7), true),
+    ] {
+        let mut conn = open_in_memory().unwrap();
+        let mut push = landing("push", 2);
+        if let LeaseOp::Acquire { payload, .. } = &mut push {
+            *payload = Some(json!({"ticket": "push", "turn": false}));
+        }
+        held(apply(&mut conn, "staging", &push, "m-1", START).unwrap());
+        busy(apply(&mut conn, "staging", &waiter, "m-2", START).unwrap());
+
+        let asked = apply(&mut conn, "staging", &own, "m-1", START).unwrap();
+        assert_eq!(matches!(asked, LeaseReply::Held(_)), kept);
     }
 }

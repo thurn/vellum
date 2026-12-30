@@ -53,9 +53,14 @@ pub(super) fn staging_lease(
     {
         *ttl_s = (*ttl_s).min(MAX_LEASE_S);
         *payload = payload.as_ref().map(|said| {
-            json!({
+            let mut kept = json!({
                 "ticket": grant.ticket, "machine": machine, "turn": said["turn"] == true,
-            })
+            });
+            // How long the landing expects its recheck to take, which orders the queue.
+            if said["recheck_s"].is_number() {
+                kept["recheck_s"] = said["recheck_s"].clone();
+            }
+            kept
         });
     }
     let name = ignite_core::refname::local_branch(&target.staging);

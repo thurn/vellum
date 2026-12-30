@@ -61,6 +61,14 @@ pub(super) struct Read {
 }
 
 impl Turns {
+    /// How many seconds the next recheck is expected to take, as the landing tells the hub
+    /// when it asks for a turn. None without a measure to go by: after a turn that was cut off,
+    /// or once the landing has given its tree up, so that the next recheck builds again.
+    pub(in crate::land) fn estimate(&self) -> Option<f64> {
+        let measured = (self.answered() || !self.outlasted) && !self.kept.gave_up();
+        measured.then(|| self.recheck_needs()).flatten()
+    }
+
     /// Keeps what a recheck onto the `staging` commit `onto` read, when its checks have passed. A
     /// recheck in two parts notes each.
     pub(in crate::land) fn note_reads(&mut self, onto: &Commit, reads: HashSet<String>) {

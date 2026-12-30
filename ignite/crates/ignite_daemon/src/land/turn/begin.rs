@@ -86,7 +86,12 @@ impl Landing {
         }
         let lost = turns.passes - 1;
         // A kept lease that is no longer this landing's is dropped before it asks for another.
-        let kept = kept.and_then(|mut lease| lease.begins_turn(ctx, ticket, lost).then_some(lease));
+        let recheck_s = turns.estimate();
+        let kept = kept.and_then(|mut lease| {
+            lease
+                .begins_turn(ctx, ticket, lost, recheck_s)
+                .then_some(lease)
+        });
         if let Some(lease) = kept {
             self.start_turn(ctx, ticket, turns, timeline, lease);
             return Ok(());
@@ -110,9 +115,9 @@ impl Landing {
     ) -> Result<bool> {
         let lost = turns.passes - 1;
         let lease = match asks {
-            Asks::IfFree => Self::acquire_free_turn(ctx, holder, ticket, lost)?,
+            Asks::IfFree => Self::acquire_free_turn(ctx, holder, ticket, lost, turns.estimate())?,
             Asks::Queues => {
-                let want = Want::Turn(&mut turns.kept);
+                let want = Want::Turn(turns);
                 let lease = self.acquire(ctx, holder, ticket, lost, want)?;
                 if lease.is_none() {
                     turns.kept.begins_recheck();

@@ -10,7 +10,9 @@ use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Hub, Result};
 
-use super::kept_tree::{Kept, round_holds};
+use super::env::LandGate;
+use super::kept_tree::round_holds;
+use super::turn::Turns;
 use crate::server::Context;
 
 /// How long the hub keeps the integration branch's lease without a renewal.
@@ -261,12 +263,18 @@ impl HeldLease {
 
     /// Tells the hub that the landing of `ticket`, which holds this lease and has lost `lost`
     /// passes, keeps it for its turn. False when the lease is no longer this landing's.
-    pub(super) fn begins_turn(&mut self, ctx: &Context, ticket: &TicketId, lost: u32) -> bool {
+    pub(super) fn begins_turn(
+        &mut self,
+        ctx: &Context,
+        ticket: &TicketId,
+        lost: u32,
+        recheck_s: Option<f64>,
+    ) -> bool {
         self.waited_for.clear();
         let op = LeaseOp::Acquire {
             holder: self.holder.clone(),
             ttl_s: LEASE_TTL_S,
-            payload: Some(said(ctx, ticket, true)),
+            payload: Some(said(ctx, ticket, true, recheck_s)),
             no_queue: true,
             lost: Some(lost),
         };
@@ -336,9 +344,9 @@ impl Drop for Queued<'_> {
 /// What a landing asks for the lease for, with the landing tree it keeps meanwhile.
 pub(super) enum Want<'a> {
     /// Only its push, which needs no tree. With a [`Pass`] it leaves the queue once the tip moves.
-    Push(&'a mut Kept, Option<&'a mut Pass>),
+    Push(&'a mut Turns, Option<&'a mut Pass>),
     /// Its turn: it means to hold the lease through its checks (see `super::turn`).
-    Turn(&'a mut Kept),
+    Turn(&'a mut Turns),
 }
 
 /// How often a landing in the queue reads the tip from the remote. In between it reads the one
@@ -382,9 +390,53 @@ impl Pass {
     }
 }
 
-/// What a landing says of itself when it asks for the lease.
-fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
-    serde_json::json!({ "ticket": ticket, "machine": ctx.machine, "turn": turn })
+/// The recheck estimate of a landing that waits for its turn. A commit that lands meanwhile can
+/// add checks to it, so it follows the tip, which this fetches every [`FETCH_TIP_S`] seconds.
+struct Estimate {
+    fetched: Timestamp,
+    /// The tip that the landing's checks were last weighed against.
+    weighed: Option<Commit>,
+}
+
+impl Estimate {
+    fn new(now: Timestamp) -> Estimate {
+        Estimate {
+            fetched: now,
+            weighed: None,
+        }
+    }
+
+    fn now(&mut self, ctx: &Context, turns: &mut Turns, gate: &dyn LandGate) -> Option<f64> {
+        let staging = &ctx.config.repository.staging;
+        let now = ctx.clock.now();
+        let tip = if now.seconds_since(self.fetched) >= FETCH_TIP_S {
+            self.fetched = now;
+            ctx.git.tip(staging)
+        } else {
+            ctx.git.known_tip(staging)
+        };
+        let tip = tip.ok();
+        if tip != self.weighed {
+            turns.weigh(ctx, gate);
+            self.weighed = tip;
+        }
+        turns.estimate()
+    }
+}
+
+/// What a landing says of itself when it asks for the lease. `recheck_s` is how long it expects
+/// its recheck to take, when it wants a turn and knows.
+fn said(
+    ctx: &Context,
+    ticket: &TicketId,
+    turn: bool,
+    recheck_s: Option<f64>,
+) -> serde_json::Value {
+    let mut said = serde_json::json!({ "ticket": ticket, "machine": ctx.machine, "turn": turn });
+    if let Some(seconds) = recheck_s {
+        said["recheck_s"] = serde_json::json!(seconds);
+    }
+    said
 }
 
 impl super::Landing {
@@ -396,12 +448,13 @@ impl super::Landing {
         holder: &str,
         ticket: &TicketId,
         lost: u32,
+        recheck_s: Option<f64>,
     ) -> Result<Option<HeldLease>> {
         let name = &ctx.config.repository.staging;
         crate::steps::step(format!(
             "asking for the {name} lease for this landing's turn, after {lost} lost pass"
         ));
-        let payload = said(ctx, ticket, true);
+        let payload = said(ctx, ticket, true, recheck_s);
         match ask(ctx, holder, payload, Some(lost), false) {
             Err(error) if ctx.hub.lands_without_lease() => {
                 eprintln!(
@@ -447,9 +500,9 @@ impl super::Landing {
         lost: u32,
         want: Want<'_>,
     ) -> Result<Option<HeldLease>> {
-        let (kept, turn, mut pass) = match want {
-            Want::Push(kept, pass) => (kept, false, pass),
-            Want::Turn(kept) => (kept, true, None),
+        let (turns, turn, mut pass) = match want {
+            Want::Push(turns, pass) => (turns, false, pass),
+            Want::Turn(turns) => (turns, true, None),
         };
         let name = &ctx.config.repository.staging;
         crate::steps::step(if turn {
@@ -467,13 +520,18 @@ impl super::Landing {
         let mut unanswered: Option<(Timestamp, f64)> = None;
         // The wait for the present holder, held while the landing asks again.
         let mut waiting: Option<(String, crate::steps::Waiting)> = None;
+        let mut estimate = Estimate::new(ctx.clock.now());
         loop {
             if crate::steps::stop_requested() {
                 return Err(ignite_core::traits::Error::Conflict(
                     "the landing was stopped".to_owned(),
                 ));
             }
-            match ask(ctx, holder, said(ctx, ticket, turn), Some(lost), true) {
+            let recheck_s = turn
+                .then(|| estimate.now(ctx, turns, self.gate.as_ref()))
+                .flatten();
+            let payload = said(ctx, ticket, turn, recheck_s);
+            match ask(ctx, holder, payload, Some(lost), true) {
                 Err(error) if ctx.hub.lands_without_lease() => {
                     waiting = None;
                     let now = ctx.clock.now();
@@ -500,7 +558,7 @@ impl super::Landing {
                 Err(error) => return Err(error),
                 Ok(Ok(mut held)) => {
                     queued.waiting = false;
-                    if turn && kept.gave_up() {
+                    if turn && turns.kept.gave_up() {
                         return Ok(None);
                     }
                     held.waited_for = waited_for;
@@ -509,12 +567,12 @@ impl super::Landing {
                 Ok(Err(busy)) => {
                     unanswered = None;
                     queued.waiting = true;
-                    kept.give_way(&busy, &ctx.machine);
+                    turns.kept.give_way(&busy, &ctx.machine);
                     if pass.as_mut().is_some_and(|p| p.ends(ctx, &waited_for)) {
                         return Ok(None);
                     }
                     let next = busy.position == Some(1) && !round_holds(&busy, &ctx.machine);
-                    if turn && kept.gave_up() && next {
+                    if turn && turns.kept.gave_up() && next {
                         return Ok(None);
                     }
                     let whose = turn_of(&busy);

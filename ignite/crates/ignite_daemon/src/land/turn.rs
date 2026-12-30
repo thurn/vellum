@@ -726,8 +726,9 @@ impl Landing {
         }
         let mut pass = turns.long_pass().then(|| Pass::on(tip, ctx.clock.now()));
         loop {
-            let want = Want::Push(&mut turns.kept, pass.as_mut());
-            let Some(lease) = self.acquire(ctx, holder, ticket, turns.passes - 1, want)? else {
+            let lost = turns.passes - 1;
+            let want = Want::Push(turns, pass.as_mut());
+            let Some(lease) = self.acquire(ctx, holder, ticket, lost, want)? else {
                 return match pass.and_then(|pass| pass.ended) {
                     Some(moved) => Ok(Err(moved)),
                     None => taken_over(),

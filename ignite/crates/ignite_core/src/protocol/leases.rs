@@ -19,7 +19,7 @@ pub const TURN_GRACE_S: f64 = 60.0;
 pub const RETIRED_RELEASE_QUEUE: &str = "release-queue";
 
 /// One session waiting for a lease. The hub keeps them in the order in which they get it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LeaseWaiter {
     pub holder: String,
     #[serde(default)]
@@ -31,6 +31,13 @@ pub struct LeaseWaiter {
     /// Whether it is a landing whose checks have passed and that needs the lease only to push.
     #[serde(default)]
     pub pushes: bool,
+    /// How many seconds it expects its next recheck to take, the `recheck_s` of its payload.
+    /// `None` when it has no estimate.
+    #[serde(default)]
+    pub recheck_s: Option<f64>,
+    /// How many short turns have gone ahead of it (see the hub's lease queue).
+    #[serde(default)]
+    pub passed: u32,
 }
 
 /// A named, expiring lease.
