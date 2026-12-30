@@ -134,6 +134,8 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::LibraryBottom { .. }
         | Objects::AllButLibraryBottom { .. }
         | Objects::TopOfYourGraveyard(_)
+        | Objects::GraveyardTop { .. }
+        | Objects::GraveyardBottom(_)
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)

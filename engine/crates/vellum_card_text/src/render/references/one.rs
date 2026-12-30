@@ -200,6 +200,8 @@ impl Ctx {
             | Objects::LibraryBottom { .. }
             | Objects::AllButLibraryBottom { .. }
             | Objects::TopOfYourGraveyard(_)
+            | Objects::GraveyardTop { .. }
+            | Objects::GraveyardBottom(_)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
             | Objects::Everywhere(_)

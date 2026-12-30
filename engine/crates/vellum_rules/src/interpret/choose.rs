@@ -239,6 +239,8 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::LibraryBottom { .. }
         | Objects::AllButLibraryBottom { .. }
         | Objects::TopOfYourGraveyard(_)
+        | Objects::GraveyardTop { .. }
+        | Objects::GraveyardBottom(_)
         | Objects::ExceptThose(_)
         | Objects::BandedWith(_)
         | Objects::BlockedEarlierBy(_)

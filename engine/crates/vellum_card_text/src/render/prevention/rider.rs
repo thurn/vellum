@@ -169,6 +169,23 @@ impl Ctx {
                     "for each 1 damage prevented this way, put {counter} on that creature"
                 )];
             }
+            if let crate::Behavior::Data(crate::Effect::Delay {
+                ability,
+                carrying: Some(Amount::Carried),
+                object: Some(Objects::Carried),
+                ..
+            }) = rider.body()
+                && let Some(crate::Behavior::Data(crate::Effect::AddCounters { kind, .. })) = self
+                    .face
+                    .and_then(|face| face.abilities.get(ability.index()))
+                    .map(crate::Ability::body)
+            {
+                let counter = words::with_article(&format!("{} counter", kind.name()));
+                return vec![format!(
+                    "if it's a creature, put {counter} on it for each 1 damage prevented this way \
+                     at the beginning of the next end step"
+                )];
+            }
             if let crate::Behavior::Data(crate::Effect::Keyword(
                 crate::KeywordEffect::ReflectPrevented,
             )) = rider.body()

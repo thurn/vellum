@@ -43,7 +43,7 @@ mod discards;
 mod either;
 mod graveyard;
 mod optional;
-pub(crate) use optional::most_payable;
+pub(crate) use optional::{most_payable, pay_up_to};
 mod or_sacrifice;
 pub(crate) use or_sacrifice::pay_mana_cost_or_sacrifice;
 mod remove_counter;

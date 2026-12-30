@@ -24,7 +24,9 @@ use crate::replacement::event::Reason;
 use crate::state::Zone;
 use crate::zones;
 
+mod choosing;
 mod party;
+pub(crate) use choosing::pick_to_sacrifice;
 
 /// Sacrifices a permanent ([CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a)):
 /// "To sacrifice a permanent, its controller moves it from the battlefield directly to its
@@ -313,7 +315,7 @@ pub(crate) fn chosen_instruction<L: Layout>(
         if count == 0 {
             continue;
         }
-        let mut candidates = candidates(run, player, filter, other);
+        let candidates = candidates(run, player, filter, other);
         if candidates.is_empty() {
             unable.insert(player);
             continue;
@@ -322,29 +324,7 @@ pub(crate) fn chosen_instruction<L: Layout>(
             chosen |= choose_by_type(run, player, candidates, distinct_types, count)?;
             continue;
         }
-        if run.state().count_objects(candidates) <= u64::from(count) {
-            chosen |= candidates;
-            continue;
-        }
-        let (game, resolution) = run.resolving();
-        let mut theirs = Bitboard::EMPTY;
-        while theirs.count() < count {
-            let left = u16::try_from(count - theirs.count()).unwrap_or(u16::MAX);
-            let prompt = Prompt::new(Purpose::Sacrifice).most(left);
-            // The question names what is sacrificed: "Sacrifice an artifact or creature."
-            let slot = resolution.described_by(filter, |resolution| {
-                choices::pick(game, resolution, player, candidates, prompt)
-            })?;
-            // See CR 701.21a: "To sacrifice a permanent, its controller moves it from
-            // the battlefield directly to its owner's graveyard." Each pick names one
-            // permanent. The other tokens in its stack remain eligible.
-            let picked = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-            if picked == slot {
-                candidates.remove(slot);
-            }
-            theirs.insert(picked);
-        }
-        chosen |= theirs;
+        chosen |= choosing::pick_to_sacrifice(run, player, candidates, filter, count)?;
     }
     run.keep_unable(unable);
     let permanents = run.state().permanents_in(chosen);

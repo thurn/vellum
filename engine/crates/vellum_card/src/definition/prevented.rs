@@ -1,8 +1,8 @@
 //! The ability of a card that deals the damage its shield prevents.
 
 use crate::check::{
-    creates_prevented_tokens, deals_to_spells_target, exiles_prevented_cards, gains_prevented_life,
-    puts_prevented_counters,
+    creates_prevented_tokens, deals_to_spells_target, delays_prevented_damage,
+    exiles_prevented_cards, gains_prevented_life, puts_prevented_counters,
 };
 use crate::index::AbilityIx;
 
@@ -42,6 +42,14 @@ impl CardDef {
         (self.faces.get(usize::from(face.0)))
             .and_then(|face| face.abilities.get(ability.index()))
             .is_some_and(puts_prevented_counters)
+    }
+
+    /// Whether the ability at `ability` of that face leaves what a shield prevents to a delayed
+    /// ability ([`crate::effect::build::delay_prevented`]).
+    pub fn delays_prevented(&self, face: FaceIx, ability: AbilityIx) -> bool {
+        (self.faces.get(usize::from(face.0)))
+            .and_then(|face| face.abilities.get(ability.index()))
+            .is_some_and(delays_prevented_damage)
     }
 
     /// Whether the ability at `ability` of that face creates tokens for each 1 damage a shield

@@ -204,7 +204,11 @@ impl Scope<'_> {
             | Objects::AllButLibraryBottom { players, .. }
             | Objects::RevealedBy(players)
             | Objects::DiscardedBy(players)
-            | Objects::MovedForPlayer(players) => self.players(players),
+            | Objects::MovedForPlayer(players)
+            | Objects::GraveyardBottom(players) => self.players(players),
+            Objects::GraveyardTop { players, filter } => {
+                both(self.players(players), self.sourced_filter(filter))
+            }
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 both(self.players(players), self.amount(count))
             }

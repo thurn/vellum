@@ -10,9 +10,11 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use super::super::super::color_for_life::payable;
 use super::super::{may_pay, pay_owing};
 use super::{has_left, may_pay_x};
+use crate::Resolution;
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
@@ -178,6 +180,19 @@ pub(crate) fn may_pay_up_to<L: Layout>(
     if has_left(game.state, player) {
         return Ok(Outcome::NOTHING);
     }
+    pay_up_to(game, resolution, player, (cost, most), about)
+}
+
+/// [`may_pay_up_to`] for a player already named, asked about `about`.
+#[cold]
+#[inline(never)]
+pub(crate) fn pay_up_to<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    (cost, most): (vellum_card::ManaCost, u8),
+    about: Bitboard<L::Slot>,
+) -> Result<Outcome<L>, Stop> {
     let none = Bitboard::EMPTY;
     let paying = mana::Paying::NOTHING.with_colorless(mana::has_colorless_symbol(&cost));
     let mut max_affordable = 0_u8;

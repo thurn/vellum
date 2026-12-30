@@ -293,7 +293,9 @@ impl Objects {
             | Objects::RevealedBy(players)
             | Objects::DiscardedBy(players)
             | Objects::MovedForPlayer(players)
-            | Objects::CardsIn { players, .. } => {
+            | Objects::CardsIn { players, .. }
+            | Objects::AllButLibraryBottom { players, .. }
+            | Objects::GraveyardBottom(players) => {
                 players.walk(visit);
             }
             Objects::All { filter, .. } | Objects::Everywhere(filter) => filter.walk(visit),
@@ -302,11 +304,11 @@ impl Objects {
             }
             Objects::InZoneOf {
                 players, filter, ..
-            } => {
+            }
+            | Objects::GraveyardTop { players, filter } => {
                 players.walk(visit);
                 filter.walk(visit);
             }
-            Objects::AllButLibraryBottom { players, .. } => players.walk(visit),
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 players.walk(visit);
                 count.walk(visit);

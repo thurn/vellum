@@ -23,7 +23,10 @@ impl Ctx {
                 &Objects::ExiledThisWay,
                 Filter::OneOf(&Objects::ThisIn(_))
                 | Filter::Not(&Filter::OneOf(&Objects::ThisIn(_))),
-            ) => false,
+            )
+            // One card of each graveyard named.
+            | Objects::GraveyardTop { .. }
+            | Objects::GraveyardBottom(_) => false,
             Objects::Carried
                 if self.carried_exiled
                     || self.carried_milled

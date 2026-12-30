@@ -147,6 +147,22 @@ pub(crate) fn instruction<L: Layout>(
         }
     });
     let objects = still_exiled(run, ability, objects);
+    // What a shield's rider delays is about the creature it prevented damage to, so a player's
+    // shield delays nothing, and each later prevention adds to the ability already waiting.
+    let (card, face, printed) = run.resolution().text();
+    if let Some(vellum_card::FaceAbility::Own(rider)) = printed
+        && run.game().table.def(card).delays_prevented(face, rider)
+    {
+        let Some(slot) = objects.min(|slot| slot) else {
+            return Ok(run.outcome());
+        };
+        let (game, resolution) = run.resolving();
+        let of = source(resolution, ability);
+        let object = game.state.object_ref(slot);
+        if game.state.add_to_delayed(of, object, amount)? {
+            return Ok(run.outcome());
+        }
+    }
     // "That creature" names what the instruction before acted on. If it acted on nothing there is
     // nothing the delayed ability could do later (see CR 603.7: "An effect may create a delayed
     // triggered ability that can do something at a later time."), so none is created:

@@ -333,6 +333,8 @@ pub(super) fn affects<L: Layout>(
         | Objects::LibraryBottom { .. }
         | Objects::AllButLibraryBottom { .. }
         | Objects::TopOfYourGraveyard(_)
+        | Objects::GraveyardTop { .. }
+        | Objects::GraveyardBottom(_)
         | Objects::Matching(..)
         | Objects::ExceptThose(_)
         | Objects::BandedWith(_)

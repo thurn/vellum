@@ -3,8 +3,8 @@
 //! Implements: none. The run module owns the order of an effect's instructions.
 
 use vellum_card::{
-    Amount, Arrival, CardDef, CostPart, Effect, Found, Objects, Players, Prompt, Purpose,
-    Regeneration, SpecIx,
+    Amount, Arrival, CardDef, CostPart, Effect, Filter, Found, ManaCost, Objects, Players, Prompt,
+    Purpose, Regeneration, SpecIx, Types,
 };
 
 use vellum_kernel::Number as _;
@@ -113,6 +113,24 @@ impl<L: Layout> Run<'_, '_, L> {
         {
             return self.unless_paid_for(left, Amount::Fixed(life), Some(regeneration));
         }
+        // "For each creature, its controller sacrifices a permanent of their choice unless they
+        // pay {1}."
+        if let Effect::Unless {
+            effect:
+                &Effect::SacrificeChosen {
+                    player: Players::ControllerOf(Objects::Each),
+                    filter,
+                    count: Amount::Fixed(1),
+                    distinct_types: Types::NONE,
+                    other: false,
+                },
+            player: Players::ControllerOf(Objects::Each),
+            cost,
+        } = *effect
+            && cost.parts().is_empty()
+        {
+            return self.sacrifices_unless_paid(left, filter, cost.mana);
+        }
         if by_controllers {
             left = self.one_for_each_permanent(left);
         }
@@ -205,6 +223,61 @@ impl<L: Layout> Run<'_, '_, L> {
         } else {
             Ok(None)
         }
+    }
+
+    /// "For each creature, its controller sacrifices a permanent of their choice unless they pay
+    /// {1}" (Fade Away). Each player's creatures are counted as the instruction begins. In turn
+    /// order each says for how many of theirs they pay, and pays. Then each with creatures not
+    /// paid for chooses that many of their permanents, or all of fewer, and everything chosen is
+    /// sacrificed at once
+    /// (see [CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)): "the active player
+    /// ... makes any choices required, then the next player in turn order ... Then the actions
+    /// happen simultaneously." So no permanent sacrificed pays for another creature.
+    #[cold]
+    #[inline(never)]
+    fn sacrifices_unless_paid(
+        &mut self,
+        objects: Bitboard<L::Slot>,
+        filter: Filter,
+        cost: ManaCost,
+    ) -> Flow {
+        let everyone = self.state().players();
+        let order: Vec<Seat> = self.state().players_in_turn_order(everyone).collect();
+        let counted: Vec<(Seat, Bitboard<L::Slot>, u32)> = order
+            .into_iter()
+            .map(|player| {
+                let theirs = objects.filter(|slot| self.state().controller(slot) == player);
+                let count = self.state().count_objects(theirs);
+                (player, theirs, u32::try_from(count).unwrap_or(u32::MAX))
+            })
+            .filter(|&(_, _, count)| count > 0)
+            .collect();
+        let mut owed = Vec::new();
+        for (player, theirs, count) in counted {
+            // One question offers at most 255, so a player who paid that many is asked again.
+            let mut paid = 0;
+            loop {
+                let most = u8::try_from(count - paid).unwrap_or(u8::MAX);
+                let (game, resolution) = self.resolving();
+                let now = payment::pay_up_to(game, resolution, player, (cost, most), theirs)?;
+                let now = u32::try_from(now.number.to_i64()).unwrap_or_default();
+                paid += now;
+                if now < u32::from(u8::MAX) || paid >= count {
+                    break;
+                }
+            }
+            if paid < count {
+                owed.push((player, count - paid));
+            }
+        }
+        let mut chosen = Bitboard::EMPTY;
+        for (player, count) in owed {
+            let candidates = sacrifice::candidates(self, player, filter, false);
+            chosen |= sacrifice::pick_to_sacrifice(self, player, candidates, filter, count)?;
+        }
+        let permanents = self.state().permanents_in(chosen);
+        self.registers.outcome = sacrifice::carry_out(self, permanents)?;
+        Ok(())
     }
 
     /// "For each creature, its controller sacrifices it unless they pay X life" (Killing Wave), or

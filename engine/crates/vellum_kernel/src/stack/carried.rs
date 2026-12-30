@@ -352,6 +352,26 @@ impl<L: Layout> Relayout for CarriedObject<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// Adds `amount` to the number that a waiting delayed ability `of` about `object` carries,
+    /// and says whether one was waiting. A shield that prevents damage several times keeps its
+    /// total this way for the one ability that reads it (see [CR 603.7]).
+    ///
+    /// [CR 603.7]: https://yawgatog.com/resources/magic-rules/#R6037
+    pub fn add_to_delayed(
+        &mut self,
+        of: AbilityRef<L, TriggeredAbility>,
+        object: ObjectRef<L>,
+        amount: L::Count,
+    ) -> Result<bool, Full> {
+        let waiting = (self.delayed.as_mut_slice().iter_mut())
+            .find(|d| d.of == of && d.info.object == Some(object));
+        let Some(waiting) = waiting else {
+            return Ok(false);
+        };
+        waiting.info.amount = (waiting.info.amount.checked_add(amount)).ok_or_else(Full::here)?;
+        Ok(true)
+    }
+
     /// Creates one delayed ability and captures the current incarnation of every given object.
     /// See [CR 603.7]: "An effect may create a delayed triggered ability that can do something
     /// at a later time." See [CR 603.7c]: "A delayed triggered ability that refers to a
