@@ -6045,5 +6045,10 @@
     "label": "`just set check --mark` names a changed file that is too long, Python as well as Rust, before it builds, so a set worker splits it before starting the landing gate.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A part of a cloud build pack that arrives short is downloaded again by itself, up to three attempts, instead of the whole pack once more. In a test pack of 24 parts with three short ones, only those three are requested again.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

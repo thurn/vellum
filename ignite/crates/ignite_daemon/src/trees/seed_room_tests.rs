@@ -229,7 +229,7 @@ fn a_checkout_below_its_startup_floor_keeps_debug_files_without_downloading() {
 }
 
 #[test]
-fn a_pack_cut_short_twice_leaves_the_checkouts_build_and_says_why() {
+fn a_part_that_stays_short_leaves_the_checkouts_build_and_says_why() {
     let worked = worked();
     fs::write(worked.part(), "").unwrap();
     let error = worked.unpack(&|_| None).unwrap_err();
@@ -238,11 +238,12 @@ fn a_pack_cut_short_twice_leaves_the_checkouts_build_and_says_why() {
 }
 
 #[test]
-fn a_pack_cut_short_once_is_downloaded_again() {
+fn a_pack_whose_content_was_damaged_once_is_downloaded_again() {
     let worked = worked();
     let part = worked.part();
     let whole = fs::read(&part).unwrap();
-    fs::write(&part, "").unwrap();
+    // The part has the right size, so only `zstd` can tell that it is not the pack's.
+    fs::write(&part, vec![0; whole.len()]).unwrap();
     // Free space is read as each attempt starts, so the second reading is after the first
     // download failed.
     let readings = Cell::new(0);

@@ -71,7 +71,7 @@ use lookup::{Fetch, Found};
 pub use outside::PackProbe;
 pub(crate) use outside::keep_outside;
 use outside::wanted_outside;
-use stream::{Stream, twice};
+use stream::{Failure, Stream, twice};
 
 /// The file at the pack's root that describes it.
 const MANIFEST: &str = "cloud-pack.json";
@@ -368,7 +368,7 @@ fn open(
     staging: &Path,
     targets: &[String],
     wanted: Option<&str>,
-) -> Result<Result<(Stream, Manifest, outside::FitPlan), Outcome>, String> {
+) -> Result<Result<(Stream, Manifest, outside::FitPlan), Outcome>, Failure> {
     let space = match fit::download_space(&found.parts, (pack.free)(staging), pack.reserve) {
         Ok(space) => space,
         Err(short) => return Ok(Err(Outcome::NoRoom(short))),
@@ -419,7 +419,7 @@ fn download(
     targets: &[String],
     wanted: Option<&str>,
     new: &Path,
-) -> Result<Result<Downloaded, Outcome>, String> {
+) -> Result<Result<Downloaded, Outcome>, Failure> {
     let (stream, manifest, plan) = match open(pack, found, staging, targets, wanted)? {
         Ok(opened) => opened,
         Err(outcome) => return Ok(Err(outcome)),
