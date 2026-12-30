@@ -18,6 +18,7 @@ use crate::mana::Paying;
 use crate::mana::toll::Toll;
 use crate::state::{Casting, CounterKind, ObjectRef, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
+use vellum_card::Zone;
 use vellum_kernel::Number as _;
 
 use super::cost_choice;
@@ -159,7 +160,15 @@ fn chosen<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>, c: &Cas
     } else {
         super::replicate::energy_of(t, entry, c.replicates.to_u64())
     };
+    let tax = if let StackItem::Spell { object, .. } = entry.item
+        && c.from == Zone::Command
+    {
+        super::commander::life_tax(s, t, object.slot)
+    } else {
+        0
+    };
     choice
+        .and_life(tax.into())
         .and(replicated)
         .and_life(2 * (c.symbols_for_life() + given_replicate::symbols_for_life(s, t, entry)))
         .and_life(c.target_life.into())
@@ -199,7 +208,14 @@ pub(super) fn beside<L: Layout>(
         .map_or(0, |cost| life(cost.parts(), 0));
     let asked = if let StackItem::Spell { object, .. } = entry.item {
         let for_mana = super::life_for_mana::owed(s, t, entry);
-        u64::from(super::graveyard::life_owed(s, t, object)) + for_mana.map_or(0, u64::from)
+        let tax = if c.from == Zone::Command {
+            super::commander::life_tax(s, t, object.slot)
+        } else {
+            0
+        };
+        u64::from(super::graveyard::life_owed(s, t, object))
+            + u64::from(tax)
+            + for_mana.map_or(0, u64::from)
     } else {
         0
     };
@@ -283,7 +299,9 @@ pub(super) fn beside_cast<L: Layout>(
         0
     };
     let asked = super::graveyard::graveyard_life_cost(s, t, player, slot).unwrap_or(0);
+    let tax = super::commander::life_owed(s, t, player, slot);
     [
+        tax.into(),
         parts,
         choice,
         for_mana.into(),

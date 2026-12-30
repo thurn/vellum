@@ -24,6 +24,7 @@ use crate::mana;
 use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
+use vellum_card::Zone;
 
 use vellum_kernel::memos::Memo;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -160,6 +161,9 @@ fn options<L: Layout>(
     let payability = Payability::of(s, t, entry);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     let owed = match entry.item {
+        StackItem::Spell { object, .. } if c.from == Zone::Command => {
+            super::commander::life_tax(s, t, object.slot)
+        }
         StackItem::Spell { object, .. } => super::graveyard::life_owed(s, t, object),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => 0,
     };

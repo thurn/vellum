@@ -139,6 +139,11 @@ impl Effect {
             | Effect::DistributeCounters { objects, kind, .. }
             | Effect::DistributeCountersBy { objects, kind, .. }
             | Effect::AddCountersUpTo { objects, kind, .. }
+            | Effect::Choice(crate::ChoiceEffect::Counters(crate::CounterChoice::PutUpTo {
+                objects,
+                kind,
+                ..
+            }))
             | Effect::EntersWithAdditional {
                 spells: objects,
                 kind,

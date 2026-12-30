@@ -403,7 +403,7 @@ fn raised_by_symbol<L: Layout>(
         (StackItem::Spell { object, costs, .. }, _) => {
             let mut increase = s.cost_increase(object);
             if State::<L>::KEEPS_COMMAND_ZONE && c.from == Zone::Command {
-                increase += super::commander::tax(s, object.slot);
+                increase += super::commander::tax(s, t, object.slot);
             }
             let targets = Queue::as_slice(&entry.targets).len() + usize::from(more);
             let mut cost = spell_cost(

@@ -1,5 +1,7 @@
 //! Templates for counters put on objects, removed from them and entered with.
 
+use std::fmt::Write as _;
+
 use super::super::Ctx;
 use super::super::filters::names_noncreatures;
 use super::super::words::{number, plural, with_article};
@@ -230,6 +232,42 @@ impl Ctx {
             "for each {each}, put a number of {} counters on {reference} equal to {amount}",
             kind.name()
         )]
+    }
+
+    /// "Put up to X +1/+0 counters on this creature." A limit that is the lesser of an amount
+    /// and a number less the counters already there adds the sentence that says so.
+    pub(in crate::render) fn counters_up_to_amount(
+        &mut self,
+        objects: Objects,
+        kind: CounterKind,
+        most: Amount,
+    ) -> String {
+        // `most - (most - room)` is the lesser of the two, as no amount goes below 0.
+        let capped = if let Amount::Difference(&asked, &Amount::Difference(&again, &room)) = most
+            && asked == again
+            && let Amount::Difference(&Amount::Fixed(cap), &Amount::Counters(on, of)) = room
+            && on == objects
+            && of == kind
+        {
+            Some((asked, cap))
+        } else {
+            None
+        };
+        let asked = self.amount(capped.map_or(most, |(asked, _)| asked));
+        let on = self.each_of(objects);
+        let rest = format!("up to {asked} {} counters on {on}", kind.name());
+        let mut said = self.clause(Players::You, ("put", "puts"), |_| rest.clone());
+        if let Some((_, cap)) = capped {
+            let on = self.each_of(objects);
+            let _ = write!(
+                said,
+                ". this ability can't cause the total number of {} counters on {on} to be greater \
+                 than {}",
+                kind.name(),
+                number(cap),
+            );
+        }
+        said
     }
 
     /// "Put up to three lore counters on it."

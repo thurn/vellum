@@ -224,6 +224,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::OfferTokensTogether { count, .. } => Operands::NONE.amount(count),
         ChoiceEffect::WithOpponent { eligible, .. } => Operands::of_players(eligible),
         ChoiceEffect::Joint(joint) => joint_held(joint),
+        ChoiceEffect::Counters(CounterChoice::PutUpTo { objects, most, .. }) => {
+            Operands::of_objects(objects).amount(most)
+        }
         ChoiceEffect::Counters(CounterChoice::RepeatPlacedCounters(on)) => {
             Operands::of_players(&Players::ThatPlayer).objects(on)
         }

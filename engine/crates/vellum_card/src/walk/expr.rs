@@ -517,6 +517,15 @@ impl Amount {
                     crate::effect::DividedTotal::Of(amount) | crate::effect::DividedTotal::UpTo(amount),
                 ..
             } => amount.walk(visit),
+            // The number read is the one the reflexive trigger carries.
+            Amount::Divided {
+                total: crate::effect::DividedTotal::Carried,
+                ..
+            }
+            | Amount::DividedEvenly {
+                total: crate::effect::DividedTotal::Carried,
+                ..
+            } => Amount::Carried.walk(visit),
             Amount::Life(players)
             | Amount::UnspentMana(players)
             | Amount::UnspentManaOf(players, _)

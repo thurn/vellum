@@ -2,9 +2,9 @@
 
 use vellum_card::effect::build::{land, permanents, yours};
 use vellum_card::{
-    Ability, Amount, CardDef, Comparison, Condition, Effect, ExtraModes, Face, Filter, ManaCost,
-    Modal, Mode, ModeCount, Objects, Players, Purpose, RuleChange, SpecIx, Subtype, SubtypeWords,
-    Subtypes, TargetSpec, Types, definition::Shape,
+    Ability, AbilityIx, Amount, CardDef, Comparison, Condition, Cost, CostPart, CounterKind,
+    Effect, ExtraModes, Face, Filter, ManaCost, Modal, Mode, ModeCount, Objects, Players, Purpose,
+    RuleChange, SpecIx, Subtype, SubtypeWords, Subtypes, TargetSpec, Types, definition::Shape,
 };
 use vellum_kernel::format::Format;
 
@@ -294,6 +294,32 @@ static WIZARD: CardDef = CardDef {
     }],
     tokens: &[],
 };
+const COUNTED_MODES: &[Mode] = &[
+    Mode::new(
+        &Effect::GainLife {
+            player: Players::You,
+            amount: Amount::X,
+        },
+        &[],
+    ),
+    Mode::new(&Effect::ReturnToHand(TARGET), CREATURE),
+];
+/// "{X}, Remove X +1/+1 counters from this creature: Choose one — ... X can't be 0."
+static COUNTED: CardDef = vellum_card::card(
+    "Test Counted Modes",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::activated_modal(
+            Cost::of(ManaCost::X, &[CostPart::remove_x(CounterKind::PlusOne)]),
+            &Modal::choose_one(COUNTED_MODES),
+        )
+        .x_not_zero()],
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &ONE,
     &THREE,
@@ -309,6 +335,7 @@ static CARDS: CardTable = CardTable::new(&[
     &CREATURE_A,
     &CREATURE_B,
     &WIZARD,
+    &COUNTED,
     &LAND,
 ]);
 const DECK: &[(u8, &str)] = &[
@@ -326,6 +353,7 @@ const DECK: &[(u8, &str)] = &[
     (3, CREATURE_A.name),
     (3, CREATURE_B.name),
     (3, WIZARD.name),
+    (1, COUNTED.name),
     (9, LAND.name),
 ];
 
@@ -796,4 +824,39 @@ fn costed_mode_offers_require_enough_mana_for_distinct_picks() {
     assert!(game.state.object(third).is_tapped());
     assert!(game.state.object(fourth).is_tapped());
     assert_eq!(game.life(), life + 4);
+}
+
+/// The mode is announced first, then X, from 1 up to the counters there and the mana, and the
+/// counters are removed as the cost is paid.
+#[test]
+fn an_activated_mode_offers_x_from_one_to_the_counters_and_mana() {
+    for (counters, lands, offered) in [(2, 3, 2), (3, 1, 1)] {
+        let mut g = Game::new();
+        let creature = g.permanent(&COUNTED);
+        g.state
+            .board()
+            .set_counters(creature, CounterKind::PlusOne, counters)
+            .unwrap();
+        for _ in 0..lands {
+            let land = g.permanent(&LAND);
+            g.state.board().set_sick(land, false);
+        }
+        let activate = Opt::Activate {
+            slot: creature,
+            ability: vellum_card::ObjectAbility::Own(AbilityIx::new(0)),
+        };
+        g.option(DecisionKind::Priority, activate);
+        g.mode(0);
+        let x = g.next();
+        assert_eq!(x.kind, DecisionKind::X);
+        assert_eq!(x.len(), offered, "{x:?}");
+        assert!(index_of(&x, Opt::Number(0)).is_none());
+        g.option(DecisionKind::X, Opt::Number(1));
+        g.resolve();
+        assert_eq!(g.life(), 21);
+        assert_eq!(
+            g.state.counters(creature).get(CounterKind::PlusOne),
+            counters - 1
+        );
+    }
 }

@@ -63,5 +63,6 @@ pub(super) fn partner_ability(keyword: CommanderKeyword) -> String {
         CommanderKeyword::CanBeYourCommander => "that can be your commander".to_owned(),
         CommanderKeyword::Rulebreaker(_) => "with rulebreaker".to_owned(),
         CommanderKeyword::ChosenColor => "that is the chosen color".to_owned(),
+        CommanderKeyword::TaxPaidInLife(_) => "whose tax is paid with life".to_owned(),
     }
 }

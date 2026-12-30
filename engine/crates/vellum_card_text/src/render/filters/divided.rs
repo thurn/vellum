@@ -59,7 +59,7 @@ impl Ctx {
                 self.paid_noun(crate::CostAction::Unattach)
             ),
             DividedTotal::Fixed(n) => format!("{n} damage"),
-            DividedTotal::X => "X damage".to_owned(),
+            DividedTotal::X | DividedTotal::Carried => "X damage".to_owned(),
             DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => {
                 self.announce_x(*amount);
                 "X damage".to_owned()
@@ -86,7 +86,10 @@ impl Ctx {
         }
         let total = match total {
             DividedTotal::Fixed(n) => n,
-            DividedTotal::X | DividedTotal::Of(_) | DividedTotal::UpTo(_) => u8::MAX,
+            DividedTotal::X
+            | DividedTotal::Carried
+            | DividedTotal::Of(_)
+            | DividedTotal::UpTo(_) => u8::MAX,
         };
         self.divided_recipients_spec(spec, total, true)
     }
@@ -116,7 +119,8 @@ impl Ctx {
         let name = kind.name();
         let amount = match total {
             DividedTotal::Fixed(n) => crate::Amount::Fixed(n),
-            DividedTotal::X => crate::Amount::X,
+            // The carried number is the X the payment before it named.
+            DividedTotal::X | DividedTotal::Carried => crate::Amount::X,
             DividedTotal::Of(amount) => {
                 // The spell's own X needs no definition.
                 if *amount != crate::Amount::X {
@@ -142,7 +146,10 @@ impl Ctx {
                 crate::Span::ThisTurn,
             )) => format!("up to that many {name} counters"),
             DividedTotal::UpTo(_) => format!("up to X {name} counters"),
-            DividedTotal::Fixed(_) | DividedTotal::X | DividedTotal::Of(_) => self.count_of(
+            DividedTotal::Fixed(_)
+            | DividedTotal::X
+            | DividedTotal::Carried
+            | DividedTotal::Of(_) => self.count_of(
                 amount,
                 &format!("{name} counter"),
                 &format!("{name} counters"),

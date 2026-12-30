@@ -33,6 +33,13 @@ impl Ctx {
                     crate::render::words::capitalized(&self.this)
                 ));
             }
+            CommanderKeyword::TaxPaidInLife(life) => {
+                return Some(format!(
+                    "Rather than pay {{2}} for each previous time you've cast {} from the command \
+                     zone this game, pay {life} life that many times.",
+                    self.this
+                ));
+            }
             CommanderKeyword::Rulebreaker(rule) => {
                 return Some(format!(
                     "Rulebreaker \u{2014} {}",

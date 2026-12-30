@@ -7,7 +7,7 @@
 //!
 //! Implements: none. Puts counters as its parent module does (see CR 122.1).
 
-use vellum_card::Objects;
+use vellum_card::{Amount, Objects};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Putter, Together, listened};
@@ -18,6 +18,20 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::CounterAction;
 use crate::state::{CounterKind, SLOTS};
+
+/// [`instruction`] with a limit worked out as it is carried out (see CR 608.2h). A limit above
+/// what a choice can list is that many.
+#[cold]
+#[inline(never)]
+pub(crate) fn amount_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    kind: CounterKind,
+    most: &'static Amount,
+) -> Result<Outcome<L>, Stop> {
+    let most = run.scene().amount(*most)?;
+    instruction(run, objects, kind, most.to_u8_saturating())
+}
 
 /// Asks the controller for a number from none to `most` for each permanent of `objects`, in
 /// the order they entered, then puts that many counters of `kind` on each. The counters of one

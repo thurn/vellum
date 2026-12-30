@@ -152,7 +152,14 @@ pub(super) fn player_state<L: Layout>(
         command: slots(command.iter().copied()),
         commander_tax: command
             .iter()
-            .map(|&slot| commander_tax(obs.casts(slot)))
+            .map(|&slot| {
+                // A tax paid with life is no mana, and the card shows the life.
+                if vellum_engine::commander_life_cost(obs.shown(), t, p, slot).is_some() {
+                    0
+                } else {
+                    commander_tax(obs.casts(slot))
+                }
+            })
             .collect(),
         commander_damage: commander_damage(obs, p),
     }

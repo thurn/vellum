@@ -105,8 +105,31 @@ static WATCHER: CardDef = vellum_card::card(
     }],
 );
 
+/// The same creature, whose tax is paid with life: "Rather than pay {2} for each previous
+/// time, pay 2 life that many times".
+static LIFE_TAXED: CardDef = vellum_card::card(
+    "Test Life Taxed Commander",
+    &[Face {
+        supertypes: Supertypes::LEGENDARY,
+        types: Types::CREATURE,
+        cost: ManaCost::new(1, [1, 0, 0, 0, 0, 0]),
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        abilities: &[Ability::commander_tax_paid_in_life(2)],
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &SPELL_A, &COMMANDER, &DIVERTER, &PROTECTOR, &BEACON, &WATCHER,
+    &LAND,
+    &SPELL_A,
+    &COMMANDER,
+    &LIFE_TAXED,
+    &DIVERTER,
+    &PROTECTOR,
+    &BEACON,
+    &WATCHER,
 ]);
 
 /// A 99-card library: half lands, the rest spells nothing can pay for, one diverter, one
@@ -124,11 +147,16 @@ const LEADER: &Decklist = &[(1, "Test Taxed Commander")];
 /// A Commander game of `seats` seats, dealt in Large, with every player having kept their
 /// opening hand and the starting player holding priority in their first main phase.
 fn commander_game(seats: usize) -> (GameTable, State<Large>) {
+    commander_game_led(seats, LEADER)
+}
+
+/// [`commander_game`] with `leader` as every seat's commander.
+fn commander_game_led(seats: usize, leader: &Decklist) -> (GameTable, State<Large>) {
     let t = GameTable::with_commanders(
         COMMANDER_FORMAT,
         &CARDS,
         &vec![LIBRARY; seats],
-        &vec![LEADER; seats],
+        &vec![leader; seats],
         &[],
     )
     .unwrap();
@@ -706,6 +734,34 @@ fn command_beacon_puts_your_commander_into_your_hand() {
         for slot in others {
             assert_eq!(s.object(slot).zone(), Zone::Command);
         }
+        s.check_invariants(&t).unwrap();
+    }
+}
+
+/// The tax of a commander that says so is 2 life for each earlier cast and no mana (CR 903.8),
+/// and a player who can't pay that life can't cast it.
+#[test]
+fn a_tax_paid_in_life_takes_life_and_no_mana() {
+    for seats in [2, 4] {
+        let leader: &Decklist = &[(1, "Test Life Taxed Commander")];
+        let (t, mut s) = commander_game_led(seats, leader);
+        let me = caster();
+        let slot = commander(&s, me);
+        main_phase(&mut s, me);
+        give_lands(&t, &mut s, me, 2);
+        let life = s.player(me).life();
+        assert_eq!(cast_commander(&t, &mut s, me), 2);
+        assert_eq!(s.player(me).life(), life);
+
+        return_commander(&t, &mut s, me);
+        assert_eq!(cast_commander(&t, &mut s, me), 2, "no mana of tax");
+        assert_eq!(s.player(me).life(), life - 2);
+
+        return_commander(&t, &mut s, me);
+        s.board().set_life(me, 3);
+        assert!(!offers(&t, &mut s, slot), "3 life pays no tax of 4");
+        s.board().set_life(me, 5);
+        assert!(offers(&t, &mut s, slot));
         s.check_invariants(&t).unwrap();
     }
 }

@@ -332,6 +332,9 @@ with_first_capabilities! {
     /// ([`vellum_card::Amount::CommanderCasts`]), so each cast of one from the command zone marks
     /// the layer results stale ([`State::count_commander_cast`](crate::State::count_commander_cast)).
     CountsCommanderCasts = 345,
+    /// A commander pays its tax with life
+    /// ([`vellum_card::Ability::commander_tax_paid_in_life`]).
+    CommanderTaxInLife = 404,
     /// A card asks whom its source attacked in the last combat ([`crate::Memo::RecentAttacks`]).
     RemembersCombats = 346,
     /// A card gives spells sunburst ([`crate::GameTable::remembers_colors_spent`]).

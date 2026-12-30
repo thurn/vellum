@@ -24,6 +24,21 @@ pub(in crate::casting) fn spell_payable<L: Layout>(
     if t.can(Capability::CostedModes) && !escalate::payable(s, t, player, slot, face, costs)? {
         return Ok(false);
     }
+    // A commander taxed in life needs that life beside the rest (see CR 119.4).
+    if t.can(Capability::CommanderTaxInLife)
+        && crate::casting::commander::life_owed(s, t, player, slot) > 0
+        && !life::can_pay_to_cast(
+            s,
+            t,
+            player,
+            u8::try_from(crate::casting::owed::beside_cast(
+                s, t, player, slot, face, costs, 0,
+            ))
+            .unwrap_or(u8::MAX),
+        )
+    {
+        return Ok(false);
+    }
     other_parts_payable(s, t, player, slot, face, costs)
 }
 

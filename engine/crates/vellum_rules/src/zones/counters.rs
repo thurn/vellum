@@ -271,7 +271,9 @@ fn add_divided<L: Layout>(
     let mut remaining = match total {
         vellum_card::DividedTotal::Fixed(n) => L::Count::from(n),
         vellum_card::DividedTotal::X => run.resolution().entry.x,
-        vellum_card::DividedTotal::Of(_) | vellum_card::DividedTotal::UpTo(_) => {
+        vellum_card::DividedTotal::Of(_)
+        | vellum_card::DividedTotal::UpTo(_)
+        | vellum_card::DividedTotal::Carried => {
             let resolution = run.resolution();
             crate::casting::announced_total(&resolution.entry, &resolution.damage_shares, spec)
         }

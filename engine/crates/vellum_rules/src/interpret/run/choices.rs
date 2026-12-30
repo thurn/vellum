@@ -135,6 +135,13 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::Counters(CounterChoice::PutEachKindAmong { among, onto }) => {
             counters::each_kind::instruction(run, among, onto)
         }
+        ChoiceEffect::Counters(CounterChoice::PutUpTo {
+            objects,
+            kind,
+            most,
+        }) => Ok(crate::zones::counters::up_to::amount_instruction(
+            run, objects, kind, most,
+        )?),
         ChoiceEffect::Counters(CounterChoice::RepeatPlacedCounters(on)) => {
             Ok(counters::repeat_placed_counters(run, on)?)
         }

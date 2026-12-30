@@ -19,6 +19,11 @@ impl Scope<'_> {
         {
             return Err(malformed);
         }
+        if matches!(total, DividedTotal::Carried)
+            && let Err(malformed) = self.amount(&crate::Amount::Carried)
+        {
+            return Err(malformed);
+        }
         let target = targets[spec.index()];
         let total_ok = match total {
             DividedTotal::Fixed(n) => n > 0 && target.shares_fixed(n),
@@ -29,6 +34,7 @@ impl Scope<'_> {
                     && !target.up_to_x
                     && (target.count > 1 || target.up_to_amount.is_some())
             }
+            DividedTotal::Carried => target.up_to_carried,
         };
         let kind_ok = if allow_players {
             matches!(
@@ -71,6 +77,7 @@ impl Scope<'_> {
             _ if !own => Err(Malformed::Target),
             DividedTotal::Fixed(_) | DividedTotal::X => Ok(()),
             DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => self.amount(amount),
+            DividedTotal::Carried => self.amount(&crate::Amount::Carried),
         }
     }
 }

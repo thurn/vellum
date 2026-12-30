@@ -96,6 +96,7 @@ mod x_options;
 pub(crate) use x_options::affordable_x_options;
 
 pub use any_number::giving_up_any_number;
+pub use commander::commander_life_cost;
 pub use convoke::card_pays as pays_with_objects;
 pub use cost_choice::{cost_alternative, cost_alternatives};
 pub(crate) use costs::x_range_start;

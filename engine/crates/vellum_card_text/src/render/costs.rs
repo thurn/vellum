@@ -570,6 +570,13 @@ impl Ctx {
             CostPart::SpendOnlyOnX(_) | CostPart::SpendOnlyOnXColors(_) => return None,
             // What X is follows the effect (`Ctx::paragraph_here`).
             CostPart::GenericMana(_) if self.mana_totaled => return None,
+            // Beside mana the card prints, a number of objects is an increase, said after the
+            // effect ([`Ctx::define_cost_x`]).
+            CostPart::GenericMana(&Amount::Count(_))
+                if (self.ability).is_some_and(|ability| !ability.cost().mana.is_zero()) =>
+            {
+                return None;
+            }
             CostPart::GenericMana(_) => "{X}".to_owned(),
             CostPart::ItsManaCost | CostPart::PaidCardManaCost => "pay its mana cost".to_owned(),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),

@@ -24,4 +24,10 @@ pub enum DividedTotal {
     /// than it, which gives each target at least one (see CR 601.2d). With no target there
     /// is nothing to choose.
     UpTo(&'static Amount),
+    /// "Divide the amount carried by this reflexive trigger" ([`Amount::Carried`]): "When you
+    /// do, distribute X +1/+1 counters among any number of target Elves" (Numa, Joraga
+    /// Chieftain). Its targets are [`crate::TargetSpec::up_to_carried`].
+    ///
+    /// [`Amount::Carried`]: crate::Amount::Carried
+    Carried,
 }

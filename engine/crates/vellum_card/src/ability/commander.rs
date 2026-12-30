@@ -62,6 +62,9 @@ pub enum CommanderKeyword {
     /// "If [this] is your commander, choose a color before the game begins. [This] is the chosen
     /// color." ([`Ability::choose_commander_color`]).
     ChosenColor,
+    /// "Rather than pay {2} for each previous time, pay this much life that many times"
+    /// ([`Ability::commander_tax_paid_in_life`]).
+    TaxPaidInLife(u8),
 }
 
 /// Which deck-construction exception a `Rulebreaker — ...` ability grants ([CR 101.1],
@@ -129,6 +132,16 @@ impl Ability {
             self.commander_keyword_of(),
             Some(CommanderKeyword::ChosenColor)
         )
+    }
+
+    /// "Rather than pay {2} for each previous time, pay this much life that many times": Liesa,
+    /// Shroud of Dusk. It functions in the command zone, where casting reads it in place of the
+    /// mana of the commander tax ([CR 903.8]). The life is an additional cost.
+    ///
+    /// [CR 903.8]: https://yawgatog.com/resources/magic-rules/#R9038
+    pub const fn commander_tax_paid_in_life(life: u8) -> Ability {
+        assert!(life > 0, "the tax is paid with some life");
+        Ability::commander_keyword(CommanderKeyword::TaxPaidInLife(life))
     }
 
     /// The commander keyword this ability is, if it is one ([`Ability::commander_keyword`]).

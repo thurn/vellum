@@ -46,6 +46,7 @@ impl RolloutPolicy {
                     vellum_engine::table::Capability::AlternativeCostRule,
                     vellum_engine::table::Capability::Phyrexian,
                     vellum_engine::table::Capability::AbilityUsedThisTurn,
+                    vellum_engine::table::Capability::CommanderTaxInLife,
                 ])
             },
         ) && let Some(choice) = policy::special_choice(&p, d, pick)

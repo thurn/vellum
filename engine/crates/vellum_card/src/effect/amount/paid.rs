@@ -61,7 +61,7 @@ impl Amount {
             | Amount::RemovedFromDraft
             | Amount::HighestNotedInDraft => false,
             Amount::Divided { total, .. } | Amount::DividedEvenly { total, .. } => match total {
-                DividedTotal::Fixed(_) | DividedTotal::X => false,
+                DividedTotal::Fixed(_) | DividedTotal::X | DividedTotal::Carried => false,
                 DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => amount.names_paid(),
             },
             Amount::BushidoPoints(objects)
