@@ -981,6 +981,8 @@ def test_rootless_setup_provisions_reference_engines(fixture: Fixture) -> None:
 
     assert first.returncode == 0, first.stderr + first.stdout
     assert requests == [None, *(f"bytes={part * chunk}-" for chunk in range(1, 5))]
+    assert "setup_codex: oracle path download" in first.stdout
+    assert "retrying the oracle archive in oracles-download" in first.stdout
     state = fixture.state
     assert (
         state / "bin/ignite"
@@ -1011,7 +1013,37 @@ def test_rootless_setup_provisions_reference_engines(fixture: Fixture) -> None:
     before = snapshot(state)
     second = fixture.run()
     assert second.returncode == 0, second.stderr + second.stdout
+    assert "setup_codex: oracle path local" in second.stdout
     assert snapshot(state) == before
+
+
+def test_a_stale_key_is_replaced_from_the_local_archive(fixture: Fixture) -> None:
+    executable(fixture.shims / "python3", "#!/bin/sh\necho fixture-key\n")
+    executable(fixture.shims / "zstd", "#!/bin/sh\nexec gzip -d\n")
+    jdk = fixture.root / "jvm/java-21-openjdk-fixture"
+    executable(jdk / "bin/javac", "#!/bin/sh\necho javac 21.0.13.1\n")
+    executable(fixture.shims / "mvn", "#!/bin/sh\necho Maven\n")
+    executable(fixture.repo / "tools/src/vellum_tools/oracle_pack.py", "")
+    cache = fixture.state / "cache/oracles"
+    cache.mkdir(parents=True)
+    (cache / ".oracles-older-key").touch()
+
+    with DownloadsAndHub(fixture) as served:
+        missing = fixture.run(**served.env())
+    assert missing.returncode != 0
+    assert "failed oracles-download" in served.steps()
+
+    work = fixture.state / "work"
+    tarball(work / "oracles-fixture-key.tar.zst", {"forge/oracles.stamp": b"local"})
+    (work / "oracles-fixture-key.tar.zst.downloaded").touch()
+    with DownloadsAndHub(fixture) as served:
+        result = fixture.run(**served.env())
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert "completed oracles-archive" in served.steps()
+    assert not [name for name, _ in served.fetched if name.startswith("oracles")]
+    assert (cache / "forge/oracles.stamp").read_text() == "local"
+    assert [path.name for path in cache.glob(".oracles-*")] == [".oracles-fixture-key"]
 
 
 def test_maven_egress_environment_preserves_user_settings(fixture: Fixture) -> None:
@@ -1483,6 +1515,8 @@ def test_mirror_serves_oracles_and_ignite_and_skips_incompatible_binary(
         try:
             first = fixture.run(NO_PROXY="127.0.0.1")
             assert first.returncode == 0, first.stderr + first.stdout
+            assert "setup_codex: oracle path download" in first.stdout
+            assert "in oracles-download (attempt 2)" in first.stdout
             assert (
                 fixture.state / "cache/oracles/forge/oracles.stamp"
             ).read_text() == "mirrored"
@@ -1772,10 +1806,12 @@ def test_worker_reuses_the_published_tools_only_at_the_pinned_versions(
     if not current:
         # Every tool is downloaded, and then the fixture has no oracle pack to serve.
         assert fetched == {path.name for path in fixture.mirror.iterdir()}
-        assert "failed reference-engines" in served.steps()
+        assert "failed oracles-download" in served.steps()
+        assert "completed oracles-image" not in served.steps()
         return
     assert result.returncode == 0, result.stderr + result.stdout
     assert fetched == {"rustup-init"}
+    assert "completed oracles-image" in served.steps()
     state = fixture.state
     for name in versions:
         assert (state / "bin" / name).is_file()

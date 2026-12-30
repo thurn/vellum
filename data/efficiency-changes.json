@@ -6060,5 +6060,10 @@
     "label": "The Claude Code read hook adds up every Rust range of a command and every range a session has read of one file, and tells a session about `just code` at its first plain read, which reaches the Explore subagents that load no `AGENTS.md`. `just code show` prints a definition asked for under the wrong owner, or a variant given without its enum, instead of reporting that none exists.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "Codex Cloud setup no longer copies the published oracles into a cache that already holds another key's oracles, only to discard the copy and download. It also reports which way it got the oracles, so a slow setup's `reference-engines` step can be explained.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]

@@ -978,8 +978,10 @@ ensure_zstd() {
 reuse_image_oracles() {
   local key=$1 cache=$2 prepared=$IMAGE/cache/oracles
   [ -n "$IMAGE" ] && [ -f "$prepared/.oracles-$key" ] || return 1
+  # The cache may hold oracles of another key, which only the download may unpack over. The
+  # `rmdir` below refuses such a cache, so don't spend time on a copy first.
+  [ -z "$(ls -A "$cache")" ] || return 1
   rm -rf "$cache.new"
-  # The cache may hold oracles of another key, which only the download may unpack over.
   if cp -Rp "$prepared" "$cache.new" && chmod -R u+w "$cache.new" \
     && rmdir "$cache" 2> /dev/null && mv "$cache.new" "$cache"; then
     log "reusing image oracles $key"
@@ -990,32 +992,53 @@ reuse_image_oracles() {
   return 1
 }
 
+# `oracle_path <local|image|archive|download>`: records how this run got the oracles, in the log
+# and as the setup step `oracles-<path>`: already unpacked here, copied from the published
+# environment, unpacked from an archive an earlier run had finished downloading, or downloaded.
+oracle_path() {
+  log "oracle path $1 (+${SECONDS}s)"
+  report completed "oracles-$1"
+}
+
 fetch_oracles() {
-  local url key cache archive
+  local path=archive url key cache archive
   url=$(artifacts_url)
   key=$(python3 -I "$REPO/tools/src/vellum_tools/oracle_pack.py" key) || die "cannot compute the oracle pack key"
   cache=$VELLUM_CACHE/oracles
   mkdir -p "$cache"
-  [ -f "$cache/.oracles-$key" ] && return 0
-  reuse_image_oracles "$key" "$cache" && return 0
+  if [ -f "$cache/.oracles-$key" ]; then
+    oracle_path local
+    return 0
+  fi
+  if reuse_image_oracles "$key" "$cache"; then
+    oracle_path image
+    return 0
+  fi
   log "oracles $key"
   archive=$WORK/oracles-$key.tar.zst
   # An archive with its marker is whole. One without it is a hub transfer that was cut off, which
   # `download_oracle_archive` resumes when the mirror cannot serve the pack.
   if [ ! -s "$archive" ] || [ ! -f "$archive.downloaded" ]; then
+    # Retries and failures of the transfer are reported under its own step name.
+    path=download
+    step=oracles-download
     if ! fetch_mirrored "oracles-$key.tar.zst" "$archive"; then
       [ -n "$url" ] || die "configure [hub.mirror] url or [hub] public_url and project to retrieve the oracle pack"
       download_oracle_archive "$url/oracles-$key.tar.zst" "$archive" \
         || die "cannot download oracles-$key from the Ignite hub"
     fi
     touch "$archive.downloaded"
+    step=reference-engines
   fi
+  # Unpacking overwrites another key's oracles, so its marker must not outlive them.
+  rm -f "$cache"/.oracles-*
   if ! tar --use-compress-program zstd -xf "$archive" -C "$cache"; then
     rm -f "$archive" "$archive.downloaded"
     die "cannot unpack oracles-$key"
   fi
   touch "$cache/.oracles-$key"
   rm -f "$archive" "$archive.downloaded"
+  oracle_path "$path"
 }
 
 publish_source() {
