@@ -25,7 +25,7 @@ use vellum_protocol::script::Notice;
 use crate::art::orb;
 use game_play::notice::{Announced, NoticeRun, Place};
 use game_table::profiles::TableBands;
-use game_table::table::{HudAnchor, Table};
+use game_table::table::{HudAnchor, Pager, Table};
 use game_table::words::Words;
 use kit_base::data::profiles::SizeClass;
 use kit_base::geometry::{Rect, zoom_rect};
@@ -278,6 +278,7 @@ impl NoticeFloats {
         visible: bool,
     ) {
         let layout = table.layout();
+        let mut pager_pills = [None; floats::SCRY_PILL.len()];
         // The banner is placed last, after the pills and the coin it must clear (`turn_hidden`).
         for (at, (id, place)) in FLOATS.into_iter().enumerate().rev() {
             let units = self.turn.map_or(1.0, |turn| turn.scale);
@@ -315,40 +316,58 @@ impl NoticeFloats {
             };
             let slide = Vec2::Y * slide(announced, now) * units;
             let mut scale = scale(announced, now) * units;
-            let mut anchor = match (place, layout.bands) {
+            let mut anchor = match (place, layout.bands, &layout.pager) {
                 // In a banded layout banners cross the middle, the coin sits above it,
                 // and a scry's pill sits at the end of its player's lands.
-                (Place::Coin, Some(_)) => {
+                (Place::Coin, Some(_), _) => {
                     HudAnchor::Middle.at(Vec2::new(0.5, 0.0), Vec2::new(0.5, 1.0), slide)
                 }
-                (Place::Pill(player), Some(bands)) => {
+                (Place::Pill(player), _, Some(pager)) if player != Side::YOU => {
+                    let (anchor, fitted) = pager_pill(
+                        layer,
+                        (id, scale),
+                        player,
+                        (pager, table.camera().window.safe_rect()),
+                        &pager_pills,
+                    );
+                    scale = fitted;
+                    anchor
+                }
+                (Place::Pill(player), Some(bands), _) => {
                     let (anchor, fitted) = banded_pill(layer, table, (id, scale), player, bands);
                     scale = fitted;
                     anchor
                 }
-                (Place::Banner | Place::Coin, _) => {
+                (Place::Banner | Place::Coin, _, _) => {
                     HudAnchor::Middle.at(Vec2::splat(0.5), Vec2::splat(0.5), slide)
                 }
-                (Place::Die, _) => unreachable!("`die::pose` places every die"),
-                (Place::Pill(player), None) => orb_pill(layer, table, id, player, slide),
+                (Place::Die, _, _) => unreachable!("`die::pose` places every die"),
+                (Place::Pill(player), None, _) => orb_pill(layer, table, id, player, slide),
             };
             if let Place::Pill(player) = place {
                 let target = builder.anchor_bounds(&anchor.to);
-                anchor.offset += clear_inspector(
-                    layer,
-                    (id, scale, player),
-                    &anchor,
-                    target,
-                    table.camera().window.safe_rect(),
-                );
+                let paged = player != Side::YOU && layout.pager.is_some();
+                if !paged {
+                    anchor.offset += clear_inspector(
+                        layer,
+                        (id, scale, player),
+                        &anchor,
+                        target,
+                        table.camera().window.safe_rect(),
+                    );
+                }
                 // A prompt's question on a phone can move into the opponent's back strip when the
                 // middle band is crowded; the notice pill stands down rather than draw over it.
-                if let Some((target, size)) = target.zip(layer.float_size(id))
-                    && layer.screen_text_meets(pill_rect(&anchor, target, size, scale))
-                {
-                    layer.show_prepared(id, None);
-                    self.shown[at] = None;
-                    continue;
+                if let Some((target, size)) = target.zip(layer.float_size(id)) {
+                    let rect = pill_rect(&anchor, target, size, scale);
+                    if layer.screen_text_meets(rect) {
+                        layer.show_prepared(id, None);
+                        self.shown[at] = None;
+                        continue;
+                    }
+                    if paged {
+                        pager_pills[player.index()] = Some(rect);
+                    }
                 }
             }
             layer.anchor_float(
@@ -437,6 +456,61 @@ fn clear_inspector(
         clear
     })
     .unwrap_or(Vec2::ZERO)
+}
+
+/// The pill hangs below its voter's badge. When two pills need the same horizontal space,
+/// the next one goes below the first, still centred under its own badge.
+fn pager_pill(
+    layer: &Layer,
+    (id, mut scale): (FloatId, f32),
+    player: Side,
+    (pager, safe): (&Pager, Rect),
+    placed: &[Option<Rect>],
+) -> (Anchor, f32) {
+    let badge = pager.badges[player];
+    let size = layer.float_size(id).unwrap_or_default();
+    // A pill may reach into the next badge's column, but it should not span the strip.
+    let width = (2.0 * (badge.width + pager.gap) - space::S).clamp(0.0, safe.width);
+    if size.x * scale > width {
+        scale = width / size.x;
+    }
+    let drawn = size * scale;
+    let safe_centre = safe.centre().x;
+    let half_room = ((safe.width - drawn.x) / 2.0).max(0.0);
+    let centre = safe_centre + (badge.centre().x - safe_centre).clamp(-half_room, half_room);
+    let height = layer
+        .screen_element(super::counts::players::badge_name(player))
+        .and_then(|element| layer.element_rect(element))
+        .map_or(badge.height, |rect| rect.height.max(badge.height));
+    let mut rect = Rect {
+        x: centre - drawn.x / 2.0,
+        y: badge.y + height + space::S,
+        width: drawn.x,
+        height: drawn.y,
+    };
+    let inspector = layer.float_rect(floats::INSPECTOR);
+    // Start at the badge each time so the pill can share a row with a seat farther away.
+    while let Some(other) = placed
+        .iter()
+        .flatten()
+        .chain(inspector.iter())
+        .find(|other| {
+            rect.x < other.right() + space::S
+                && rect.right() + space::S > other.x
+                && rect.y + Rect::ROUNDING < other.bottom() + space::S
+                && rect.bottom() + space::S > other.y
+        })
+    {
+        rect.y = other.bottom() + space::S;
+    }
+    let offset = Vec2::new(
+        centre - badge.centre().x,
+        rect.y - badge.bottom() - (size.y - drawn.y) / 2.0,
+    );
+    (
+        HudAnchor::PagerBadge(player).at(Vec2::new(0.5, 1.0), Vec2::new(0.5, 0.0), offset),
+        scale,
+    )
 }
 
 /// The pill of a banded layout, at the end of its player's lands, and the scale at which it fits

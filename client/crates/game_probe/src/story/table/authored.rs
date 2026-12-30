@@ -21,7 +21,7 @@ impl TableStory {
     ) -> Result<Self, String> {
         let mut builder = ViewBuilder::new();
         let mut slots = Slots::default();
-        let mut life = [20_i64; 2];
+        let mut life = vec![20; 2];
         let mut stack = Stack::default();
         let mut decision = None;
         let mut status = None;
@@ -98,6 +98,10 @@ impl TableStory {
             share_piles(&mut start);
         }
         stack.finish(&mut start)?;
+        start
+            .players
+            .seats
+            .resize_with(life.len(), || PlayerState::neutral(20));
         for (player, life) in start.players.seats.iter_mut().zip(life) {
             player.life = life;
         }
@@ -288,15 +292,22 @@ impl Stack {
     }
 }
 
-fn read_life(life: &mut [i64; 2], text: &str) -> Result<(), String> {
+fn read_life(life: &mut Vec<i64>, text: &str) -> Result<(), String> {
     let Some((side, value)) = text.split_once(' ') else {
         return Err("write life yours 20 or life theirs 20".to_owned());
     };
     let index = match side {
-        "yours" => 0,
-        "theirs" => 1,
-        _ => return Err("life takes yours or theirs".to_owned()),
-    };
+        "yours" => Some(0),
+        "theirs" => Some(1),
+        _ => side
+            .strip_prefix("theirs-")
+            .and_then(|number| number.parse::<usize>().ok())
+            .filter(|index| (2..=5).contains(index)),
+    }
+    .ok_or("life takes yours, theirs, or theirs-2 through theirs-5")?;
+    if index >= life.len() {
+        life.resize(index + 1, 20);
+    }
     life[index] = value
         .parse()
         .map_err(|_| "life takes a whole number".to_owned())?;

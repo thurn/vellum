@@ -17,12 +17,17 @@ const FURTHER_SIDES: usize = 64;
 /// The offset of the first id of the players' speeds, past every other node's.
 const SPEEDS: usize = 128;
 
+/// The offset of the phone pager's badge anchors.
+const PAGER_BADGES: usize = 144;
+
 /// A table container or layout box with no draw records of its own.
 #[derive(Clone, Copy)]
 pub enum HudAnchor {
     Life(Side),
     Pool(Side),
     BackStrip(Side),
+    /// The phone pager's portrait for an opponent, including its life total.
+    PagerBadge(Side),
     /// The tile or badge with a player's speed, which the client registers as a line ends there.
     Speed(Side),
     Middle,
@@ -45,6 +50,7 @@ impl HudAnchor {
             Self::Pool(side) => per_side(1, side),
             Self::BackStrip(side) => per_side(2, side),
             Self::Speed(side) => SPEEDS + side.index(),
+            Self::PagerBadge(side) => PAGER_BADGES + side.index(),
             Self::Middle => 6,
             Self::CombatBanner => 7,
         };
@@ -132,6 +138,11 @@ impl Table {
                         height: back.height,
                     },
                 );
+            }
+        }
+        if let Some(pager) = &layout.pager {
+            for (side, badge) in pager.badges.iter().skip(1) {
+                register(HudAnchor::PagerBadge(side), *badge);
             }
         }
         register(HudAnchor::Middle, self.middle());
