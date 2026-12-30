@@ -65,8 +65,8 @@ pub mod scenarios {
                 ATTACK[2],
                 ATTACK[3],
                 Resolve,
+                advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(17),
-                Resolve,
             ]),
         BATTLE
             .titled("Sword of Hours leaves the counter when the result equals the damage")
@@ -77,8 +77,8 @@ pub mod scenarios {
                 ATTACK[2],
                 ATTACK[3],
                 Resolve,
+                advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(17),
-                Resolve,
             ]),
     ];
 }
