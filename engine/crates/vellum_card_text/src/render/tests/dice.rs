@@ -2,8 +2,9 @@
 
 use super::{one_face, render};
 use crate::prelude::{
-    Ability, Amount, CardDef, ChoiceEffect, Cost, Effect, Face, FlavorWord, LibraryOrder, Players,
-    Types, dig, draw, mana, row, row_up, sequence, taken_into_hand, you,
+    Ability, Amount, CardDef, ChoiceEffect, Cost, Effect, Face, FlavorWord, LibraryOrder, Objects,
+    Players, Types, dig, draw, mana, may_cast_up_to_free, row, row_up, sequence, taken_into_hand,
+    you,
 };
 
 /// Arcane Investigator: the flavor word, the roll, and a row a line, with the em dash and bar
@@ -104,5 +105,49 @@ fn a_group_says_its_dice_its_bonus_and_what_follows() {
     assert_eq!(
         render(&ROLLER),
         "{0}: Roll two d20s and ignore all but the highest roll and add 3. Draw a card."
+    );
+}
+
+/// The table of a group follows the roll a row to a line, and one whose rows differ only in how many
+/// spells they let a player cast says so once.
+#[test]
+fn a_groups_table_renders_as_printed() {
+    static ROLLER: CardDef = one_face(
+        "Test Roller",
+        &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::roll_d_plus(
+                20,
+                Amount::Fixed(3),
+                &[Effect::result_table(&[
+                    row(1, 14, &[draw(you(), 1)]),
+                    row_up(15, &[draw(you(), 2)]),
+                ])],
+            )),
+            Ability::activated(Cost::NONE).effect(&Effect::roll_d_plus(
+                20,
+                Amount::Fixed(0),
+                &[
+                    draw(you(), 1),
+                    Effect::result_table(&[
+                        row(
+                            1,
+                            19,
+                            &[may_cast_up_to_free(you(), Objects::ExiledThisWay, 1)],
+                        ),
+                        row(
+                            20,
+                            20,
+                            &[may_cast_up_to_free(you(), Objects::ExiledThisWay, 3)],
+                        ),
+                    ]),
+                ],
+            )),
+        ])],
+    );
+    assert_eq!(
+        render(&ROLLER),
+        "{0}: Roll a d20 and add 3.\n1—14 | Draw a card.\n15+ | Draw two cards.\n{0}: Roll a d20. \
+         Draw a card. You may cast up to X spells from among cards exiled this way without paying \
+         their mana costs.\n1—19 | X is one.\n20 | X is three."
     );
 }

@@ -49,6 +49,7 @@ impl Ctx {
             | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::Draws(_)
             | TriggerEvent::RolledDice
+            | TriggerEvent::DiceKept
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid

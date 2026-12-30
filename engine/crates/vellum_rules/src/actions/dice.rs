@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 706.1, CR 706.2, CR 706.3, CR 706.6
 
-use vellum_card::{Amount, Effect, Players, Roll};
+use vellum_card::{Amount, DieResult, Effect, Players, Roll};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -82,7 +82,7 @@ pub(crate) fn instruction<L: Layout>(
             source,
             leads: true,
         })?;
-        rolled_dice(run, player)?;
+        rolled_dice(run, player, final_result)?;
         let rolled = Outcome::of(Bitboard::EMPTY, u32::from(event_result))?;
         let outcome = if final_result <= 0 {
             if roll.zero_or_less.is_empty() {
@@ -103,11 +103,11 @@ pub(crate) fn instruction<L: Layout>(
 }
 
 /// `player` has rolled one or more dice at one time, each settled
-/// ([`crate::stack::trigger::randomized`]).
+/// ([`crate::stack::trigger::rolled`]), and those they kept came to `total`.
 #[inline]
-fn rolled_dice<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<(), Full> {
+fn rolled_dice<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat, total: i64) -> Result<(), Full> {
     let game = run.game();
-    crate::stack::trigger::randomized(game.state, game.table, player)
+    crate::stack::trigger::rolled(game.state, game.table, player, total)
 }
 
 /// The most dice one instruction rolls. A card may name any X ("If X is a very large number,
@@ -159,7 +159,10 @@ fn several<L: Layout>(
             leads = false;
         }
     }
-    rolled_dice(run, player)?;
+    let total = ((1..=roll.sides).zip(&faces))
+        .map(|(result, &shown)| i64::from(result) * i64::from(shown))
+        .sum();
+    rolled_dice(run, player, total)?;
     let mut outcome = Outcome::NOTHING;
     for row in roll.results {
         let tally: u32 = ((1..=roll.sides).zip(&faces))
@@ -224,7 +227,7 @@ pub(crate) fn group<L: Layout>(
                 leads: place == 0,
             })?;
         }
-        rolled_dice(run, player)?;
+        rolled_dice(run, player, sum)?;
         // The bonus is the same for every player, so the natural results rank them.
         let best = kept.first().copied().unwrap_or(0);
         if best > highest {
@@ -237,8 +240,30 @@ pub(crate) fn group<L: Layout>(
     }
     run.keep_highest_rollers(rollers);
     let total = u32::try_from(total).unwrap_or(u32::MAX);
+    run.keep_rolled(total);
     let rolled = Outcome::of(Bitboard::EMPTY, total)?;
     run.carry_out_sequence_after(rolled, then)
+}
+
+/// [`ChoiceEffect::ResultTable`](vellum_card::ChoiceEffect::ResultTable): the row that holds the
+/// total of the last group rolled in this resolution ([CR 706.3a]): "Each one means 'If the result
+/// was in this range, [effect].'" That total is what the instruction added to the natural result
+/// too ([CR 706.2]), so it may be past the die's highest face, and a total of 0 is in no row.
+///
+/// [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
+/// [CR 706.3a]: https://yawgatog.com/resources/magic-rules/#R7063a
+#[cold]
+#[inline(never)]
+pub(crate) fn table<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    results: &'static [DieResult],
+) -> Result<Outcome<L>, Stop> {
+    let total = run.rolled();
+    let rolled = Outcome::of(Bitboard::EMPTY, total)?;
+    match Effect::die_row(results, u8::try_from(total).unwrap_or(u8::MAX)) {
+        Some(row) => run.carry_out_sequence_after(rolled, row.effect),
+        None => Ok(rolled),
+    }
 }
 
 /// The natural results `player` retains of `count` dice with `sides` faces rolled at one time, the

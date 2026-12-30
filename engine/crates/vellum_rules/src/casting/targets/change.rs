@@ -196,7 +196,7 @@ pub(crate) fn choose_new_at<L: Layout>(
 
 /// Whether `spells` and `abilities` (a bit for each place on the stack) name something and each is a
 /// spell or ability on the stack with exactly one target, as "if it has a single target" asks ([`vellum_card::Condition::HasSingleTarget`]). What was chosen
-/// is counted, as [`with_a_single_target`] counts it (see [CR 115.9a]): "not the number of its
+/// is counted, as [`with_its_targets`] counts it (see [CR 115.9a]): "not the number of its
 /// targets that are currently legal."
 ///
 /// [CR 115.9a]: https://yawgatog.com/resources/magic-rules/#R1159a
@@ -213,20 +213,25 @@ pub(crate) fn have_a_single_target<L: Layout>(
         && (0..64).all(|place| abilities & (1 << place) == 0 || single(place))
 }
 
-/// The members of `set` that a spec "with a single target" may choose ([CR 115.9a]): "An
+/// The members of `set` that a spec "with a single target" or "with one or more targets" may choose ([CR 115.9a]): "An
 /// object that looks for a "[spell or ability] with [a number of] targets" checks the number
 /// of times any object or player was chosen as the target of that spell or ability when it
 /// was put on the stack, not the number of its targets that are currently legal. If the same
 /// object or player became a target more than once, each of those instances is counted
 /// separately." Each chosen target is one entry of a stack entry's targets, so a spell or
-/// ability with exactly one entry passes. A permanent in `set` passes as it is.
+/// ability with exactly one entry passes, or with any entry where one or more are asked for. A permanent in `set` passes as it is.
 ///
 /// [CR 115.9a]: https://yawgatog.com/resources/magic-rules/#R1159a
 #[cold]
 #[inline(never)]
-pub(super) fn with_a_single_target<L: Layout>(s: &State<L>, mut set: TargetSet<L>) -> TargetSet<L> {
+pub(super) fn with_its_targets<L: Layout>(
+    s: &State<L>,
+    spec: &TargetSpec,
+    mut set: TargetSet<L>,
+) -> TargetSet<L> {
     for (place, entry) in s.stack().iter().enumerate() {
-        if entry.targets.len() == 1 {
+        let chosen = entry.targets.len();
+        if chosen == 1 || (chosen > 1 && !spec.single_target) {
             continue;
         }
         if let Some(spell) = entry.spell() {

@@ -674,6 +674,7 @@ pub(super) fn fires<L: Layout>(
         | MatchedEvent::RingTempted { .. }
         | MatchedEvent::CoinFlip { .. }
         | MatchedEvent::DieRolled { .. }
+        | MatchedEvent::DiceKept { .. }
         | MatchedEvent::Copied { .. }
         | MatchedEvent::Acted { .. }
         | MatchedEvent::TappedForMana { .. }

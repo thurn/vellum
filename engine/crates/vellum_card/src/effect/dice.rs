@@ -15,8 +15,18 @@
 //! 0 with no dice to roll. With several rollers it is the highest total. The players tied for the
 //! highest result are [`Players::HighestRollers`], whom only this resolution knows.
 //!
+//! # `ResultTable`
+//!
+//! "Roll a d20 and add that spell's mana value. 1—14 | ... 15+ | ...": the results table of a group
+//! ([`ChoiceEffect::ResultTable`]) is one of the instructions of its `then`. It finds its row with
+//! the total that the group retained, `bonus` included, whatever the instructions between the roll
+//! and the table did ([CR 706.3a]). So a bonus can carry the total past the die's highest face, and
+//! a total of 0, as of a group with no dice, is in no row. In the row, [`Amount::ThatMany`] is that
+//! total.
+//!
 //! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 //! [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
+//! [CR 706.3a]: https://yawgatog.com/resources/magic-rules/#R7063a
 //! [CR 706.3b]: https://yawgatog.com/resources/magic-rules/#R7063b
 //! [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
 
@@ -246,6 +256,38 @@ impl Effect {
             highest_only: false,
             then,
         }))
+    }
+
+    /// "Roll a d[sides] and add [bonus].", and what follows ([`ChoiceEffect::RollGroup`]), as
+    /// Gale's Redirection and Wyll's Reversal say with an [`Effect::result_table`].
+    pub const fn roll_d_plus(sides: u8, bonus: Amount, then: &'static [Effect]) -> Effect {
+        Effect::Choice(ChoiceEffect::RollGroup(GroupRoll {
+            players: Players::You,
+            count: Amount::Fixed(1),
+            sides,
+            bonus,
+            highest_only: false,
+            then,
+        }))
+    }
+
+    /// "Roll a d[sides] for each [count] and ignore all but the highest roll.", and what follows
+    /// ([`ChoiceEffect::RollGroup`]), as Iron Mastiff says.
+    pub const fn roll_highest(count: Amount, sides: u8, then: &'static [Effect]) -> Effect {
+        Effect::Choice(ChoiceEffect::RollGroup(GroupRoll {
+            players: Players::You,
+            count,
+            sides,
+            bonus: Amount::Fixed(0),
+            highest_only: true,
+            then,
+        }))
+    }
+
+    /// The results table of the [`ChoiceEffect::RollGroup`] whose `then` it is in
+    /// ([`ChoiceEffect::ResultTable`]).
+    pub const fn result_table(results: &'static [DieResult]) -> Effect {
+        Effect::Choice(ChoiceEffect::ResultTable(results))
     }
 
     /// The row of `results` a roll of `result` falls in, if any.

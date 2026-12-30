@@ -307,6 +307,12 @@ pub enum MatchedEvent<L: Layout> {
         source: Option<ObjectRef<L>>,
         leads: bool,
     },
+    /// `player` finished one roll of one or more dice, each its own [`Self::DieRolled`]. `total` is
+    /// what the dice they kept came to, with any modifiers.
+    DiceKept {
+        player: Seat,
+        total: L::Count,
+    },
     /// `spell`, which `controller` controls, was cast (`cast`, from
     /// [`Event::as_cast_or_copy`]) or is a copy of a spell put on the stack
     /// ([`Event::SpellCopied`]), for a trigger on either ("whenever you cast or copy"). A
@@ -488,7 +494,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Cycled { .. } => EventKind::Cycled,
             Self::Crime { .. } => EventKind::Crime,
             Self::RingTempted { .. } => EventKind::RingTempted,
-            Self::DieRolled { .. } => EventKind::DieRolled,
+            Self::DieRolled { .. } | Self::DiceKept { .. } => EventKind::DieRolled,
             Self::CoinFlip { .. } => EventKind::FlipWon,
             Self::Copied { .. } => EventKind::SpellCopied,
             Self::Acted { .. } | Self::MillsBatch { .. } | Self::VotingFinished { .. } => {

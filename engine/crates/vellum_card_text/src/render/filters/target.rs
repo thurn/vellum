@@ -232,6 +232,8 @@ impl Ctx {
         // "With a single target" (see CR 115.9a).
         let single = if spec.single_target {
             " with a single target"
+        } else if spec.targeted {
+            " with one or more targets"
         } else {
             ""
         };

@@ -106,6 +106,12 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectPlayers, name.to_owned(), changed);
             }
         }
+        // What each row does is mutated as the effects it is.
+        ChoiceEffect::ResultTable(results) => {
+            for (name, rows) in super::flow::moved_rows(results) {
+                add(Kind::EffectCondition, name, Effect::result_table(rows));
+            }
+        }
         // It has no field to change.
         ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses

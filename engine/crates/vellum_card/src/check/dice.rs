@@ -2,36 +2,91 @@
 
 use super::{Checked, Malformed};
 use crate::ability::{Ability, Behavior};
-use crate::effect::{Amount, Branches, Effect, Players};
+use crate::effect::{Amount, Branches, ChoiceEffect, DieResult, Effect, Players};
 
 /// Whether each "roll again" of `ability` is in the table of the roll it repeats
-/// ([`Malformed::RollAgain`]).
+/// ([`Malformed::RollAgain`]), and each table of a group of dice directly in what follows its roll
+/// ([`Malformed::DieTable`]).
 pub(super) const fn ability(ability: &Ability) -> Checked {
     if let Some(modal) = ability.modes() {
         let mut i = 0;
         while i < modal.modes.len() {
-            if rolls_nothing_again(modal.modes[i].effect) {
-                return Err(Malformed::RollAgain);
+            if let Err(malformed) = in_place(modal.modes[i].effect) {
+                return Err(malformed);
             }
             i += 1;
         }
     }
     match ability.body() {
-        Behavior::Data(effect) if rolls_nothing_again(effect) => Err(Malformed::RollAgain),
-        Behavior::Data(_) | Behavior::Custom(_) => Ok(()),
+        Behavior::Data(effect) => in_place(effect),
+        Behavior::Custom(_) => Ok(()),
     }
 }
 
-/// Whether `effect` says "roll again" outside every results table.
-const fn rolls_nothing_again(effect: &Effect) -> bool {
-    if matches!(effect, Effect::RollAgain) {
-        return true;
+const fn in_place(effect: &Effect) -> Checked {
+    if misplaces(effect, Part::RollAgain) {
+        Err(Malformed::RollAgain)
+    } else if misplaces(effect, Part::Table) {
+        Err(Malformed::DieTable)
+    } else {
+        Ok(())
+    }
+}
+
+/// What belongs in one place of a die roll and means nothing elsewhere.
+#[derive(Clone, Copy)]
+enum Part {
+    /// "Roll again" ([`Effect::RollAgain`]), in a row of the roll of one die it repeats. A group
+    /// of dice has none in its table.
+    RollAgain,
+    /// A group's results table ([`ChoiceEffect::ResultTable`]), one of the instructions of its
+    /// `then` and not inside another, so that [`group`] can check that it covers every total.
+    Table,
+}
+
+/// Whether a row of `results` has a misplaced `part`.
+const fn a_row_misplaces(results: &'static [DieResult], part: Part) -> bool {
+    let mut i = 0;
+    while i < results.len() {
+        if misplaces(&Effect::Sequence(results[i].effect), part) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Whether `effect` has `part` outside the place where it belongs.
+const fn misplaces(effect: &Effect, part: Part) -> bool {
+    match (effect, part) {
+        (Effect::RollAgain, Part::RollAgain)
+        | (Effect::Choice(ChoiceEffect::ResultTable(_)), Part::Table) => return true,
+        (Effect::Choice(ChoiceEffect::ResultTable(results)), Part::RollAgain) => {
+            return a_row_misplaces(results, part);
+        }
+        (Effect::Choice(ChoiceEffect::RollGroup(crate::GroupRoll { then, .. })), Part::Table) => {
+            let mut i = 0;
+            while i < then.len() {
+                let misplaced = if let Effect::Choice(ChoiceEffect::ResultTable(rows)) = &then[i] {
+                    a_row_misplaces(rows, part)
+                } else {
+                    misplaces(&then[i], part)
+                };
+                if misplaced {
+                    return true;
+                }
+                i += 1;
+            }
+            return false;
+        }
+        (Effect::RollDie(roll), Part::Table) => return a_row_misplaces(roll.results, part),
+        _ => {}
     }
     match effect.branches() {
         Branches::Sequence(effects) | Branches::OneOf(effects) => {
             let mut i = 0;
             while i < effects.len() {
-                if rolls_nothing_again(&effects[i]) {
+                if misplaces(&effects[i], part) {
                     return true;
                 }
                 i += 1;
@@ -41,29 +96,29 @@ const fn rolls_nothing_again(effect: &Effect) -> bool {
         Branches::If {
             then, otherwise, ..
         } => {
-            rolls_nothing_again(then)
+            misplaces(then, part)
                 || match otherwise {
-                    Some(otherwise) => rolls_nothing_again(otherwise),
+                    Some(otherwise) => misplaces(otherwise, part),
                     None => false,
                 }
         }
         Branches::Repeat { body, action, .. } => {
-            rolls_nothing_again(body)
+            misplaces(body, part)
                 || match action {
-                    Some(action) => rolls_nothing_again(action),
+                    Some(action) => misplaces(action, part),
                     None => false,
                 }
         }
         Branches::FirstWilling(accept, decline) => {
-            rolls_nothing_again(accept) || rolls_nothing_again(decline)
+            misplaces(accept, part) || misplaces(decline, part)
         }
         Branches::May(effect)
         | Branches::Within(effect)
         | Branches::Unless(effect, _)
         | Branches::ForEachPlayer(effect)
-        | Branches::ForEachObject(effect) => rolls_nothing_again(effect),
+        | Branches::ForEachObject(effect) => misplaces(effect, part),
         Branches::Flips([won, lost, all]) => {
-            rolls_nothing_again(won) || rolls_nothing_again(lost) || rolls_nothing_again(all)
+            misplaces(won, part) || misplaces(lost, part) || misplaces(all, part)
         }
         Branches::Table(..) | Branches::Single => false,
     }
@@ -99,11 +154,22 @@ pub(super) const fn die_table(roll: &crate::Roll) -> Result<(), Malformed> {
     if results.is_empty() {
         return Ok(());
     }
+    if rows(results).is_err() {
+        return Err(Malformed::DieTable);
+    }
+    reaches(results, sides)
+}
+
+/// Whether the rows of a table read one result each and cover the results from 1 in order.
+pub(super) const fn rows(results: &[DieResult]) -> Checked {
+    if results.is_empty() {
+        return Err(Malformed::DieTable);
+    }
     let mut next = 1;
     let mut i = 0;
     while i < results.len() {
         let row = results[i];
-        if row.low != next || row.high < row.low || (row.high > sides && row.high != u8::MAX) {
+        if row.is_tally() || row.low != next || row.high < row.low {
             return Err(Malformed::DieTable);
         }
         // Nothing follows a row with no upper end.
@@ -113,7 +179,14 @@ pub(super) const fn die_table(roll: &crate::Roll) -> Result<(), Malformed> {
         next = row.high.wrapping_add(1);
         i += 1;
     }
-    if results[results.len() - 1].high >= sides {
+    Ok(())
+}
+
+/// Whether the last of these [`rows`] starts on the die and ends at its highest face, or has no
+/// upper end.
+const fn reaches(results: &[DieResult], sides: u8) -> Checked {
+    let last = results[results.len() - 1];
+    if last.low <= sides && (last.high == sides || last.high == u8::MAX) {
         Ok(())
     } else {
         Err(Malformed::DieTable)
@@ -124,9 +197,14 @@ pub(super) const fn die_table(roll: &crate::Roll) -> Result<(), Malformed> {
 /// ([`crate::ChoiceEffect::RollGroup`]). The kernel counts several dice by face
 /// (`vellum_kernel::chance::MOST_FACES`), and the record of one resolution has room for the counts of
 /// one player, so several players each retain one die.
+///
+/// A results table in `then` covers every total the group can come to: with a bonus, or the sum of
+/// several dice, its last row has no upper end.
 pub(super) const fn group(
     players: &Players,
     (count, sides, highest_only): (&Amount, u8, bool),
+    bonus: &Amount,
+    then: &[Effect],
 ) -> Checked {
     let one_die = matches!(count, Amount::Fixed(1));
     if sides == 0 || (sides > 20 && !one_die && !highest_only) {
@@ -140,6 +218,17 @@ pub(super) const fn group(
         return Err(Malformed::NotYet(
             "a group of several dice kept by anyone but one player",
         ));
+    }
+    let past_the_die = !matches!(bonus, Amount::Fixed(0)) || !(one_die || highest_only);
+    let mut i = 0;
+    while i < then.len() {
+        if let Effect::Choice(ChoiceEffect::ResultTable(results)) = then[i] {
+            let highest = if past_the_die { u8::MAX } else { sides };
+            if rows(results).is_err() || reaches(results, highest).is_err() {
+                return Err(Malformed::DieTable);
+            }
+        }
+        i += 1;
     }
     Ok(())
 }

@@ -95,6 +95,17 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.highest_rollers = highest;
     }
 
+    /// Keeps what a group of dice came to, for the rest of the effect ([`Self::rolled`]).
+    pub(crate) fn keep_rolled(&mut self, total: u32) {
+        self.registers.rolled = total;
+    }
+
+    /// What the last group of dice of this resolution came to
+    /// ([`vellum_card::ChoiceEffect::ResultTable`]), 0 before one.
+    pub(crate) fn rolled(&self) -> u32 {
+        self.registers.rolled
+    }
+
     /// Keeps the players an instruction to sacrifice or to discard found nothing for, for the
     /// rest of the effect ([`vellum_card::Players::Unable`]).
     pub(crate) fn keep_unable(&mut self, unable: PlayerSet) {

@@ -102,6 +102,8 @@ pub(crate) struct Registers<L: Layout> {
     /// The players tied for the highest result of the last group of dice
     /// ([`vellum_card::Players::HighestRollers`]).
     pub(crate) highest_rollers: PlayerSet,
+    /// What the last group of dice came to ([`vellum_card::ChoiceEffect::ResultTable`]).
+    pub(crate) rolled: u32,
     /// The cards the destroy instructions of this resolution have put into a graveyard
     /// ([`vellum_card::Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
     pub(crate) destroyed: Bitboard<L::Slot>,
@@ -221,6 +223,7 @@ impl<L: Layout> Default for Registers<L> {
             chose_first: PlayerSet::NOBODY,
             collected: [PlayerSet::NOBODY; vellum_card::ChoiceEffect::MOST_COLLECTED],
             highest_rollers: PlayerSet::NOBODY,
+            rolled: 0,
             destroyed: Bitboard::EMPTY,
             destroyed_refs: Vec::new(),
             destroyed_count: 0,

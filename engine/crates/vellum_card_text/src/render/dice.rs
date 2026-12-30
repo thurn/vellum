@@ -4,7 +4,8 @@ use super::Ctx;
 use super::words::{number, plural, with_article};
 use crate::KeywordEffect;
 use crate::effect::{
-    Amount, CoinFlips, Condition, DieResult, Effect, NextTime, Parity, Players, Roll, Stop,
+    Amount, ChoiceEffect, CoinFlips, Condition, DieResult, Effect, NextTime, Parity, Players, Roll,
+    Stop,
 };
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
@@ -35,6 +36,15 @@ fn for_one(amount: Amount) -> Amount {
         Amount::Fixed(n)
     } else {
         amount
+    }
+}
+
+/// The results a row covers, as a card prints them: "1—9", "20" or "15+" (see CR 706.3a).
+fn range(row: &DieResult) -> String {
+    match (row.low, row.high) {
+        (low, u8::MAX) => format!("{low}+"),
+        (low, high) if low == high => low.to_string(),
+        (low, high) => format!("{low}\u{2014}{high}"),
     }
 }
 
@@ -205,18 +215,51 @@ impl Ctx {
         if !text.ends_with('.') {
             text.push('.');
         }
+        text.push_str(&self.result_rows(results));
+        text
+    }
+
+    /// A results table, each row on a line of its own: "\n1—9 | Draw a card.".
+    pub(super) fn result_rows(&mut self, results: &[DieResult]) -> String {
+        let mut text = String::new();
         for row in results {
-            let range = match (row.low, row.high) {
-                (low, u8::MAX) => format!("{low}+"),
-                (low, high) if low == high => low.to_string(),
-                (low, high) => format!("{low}\u{2014}{high}"),
-            };
             let effect = super::abilities::sentences(&self.effect(&Effect::Sequence(row.effect)));
-            for part in ["\n", &range, " | ", &effect] {
+            for part in ["\n", &range(row), " | ", &effect] {
                 text.push_str(part);
             }
         }
         text
+    }
+
+    /// "You may cast up to X instant and/or sorcery spells from among cards exiled this way without
+    /// paying their mana costs. 1—9 | X is one. 10—19 | X is two.": a table whose rows differ only in
+    /// how many spells they let a player cast says what they share first.
+    fn casts_up_to_x(&mut self, results: &[DieResult]) -> Option<String> {
+        let mut said = None;
+        let mut rows = String::new();
+        for row in results {
+            let [
+                Effect::MayCastUpTo {
+                    player,
+                    cards,
+                    terms,
+                    max,
+                },
+            ] = *row.effect
+            else {
+                return None;
+            };
+            let most = number(max.spells);
+            let offer = self.cast_up_to(player, cards, *terms, max).join(". ");
+            let offer = offer.replacen(&format!("up to {most} "), "up to X ", 1);
+            if *said.get_or_insert_with(|| offer.clone()) != offer {
+                return None;
+            }
+            for part in ["\n", &range(row), " | X is ", &most, "."] {
+                rows.push_str(part);
+            }
+        }
+        Some(super::abilities::sentences(&[said?]) + &rows)
     }
 
     /// "Roll X six-sided dice. For each odd result, ... For each even result, ..." A row does
@@ -287,7 +330,15 @@ impl Ctx {
         bonus: Amount,
         then: &'static [Effect],
     ) -> String {
-        let rolled = self.count_of(count, &format!("d{sides}"), &format!("d{sides}s"));
+        let die = format!("d{sides}");
+        let rolled = match count {
+            // "Roll a d20 for each player being attacked".
+            Amount::PlayersWho(..) => {
+                let each = self.count_of(count, &die, &format!("{die}s"));
+                each.replacen(&format!("X {die}s"), &format!("a {die}"), 1)
+            }
+            _ => self.count_of(count, &die, &format!("{die}s")),
+        };
         let mut text = self.clause(players, ("roll", "rolls"), |_| rolled);
         if highest_only {
             text.push_str(" and ignore all but the highest roll");
@@ -296,11 +347,27 @@ impl Ctx {
             text.push_str(" and add ");
             text.push_str(&self.amount(bonus));
         }
+        let (then, table) = match then {
+            [
+                before @ ..,
+                Effect::Choice(ChoiceEffect::ResultTable(results)),
+            ] => (before, Some(*results)),
+            _ => (then, None),
+        };
         if !then.is_empty() {
             text.push_str(". ");
             // Whatever holds the instruction ends its last sentence.
             let then = super::abilities::sentences(&self.effect(&Effect::Sequence(then)));
             text.push_str(then.trim_end_matches('.'));
+        }
+        if let Some(results) = table {
+            text.push('.');
+            if let Some(cast) = self.casts_up_to_x(results) {
+                text.push(' ');
+                text.push_str(&cast);
+            } else {
+                text.push_str(&self.result_rows(results));
+            }
         }
         text
     }
@@ -347,6 +414,22 @@ impl Ctx {
         };
         if !roll.results.is_empty() || roll.dice.is_some() {
             return None;
+        }
+        // "Roll a d20. When you do, put X +1/+1 counters on ..., where X is the result."
+        if let Effect::Reflexive {
+            condition: None,
+            ability,
+            carrying: Some(&Amount::ThatMany),
+            object: None,
+        } = *second
+            && rest.is_empty()
+        {
+            let mut clauses = vec![self.roll_die(*roll)];
+            self.x_is = Some("the result".to_owned());
+            self.carried_x = true;
+            clauses.extend(self.reflexive(None, ability));
+            self.carried_x = false;
+            return Some(clauses);
         }
         let followup = match *second {
             Effect::DealDamage {

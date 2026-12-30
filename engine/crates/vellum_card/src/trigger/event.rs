@@ -162,6 +162,7 @@ impl TriggerEvent {
                     // player."
                     | Self::Draws(_)
                     | Self::RolledDice
+                    | Self::DiceKept
                     | Self::WinsCoinFlip
                     | Self::LosesCoinFlip
                     | Self::RolledNatural(_)

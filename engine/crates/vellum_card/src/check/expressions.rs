@@ -281,7 +281,9 @@ impl Scope<'_> {
                         // The excess damage dealt to one permanent (CR 120.10).
                         event:
                             TriggerEvent::DealtExcessNoncombatDamage
-                            | TriggerEvent::DealtExcessDamage,
+                            | TriggerEvent::DealtExcessDamage
+                            // The result of the whole roll (CR 706.2).
+                            | TriggerEvent::DiceKept,
                         batched: false,
                         ..
                     }

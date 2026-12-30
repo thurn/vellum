@@ -260,6 +260,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::RolledDice
+            | TriggerEvent::DiceKept
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid
@@ -441,6 +442,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::RolledDice
+            | TriggerEvent::DiceKept
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid

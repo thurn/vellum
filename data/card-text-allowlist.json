@@ -21433,5 +21433,34 @@
     "extra": [
       "2/2"
     ]
+  },
+  "Gale's Redirection": {
+    "reason": "wording",
+    "note": "\"As long as the cards exiled this way remain exiled\" names the exiled card, because the spell exiles only its target.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Vexing Puzzlebox": {
+    "reason": "wording",
+    "note": "\"Put that many charge counters\" after a roll means the same as \"a number of charge counters equal to the result\".",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Wand of Wonder": {
+    "reason": "wording",
+    "note": "\"The noninstant, nonsorcery cards among them\" are \"the rest\": each opponent stops at their first instant or sorcery card.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "noninstant",
+      "nonsorcery"
+    ]
   }
 }

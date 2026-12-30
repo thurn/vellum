@@ -567,6 +567,13 @@ impl Trigger {
         Trigger::of(TriggerEvent::RolledDice, Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [whose] roll one or more dice, ... equal to the result": [`Trigger::rolled_dice`],
+    /// with the total of the dice kept as [`crate::Amount::Carried`] ([`TriggerEvent::DiceKept`]).
+    /// Vexing Puzzlebox.
+    pub const fn dice_kept(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::DiceKept, Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// "Whenever [whose] win a coin flip", once for each flip won
     /// ([`TriggerEvent::WinsCoinFlip`]): Chance Encounter and Tavern Scoundrel.
     pub const fn wins_coin_flip(whose: Players) -> Trigger {

@@ -335,6 +335,16 @@ pub(super) fn roll_die(roll: vellum_card::Roll, add: &mut impl FnMut(Kind, Strin
     if let Some(dice) = roll.dice {
         return roll_dice(roll, *dice, add);
     }
+    for (name, results) in moved_rows(results) {
+        let changed = Effect::RollDie(vellum_card::Roll { results, ..roll });
+        add(Kind::EffectCondition, name, changed);
+    }
+}
+
+/// A results table with each boundary between two rows moved one result up or down, where both rows
+/// keep a result.
+pub(super) fn moved_rows(results: &[DieResult]) -> Vec<(String, &'static [DieResult])> {
+    let mut moved = Vec::new();
     for i in 1..results.len() {
         let (below, above) = (results[i - 1], results[i]);
         for (name, boundary) in [("up", above.low + 1), ("down", above.low - 1)] {
@@ -344,16 +354,10 @@ pub(super) fn roll_die(roll: vellum_card::Roll, add: &mut impl FnMut(Kind, Strin
             let mut rows = results.to_vec();
             rows[i - 1].high = boundary - 1;
             rows[i].low = boundary;
-            add(
-                Kind::EffectCondition,
-                format!("row {i} starts one {name}"),
-                Effect::RollDie(vellum_card::Roll {
-                    results: leak_slice(rows),
-                    ..roll
-                }),
-            );
+            moved.push((format!("row {i} starts one {name}"), leak_slice(rows)));
         }
     }
+    moved
 }
 
 /// [`roll_die`] of several dice together.

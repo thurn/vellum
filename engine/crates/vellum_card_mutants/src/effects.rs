@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::{Kind, at as at_node, leak, leak_slice, noted, operands};
-use vellum_card::{ChoiceEffect, CoinFlips, Effect, JointChoice, Objects, Stop};
+use vellum_card::{ChoiceEffect, CoinFlips, DieResult, Effect, JointChoice, Objects, Stop};
 
 /// Whether an instruction put in place of the one being examined leaves a definition that
 /// the definition check accepts.
@@ -370,6 +370,9 @@ pub(super) fn effect_neighbours(
             }
         }
         Effect::RollDie(roll) => roll_die_children(roll, at, out),
+        Effect::Choice(ChoiceEffect::ResultTable(results)) => {
+            row_children(results, at, &Effect::result_table, out);
+        }
         Effect::Choice(ChoiceEffect::RollGroup(vellum_card::GroupRoll {
             players,
             count,
@@ -564,17 +567,26 @@ fn roll_die_children(
         });
         visit_child(step, &format!("{at}, <=0 step {i}"), &rebuild, out);
     }
-    for (row, result) in roll.results.iter().enumerate() {
+    let with_rows = move |results| Effect::RollDie(vellum_card::Roll { results, ..roll });
+    row_children(roll.results, at, &with_rows, out);
+}
+
+/// The neighbours of what each row of a results table does.
+fn row_children(
+    results: &'static [DieResult],
+    at: &str,
+    with_rows: &(impl Fn(&'static [DieResult]) -> Effect + Copy + 'static),
+    out: &mut Vec<(String, Kind, String, Effect)>,
+) {
+    let with_rows = *with_rows;
+    for (row, result) in results.iter().enumerate() {
         for (i, step) in result.effect.iter().enumerate() {
             let rebuild: Rebuild = Rc::new(move |changed| {
                 let mut steps = result.effect.to_vec();
                 steps[i] = *changed;
-                let mut rows = roll.results.to_vec();
+                let mut rows = results.to_vec();
                 rows[row].effect = leak_slice(steps);
-                Effect::RollDie(vellum_card::Roll {
-                    results: leak_slice(rows),
-                    ..roll
-                })
+                with_rows(leak_slice(rows))
             });
             visit_child(step, &format!("{at}, row {row} step {i}"), &rebuild, out);
         }
@@ -688,6 +700,9 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             .iter()
             .chain(results.iter().flat_map(|result| result.effect))
             .collect(),
+        Effect::Choice(ChoiceEffect::ResultTable(results)) => {
+            results.iter().flat_map(|row| row.effect).collect()
+        }
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => flips.outcomes().to_vec(),
         Effect::Choice(ChoiceEffect::FlipPair {
             both_heads,

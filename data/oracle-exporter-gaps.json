@@ -14838,5 +14838,29 @@
     "card": "Negan, the Cold-Blooded",
     "scenario": "generated 17: cast Abu Ja'far with the mana of Treasure Token",
     "gap": "Three lands that Mana Reflection doubles make six mana for Negan's cost of five. Forge pays the generic mana from the pool in its own order and keeps a black mana, where Vellum keeps a red one. The script names the lands to tap and has no way to say which mana pays."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ancient Brass Dragon",
+    "scenario": "Ancient Brass Dragon's result is shared by targets in two graveyards",
+    "gap": "The two targets take the whole total mana value of 5, so XMage stops asking for targets. The exporter still queues a target_skip to end an \"any number of targets\" choice, and the test fails because that answer is never used. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vexing Puzzlebox",
+    "scenario": "Vexing Puzzlebox counts only the die Wyll keeps, and Wyll grows once",
+    "gap": "The exporter has XMage tap Vexing Puzzlebox for mana before it casts the spell, where Vellum taps it while paying. The roll's trigger is then put on the stack before the spell, so XMage can't cast a creature spell and has an instant above the trigger instead of below it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vexing Puzzlebox",
+    "scenario": "Vexing Puzzlebox rolls as it makes mana, and its counters wait for the stack",
+    "gap": "The exporter has XMage tap Vexing Puzzlebox for mana before it casts the spell, where Vellum taps it while paying. The roll's trigger is then put on the stack before the spell, so XMage can't cast a creature spell and has an instant above the trigger instead of below it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vexing Puzzlebox",
+    "scenario": "generated 10: spend White mana on the battlefield",
+    "gap": "The exporter has XMage tap Vexing Puzzlebox for mana before it casts the spell, where Vellum taps it while paying. The roll's trigger is then put on the stack before the spell, so XMage can't cast a creature spell and has an instant above the trigger instead of below it. Forge plays the scenario."
   }
 ]

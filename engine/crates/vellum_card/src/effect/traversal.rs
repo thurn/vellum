@@ -27,6 +27,9 @@ impl Effect {
             Effect::Choice(super::ChoiceEffect::RollGroup(super::GroupRoll { then, .. })) => {
                 Branches::Sequence(then)
             }
+            Effect::Choice(super::ChoiceEffect::ResultTable(results)) => {
+                Branches::Table(&[], results)
+            }
             Effect::OneOf(effects)
             | Effect::Choice(super::ChoiceEffect::OneOfBy { effects, .. }) => {
                 Branches::OneOf(effects)

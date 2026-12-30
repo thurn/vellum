@@ -18,11 +18,13 @@ mod modifications;
 mod next_time;
 mod prevention;
 mod rule_change;
+mod table;
 mod targeted;
 pub(crate) use attached::{attached_face_tone, attaches_this_to};
 use keyword::keyword_tone;
 use modifications::modifications_tone;
 use rule_change::rule_change_tone;
+use table::table_tone;
 use targeted::{is_target_obj, is_target_player, is_target_recipient, last_of};
 
 impl Effect {
@@ -361,12 +363,9 @@ impl Effect {
             Effect::Choice(crate::ChoiceEffect::RollGroup(crate::GroupRoll { then, .. })) => {
                 Effect::Sequence(then).tone_acc(target, kind)
             }
-            Effect::RollDie(roll) => {
-                let mut acc = Effect::Sequence(roll.zero_or_less).tone_acc(target, kind);
-                for row in roll.results {
-                    acc = acc.merge(Effect::Sequence(row.effect).tone_acc(target, kind));
-                }
-                acc
+            Effect::RollDie(roll) => table_tone(roll.zero_or_less, roll.results, target, kind),
+            Effect::Choice(crate::ChoiceEffect::ResultTable(results)) => {
+                table_tone(&[], results, target, kind)
             }
             Effect::Choice(crate::ChoiceEffect::FlipCoinsRange(flips)) => (flips.outcomes())
                 .into_iter()
