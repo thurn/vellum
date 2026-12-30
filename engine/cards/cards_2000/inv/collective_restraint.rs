@@ -5,6 +5,7 @@
 //! Domain — Creatures can't attack you unless their controller pays {X} for each creature they
 //! control that's attacking you, where X is the number of basic land types among lands you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

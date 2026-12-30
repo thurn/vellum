@@ -6,6 +6,7 @@
 //! You can divide that creature's combat damage as you choose among any of the creatures blocking
 //! it.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
