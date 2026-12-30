@@ -307,6 +307,10 @@ impl Ability {
                     visit(Node::PlacedCounter(*kind));
                     amount.walk(visit);
                 }
+                Rewrite::EnterWithRolledCounters(roll) => {
+                    visit(Node::PlacedCounter(crate::CounterKind::PlusOne));
+                    roll.count.walk(visit);
+                }
                 Rewrite::ExileSourceAndSetLife(amount)
                 | Rewrite::PlusAmount(amount)
                 | Rewrite::PreventCounted(amount)

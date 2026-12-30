@@ -62,6 +62,16 @@ pub struct Roll {
     pub results: &'static [DieResult],
 }
 
+/// [`Rewrite::EnterWithRolledCounters`]: "As this creature enters, roll X d6. It enters with a
+/// number of +1/+1 counters on it equal to the total of those results."
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ReplacementRoll {
+    /// How many dice: a number, or [`Amount::X`], which is 0 for a permanent that was not cast
+    /// (see CR 107.3m). With no dice nobody rolls, and it enters with no counters.
+    pub count: &'static Amount,
+    pub sides: u8,
+}
+
 impl Roll {
     /// The amount the roll itself reads: how many dice, or what is subtracted from one. No
     /// roll has both (see `check::dice::die_table`).
@@ -314,6 +324,20 @@ impl Effect {
 }
 
 impl Replacement {
+    /// "As this enters, roll [count] d[sides]. It enters with a number of +1/+1 counters on it
+    /// equal to the total of those results" ([`ReplacementRoll`]), one replacement effect
+    /// ([CR 614.1c]): "Effects that read '[This permanent] enters with . . . ,' 'As [this
+    /// permanent] enters . . . ,' or '[This permanent] enters as . . . ' are replacement
+    /// effects." Neverwinter Hydra.
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    pub const fn enters_with_rolled_counters(count: &'static Amount, sides: u8) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterWithRolledCounters(ReplacementRoll {
+            count,
+            sides,
+        }))
+    }
+
     /// "If [players] would roll one or more dice, instead roll that many dice plus one and
     /// ignore the lowest roll." (CR 706.6): Barbarian Class and Pixie Guide.
     pub const fn roll_die_advantage(players: Players) -> Replacement {

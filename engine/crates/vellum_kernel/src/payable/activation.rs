@@ -38,9 +38,28 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
     if a.spends_only_mana_of_chosen_color() && !pays_chosen_color(a) {
         return Err(Unpayable::Named);
     }
+    if let Some(sides) = a.cost().rolls_die()
+        && !keeps_roll(a)
+    {
+        return Err(Unpayable::Part(CostPart::RollDie(sides)));
+    }
     one_exile_from_hand(a)?;
     graveyard_top_alone(a)?;
     one_untap(a)
+}
+
+/// Whether the engine keeps the result of the die that the cost of `a` rolls
+/// ([`CostPart::RollDie`]). It takes the place of the stack entry's X, so nothing else may be kept
+/// there: an announced X, an amount of life, the mana spent, or what the cost took.
+fn keeps_roll(a: &Ability) -> bool {
+    let rolls = |part: &&CostPart| matches!(part, CostPart::RollDie(_));
+    a.kind() == AbilityKind::Activated
+        && a.cost().parts().iter().filter(rolls).count() == 1
+        && !a.cost().announces_x()
+        && a.cost().life_for().is_none()
+        && !a.takes_x_from_cost()
+        && !a.reads_activation_mana()
+        && !a.names_paid()
 }
 
 /// Whether the engine can hold the mana of `a` to the color chosen for its permanent
@@ -314,6 +333,20 @@ mod tests {
         assert!(pays(Cost::of(mana("{B}{B}"), &[HALF])));
         assert!(!pays(Cost::of(mana("{X}{B}"), &[HALF])));
         assert!(!pays(Cost::of(mana("{B/P}"), &[HALF])));
+    }
+
+    #[test]
+    fn a_die_rolled_as_a_cost_keeps_the_only_x_of_an_activation() {
+        const ROLL: CostPart = CostPart::RollDie(8);
+        assert!(pays(Cost::of(mana("{6}"), &[ROLL])));
+        assert!(!pays(Cost::of(mana("{X}"), &[ROLL])));
+        assert!(!pays(Cost::of(mana("{6}"), &[ROLL, ROLL])));
+        assert!(!pays(Cost::of(mana("{6}"), &[HALF, ROLL])));
+        assert!(!pays(Cost::of(mana("{6}"), &[CostPart::RollDie(1)])));
+        assert!(!super::super::supported::supports(
+            &ROLL,
+            super::super::supported::CostContext::Spell
+        ));
     }
 
     #[test]

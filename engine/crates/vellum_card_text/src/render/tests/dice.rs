@@ -186,3 +186,24 @@ fn a_groups_table_renders_as_printed() {
          their mana costs.\n1—19 | X is one.\n20 | X is three."
     );
 }
+
+#[test]
+fn dice_of_a_cost_and_of_an_entry_render_as_printed() {
+    static ROLLER: CardDef = one_face(
+        "Test Roller",
+        &[Face::EMPTY.types(Types::CREATURE).abilities(&[
+            Ability::replacing(&crate::Replacement::enters_with_rolled_counters(
+                &Amount::X,
+                6,
+            )),
+            Ability::activated(Cost::of(mana("{6}"), &[crate::CostPart::RollDie(8)]))
+                .effect(&Effect::Monstrosity(Amount::X)),
+        ])],
+    );
+    assert_eq!(
+        render(&ROLLER),
+        "As this creature enters, roll X d6. It enters with a number of +1/+1 counters on it \
+         equal to the total of those results.\n{6}, Roll a d8: Monstrosity X, where X is the \
+         result."
+    );
+}

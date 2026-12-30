@@ -5543,6 +5543,13 @@ def test_a_mana_value_cost_of_only_some_cards_is_no_evidence() -> None:
     assert mana_symbols.cost_text(ability, {}, [some]) == "Exile any number of"
 
 
+def test_a_die_rolled_as_a_cost_is_named_by_its_words() -> None:
+    """Clay Golem's "{6}, Roll a d8"."""
+    part: card_facts.Json = {"action": "RollDie", "count": 8}
+    ability: card_facts.Json = {"kind": "Activated"}
+    assert mana_symbols.cost_text(ability, {"mana": "{6}"}, [part]) == "{6}, Roll a d8:"
+
+
 def test_revealing_a_secretly_chosen_opponent_is_named_by_its_words() -> None:
     """Stalking Leonin's "Reveal the player you chose", whose engine name says no such words."""
     part: card_facts.Json = {"action": "RevealChosenOpponent", "of": "This"}

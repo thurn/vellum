@@ -58,6 +58,7 @@ pub(super) fn other_parts_payable<L: Layout>(
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::DiscardAtRandomX
+        | CostPart::RollDie(_)
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)
         | CostPart::BeholdMany { .. }
@@ -129,6 +130,7 @@ pub(super) fn pay_other_parts<L: Layout>(
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
+            | CostPart::RollDie(_)
             | CostPart::Behold(_)
             | CostPart::BeholdAndExile(_)
             | CostPart::BeholdMany { .. }

@@ -10,6 +10,7 @@ use crate::mana::ManaCost;
 mod action;
 mod beheld;
 mod casting;
+mod chosen_parts;
 mod counter_parts;
 mod different_names;
 mod either;
@@ -238,6 +239,13 @@ pub enum CostPart {
     ///
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     DiscardAtRandomX,
+    /// "Roll a d8": a die with this many sides, rolled as the cost is paid and after every part
+    /// that is not random ([CR 601.2h]): "First, they pay all costs that don't involve random
+    /// elements". The ability keeps the result as its X, so it is never announced and its effect
+    /// reads it as [`Amount::X`]. Only an activated ability without another X takes it. Clay Golem.
+    ///
+    /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+    RollDie(u8),
     /// Done to the permanent whose static ability grants this ability, in an ability an
     /// Equipment gives the equipped creature: "Exile The Dominion Bracelet", "Tap Fishing
     /// Pole", "Sacrifice Deconstruction Hammer". The name refers only to that object ([CR 201.5a]): "the name refers only to the
@@ -413,6 +421,7 @@ impl Cost {
                 | CostPart::ExileTopOfGraveyard { .. }
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::DiscardAtRandomX
+                | CostPart::RollDie(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::OpponentGainsLife(_)
@@ -596,156 +605,6 @@ impl Cost {
         self.kinds & kinds::CHOSEN != 0
     }
 
-    /// The chosen permanent or permanents a sacrifice part takes.
-    pub fn chosen_sacrifice(&self) -> Option<&'static Chosen> {
-        self.chooses().then(|| {
-            self.parts.iter().find_map(|part| {
-                let CostPart::Chosen(CostAction::Sacrifice, chosen) = part else {
-                    return None;
-                };
-                Some(chosen)
-            })
-        })?
-    }
-
-    /// Whether it sacrifices its source and any number of other permanents
-    /// ([`CostPart::sacrifice_any_number_of_others`]), which go to the graveyard together.
-    pub fn sacrifices_this_and_others(&self) -> bool {
-        self.does(CostAction::Sacrifice)
-            && (self.chosen_sacrifice())
-                .is_some_and(|chosen| chosen.other && chosen.measure == Measure::AtLeast(0))
-    }
-
-    /// The chosen permanent or permanents a return-to-hand part takes, as ninjutsu's does.
-    pub fn chosen_return(&self) -> Option<&'static Chosen> {
-        self.chooses().then(|| {
-            self.parts.iter().find_map(|part| {
-                let CostPart::Chosen(CostAction::ReturnToHand, chosen) = part else {
-                    return None;
-                };
-                Some(chosen)
-            })
-        })?
-    }
-
-    /// The chosen permanent or permanents an exile part takes from the battlefield, as
-    /// harness's "Exile a creature you control" does. Permanents that pay rather than mana are
-    /// not among them.
-    pub fn chosen_exile(&self) -> Option<&'static Chosen> {
-        self.chooses().then(|| {
-            self.parts.iter().find_map(|part| {
-                let CostPart::Chosen(CostAction::Exile, chosen) = part else {
-                    return None;
-                };
-                (chosen.zone == Zone::Battlefield
-                    && !matches!(
-                        chosen.measure,
-                        Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana
-                    ))
-                .then_some(chosen)
-            })
-        })?
-    }
-
-    /// Whether paying it may move a permanent its player chooses off the battlefield (a
-    /// sacrifice, an exile, a return to hand, craft's materials, or a choice of costs with one
-    /// of them), untap permanents they choose ([`CostPart::untap_n`]), or take counters from
-    /// permanents they choose. That permanent may make
-    /// the mana first ([CR 601.2g](https://yawgatog.com/resources/magic-rules/#R6012g): "Mana
-    /// abilities must be activated before costs are paid."), so such a cost pays its mana
-    /// before its other parts.
-    #[inline]
-    pub fn moves_chosen(&self) -> bool {
-        (self.chooses() || self.pays_player_resources_or_chooses())
-            && self.parts.iter().any(|part| match part {
-                // Every action is named, so a new one must say whether it moves a permanent.
-                CostPart::Chosen(action, _) => match action {
-                    CostAction::Sacrifice
-                    | CostAction::ReturnToHand
-                    | CostAction::BeamUp { .. }
-                    | CostAction::Untap
-                    | CostAction::RemoveCounter(_)
-                    | CostAction::RemoveCountersFromOne => true,
-                    CostAction::Exile => self.chosen_exile().is_some(),
-                    CostAction::Tap
-                    | CostAction::Discard
-                    | CostAction::Reveal
-                    | CostAction::RevealChoice
-                    | CostAction::RevealChosenOpponent
-                    | CostAction::RemoveCounters(..)
-                    | CostAction::PutCounters(..)
-                    | CostAction::PutXCounters(_)
-                    | CostAction::Choose
-                    | CostAction::Exert
-                    | CostAction::Unattach
-                    | CostAction::Bottom
-                    | CostAction::PutOnTop
-                    | CostAction::Process
-                    | CostAction::PutExiledWithThis
-                    | CostAction::ExileAny => false,
-                },
-                CostPart::Materials(_) | CostPart::BeholdAndExile(_) => true,
-                CostPart::OneOf(costs) => Self::some_moves_chosen(costs),
-                CostPart::This(_)
-                | CostPart::Loyalty(_)
-                | CostPart::LoyaltyX
-                | CostPart::Life(_)
-                | CostPart::PayCounters(..)
-                | CostPart::PayCountersFor(..)
-                | CostPart::PayCountersX(_)
-                | CostPart::DiscardHand
-                | CostPart::RevealHand
-                | CostPart::GetPoison(_)
-                | CostPart::Mill(_)
-                | CostPart::ExileTop(_)
-                | CostPart::ExileTopOfGraveyard { .. }
-                | CostPart::LifeFor(_)
-                | CostPart::LifeX
-                | CostPart::GenericFor(_)
-                | CostPart::ManaForOthersInGraveyard(_)
-                | CostPart::DiscardAtRandom(_)
-                | CostPart::DiscardAtRandomX
-                | CostPart::SpendOnlyOnX(_)
-                | CostPart::ItsManaCost
-                | CostPart::OpponentGainsLife(_)
-                | CostPart::EachOtherPlayerGainsLife(_)
-                | CostPart::TargetOpponentDraws(_)
-                | CostPart::PaidCardManaCost
-                | CostPart::GenericMana(_)
-                | CostPart::Granter(_)
-                | CostPart::UnattachFromSource(_)
-                | CostPart::Choose(_)
-                | CostPart::Behold(_)
-                | CostPart::BeholdMany { .. } => false,
-            })
-    }
-
-    /// [`Self::moves_chosen`] of any of `costs`, the alternatives of a choice of costs. Out of
-    /// line, so that the question stays small for the costs with no choice.
-    #[cold]
-    #[inline(never)]
-    fn some_moves_chosen(costs: &[Self]) -> bool {
-        costs.iter().any(Self::moves_chosen)
-    }
-
-    /// Whether paying it may take cards from its payer's graveyard ([`CostPart::takes_from`]).
-    pub fn takes_from_graveyard(&self) -> bool {
-        (self.chooses() || self.pays_player_resources_or_chooses())
-            && (self.parts.iter()).any(|part| part.takes_from(Zone::Graveyard))
-    }
-
-    /// The materials a craft cost takes ([`CostPart::Materials`]).
-    pub fn materials(&self) -> Option<&'static Chosen> {
-        self.chooses().then(|| {
-            self.parts.iter().find_map(|part| {
-                let CostPart::Materials(chosen) = part else {
-                    return None;
-                };
-                Some(chosen)
-            })
-        })?
-    }
-
     /// Whether it has a payment of life, player counters, a choice of costs or a mill
     /// ([`CostPart::Life`], [`CostPart::OneOf`], [`CostPart::Mill`]): most costs have none, so
     /// a caller may skip looking at the parts.
@@ -796,51 +655,7 @@ impl Cost {
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
-            | CostPart::SpendOnlyOnX(_)
-            | CostPart::ItsManaCost
-            | CostPart::OpponentGainsLife(_)
-            | CostPart::EachOtherPlayerGainsLife(_)
-            | CostPart::TargetOpponentDraws(_)
-            | CostPart::PaidCardManaCost
-            | CostPart::GenericMana(_)
-            | CostPart::Granter(_)
-            | CostPart::UnattachFromSource(_)
-            | CostPart::Behold(_)
-            | CostPart::BeholdAndExile(_)
-            | CostPart::BeholdMany { .. } => None,
-        })
-    }
-
-    /// The measure of the objects its player chooses to pay it with, if it has such a part:
-    /// of the first one. Crew keeps its printed power even with an alternate payment.
-    #[inline]
-    pub fn measure(&self) -> Option<Measure> {
-        if !self.may_choose() {
-            return None;
-        }
-        self.parts.iter().find_map(|part| match part {
-            CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => Some(chosen.measure),
-            CostPart::Choose(_) => Some(Measure::Count(1)),
-            CostPart::OneOf(_) => self.crew_alternative().map(|(n, _)| Measure::TotalPower(n)),
-            CostPart::This(_)
-            | CostPart::Loyalty(_)
-            | CostPart::LoyaltyX
-            | CostPart::Life(_)
-            | CostPart::LifeFor(_)
-            | CostPart::LifeX
-            | CostPart::GenericFor(_)
-            | CostPart::ManaForOthersInGraveyard(_)
-            | CostPart::PayCounters(..)
-            | CostPart::PayCountersFor(..)
-            | CostPart::PayCountersX(_)
-            | CostPart::Mill(_)
-            | CostPart::ExileTop(_)
-            | CostPart::ExileTopOfGraveyard { .. }
-            | CostPart::DiscardHand
-            | CostPart::RevealHand
-            | CostPart::GetPoison(_)
-            | CostPart::DiscardAtRandom(_)
-            | CostPart::DiscardAtRandomX
+            | CostPart::RollDie(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)

@@ -53,6 +53,7 @@ pub(super) fn removes<L: Layout>(
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::DiscardAtRandomX
+        | CostPart::RollDie(_)
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)
         | CostPart::BeholdMany { .. }

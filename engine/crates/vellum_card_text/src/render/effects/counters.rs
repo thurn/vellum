@@ -89,6 +89,11 @@ impl Ctx {
                 kind,
                 count,
             } => self.enters_with_additional(spells, kind, count),
+            Effect::Monstrosity(Amount::X)
+                if (self.ability).is_some_and(|ability| ability.cost().rolls_die().is_some()) =>
+            {
+                vec!["monstrosity X, where X is the result".to_owned()]
+            }
             Effect::Monstrosity(count @ (Amount::Fixed(_) | Amount::X)) => {
                 vec![format!("monstrosity {}", self.amount(count))]
             }

@@ -107,7 +107,8 @@ pub use control_span::ControlSpan;
 pub use counter_choices::CounterChoice;
 pub use departure::Departure;
 pub use dice::{
-    DieResult, GroupRoll, Parity, Roll, each_even, each_odd, rolled_exactly, row, row_up,
+    DieResult, GroupRoll, Parity, ReplacementRoll, Roll, each_even, each_odd, rolled_exactly, row,
+    row_up,
 };
 pub use doors::DoorChange;
 pub use draws::Drawers;
