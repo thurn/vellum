@@ -52,6 +52,10 @@ hud-shortcut-opponent = Opponent
 # after the viewer, from 1, as the orbs over the table count them.
 hud-shortcut-seat = Opponent { $n }
 
+# Composed: this labels the stack face of an ability that other players can activate.
+# `$player` is the viewer or the opponent who activated it.
+hud-stack-activated-by = Activated by { $player }
+
 # Composed: as `hud-shortcut`, the title of the modal that asks the viewer to answer another
 # player's proposal; `$player` is that player's name.
 hud-shortcut-responder-title = { $player } proposes a shortcut

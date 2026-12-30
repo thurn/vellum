@@ -226,17 +226,64 @@ const fn own_creature() -> Filter {
 
 pub(super) type Activated = [(u8, &'static vellum_engine::card::Ability)];
 
+/// Probe the same permanent from the seat that doesn't control it, with that seat's own
+/// lands and hand available for payment.
+fn other_seat(def: &'static CardDef, face: &Face) -> Vec<Candidate> {
+    let abilities: Vec<_> = face
+        .abilities
+        .iter()
+        .enumerate()
+        .filter(|(_, ability)| ability.kind() == AbilityKind::Activated && ability.is_for_others())
+        .filter(|(_, ability)| ability.zones().contains(Zone::Battlefield))
+        .filter_map(|(index, ability)| Some((u8::try_from(index).ok()?, ability)))
+        .collect();
+    let Some(first) = abilities.first() else {
+        return Vec::new();
+    };
+    let Some(lands) = lands(&abilities) else {
+        return Vec::new();
+    };
+    let payer = leak(lands.into_iter().map(Permanent::new).collect());
+    let board = |ability| {
+        let their_board = leak(
+            std::iter::once(permanent(def, face, Some(ability)))
+                .chain(THEIR_LANDS.iter().copied())
+                .collect(),
+        );
+        table("other-seat", 5, P0, TurnStep::PrecombatMain)
+            .permanents(P0, payer)
+            .permanents(P1, their_board)
+            .hand(P0, LAND_IN_HAND)
+    };
+    let mut out = vec![probe(
+        "other-seat-priority",
+        "Activate from the other seat",
+        board(first.1),
+        Vec::new(),
+    )];
+    for (index, ability) in abilities {
+        out.push(probe(
+            &format!("other-seat-ability-{index}"),
+            &format!("Other seat: {}", cost_label(ability, index)),
+            board(ability),
+            vec![Action::activate(P0, def.name, index)],
+        ));
+    }
+    out
+}
+
 pub(super) fn from_definition(def: &'static CardDef) -> Vec<Candidate> {
     let face = def.front();
     if face.types.intersects(Types::INSTANT) || face.types.intersects(Types::SORCERY) {
         return Vec::new();
     }
+    let mut out = other_seat(def, face);
     let abilities = activated(face);
     if abilities.is_empty() {
-        return Vec::new();
+        return out;
     }
     let Some(lands) = lands(&abilities) else {
-        return Vec::new();
+        return out;
     };
     let board = |ability: Option<&vellum_engine::card::Ability>, tapped: bool| {
         let lands = lands.iter().map(|&l| {
@@ -255,7 +302,7 @@ pub(super) fn from_definition(def: &'static CardDef) -> Vec<Candidate> {
                 .collect(),
         )
     };
-    let mut out = stops(&abilities, board(None, false), board(None, true));
+    out.extend(stops(&abilities, board(None, false), board(None, true)));
     activations(def, &abilities, &|a| board(Some(a), false), &mut out);
     out
 }

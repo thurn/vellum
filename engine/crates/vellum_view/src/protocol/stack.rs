@@ -400,15 +400,18 @@ pub(super) fn stack_item_cast<L: Layout>(
     let counters = vellum_engine::sacrifice_x(obs.shown(), e, ability)
         .map(vellum_engine::UnsignedNumber::to_u64);
     let text = ability_x_text(def, e, ability, &words, text, counters);
-    let text = activation_text(ability, triggered, e.activation_spent(), text, || {
-        vellum_card_text::render_ability_of_read(def, up, ability, &words)
-    });
+    let rules = || vellum_card_text::render_ability_of_read(def, up, ability, &words);
+    let text = activation_text(ability, triggered, e.activation_spent(), text, rules);
     let counted = squad_text(e, ability).or_else(|| replicate_text(def, e.face(), ability));
     let (source, name, title, text) = earthbend_plate(t, obs, e).map_or_else(
         || (source, ability_name(t, obs, e), None, text),
         |(land, name, words)| (land, name, Some("Earthbend".to_owned()), Some(words)),
     );
     let (speed, (title, text)) = inherent_plate(t, obs, e, &name, (title, text));
+    let controller = side(obs, e.controller());
+    let text = counted.or_else(|| plate_text(t, obs, e, face)).or(text);
+    let activator = (!triggered && ability.is_for_others()).then_some(controller);
+    let text = activator_text(obs, activator, text, rules);
     StackItem::Ability {
         source,
         ability: index,
@@ -430,9 +433,9 @@ pub(super) fn stack_item_cast<L: Layout>(
         station: ability.is_station(),
         speed,
         nth,
-        text: counted.or_else(|| plate_text(t, obs, e, face)).or(text),
+        text,
         title,
-        controller: side(obs, e.controller()),
+        controller,
         targets,
         x: counters.unwrap_or_else(|| named_x(e, ability)),
         count: e.batch.count(),
@@ -586,6 +589,30 @@ fn related_trigger_object<L: Layout>(
             .map(|object| ObjectId(object.slot.num())),
         _ => None,
     }
+}
+
+/// Names the player who put a shared ability on the stack.
+fn activator_text<L: Layout>(
+    obs: Observation<'_, L>,
+    activator: Option<super::Side>,
+    text: Option<String>,
+    rules: impl FnOnce() -> String,
+) -> Option<String> {
+    use vellum_messages::Msg;
+
+    let Some(activator) = activator else {
+        return text;
+    };
+    let who = if activator == super::Side::YOU {
+        Msg::hud_notices_you()
+    } else if obs.shown().seated().count() == 2 {
+        Msg::hud_notices_opponent()
+    } else {
+        Msg::hud_shortcut_seat(i64::try_from(activator.index()).unwrap_or(i64::MAX))
+    };
+    let by = crate::english().format(&Msg::hud_stack_activated_by(who));
+    let rules = text.unwrap_or_else(rules);
+    Some(format!("{by}\n{rules}"))
 }
 
 /// Keep the colors spent with the ability that cares about them.

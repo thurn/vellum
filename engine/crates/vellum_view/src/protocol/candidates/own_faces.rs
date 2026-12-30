@@ -26,7 +26,7 @@ pub struct OwnActivated {
 
 /// Each activated ability of the face the object in `slot` has up that is not a mana
 /// ability and works in the object's current zone, in the order the face lists them, whether
-/// or not it may be activated now
+/// or not it may be activated now, among the abilities the viewer is allowed to use
 /// ([CR 602.5](https://yawgatog.com/resources/magic-rules/#R6025): "A player can't begin to
 /// activate an ability that's prohibited from being activated").
 pub fn own_activated<L: Layout>(
@@ -40,8 +40,16 @@ pub fn own_activated<L: Layout>(
     let object = obs.object(slot);
     let zone = object.zone();
     let abilities = t.def(card).face(object.face()).abilities;
+    let controls = zone != Zone::Battlefield || obs.controller(slot) == obs.viewer();
     (abilities.iter().enumerate())
         .filter(|(_, a)| a.kind() == AbilityKind::Activated && a.zones().contains(zone))
+        .filter(|(_, a)| {
+            if controls {
+                !a.is_for_opponents()
+            } else {
+                a.is_for_others()
+            }
+        })
         .map(|(i, printed)| {
             let ability = u8::try_from(i).expect("a face has fewer than 256 abilities");
             let activate = Opt::Activate {

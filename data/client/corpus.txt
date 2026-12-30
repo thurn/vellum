@@ -2326,6 +2326,7 @@ commander-pod-4-split-attack
 commander-pod-6
 commander-pod-myriad
 commander-pod-myriad-defender
+commander-shared-ability
 companion-into-hand
 companion-into-hand-other
 companion-monarch
@@ -7926,6 +7927,7 @@ shapesharer/copies-a-creature-attacks-as-it-and-reverts-with-its-counters-on-you
 shapesharer/copies-a-creature-attacks-as-it-and-reverts-with-its-counters-on-your-next-turn-pass
 shapesharer/stops-main
 shapesharer/stops-their-end
+shared-ability-discard
 shared-exile-cast
 shared-piles-crowded
 shared-target-graveyard

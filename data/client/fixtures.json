@@ -3123,6 +3123,18 @@
       "board": "commander-pod-6",
       "until": "first priority decision for seat 0 from turn 13",
       "where": ["step precombatMain"]
+    },
+    {
+      "name": "commander-shared-ability",
+      "board": "commander-shared-ability",
+      "until": "first priority decision for seat 0 from turn 7",
+      "where": ["step precombatMain"],
+      "clicks": ["Flailing Manticore", "press decline", "Lethal Vapors"]
+    },
+    {
+      "name": "shared-ability-discard",
+      "board": "shared-ability-discard",
+      "until": "first chooseObject decision for seat 0"
     }
   ]
 }

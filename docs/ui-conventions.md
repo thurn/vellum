@@ -2691,6 +2691,11 @@ recordings do not show them.
   in a fitted preview. Testing opens a recording before choosing a seat or
   starting playback. The playground lists examples for the card a player
   chooses. Back restores the previous list and its filter.
+- **Activating another player's permanent.** While priority offers the ability,
+  the source has the same playable highlight as a permanent the viewer controls.
+  A press activates the ability or opens the usual ability chooser. Either seat
+  sees who activated the ability on its stack card. The activator pays its
+  costs.
 - **Amplify reveal.** Amplify reveals cards from the hand with the card chooser
   and the existing reveal motion.
 - **An ability that triggers only once each turn.** A "Do this only once each

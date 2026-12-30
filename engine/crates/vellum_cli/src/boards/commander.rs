@@ -6,12 +6,13 @@
 use vellum_card_names::names::{
     ADELINE_RESPLENDENT_CATHAR, ARCANE_SIGNET, BARBARA_WRIGHT, BLOOD_ARTIST, BLUE_ELEMENTAL_BLAST,
     BRAINSTORM, CHROMATIC_LANTERN, CLAN_CRAFTER, CLARA_OSWALD, CONTROL_MAGIC, COUNTERSPELL,
-    DARK_RITUAL, DRUDGE_SKELETONS, ELVISH_MYSTIC, FATAL_PUSH, FOREST, GIANT_GROWTH,
-    GLORIOUS_ANTHEM, GRISELBRAND, GRIZZLY_BEARS, GUT_TRUE_SOUL_ZEALOT, ISLAND, KALONIAN_HYDRA,
-    KNIGHT_OF_GRACE, LEONIN_SCIMITAR, LLANOWAR_ELVES, LORD_OF_ATLANTIS, MOTHER_OF_RUNES, MOUNTAIN,
-    MUDDLE_THE_EVER_CHANGING, NARSET_PARTER_OF_VEILS, NATURALIZE, NULL_ROD, NYXATHID, OUST, PLAINS,
-    REKI_THE_HISTORY_OF_KAMIGAWA, SMUGGLERS_COPTER, SNAPCASTER_MAGE, SNUFF_OUT, SOUL_WARDEN, SWAMP,
-    SWORDS_TO_PLOWSHARES, TARMOGOYF, THE_SIXTH_DOCTOR, URZA_LORD_HIGH_ARTIFICER,
+    DARK_RITUAL, DRUDGE_SKELETONS, ELVISH_MYSTIC, FATAL_PUSH, FLAILING_MANTICORE, FOREST,
+    GIANT_GROWTH, GLORIOUS_ANTHEM, GRISELBRAND, GRIZZLY_BEARS, GUT_TRUE_SOUL_ZEALOT, ISLAND,
+    KALONIAN_HYDRA, KNIGHT_OF_GRACE, LEONIN_SCIMITAR, LETHAL_VAPORS, LLANOWAR_ELVES,
+    LORD_OF_ATLANTIS, MOTHER_OF_RUNES, MOUNTAIN, MUDDLE_THE_EVER_CHANGING, NARSET_PARTER_OF_VEILS,
+    NATURALIZE, NULL_ROD, NYXATHID, OONAS_PROWLER, OUST, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA,
+    SMUGGLERS_COPTER, SNAPCASTER_MAGE, SNUFF_OUT, SOUL_WARDEN, SWAMP, SWORDS_TO_PLOWSHARES,
+    TARMOGOYF, THE_SIXTH_DOCTOR, URZA_LORD_HIGH_ARTIFICER,
 };
 use vellum_engine::card::Colors;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
@@ -355,6 +356,18 @@ pub(super) const COMMANDER: &[Scenario] = &[
         .commander_casts(P5, 1)
         .life(P5, 19)
         .commander_damage(P5, P0, 21),
+    // The phone starts on the first opponent's board. The second opponent's permanent
+    // also offers its abilities when the active player switches boards.
+    three("commander-shared-ability", 3, 7)
+        .battlefield(P1, &[LETHAL_VAPORS, ISLAND])
+        .battlefield(P2, &[FLAILING_MANTICORE, FOREST]),
+    // Only the player who activates the ability may see and choose the card to discard.
+    Scenario::new("shared-ability-discard")
+        .at(5, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[PLAINS, ISLAND])
+        .battlefield(P1, &[OONAS_PROWLER])
+        .hand(P1, &[BRAINSTORM])
+        .actions(&[Action::activate(P0, OONAS_PROWLER, 0)]),
     DOCTOR_COMPANIONS.pregame(P0),
     // The opponent can counter the red commander. Returning her to the command zone puts the
     // extra cost on her card while her Doctor is still available at its printed cost.

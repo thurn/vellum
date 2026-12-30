@@ -5316,6 +5316,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Activating another player's permanent",
+      "rule": "While priority offers the ability, the source has the same playable highlight as a permanent the viewer controls. A press activates the ability or opens the usual ability chooser. Either seat sees who activated the ability on its stack card. The activator pays its costs."
+    },
+    {
+      "kind": "not-seen",
       "name": "Amplify reveal",
       "rule": "Amplify reveals cards from the hand with the card chooser and the existing reveal motion."
     },
