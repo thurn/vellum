@@ -1,0 +1,28 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Decaying Time Loop {3}{R}
+//! Instant
+//!
+//! Discard all the cards in your hand, then draw that many cards.
+//! Retrace (You may cast this card from your graveyard by discarding a land card in addition to
+//! paying its other costs.)
+// End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::DecayingTimeLoop
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        Effect::Discard {
+            player: you(),
+            count: Amount::Count(&hand_of(&Players::You)),
+        },
+        Effect::Draw {
+            player: you(),
+            count: Amount::ThatMany,
+        },
+    ]))])
+    .wordings(&[Wording::of(0)
+        .joined(&[Join::Then])
+        .refers(&[(0, Reference::The(ReferenceNoun::Card))])])
+    .casting(&[CastingOption::Retrace])
+    .card();

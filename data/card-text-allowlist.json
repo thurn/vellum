@@ -21754,5 +21754,56 @@
     "extra": [
       "if-done"
     ]
+  },
+  "Impending Flux": {
+    "reason": "wording",
+    "note": "The renderer says the amount as one plus the difference between spells cast and spells cast from hand, which counts the spells cast from anywhere else.",
+    "missing": [
+      "anywhere",
+      "cast",
+      "hand",
+      "other",
+      "spell",
+      "turn",
+      "you",
+      "your"
+    ],
+    "extra": [
+      "difference",
+      "opponent"
+    ]
+  },
+  "Surge of Brilliance": {
+    "reason": "wording",
+    "note": "The difference the renderer names is spells cast less spells cast from hand, which counts the spells cast from anywhere else.",
+    "missing": [
+      "anywhere",
+      "cast",
+      "hand",
+      "other",
+      "spell",
+      "turn",
+      "you",
+      "your"
+    ],
+    "extra": [
+      "difference"
+    ]
+  },
+  "Ryan Sinclair": {
+    "reason": "wording",
+    "note": "A mana value less than the power plus 1 is one less than or equal to the power, and the cards not cast are those still exiled.",
+    "missing": [
+      "exiled",
+      "most",
+      "not",
+      "ryan"
+    ],
+    "extra": [
+      "1",
+      "less",
+      "owner",
+      "plu"
+    ]
   }
 }
