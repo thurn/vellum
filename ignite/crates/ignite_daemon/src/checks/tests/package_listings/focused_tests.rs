@@ -248,7 +248,9 @@ fn comparison_workspace(library_tests: bool) -> staged_builds::Workspace {
 fn report_cases(world: &World, binaries: &[&str]) {
     report_test_cases(
         world,
-        binaries.iter().map(|binary| (format!("cards::{binary}"), "case")),
+        binaries
+            .iter()
+            .map(|binary| (format!("cards::{binary}"), "case")),
     );
 }
 
@@ -290,7 +292,9 @@ fn overlapping_gate_batches_use_one_target_union_with_the_same_verdicts() {
     let report = |world: &World, listing: &[(&str, &str)]| {
         report_test_cases(
             world,
-            listing.iter().map(|&(suite, case)| (suite.to_owned(), case)),
+            listing
+                .iter()
+                .map(|&(suite, case)| (suite.to_owned(), case)),
         );
     };
     let tree_id = TreeId::new("tree-01").unwrap();
@@ -346,7 +350,10 @@ fn overlapping_gate_batches_use_one_target_union_with_the_same_verdicts() {
             .map(|verdict| (verdict.check.clone(), verdict.outcome))
             .collect();
         assert_eq!(expected.len(), requested.len());
-        assert_eq!(run.outcomes.into_iter().collect::<BTreeMap<_, _>>(), expected);
+        assert_eq!(
+            run.outcomes.into_iter().collect::<BTreeMap<_, _>>(),
+            expected
+        );
 
         let builds_run = compiler.builds.lock().unwrap();
         assert_eq!(builds_run.len(), 1, "{builds_run:?}");
