@@ -114,6 +114,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..) | Condition::ExiledMatching(_)
+        | Condition::RolledDoubles
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana

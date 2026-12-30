@@ -502,6 +502,9 @@ impl<L: Layout> Scene<'_, L> {
             Condition::Is(Objects::DestroyedBySpell, filter) => {
                 self.any_was(&self.registers.destroyed_refs, filter)
             }
+            Condition::RolledDoubles => {
+                self.registers.die_group.distinct < self.registers.die_group.results
+            }
             Condition::ExiledMatching(filter) => {
                 self.any_was(&self.registers.exiled_permanents, filter)
             }

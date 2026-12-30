@@ -25,6 +25,7 @@ impl Condition {
             | Condition::AsCast(_)
             | Condition::RolledAtLeast(_)
             | Condition::ReturnedLandHadNonbasicType
+            | Condition::RolledDoubles
             | Condition::ExiledMatching(_) => true,
             Condition::Paid(_)
             | Condition::SpentMana(_)

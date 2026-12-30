@@ -226,3 +226,63 @@ fn equal_results_are_assigned_without_a_question() {
     game.pick(Opt::No);
     assert_eq!(rolled(&mut game), [(6, 3), (6, 3)]);
 }
+
+/// "{0}: The players roll dice, adding a bonus. If you rolled doubles, you gain 100 life. You gain
+/// 1 life for each different result."
+macro_rules! result_reader {
+    ($name:literal, $players:expr, $count:literal, $sides:literal, $bonus:literal) => {
+        card(
+            $name,
+            &[Face::EMPTY
+                .cost(ManaCost::NONE)
+                .types(Types::CREATURE)
+                .power_toughness(1, 1)
+                .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::Choice(
+                    ChoiceEffect::RollGroup(vellum_card::GroupRoll {
+                        players: $players,
+                        count: Amount::Fixed($count),
+                        sides: $sides,
+                        bonus: Amount::Fixed($bonus),
+                        highest_only: false,
+                        then: &[
+                            if_then(Condition::RolledDoubles, &gain_life(you(), 100)),
+                            Effect::GainLife {
+                                player: you(),
+                                amount: Amount::DistinctDieResults,
+                            },
+                        ],
+                    }),
+                ))])],
+        )
+    };
+}
+
+pub(super) static PAIR_READER: CardDef = result_reader!("Test Pair Reader", Players::You, 2, 8, 0);
+
+pub(super) static MODIFIED_READER: CardDef =
+    result_reader!("Test Modified Reader", Players::EachPlayer, 1, 6, 3);
+
+/// CR 706.2: a result is what modifiers leave, which may be past the die's faces, and a die
+/// ignored was never rolled (see CR 706.6).
+#[test]
+fn equal_and_different_results_are_read_of_the_final_results_retained() {
+    for (roller_name, advantage, rolls, gained) in [
+        (PAIR_READER.name, false, &[1, 1][..], 101),
+        (PAIR_READER.name, false, &[2, 5], 2),
+        (PAIR_READER.name, false, &[7, 7], 101),
+        // The ignored 3 is neither a result of its own nor a match.
+        (PAIR_READER.name, true, &[3, 7, 7], 101),
+        (PAIR_READER.name, true, &[2, 2, 5], 2),
+        // One die each, 7 and 7 after the bonus, then 7 and 8.
+        (MODIFIED_READER.name, false, &[4, 4], 101),
+        (MODIFIED_READER.name, false, &[4, 5], 2),
+    ] {
+        let (mut game, roller) = game(roller_name, rolls);
+        if advantage {
+            game.give(game.me, ADVANTAGE.name, Zone::Battlefield);
+        }
+        let before = life(&game);
+        roll(&mut game, roller);
+        assert_eq!(life(&game) - before, gained, "{roller_name} {rolls:?}");
+    }
+}

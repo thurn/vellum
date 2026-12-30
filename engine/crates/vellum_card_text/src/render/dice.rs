@@ -2,11 +2,11 @@
 
 use super::Ctx;
 use super::words::{number, plural, with_article};
-use crate::KeywordEffect;
 use crate::effect::{
     Amount, ChoiceEffect, CoinFlips, Comparison, Condition, DieResult, Effect, NextTime, Objects,
     PaidAmount, Parity, Players, Recipients, Roll, Stop,
 };
+use crate::{Duration, KeywordEffect, Modification, PtSigns};
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
 /// `rolls` is who rolls and the verb: "you roll".
@@ -348,6 +348,10 @@ impl Ctx {
                 )
             };
         let mut text = self.clause(player, ("roll", "rolls"), |_| rolled);
+        if results.iter().any(|row| row.each == Some(Parity::Any)) {
+            text.push_str(&self.each_result_rows(results));
+            return text;
+        }
         for row in results {
             if let Some(times) = row.times {
                 let effect = self.effect(&Effect::Sequence(row.effect)).join(". ");
@@ -383,6 +387,101 @@ impl Ctx {
     /// "Choose one result. This deals damage equal to that result to each creature. Then create a
     /// number of Treasure tokens equal to the other result"
     /// ([`ChoiceEffect::AssignPair`]).
+    /// The sentences after a roll whose rows read the value of each result: "For each result of
+    /// 1, ...", "For each different result, ..." and "If you rolled doubles, ...". The keywords
+    /// that other values give are one sentence, with a bulleted line for each value after the
+    /// text, as Celebr-8000 prints them.
+    fn each_result_rows(&mut self, results: &[DieResult]) -> String {
+        let mut text = String::new();
+        let mut indicated = String::new();
+        for row in results {
+            let every = row.low == 0 && row.high == u8::MAX;
+            let sentence = match *row.effect {
+                [
+                    Effect::Modify {
+                        objects: Objects::This,
+                        modifications: &[Modification::AddKeywords(gained)],
+                        duration: Duration::EndOfTurn,
+                    },
+                ] if !every => {
+                    if indicated.is_empty() {
+                        text.push_str(
+                            ". For each other result, it gains the indicated ability until end of turn",
+                        );
+                    }
+                    let gained = super::words::keywords(gained).join(" and ");
+                    for part in ["\n• ", &row.low.to_string(), " — ", &gained] {
+                        indicated.push_str(part);
+                    }
+                    continue;
+                }
+                [
+                    Effect::If {
+                        condition: Condition::RolledDoubles,
+                        then:
+                            &Effect::Modify {
+                                objects: Objects::This,
+                                modifications: &[Modification::AddKeywords(gained)],
+                                duration: Duration::EndOfTurn,
+                            },
+                        otherwise: None,
+                    },
+                ] => format!(
+                    "If you rolled doubles, it also gains {} until end of turn",
+                    super::words::keywords(gained).join(" and ")
+                ),
+                [one] => {
+                    let value = if every {
+                        "different result".to_owned()
+                    } else {
+                        format!("result of {}", row.low)
+                    };
+                    format!("For each {value}, {}", self.for_each_result(&one))
+                }
+                _ => self.effect(&Effect::Sequence(row.effect)).join(". "),
+            };
+            text.push_str(". ");
+            text.push_str(&sentence);
+        }
+        if !indicated.is_empty() {
+            text.push('.');
+            text.push_str(&indicated);
+        }
+        text
+    }
+
+    /// What is done for each result of a value, or for each different value, said of one.
+    fn for_each_result(&mut self, effect: &Effect) -> String {
+        match *effect {
+            Effect::CreateTokens {
+                player,
+                token,
+                count: Amount::DistinctDieResults,
+                arrival,
+            } => self
+                .effect(&Effect::CreateTokens {
+                    player,
+                    token,
+                    count: Amount::Fixed(1),
+                    arrival,
+                })
+                .join(". "),
+            Effect::Modify {
+                objects,
+                modifications:
+                    &[
+                        Modification::ModifyPtBy {
+                            power: &Amount::ThatMany,
+                            toughness: &Amount::ThatMany,
+                            signs: PtSigns::Plus,
+                        },
+                    ],
+                duration: Duration::EndOfTurn,
+            } => format!("{} gets +1/+1 until end of turn", self.objects(objects)),
+            _ => self.for_each_flip(effect),
+        }
+    }
+
     pub(super) fn assign_pair(&mut self, first: &Effect, other: &Effect) -> String {
         let outer = self.result.replace("that result");
         let first = super::abilities::sentences(&self.effect(first));

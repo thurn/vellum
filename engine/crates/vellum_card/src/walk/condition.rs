@@ -22,6 +22,7 @@ impl Condition {
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
+            | Condition::RolledDoubles
             | Condition::RolledAtLeast(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)

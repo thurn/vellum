@@ -253,6 +253,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | PaidAmount::ColorSpent(..)
             | PaidAmount::ManaSpent(_))
             | Amount::KeptOnTop
+            | Amount::DistinctDieResults
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::CountersPutThisWay

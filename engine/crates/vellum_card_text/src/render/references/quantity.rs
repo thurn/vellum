@@ -260,6 +260,7 @@ impl Ctx {
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::KeptOnTop
+            | Amount::DistinctDieResults
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::CountersPutThisWay

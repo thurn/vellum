@@ -209,6 +209,10 @@ pub(super) fn sentence(text: &str) -> String {
         || text.ends_with('"')
         || text.ends_with(".)")
         || text.ends_with(".\")")
+        // "• 2 — menace", a line naming what a result gives, takes none.
+        || text.rsplit_once("\n• ").is_some_and(|(_, last)| {
+            last.starts_with(|c: char| c.is_ascii_digit()) && !last.contains('.')
+        })
     {
         text
     } else {

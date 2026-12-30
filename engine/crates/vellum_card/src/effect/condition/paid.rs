@@ -58,6 +58,7 @@ impl Condition {
             | Condition::RolledAtLeast(_)
             | Condition::DamageHistory(_)
             | Condition::DealtCombatDamageWithTypeOfThis
+            | Condition::RolledDoubles
             | Condition::ExiledMatching(_) => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.names_paid(),

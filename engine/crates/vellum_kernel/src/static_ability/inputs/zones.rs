@@ -56,6 +56,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
             | PaidAmount::ManaSpent(_),
         )
         | Amount::KeptOnTop
+        | Amount::DistinctDieResults
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::CountersPutThisWay
@@ -212,6 +213,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
             | PaidAmount::ManaSpent(_),
         )
         | Amount::KeptOnTop
+        | Amount::DistinctDieResults
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::CountersPutThisWay

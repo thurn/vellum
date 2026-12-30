@@ -92,6 +92,7 @@ impl Ctx {
                 "the total power of the sacrificed creatures".to_owned()
             }
             Amount::KeptOnTop => "the number of cards you put on top of your library".to_owned(),
+            Amount::DistinctDieResults => "the number of different results".to_owned(),
             Amount::ChosenBefore => "the number of creatures chosen before it".to_owned(),
             Amount::DestroyedThisWay => format!(
                 "the number of {}s destroyed this way",

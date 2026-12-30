@@ -130,6 +130,12 @@ was not found and fixed in the same session. Newest first.
   One set of excluded permanents meant both "may not be activated" and "may not
   be taken". Guard: the Phyrexian Tower scenario in `forced_plays.rs`.
 
+- A row of a roll of several dice that counts every result in its range counted
+  only the even ones, so three 5s from Circuits Act made no Clown Robot. The new
+  "either parity" case fell through a test written as "odd or not". Guard:
+  `Parity::counts` is now an exhaustive `match`, and the card's scenario with
+  three equal odd results.
+
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
   token one counter for each token of the stack. The list of events that each

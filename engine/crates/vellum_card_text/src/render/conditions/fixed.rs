@@ -431,6 +431,7 @@ impl Ctx {
                 | PaidAmount::ManaSpentOnEntrants,
             )
             | Amount::KeptOnTop
+            | Amount::DistinctDieResults
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::CountersPutThisWay

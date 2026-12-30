@@ -95,6 +95,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::RolledDoubles
         | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)

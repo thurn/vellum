@@ -11,7 +11,9 @@ mod maxima;
 mod payment;
 mod tables;
 
-use self::groups::{ASSIGNER, EVERYONE, HIGHEST, NO_DICE, SUMMED, TOP_ROLLERS};
+use self::groups::{
+    ASSIGNER, EVERYONE, HIGHEST, MODIFIED_READER, NO_DICE, PAIR_READER, SUMMED, TOP_ROLLERS,
+};
 use self::history::{BELOW_ZERO, FIFTH, REPEAT, SIXES};
 use self::maxima::MAXIMA;
 use self::payment::{GROWER, PRICED};
@@ -266,6 +268,8 @@ static CARDS: CardTable = CardTable::new(&[
     &KEEPER,
     &ROLLS_THEN_DRAWS,
     &ASSIGNER,
+    &PAIR_READER,
+    &MODIFIED_READER,
     &PRICED,
     &GROWER,
     &MAXIMA,
@@ -289,6 +293,8 @@ const DECK: &[(u8, &str)] = &[
     (1, THRESHOLD.name),
     (4, EXACT.name),
     (1, SUMMED.name),
+    (1, PAIR_READER.name),
+    (1, MODIFIED_READER.name),
     (1, HIGHEST.name),
     (1, NO_DICE.name),
     (1, EVERYONE.name),

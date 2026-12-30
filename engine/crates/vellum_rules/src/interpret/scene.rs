@@ -32,6 +32,7 @@ pub(crate) use registers::{Putter, Registers, ThatMany, ability_controllers};
 mod sacrificed;
 mod target_and_creatures;
 mod was_any;
+pub(crate) use registers::DieGroup;
 pub(crate) use sacrificed::Sacrificed;
 
 use vellum_card::{

@@ -147,6 +147,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) highest_rollers: PlayerSet,
     /// What the last group of dice came to ([`vellum_card::ChoiceEffect::ResultTable`]).
     pub(crate) rolled: u32,
+    /// The final results of the roll whose instructions are being carried out
+    /// ([`vellum_card::Amount::DistinctDieResults`], [`vellum_card::Condition::RolledDoubles`]).
+    pub(crate) die_group: DieGroup,
     /// The two results of the last group of dice, the highest first, where one player rolled it and
     /// it has exactly two ([`vellum_card::ChoiceEffect::AssignPair`]).
     pub(crate) rolled_pair: Option<[u8; 2]>,
@@ -253,6 +256,31 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) roll_again: bool,
 }
 
+/// What the results one roll retained say together (see CR 706.6: an ignored roll "is considered
+/// to have never happened").
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct DieGroup {
+    /// How many results were retained.
+    pub(crate) results: u32,
+    /// How many different values are among them.
+    pub(crate) distinct: u32,
+}
+
+impl DieGroup {
+    /// The group of these final results, which modifiers may have put past the die's faces (see
+    /// CR 706.2).
+    pub(crate) fn of(mut results: Vec<i64>) -> DieGroup {
+        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let retained = count(results.len());
+        vellum_kernel::sorting::sort(&mut results);
+        results.dedup();
+        DieGroup {
+            results: retained,
+            distinct: count(results.len()),
+        }
+    }
+}
+
 impl<L: Layout> Default for Registers<L> {
     fn default() -> Self {
         Registers {
@@ -291,6 +319,7 @@ impl<L: Layout> Default for Registers<L> {
             collected: [PlayerSet::NOBODY; vellum_card::ChoiceEffect::MOST_COLLECTED],
             highest_rollers: PlayerSet::NOBODY,
             rolled: 0,
+            die_group: DieGroup::default(),
             rolled_pair: None,
             destroyed: Bitboard::EMPTY,
             destroyed_refs: Vec::new(),

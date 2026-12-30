@@ -134,6 +134,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::RolledDoubles
         | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
@@ -277,6 +278,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::RolledDoubles
         | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::BeenAttackedThisStep(_)
@@ -630,6 +632,7 @@ pub fn holds<L: Layout>(
         | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::RolledDoubles
         | Condition::ExiledMatching(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)

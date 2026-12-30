@@ -504,6 +504,7 @@ pub(super) fn defined<L: Layout>(
             | PaidAmount::ManaSpent(_),
         )
         | Amount::KeptOnTop
+        | Amount::DistinctDieResults
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::CountersPutThisWay

@@ -109,6 +109,7 @@ impl Scope<'_> {
             | Amount::ChosenNumber
             | Amount::ThatMany
             | Amount::KeptOnTop
+            | Amount::DistinctDieResults
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::CountersPutThisWay

@@ -171,6 +171,7 @@ impl Ctx {
                 self.any_was_controlled(objects, players, false)
             }
             Condition::ExiledMatching(filter) => self.exiled_matching(filter, false),
+            Condition::RolledDoubles => "you didn't roll doubles".to_owned(),
             Condition::WonFlip => "you lose the flip".to_owned(),
             Condition::WonClash => self.won_clash(false),
             Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, false),

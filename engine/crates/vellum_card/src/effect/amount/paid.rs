@@ -29,6 +29,7 @@ impl Amount {
                 | PaidAmount::CrewPaymentCount,
             )
             | Amount::KeptOnTop
+            | Amount::DistinctDieResults
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::CountersPutThisWay

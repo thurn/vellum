@@ -169,6 +169,7 @@ impl Ctx {
                 | PaidAmount::ManaSpent(_),
             )
             | Amount::KeptOnTop
+            | Amount::DistinctDieResults
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::CountersPutThisWay

@@ -235,6 +235,7 @@ pub(super) fn read_as_the_layer_applies(
         | PaidAmount::ColorSpentOnX(_)
         | PaidAmount::ColorSpent(..) | PaidAmount::ManaSpent(_))
         | Amount::KeptOnTop
+        | Amount::DistinctDieResults
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::CountersPutThisWay

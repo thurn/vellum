@@ -576,6 +576,10 @@ pub enum Condition {
     /// "If a Pirate was exiled this way": a permanent this resolution exiled passed the filter as
     /// it last existed (CR 608.2h), whether it has returned since or was a token.
     ExiledMatching(Filter),
+    /// "If you rolled doubles": two of the final results of the roll whose instructions are being
+    /// carried out are equal, whatever the die's faces, the results ignored not among them (see CR
+    /// 706.6). Celebr-8000.
+    RolledDoubles,
     /// "If tribute wasn't paid" ([CR 702.104b]): "This condition is true if the opponent chosen
     /// as a result of the tribute ability didn't have the creature enter the battlefield with
     /// +1/+1 counters as specified by the creature's tribute ability." Of the ability's source:

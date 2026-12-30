@@ -54,6 +54,10 @@ pub enum Amount {
     ///
     /// [CR 701.25a]: https://yawgatog.com/resources/magic-rules/#R70125a
     KeptOnTop,
+    /// "For each different result": how many different values are among the final results of the
+    /// roll whose instructions are being carried out, the results ignored not among them (see CR
+    /// 706.6). A value past the die's faces counts as any other. 0 outside a roll. Circuits Act.
+    DistinctDieResults,
     /// "For each planeswalker destroyed this way": how many permanents this resolution's
     /// instructions to destroy have destroyed, however many have followed. A token counts, and one
     /// that indestructible or regeneration kept does not (see CR 701.8a). The Elderspell.

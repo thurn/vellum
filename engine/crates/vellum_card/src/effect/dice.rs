@@ -110,7 +110,8 @@ pub struct DieResult {
     pub low: u8,
     pub high: u8,
     /// "For each odd result": the row runs once if any die kept is of this parity, with
-    /// "that many" being how many are. `None` is a row of a table, read by its range.
+    /// "that many" being how many are. [`Parity::Any`] counts every die in the row's range
+    /// ([`each_result`]). `None` is a row of a table, read by its range.
     pub each: Option<Parity>,
     /// "If you rolled 6 exactly seven times": the row of a roll of several dice runs once if
     /// exactly this many of the results kept are in its range. `None` everywhere else.
@@ -128,7 +129,7 @@ impl DieResult {
     /// Whether a row of several dice counts a die that came up `result`.
     pub const fn counts(&self, result: u8) -> bool {
         match self.each {
-            Some(parity) => parity.counts(result),
+            Some(parity) => parity.counts(result) && self.holds(result),
             None => self.holds(result),
         }
     }
@@ -139,12 +140,18 @@ impl DieResult {
 pub enum Parity {
     Odd,
     Even,
+    /// Either: a row of [`each_result`], which its range alone narrows.
+    Any,
 }
 
 impl Parity {
     /// Whether `result` is of this parity.
     pub const fn counts(self, result: u8) -> bool {
-        (result % 2 == 1) == matches!(self, Parity::Odd)
+        match self {
+            Parity::Odd => result % 2 == 1,
+            Parity::Even => result % 2 == 0,
+            Parity::Any => true,
+        }
     }
 }
 
@@ -200,6 +207,19 @@ pub const fn rolled_exactly(result: u8, times: u8, effect: &'static [Effect]) ->
         high: result,
         each: None,
         times: Some(times),
+        effect,
+    }
+}
+
+/// [`DieResult`]: "For each result of N, [effect].", of the results from `low` to `high`, both
+/// included, written with [`Amount::ThatMany`] for how many they are. From 0 to `u8::MAX` it runs
+/// once for any roll of dice.
+pub const fn each_result(low: u8, high: u8, effect: &'static [Effect]) -> DieResult {
+    DieResult {
+        low,
+        high,
+        each: Some(Parity::Any),
+        times: None,
         effect,
     }
 }

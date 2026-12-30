@@ -87,7 +87,10 @@ fn results(def: &CardDef) -> Vec<u8> {
                     add(sides - 1);
                     add(sides);
                 }
-                for end in rows.iter().flat_map(|row| [row.low, row.high.min(sides)]) {
+                for end in rows
+                    .iter()
+                    .flat_map(|row| [row.low.max(1), row.high.min(sides)])
+                {
                     add(end);
                 }
             }

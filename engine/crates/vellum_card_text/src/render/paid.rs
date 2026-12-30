@@ -671,6 +671,7 @@ impl Ctx {
                     | Amount::ThatMany
                     | Amount::Paid(PaidAmount::CountersPaid | PaidAmount::TotalPowerPaid)
                     | Amount::KeptOnTop
+                    | Amount::DistinctDieResults
                     | Amount::ChosenBefore
                     | Amount::NontokensExiledThisWay
                     | Amount::CountersPutThisWay

@@ -11,7 +11,7 @@ use crate::chance;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run, choices};
+use crate::interpret::{DieGroup, Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::replacement::chance::extra_dice_ignore_lowest;
 use crate::replacement::event::Event;
@@ -87,14 +87,15 @@ pub(crate) fn instruction<L: Layout>(
         rolled_dice(run, player, final_result)?;
         run.keep_die_result(final_result);
         let rolled = Outcome::of(Bitboard::EMPTY, u32::from(in_table))?;
+        let group = DieGroup::of(vec![final_result]);
         let outcome = if final_result <= 0 {
             if roll.zero_or_less.is_empty() {
                 rolled
             } else {
-                run.carry_out_sequence_after(rolled, roll.zero_or_less)?
+                run.after_dice(group, rolled, roll.zero_or_less)?
             }
         } else if let Some(row) = row {
-            run.carry_out_sequence_after(rolled, row.effect)?
+            run.after_dice(group, rolled, row.effect)?
         } else {
             rolled
         };
@@ -190,6 +191,10 @@ fn several<L: Layout>(
         .map(|(result, &shown)| i64::from(result) * i64::from(shown))
         .sum();
     rolled_dice(run, player, total)?;
+    let results = ((1..=roll.sides).zip(&faces))
+        .flat_map(|(result, &shown)| std::iter::repeat_n(i64::from(result), shown.into()))
+        .collect();
+    let group = DieGroup::of(results);
     let mut outcome = Outcome::NOTHING;
     for row in roll.results {
         let tally: u32 = ((1..=roll.sides).zip(&faces))
@@ -198,7 +203,7 @@ fn several<L: Layout>(
             .sum();
         if tally > 0 && row.times.is_none_or(|times| tally == u32::from(times)) {
             let counted = Outcome::of(Bitboard::EMPTY, tally)?;
-            outcome = run.carry_out_sequence_after(counted, row.effect)?;
+            outcome = run.after_dice(group, counted, row.effect)?;
         }
     }
     Ok(outcome)
@@ -251,6 +256,7 @@ pub(crate) fn group<L: Layout>(
     let mut highest = 0;
     let mut rollers = PlayerSet::NOBODY;
     let mut total = 0;
+    let mut results = Vec::new();
     for (player, kept) in groups {
         let sum = kept.iter().map(|&natural| i64::from(natural)).sum::<i64>() + bonus;
         total = total.max(sum);
@@ -269,6 +275,7 @@ pub(crate) fn group<L: Layout>(
                 leads: place == lead,
             };
             settle_die(run.game(), player, result, rolled)?;
+            results.push(result);
         }
         rolled_dice(run, player, sum)?;
         // The bonus is the same for every player, so the natural results rank them.
@@ -286,7 +293,7 @@ pub(crate) fn group<L: Layout>(
     let total = u32::try_from(total).unwrap_or(u32::MAX);
     run.keep_rolled(total);
     let rolled = Outcome::of(Bitboard::EMPTY, total)?;
-    run.carry_out_sequence_after(rolled, then)
+    run.after_dice(DieGroup::of(results), rolled, then)
 }
 
 /// [`ChoiceEffect::ResultTable`](vellum_card::ChoiceEffect::ResultTable): the row that holds the

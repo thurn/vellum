@@ -603,6 +603,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             | PaidAmount::CrewPaymentCount,
         )
         | Amount::KeptOnTop
+        | Amount::DistinctDieResults
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::CountersPutThisWay

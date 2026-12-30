@@ -128,6 +128,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
             | PaidAmount::ManaSpent(_),
         )
         | Amount::KeptOnTop
+        | Amount::DistinctDieResults
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::CountersPutThisWay
@@ -340,6 +341,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::RolledDoubles
         | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::WonFlip

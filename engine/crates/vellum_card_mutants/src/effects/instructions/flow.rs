@@ -389,7 +389,7 @@ fn roll_dice(roll: vellum_card::Roll, dice: Amount, add: &mut impl FnMut(Kind, S
         if let Some(parity) = row.each {
             let other = match parity {
                 Parity::Odd => Parity::Even,
-                Parity::Even => Parity::Odd,
+                Parity::Even | Parity::Any => Parity::Odd,
             };
             let row = DieResult {
                 each: Some(other),

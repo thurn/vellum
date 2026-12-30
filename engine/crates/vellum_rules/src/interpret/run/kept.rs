@@ -5,12 +5,15 @@
 use super::Run;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
+use crate::card::Stop;
 use crate::continuous::layers;
 use crate::fixed::Full;
-use crate::interpret::scene::Sacrificed;
+use crate::interpret::Outcome;
+use crate::interpret::scene::{DieGroup, Sacrificed};
 use crate::layout::Layout;
 use crate::state::ObjectRef;
 use crate::table::Capability;
+use vellum_card::Effect;
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Keeps what an instruction sacrificed for the rest of the effect.
@@ -120,6 +123,21 @@ impl<L: Layout> Run<'_, '_, L> {
     /// Keeps what a group of dice came to, for the rest of the effect ([`Self::rolled`]).
     pub(crate) fn keep_rolled(&mut self, total: u32) {
         self.registers.rolled = total;
+    }
+
+    /// Carries out `effects` as what follows the roll of `group`, which they read, and leaves the
+    /// group of an enclosing roll as it was (see CR 706.3b: each roll and what is based on its
+    /// result "are all part of one ability").
+    pub(crate) fn after_dice(
+        &mut self,
+        group: DieGroup,
+        before: Outcome<L>,
+        effects: &'static [Effect],
+    ) -> Result<Outcome<L>, Stop> {
+        let outer = std::mem::replace(&mut self.registers.die_group, group);
+        let outcome = self.carry_out_sequence_after(before, effects);
+        self.registers.die_group = outer;
+        outcome
     }
 
     /// What the last group of dice of this resolution came to
