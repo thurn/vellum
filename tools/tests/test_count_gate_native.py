@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -117,7 +118,7 @@ def test_a_linux_host_exports_the_cloud_pack_cargo_home_alias(
         seen.append(cmd[2])
         return subprocess.CompletedProcess[str](cmd, 0, "", "")
 
-    monkeypatch.setattr(bench.vm_host, "run_with_sources", capture)
+    monkeypatch.setattr(bench, "relayed", capture)
     assert bench.run_count(["cargo", "bench"], bench.GATE_NAME, root=repo)[0] == 0
     assert seen and f"export CARGO_HOME={alias_cargo}" in seen[0]
 
@@ -208,6 +209,7 @@ def test_relative_count_reuses_the_absolute_build(
         lib = checkout / "engine/crates/vellum_bench/src/lib.rs"
         lib.parent.mkdir(parents=True)
         lib.touch()
+        (lib.parent.parent / "corpus").mkdir()
         os.utime(lib, (1000, 1000))
         (checkout / "rust-toolchain.toml").write_text(
             f'[toolchain]\nchannel = "{channel}"\n'
@@ -243,6 +245,12 @@ def test_relative_count_reuses_the_absolute_build(
             shim.chmod(0o755)
     log = tmp_path / "commands"
     monkeypatch.setenv("COMMAND_LOG", str(log))
+    tar = tmp_path / "tar"
+    tar.write_text(
+        f'#!/bin/sh\nprintf "%s\\n" extract >>"$COMMAND_LOG"\n'
+        f'exec {shlex.quote(shutil.which("tar") or "/usr/bin/tar")} "$@"\n'
+    )
+    tar.chmod(0o755)
     toolchains = tmp_path / "toolchains"
     libdir = toolchains / candidate_channel / bench.count_target()
     libdir.mkdir(parents=True)
@@ -302,7 +310,7 @@ elif program.name == "lucca_counts":
     if args[-1] == {tracked!r}:
         print({summary(tracked, 500)!r})
     else:
-        print(Path("result").read_text())
+        print(Path("crates/vellum_bench/corpus/result").read_text())
         with open(steps, "a") as file:
             print({json.dumps({"pairing": "deck-a--deck-a", "steps": 10})!r}, file=file)
 """
@@ -321,14 +329,16 @@ elif program.name == "lucca_counts":
         binary.chmod(0o755)
 
     base_count = 1000 if base_channel == candidate_channel else 997
-    (base / "engine/result").write_text(run_output(base_count).splitlines()[0])
+    (base / "engine/crates/vellum_bench/corpus/result").write_text(
+        run_output(base_count).splitlines()[0]
+    )
     # The base's files come from git's objects, so they are committed and then removed.
     git(base, "add", ".")
     git(base, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
     git(base, "branch", "base")
     git(candidate, "fetch", "-q", str(base), "base:base")
     shutil.rmtree(base)
-    result = candidate / "engine/result"
+    result = candidate / "engine/crates/vellum_bench/corpus/result"
     result.write_text(run_output(900).splitlines()[0])
     # This checkout already built the target, as the cloud pack leaves it.
     owner = bench.count_owner_stamp(count_gate.parallel_gate_build(GATE))
@@ -344,6 +354,7 @@ elif program.name == "lucca_counts":
     trace = log.read_text().splitlines()
     assert [line for line in trace if " cargo " in line] == ["candidate cargo bench"]
     assert "candidate built lucca_counts" in trace
+    assert "extract" not in trace
     measurement = json.loads(report.read_text())
     assert (measurement["measured"], measurement["tracked"]) == (
         900,
@@ -351,11 +362,12 @@ elif program.name == "lucca_counts":
     )
     assert stamp.read_text().strip() == "streamed"
 
-    executable.unlink()
     result.write_text(run_output(2050).splitlines()[0])
     log.write_text("")
     assert count_gate.count_gate(gate_args("--measure", str(report))) == 1
-    assert "candidate built lucca_counts" in log.read_text().splitlines()
+    refreshed = log.read_text().splitlines()
+    assert "candidate built lucca_counts" not in refreshed
+    assert "extract" not in refreshed
     assert json.loads(report.read_text())["measured"] == 2050
 
     capsys.readouterr()
@@ -366,6 +378,7 @@ elif program.name == "lucca_counts":
     warm = log.read_text().splitlines()
     assert not [line for line in warm if " cargo clean" in line]
     expected_sides = ["base"] if base_fails else ["base", "candidate"]
+    assert warm.count("extract") == 1
     target = bench.count_target()
     setup_commands = [
         f"base rustup run {base_channel} rustc --print target-libdir --target {target}",
@@ -422,6 +435,7 @@ elif program.name == "lucca_counts":
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "count-cache"))
     assert count_gate.count_gate(gate_args()) == expected
     compared = log.read_text().splitlines()
+    assert compared.count("extract") == 1
     assert [line for line in compared if " rustup " in line] == [
         f"candidate rustup run {candidate_channel} rustc --print target-libdir --target {target}",
         f"base rustup run {base_channel} rustc --print target-libdir --target {target}",

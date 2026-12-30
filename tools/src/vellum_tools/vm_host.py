@@ -48,7 +48,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from . import paths, system
-from . import progress
+from . import progress, source_mirror
 from .deps import CANNOT_RUN
 from .system import LockHeld
 
@@ -345,7 +345,11 @@ def lima_count_command(vm: str, where: str, script: str) -> list[str]:
     return ["ssh", "-S", "none", "-F", str(config), f"lima-{vm}", command]
 
 
-def bench_source_script(seed: str | None = None) -> str:
+def bench_source_script(
+    seed: str | None = None,
+    checkout: Path | None = None,
+    includes: tuple[str, ...] = (),
+) -> str:
     """Receives a checkout under the guest's count lock. Checksums preserve the mtimes of
     unchanged files and give changed files new mtimes, even when switching to an older tree.
     A Linux host ([`NATIVE`]) may have no rsync and no `sudo`, so there `source_mirror.py` does
@@ -362,6 +366,17 @@ def bench_source_script(seed: str | None = None) -> str:
 else
   {sync}
 fi"""
+        if checkout is not None:
+            command = shlex.join([sys.executable, str(helper), str(checkout)])
+            arguments = shlex.join(includes)
+            return f"""set -e
+source="$HOME/bench-source"
+{command} "$source" "{seed or 'false'}" {arguments}
+exec </dev/null
+echo "bench-progress: the sources are in place" >&2
+cd "$source/engine"
+printf 'bench: using sources in %s\\n' "$PWD" >&2
+"""
     else:
         sync = """if ! command -v rsync >/dev/null; then
   sudo apt-get update -qq
@@ -469,28 +484,10 @@ def run_with_sources(
         with tempfile.TemporaryFile() as archive:
             root.archive(includes, archive)
             return send(archive)
-    listing = subprocess.run(
-        [
-            "git",
-            "ls-files",
-            "-z",
-            "--cached",
-            "--others",
-            "--exclude-standard",
-            "--",
-            *includes,
-        ],
-        cwd=root,
-        capture_output=True,
-        check=True,
-    ).stdout
     with tempfile.TemporaryFile() as archive:
         with tarfile.open(fileobj=archive, mode="w") as tar:
-            for name in sorted(set(listing.split(b"\0")) - {b""}):
-                relative = os.fsdecode(name)
-                path = root / relative
-                if path.is_file() or path.is_symlink():
-                    tar.add(path, arcname=relative, recursive=False)
+            for relative in source_mirror.checkout_files(root, includes):
+                tar.add(root / relative, arcname=str(relative), recursive=False)
         return send(archive)
 
 

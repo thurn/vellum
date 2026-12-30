@@ -5975,5 +5975,10 @@
     "label": "An express landing keys a passing Markdown check on `uv --version` and the lock file instead of running `uv run --project tools mdformat --version`, so each pass no longer discovers and syncs the tools project a second time: a cold pass starts 3 programs for that check instead of 4, and a pass that reuses it starts 1 instead of 2.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The native count gate mirrors the candidate checkout directly from Git's file list instead of writing and extracting a local tar archive. The comparison fixture extracts one archive for the reference commit, down from two, and reports the changed candidate corpus with the existing executable.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
