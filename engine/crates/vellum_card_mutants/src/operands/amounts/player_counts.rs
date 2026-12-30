@@ -59,7 +59,9 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
             let mut out = Vec::new();
             let span_neighbour = match span {
                 Span::ThisTurn => Some(Span::LastTurn),
-                Span::LastTurn | Span::SinceYourLastTurn => Some(Span::ThisTurn),
+                Span::LastTurn | Span::SinceYourLastTurn | Span::LastOwnTurn => {
+                    Some(Span::ThisTurn)
+                }
                 Span::ThisGame => None,
             };
             if let Some(other) = span_neighbour.filter(|&other| tally.kept_for(other)) {

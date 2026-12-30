@@ -3,6 +3,37 @@
 use crate::{Condition, Players};
 
 use super::Ctx;
+use super::tally_phrases::happened_phrase;
+use crate::{Amount, Comparison};
+
+/// "Creatures can't attack a player unless that player [did this] or [did that] during their last
+/// turn", of what the defending player did, each a tally that happened at least once over the same
+/// time. None of any other conditions.
+pub(in crate::render) fn unattackable_unless(deeds: &[Condition]) -> Option<String> {
+    let mut said = Vec::new();
+    let mut when = None;
+    for deed in deeds {
+        let Condition::Compare(
+            Amount::Tally(Players::DefendingPlayer, tally, span),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ) = *deed
+        else {
+            return None;
+        };
+        if *when.get_or_insert(span) != span {
+            return None;
+        }
+        let phrase = happened_phrase("", false, tally, span);
+        let time = crate::render::amounts::span_words(span);
+        said.push(phrase.trim().strip_suffix(time)?.trim_end().to_owned());
+    }
+    let time = crate::render::amounts::span_words(when?);
+    Some(format!(
+        "creatures can't attack a player unless that player {} {time}",
+        said.join(" or ")
+    ))
+}
 
 impl Ctx {
     /// "A player attacked you during their last turn" ([`Condition::AttackedYouLastTurn`]), "none of

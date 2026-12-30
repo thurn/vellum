@@ -19,7 +19,6 @@ mod verbs;
 pub(super) use antecedent::{destroys_damaged_host, names_itself_again};
 pub(super) use attackers::attacks_with_anothers;
 pub(super) use drawn::drawn_card;
-use parts::LATER_SPELL_ON_YOUR_TURN;
 pub(super) use steps_player::names_the_steps_player;
 
 use super::Ctx;
@@ -66,14 +65,12 @@ impl Ctx {
                 lead.push_str(&status);
                 return lead;
             }
-            // "Whenever you cast a spell during your turn other than your first spell that
-            // turn".
             if ability.condition_at_trigger_only()
                 && trigger.event == TriggerEvent::Casts
                 && trigger.whose == Players::You
-                && condition == LATER_SPELL_ON_YOUR_TURN
+                && let Some(text) = parts::cast_on_your_turn(&lead, condition)
             {
-                return lead + " during your turn other than your first spell that turn";
+                return text;
             }
             // "Whenever you cast a spell with one or more targets".
             if trigger.event == TriggerEvent::Casts

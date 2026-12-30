@@ -124,6 +124,13 @@ pub(super) fn tally_reader<'a>(
             // A count of its own, which the turns between leave as it is.
             if *span == Span::SinceYourLastTurn {
                 read_this_turn(reads, Count::CombatDamageSinceOwnTurn);
+            } else if *span == Span::LastOwnTurn {
+                // The turn's own count is what the end of the turn keeps.
+                let turn = Count::of_tally(*tally);
+                let kept = turn.and_then(Count::of_own_last_turn);
+                for count in turn.into_iter().chain(kept) {
+                    read_this_turn(reads, count);
+                }
             } else if flagged != Some(core::ptr::from_ref(amount))
                 && let Some(count) = Count::of_tally(*tally)
                 && *span != Span::ThisGame

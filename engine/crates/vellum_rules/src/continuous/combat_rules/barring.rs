@@ -7,7 +7,9 @@
 
 use vellum_card::{Governed, Objects};
 
-use super::super::rule_change::{maker_of, object_rules, own_condition_holds};
+use super::super::rule_change::{
+    maker_of, object_rules, own_condition_holds, own_condition_holds_against,
+};
 use crate::filter::Evaluate as _;
 use crate::layout::Layout;
 use crate::state::{Rules, State};
@@ -21,8 +23,9 @@ pub(crate) struct Barring {
     pub(crate) with_planeswalkers: crate::PlayerSet,
     /// Those of them whose permanents say it can't attack any permanent they control.
     pub(crate) with_permanents: crate::PlayerSet,
-    /// Its owner, if it says that it can't attack its owner, and the players it attacked this turn,
-    /// if it says that it can't attack them again.
+    /// Its owner, if it says that it can't attack its owner, the players it attacked this turn,
+    /// if it says that it can't attack them again, and the players of whom a permanent says that no
+    /// creature can attack them.
     pub(crate) alone: crate::PlayerSet,
 }
 
@@ -90,6 +93,14 @@ pub(crate) fn players_barring<L: Layout>(
                 // planeswalker's controller is none.
                 if maker == slot && holds() {
                     alone = alone.union(s.players_attacked(slot));
+                }
+            } else if matches!(what, Governed::PlayerBeAttacked) {
+                // "Creatures can't attack a player unless that player ...": asked of each player it
+                // could attack (see CR 508.1c).
+                if !lost || maker_of(s, t, maker, id).is_some() {
+                    let barred = (s.defending_players())
+                        .filter(|p| own_condition_holds_against(s, t, maker, id, Some(p)));
+                    alone = alone.union(barred);
                 }
             } else if let Governed::AttackNearest(_) = what {
                 // `combat::direction` reads it for the creature's controller.

@@ -21462,5 +21462,22 @@
       "noninstant",
       "nonsorcery"
     ]
+  },
+  "Rashmi and Ragavan": {
+    "reason": "wording",
+    "note": "The card is named as the one exiled this way, where the Oracle text says the exiled card.",
+    "missing": [],
+    "extra": [
+      "exiled"
+    ]
+  },
+  "Ixhel, Scion of Atraxa": {
+    "reason": "wording",
+    "note": "ExileFaceDownSeenBy lets the controller look at the cards, which the renderer does not say.",
+    "missing": [
+      "look"
+    ],
+    "extra": [],
+    "order": "exile, look, play -> exile, play"
   }
 }

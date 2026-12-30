@@ -545,7 +545,8 @@ pub enum Governed {
         attackers: Players,
         subtype: crate::Subtype,
     },
-    /// "Creatures can't attack you." [Rules](combat_docs#playerbeattacked).
+    /// "Creatures can't attack you", or "a player" of whom a condition holds.
+    /// [Rules](combat_docs#playerbeattacked).
     PlayerBeAttacked,
     /// "You can't attack that player this turn." [Rules](combat_docs#attackplayer).
     AttackPlayer(Players),

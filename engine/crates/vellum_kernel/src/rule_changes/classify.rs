@@ -246,6 +246,13 @@ impl RuleKind {
             (Governed::BeAttacked(Objects::This), When::Never) => {
                 for_controller(RuleKind::CantBeAttacked)
             }
+            // "Creatures can't attack a player unless that player cast a spell ...": read for each
+            // defending player as attackers are declared.
+            (Governed::PlayerBeAttacked, When::Never)
+                if matches!(rule.players, vellum_card::Players::EachPlayer) =>
+            {
+                Ok(RuleKind::CantAttackYou)
+            }
             // "They can't attack you or planeswalkers you control": of the player protected.
             (
                 Governed::BeAttackedWithPlaneswalkers

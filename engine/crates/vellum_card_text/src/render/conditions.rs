@@ -32,6 +32,7 @@ mod kind;
 mod moved;
 mod negated;
 mod opponents;
+pub(super) use opponents::unattackable_unless;
 mod players_who;
 mod tally;
 mod tally_phrases;

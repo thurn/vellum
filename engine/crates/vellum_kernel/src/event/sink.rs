@@ -220,7 +220,8 @@ pub struct Sink<L: Layout = Small> {
     /// or graveyard and owns them from then on, where the move is to somewhere other than the
     /// battlefield: the player an instruction names as doing it, or else the controller of the
     /// spell or ability. Set for the length of one batch, as `chosen` is, and read only in a
-    /// game whose zones are shared.
+    /// game whose zones are shared, or, of a move to the battlefield, in one with a card that asks
+    /// who put a permanent there ([`crate::trackers::Count::NontokensPut`]).
     pub taker: Option<Seat>,
     /// The controller of the resolving spell or ability that causes the discard, destruction,
     /// sacrifice or other move to a graveyard under way, for "if a spell or ability an opponent controls causes you to discard

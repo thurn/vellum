@@ -604,6 +604,9 @@ const COUNTS: &[Count] = &[
     Count::GuessesAndPiles,
     Count::SacrificedTypes,
     Count::LastSpellColors,
+    Count::NontokensPut,
+    Count::SpellsCastOwnTurn,
+    Count::NontokensPutOwnTurn,
 ];
 
 /// The bits of the turn flags, and the places of the turn counts.

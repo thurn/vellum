@@ -6,7 +6,7 @@
 
 use super::{
     Entry, MoveReasons, PreparedMove, Reason, Sink, move_batch_to, move_batch_with_reasons,
-    move_one, zone_change,
+    move_one, put, zone_change,
 };
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
@@ -77,6 +77,9 @@ pub(crate) fn move_batch_to_by<L: Layout>(
 ) -> Result<(), Full> {
     if s.shares_zones() {
         return taken(s, t, sink, player, objects, to, place, reason, entry);
+    }
+    if to == Zone::Battlefield && t.tallies().notes_putters() {
+        return put::named(s, t, sink, player, objects, place, reason, entry);
     }
     move_batch_to(s, t, sink, objects, to, place, reason, entry)
 }

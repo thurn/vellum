@@ -5,7 +5,7 @@
 
 use vellum_card::{Comparison, ManaColor, Players, Span, Tally};
 
-use super::{Count, TurnFlag};
+use super::{Count, Tallies, TurnFlag};
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::player_set::PlayerSet;
@@ -74,6 +74,7 @@ impl Count {
             Tally::TokensCreated => Some(Count::TokensMade),
             // One bit for each card type, which `State::tallied` counts.
             Tally::SacrificedTypes => Some(Count::SacrificedTypes),
+            Tally::PutNontoken => Some(Count::NontokensPut),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -92,6 +93,15 @@ impl Count {
             | Tally::SpellsPaidFrom(_)
             | Tally::CombatVictimsByName(_) => None,
         }
+    }
+}
+
+impl Tallies {
+    /// Whether a card of the game reads who put a permanent onto the battlefield
+    /// ([`Count::NontokensPut`]), so that each move there names that player: one load of the table.
+    #[inline]
+    pub const fn notes_putters(&self) -> bool {
+        self.place(Count::NontokensPut, Span::ThisTurn).is_some()
     }
 }
 
@@ -173,6 +183,7 @@ impl TurnFlag {
             | Tally::SpellCardTypes
             | Tally::SacrificedTypes
             | Tally::TokensCreated
+            | Tally::PutNontoken
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
@@ -229,6 +240,11 @@ impl<L: Layout> State<L> {
         if span == Span::SinceYourLastTurn {
             let count = Count::CombatDamageSinceOwnTurn;
             return self.counted(t, count, Span::ThisTurn, player).to_i64();
+        }
+        if span == Span::LastOwnTurn {
+            return (Count::of_tally(tally).and_then(Count::of_own_last_turn)).map_or(0, |kept| {
+                self.counted(t, kept, Span::ThisTurn, player).to_i64()
+            });
         }
         if let Tally::CountersRemoved(kind) = tally {
             return if span == Span::ThisTurn {

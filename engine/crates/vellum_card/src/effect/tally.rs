@@ -376,6 +376,12 @@ pub enum Tally {
     ///
     /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
     TokensCreated,
+    /// Nontoken permanents that player put onto the battlefield, whoever controls them and whatever
+    /// became of them since: a land they played, a permanent spell of theirs that resolved, and a
+    /// card an instruction had them put there. A permanent that returns as what exiled it leaves the
+    /// battlefield counts for nobody. Arboria's "put a nontoken permanent onto the
+    /// battlefield".
+    PutNontoken,
     /// Number of spells this turn paid with mana from that subtype ([CR 601.2i], [CR 106.3]):
     /// each spell the player cast for which at least one mana from a permanent of that subtype was
     /// spent counts once as it becomes cast, even if countered or if several such mana were spent
@@ -541,6 +547,11 @@ pub enum Span {
     /// who has had no turn: only [`Tally::CombatDamageTaken`] is kept so. Marchesa, Resolute
     /// Monarch's "if you haven't been dealt combat damage since your last turn".
     SinceYourLastTurn,
+    /// That seat's preceding turn: the most recent turn of the player it is counted for to have
+    /// ended, whoever's turns came after it, an extra turn included. Nothing happened in it for a
+    /// player who has had no turn. Only [`Tally::SpellsCast`] and [`Tally::PutNontoken`] are kept
+    /// so. Arboria's "during their last turn".
+    LastOwnTurn,
 }
 
 impl Tally {
@@ -585,13 +596,14 @@ impl Tally {
     pub const fn reads_flag(self, span: Span, comparison: Comparison, n: i64) -> Option<bool> {
         match span {
             Span::ThisTurn => self.flag_test(comparison, n),
-            Span::LastTurn | Span::ThisGame | Span::SinceYourLastTurn => None,
+            Span::LastTurn | Span::ThisGame | Span::SinceYourLastTurn | Span::LastOwnTurn => None,
         }
     }
 
     /// Whether a tally of `span` is kept at all: a flag kind only this turn, and only
-    /// [`Tally::SpellsCast`] and [`Tally::CombatVictimsByName`] for the whole game or
-    /// [`Tally::CombatDamageTaken`] since a player's last turn.
+    /// [`Tally::SpellsCast`] and [`Tally::CombatVictimsByName`] for the whole game,
+    /// [`Tally::CombatDamageTaken`] since a player's last turn, or [`Tally::SpellsCast`] and
+    /// [`Tally::PutNontoken`] of a player's own last turn.
     #[inline]
     pub const fn kept_for(self, span: Span) -> bool {
         match span {
@@ -639,6 +651,7 @@ impl Tally {
                 matches!(self, Tally::SpellsCast | Tally::CombatVictimsByName(_))
             }
             Span::SinceYourLastTurn => matches!(self, Tally::CombatDamageTaken),
+            Span::LastOwnTurn => matches!(self, Tally::SpellsCast | Tally::PutNontoken),
         }
     }
 }

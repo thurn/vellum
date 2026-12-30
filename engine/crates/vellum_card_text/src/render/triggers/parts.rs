@@ -556,3 +556,17 @@ const ANOTHER_SPELL_BESIDE_THIS: Condition = Condition::Compare(
     Comparison::AtLeast,
     Amount::Fixed(2),
 );
+
+/// "Whenever you cast a spell during your turn other than your first spell that turn" and "whenever
+/// you cast your first spell during each of your turns", from `lead`, which says the rest of the
+/// trigger, and the `condition` on it.
+pub(super) fn cast_on_your_turn(lead: &str, condition: Condition) -> Option<String> {
+    if condition == LATER_SPELL_ON_YOUR_TURN {
+        return Some(format!(
+            "{lead} during your turn other than your first spell that turn"
+        ));
+    }
+    let numbered = lead.strip_suffix(" each turn")?;
+    (condition == Condition::TurnOf(Players::You))
+        .then(|| format!("{numbered} during each of your turns"))
+}

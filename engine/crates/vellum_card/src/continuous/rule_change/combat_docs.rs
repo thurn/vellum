@@ -628,6 +628,11 @@
 //! player this applies to (see CR 508.1c). Their planeswalkers and the battles they protect may
 //! still be attacked. Made with [`When::Never`] for "you". Chronomantic Escape.
 //!
+//! Or for each player, by a static ability whose condition names [`Players::DefendingPlayer`]:
+//! "Creatures can't attack a player unless that player cast a spell or put a nontoken permanent onto
+//! the battlefield during their last turn." The condition is read for each defending player as
+//! attackers are declared, and keeps creatures from attacking those for whom it holds. Arboria.
+//!
 //! # `AttackPlayer`
 //!
 //! "You can't attack that player this turn.": no creature of the players it applies to can be declared

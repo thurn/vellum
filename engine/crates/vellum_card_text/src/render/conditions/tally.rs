@@ -467,6 +467,9 @@ impl Ctx {
             }
             Tally::DilemmasFaced => format!("{who} faced {many} dilemmas {when}"),
             Tally::TokensCreated => format!("{who} created {many} tokens {when}"),
+            Tally::PutNontoken => {
+                format!("{who} put {many} nontoken permanents onto the battlefield {when}")
+            }
             Tally::SpellsPaidFrom(s) => format!(
                 "{who} cast {many} spells {when} with mana from {}",
                 with_article(s.name())

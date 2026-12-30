@@ -563,10 +563,35 @@ kinds! {
         /// `vellum_card`'s `Filter::SharesColorWithLastSpellCast` reads it
         /// ([`State::last_spell_colors`]).
         LastSpellColors = "colors of the spell most recently cast this turn, if they cast it, one bit each" => None,
+        /// The nontoken permanents the player put onto the battlefield this turn, whoever's control
+        /// they entered under (`vellum_card`'s `Tally::PutNontoken`).
+        NontokensPut = "nontoken permanents they put onto the battlefield this turn" => None,
+        /// What [`Count::SpellsCast`] was as the player's own last turn ended, written as
+        /// [`Count::AttackedPlayersOwnTurn`] is ([`Count::of_own_last_turn`]).
+        SpellsCastOwnTurn = "spells cast during their last turn" => None,
+        /// What [`Count::NontokensPut`] was as the player's own last turn ended, in the same way.
+        NontokensPutOwnTurn = "nontoken permanents they put onto the battlefield during their last turn" => None,
     }
 }
 
 impl Count {
+    /// Each count of this turn that is kept as the player's own turn ends, with the count that keeps
+    /// it until their next turn ends.
+    pub(crate) const OWN_TURN: [(Count, Count); 3] = [
+        (
+            Count::AttackedPlayersThemselves,
+            Count::AttackedPlayersOwnTurn,
+        ),
+        (Count::SpellsCast, Count::SpellsCastOwnTurn),
+        (Count::NontokensPut, Count::NontokensPutOwnTurn),
+    ];
+
+    /// The count that keeps this one of each player's own last turn (`vellum_card`'s
+    /// `Span::LastOwnTurn`), if one does.
+    pub(crate) fn of_own_last_turn(self) -> Option<Count> {
+        (Count::OWN_TURN.iter()).find_map(|&(turn, kept)| (turn == self).then_some(kept))
+    }
+
     /// The count of the times a player performed `act` this turn, for an act whose "for the first
     /// time each turn" (`vellum_card`'s `Trigger::takes_first_time`) is that player's first, or
     /// that a card counts (`vellum_card`'s `Tally::DilemmasFaced`).

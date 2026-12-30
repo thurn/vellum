@@ -35,6 +35,7 @@ mod leaving;
 mod left;
 mod origin;
 mod prepare;
+mod put;
 mod shared;
 mod shuffled;
 mod tapping;
@@ -74,6 +75,7 @@ pub(crate) use arrive::{arrive, note_put_by};
 pub use entry_counters::CountersIf;
 pub(crate) use entry_counters::Wanted;
 pub use linked::EntryLink;
+pub(crate) use put::put_batch;
 
 /// Has each permanent that chose a value as it entered remember it ([`Memo::Chosen`]), once
 /// the batch has moved and before the layers or any trigger look at it, and empties the list
@@ -587,6 +589,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     }
     if !arrived.is_empty() && left::counts_entered(t) {
         left::note_entered(s, t, arrived.as_slice())?;
+        if t.tallies().notes_putters() {
+            put::note(s, t, sink.taker, moves.as_slice(), reasons.ordinary)?;
+        }
         // The count may turn on an "as long as", which the triggers matched below read.
         if s.is_derived_stale() {
             refresh_before_triggers(s, t, sink)?;

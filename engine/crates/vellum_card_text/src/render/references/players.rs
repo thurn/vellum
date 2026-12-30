@@ -284,6 +284,17 @@ impl Ctx {
                 crate::Comparison::Equal,
                 crate::Amount::Fixed(n),
             ) => format!("{} with exactly {n} life", self.player(players)),
+            // "Each opponent who has three or more poison counters".
+            crate::Condition::Compare(
+                crate::Amount::PlayerCounters(Players::You, kind),
+                crate::Comparison::AtLeast,
+                crate::Amount::Fixed(n @ 2..),
+            ) => format!(
+                "{} who has {} or more {} counters",
+                self.player(players),
+                super::super::words::number(*n),
+                kind.name()
+            ),
             crate::Condition::Compare(
                 crate::Amount::PlayerCounters(Players::You, kind),
                 crate::Comparison::Equal,

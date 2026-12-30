@@ -102,22 +102,7 @@ impl Ctx {
         } else {
             paid_object(action)
         };
-        // "The creature you chose or the card you revealed", of a cost that takes either.
-        let reveals = |face: &crate::Face| {
-            face.additional_cost.iter().any(|part| {
-                matches!(
-                    part,
-                    crate::CostPart::Choose(Objects::And(
-                        _,
-                        Objects::All {
-                            zone: Zone::Hand,
-                            ..
-                        }
-                    ))
-                )
-            })
-        };
-        if action == CostAction::Choose && self.face.is_some_and(reveals) {
+        if action == CostAction::Choose && self.face.is_some_and(chooses_or_reveals) {
             return "the creature you chose or the card you revealed".to_owned();
         }
         // "Exile a creature card from your graveyard and pay its mana cost: Create a token that's a
@@ -203,4 +188,21 @@ impl Ctx {
             _ => base.to_owned(),
         }
     }
+}
+
+/// Whether an additional cost of `face` takes either a creature the player chooses or a card they
+/// reveal: "the creature you chose or the card you revealed".
+fn chooses_or_reveals(face: &crate::Face) -> bool {
+    face.additional_cost.iter().any(|part| {
+        matches!(
+            part,
+            crate::CostPart::Choose(Objects::And(
+                _,
+                Objects::All {
+                    zone: Zone::Hand,
+                    ..
+                }
+            ))
+        )
+    })
 }

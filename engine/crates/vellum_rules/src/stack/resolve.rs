@@ -817,7 +817,15 @@ pub(super) fn enter_battlefield<L: Layout>(
     // the spell. With no replacement live on any object, one AND.
     how.tapped |= (s.move_replacements(spell)).any(|r| r == MoveReplacement::EntersTapped);
     let entered = Bitboard::single(spell.slot);
-    event::move_batch(s, t, sink, entered, Zone::Battlefield, Reason::Resolve, how)?;
+    event::put_batch(
+        s,
+        t,
+        sink,
+        entry.controller(),
+        entered,
+        Reason::Resolve,
+        how,
+    )?;
     if how.attacking.is_some() {
         crate::zones::leave_noncreatures(&mut Game::new(s, t, sink), entered)?;
     }

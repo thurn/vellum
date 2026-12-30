@@ -157,6 +157,9 @@ impl Ctx {
                 let kind = kind.singular(Kind::Permanent);
                 format!("the number of {kind} tokens {who} created {when}")
             }
+            Tally::PutNontoken => {
+                format!("the number of nontoken permanents {who} put onto the battlefield {when}")
+            }
             Tally::SpellsPaidFrom(subtype) => {
                 let cast = has_done(you, span, "cast", "cast");
                 format!(
@@ -286,6 +289,7 @@ pub(in crate::render) const fn span_words(span: Span) -> &'static str {
         Span::ThisTurn => "this turn",
         Span::LastTurn => "last turn",
         Span::SinceYourLastTurn => "since your last turn",
+        Span::LastOwnTurn => "during their last turn",
         Span::ThisGame => "this game",
     }
 }

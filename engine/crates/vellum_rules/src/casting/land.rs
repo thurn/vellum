@@ -587,7 +587,7 @@ pub(crate) fn enter_played<L: Layout>(
     };
     if s.object(slot).owner() == Some(player) {
         entry.controller = None;
-        event::move_batch(s, t, sink, objects, Zone::Battlefield, Reason::Play, entry)
+        event::put_batch(s, t, sink, player, objects, Reason::Play, entry)
     } else {
         event::move_batch_by(
             s,
@@ -801,7 +801,7 @@ pub(crate) fn play_during_resolution<L: Layout>(
     let objects = Bitboard::single(slot);
     if s.object(slot).owner() == Some(player) {
         entry.controller = None;
-        event::move_batch(s, t, sink, objects, Zone::Battlefield, Reason::Play, entry)?;
+        event::put_batch(s, t, sink, player, objects, Reason::Play, entry)?;
     } else {
         let (to, reason) = (Zone::Battlefield, Reason::Play);
         event::move_batch_by(s, t, sink, player, objects, to, reason, entry)?;

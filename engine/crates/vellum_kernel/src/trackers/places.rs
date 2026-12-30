@@ -204,14 +204,14 @@ pub struct Tallies {
 }
 
 /// The index of `count` of `span` in [`Tallies::places`]: none for [`Span::ThisGame`], which
-/// is kept apart, or [`Span::SinceYourLastTurn`], which has a count of its own
-/// ([`Count::CombatDamageSinceOwnTurn`]).
+/// is kept apart, or for [`Span::SinceYourLastTurn`] and [`Span::LastOwnTurn`], which have counts of
+/// their own ([`Count::CombatDamageSinceOwnTurn`], [`Count::of_own_last_turn`]).
 #[inline]
 const fn pair(count: Count, span: Span) -> Option<usize> {
     match span {
         Span::ThisTurn => Some(2 * count.index()),
         Span::LastTurn => Some(2 * count.index() + 1),
-        Span::ThisGame | Span::SinceYourLastTurn => None,
+        Span::ThisGame | Span::SinceYourLastTurn | Span::LastOwnTurn => None,
     }
 }
 
@@ -408,6 +408,7 @@ impl Tallies {
             Count::ArtifactsEntered,
             Count::EnteredKinds,
             Count::FaceDownPlays,
+            Count::NontokensPut,
         ]
         .iter()
         .any(|&count| self.place(count, Span::ThisTurn).is_some())
@@ -436,12 +437,11 @@ impl Tallies {
             }
         }
         self.carries = !self.last_turn.is_empty()
-            || ([
-                Count::CombatDamageSinceOwnTurn,
-                Count::AttackedPlayersOwnTurn,
-            ]
-            .iter())
-            .any(|&count| self.place(count, Span::ThisTurn).is_some());
+            || self
+                .place(Count::CombatDamageSinceOwnTurn, Span::ThisTurn)
+                .is_some()
+            || (Count::OWN_TURN.iter())
+                .any(|&(_, kept)| self.place(kept, Span::ThisTurn).is_some());
     }
 
     /// The kinds of event that the game must raise for its counts, whether or not any card

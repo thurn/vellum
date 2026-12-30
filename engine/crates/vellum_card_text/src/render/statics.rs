@@ -68,6 +68,12 @@ impl Ctx {
                 1,
             ));
         }
+        if matches!(rule.what, Governed::PlayerBeAttacked)
+            && rule.players == Players::EachPlayer
+            && let Some(Condition::Not(Condition::Any(deeds))) = condition
+        {
+            return super::conditions::unattackable_unless(deeds);
+        }
         if let Some(Condition::Not(Condition::IsPlayer(
             Players::ControllerOf(Objects::AttachedTo),
             among,

@@ -185,35 +185,29 @@ impl<L: Layout> Trackers<L> {
         if t.tallies().carries() {
             self.carry_last_turn(t, &mut next)?;
             self.carry_since_own_turn(t, ending, &mut next)?;
-            self.carry_attacked_own_turn(t, ending, &mut next)?;
+            self.carry_own_turn(t, ending, &mut next)?;
         }
         Ok(next)
     }
 
-    /// Keeps in `next` whom each player attacked during their own last turn
-    /// ([`Count::AttackedPlayersOwnTurn`]): of `ending`, whose turn ends, whom they attacked in it,
-    /// and of every other player what was kept before.
+    /// Keeps in `next` what each player did during their own last turn ([`Count::OWN_TURN`]): of
+    /// `ending`, whose turn ends, what they did in it, and of every other player what was kept
+    /// before.
     #[cold]
     #[inline(never)]
-    fn carry_attacked_own_turn(
-        &self,
-        t: &GameTable,
-        ending: Seat,
-        next: &mut Self,
-    ) -> Result<(), Full> {
+    fn carry_own_turn(&self, t: &GameTable, ending: Seat, next: &mut Self) -> Result<(), Full> {
         let place = |count| t.tally_place(count, Span::ThisTurn).map(usize::from);
-        let (Some(kept), Some(turn)) = (
-            place(Count::AttackedPlayersOwnTurn),
-            place(Count::AttackedPlayersThemselves),
-        ) else {
-            return Ok(());
-        };
-        let players = self.counts.iter().zip(next.counts.as_mut_slice());
-        for (seat, (from, to)) in players.enumerate() {
-            let read = if seat == ending.index() { turn } else { kept };
-            let attacked = (from.as_ref().get(read).copied()).unwrap_or(L::Count::ZERO);
-            if attacked > L::Count::ZERO {
-                *to.as_mut().get_mut(kept).ok_or(Full::here())? = attacked;
+        for (turn, kept) in Count::OWN_TURN {
+            let (Some(kept), Some(turn)) = (place(kept), place(turn)) else {
+                continue;
+            };
+            let players = self.counts.iter().zip(next.counts.as_mut_slice());
+            for (seat, (from, to)) in players.enumerate() {
+                let read = if seat == ending.index() { turn } else { kept };
+                let did = (from.as_ref().get(read).copied()).unwrap_or(L::Count::ZERO);
+                if did > L::Count::ZERO {
+                    *to.as_mut().get_mut(kept).ok_or(Full::here())? = did;
+                }
             }
         }
         Ok(())
@@ -464,9 +458,10 @@ impl<L: Layout> Store<L> for Trackers<L> {
                         let (count, span) = t.tallies().at(place)?;
                         let words = match span {
                             Span::LastTurn => format!("{} (of last turn)", count.words()),
-                            Span::ThisTurn | Span::ThisGame | Span::SinceYourLastTurn => {
-                                count.words().to_owned()
-                            }
+                            Span::ThisTurn
+                            | Span::ThisGame
+                            | Span::SinceYourLastTurn
+                            | Span::LastOwnTurn => count.words().to_owned(),
                         };
                         (n > L::Count::ZERO).then(|| format!("{player:?}: {n} {words}"))
                     })
