@@ -83,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   source also affected Firebender Ascension's trigger. Guard: the Spawn's
   scenarios in `engine/crates/vellum_cards/src/library/causes_and_batches.rs`,
   and `each_token_of_a_stack_causes_its_own_ability_once` in
+
 - While Illusion of Choice let one player choose how everyone votes, that player
   learned the creature another player had secretly chosen for Negan, the
   Cold-Blooded. The code that hides earlier answers in a state dealt for one
