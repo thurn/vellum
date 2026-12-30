@@ -126,12 +126,17 @@ impl Scope<'_> {
                             ..
                         }),
                     )
-                    // "For each loyalty counter on planeswalkers you control".
+                    // "For each loyalty counter on planeswalkers you control", or "for each +1/+1
+                    // counter among other creatures you control".
                     | Amount::Counters(
                         Objects::All {
                             zone: Zone::Battlefield,
                             ..
-                        },
+                        }
+                        | Objects::Other(Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }),
                         _,
                     )
                     // "For each other Zombie you control and each Zombie card in your graveyard".

@@ -23011,5 +23011,20 @@
       "chosen"
     ],
     "extra": []
+  },
+  "Komainu Battle Armor": {
+    "reason": "wording",
+    "note": "The card has one triggered ability with two trigger events, and the renderer says \"whenever\" for each. Only one of them can happen for a given attacker, so it triggers once, as printed.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, goad -> deal, deal, goad"
+  },
+  "Ascendant Acolyte": {
+    "reason": "wording",
+    "note": "\"Among other creatures you control\" counts the +1/+1 counters on all of those creatures together. The renderer says the number of +1/+1 counters on each other creature you control, which is the same total.",
+    "missing": [
+      "among"
+    ],
+    "extra": []
   }
 }

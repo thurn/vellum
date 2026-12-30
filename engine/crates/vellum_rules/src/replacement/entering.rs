@@ -357,7 +357,7 @@ pub(super) fn entering<L: Layout>(
                         ..
                     }),
                 )
-                | Amount::Counters(Objects::All { .. }, _)
+                | Amount::Counters(Objects::All { .. } | Objects::Other(Objects::All { .. }), _)
                 | Amount::Count(
                     Objects::All {
                         zone: vellum_card::Zone::Battlefield | vellum_card::Zone::Graveyard,

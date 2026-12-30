@@ -12,6 +12,11 @@ was not found and fixed in the same session. Newest first.
   and it landed while `vellum_rules` did not compile, so its test never ran.
   Guard: the test
   `that_player_is_refused_under_a_creature_attacking_or_entering`.
+- A permanent that enters with a counter for each counter among other
+  creatures got none: the card check accepted the amount, but entering read
+  only the same amount without "other", and any amount it did not list counted
+  the cards exiled to pay for the spell, which is zero. Guard: the scenario of
+  Ascendant Acolyte with counters on creatures of both players.
 
 - A mana ability that removes "one or more" counters, activated at priority,
   offered removing none: the prompt for the number asked with a minimum of 0
