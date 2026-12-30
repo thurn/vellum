@@ -127,6 +127,7 @@ pub struct Wording {
     time_last: bool,
     others_together: bool,
     target_first: bool,
+    losses_last: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -178,6 +179,7 @@ impl Wording {
             time_last: false,
             others_together: false,
             target_first: false,
+            losses_last: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -572,6 +574,22 @@ impl Wording {
     /// Whether the card records [`Wording::says_target_first`].
     pub const fn chooses_target_first(&self) -> bool {
         self.target_first
+    }
+
+    /// "All lands have ... and lose all other abilities", of an effect that removes abilities
+    /// and then grants one, where another card says "lose all abilities and have".
+    #[must_use]
+    pub const fn says_losses_last(self) -> Wording {
+        Wording {
+            losses_last: true,
+            ..self
+        }
+    }
+
+    /// Whether the card names the granted ability before the abilities that are lost.
+    #[must_use]
+    pub const fn names_losses_last(&self) -> bool {
+        self.losses_last
     }
 
     /// "Double all damage that creatures you control would deal", where another card says

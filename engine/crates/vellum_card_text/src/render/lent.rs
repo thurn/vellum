@@ -96,10 +96,7 @@ impl Ctx {
                 let cards = self.noun(filter, kind).plural(kind);
                 format!("{which} of all {cards} exiled with {}", self.this)
             }
-            crate::LentFrom::Graveyards(filter) => {
-                let cards = self.noun(filter, kind).plural(kind);
-                format!("{which} of all {cards} in all graveyards")
-            }
+            crate::LentFrom::Graveyards(filter) => self.in_graveyards(which, filter),
             crate::LentFrom::Exile(filter) => {
                 let cards = self.noun(filter, kind).plural(kind);
                 if let Some((head, tail)) = cards.split_once(" with ") {
@@ -114,7 +111,8 @@ impl Ctx {
                 if lent.which == crate::Lends::Loyalty {
                     format!("{which} of all other {permanents} on the battlefield")
                 } else {
-                    format!("{which} of {permanents}")
+                    let all = if self.says_each() { "all " } else { "" };
+                    format!("{which} of {all}{permanents}")
                 }
             }
             crate::LentFrom::ChosenPermanent => format!("{which} of {}", self.chosen_permanent()),
@@ -150,6 +148,20 @@ impl Ctx {
         } else {
             format!("{from} except mana abilities")
         }
+    }
+
+    /// `which` abilities of the cards in graveyards that `filter` accepts.
+    fn in_graveyards(&mut self, which: &str, filter: Filter) -> String {
+        // A graveyard holds only its owner's cards: "all artifact cards in your graveyard".
+        let (filter, whose) = match filter {
+            Filter::All(&[filter, Filter::Owned(&crate::effect::Players::You)]) => {
+                (filter, "your graveyard")
+            }
+            filter => (filter, "all graveyards"),
+        };
+        let kind = Kind::Card(None);
+        let cards = self.noun(filter, kind).plural(kind);
+        format!("{which} of all {cards} in {whose}")
     }
 
     /// "Flying as long as a card exiled with it has flying. The same is true for ..."

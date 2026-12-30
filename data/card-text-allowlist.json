@@ -16896,17 +16896,6 @@
     ],
     "order": "draw, discard, discard -> draw, discard"
   },
-  "Thranduil, the Elvenking": {
-    "reason": "wording",
-    "note": "The Elf cards you own in all graveyards are the Elf cards in your graveyard, because a card goes only to its owner's graveyard.",
-    "missing": [
-      "your"
-    ],
-    "extra": [
-      "own",
-      "you"
-    ]
-  },
   "Occult Epiphany": {
     "reason": "wording",
     "note": "The renderer counts the card types among the discarded cards as \"them\" and writes the token count as X, which is the same number.",
@@ -22662,6 +22651,23 @@
     "missing": [],
     "extra": [
       "owner"
+    ]
+  },
+  "Trazyn the Infinite": {
+    "reason": "wording",
+    "note": "A static ability of a permanent works only while it is on the battlefield, so the rendered text leaves out \"as long as it's on the battlefield\".",
+    "missing": [
+      "battlefield",
+      "long"
+    ],
+    "extra": []
+  },
+  "Drach'Nyen": {
+    "reason": "wording",
+    "note": "The total power of the cards exiled with it is the exiled card's power when it exiled one card, and the ruling gives their total when a copied ability exiled more.",
+    "missing": [],
+    "extra": [
+      "total"
     ]
   }
 }

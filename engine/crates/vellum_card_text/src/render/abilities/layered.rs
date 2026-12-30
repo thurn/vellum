@@ -355,6 +355,20 @@ impl Ctx {
                 format!("{who} loses all land types and abilities, and it gains {granted}")
             };
         }
+        // "All lands have "{T}: Add one mana of any color" and lose all other abilities", as
+        // Toxicrene says it.
+        if self.says_losses_last()
+            && let [Modification::LoseAllAbilities, Modification::Grant(ix)] = *layer.modifications
+        {
+            // The quoted ability is inside the sentence, so it ends with no period of its own.
+            let granted = self.granted(ix).replace(".\"", "\"");
+            let (has, loses) = if plural {
+                ("have", "lose")
+            } else {
+                ("has", "loses")
+            };
+            return format!("{who} {has} {granted} and {loses} all other abilities");
+        }
         // "Enchanted creature loses all abilities and is a Citizen with base power and toughness
         // 1/1 and "{T}: Add {C}" named Humble Merchant", as Honest Work says.
         if let [
