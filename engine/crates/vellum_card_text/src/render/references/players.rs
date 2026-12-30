@@ -260,6 +260,7 @@ impl Ctx {
     }
 
     /// "Each player with exactly 13 life", or "[players] who [condition]".
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of condition")]
     fn players_with(&mut self, players: Players, condition: &crate::Condition) -> String {
         match condition {
             crate::Condition::DamageHistory(crate::PlayerDamage::ByThis) => {

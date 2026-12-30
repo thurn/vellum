@@ -1,16 +1,18 @@
 //! Continuous effects: what a static ability does all the time, and the replacement effects
 //! and layered modifications cards create.
 
-use crate::characteristics::{BasicLandTypes, Keywords, Subtype, Subtypes, Types};
+use crate::characteristics::{Keywords, Subtype, Types};
 use crate::effect::{Amount, Condition, Objects, Players};
 use crate::index::{AbilityIx, GrantIx};
-use crate::words::{ColorWords, LandTypeWords, SubtypeWord, Words};
+use crate::words::{ColorWords, LandTypeWords, SubtypeWord};
 
 mod ability_cost;
 mod affected;
 mod amounts;
 mod asks;
 mod duration;
+mod gives;
+mod layer;
 mod lent;
 mod mana_change;
 mod names;
@@ -21,6 +23,7 @@ mod rule_change;
 
 pub use ability_cost::{AbilityCost, CostedAbilities, names_maker};
 pub use duration::{Duration, SourceBound};
+pub use layer::Layer;
 pub use lent::{Lends, Lent, LentFrom};
 pub use mana_change::{Added, ChosenManaAmount, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
@@ -668,202 +671,10 @@ pub enum FlashbackCost {
 // take, so a signed change makes no `Modification` larger.
 const _: () = assert!(size_of::<Modification>() == 24);
 
-impl Modification {
-    /// The subtypes this modification can give a permanent or name in a keyword.
-    pub(crate) fn granted_subtypes(&self) -> Option<Subtypes> {
-        // "Islandwalk" asks whether a land the defending player controls is an Island
-        // (CR 702.14c), so a landwalk names its subtype.
-        match *self {
-            Modification::AddSubtypeWord(word) | Modification::SetSubtypeWord(word) => {
-                Some(Subtypes::of(&[word.read(&Words::NONE)]))
-            }
-            Modification::SetLandTypeWords(types) => Some(
-                types
-                    .read(&Words::NONE)
-                    .subtypes()
-                    .fold(Subtypes::NONE, Subtypes::with),
-            ),
-            Modification::Chosen {
-                kind: ChosenKind::BasicLandType,
-                ..
-            }
-            | Modification::AddEveryBasicLandType
-            | Modification::AddEveryLandType => Some(
-                BasicLandTypes::ALL
-                    .subtypes()
-                    .fold(Subtypes::NONE, Subtypes::with),
-            ),
-            Modification::AddKeywords(keywords) => Some(keywords.landwalk()),
-            Modification::Control
-            | Modification::AddTypes(_)
-            | Modification::AddSupertypes(_)
-            | Modification::RemoveSupertypes(_)
-            | Modification::RemoveSubtype(_)
-            | Modification::RemoveTypes(_)
-            | Modification::SetTypes(_)
-            | Modification::Grant(_)
-            | Modification::DefinePt { .. }
-            | Modification::ModifyPt(..)
-            | Modification::ModifyPtLarge(..)
-            | Modification::MultiplyPt { .. }
-            | Modification::ModifyPtBy { .. }
-            | Modification::LoseAllAbilities
-            | Modification::LoseNonManaAbilities
-            | Modification::LoseCreatureTypes
-            | Modification::LoseLandTypes
-            | Modification::LoseAbility(_)
-            | Modification::LoseKeywords(_)
-            | Modification::LoseProtectionFrom(_)
-            | Modification::LoseProtection
-            | Modification::LoseBandsWithOther
-            | Modification::LoseWard
-            | Modification::LoseLandwalk
-            | Modification::CantHaveKeywords(_)
-            | Modification::SetColorWords(_)
-            | Modification::AddColorWords(_)
-            | Modification::Chosen { .. }
-            | Modification::SetBasePt(..)
-            | Modification::SwitchPt
-            | Modification::AddProtection(_)
-            | Modification::GrantEscape
-            | Modification::HexproofFromChosenColor
-            | Modification::ColorOfManaProduced
-            | Modification::HexproofFromOwnColors
-            | Modification::GrantRetrace
-            | Modification::GrantJumpStart
-            | Modification::GrantEscapeFor(_)
-            | Modification::GrantBeamMeUp { .. }
-            | Modification::GrantMiracle(_)
-            | Modification::GrantMiracleReduced(_)
-            | Modification::BorrowKeywords { .. }
-            | Modification::BorrowProtection(_)
-            | Modification::GrantDredge(_)
-            | Modification::GrantMayhem
-            | Modification::GrantFlashback { .. }
-            | Modification::GrantToCards(_)
-            | Modification::GrantEncoreForManaValue
-            | Modification::SetName(_)
-            | Modification::AllNames(_)
-            | Modification::ControlBy(_)
-            | Modification::ControlledByMonarch
-            | Modification::SetBasePower(_)
-            | Modification::SetBaseToughness(_)
-            | Modification::AddEveryCreatureType
-            | Modification::AddEveryNonbasicLandType
-            | Modification::CopyCreatureTypesFrom(_)
-            | Modification::GrantOthers
-            | Modification::CopyEntryChoice
-            | Modification::ReadColorWordsAsChosen
-            | Modification::Lend(_) => None,
-        }
-    }
-
-    /// Whether this grants a keyword or increases power or toughness without reducing either.
-    pub(crate) fn helps_target(&self) -> bool {
-        match *self {
-            Modification::AddKeywords(_)
-            | Modification::HexproofFromChosenColor
-            | Modification::HexproofFromOwnColors
-            | Modification::MultiplyPt { .. } => true,
-            // An amount is never less than zero (CR 107.1b), so the sign of power decides, as
-            // it does for most "+X/-X" pump spells.
-            Modification::ModifyPtBy { signs, .. } => !signs.lowers_power(),
-            Modification::ModifyPt(power, toughness) => {
-                power >= 0 && toughness >= 0 && (power, toughness) != (0, 0)
-            }
-            Modification::ModifyPtLarge(power, toughness) => power >= 0 && toughness >= 0,
-            Modification::Control
-            | Modification::AddTypes(_)
-            | Modification::AddSupertypes(_)
-            | Modification::RemoveSupertypes(_)
-            | Modification::RemoveSubtype(_)
-            | Modification::RemoveTypes(_)
-            | Modification::SetTypes(_)
-            | Modification::AddSubtypeWord(_)
-            | Modification::SetSubtypeWord(_)
-            | Modification::SetLandTypeWords(_)
-            | Modification::Grant(_)
-            | Modification::DefinePt { .. }
-            | Modification::LoseAllAbilities
-            | Modification::LoseNonManaAbilities
-            | Modification::LoseCreatureTypes
-            | Modification::LoseLandTypes
-            | Modification::LoseAbility(_)
-            | Modification::LoseKeywords(_)
-            | Modification::LoseProtectionFrom(_)
-            | Modification::LoseProtection
-            | Modification::LoseBandsWithOther
-            | Modification::LoseWard
-            | Modification::LoseLandwalk
-            | Modification::CantHaveKeywords(_)
-            | Modification::SetColorWords(_)
-            | Modification::AddColorWords(_)
-            | Modification::Chosen { .. }
-            | Modification::SetBasePt(..)
-            | Modification::SwitchPt
-            | Modification::AddProtection(_)
-            | Modification::ColorOfManaProduced
-            | Modification::GrantEscape
-            | Modification::GrantRetrace
-            | Modification::GrantJumpStart
-            | Modification::GrantEscapeFor(_)
-            | Modification::GrantBeamMeUp { .. }
-            | Modification::GrantMiracle(_)
-            | Modification::GrantMiracleReduced(_)
-            | Modification::BorrowKeywords { .. }
-            | Modification::BorrowProtection(_)
-            | Modification::GrantDredge(_)
-            | Modification::GrantMayhem
-            | Modification::AddEveryBasicLandType
-            | Modification::AddEveryNonbasicLandType
-            | Modification::AddEveryLandType
-            | Modification::GrantFlashback { .. }
-            | Modification::GrantToCards(_)
-            | Modification::GrantEncoreForManaValue
-            | Modification::SetName(_)
-            | Modification::AllNames(_)
-            | Modification::ControlBy(_)
-            | Modification::ControlledByMonarch
-            | Modification::SetBasePower(_)
-            | Modification::SetBaseToughness(_)
-            | Modification::AddEveryCreatureType
-            | Modification::CopyCreatureTypesFrom(_)
-            | Modification::GrantOthers
-            | Modification::CopyEntryChoice
-            | Modification::ReadColorWordsAsChosen
-            | Modification::Lend(_) => false,
-        }
-    }
-}
-
 /// The parts of one resolving continuous effect ([`crate::Effect::Modify`]) the engine begins
 /// at once: as many as a card says ("loses all abilities and becomes a green Elk creature with
 /// base power and toughness 3/3" is five) with room to spare.
 pub const MODIFY_PARTS: usize = 8;
-
-/// The layers and sublayers continuous effects apply in, in order
-/// ([CR 613.1](https://yawgatog.com/resources/magic-rules/#R6131),
-/// [CR 613.4](https://yawgatog.com/resources/magic-rules/#R6134)). Layer 1, copy effects, is
-/// applied by choosing the copiable values before any of these.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Layer {
-    Control,
-    /// Layer 4 starts with characteristic-defining abilities too (see CR 613.3).
-    TypeDefining,
-    Type,
-    /// Layer 5 starts with characteristic-defining abilities (see CR 613.3).
-    ColorDefining,
-    Color,
-    Ability,
-    /// 7a: characteristic-defining abilities that define power and toughness.
-    PtDefining,
-    /// 7b: effects that set power and toughness to a number or value.
-    PtSetting,
-    /// 7c: effects and counters that modify power and toughness.
-    PtModifying,
-    /// 7d: effects that switch power and toughness.
-    PtSwitching,
-}
 
 mod builders;
 
