@@ -56,18 +56,37 @@ pub mod scenarios {
                 ME.has_subtype(PASSAGE, Subtype::Island, true),
                 ME.tapped(PASSAGE, 1),
             ]),
-        Scenario::new(
-            "the chosen type is defined before Urborg adds its type, whichever was first",
-        )
-        .interaction(&[Card::UrborgTombOfYawgmoth])
-        .hand(P0, &[PASSAGE])
-        .battlefield(P0, &[Card::UrborgTombOfYawgmoth])
-        .actions(&[
-            ME.plays(PASSAGE),
-            ME.chooses_named("Plains"),
-            ME.no(),
-            ME.has_subtype(PASSAGE, Subtype::Plains, true),
-            ME.has_subtype(PASSAGE, Subtype::Swamp, true),
-        ]),
+        // The chosen type is no characteristic-defining ability, which "does not set the values
+        // of such characteristics only if certain conditions are met" (CR 604.3a).
+        Scenario::new("an older Urborg's Swamp type is replaced by the chosen type")
+            .interaction(&[Card::UrborgTombOfYawgmoth])
+            .hand(P0, &[PASSAGE])
+            .battlefield(P0, &[Card::UrborgTombOfYawgmoth])
+            .actions(&[
+                ME.plays(PASSAGE),
+                ME.chooses_named("Plains"),
+                ME.no(),
+                ME.has_subtype(PASSAGE, Subtype::Plains, true),
+                ME.has_subtype(PASSAGE, Subtype::Swamp, false),
+            ]),
+        // The sorcery can be cast, so the turn does not end before the types are read.
+        Scenario::new("a newer Urborg adds Swamp to the chosen type")
+            .interaction(&[Card::UrborgTombOfYawgmoth])
+            .hand(P0, &[PASSAGE, Card::UrborgTombOfYawgmoth, Prop::Sorcery])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P0, &[Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island])
+            .actions(&[
+                ME.plays(PASSAGE),
+                ME.chooses_named("Plains"),
+                ME.no(),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.done_attacking(),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.plays(Card::UrborgTombOfYawgmoth),
+                ME.has_subtype(PASSAGE, Subtype::Plains, true),
+                ME.has_subtype(PASSAGE, Subtype::Swamp, true),
+            ]),
     ];
 }

@@ -46,6 +46,18 @@ was not found and fixed in the same session. Newest first.
   `a_creature_whose_costly_block_is_refused_still_blocks_another_for_free` in
   `vellum_rules_tests`.
 
+- A land that is a chosen type kept the types that older cards add to lands.
+  With Urborg, Tomb of Yawgmoth already on the battlefield, a Multiversal
+  Passage chosen as Plains was also a Swamp. The engine took "This land is the
+  chosen type" for a characteristic-defining ability and applied it first in
+  layer 4. It is not one, because it sets a type only if one was chosen, and CR
+  604.3a excludes an ability that sets characteristics "only if certain
+  conditions are met". `defines_itself` in
+  `engine/crates/vellum_rules/src/continuous/layers/listing.rs` no longer counts
+  a chosen type, so it applies in timestamp order. An entry here recorded the
+  opposite reading as a fix (068a2f4bf5) and is removed. Guard: Multiversal
+  Passage's scenarios with an older and a newer Urborg.
+
 - "Choose a creature at random" chose a Dragon half the time beside 100
   identical Saproling tokens, where it should choose it once in 101 times. A
   large game keeps identical tokens in one slot, and `chance::pick_at_random`
@@ -5297,21 +5309,6 @@ was not found and fixed in the same session. Newest first.
   `a_permanent_that_a_cost_sacrifices_is_tapped_for_its_mana_first` and
   `a_permanent_that_a_cost_sacrifices_is_not_sacrificed_for_its_mana` in
   `engine/crates/vellum_rules_tests/tests/all/own_costs.rs`.
-
-- **A land that is a type chosen as it entered erased the types that other cards
-  add to lands.** Multiversal Passage says "This land is the chosen type." With
-  Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
-
-- **A land that is a type chosen as it entered erased the types that other cards
-  add to lands.** Multiversal Passage says "This land is the chosen type." With
-  Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
-  battlefield, a Passage chosen as Plains was only a Plains, not also a Swamp or
-  a Forest. The ability is characteristic-defining, so it applies first in layer
-  4 (CR 604.3, CR 613.3), and the engine applied it in timestamp order.
-  `list_static` in `engine/crates/vellum_rules/src/continuous/layers/listing.rs`
-  now lists such a type ability in its own `Layer::TypeDefining`, as color and
-  power already have one. Guard: that layer, and Multiversal Passage's scenario
-  with Urborg.
 
 - **An ability that triggers when counters are put on another permanent counted
   a stack of alike tokens as one permanent.** In the large layout, five alike
