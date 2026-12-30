@@ -101,7 +101,7 @@ def test_a_cost_that_disagrees_with_the_line_is_refused(
     assert build.casting == []
 
 
-@pytest.mark.parametrize("name", ("Cipher", "Phasing", "Freerunning"))
+@pytest.mark.parametrize("name", ("Cipher", "Recover", "Freerunning"))
 def test_a_keyword_with_no_builder_is_counted_by_name(name: str) -> None:
     with pytest.raises(Unsupported) as raised:
         keywords.keyword(name, Build(oracle_lines=[name]))

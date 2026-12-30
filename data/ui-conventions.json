@@ -6221,7 +6221,7 @@
     {
       "kind": "not-seen",
       "name": "Phased-out permanents",
-      "rule": "A phased-out permanent stays where it lay, faded. It is never offered as a candidate, and its inspection panel says \"Phased out\"."
+      "rule": "A phased-out permanent stays where it lay, faded. It is never offered as a candidate, and its inspection panel says \"Phased out\". Permanents that phase out and in during one untap step change together, before anything untaps. Inspecting a battlefield permanent with phasing, its own or granted, shows a line with the reminder text of phasing, built like the shadow line."
     },
     {
       "kind": "not-seen",

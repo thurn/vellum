@@ -655,6 +655,23 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// Lists `slot`, which phases in, on the battlefield among the permanents with timestamps
+    /// around its own, which it keeps (see CR 702.26d): where it was before it phased out, unless
+    /// one of them has had a new timestamp.
+    pub(crate) fn return_to_battlefield(&mut self, slot: L::Slot) -> Result<(), Full> {
+        let timestamp = self.object(slot).timestamp;
+        let earlier = |&at: &L::Slot| self.object(at).timestamp <= timestamp;
+        let place =
+            (self.battlefield.iter().position(|at| !earlier(at))).unwrap_or(self.battlefield.len());
+        self.enter_battlefield(slot)?;
+        self.battlefield.as_mut_slice()[place..].rotate_right(1);
+        for i in place..self.battlefield.len() {
+            let at = self.battlefield.as_slice()[i];
+            self.object_mut(at).battlefield_index = crate::layout::index::<L>(i);
+        }
+        Ok(())
+    }
+
     /// Takes `slot` off the battlefield list, keeping the others in order.
     pub(crate) fn leave_battlefield(&mut self, slot: L::Slot) {
         let Some(i) = self.battlefield_position(slot) else {

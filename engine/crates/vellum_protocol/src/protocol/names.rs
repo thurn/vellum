@@ -215,7 +215,8 @@ pub enum CardType {
     Sorcery,
 }
 
-/// A keyword ability a permanent can show (CR 702), those implemented permanents use in combat.
+/// A keyword ability a permanent can show (CR 702), those implemented permanents
+/// use in combat, and phasing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Keyword {
@@ -230,10 +231,11 @@ pub enum Keyword {
     Skulk,
     Horsemanship,
     Flanking,
+    Phasing,
 }
 
 impl Keyword {
-    pub const ALL: [(Keywords, Keyword); 11] = [
+    pub const ALL: [(Keywords, Keyword); 12] = [
         (Keywords::FIRST_STRIKE, Keyword::FirstStrike),
         (Keywords::FLYING, Keyword::Flying),
         (Keywords::REACH, Keyword::Reach),
@@ -245,6 +247,7 @@ impl Keyword {
         (Keywords::SKULK, Keyword::Skulk),
         (Keywords::HORSEMANSHIP, Keyword::Horsemanship),
         (Keywords::FLANKING, Keyword::Flanking),
+        (Keywords::PHASING, Keyword::Phasing),
     ];
 }
 

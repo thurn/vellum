@@ -3350,6 +3350,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_WHITE", HexproofFromWhiteAbility.class);
         SNAPSHOT_KEYWORDS.put("CHANGELING", ChangelingAbility.class);
         SNAPSHOT_KEYWORDS.put("DEVOID", DevoidAbility.class);
+        SNAPSHOT_KEYWORDS.put("PHASING", mage.abilities.keyword.PhasingAbility.class);
         SNAPSHOT_KEYWORDS.put("PLAINSWALK", PlainswalkAbility.class);
         SNAPSHOT_KEYWORDS.put("ISLANDWALK", IslandwalkAbility.class);
         SNAPSHOT_KEYWORDS.put("SWAMPWALK", SwampwalkAbility.class);

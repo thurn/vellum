@@ -50,6 +50,8 @@ hud-inspector-skulk = This creature can't be blocked by creatures with greater p
 hud-inspector-horsemanship = This creature can't be blocked except by creatures with horsemanship.
 # Composed: as hud-inspector-shadow; not seen in Arena.
 hud-inspector-flanking = Whenever this creature becomes blocked by a creature without flanking, the blocking creature gets -1/-1 until end of turn.
+# Composed: as hud-inspector-shadow; not seen in Arena.
+hud-inspector-phasing = This phases in or out before you untap during each of your untap steps. While it's phased out, it's treated as though it doesn't exist.
 # Arena: KjeB9GiU-3c 1:04:54.0 (the last line of the note beside a hovered plotted card).
 hud-inspector-entered-exile = Entered Exile this turn.
 # Composed: as `hud-inspector-level`.

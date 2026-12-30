@@ -11,7 +11,8 @@
 //! when a permanent phases in or out."
 //!
 //! A game with nothing phased out reads one empty set, in the untap step and as a permanent
-//! leaves the battlefield.
+//! leaves the battlefield. One in which nothing can have the keyword phasing also tests one
+//! capability in the untap step.
 //!
 //! Implements: none. The mutators update the battlefield and phased-out records together.
 //!
@@ -75,7 +76,8 @@ impl<L: Layout> State<L> {
     ///
     /// Each permanent that phases out directly remembers who controlled it if that is not its
     /// base controller ([`Memo::PhasedOutUnder`]), since that player's untap step phases it in
-    /// ([`State::phasing_in_for`]).
+    /// ([`State::phasing_in_for`]). One that phased out directly before, and is attached to a
+    /// permanent that phases out now, remembers it too, so that it doesn't wait for that one.
     ///
     /// # Panics
     ///
@@ -95,6 +97,18 @@ impl<L: Layout> State<L> {
             }
             let under = self.controller(slot);
             if under != o.base_controller {
+                self.remember(slot, Memo::PhasedOutUnder(under))?;
+            }
+        }
+        // What phased out directly before, attached to one of these, still phases in by itself
+        // (see CR 702.26i). The memo tells it from what phases out indirectly now.
+        let before = self.phased_out;
+        for slot in before.iter() {
+            let o = self.object(slot);
+            let under = o.base_controller;
+            if o.attached_to.is_some_and(|host| all.contains(host))
+                && self.phased_out_under(slot).is_none()
+            {
                 self.remember(slot, Memo::PhasedOutUnder(under))?;
             }
         }
@@ -154,14 +168,19 @@ impl<L: Layout> State<L> {
             self.expire(Duration::through_next_turns_combat(seat));
         }
         for slot in self.phased_out.iter() {
-            let o = self.object(slot);
-            let base = o.base_controller;
+            let base = self.object(slot).base_controller;
             let under = self.phased_out_under(slot).unwrap_or(base);
-            if self.players().contains(under) || !passed.contains(under) {
+            if self.players().contains(under)
+                || !passed.contains(under)
+                || self.phased_out_indirectly(slot)
+            {
                 continue;
             }
             self.forget_phased_out_under(Bitboard::single(slot));
-            if next != base {
+            // The memo also tells that it phased out directly, which matters while what it is
+            // attached to is phased out ([`State::phased_out_indirectly`]).
+            let host_out = |host| self.phased_out.contains(host);
+            if next != base || self.object(slot).attached_to.is_some_and(host_out) {
                 self.remember(slot, Memo::PhasedOutUnder(next))?;
             }
         }
@@ -187,7 +206,7 @@ impl<L: Layout> State<L> {
         self.phased_out &= !slots;
         let tapped = self.phases_in_tapped();
         for slot in slots.iter() {
-            self.enter_battlefield(slot)?;
+            self.return_to_battlefield(slot)?;
             let staying = self.phased_out;
             let o = self.object_mut(slot);
             o.flags.set(Flag::PhasedOut, false);
@@ -227,12 +246,12 @@ impl<L: Layout> State<L> {
             return PhasedOut(out);
         }
         let direct = out.filter(|slot| {
-            let o = self.object(slot);
+            let base = self.object(slot).base_controller;
             !held.contains(slot)
-                && !o.attached_to.is_some_and(|host| out.contains(host))
-                && self.phased_out_under(slot).unwrap_or(o.base_controller) == player
+                && !self.phased_out_indirectly(slot)
+                && self.phased_out_under(slot).unwrap_or(base) == player
         });
-        PhasedOut(self.with_attached(direct, out))
+        self.phasing_in_among(direct)
     }
 
     /// The phased-out permanents of `slots`, with what phased out indirectly with them: those that
@@ -240,7 +259,20 @@ impl<L: Layout> State<L> {
     /// ([`Memo::PhasedOutUntil`]).
     pub fn phasing_in_among(&self, slots: Bitboard<L::Slot>) -> PhasedOut<L> {
         let out = self.phased_out;
-        PhasedOut(self.with_attached(slots & out, out))
+        let waiting = out.filter(|slot| self.phased_out_indirectly(slot));
+        PhasedOut(self.with_attached(slots & out, waiting))
+    }
+
+    /// Whether the phased-out permanent in `slot` phased out indirectly, so that it phases in
+    /// along with what it is attached to (see [CR 702.26g]): "An Aura, Equipment, or
+    /// Fortification that phased out indirectly won't phase in by itself, but instead phases in
+    /// along with the permanent it's attached to." One that phased out directly, and whose host
+    /// phased out later, has a [`Memo::PhasedOutUnder`].
+    ///
+    /// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
+    pub fn phased_out_indirectly(&self, slot: L::Slot) -> bool {
+        (self.object(slot).attached_to).is_some_and(|host| self.phased_out.contains(host))
+            && self.phased_out_under(slot).is_none()
     }
 
     /// Has the phased-out permanents of `active`, whose turn begins, count as under their control

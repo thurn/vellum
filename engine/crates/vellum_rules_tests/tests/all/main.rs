@@ -494,6 +494,7 @@ mod pay_life_in_turns;
 mod payment;
 mod phase_out_unchosen;
 mod phasing;
+mod phasing_keyword;
 mod phyrexian;
 mod phyrexian_beside_colors;
 mod play_limits;

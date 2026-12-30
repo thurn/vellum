@@ -3564,7 +3564,10 @@ recordings do not show them.
   without asking, as far as the recordings show.
 - **Phased-out permanents.** A phased-out permanent stays where it lay, faded.
   It is never offered as a candidate, and its inspection panel says "Phased
-  out".
+  out". Permanents that phase out and in during one untap step change together,
+  before anything untaps. Inspecting a battlefield permanent with phasing, its
+  own or granted, shows a line with the reminder text of phasing, built like the
+  shadow line.
 - **Pick-up mode.** Pressing Confirm on a card or item that must be dragged to a
   destination picks it up, lifting it as a drag does; directional moves then
   step only among valid drop targets, Confirm drops it, and Cancel puts it back.

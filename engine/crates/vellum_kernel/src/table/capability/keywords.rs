@@ -63,6 +63,9 @@ pub(super) fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     if keywords.contains(Keywords::SPACE_SCULPTOR) {
         found |= Capability::Sectors.bit();
     }
+    if keywords.contains(Keywords::PHASING) {
+        found |= Capability::Phasing.bit();
+    }
     if keywords.contains(Keywords::SHADOW) {
         found |= Capability::Shadow.bit();
     }

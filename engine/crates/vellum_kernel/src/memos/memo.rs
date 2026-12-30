@@ -76,7 +76,8 @@ pub enum Memo<L: Layout = Small> {
     /// who put it onto the battlefield: it phases in during that player's untap step
     /// (see [CR 702.26a]): "all phased-out permanents that had phased out under that player's
     /// control “phase in.”" A permanent without it phased out under its base controller's
-    /// control ([`crate::phasing`]).
+    /// control, or indirectly ([`crate::phasing`]). An attachment that phased out directly also has
+    /// it, whoever the player is, once what it is attached to has phased out after it.
     ///
     /// [CR 702.26a]: https://yawgatog.com/resources/magic-rules/#R70226a
     PhasedOutUnder(Seat),

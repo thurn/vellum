@@ -269,7 +269,7 @@ pub fn player_view_after<L: Layout>(
             next_active: Some(side(obs, vellum_engine::next_turn_player(obs.shown(), t))),
         },
         players,
-        battlefield: slots(obs.battlefield().iter().chain(&phased_out).copied()),
+        battlefield: slots(battlefield_order(obs, &phased_out)),
         objects,
         stack,
         stops,
@@ -336,7 +336,7 @@ fn add_battlefield_objects<L: Layout>(
         }
     }
     // Phased-out permanents are on the battlefield by their zone, but in no battlefield list:
-    // the view still sends them, marked, after the rest ([CR 702.26b]): "a phased-out
+    // the view still sends them, marked ([`battlefield_order`], [CR 702.26b]): "a phased-out
     // permanent is treated as though it does not exist".
     //
     // [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
@@ -344,6 +344,19 @@ fn add_battlefield_objects<L: Layout>(
     let phased_out: Vec<L::Slot> = phased_out.collect();
     objects.extend(phased_out.iter().map(|&s| drawing.object(s)));
     phased_out
+}
+
+/// The battlefield as a view lists it: each of `phased_out` stays among the permanents with
+/// timestamps around its own, where the kernel lists it again as it phases in, so that it and
+/// its neighbors lie still.
+fn battlefield_order<L: Layout>(obs: Observation<'_, L>, phased_out: &[L::Slot]) -> Vec<L::Slot> {
+    let mut order = obs.battlefield().to_vec();
+    for &slot in phased_out {
+        let timestamp = obs.object(slot).timestamp();
+        let place = (order.iter()).position(|&at| obs.object(at).timestamp() > timestamp);
+        order.insert(place.unwrap_or(order.len()), slot);
+    }
+    order
 }
 
 pub(super) fn pending_attackers<L: Layout>(moment: Moment<'_, L>) -> Option<Vec<ObjectId>> {
