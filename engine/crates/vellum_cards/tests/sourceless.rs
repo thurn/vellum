@@ -31,15 +31,19 @@ use vellum_engine::{
 };
 use vellum_exhaust::invariants;
 
-/// A basic Plains Mountain so library searches for basic lands find a card and emblems that watch
-/// Mountains entering trigger. It is an artifact too, so that an emblem that targets an artifact
+/// A basic Plains Swamp Mountain so library searches for basic lands find a card, emblems that
+/// watch Mountains entering trigger, and an emblem's ability that costs black mana can be paid. It is an artifact too, so that an emblem that targets an artifact
 /// has one, and one that isn't a creature.
 static BASIC_LAND: CardDef = vellum_card::definition::card(
     "Sourceless Test Plains",
     &[Face::EMPTY
         .supertypes(Supertypes::BASIC)
         .types(Types::ARTIFACT.union(Types::LAND))
-        .subtypes(Subtypes::of(&[Subtype::Plains, Subtype::Mountain]))],
+        .subtypes(Subtypes::of(&[
+            Subtype::Plains,
+            Subtype::Swamp,
+            Subtype::Mountain,
+        ]))],
 );
 
 /// A zero-mana creature with every creature type so combat, creature targets, and
@@ -348,7 +352,7 @@ impl Harness {
             matches!(opt, Opt::Activate { slot: of, ability: ObjectAbility::Own(i) }
                 if of == slot && i.index() == index)
         };
-        self.pick(&d, wanted, "the ability");
+        self.pick(&d, wanted, &format!("the ability of {context}"));
         self.resolve_all(None, context);
     }
 

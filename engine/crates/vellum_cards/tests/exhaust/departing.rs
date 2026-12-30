@@ -9,8 +9,8 @@
 //! ability resolves alone and the two positions are compared.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, Condition, CounterKind, Effect, Filter, Node, Objects,
-    Recipients,
+    Ability, AbilityKind, Amount, CardDef, ChoiceEffect, Condition, CounterKind, Effect, Filter,
+    GroupRoll, Node, Objects, Recipients, phrases::PLAYERS_BEING_ATTACKED,
 };
 use vellum_cards::{CARDS, derive, names};
 use vellum_engine::state::StackEntry;
@@ -217,6 +217,43 @@ fn rests_on_sacrificing_source(ability: &Ability) -> bool {
     })
 }
 
+/// Whether the ability moves a counter off its source, as graft does. A source that has left has
+/// none to give ([CR 122.5]): "If either of these actions isn't possible, it's not possible to
+/// move a counter".
+///
+/// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
+fn moves_counters_off_source(ability: &Ability) -> bool {
+    ability.data_effects().any(|effect| {
+        effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::MoveCounter {
+                    from: Objects::This,
+                    ..
+                }
+            )
+        })
+    })
+}
+
+/// Whether the ability rolls a die for each player being attacked. A source that has left combat
+/// attacks no one ([CR 506.4]), so where it attacked alone there is nothing to roll.
+///
+/// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
+fn rolls_for_each_player_attacked(ability: &Ability) -> bool {
+    ability.data_effects().any(|effect| {
+        effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::Choice(ChoiceEffect::RollGroup(GroupRoll {
+                    count: PLAYERS_BEING_ATTACKED,
+                    ..
+                }))
+            )
+        })
+    })
+}
+
 /// Removing the source changes the result of an explicit battlefield check.
 fn requires_source_on_battlefield(ability: &Ability) -> bool {
     ability.data_effects().any(|effect| {
@@ -224,7 +261,8 @@ fn requires_source_on_battlefield(ability: &Ability) -> bool {
             matches!(
                 instruction,
                 Effect::If {
-                    condition: Condition::Is(Objects::This, Filter::InZone(Zone::Battlefield)),
+                    condition: Condition::Is(Objects::This, Filter::InZone(Zone::Battlefield))
+                        | Condition::OnBattlefield(Objects::This),
                     ..
                 }
             )
@@ -233,8 +271,8 @@ fn requires_source_on_battlefield(ability: &Ability) -> bool {
 }
 
 fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
-    // Graft moves a counter off its source, so it correctly does nothing once that has left.
-    let correctly_differs = ability.is_graft_move()
+    let correctly_differs = moves_counters_off_source(ability)
+        || rolls_for_each_player_attacked(ability)
         || requires_source_on_battlefield(ability)
         || rests_on_sacrificing_source(ability)
         || (reads_source(ability) && adds_counters_to_source(ability));
@@ -570,7 +608,9 @@ fn the_reported_abilities_are_compared() {
 /// The two branches correctly differ, and so are not compared, for "sacrifice this creature. If
 /// you do", which deals no damage once the creature has left, for an ability that puts counters
 /// on its source and then reads them, and for one whose lifelink also gains life for the damage
-/// it deals to its own source.
+/// it deals to its own source. Nor are an ability that moves counters off its source, one that
+/// exchanges with a source only while it is on the battlefield, and one that rolls for each player
+/// that its source alone attacks.
 #[test]
 fn abilities_that_correctly_differ_are_not_compared() {
     for name in [
@@ -581,6 +621,9 @@ fn abilities_that_correctly_differ_are_not_compared() {
         "Paradox Zone",
         "Hammerfist Giant",
         "Infected Vermin",
+        "Iron Mastiff",
+        "Serene Master",
+        "Gatewatch Beacon",
     ] {
         let report = compared(name);
         assert!(report.compared.is_empty(), "{name}: {:?}", report.compared);

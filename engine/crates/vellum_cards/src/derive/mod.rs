@@ -390,6 +390,12 @@ fn play_all(
     witness::condition_contrasts(&mut generator);
     generator.closing_openings();
     generator.final_openings();
+    // Only where nothing else played the card, so no other card's scenarios change.
+    if generator.may_lack_scenarios() {
+        for opening in recipe::timed_openings(def) {
+            generator.play_recipe(&opening);
+        }
+    }
     let plan = generator.plan;
     (generated, plan)
 }
