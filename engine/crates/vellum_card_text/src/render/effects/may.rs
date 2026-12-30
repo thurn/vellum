@@ -8,6 +8,7 @@ use crate::continuous::{Duration, Governed, Modification, When};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
+use crate::trigger::Subject;
 
 impl Ctx {
     /// "Tap this creature unless you sacrifice another creature", "exile it unless", or "sacrifice
@@ -100,6 +101,15 @@ impl Ctx {
             }
             // "You may pay {3} and sacrifice it", where the words before named the permanent.
             [CostPart::This(CostAction::Sacrifice)] if self.this_is_it && !cost.mana.is_zero() => {
+                let mana = super::super::words::mana_text(cost.mana);
+                (("pay", "pays"), format!("{mana} and sacrifice it"))
+            }
+            // "You may pay {3} and sacrifice it", when the trigger has just named its source.
+            [CostPart::This(CostAction::Sacrifice)]
+                if !cost.mana.is_zero()
+                    && (self.trigger)
+                        .is_some_and(|trigger| matches!(trigger.subject, Subject::This)) =>
+            {
                 let mana = super::super::words::mana_text(cost.mana);
                 (("pay", "pays"), format!("{mana} and sacrifice it"))
             }
