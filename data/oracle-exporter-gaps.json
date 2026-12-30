@@ -7197,6 +7197,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Goldwardens' Gambit",
+    "scenario": "Ten Rebels are offered one Equipment once",
+    "gap": "XMage's class offers the Equipment again for each later token after the first has taken it, though they all become attached at the same time (ruling of 2023-02-04). Vellum has none left to offer and asks nothing, so the script has no answers for XMage's extra choices. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Reckless Crew",
     "scenario": "generated 2: cast from hand with filter partners",
     "gap": "XMage's class offers an Equipment again for the second token after the first has taken it, though they all become attached at the same time (ruling of 2021-02-05). Vellum has none left to offer and asks nothing, so the script has no answer for XMage's extra choice."
@@ -9428,18 +9434,6 @@
     "card": "Scab-Clan Giant",
     "scenario": "Scab-Clan Giant fights the creature drawn at random, not one chosen",
     "gap": "Vellum draws the target of the Giant with a die roll that the scenario fixes. The exporter records no target for it, so the Forge harness cannot make it draw the same one."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Nivmagus Elemental",
-    "scenario": "Nivmagus Elemental exiles its controller's bolt for two counters",
-    "gap": "The harness scripts no choice for XMage's cost that targets a spell on the stack."
-  },
-  {
-    "oracle": "forge",
-    "card": "Nivmagus Elemental",
-    "scenario": "Nivmagus Elemental exiles its controller's bolt for two counters",
-    "gap": "The harness scripts no choice for Forge's ExileFromStack cost, so Forge's AI pays it."
   },
   {
     "oracle": "forge",

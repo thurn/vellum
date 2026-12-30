@@ -62,6 +62,10 @@ pub enum CostChange {
     /// every colored symbol of its cost, and other mana none
     /// ([`vellum_card::ManaCost::paid_only_as`]).
     OnlyAs(ManaColor),
+    /// It has the affinity that the permission it was cast under gives it
+    /// ([`CastTerms::with_affinity`](vellum_card::CastTerms::with_affinity)), which the card that
+    /// gave the permission names. A copy of the spell has none.
+    Affinity,
 }
 
 impl<L: Layout> State<L> {
@@ -130,6 +134,16 @@ impl<L: Layout> State<L> {
                 e.affected == affected
                     && matches!(e.payload, Payload::Cost(CostChange::Increase(_)))
             })
+            .map(|e| e.source)
+    }
+
+    /// The card whose permission has the spell `object` have affinity, if one does
+    /// ([`CostChange::Affinity`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn affinity_given_by(&self, object: ObjectRef<L>) -> Option<L::Card> {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .find(|e| e.affected == affected && e.payload == Payload::Cost(CostChange::Affinity))
             .map(|e| e.source)
     }
 

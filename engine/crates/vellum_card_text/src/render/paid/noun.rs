@@ -86,6 +86,13 @@ impl Ctx {
         if (self.ability).is_some_and(|ability| ability.cost().exiles_by_symbols()) {
             return "those exiled cards".to_owned();
         }
+        // "Exile a spell you control: ... the exiled spell's mana value."
+        let from_stack = |part: &CostPart| matches!(part, CostPart::Chosen(CostAction::Exile, chosen) if chosen.zone == Zone::Stack);
+        if action == CostAction::Exile
+            && (self.ability).is_some_and(|ability| ability.cost().parts().iter().any(from_stack))
+        {
+            return "the exiled spell".to_owned();
+        }
         // "Exile a creature you control: ... the exiled creature's mana value." A card exiled from
         // another zone is "the exiled card".
         let base = if action == CostAction::Exile

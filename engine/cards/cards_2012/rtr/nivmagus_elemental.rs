@@ -5,7 +5,7 @@
 //! Exile an instant or sorcery spell you control: Put two +1/+1 counters on this creature. (That
 //! spell won't resolve.)
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

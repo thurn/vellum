@@ -7619,6 +7619,17 @@
     ],
     "extra": []
   },
+  "Goldwardens' Gambit": {
+    "reason": "wording",
+    "note": "Choosing an Equipment and attaching it is \"you may attach an Equipment\". The Equipment left out are those already attached to one of the tokens, which the ruling that they all become attached at once rules out too.",
+    "missing": [],
+    "extra": [
+      "attached",
+      "card",
+      "not",
+      "permanent"
+    ]
+  },
   "Reckless Crew": {
     "reason": "wording",
     "note": "\"A number of tokens equal to\" is \"X, where X is\", and choosing an Equipment and attaching it is \"you may attach an Equipment\". The Equipment left out are those already attached to one of the tokens, which the ruling that they all become attached at the same time rules out too.",

@@ -108,6 +108,8 @@ fn permission_on<L: Layout>(
         spends: SpendAs::of(terms),
         status: if terms.only_if.is_some() {
             PermitStatus::Conditional
+        } else if terms.affinity.is_some() {
+            PermitStatus::WithAffinity
         } else {
             terms.status
         },
@@ -231,6 +233,7 @@ pub(super) fn allows_face<L: Layout>(
         | FacesPermitted::AdventureOnly
         | FacesPermitted::Creatures
         | FacesPermitted::Noncreatures
+        | FacesPermitted::Artifacts
         | FacesPermitted::Permanents
         | FacesPermitted::ThreeColors
         | FacesPermitted::OfColor(_) => allows_that_face(s, t, terms, slot, face),
@@ -254,15 +257,22 @@ fn allows_that_face<L: Layout>(
     face: FaceIx,
 ) -> bool {
     let printed = s.copiable(slot).turned(t, face).face(t);
-    let by_color = matches!(
+    let by_reach = matches!(
         terms.faces,
-        FacesPermitted::OfColor(_) | FacesPermitted::ThreeColors
+        FacesPermitted::OfColor(_) | FacesPermitted::ThreeColors | FacesPermitted::Artifacts
     );
-    if by_color && t.can(Capability::ReachesElsewhere) {
+    if by_reach && t.can(Capability::ReachesElsewhere) {
         // An effect such as "spells are red in addition to their other colors" gives the spell
-        // colors that its face does not print.
-        let colors = s.spell_characteristics(t, slot, face).colors;
-        return terms.allows_face(face, &Face { colors, ..*printed });
+        // colors that its face does not print, and "nonland permanent spells you control are
+        // artifacts in addition to their other types" gives it a card type.
+        let spell = s.spell_characteristics(t, slot, face);
+        let (colors, types) = (spell.colors, spell.types);
+        let face_now = Face {
+            colors,
+            types,
+            ..*printed
+        };
+        return terms.allows_face(face, &face_now);
     }
     terms.allows_face(face, printed)
 }

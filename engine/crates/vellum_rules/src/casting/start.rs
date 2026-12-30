@@ -54,7 +54,7 @@ mod revealed;
 pub(crate) use permit_instruction::{permit_cards, permit_instruction};
 
 pub(crate) use any_number::{cast_any_number_of_kind_free, offer_any_number};
-pub(crate) use increase::increased_by_permission;
+pub(crate) use increase::{affinity_by_permission, increased_by_permission};
 pub(super) use limited_free::limited_free;
 pub(crate) use offered::{Offered, offer_play_free};
 pub(crate) use particular::harmonized;
@@ -685,6 +685,11 @@ pub(crate) fn begin_on_spell<L: Layout>(
     if terms.permanents_tapped() {
         let tapped = Continuous::Move(spell.into(), MoveReplacement::EntersTapped);
         s.start_effect(source, tapped, Duration::Indefinite)?;
+    }
+    // "If you do, it has affinity for artifacts."
+    if terms.status == PermitStatus::WithAffinity {
+        let affinity = Continuous::Cost(spell, CostChange::Affinity);
+        s.start_effect(source, affinity, Duration::Indefinite)?;
     }
     begin_stated(s, spell, source, terms.spends, terms.replacement)
 }

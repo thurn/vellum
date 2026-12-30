@@ -57,6 +57,13 @@ impl Effect {
             .flatten()
     }
 
+    /// The affinity that the first permission in this effect that gives one gives the spell cast
+    /// under it ([`crate::CastTerms::with_affinity`]).
+    pub(crate) fn permit_affinity(&self) -> Option<&'static crate::RuleChange> {
+        self.permission(&|effect| Some(effect.permitted_terms()?.1.given_affinity()))
+            .flatten()
+    }
+
     /// The spells that the first permission in this effect that names some lets its player cast
     /// without paying their mana costs ([`Effect::PermitCastFreeFor`]).
     pub(crate) fn permit_free_for(&self) -> Option<&'static Filter> {

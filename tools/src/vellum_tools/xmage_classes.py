@@ -216,6 +216,15 @@ def takes_up_to_one(card: str) -> bool:
     return uses(card, "new TargetCard(0, 1") and not uses(card, "chooseUse")
 
 
+def exiles_spell_as_cost(card: str) -> bool:
+    """Whether XMage's class for `card` has a cost of its own that exiles a spell its player
+    controls, as Synthesis Pod's does. It asks which one with `chooseTarget`, though the spell
+    is no target."""
+    return bool(card) and uses(
+        card, "player.chooseTarget(Outcome.Exile, this.getTargets().get(0),"
+    )
+
+
 def blight_as_target(card: str) -> bool:
     """Whether the card's own counter cost takes the creature from the target queue."""
     return uses(card, ".chooseTarget(Outcome.UnboostCreature,")

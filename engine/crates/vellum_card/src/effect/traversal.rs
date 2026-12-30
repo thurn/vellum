@@ -495,7 +495,7 @@ impl Effect {
         if let Effect::Keyword(effect) = self {
             effect.shared_rules()
         } else if let Some((_, terms)) = self.permitted_terms()
-            && let Some(rule) = terms.lowered_by()
+            && let Some(rule) = terms.of_its_spell()
         {
             std::slice::from_ref(rule)
         } else {
