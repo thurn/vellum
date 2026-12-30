@@ -511,6 +511,10 @@ pub enum Filter {
     HasModular,
     /// Has fading ([`with_fading`]).
     HasFading,
+    /// Has suspend (see CR 702.62a): the face that is up prints it, or an effect gave it. It says
+    /// nothing of where the card is or what counters it has, which [`Filter::Suspended`] does:
+    /// "each of those cards that has suspend". Ecstatic Beauty.
+    HasSuspend,
     /// Has this exact partner ability ([`with_commander_keyword`]).
     CommanderKeyword(&'static CommanderKeyword),
     /// Has a cycling ability (see CR 702.29a), or typecycling, which is one (see CR 702.29f).

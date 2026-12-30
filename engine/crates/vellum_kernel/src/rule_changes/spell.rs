@@ -530,6 +530,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
@@ -750,6 +751,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::Modal
         | Filter::CastFrom(_)

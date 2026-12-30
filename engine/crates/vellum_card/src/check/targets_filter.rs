@@ -171,6 +171,7 @@ impl Scope<'_> {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasSuspend
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -531,6 +532,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature

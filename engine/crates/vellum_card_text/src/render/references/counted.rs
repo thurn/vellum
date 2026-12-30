@@ -154,6 +154,15 @@ impl Ctx {
                     one
                 }
             }
+            // "For each suspended card you own and each other permanent you control": a
+            // suspended card is in exile, so its zone goes unsaid.
+            Objects::And(&Objects::All { zone, filter }, &other)
+                if matches!(filter, Filter::All(parts) if parts.contains(&Filter::Suspended)) =>
+            {
+                let kind = Kind::of_zone(zone);
+                let one = self.counted_noun(zone, filter).singular_counted(kind);
+                format!("{one} and each {}", self.one_of_counted(other))
+            }
             // "For each other creature you control": `objects` would say "each other
             // creature", and "for each each other creature" repeats the word.
             // Said of each permanent a static ability affects, "other" leaves that one out.

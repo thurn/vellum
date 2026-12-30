@@ -219,6 +219,9 @@ impl Ctx {
                 let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 format!("{noun} tapped this way")
             }
+            Objects::Matching(&Objects::Those, Filter::HasSuspend) => {
+                "each of those cards that has suspend".to_owned()
+            }
             // "The creature cards among the top ten cards of your library".
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);

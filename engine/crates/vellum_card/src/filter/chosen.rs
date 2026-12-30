@@ -170,6 +170,7 @@ impl Filter {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasSuspend
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -347,6 +348,7 @@ impl Filter {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasSuspend
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -526,6 +528,7 @@ impl Filter {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasSuspend
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -707,6 +710,7 @@ impl Filter {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasSuspend
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature

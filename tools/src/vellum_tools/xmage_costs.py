@@ -285,15 +285,20 @@ def puts_hand_card_by_choice(cards: Cards, source: str | None) -> bool:
 
 
 def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> bool:
-    """Whether XMage's class for `source`, or for a card spliced onto it, puts a creature card
-    from the hand onto the battlefield with `PutCardIntoPlayWithHasteAndSacrificeEffect`.
+    """Whether XMage's class for `source`, or for a card spliced onto it, asks which card of
+    the hand with no yes or no first, as `PutCardIntoPlayWithHasteAndSacrificeEffect` does.
     """
     if source is None:
         return False
     names = [source, *exporter.hand_cards.spliced.get(source, [])]
     return any(
-        xmage_classes.uses(name, "PutCardIntoPlayWithHasteAndSacrificeEffect")
+        xmage_classes.uses(name, marker)
         for name in names
+        for marker in (
+            "PutCardIntoPlayWithHasteAndSacrificeEffect",
+            # "You may exile a card from your hand", asked as a choice of up to one card.
+            "choose(Outcome.PlayForFree, player.getHand(), target",
+        )
     )
 
 

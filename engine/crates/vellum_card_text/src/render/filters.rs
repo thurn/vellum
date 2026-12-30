@@ -496,6 +496,7 @@ impl Ctx {
             Filter::HasLevelUp => noun.suffix("with level up".to_owned()),
             Filter::HasModular => noun.suffix("with modular".to_owned()),
             Filter::HasFading => noun.suffix("with fading".to_owned()),
+            Filter::HasSuspend => noun.suffix("with suspend".to_owned()),
             Filter::CreatedWithThis => noun.suffix(format!("created with {}", self.this_word())),
             Filter::ControllerHasAtMost(most, counted) => {
                 let few = self.few_controlled(most, *counted);

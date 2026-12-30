@@ -193,6 +193,7 @@ fn matches_printed(
         Filter::HasLevelUp => prints_level_up(front),
         Filter::HasModular => prints_modular(front),
         Filter::HasFading => prints_counter_keyword(front, vellum_card::CounterKeyword::Fading),
+        Filter::HasSuspend => front.abilities.iter().any(vellum_card::Ability::is_suspend_trigger),
         Filter::CommanderKeyword(keyword) => prints_commander_keyword(front, *keyword),
         Filter::HasCycling => on_either(front, back, prints_cycling),
         Filter::HasMutate => front.has_mutate(),

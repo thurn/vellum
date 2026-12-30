@@ -100,6 +100,15 @@
     ],
     "extra": []
   },
+  "Ecstatic Beauty": {
+    "reason": "wording",
+    "note": "\"Play those cards this turn\" and \"until end of turn\" are the same permission, which ends as the turn does; the renderer says it the first way.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
   "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",

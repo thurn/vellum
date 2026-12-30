@@ -521,6 +521,7 @@ impl Scope<'_> {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasSuspend
             | Filter::CreatedWithThis
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure

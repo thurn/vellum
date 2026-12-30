@@ -203,6 +203,7 @@ pub(super) fn accepts_composed(
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::Modal
         | Filter::CastFrom(_)
