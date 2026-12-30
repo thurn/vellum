@@ -222,6 +222,9 @@ pub(super) fn designations<L: Layout>(
             out.push(view);
         }
     }
+    if shows_commander(obs, slot) {
+        out.push(DesignationView::Commander);
+    }
     if memos.iter().any(|memo| matches!(memo, Memo::Prepared(_))) {
         out.push(DesignationView::Prepared);
     }
@@ -261,6 +264,21 @@ pub(super) fn designations<L: Layout>(
         out.push(DesignationView::Exhaust { left });
     }
     out
+}
+
+/// Whether the permanent in `slot` is a commander the viewer can tell is one ([CR 903.3]): "This
+/// designation is not a characteristic of the object represented by the card; rather, it is an
+/// attribute of the card itself." A merged or melded permanent shows it for any of its cards. A
+/// face-down card says nothing to a player who doesn't know it. A game with no commander pays
+/// one test.
+///
+/// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
+fn shows_commander<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
+    let s = obs.shown();
+    s.has_commanders()
+        && std::iter::once(slot)
+            .chain(s.pile(slot))
+            .any(|card| s.is_commander(card) && obs.knows(card))
 }
 
 /// Whether the face up of the permanent in `slot` prints a "To solve" ability ([CR 720.3a]). A copy

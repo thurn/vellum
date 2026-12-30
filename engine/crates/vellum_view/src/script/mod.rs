@@ -2,6 +2,7 @@
 //! ([`vellum_protocol::script`] describes the script itself). A [`Screen`] is what one seat
 //! last showed; the session keeps one per seat and asks it for the script beside each view.
 
+mod arrival;
 mod attack;
 mod battlefield;
 mod build;

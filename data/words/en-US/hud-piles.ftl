@@ -50,6 +50,10 @@ hud-control-paired = Paired
 # The rules' own word for the status. Harnessing is not in the recordings.
 hud-control-harnessed = Harnessed
 
+# Composed: the label a commander on the battlefield wears at the foot of its card, in the style of
+# "Copy". The recordings show a commander only by name on its player's nameplate.
+hud-control-commander = Commander
+
 # Composed: the label a creature wears at the foot of its card for the sector it is assigned to,
 # in the style of "Copy". The rules' names for the sectors. Space sculptor is not in the recordings.
 hud-control-sector-alpha = Alpha

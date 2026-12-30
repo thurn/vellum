@@ -1,15 +1,14 @@
-//! How a card moves in a script: the step a change of zone becomes, the record the card has
-//! as it arrives, and its place in the pile it lands on.
+//! How a card moves in a script: the step a change of zone becomes (`arrival.rs` has the record
+//! the card has as it arrives and its place in the pile it lands on).
 
 use super::Table;
-use super::battlefield::change_counters;
+use super::arrival::rewound;
 use super::build::Builder;
 use super::hear::Cause;
 use super::{Act, Fact, Subject};
-use crate::protocol::ObjectId;
 use crate::protocol::{
-    Candidate, Counter, CounterView, Facing, GameEvent, ObjectRecord, ObjectView, PaidCost,
-    PlayerView, Side, StackItem, Status, TargetRef, Why, ZoneName, ZoneRef,
+    Candidate, Counter, CounterView, Facing, GameEvent, ObjectId, ObjectRecord, ObjectView,
+    PaidCost, PlayerView, Side, StackItem, Status, Why, ZoneName, ZoneRef,
 };
 
 /// The order a view lists an object's counters in.
@@ -221,9 +220,26 @@ impl Builder<'_> {
         let host = (from == ZoneName::Nowhere && to == ZoneName::Battlefield)
             .then_some(object.attached_to)
             .flatten();
+        // The cards under a merged permanent lie where they do because it is there, so they set
+        // out first. The owner may have arranged them all in the graveyard ([`Self::part_pile`]).
+        let parts = from == ZoneName::Battlefield
+            && to != ZoneName::Battlefield
+            && self.part_pile(i, slot, object.owner, to, why, still, cause);
+        let at = if parts && to == ZoneName::Graveyard {
+            self.graveyard_place(&object)
+        } else {
+            at
+        };
         self.travel(from, why, object, at, item, still, cause);
         if let Some(permanent) = merged {
             self.record(&permanent);
+            // A card that merges on top takes the place of the one that was there, so the card
+            // that each other slot of the pile shows can change with it.
+            let after = self.after;
+            let under = |o: &&ObjectView| o.part_of == Some(permanent.slot) && o.slot != slot;
+            for card in after.objects.values().filter(under) {
+                self.record(card);
+            }
         }
         if let Some(host) = host {
             self.sync_attached_host(i, host, cause);
@@ -513,7 +529,9 @@ impl Builder<'_> {
         // A permanent put into a library is at the library face up within a frame and
         // slips in, with no ash or vortex where it was (TbrYIs2juCw 1:09:04.55, jD7VqaT8VC8
         // 23:05.50): it appears there.
-        let to_library = from == ZoneName::Battlefield && to == ZoneName::Library;
+        // The cards of a merged permanent leave as the permanent does.
+        let left_play = matches!(from, ZoneName::Battlefield | ZoneName::Merged);
+        let to_library = left_play && to == ZoneName::Library;
         let goes = match from {
             ZoneName::Nowhere => false,
             _ if to == ZoneName::Stack || to == ZoneName::Battlefield => false,
@@ -532,7 +550,7 @@ impl Builder<'_> {
                         )
                     }))
             }
-            ZoneName::Battlefield => !to_library,
+            ZoneName::Battlefield | ZoneName::Merged => !to_library,
             _ if resolves_into_library(from, to, why) => false,
             // A resolving spell can leave a card in exile for a later cast, as rebound
             // does. Show both players where the card went before the next choice.
@@ -580,167 +598,6 @@ impl Builder<'_> {
             }
         };
         self.emit(act, cause);
-    }
-
-    /// The record of the object in `slot` once event `i` has put it in `to`: the view's, as
-    /// it was before the events still to come, where the object ends there; else what the
-    /// seat knows of the card, in that zone.
-    fn arrived(&self, i: usize, slot: ObjectId, to: ZoneName) -> Option<ObjectView> {
-        let later = &self.events[i + 1..];
-        let moves = |e: &GameEvent| match e {
-            GameEvent::ZoneChange { slot: s, .. } => *s == slot,
-            GameEvent::Draw {
-                slots: Some(slots), ..
-            } => slots.contains(&slot),
-            _ => false,
-        };
-        let was = self.table.objects.get(&slot);
-        let end = self.after.objects.get(&slot);
-        if let Some(end) = end
-            && end.zone == to
-            && !later.iter().any(moves)
-        {
-            return Some(rewound(end.clone(), later));
-        }
-        if to == ZoneName::Stack
-            && was.is_none()
-            && let Some(copy) = self.copy(i, slot)
-        {
-            return Some(copy.record.clone());
-        }
-        let base = was.or(end)?;
-        let owner = self.owner_after(i, base, to);
-        if to == ZoneName::Stack
-            && let Some((_, spell)) = self.heard.face_down_spells.iter().find(|(before, spell)| {
-                spell.slot == slot && *before > i && !self.events[i + 1..*before].iter().any(moves)
-            })
-        {
-            return Some(super::stack::face_down(spell, base, owner));
-        }
-        // A library gives a slot another card when it is shuffled: what the view's end
-        // calls the slot is then no name for this one.
-        let reshuffled = later.iter().any(|e| {
-            matches!(
-                *e,
-                GameEvent::ZoneChange { slot: s, from, to, .. }
-                    if s == slot && (from == ZoneName::Library || to == ZoneName::Library)
-            )
-        });
-        let identity = match to {
-            ZoneName::Library => None,
-            ZoneName::Hand if owner != Side::YOU => Some(base),
-            _ if base.name.is_some() => Some(base),
-            _ => end.filter(|_| !reshuffled),
-        };
-        let controller = if matches!(to, ZoneName::Stack | ZoneName::Battlefield) {
-            base.controller
-        } else {
-            owner
-        };
-        Some(ObjectView::from(ObjectRecord {
-            name: identity.and_then(|o| o.name.clone()),
-            other_face: identity.and_then(|o| o.other_face.clone()),
-            printing: identity.and_then(|o| o.printing),
-            token: base.token,
-            count: base.count,
-            ..ObjectView::hidden(slot, to, controller, owner).into_record()
-        }))
-    }
-
-    /// The owner of the card whose record is `base` once event `i` has put it in `to`. A card
-    /// in a shared library or graveyard has none, and its record names one fixed side
-    /// ([`Table::holder`](super::Table::holder)); the engine makes the player who takes a card
-    /// out of one its owner. Who that is: the owner the view's end names, where the card ends
-    /// out of the shared piles, else the player the event names or acts for.
-    fn owner_after(&self, i: usize, base: &ObjectView, to: ZoneName) -> Side {
-        let shares = |zone| self.table.shares(zone);
-        if shares(to) || !shares(base.zone) {
-            return self.table.holder(to, base.owner);
-        }
-        let end = self.after.objects.get(&base.slot);
-        end.filter(|o| !shares(o.zone))
-            .map(|o| o.owner)
-            .or_else(|| self.actor(i))
-            .unwrap_or(base.owner)
-    }
-
-    /// The player event `i` names as acting, or whose action or spell or ability caused it.
-    pub(super) fn actor(&self, i: usize) -> Option<Side> {
-        match self.events[i] {
-            GameEvent::Draw { player, .. }
-            | GameEvent::LibraryShuffled { player }
-            | GameEvent::Scry { player, .. }
-            | GameEvent::Surveil { player, .. }
-            | GameEvent::TopOrBottom { player, .. }
-            | GameEvent::ValueChosen { player, .. }
-            | GameEvent::Reveal { player, .. } => return Some(player),
-            _ => {}
-        }
-        let controller = |subject: Subject| match subject {
-            Subject::Player { player } => Some(player),
-            Subject::Object { slot } => self.table.objects.get(&slot).map(|o| o.controller),
-            Subject::Ability { .. } => self.table.stack.iter().find_map(|e| match e.item {
-                StackItem::Ability { controller, .. } if e.subject() == subject => Some(controller),
-                _ => None,
-            }),
-        };
-        match self.causes[i] {
-            Cause::Rules => None,
-            Cause::Player { player, .. } => Some(player),
-            Cause::Effect { entry } => entry.and_then(controller),
-            Cause::Object { slot, .. } => controller(Subject::Object { slot }),
-        }
-    }
-
-    /// A commander returns to its place in object ID order. A library card lands at the
-    /// bottom if the event says so, else where the view's end has it, counted from the top.
-    fn landing(&self, object: &ObjectView, library_top: Option<bool>) -> Option<u16> {
-        if object.zone == ZoneName::Command {
-            let order = &self.table.player(object.owner).command;
-            let at = order.iter().position(|&slot| slot > object.slot)?;
-            return u16::try_from(at).ok();
-        }
-        if object.zone != ZoneName::Library {
-            return None;
-        }
-        if library_top == Some(false) {
-            return Some(0);
-        }
-        let end = &self.after.piles(object.owner).library;
-        let now = &self.table.piles(object.owner).library;
-        let others = now.iter().filter(|&&s| s != object.slot).count();
-        let place = end.iter().position(|&s| s == object.slot)?;
-        let at = others.checked_sub(end.len() - 1 - place)?;
-        (at < others).then(|| u16::try_from(at).ok()).flatten()
-    }
-
-    /// The spell the card in `slot` becomes as event `i` puts it on the stack: as its cast
-    /// goes on to announce it, as a copy arrived, or as the view's stack has it, or with
-    /// nothing chosen yet.
-    fn spell(&self, i: usize, slot: ObjectId) -> StackItem {
-        let announced = self.events[i + 1..].iter().find_map(|e| match e {
-            GameEvent::Cast { slot: s, item, .. } if *s == slot => Some(item),
-            _ => None,
-        });
-        let shown = self
-            .after
-            .stack
-            .iter()
-            .map(|e| &e.item)
-            .find(|item| matches!(item, StackItem::Spell { slot: s, .. } if *s == slot));
-        let copied = self.copy(i, slot).map(|copy| &copy.item);
-        announced
-            .or(copied)
-            .or(shown)
-            .cloned()
-            .unwrap_or_else(|| StackItem::Spell {
-                slot,
-                targets: Vec::new(),
-                x: 0,
-                paid: Vec::new(),
-                taps_to_pay: None,
-                count: 1,
-            })
     }
 }
 
@@ -792,58 +649,4 @@ fn public(zone: ZoneName) -> bool {
             | ZoneName::Exile
             | ZoneName::Ante
     )
-}
-
-/// `object`, a record from the view's end, as it was before the events of `later`.
-fn rewound(mut object: ObjectView, later: &[GameEvent]) -> ObjectView {
-    let slot = object.slot;
-    for event in later.iter().rev() {
-        match event {
-            // A stack created and split in this view arrived with all its tokens.
-            GameEvent::TokenSplit { from, count, .. } if *from == slot => {
-                object.count = object.count.saturating_add(*count);
-            }
-            GameEvent::Tap { slot: s } if *s == slot => object.tapped = false,
-            GameEvent::Untap { slot: s } if *s == slot => object.tapped = true,
-            &GameEvent::CountersAdded {
-                slot: s,
-                counter,
-                amount,
-                action: _,
-            } if s == slot => change_counters(
-                &mut object,
-                counter,
-                -i64::try_from(amount).unwrap_or(i64::MAX),
-            ),
-            &GameEvent::CountersRemoved {
-                slot: s,
-                counter,
-                amount,
-            } if s == slot => change_counters(
-                &mut object,
-                counter,
-                i64::try_from(amount).unwrap_or(i64::MAX),
-            ),
-            GameEvent::Damage {
-                to: TargetRef::Object { slot: s },
-                amount,
-                ..
-            } if *s == slot => {
-                object.damage = object
-                    .damage
-                    .saturating_sub(i64::try_from(*amount).unwrap_or(i64::MAX))
-                    .max(0);
-            }
-            GameEvent::GainControl { slot: s, .. } if *s == slot => {
-                object.controller = object.owner;
-            }
-            GameEvent::Attack { attackers, .. } if attackers.contains(&slot) => {
-                object.combat = None;
-            }
-            // An instruction attaches it later, so it has a move onto its host still to show.
-            GameEvent::Attached { slot: s, .. } if *s == slot => object.attached_to = None,
-            _ => {}
-        }
-    }
-    object
 }

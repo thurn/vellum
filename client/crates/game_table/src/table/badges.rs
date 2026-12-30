@@ -543,7 +543,7 @@ impl Badges {
         if let Some(line) = self.tags.copy(object).filter(|_| on.show_copy_label) {
             self.foot_label(line, &mut foot, (card, on), builder);
         }
-        // Renowned, paired and harnessed permanents wear their status in the copy
+        // Renowned, paired and harnessed permanents and commanders wear their status in the copy
         // label's style, beside it.
         for line in self.tags.statuses(object).chain(self.tags.labels(object)) {
             self.foot_label(line, &mut foot, (card, on), builder);

@@ -2402,6 +2402,11 @@ recordings do not show them.
   "Lost", or "Heads" and "Tails" for a flip that nobody wins or loses. Two coins
   that agree ask nothing. The table then shows the kept flip as any coin flip,
   and nothing of the ignored one.
+- **A commander on the battlefield.** A commander on the battlefield wears a
+  "Commander" label at the foot of its card, drawn like the label of a copy, on
+  every player's screen. A face-down commander wears it only for a player who
+  may look at it. Brawl shows no mark on the card in the recordings, only the
+  commander's name on its player's nameplate.
 - **A condition that allows an extra mode.** Flame of Anor uses the modal card
   chooser. With a Wizard, the first pick adds a thumbnail of the chosen mode and
   makes Done available. Done advances to targeting with that mode. Picking a
@@ -2866,7 +2871,10 @@ recordings do not show them.
   (mutate) peek out from under it, as cards a permanent holds in exile do.
   Clicking one opens them all to read. On the phone they and the permanent are
   one touch target, as a permanent and its attachments are, so only a strip of
-  each shows and the merged permanent alone shows power and toughness.
+  each shows and the merged permanent alone shows power and toughness. When the
+  permanent leaves the battlefield they leave in the same step, each from where
+  it lies. A merged permanent with a commander among its cards wears the
+  commander's label.
 - **Carrying a card between piles with the keys.** In a split of two piles, such
   as a scry's top and bottom, Return on the focused card picks it up and it
   lifts as a dragged card does. Left and right carry it to the end of another

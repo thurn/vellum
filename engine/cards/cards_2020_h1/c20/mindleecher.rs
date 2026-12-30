@@ -53,33 +53,56 @@ pub mod scenarios {
         costs: Castings::only(0),
     };
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("Mindleecher exiles a card from each opponent and lets you play it")
-                .seats(3)
-                .battlefield(
-                    P0,
-                    &[
-                        BEARS,
-                        Card::Swamp,
-                        Card::Swamp,
-                        Card::Swamp,
-                        Card::Swamp,
-                        Card::Swamp,
-                    ],
-                )
-                .hand(P0, &[LEECHER])
-                .library(P1, &[Card::Mountain, Card::Island])
-                .library(P2, &[Card::Forest, Card::Island])
-                .actions(&[
-                    MUTATE,
-                    Resolve,
-                    ME.no(),
-                    Resolve,
-                    Player(P1).has(Zone::Exile, Card::Mountain, 1),
-                    Player(P2).has(Zone::Exile, Card::Forest, 1),
-                    ME.plays(Card::Forest),
-                    ME.controls(Card::Forest, 1),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Mindleecher exiles a card from each opponent and lets you play it")
+            .seats(3)
+            .battlefield(
+                P0,
+                &[
+                    BEARS,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[LEECHER])
+            .library(P1, &[Card::Mountain, Card::Island])
+            .library(P2, &[Card::Forest, Card::Island])
+            .actions(&[
+                MUTATE,
+                Resolve,
+                ME.no(),
+                Resolve,
+                Player(P1).has(Zone::Exile, Card::Mountain, 1),
+                Player(P2).has(Zone::Exile, Card::Forest, 1),
+                ME.plays(Card::Forest),
+                ME.controls(Card::Forest, 1),
+            ]),
+        Scenario::new("Mindleecher over a creature: only you see the face of the exiled card")
+            .battlefield(
+                P0,
+                &[
+                    BEARS,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[LEECHER])
+            .library(P1, &[Card::Mountain, Card::Island])
+            .actions(&[
+                MUTATE,
+                Resolve,
+                ME.yes(),
+                Resolve,
+                ME.pt(LEECHER, 5, 5),
+                Player(P1).has(Zone::Exile, Card::Mountain, 1),
+                ME.plays(Card::Mountain),
+                ME.controls(Card::Mountain, 1),
+            ]),
+    ];
 }
