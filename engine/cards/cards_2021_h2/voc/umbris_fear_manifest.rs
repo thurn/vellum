@@ -53,5 +53,12 @@ pub static CARD: CardDef = Printed::UmbrisFearManifest
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const UMBRIS: &str = Card::UmbrisFearManifest;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("only the cards opponents own in exile count")
+        .battlefield(P0, &[UMBRIS])
+        .exile(P0, &[Prop::Vanilla])
+        .exile(P1, &[Prop::Vanilla, Prop::Flier])
+        .actions(&[ME.pt(UMBRIS, 3, 3)])];
 }

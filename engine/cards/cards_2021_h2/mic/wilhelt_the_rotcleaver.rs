@@ -41,5 +41,27 @@ pub static CARD: CardDef = Printed::WilheltTheRotcleaver
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const WILHELT: &str = Card::WilheltTheRotcleaver;
+    const CORPSE: &str = Card::WalkingCorpse;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("a Zombie that dies with decayed leaves no new one")
+        .interaction(&[CORPSE])
+        .battlefield(P0, &[WILHELT, CORPSE])
+        .library(P0, &[Card::Island; 4])
+        .library(P1, &[Card::Island; 4])
+        .actions(&[
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.yes(),
+            ME.picks(CORPSE),
+            Resolve,
+            ME.controls("Zombie Token", 1),
+            advance_to(3, TurnStep::End),
+            Resolve,
+            ME.yes(),
+            ME.picks("Zombie Token"),
+            ME.controls("Zombie Token", 0),
+            stack(0),
+        ])];
 }
