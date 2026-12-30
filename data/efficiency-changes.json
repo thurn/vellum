@@ -5825,5 +5825,10 @@
     "label": "A landing ends two more kinds of work once `staging` conflicts with it: the comparison with `staging` of a check that failed on a replay, and, in exact-tip mode, the checks that run before the gate because they refused the last landing. A replay onto the new tip that fails is tried again, so its conflict is no longer missed. A conflict that is gone when the gate has ended no longer refuses the landing.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just clippy` takes several engine crates in one run, and `engine/AGENTS.md` tells workers to use it instead of `cargo check`. In the week to December 30, 2026, `tier:high` tickets ran `ignite run -- cargo check` about 700 times, 61% of them naming several crates, which `just clippy` did not accept.",
+    "metric": "repeated-command agent-hours a week for run cargo check in tier:high",
+    "expect": "down"
   }
 ]

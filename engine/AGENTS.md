@@ -134,10 +134,13 @@ In `vellum_session`, read and write JSON through `vellum_save::json`, since
   `ignite test rust:` sweep before landing unless a failed `ignite check` or
   `ignite land` tells you to: `ignite land` already runs the affected `rust`
   checks itself and prints what failed.
-- While iterating, type-check and lint each crate you edit with
-  `ignite run -- just clippy <crate>` from your build tree. It checks all of
-  that crate's targets, denies warnings and reuses compatible dependencies
-  prepared for the Clippy gate.
+- While iterating, type-check and lint with
+  `ignite run -- just clippy <crate>...` from your build tree, not with
+  `cargo check`. Name every crate you edited in one call, and after changing a
+  public type or signature, the crates that use it. It checks all targets of
+  those crates, denies warnings and reuses dependencies prepared for the Clippy
+  gate. `ignite run` shows only the last 30 lines, so search the file that its
+  `output` line names for the other errors before you run it again.
 - Do not build the `clippy` product (`ignite test clippy:<package>`) as a step
   before landing, even where `ignite prime` says to run your files' lint checks.
   `ignite land` runs that check itself and prints what failed, and the product

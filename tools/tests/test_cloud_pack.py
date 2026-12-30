@@ -2259,13 +2259,13 @@ def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an
     monkeypatch.setattr(
         workspace, "side_packages", lambda _: ("tiny", "shared", "dependent")
     )
-    assert clippy_iteration.lint("tiny") == 0
+    assert clippy_iteration.lint(["tiny"]) == 0
     output = capfd.readouterr().err
     assert "Fresh tiny" in output and "Fresh shared" in output
     assert "Running `" not in output
 
     source.write_text("pub fn f() -> u8 { shared::f() + 1 }\n")
-    assert clippy_iteration.lint("tiny") == 0
+    assert clippy_iteration.lint(["tiny"]) == 0
     output = capfd.readouterr().err
     assert "Fresh shared" in output
     assert "--crate-name tiny" in output
@@ -2274,7 +2274,7 @@ def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an
 
     source.write_text("pub fn f() -> u8 { return shared::f(); }\n")
     for _ in range(2):
-        assert clippy_iteration.lint("tiny") == 101
+        assert clippy_iteration.lint(["tiny"]) == 101
         output = capfd.readouterr().err
         assert "error: unneeded `return` statement" in output
         assert "clippy::needless_return" in output
