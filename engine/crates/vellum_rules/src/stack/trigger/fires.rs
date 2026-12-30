@@ -632,9 +632,7 @@ pub(super) fn fires<L: Layout>(
             object,
             kind,
             amount,
-            by,
-        } => blocked::counters_removed(&subject, &classified, object, (kind, amount), words)
-            .filter(|_| trigger.whose == vellum_card::Players::EachPlayer || by.is_some_and(whose)),
+        } => blocked::counters_removed(&subject, &classified, object, (kind, amount), words),
         MatchedEvent::Tapped { object, .. } | MatchedEvent::Untapped { object } => {
             tapping::turned(&subject, &classified, e, object, whose, words)
         }

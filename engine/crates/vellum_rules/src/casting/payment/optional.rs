@@ -41,6 +41,7 @@ pub use forage::forage_objects;
 pub(in crate::casting) mod one_of;
 mod processing;
 mod sacrificing;
+pub(super) use sacrificing::may_give_up;
 mod times;
 pub(crate) use times::may_give_up_times;
 
@@ -196,7 +197,7 @@ pub(super) fn may_remove_counters<L: Layout>(
     if !choices::yes_no(game, resolution, player, prompt, about)? {
         return Ok(Outcome::NOTHING);
     }
-    counters::remove_from_object(game, source, kind, count.into(), Some(player))?;
+    counters::remove_from_object(game, source, kind, count.into())?;
     Ok(Outcome {
         did: true,
         ..Outcome::of(Bitboard::EMPTY, u32::from(count))?

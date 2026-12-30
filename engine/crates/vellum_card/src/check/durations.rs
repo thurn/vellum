@@ -7,7 +7,7 @@
 //! ability's own card in exile ([`Duration::UntilThisCardCastFromExile`]).
 
 use crate::ability::AbilityKind;
-use crate::continuous::{Duration, Governed, Modification, PlayerRules, When};
+use crate::continuous::{Duration, Governed, Modification, When};
 use crate::effect::{Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
 
@@ -299,17 +299,6 @@ impl Scope<'_> {
                     "`Duration::UntilTheirNextUntapStep` but on an `Effect::Modify`, for the controller of a target",
                 )),
             },
-            Some(Duration::UntilPlayerCasts(filter)) => match (effect, filter) {
-                (Effect::Modify { modifications, .. }, Filter::Types(_))
-                    if !changes_control(modifications) =>
-                {
-                    Ok(())
-                }
-                _ => Err(Malformed::NotYet(
-                    "`Duration::UntilPlayerCasts` but on an `Effect::Modify` that changes no controller, until a spell of some `Filter::Types` is cast",
-                )),
-            },
-            Some(Duration::WhileTopOfLibrary) => while_top_of_library(effect),
             Some(Duration::WhileAttachedToIt(objects)) => {
                 let kept = if let Effect::Modify { modifications, .. } = effect {
                     only_control(modifications)
@@ -395,31 +384,6 @@ const fn changes_control(modifications: &[Modification]) -> bool {
         i += 1;
     }
     false
-}
-
-/// Whether `effect` is one that follows the top card of a library
-/// ([`Duration::WhileTopOfLibrary`]): its controller plays with that card revealed, or may play it.
-#[allow(
-    clippy::wildcard_enum_match_arm,
-    reason = "no other instruction says something of the top card of a library"
-)]
-const fn while_top_of_library(effect: &Effect) -> Checked {
-    match effect {
-        Effect::ChangeRule { rule, .. }
-            if matches!(rule.what, Governed::Player(said) if said.bits() == PlayerRules::TOP_CARD_REVEALED.bits())
-                && matches!((rule.players, rule.when), (Players::You, When::AsUsual)) =>
-        {
-            Ok(())
-        }
-        Effect::PermitCast {
-            player: Players::You,
-            cards: Objects::Those,
-            ..
-        } => Ok(()),
-        _ => Err(Malformed::NotYet(
-            "`Duration::WhileTopOfLibrary` but on `PlayerRules::TOP_CARD_REVEALED` for you, or on a `permit_cast` of `those()` to you",
-        )),
-    }
 }
 
 /// Whether each of `modifications` gives a player control.

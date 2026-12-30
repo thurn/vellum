@@ -141,10 +141,4 @@ pub struct ComparisonRun {
     pub ticket: TicketId,
     /// `None` while the comparison runs.
     pub verdict: Option<ComparedCheck>,
-    /// A fleet machine has seen a cloud session's failure on the same inputs, in a tip round or
-    /// in a landing's comparison. The hub then files a repair only for a failure at the tip, so
-    /// this verdict answers only at commits where the check's inputs are the same. Always false
-    /// for a fleet machine's own comparison.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub superseded: bool,
 }

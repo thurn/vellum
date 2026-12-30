@@ -2,18 +2,13 @@
 //! card in exile holds each ([`Memo::Holds`]), then the spell it is while it is being cast, and the
 //! effect ends once the spell has been cast.
 //!
-//! Effects that last "until a player casts a creature spell" ([`Duration::UntilPlayerCasts`]) end
-//! here too, as any spell of the types their source card names becomes cast.
-//!
-//! Implements: none. Keeps which cast ends an effect.
+//! Implements: none. Keeps which card's cast ends an effect.
 
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::memos::Memo;
 use crate::state::State;
 use crate::store::Duration;
-use crate::table::GameTable;
-use vellum_card::Types;
 
 impl<L: Layout> State<L> {
     /// The timestamp the next effect that begins takes, unless they are numbered again first: what
@@ -84,26 +79,6 @@ impl<L: Layout> State<L> {
         let done = (self.effects)
             .end(|e| !(e.duration == Duration::UntilCastFromExile && held.contains(&e.timestamp)))
             .and(self.memos.end_holds(|timestamp| held.contains(&timestamp)));
-        self.settle_ended(done);
-        done.any
-    }
-
-    /// Whether an effect lasts "until a player casts a creature spell", or a spell of other types,
-    /// so that the cast of a spell has to be compared with it.
-    #[inline]
-    pub fn awaits_a_cast(&self) -> bool {
-        (self.effects.entries.iter()).any(|e| e.duration == Duration::UntilPlayerCasts)
-    }
-
-    /// Ends the effects that last until a player casts a spell of one of `types`, which one just
-    /// has (see CR 601.2i). Says whether any ended.
-    #[cold]
-    #[inline(never)]
-    pub fn end_until_player_casts(&mut self, t: &GameTable, types: Types) -> bool {
-        let done = self.effects.end(|e| {
-            e.duration != Duration::UntilPlayerCasts
-                || !(t.cast_that_ends(e.source)).is_some_and(|awaited| types.intersects(awaited))
-        });
         self.settle_ended(done);
         done.any
     }

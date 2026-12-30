@@ -3,6 +3,7 @@
 mod enchanted;
 mod granter;
 mod reveal;
+mod sacrificed_power;
 
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::characteristics::{Colors, Subtype, Types};

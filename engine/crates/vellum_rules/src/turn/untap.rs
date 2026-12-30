@@ -328,8 +328,7 @@ fn untap_by_removing<L: Layout>(
             return Ok(());
         }
         let source = s.object_ref(slot);
-        let by = Some(s.controller(slot));
-        counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, L::Count::ONE, by)?;
+        counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, L::Count::ONE)?;
     }
     match s.permanent_at(slot) {
         Some(permanent) => event::untap(s, t, sink, permanent),

@@ -288,7 +288,6 @@ impl Governed {
             | Governed::DrawDuringDrawStepOf(_)
             | Governed::TargetGraveyardCards
             | Governed::TargetWithSpellsOrActivated
-            | Governed::TapOthersLandsForMana
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
             | Governed::ControlSearchAndExileFound
@@ -358,6 +357,7 @@ impl Governed {
             | Governed::AttackNearest(_)
             | Governed::AttackHighestLifeOpponent
             | Governed::BlockCost(_)
+            | Governed::BlockCostBy(_)
             | Governed::ChooseBlocks(_)
             | Governed::ChooseAttackers(_)
             | Governed::MaximumHandSize(_)

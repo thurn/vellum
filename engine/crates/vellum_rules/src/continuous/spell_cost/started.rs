@@ -70,7 +70,8 @@ pub(super) fn add<L: Layout>(
 /// ([`Governed::MoreSpellsThisTurn`]), or the seat of the opponent whose cards a player may play
 /// ([`Governed::PlayFromHandOf`]), or the colors that a player gains protection from
 /// ([`Governed::PlayerProtection`]), or the number that the creatures it stops from blocking are
-/// compared with ("with power less than or equal to that number"). A mana value is read of a spell that has left the stack as it last was. Whatever happens
+/// compared with ("with power less than or equal to that number"), or the mana that each creature
+/// blocking costs ([`Governed::BlockCostBy`]). A mana value is read of a spell that has left the stack as it last was. Whatever happens
 /// later, the effect keeps this amount (see [CR 608.2h]): "If an
 /// effect requires information from the game (such as the number of creatures on the battlefield),
 /// the answer is determined only once, when the effect is applied."
@@ -86,7 +87,8 @@ pub(in super::super) fn amount<L: Layout>(
     } = rule.what
     {
         *amount
-    } else if let Governed::AttackCostAnywhereBy(amount) = rule.what {
+    } else if let Governed::AttackCostAnywhereBy(amount) | Governed::BlockCostBy(amount) = rule.what
+    {
         *amount
     } else if let Governed::CastNamed(Named::SpellChosen)
     | Governed::PlayLandsNamed(Named::SpellChosen) = rule.what

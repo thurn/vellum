@@ -26,8 +26,7 @@
 //! "For as long as that Aura is attached to it" binds an effect the same way to the attachment,
 //! not to the source of the ability: an effect of [`Duration::WhileHolderAttached`] ends as the
 //! attachment moves or leaves ([`State::end_while_attached`]). Every effect bound to a permanent
-//! ends as that permanent phases out (`State::end_held_by_phasing`), except one that lasts "until
-//! [this permanent] leaves the battlefield" ([`Duration::UntilSourceLeaves`]).
+//! ends as that permanent phases out (`State::end_held_by_phasing`).
 //!
 //! "For as long as that land has a blight counter on it" binds an effect to the counters of what
 //! it affects (see CR 611.2b): an effect of [`Duration::WhileCounter`] ends at a state-based
@@ -154,15 +153,10 @@ impl<L: Layout> State<L> {
     /// Ends each effect bound to a permanent of `phasing`, which is phasing out
     /// (see [CR 702.26f]): "effects with “for as long as” durations that track that permanent
     /// (see rule 611.2b) end when that permanent phases out because they can no longer see it."
-    /// "Until [the source] leaves the battlefield" isn't one of them, and goes on (see
-    /// [CR 702.26d]): "The phasing event doesn’t actually cause a permanent to change zones".
     ///
-    /// [CR 702.26d]: https://yawgatog.com/resources/magic-rules/#R70226d
     /// [CR 702.26f]: https://yawgatog.com/resources/magic-rules/#R70226f
     pub(crate) fn end_held_by_phasing(&mut self, phasing: Bitboard<L::Slot>) {
-        self.end_held(|slot, duration| {
-            duration != Duration::UntilSourceLeaves && phasing.contains(slot)
-        });
+        self.end_held(|slot, _| phasing.contains(slot));
         self.end_lapsed(&|_, e| {
             matches!(
                 e.duration,
@@ -421,7 +415,6 @@ impl<L: Layout> State<L> {
                             | Duration::WhileAttached
                             | Duration::EndOfCombat
                             | Duration::WhileSourceHere
-                            | Duration::UntilSourceLeaves
                             | Duration::UntilAnotherExiled
                             | Duration::UntilCastFromExile
                             | Duration::UntilNextEndStep
@@ -431,8 +424,6 @@ impl<L: Layout> State<L> {
                             | Duration::ControllersNextCombat
                             | Duration::AddedCombat
                             | Duration::EndOfNextTurn
-                            | Duration::UntilPlayerCasts
-                            | Duration::WhileTopOfLibrary
                             | Duration::ControllersNextTurn
                             | Duration::WhileStaticApplies
                             | Duration::WhileMatches

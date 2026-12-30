@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::GracefulAntelope
                 &modify(
                     target(),
                     &[Modification::SetLandTypes(BasicLandTypes::PLAINS)],
-                    Duration::WhileSource(SourceBound::UNTIL_LEAVES),
+                    Duration::WhileSource(SourceBound::REMAINS),
                 ),
             )),
     ])

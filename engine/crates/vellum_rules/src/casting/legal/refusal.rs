@@ -114,16 +114,6 @@ pub(crate) fn refusal<L: Layout>(
     cast(s, t, &now, slot, land, &mut false)
 }
 
-/// Whether `player` has a card they could cast now if they had the mana for it.
-#[cold]
-#[inline(never)]
-pub(crate) fn lacks_only_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    (super::cast_sources(s, t, player)
-        .sorted(|slot| slot)
-        .into_iter())
-    .any(|slot| matches!(refusal(s, t, player, slot, None), Ok(Some(Refusal::Mana))))
-}
-
 #[allow(
     clippy::too_many_lines,
     reason = "one step for each way to cast a card, in the order `cast_options` lists them"

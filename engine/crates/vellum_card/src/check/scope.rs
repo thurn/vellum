@@ -424,15 +424,20 @@ impl Scope<'_> {
             }
             .effect(body),
             Branches::May(effect) | Branches::Within(effect) => self.effect(effect),
-            Branches::Unless(effect, cost) => {
-                let checked = match cost.sacrifice_or_life() {
-                    Some((_, chosen)) => self.battlefield_filter(&chosen.filter),
-                    None => self.resolution_cost(cost),
+            Branches::Unless(body, cost) => {
+                let checked = if let Some((_, chosen)) = cost.sacrifice_or_life() {
+                    self.battlefield_filter(&chosen.filter)
+                } else if let (Effect::Unless { .. }, Some(chosen)) =
+                    (effect, cost.sacrifices_total_power())
+                {
+                    self.battlefield_filter(&chosen.filter)
+                } else {
+                    self.resolution_cost(cost)
                 };
                 if let Err(malformed) = checked {
                     return Err(malformed);
                 }
-                self.effect(effect)
+                self.effect(body)
             }
             // Read a second time after what one player's turn at it moved, as the next
             // player's is.

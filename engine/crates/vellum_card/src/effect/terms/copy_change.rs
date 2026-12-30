@@ -37,15 +37,6 @@ pub enum CopyChange {
     /// "Except it's [colors] in addition to its other colors" (CR 707.9b): the copy has these
     /// colors as well as the original's. The Jolly Balloon Man.
     AddColors(ColorWords),
-    /// "Except it doesn't copy that creature's color" ([CR 707.9c]): "Some copy effects specifically
-    /// state that they don't copy certain characteristics and the affected objects instead retain
-    /// their original values." The copy has the copiable colors of the permanent that becomes the
-    /// copy, or that enters as one. They are part of its copiable values, so a copy of the copy has
-    /// the first copier's color. Only a permanent becoming or entering as a copy says it. Vesuvan
-    /// Doppelganger.
-    ///
-    /// [CR 707.9c]: https://yawgatog.com/resources/magic-rules/#R7079c
-    KeepColors,
     /// "Except it's a [subtype] in addition to its other types" (CR 707.9b).
     AddSubtype(Subtype),
     /// "Except it's an artifact in addition to its other types" ([CR 707.9b]): the copy has these

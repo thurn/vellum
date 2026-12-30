@@ -439,9 +439,8 @@ pub(crate) fn begin_instant<L: Layout>(
     // receives priority afterward."
     s.reset_passes();
     super::limits::mark_used(s, t, slot, ability, printed)?;
-    let player = super::shared::activator(s, t, slot, printed);
-    if is_raised(s, t, player, slot, printed)
-        || (is_outlet_mana(printed) && outlet_has_price(s, t, player, slot, printed))
+    if is_raised(s, t, s.controller(slot), slot, printed)
+        || (is_outlet_mana(printed) && outlet_has_price(s, t, s.controller(slot), slot, printed))
     {
         return super::price::begin_priced(s, t, sink, permanent, ability, printed);
     }
@@ -523,10 +522,7 @@ fn activate_unpriced<L: Layout>(
     if let Some(chosen) = tap_x_mana(printed) {
         return super::tapped_x::activate(s, t, sink, permanent, (ability, printed), chosen);
     }
-    if printed.is_effect_mana()
-        || is_tap_product(printed, true)
-        || super::shared::activator(s, t, slot, printed) != s.controller(slot)
-    {
+    if printed.is_effect_mana() || is_tap_product(printed, true) {
         return activate_product(s, t, sink, permanent, ability, printed, 0);
     }
     let (kinds, consume) = (printed.produces().colors, is_consumed(printed));
@@ -599,7 +595,6 @@ pub(crate) fn is_standalone_activate<L: Layout>(
                         && tapped_sacrifice(s, t, player, slot) == Some(ability))
             })))
         || super::graveyard::is_ability(s, t, slot, ability)
-        || super::borrowed::offers(s, t, slot, ability)
         || (t.can_either(Capability::PricedMana, Capability::ManaChanges)
             && s.abilities(t, slot).any(|(a, printed)| {
                 a == ability

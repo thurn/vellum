@@ -69,7 +69,6 @@ mod spell_names;
 mod state;
 mod store;
 pub mod text;
-mod top_card;
 mod turn_facts;
 mod until_cast;
 mod while_controlled;

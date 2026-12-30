@@ -73,7 +73,6 @@ impl Ctx {
             .or_else(|| self.pay_positive_counters(effect, next))
             .or_else(|| self.lowest_life_gains_control(effect, next))
             .or_else(|| self.reveal_one_per_color_then_cast(effect, next))
-            .or_else(|| self.while_top_of_library(effect, next))
     }
 
     /// "Reveal cards ... For each of those colors, you may exile a card of that color from among

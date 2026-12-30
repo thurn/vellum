@@ -146,7 +146,7 @@ pub(super) fn pay_or_ask<L: Layout>(
                 let has = any::removable(s, t, one, Some(each));
                 if has > 0 && kind.is_none_or(|kind| kind == each) {
                     let n = u8::try_from(has).map_or(left, |has| has.min(left));
-                    take(s, t, sink, (one, c.player), each, n)?;
+                    take(s, t, sink, one, each, n)?;
                     left -= n;
                 }
             }
@@ -195,7 +195,7 @@ fn take_from_one<L: Layout>(
         let has = any::removable(s, t, one, Some(kind));
         let n = u8::try_from(has).map_or(left, |has| has.min(left));
         if n > 0 {
-            take(s, t, sink, (one, c.player), kind, n)?;
+            take(s, t, sink, one, kind, n)?;
             left -= n;
         }
     }
@@ -207,12 +207,12 @@ fn take<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    (slot, player): (L::Slot, crate::ids::Seat),
+    slot: L::Slot,
     kind: CounterKind,
     n: u8,
 ) -> Result<(), Full> {
     let object = s.object_ref(slot);
-    any::remove_counted(&mut Game::new(s, t, sink), object, kind, n.into(), player)
+    any::remove_counted(&mut Game::new(s, t, sink), object, kind, n.into())
 }
 
 /// The question of which kind of counter leaves the permanent just picked, where the casting `c`
@@ -246,7 +246,7 @@ pub(super) fn perform<L: Layout>(
     if from_one {
         let (slot, left) = if let Some(picked) = paying.chosen.sole() {
             let kind = any::answered(option).expect("a cost's removal has no Done");
-            take(s, t, sink, (picked, c.player), kind, 1)?;
+            take(s, t, sink, picked, kind, 1)?;
             crate::continuous::layers::refresh(s, t, sink)?;
             (picked, paying.left - 1)
         } else {
@@ -273,7 +273,7 @@ pub(super) fn perform<L: Layout>(
         };
         (one, only)
     };
-    take(s, t, sink, (one, c.player), kind, 1)?;
+    take(s, t, sink, one, kind, 1)?;
     // The filter is read of the permanents as they are now, without the counter.
     crate::continuous::layers::refresh(s, t, sink)?;
     if pay_or_ask(s, t, sink, c, paying.part, paying.left - 1)? {

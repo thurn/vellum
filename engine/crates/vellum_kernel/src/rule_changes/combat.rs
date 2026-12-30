@@ -525,6 +525,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::BlockCostAgainst)
         }
+        // Said by a resolved effect alone, which keeps the amount it began with ([`super::number`]).
+        Governed::BlockCostBy(_) if matches!(rule.players, Players::EachPlayer) => {
+            Ok(RuleKind::BlockCost)
+        }
         // Per-creature combat cost on the creature with the ability, or on an enchanted or equipped
         // creature, read at declaration.
         Governed::CombatCostOn(Objects::This | Objects::AttachedTo, cost)
@@ -567,6 +571,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackLimitAgainst(..)
         | Governed::BlockCost(_)
         | Governed::AttackCostAnywhereBy(_)
+        | Governed::BlockCostBy(_)
         | Governed::AttackCostPart { .. }
         | Governed::BlockCostAgainst { .. }
         | Governed::CombatCostOn(_, _)
@@ -612,7 +617,6 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::TargetWithSpellsOrActivated
-        | Governed::TapOthersLandsForMana
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound

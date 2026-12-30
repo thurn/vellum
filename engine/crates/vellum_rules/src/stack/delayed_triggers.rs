@@ -514,8 +514,6 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::DuringTheirNextTurn
             | vellum_card::Duration::EndOfNextTurn
             | vellum_card::Duration::UntilTheirNextUntapStep(_)
-            | vellum_card::Duration::UntilPlayerCasts(_)
-            | vellum_card::Duration::WhileTopOfLibrary
             | vellum_card::Duration::WhileAffectedHas(_)
             | vellum_card::Duration::WhileAffectedTapped
             | vellum_card::Duration::WhileAffectedMatches(_)

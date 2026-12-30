@@ -99,29 +99,6 @@ fn names_a_card(ability: &vellum_card::Ability) -> bool {
     (ability.spend()).is_some_and(|restriction| restriction.also == AlsoPays::LastExiledWithThis)
 }
 
-/// What each unit of mana remembers that a player other than its controller makes with `ability` of
-/// the land in `slot`: [`made_by`], with the mana spent only on casting spells besides (see CR
-/// 106.6).
-#[cold]
-pub(in crate::mana) fn made_for_spells<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    ability: &vellum_card::Ability,
-    words: &Words,
-) -> Result<RememberedMana<L>, Full> {
-    let marks = marks_of(s, t, s.object_ref(slot));
-    Ok(RememberedMana {
-        color: ManaColor::Colorless,
-        restriction: t.spells_only(ability.spend()),
-        chosen_type: chosen_type(s, slot),
-        marks,
-        source: s.definition(slot).record(t).0,
-        maker: made_by_permanent(ability, marks, s.object_ref(slot)),
-        words: kept_words(s, words)?,
-    })
-}
-
 /// The permanent that the mana `ability` of `source` makes remembers: one that asks about its mana
 /// ([`maker`]), or one that a spell the mana pays for may be linked to
 /// ([`Rider::OfferExileOnResolution`]).

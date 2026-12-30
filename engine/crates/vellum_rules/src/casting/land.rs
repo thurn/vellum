@@ -72,10 +72,7 @@ pub(crate) fn play_land<L: Layout>(
         && s.object(slot).zone() == Zone::Exile
         && !permitted_lands(s, t, player).contains(slot)
         && super::exiled::use_once_each_turn(s, t, player, slot, None)?;
-    if matches!(
-        s.object(slot).zone(),
-        Zone::Exile | Zone::Graveyard | Zone::Library
-    ) {
+    if matches!(s.object(slot).zone(), Zone::Exile | Zone::Graveyard) {
         limit::use_up(s, t, player, slot);
     } else if s.object(slot).zone() == Zone::Outside {
         if permitted_lands(s, t, player).contains(slot) {
@@ -605,8 +602,7 @@ pub(crate) fn enter_played<L: Layout>(
     }
 }
 
-/// The land cards in exile, or elsewhere but in a hand, that `player` may play now under a permission
-/// to play them
+/// The land cards in exile that `player` may play now under a permission to play them
 /// ([CR 116.2a](https://yawgatog.com/resources/magic-rules/#R1162a)): "To play a land, a
 /// player puts that land onto the battlefield from the zone it was in (usually that player's
 /// hand)." Only a permission that says "play" counts: "cast" never plays a land
@@ -627,7 +623,7 @@ pub(crate) fn permitted_lands<L: Layout>(
             && s.is_current(p.card)
             && matches!(
                 s.object(p.card.slot).zone(),
-                Zone::Exile | Zone::Outside | Zone::Graveyard | Zone::Library
+                Zone::Exile | Zone::Outside | Zone::Graveyard
             )
             && land_face(s, t, p.card.slot).is_some()
             && !crate::continuous::rule_change::prohibits_land_from_zone(

@@ -451,12 +451,4 @@ with_first_capabilities! {
     /// ([`Condition::AttackedPlayerThisTurnWith`]), so the declaration of attackers notes it
     /// ([`crate::State::note_attacked_with`]).
     AttackedPlayersWith = 329,
-    /// An effect lasts "until a player casts a creature spell"
-    /// ([`vellum_card::Duration::UntilPlayerCasts`]), so each spell that becomes cast ends those
-    /// that wait for one like it ([`crate::State::end_until_player_casts`]).
-    UntilPlayerCasts = 324,
-    /// An effect lasts "for as long as that card remains on top of your library"
-    /// ([`vellum_card::Duration::WhileTopOfLibrary`]), so the rules end it once the card is not on
-    /// top ([`crate::State::end_off_top`]) and in the cleanup step.
-    FollowsTopCard = 325,
 }

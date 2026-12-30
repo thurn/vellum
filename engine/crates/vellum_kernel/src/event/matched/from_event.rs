@@ -152,12 +152,10 @@ impl<L: Layout> Event<L> {
                 object,
                 kind,
                 amount,
-                by,
             } => MatchedEvent::CountersRemoved {
                 object,
                 kind,
                 amount,
-                by,
             },
             &Event::Cycled { player, card, x } => MatchedEvent::Cycled { player, card, x },
             &Event::BecomesPlotted { card } => MatchedEvent::BecomesPlotted { card },

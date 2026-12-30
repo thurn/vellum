@@ -69,10 +69,6 @@ pub enum Duration {
     /// "For as long as [the source] remains on the battlefield" (see CR 611.2b): it ends as
     /// the effect's source leaves the battlefield ([`State::start_bound`]).
     WhileSourceHere,
-    /// "Until [the source] leaves the battlefield": [`Duration::WhileSourceHere`], except that it
-    /// goes on while the source is phased out (see
-    /// [CR 702.26d](https://yawgatog.com/resources/magic-rules/#R70226d)), which isn't leaving.
-    UntilSourceLeaves,
     /// "For as long as [the source] remains tapped" (see CR 611.2b): it ends as the effect's
     /// source untaps ([`State::end_unbound`]) or leaves the battlefield.
     WhileSourceTapped,
@@ -135,16 +131,6 @@ pub enum Duration {
     /// the start, and as the next turn begins, whoever takes it, it becomes "until end of turn"
     /// ([`State::shorten`]), and so ends in that turn's cleanup step.
     EndOfNextTurn,
-    /// "Until a player casts a creature spell" (see CR 611.2a), of a layer change on one permanent:
-    /// it ends as a spell of a card type becomes cast ([`State::end_until_player_casts`]). The
-    /// types are those the effect's source card names ([`GameTable::cast_that_ends`]), which have no
-    /// room in this byte.
-    UntilPlayerCasts,
-    /// "Until end of turn, for as long as that card remains on top of your library" (see
-    /// CR 611.2b), of a permission to play one card or of a rule change about it: it ends once that
-    /// card is no longer the top card of a library ([`State::end_off_top`]), and in the cleanup
-    /// step.
-    WhileTopOfLibrary,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -238,7 +224,6 @@ impl Duration {
     pub const fn bound_to_source(self) -> bool {
         match self {
             Duration::WhileSourceHere
-            | Duration::UntilSourceLeaves
             | Duration::WhileSourceTapped
             | Duration::WhileHolderAttached => true,
             Duration::Seated(bound) => matches!(
@@ -262,9 +247,7 @@ impl Duration {
             | Duration::WhileMatches
             | Duration::UntilTurnedFaceDown
             | Duration::AddedCombat
-            | Duration::EndOfNextTurn
-            | Duration::UntilPlayerCasts
-            | Duration::WhileTopOfLibrary => false,
+            | Duration::EndOfNextTurn => false,
         }
     }
 
@@ -307,9 +290,6 @@ impl Duration {
             Duration::UntilTurnedFaceDown => 19,
             Duration::AddedCombat => 20,
             Duration::EndOfNextTurn => 21,
-            Duration::UntilSourceLeaves => 22,
-            Duration::UntilPlayerCasts => 22,
-            Duration::WhileTopOfLibrary => 23,
         }
     }
 
@@ -342,7 +322,6 @@ impl Duration {
             Duration::WhileAttached => "while it stays attached".to_owned(),
             Duration::EndOfCombat => "until end of combat".to_owned(),
             Duration::WhileSourceHere => "while its source stays on the battlefield".to_owned(),
-            Duration::UntilSourceLeaves => "until its source leaves the battlefield".to_owned(),
             Duration::WhileSourceTapped => "while its source stays tapped".to_owned(),
             Duration::UntilAnotherExiled => "until its source exiles another card".to_owned(),
             Duration::UntilCastFromExile => "until its card is cast from exile".to_owned(),
@@ -358,8 +337,6 @@ impl Duration {
             Duration::UntilTurnedFaceDown => "until it is turned face down".to_owned(),
             Duration::AddedCombat => "during an added combat".to_owned(),
             Duration::EndOfNextTurn => "until the end of the next turn".to_owned(),
-            Duration::UntilPlayerCasts => "until a player casts such a spell".to_owned(),
-            Duration::WhileTopOfLibrary => "this turn while its card is on top".to_owned(),
         }
     }
 }

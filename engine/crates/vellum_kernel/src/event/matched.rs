@@ -178,7 +178,6 @@ pub enum MatchedEvent<L: Layout> {
         object: ObjectRef<L>,
         kind: CounterKind,
         amount: L::Count,
-        by: Option<Seat>,
     },
     /// Damage seen from its recipient: `source` dealt `amount` to `to`. For a noncombat
     /// event it is one source's damage to one recipient, the payload of

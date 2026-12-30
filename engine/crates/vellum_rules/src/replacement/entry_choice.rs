@@ -186,7 +186,7 @@ pub(crate) fn for_each<L: Layout>(
     let player = super::entering_player(s, m.slot, m.entry.controller);
     let able = candidates(s, t, m.slot, player, action, filter, batch);
     if let EntryAction::RemoveEveryCounter = action {
-        let removed = all_counters::remove(s, t, sink, (m.slot, player), able)?;
+        let removed = all_counters::remove(s, t, sink, m.slot, able)?;
         return with_counters(m, removed, per);
     }
     let (prompt, about) = match action {
@@ -321,7 +321,7 @@ pub(crate) fn for_each<L: Layout>(
         }
         // One for each counter removed, not for each permanent.
         EntryAction::RemoveAllCounters | EntryAction::RemoveEveryCounter => {
-            chosen = all_counters::remove(s, t, sink, (m.slot, player), picked)?;
+            chosen = all_counters::remove(s, t, sink, m.slot, picked)?;
         }
         EntryAction::DiscardForCounters(kinds) => {
             discards::for_counters(s, t, sink, &mut m, (player, picked), (kinds, per))?;

@@ -167,9 +167,6 @@ impl Ctx {
                     super::while_attached::kept_by(*attachment, &self.this)
                 )
             }
-            Duration::UntilPlayerCasts(_) | Duration::WhileTopOfLibrary => {
-                format!("{}, ", super::while_it_has::waiting_words(duration))
-            }
             Duration::Indefinite => String::new(),
         }
     }
@@ -608,8 +605,7 @@ impl Ctx {
             | Duration::EndOfNextTurn
             | Duration::UntilTheirNextUntapStep(_)
             | Duration::UntilTheirNextTurn(_)
-            | Duration::DuringTheirNextTurn
-            | Duration::UntilPlayerCasts(_) => {
+            | Duration::DuringTheirNextTurn => {
                 let suffix = duration_suffix(duration, &self.this);
                 (String::new(), what, suffix)
             }
@@ -624,7 +620,7 @@ impl Ctx {
                 (String::new(), cards, suffix)
             }
             // "Until that player's next end step, they may play that card", ahead of the clause.
-            Duration::UntilTheirNextEndStep | Duration::WhileTopOfLibrary => {
+            Duration::UntilTheirNextEndStep => {
                 let cards = match what.as_str() {
                     "it" => "that card".to_owned(),
                     "them" => "those cards".to_owned(),

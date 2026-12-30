@@ -216,6 +216,7 @@ impl ChosenKind {
             | Purpose::SearchDifferentNames
             | Purpose::SearchDifferentPowers
             | Purpose::KeepByPower
+            | Purpose::SacrificeByPower
             | Purpose::KeepUpTo
             | Purpose::KeepExactly
             | Purpose::EmpowerJace

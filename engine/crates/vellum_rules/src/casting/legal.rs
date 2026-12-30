@@ -81,7 +81,7 @@ use payment::{
     pays_without_spending_mana,
 };
 use refusal::keep_furthest;
-pub(crate) use refusal::{lacks_only_mana, refusal};
+pub(crate) use refusal::refusal;
 pub use resources::life_cost_for_amount;
 pub(super) use resources::life_for;
 pub(crate) use spent::spare_moved;

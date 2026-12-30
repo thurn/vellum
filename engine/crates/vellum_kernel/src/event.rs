@@ -180,9 +180,6 @@ pub enum Event<L: Layout = Small> {
         object: ObjectRef<L>,
         kind: CounterKind,
         amount: L::Count,
-        /// The player who removed them, or `None` where no player did, as with damage: what
-        /// "whenever you remove" reads.
-        by: Option<Seat>,
     },
     /// `by` is the player who tapped it: the controller of the spell or ability whose effect did
     /// (see CR 608.2c), or `None` for the permanent's controller, as for every cost, mana ability
@@ -579,18 +576,6 @@ pub enum Event<L: Layout = Small> {
 }
 
 impl Copy for Event<Small> {}
-
-impl<L: Layout> Event<L> {
-    /// This event, saying that `player` removed the counters of a removal of counters.
-    #[inline]
-    #[must_use]
-    pub fn removed_by(mut self, player: Option<Seat>) -> Self {
-        if let Event::CountersRemoved { by, .. } = &mut self {
-            *by = player;
-        }
-        self
-    }
-}
 
 /// An event a recording sink kept, with what the rules were doing as it happened.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

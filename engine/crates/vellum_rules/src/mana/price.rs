@@ -87,7 +87,7 @@ pub(super) fn begin_price<L: Layout>(
     ability: ObjectAbility,
     printed: &'static Ability,
 ) -> Result<(), Full> {
-    let player = payer(s, t, slot);
+    let player = payer(s, slot);
     let x = super::announced::ask(s, t, sink, player, slot, (ability, printed))?;
     let price = crate::continuous::ability_cost::reduced_mana_at(
         s,
@@ -114,15 +114,15 @@ pub(super) fn begin_price<L: Layout>(
     pay_price(s, t, sink, slot, ability, paid.left_of(price), x)
 }
 
-/// Who pays the price of a mana ability of the object in `slot`: a permanent's controller, the player
-/// who taps another player's land ([`super::borrowed`]), or for a card in a graveyard, which nobody controls and which nobody owns in a shared one, the player who
+/// Who pays the price of a mana ability of the object in `slot`: a permanent's controller, or for a
+/// card in a graveyard, which nobody controls and which nobody owns in a shared one, the player who
 /// activates it at priority (see [CR 605.3a]): "A player may activate an activated mana ability
 /// whenever they have priority".
 ///
 /// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
-pub(crate) fn payer<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Seat {
+pub(crate) fn payer<L: Layout>(s: &State<L>, slot: L::Slot) -> Seat {
     if s.object(slot).on_battlefield() {
-        super::borrowed::activator(s, t, slot)
+        s.controller(slot)
     } else {
         s.turn().priority()
     }
@@ -139,7 +139,7 @@ fn finish<L: Layout>(
     printed: &'static Ability,
     x: u8,
 ) -> Result<(), Full> {
-    let player = payer(s, t, slot);
+    let player = payer(s, slot);
     let marks = s.take_payment_marks(t, player);
     crate::stack::trigger::paid_from(s, t, sink, player, marks)?;
     if let Some(permanent) = s.permanent_at(slot) {
@@ -160,7 +160,7 @@ pub(crate) fn pay_price<L: Layout>(
     price: ManaCost,
     x: u8,
 ) -> Result<(), Full> {
-    let player = payer(s, t, slot);
+    let player = payer(s, slot);
     let printed = priced_ability(s, t, slot, ability);
     if price.is_zero() {
         return finish(s, t, sink, slot, ability, printed, x);
@@ -203,7 +203,7 @@ fn planned<L: Layout>(
     greedy: bool,
     paying: Paying<L>,
 ) -> Result<(ManaCost, Plans<L>), Full> {
-    let player = payer(s, t, slot);
+    let player = payer(s, slot);
     let ways: Vec<_> = prices_as_paid(s, t, player, slot, ability, price).collect();
     let mut paid = price;
     let plans = super::plans_among(
@@ -231,7 +231,7 @@ pub(crate) fn mana_price_decision<L: Layout>(
     ability: ObjectAbility,
     remaining: ManaCost,
 ) -> Result<Decision<L>, Full> {
-    let player = payer(s, t, slot);
+    let player = payer(s, slot);
     let printed = priced_ability(s, t, slot, ability);
     let paying = price_payment(s, t, slot, printed);
     let exclude = kept_from_price(s, t, player, slot, ability, printed);
@@ -278,7 +278,7 @@ pub(crate) fn pay_mana_price<L: Layout>(
     (remaining, x): (ManaCost, u8),
     option: Opt<L>,
 ) -> Result<(), Full> {
-    let player = payer(s, t, slot);
+    let player = payer(s, slot);
     let printed = priced_ability(s, t, slot, ability);
     let exclude = kept_from_price(s, t, player, slot, ability, printed);
     let paying = price_payment(s, t, slot, printed);

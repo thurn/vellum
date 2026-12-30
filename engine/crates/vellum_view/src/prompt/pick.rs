@@ -540,6 +540,9 @@ impl Objects {
         if let Some((total, limit)) = self.limit.power(&self.picked) {
             return total <= limit;
         }
+        if let Some((have, need)) = self.limit.least_power(&self.picked) {
+            return have >= need && !self.picked.is_empty();
+        }
         if let Some(ready) = self.limit.makes_total(&self.picked) {
             return ready;
         }

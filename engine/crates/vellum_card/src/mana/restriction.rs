@@ -37,16 +37,6 @@ pub struct ManaRestriction {
     pub rider: Option<Rider>,
 }
 
-/// "Spend this mana only to cast spells.", of the mana that a player gets from lands they don't
-/// control ([`crate::Governed::TapOthersLandsForMana`]). One value for the program, so that a game
-/// numbers it once.
-pub static CASTS_SPELLS_ONLY: ManaRestriction = ManaRestriction {
-    cast: Filter::Any,
-    from: ZoneSet::ALL,
-    also: AlsoPays::Nothing,
-    rider: None,
-};
-
 impl ManaRestriction {
     /// "This mana can't be spent to pay generic mana costs."
     /// ([`AlsoPays::EverythingButGeneric`]).

@@ -403,6 +403,9 @@ impl Ctx {
             return Some(chosen);
         }
         let what = rule.what;
+        if let Governed::BlockCostBy(_) = what {
+            return Some(format!("this turn, {}", self.rule_change(rule)));
+        }
         if let Governed::BlockAdditional(blockers, more) = what {
             let text = self.blocks_more(blockers, Some(more));
             return Some(text.replace("each combat", "this turn"));

@@ -54,44 +54,29 @@ pub(super) fn can_activate<L: Layout>(
     funds: &FundsCell<L>,
 ) -> bool {
     let d = s.derived(slot);
-    a.kind() == AbilityKind::Mana
-        && (is_raised(s, t, player, slot, a) || (has_price(a) && is_outlet_mana(a)))
-        && (!a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, d))
-        && (!a.cost().untaps() || can_untap(s, t, player, slot, d))
-        && super::counted::source_pays(s, t, player, slot, a)
-        && can_pay_rest(s, t, player, slot, (ability, a), funds)
-}
-
-/// Whether `player` may activate `ability` of the permanent in `slot`, a mana ability `a`, and can
-/// pay what its cost asks besides tapping or untapping the permanent: mana, life, energy, counters on
-/// the permanent and other objects.
-pub(super) fn can_pay_rest<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    (ability, a): (ObjectAbility, &Ability),
-    funds: &FundsCell<L>,
-) -> bool {
-    if (a.cost().mana.x != 0 && !announces_x(a))
+    if a.kind() != AbilityKind::Mana
+        || !(is_raised(s, t, player, slot, a) || (has_price(a) && is_outlet_mana(a)))
+        || (a.cost().mana.x != 0 && !announces_x(a))
+        || (a.cost().does(CostAction::Tap) && !can_tap(s, t, player, slot, d))
+        || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
         || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) < n.into())
         || put_counter(a).is_some_and(|(kind, _)| {
             crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind)
         })
+        || !super::counted::source_pays(s, t, player, slot, a)
         || !super::toll::can_pay(s, t, player, slot, a)
         || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         || used_up(s, t, slot, ability, a)
-        || is_outlet_mana(a) && !can_pay(s, t, player, slot, ability, a)
     {
         return false;
     }
     if Owed::of(s, t, player, slot, a).is_some_and(|owed| !owed.payable(s, t)) {
         return false;
     }
-    let price = reduced_mana_at(s, t, player, slot, a, 0, Begins::Now);
-    if price.is_zero() {
-        return true;
+    if is_outlet_mana(a) && !can_pay(s, t, player, slot, ability, a) {
+        return false;
     }
+    let price = reduced_mana_at(s, t, player, slot, a, 0, Begins::Now);
     let exclude = kept_from_price(s, t, player, slot, ability, a);
     (funds.get_or_init(|| Funds::of(s, t, player)).as_ref())
         .is_ok_and(|f| super::price::pays(s, t, f, player, price, exclude, (slot, ability, a)))

@@ -8,9 +8,10 @@ use ignite_store::local::rows::VerbWait;
 
 use super::{Activity, BUILDING_PREFIX, Handle, OTHER, Tally, Wait, current, lock};
 use crate::steps::Waiting;
-use crate::steps::uncovered::{EXPRESS_COMMAND, INTERRUPTED, LandingResume, STEP, step_cause};
+use crate::steps::uncovered::{EXPRESS_COMMAND, INTERRUPTED, STEP, step_cause};
 
-/// A timestamp marking when a daemon last saved the waits, before any [`INTERRUPTED`] gap.
+/// The row of a landing's saved waits that holds when they were saved. It is not a wait: a
+/// daemon that resumes them charges the time since then to [`INTERRUPTED`].
 const CHECKPOINT: &str = "checkpoint";
 
 pub(crate) type Intervals = BTreeMap<&'static str, Vec<WaitInterval>>;
@@ -121,6 +122,14 @@ impl Tally {
         self.since = Some(now);
     }
 
+    /// Charges the time from the last checkpoint `saved` to `now`, when this daemon took over.
+    fn interrupted(&mut self, saved: Timestamp, now: Timestamp) {
+        let seconds = now.seconds_since(saved).max(0.0);
+        *self.by.entry(Cow::Borrowed(INTERRUPTED)).or_default() += seconds;
+        let what = "no daemon recorded this landing";
+        self.charge_interval(INTERRUPTED, what, saved, now);
+    }
+
     /// A status update or a checkpoint can split a wait. Join touching intervals
     /// with the same reason. The time between polls can belong to another operation.
     pub(super) fn charge_interval(
@@ -203,13 +212,16 @@ impl Activity {
             .collect()
     }
 
-    pub(crate) fn resume_waits(&self, by: Vec<VerbWait>, resume: LandingResume) {
+    pub(crate) fn resume_waits(&self, by: Vec<VerbWait>) {
         let mut state = lock(&self.state);
-        let tally = &mut state.waited;
-        let mut checkpoint = None;
         for row in by {
             if row.cause == CHECKPOINT {
-                checkpoint = row.intervals.and_then(|s| serde_json::from_str(&s).ok());
+                let saved = row
+                    .intervals
+                    .and_then(|s| serde_json::from_str::<Timestamp>(&s).ok());
+                if let Some(saved) = saved {
+                    state.waited.interrupted(saved, self.clock.now());
+                }
                 continue;
             }
             let mut undated = row.seconds;
@@ -220,23 +232,18 @@ impl Activity {
                     .unwrap_or_default();
                 for wait in &intervals {
                     let seconds = wait.at.seconds_since(wait.started);
-                    tally.details.charge(cause, &wait.what, seconds);
+                    state.waited.details.charge(cause, &wait.what, seconds);
                     undated -= seconds;
                 }
-                tally.intervals.insert(cause, intervals);
+                state.waited.intervals.insert(cause, intervals);
             }
             if undated >= 0.0005 {
-                tally
+                state
+                    .waited
                     .details
                     .charge(&row.cause, "before daemon restart", undated);
             }
-            *tally.by.entry(row.cause.into()).or_default() += row.seconds;
-        }
-        // Restore older gaps first. Otherwise the saved intervals replace this new gap.
-        let now = self.clock.now();
-        if let Some(saved) = checkpoint.filter(|saved| *saved < now) {
-            *tally.by.entry(INTERRUPTED.into()).or_default() += now.seconds_since(saved);
-            tally.charge_interval(INTERRUPTED, resume.description(), saved, now);
+            *state.waited.by.entry(row.cause.into()).or_default() += row.seconds;
         }
     }
 }
@@ -306,7 +313,6 @@ mod tests {
     use ignite_core::fakes::FakeClock;
     use ignite_core::time::Timestamp;
 
-    use super::LandingResume;
     use crate::steps::{Kind, Steps, Work, waiting};
 
     /// Core blockers and unrecognized waits keep separate explanations in the hub.
@@ -605,10 +611,7 @@ mod tests {
         }
         clock.advance(3600.0);
         let second = begin();
-        second.resume_waits(
-            verb_waits::get(&db, handle.as_str()).unwrap(),
-            LandingResume::Continued,
-        );
+        second.resume_waits(verb_waits::get(&db, handle.as_str()).unwrap());
         {
             let _entered = second.enter();
             let _waiting = waiting(label);
@@ -637,10 +640,7 @@ mod tests {
                 (
                     3_630_000,
                     3600.0,
-                    Some(
-                        "3600 s: the same landing process continued across the daemon restart"
-                            .into()
-                    )
+                    Some("3600 s: no daemon recorded this landing".into())
                 ),
             ]
         );
@@ -672,10 +672,7 @@ mod tests {
         clock.advance(120.0);
 
         let second = begin();
-        second.resume_waits(
-            verb_waits::get(&db, handle.as_str()).unwrap(),
-            LandingResume::Continued,
-        );
+        second.resume_waits(verb_waits::get(&db, handle.as_str()).unwrap());
         {
             let _entered = second.enter();
             let cores = waiting_for_cores("4 cores");

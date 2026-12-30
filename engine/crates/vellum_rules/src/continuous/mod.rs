@@ -38,7 +38,6 @@ mod that_combat;
 pub(crate) mod turns;
 pub(crate) mod unlock_cost;
 mod until_cast;
-pub(crate) use until_cast::ended_by_cast;
 
 pub(crate) use become_copy::{become_copy_instruction, change_mana_instruction};
 pub(crate) use by_choice::by_choice_instruction;
@@ -606,19 +605,12 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
         // "Until this card is cast from exile": the card in exile holds it ([`until_cast`]).
         vellum_card::Duration::UntilThisCardCastFromExile => Duration::UntilCastFromExile,
-        // "Until a player casts a creature spell" (see CR 611.2a): the cast ends it
-        // ([`ended_by_cast`]).
-        vellum_card::Duration::UntilPlayerCasts(_) => Duration::UntilPlayerCasts,
-        // "For as long as that card remains on top of your library" (see CR 611.2b): whatever moves
-        // the card or covers it ends it, or the next look at the top card (`engine::library_top`).
-        vellum_card::Duration::WhileTopOfLibrary => Duration::WhileTopOfLibrary,
         // "For as long as that Aura is attached to it" (see CR 611.2b): the attachment holds it.
         vellum_card::Duration::WhileAttachedToIt(_) => Duration::WhileHolderAttached,
         // "For as long as [this permanent] ..." (see CR 611.2b): the source holds it, and a
         // duration that asks for control names the player who controls the ability now.
         vellum_card::Duration::WhileSource(bound) => {
             let kind = match (bound.you_control, bound.tapped) {
-                (false, false) if bound.until_leaves => return Duration::UntilSourceLeaves,
                 (false, false) => return Duration::WhileSourceHere,
                 (false, true) => return Duration::WhileSourceTapped,
                 (true, false) => SeatBoundKind::YouControlSource,

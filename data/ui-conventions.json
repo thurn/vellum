@@ -5227,6 +5227,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A sacrifice by total power",
+      "rule": "\"Sacrifice it unless you sacrifice any number of creatures with total power 12 or greater\" is asked as one pick on the battlefield, titled \"Sacrifice any number of creatures with total power 12 or greater?\". Submit shows the total power picked, as crew's Submit does, and is dim until it reaches the number. Decline sacrifices none of them. A player whose creatures can't reach it is not asked. No recording shows it."
+    },
+    {
+      "kind": "not-seen",
       "name": "A spell cast for energy",
       "rule": "A card that a rule lets its player cast for energy, as Primal Prayers does, opens the chooser of \"Choosing how to cast\" where another way can be paid too, with \"Pay {E}\" over the face that pays energy and no \"Cast With\" heading. Where an ability offers the cast as it resolves, as Amped Raptor's does, the offer's card says \"Pay {E}{E}\", one symbol for each energy, and its question is the ability's own sentence. The energy streaks from the badge to the spell as any energy payment does. The words follow Arena's question \"Pay {E}{E}?\"."
     },

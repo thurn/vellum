@@ -172,20 +172,20 @@ pub(super) fn record_type_produced<S>(out: &mut MatchingChanges<S>, n: u64) -> R
 pub(in crate::mana) fn of_cost<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    (player, slot): (Seat, L::Slot),
+    slot: L::Slot,
     tapped: bool,
 ) -> Result<MatchingChanges<L::Slot>, Full> {
     if tapped {
-        return super::matching(s, t, (player, slot));
+        return super::matching(s, t, slot);
     }
-    super::apply(s, t, (player, slot), || {
+    super::apply(s, t, slot, || {
         super::active(s, t, None)
             .filter(|active| matches!(active.change, ManaChange::AddsChosenColor { .. }))
     })
 }
 
 /// The triggered mana abilities of permanents ([`ManaChange::Adds`]) that tapping `slot` for mana
-/// makes trigger as `controller` activates it, for the abilities that trigger as one of them resolves. An effect that adds mana
+/// makes trigger, for the abilities that trigger as one of them resolves. An effect that adds mana
 /// with no permanent as its source, as High Tide's does, is not among them. With `tapped` false
 /// the ability that resolves has no {T} in its cost, so only the changes that ask for no tap
 /// trigger ([`ManaChange::AddsChosenColor`]). Nor is one that adds mana only for some payments
@@ -195,12 +195,13 @@ pub(in crate::mana) fn of_cost<L: Layout>(
 pub(in crate::mana) fn additions<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    (controller, slot): (Seat, L::Slot),
+    slot: L::Slot,
     tapped: bool,
 ) -> Vec<Addition<L>> {
     if !(t.can(Capability::ManaChanges) && s.has_mana_changes()) {
         return Vec::new();
     }
+    let controller = s.controller(slot);
     super::active(s, t, None)
         .filter(|change| {
             (tapped || matches!(change.change, ManaChange::AddsChosenColor { .. }))

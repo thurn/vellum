@@ -74,7 +74,7 @@ impl Malformed {
                 "`Objects::Each` names no object here: use it only inside `for_each_object(...)`, and otherwise name the objects (`those()`, `Objects::Target(n)`)"
             }
             Malformed::DefendingPlayer => {
-                "`Players::DefendingPlayer` names no player here: use it only in a triggered ability on one creature's attack or block (`Trigger::ATTACKS`, `Trigger::ATTACKS_AND_ISNT_BLOCKED`, `Subject::A(...)` attacking), which records the player that creature attacks, or in the `.only_if(...)` condition of a rule change about this creature's own attack (`Governed::Attack`, `BeBlocked` or `BlockedBy` of `Objects::This`), or in the target filter of an activated ability with `.only_if(&Condition::Is(this(), Filter::Attacking))`, or in the `then` amount of a power or toughness that `Modification::DefinePt` defines as `Amount::If` by `Condition::Is(Objects::This, Filter::Attacking)`"
+                "`Players::DefendingPlayer` names no player here: use it only in a triggered ability on one creature's attack or block (`Trigger::ATTACKS`, `Trigger::ATTACKS_AND_ISNT_BLOCKED`, `Subject::A(...)` attacking), which records the player that creature attacks, or in the `.only_if(...)` condition of a rule change about this creature's own attack (`Governed::Attack`, `BeBlocked` or `BlockedBy` of `Objects::This`), or in the target filter of an activated ability with `.only_if(&Condition::Is(this(), Filter::Attacking))`"
             }
             Malformed::Paid => {
                 "`Condition::Paid` (or `Amount::TimesKicked`) asks about a cost the face cannot be cast with, or the face lists more than two `CastingOption::Kicker` entries: add the matching `CastingOption` to the face's `.casting(...)` (two kickers for `CastingKind::SecondKicker`, `CastingOption::Multikicker` for `Amount::TimesKicked`), or remove the condition"
@@ -137,7 +137,7 @@ impl Malformed {
                 "`Effect::CounterInto` takes only `Zone::Exile`, `Zone::Library` or `Zone::Hand`: file a ticket for any other zone"
             }
             Malformed::Cost => {
-                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)`, `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` alone, the discard of one card from hand (for `Effect::Unless`, of one or more), the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana, or (for `Effect::Unless`) a choice of one sacrifice or an amount of life: file a ticket for any other cost"
+                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)`, `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` alone, the discard of one card from hand (for `Effect::Unless`, of one or more), the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana, or (for `Effect::Unless`) a choice of one sacrifice or an amount of life or `CostPart::sacrifice_total_power(n)`: file a ticket for any other cost"
             }
             Malformed::UnlessX => {
                 "an `Effect::Unless` cost with {X} needs {X} in the mana cost of its spell or the activation cost of its ability, which announces the value"

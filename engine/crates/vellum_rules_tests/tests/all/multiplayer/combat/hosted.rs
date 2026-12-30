@@ -57,7 +57,7 @@ fn a_creature_must_attack_the_enchanted_creatures_controller() {
     g.enter(Seat::P1, "Test Walker");
     mark(&mut g, Seat::P1);
     let d = attackers(&mut g);
-    assert_attack_choices(&d, &[Opt::attack(bear), Opt::attack(other)]);
+    assert_eq!(options(&d), [Opt::attack(bear), Opt::attack(other)]);
     g.pick(&d, Opt::attack(bear));
     g.decide();
     assert_eq!(g.s.defending_player(bear), Some(Seat::P1));
@@ -71,7 +71,7 @@ fn the_player_to_attack_is_whoever_controls_the_creature_now() {
     g.s.board().set_controller(host, Seat::P2);
     crate::facade::rederive(&mut g.s, &g.t).unwrap();
     let d = attackers(&mut g);
-    assert_attack_choices(&d, &[Opt::attack(bear), Opt::attack(other)]);
+    assert_eq!(options(&d), [Opt::attack(bear), Opt::attack(other)]);
     g.pick(&d, Opt::attack(bear));
     g.decide();
     assert_eq!(g.s.defending_player(bear), Some(Seat::P2));
@@ -104,7 +104,11 @@ fn a_cost_or_a_ban_leaves_the_creature_free() {
         mark(&mut g, Seat::P1);
         g.put(Seat::P1, keeper);
         let d = attackers(&mut g);
-        assert_attack_choices(&d, &[Opt::Done, Opt::attack(bear), Opt::attack(other)]);
+        assert_eq!(
+            options(&d),
+            [Opt::Done, Opt::attack(bear), Opt::attack(other)],
+            "{keeper}"
+        );
         g.pick(&d, Opt::attack(bear));
         g.decide();
         assert_eq!(g.s.defending_player(bear), Some(Seat::P2), "{keeper}");
@@ -119,7 +123,7 @@ fn two_auras_leave_a_choice_between_their_players() {
     mark(&mut g, Seat::P1);
     mark(&mut g, Seat::P3);
     let d = attackers(&mut g);
-    assert_attack_choices(&d, &[Opt::attack(bear), Opt::attack(other)]);
+    assert_eq!(options(&d), [Opt::attack(bear), Opt::attack(other)]);
     g.pick(&d, Opt::attack(bear));
     let aim = g.decide();
     assert_eq!(

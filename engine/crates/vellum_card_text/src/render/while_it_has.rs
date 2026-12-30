@@ -6,8 +6,8 @@ use super::Ctx;
 use super::abilities::Part;
 use super::filters::Kind;
 use super::words::list;
-use crate::continuous::{Duration, Modification};
-use crate::effect::{Effect, Objects};
+use crate::continuous::Modification;
+use crate::effect::Objects;
 use crate::filter::Filter;
 
 /// How long an effect lasts that a quality of what it affects, `who`, keeps going: "for as long as
@@ -21,61 +21,7 @@ pub(super) fn while_it_is(filter: &Filter, who: &str) -> String {
     format!("for as long as {who} is {quality}")
 }
 
-/// How long an effect lasts that waits for a player to cast a spell, "until a player casts a
-/// creature spell" ([`crate::Duration::UntilPlayerCasts`]), or for a card to leave the top of a
-/// library ([`crate::Duration::WhileTopOfLibrary`]).
-///
-/// # Panics
-///
-/// For any other duration, which no caller gives.
-pub(super) fn waiting_words(duration: Duration) -> String {
-    match duration {
-        Duration::UntilPlayerCasts(filter) => {
-            let spell = Ctx::bare(crate::AbilityKind::Spell).noun(*filter, Kind::Spell);
-            format!("until a player casts {}", spell.indefinite(Kind::Spell))
-        }
-        Duration::WhileTopOfLibrary => "until end of turn, for as long as that card remains on \
-                                        top of your library"
-            .to_owned(),
-        _ => unreachable!("a duration that waits for a cast or a library's top card"),
-    }
-}
-
 impl Ctx {
-    /// "Until end of turn, for as long as that card remains on top of your library, play with the
-    /// top card of your library revealed and you may play that card ...": a rule change and a
-    /// permission for [`Objects::Those`] that both last that long say so once.
-    pub(super) fn while_top_of_library(
-        &mut self,
-        effect: &Effect,
-        next: &Effect,
-    ) -> Option<String> {
-        let (
-            &Effect::ChangeRule {
-                rule,
-                duration: Duration::WhileTopOfLibrary,
-            },
-            &Effect::PermitCast {
-                player,
-                cards: Objects::Those,
-                duration: duration @ Duration::WhileTopOfLibrary,
-                terms,
-            },
-        ) = (effect, next)
-        else {
-            return None;
-        };
-        let mut clauses = self.change_rule(rule, duration);
-        let permission = self.permit_cast(player, Objects::Those, duration, terms);
-        let lead = self.duration_prefix(duration);
-        let (first, rest) = permission.split_first()?;
-        let first = first.strip_prefix(&lead).unwrap_or(first);
-        let changed = clauses.pop()?;
-        clauses.push(format!("{changed} and {first}"));
-        clauses.extend(rest.iter().cloned());
-        Some(clauses.join(". "))
-    }
-
     /// "That creature": what an instruction affects, named again after it named its target, which
     /// "it" would leave unclear.
     pub(super) fn affected_again(&mut self, objects: Objects) -> String {

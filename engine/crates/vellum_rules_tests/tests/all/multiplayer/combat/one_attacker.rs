@@ -72,7 +72,7 @@ fn aims(g: &mut Pod, d: &Decision<Large>, creature: Slot) -> Decision<Large> {
 fn one_creature_must_attack_the_player_and_the_others_need_not() {
     let (mut g, [bear, other]) = two_creatures(3, &[Seat::P1]);
     let d = attackers(&mut g);
-    assert_attack_choices(&d, &[Opt::attack(bear), Opt::attack(other)]);
+    assert_eq!(options(&d), [Opt::attack(bear), Opt::attack(other)]);
     let aim = aims(&mut g, &d, bear);
     assert_eq!(options(&aim), [P1, P2]);
     g.pick(&aim, P2);
@@ -113,7 +113,7 @@ fn a_planeswalker_of_the_players_will_do() {
 fn two_players_need_a_creature_each() {
     let (mut g, [bear, other]) = two_creatures(4, &[Seat::P1, Seat::P3]);
     let d = attackers(&mut g);
-    assert_attack_choices(&d, &[Opt::attack(bear), Opt::attack(other)]);
+    assert_eq!(options(&d), [Opt::attack(bear), Opt::attack(other)]);
     let aim = aims(&mut g, &d, bear);
     assert_eq!(options(&aim), [P1, Opt::AttackPlayer(Seat::P3)]);
     g.pick(&aim, Opt::AttackPlayer(Seat::P3));
@@ -130,7 +130,7 @@ fn it_counts_beside_the_requirements_of_goad() {
     let goader = g.put(Seat::P1, "Test Goader");
     g.resolve(goader, &GOAD, Some(bear));
     let d = attackers(&mut g);
-    assert_attack_choices(&d, &[Opt::attack(bear), Opt::attack(other)]);
+    assert_eq!(options(&d), [Opt::attack(bear), Opt::attack(other)]);
     g.pick(&d, Opt::attack(bear));
     g.decide();
     assert_eq!(g.s.defending_player(bear), Some(Seat::P2));
@@ -167,7 +167,8 @@ fn a_cost_or_a_ban_waives_it() {
         let (mut g, [bear, other]) = two_creatures(3, &[Seat::P1]);
         g.put(Seat::P1, keeper);
         let d = attackers(&mut g);
-        assert_attack_choices(&d, &[Opt::Done, Opt::attack(bear), Opt::attack(other)]);
+        let all = [Opt::Done, Opt::attack(bear), Opt::attack(other)];
+        assert_eq!(options(&d), all, "{keeper}");
         g.pick(&d, Opt::attack(bear));
         g.decide();
         assert_eq!(g.s.defending_player(bear), Some(Seat::P2), "{keeper}");
@@ -176,7 +177,7 @@ fn a_cost_or_a_ban_waives_it() {
     g.put(Seat::P1, "Test Toll");
     let walker = g.enter(Seat::P1, "Test Walker");
     let d = attackers(&mut g);
-    assert_attack_choices(&d, &[Opt::attack(bear), Opt::attack(other)]);
+    assert_eq!(options(&d), [Opt::attack(bear), Opt::attack(other)]);
     let aim = aims(&mut g, &d, bear);
     g.pick(&aim, P2);
     g.decide();
@@ -197,7 +198,10 @@ fn its_controller_attacks_freely() {
 
     let (mut g, [bear, other]) = two_creatures(3, &[]);
     let d = attackers(&mut g);
-    assert_attack_choices(&d, &[Opt::Done, Opt::attack(bear), Opt::attack(other)]);
+    assert_eq!(
+        options(&d),
+        [Opt::Done, Opt::attack(bear), Opt::attack(other)]
+    );
 }
 
 /// A creature may join a band that attacks P2 only while another can still attack P1.

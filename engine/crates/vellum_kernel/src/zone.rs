@@ -178,7 +178,10 @@ impl<L: Layout> State<L> {
         }
         match to {
             _ if enters_shared => {}
-            Zone::Library => self.enter_library(owner, slot, place)?,
+            Zone::Library => {
+                place_in_library(&mut self.zones.library, owner, slot, place)?;
+                self.flags.derived_dirty |= self.layers_read_libraries();
+            }
             Zone::Graveyard => {
                 self.zones.graveyard.push(owner, slot)?;
                 self.entered_graveyard(slot);
@@ -678,18 +681,6 @@ fn forget_hand<L: Layout>(s: &mut State<L>, owner: Seat, moved: L::Slot) {
     }
 }
 
-impl<L: Layout> State<L> {
-    /// Puts the card in `slot` into `owner`'s library at `place`. It may cover one that an effect
-    /// follows ([`State::end_off_top`]).
-    #[inline]
-    fn enter_library(&mut self, owner: usize, slot: L::Slot, place: Place) -> Result<(), Full> {
-        place_in_library(&mut self.zones.library, owner, slot, place)?;
-        self.flags.derived_dirty |= self.layers_read_libraries();
-        self.end_off_top();
-        Ok(())
-    }
-}
-
 /// Takes the object in `slot` out of its zone's membership and order as it moves to `to`, with
 /// `SHARED` saying whether the players share a library and a graveyard.
 #[allow(
@@ -700,10 +691,6 @@ impl<L: Layout> State<L> {
 fn leave<L: Layout, const SHARED: bool>(s: &mut State<L>, slot: L::Slot, to: Zone) {
     s.clear_stack_if_off_battlefield(slot, to);
     let o = s.object(slot).clone();
-    if o.zone == Zone::Library {
-        // Another card may be above one that an effect follows, and be the one that leaves.
-        s.end_off_top();
-    }
     if SHARED && is_shared(o.zone) {
         leave_shared(s, slot, o.zone);
         return;

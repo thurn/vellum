@@ -213,8 +213,7 @@ fn apply_choice<L: Layout>(
             let kept = crate::zones::tokens::inherited(t, values, s.inherited(copied));
             if let Some(except) = except {
                 let except = Addition::listed(t, card, face_up, except);
-                let own = s.copiable(slot);
-                values = values.with_addition_of(except, t, &s.words_of(slot), own)?;
+                values = values.with_addition_read(except, t, &s.words_of(slot))?;
             }
             s.become_copy(t, card, permanent, values, Duration::UntilTurnedFaceDown)?;
             s.inherit(slot, kept)?;

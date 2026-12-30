@@ -705,7 +705,7 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
         let controller = s.controller(slot);
         let base_amount = u64::from(ability.produces().amount);
         let (color, amount, extra, any_color) = if has_changes {
-            let changes = super::changes::matching(s, t, (controller, slot))?;
+            let changes = super::changes::matching(s, t, slot)?;
             let product =
                 printed::choose_product(s, t, sink, (controller, slot), ability, &changes)?;
             let (color, base) = product.mana.map_or((color, base_amount), |mana| {
@@ -723,7 +723,7 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
         };
         let watched = resolved::begin(s, t, controller, slot, true)?;
         event::set_tapped(s, t, sink, permanent, true)?;
-        super::production::pay_life_added(s, t, sink, controller, permanent)?;
+        super::production::pay_life_added(s, t, sink, permanent)?;
         remembered::add_amount(s, t, sink, permanent, (ability, &words), color, amount)?;
         if let Some(watched) = watched {
             watched.finish(s, t, sink, permanent.into())?;
@@ -774,7 +774,7 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
     }
-    super::production::pay_life_added(s, t, sink, controller, permanent)?;
+    super::production::pay_life_added(s, t, sink, permanent)?;
     if ability.cost().discards_hand() {
         discard_hand(s, t, sink, controller)?;
     }

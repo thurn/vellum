@@ -43,8 +43,6 @@ pub(crate) fn permit_instruction<L: Layout>(
             Expiry::Fixed(crate::continuous::lasting(duration, run.you()))
         }
         vellum_card::Duration::EndOfTurn => Expiry::Fixed(Duration::EndOfTurn),
-        // "Until end of turn, for as long as that card remains on top of your library".
-        vellum_card::Duration::WhileTopOfLibrary => Expiry::Fixed(Duration::WhileTopOfLibrary),
         vellum_card::Duration::UntilYourNextEndStep => {
             Expiry::Fixed(Duration::until_your_next_end_step(run.you()))
         }
@@ -87,7 +85,6 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::DuringTheirNextTurn
         | vellum_card::Duration::EndOfNextTurn
         | vellum_card::Duration::UntilTheirNextUntapStep(_)
-        | vellum_card::Duration::UntilPlayerCasts(_)
         | vellum_card::Duration::EndOfCombat => no_primitive(&duration),
     };
     permit_cards_with_expiry(run, player, cards, expiry, terms, free_matching)?;

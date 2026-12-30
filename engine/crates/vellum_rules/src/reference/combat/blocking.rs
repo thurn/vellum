@@ -15,8 +15,8 @@ use crate::card::{Keywords, ManaCost, Types};
 use crate::combat;
 use crate::continuous::combat_rules::block_tolls::BlockPrice;
 use crate::continuous::combat_rules::{
-    add_checked, block_cost, block_tolls, blocker_bounds, blocking_cost_on, blocks_only_allows,
-    combat_rules_for, combat_rules_on, one_blocker_requirements,
+    add_checked, block_cost, block_tolls, blocker_bounds, blocking_cost_on, blocking_is_paid_for,
+    blocks_only_allows, combat_rules_for, combat_rules_on, one_blocker_requirements,
 };
 use crate::continuous::rule_change;
 use crate::layout::Layout;
@@ -158,8 +158,11 @@ impl<L: Layout> BlockEnv<L> {
             .min()
             .unwrap_or(u8::MAX) as usize;
         let per = block_cost(s, t, defender).ok()?;
-        let paid_for = if per.is_zero() {
+        let paid_for = if !blocking_is_paid_for(s, t, defender) {
             usize::MAX
+        } else if per.is_zero() {
+            // Every creature may block for no mana, and none has to.
+            usize::MAX - 1
         } else {
             let (mut most, mut total) = (0, ManaCost::NONE);
             while most <= MAX_CREATURES_PER_SIDE {

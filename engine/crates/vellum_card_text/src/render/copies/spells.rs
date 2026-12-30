@@ -209,7 +209,6 @@ impl Ctx {
         let colors = changes.iter().rev().find_map(|change| match *change {
             CopyChange::Colors(colors) => Some(colors.read(&self.words)),
             CopyChange::AddColors(_)
-            | CopyChange::KeepColors
             | CopyChange::PowerToughness(..)
             | CopyChange::SourcePowerToughness
             | CopyChange::GroupPowerToughness
@@ -243,7 +242,6 @@ impl Ctx {
                 | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
-                | CopyChange::KeepColors
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::SetCardTypes(_)

@@ -8,7 +8,6 @@ use vellum_kernel::static_ability;
 
 use super::Reader;
 use super::host_quality::shares_with_host;
-use crate::continuous::layers::player_rules::attacked_by;
 use crate::filter::{self, Filter};
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -82,15 +81,6 @@ pub(super) fn passes<L: Layout>(
         Filter::Whose(vellum_card::Players::Enchanted) => (by.at).is_some_and(|at| {
             s.object(s.battlefield()[at]).enchanted_player() == Some(d.controller)
         }),
-        // "Forests defending player controls": of the player that the permanent with the ability
-        // attacks (see CR 508.5), by the controllers layer 2 has settled.
-        Filter::Whose(vellum_card::Players::DefendingPlayer) => {
-            let controller =
-                |slot| (s.battlefield_position(slot)).map(|at| s.rows()[at].controller);
-            by.at.is_some_and(|at| {
-                attacked_by(s, s.battlefield()[at], &controller) == Some(d.controller)
-            })
-        }
         // "Creatures controlled by players who chose war", by the permanent with the ability.
         Filter::Whose(&vellum_card::Players::WhoChose(place)) => (by.at).is_some_and(|at| {
             s.who_chose(t, s.battlefield()[at], place)

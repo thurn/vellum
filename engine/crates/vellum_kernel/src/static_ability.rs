@@ -39,9 +39,7 @@ mod player_totals;
 mod refusals;
 mod results;
 mod unlocked_doors;
-mod while_attacking;
 use member::reads_member;
-pub use while_attacking::while_attacking;
 
 use affected::found_by_the_layers;
 pub use attached::{ATTACHED_TO_IT, attached_to_a, attached_to_it};
@@ -61,7 +59,6 @@ pub use graveyards::{
     reads_printed,
 };
 pub use inputs::Inputs;
-pub(crate) use inputs::reads_monarch;
 pub use life_threshold::LifeThreshold;
 use namesakes::counted_for_each;
 pub use namesakes::{
@@ -270,8 +267,7 @@ pub(crate) fn reads_player_counters(spec: &LayerSpec) -> bool {
 /// control with the same name as that creature" ([`namesakes`]) or "that shares a creature type
 /// with it" ([`kin`]), "for each Equipment attached to it" ([`attached_to_it`]), "the number of
 /// other Skeletons you control" and "for each +1/+1 counter on other creatures you control"
-/// ([`others_than_it`]). A characteristic-defining amount may be one of two, by whether the
-/// permanent is attacking ([`while_attacking`]).
+/// ([`others_than_it`]).
 pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
     for modification in spec.modifications {
         let Some((power, toughness)) = modification.pt_amounts() else {
@@ -304,11 +300,6 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
                 } else {
                     Settled::Keywords
                 };
-                // "As long as it's attacking" is asked of the permanent whose power it defines.
-                if defining && let Some(read) = while_attacking::read(amount, settled) {
-                    read?;
-                    continue;
-                }
                 read_as_the_layer_applies(amount, settled)?;
                 if defining && !read_off_the_battlefield(amount) {
                     return Err(Unapplied::Amount);

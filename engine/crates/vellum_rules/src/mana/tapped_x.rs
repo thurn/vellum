@@ -79,7 +79,7 @@ pub(super) fn activate<L: Layout>(
         1,
         "its activation took it off its stack"
     );
-    let player = super::shared::activator(s, t, slot, printed);
+    let player = s.controller(slot);
     let able = able(s, t, player, slot, ability, chosen);
     let picked = pick(s, sink, player, slot, able)?;
     let x = u8::try_from(picked.len()).map_err(|_| Full::here())?;

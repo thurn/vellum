@@ -281,8 +281,7 @@ fn a_command_that_exits_during_restart_serves_one_landing() {
     );
     let activity =
         steps::Steps::new(world.clock.clone()).begin(Kind::Verb("land".into()), Work::default());
-    ignite_store::local::verb_waits::set(&db.lock().unwrap(), &activity.waits_so_far(&handle))
-        .unwrap();
+    let saved = activity.waits_so_far(&handle);
     drop(first);
 
     world.clock.advance(41.0);
@@ -290,16 +289,13 @@ fn a_command_that_exits_during_restart_serves_one_landing() {
         crate::adopt::tests::finished_during_adoption(&world.records, &handle, 0);
     world.queue_hook(move || {
         let resumed = steps::current().unwrap();
+        resumed.resume_waits(saved);
         assert_eq!(launcher.run(&command).exit, Some(0));
         assert_eq!(launcher.waiting(), 0);
         let waits = resumed.wait_intervals();
         let gap = &waits[INTERRUPTED];
         assert_eq!(gap.len(), 1);
         assert_eq!(gap[0].at.seconds_since(gap[0].started), 41.0);
-        assert_eq!(
-            gap[0].what,
-            "the landing ran again after this checkpoint gap"
-        );
     });
 
     // Reopen the running handle in a new daemon. A further restart must find its

@@ -8,7 +8,7 @@ from typing import Any, cast
 
 import pytest
 
-from vellum_tools import (
+from vellum_tools import (, xmage_keep
     xmage_classes,
     xmage_forced,
     xmage_piles,
@@ -352,5 +352,5 @@ def test_permanents_to_keep_go_to_the_queue_that_the_card_reads(
         stack=[{"name": "Keeper"}], object_name=lambda card: card
     )
     for card in ("Bear", "Cat", None):
-        xmage_take.keep_up_to(exporter, "A", card, position)
+        xmage_keep.keep_up_to(exporter, "A", card, position)
     assert lines == expected

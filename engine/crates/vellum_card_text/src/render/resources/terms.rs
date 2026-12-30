@@ -76,10 +76,6 @@ impl Ctx {
                 let count = count(self);
                 return self.mana_others_could_produce(&count, "type", *filter);
             }
-            crate::mana::Kinds::PaidCouldProduce => {
-                let count = count(self);
-                return self.mana_paid_could_produce(&count);
-            }
             crate::mana::Kinds::ColorsCouldProduce(filter) => {
                 let count = count(self);
                 return self.mana_others_could_produce(&count, "color", *filter);

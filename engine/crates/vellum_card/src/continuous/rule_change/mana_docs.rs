@@ -32,26 +32,6 @@
 //! [`Governed::SpendAnyTypeToCast`] otherwise: whatever zone and cost the spell is cast from
 //! and for. Made with [`When::AsUsual`] for "you". Case File Auditor.
 //!
-//! # `TapOthersLandsForMana`
-//!
-//! "You may tap lands you don't control for mana. Spend this mana only to cast spells.": these
-//! players may activate the mana abilities with {T} in their costs of every untapped land that
-//! another player controls, whether an opponent, a teammate or anyone else at the table
-//! ([CR 106.12]): "To “tap [a permanent] for mana” is to activate a mana ability of that permanent
-//! that includes the {T} symbol in its activation cost." The player who activates such an ability
-//! controls it, so "you" in it is that player, who gets the mana and pays the rest of the cost
-//! ([CR 109.5]): "For an activated ability, this is the player who activated the ability." What
-//! triggers on a player tapping a land for mana sees that player too. What stops a land's own
-//! controller from activating the ability, as an ability already used this turn does, stops these
-//! players as well.
-//!
-//! The mana of those lands pays only for casting spells (see CR 106.6), whichever ability of the
-//! land made it. Mana that another permanent adds as the land is tapped is not of the land and has
-//! no such restriction. The players choose to tap each of those lands by hand: no payment is
-//! planned with them. Made with [`When::AsUsual`]. Piracy.
-//!
-//! [CR 106.12]: https://yawgatog.com/resources/magic-rules/#R10612
-//! [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
 //! [`Governed::SpendAnyTypeToCast`]: super::Governed::SpendAnyTypeToCast
 //! [`Objects::This`]: crate::Objects::This
 //! [`When::AsUsual`]: super::When::AsUsual

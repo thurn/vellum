@@ -384,12 +384,12 @@ impl<L: Layout> Prevented<L> {
                 (rider.spell, Then::Deal(shield.timestamp, Some(on), to))
             }
             ShieldFilter::DealsBack(rider) => {
-                // Who controls the source now, as it would deal its damage.
-                let Some(player) = super::source_controller(s, rider.source) else {
+                let back = super::shields::dealt_back_to(s, game.table, shield.source, rider);
+                let Some(player) = back else {
                     return Ok(());
                 };
                 let to = Recipient::Player(player);
-                (rider.spell, Then::Deal(shield.timestamp, None, to))
+                (rider.spell(), Then::Deal(shield.timestamp, None, to))
             }
             // A player who has left the game gains nothing.
             ShieldFilter::Follows(ShieldFollow::GainLifeBy(you)) if s.players().contains(you) => {

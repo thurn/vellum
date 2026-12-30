@@ -316,7 +316,6 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         // Goaded: only `Effect::Goad` starts it, and its own neighbours change what it goads.
         // Counters a player can't get: a mutant of the replacement starting it changes the count.
         // Umbra armor: read only of the Aura itself, whose condition has its own.
-        // Tapping lands you don't control: no other entry is near it.
         G::Equip(_)
         | G::SpendAnyTypeToActivate(_)
         | G::SpendColorAsAnyColor(..)
@@ -348,8 +347,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttacksIfOthersAttack(_)
         | G::BeAttackedWithPlaneswalkers
         | G::LookAtExiledWithThis
-        | G::CastOncePerType(_)
-        | G::TapOthersLandsForMana => Vec::new(),
+        | G::CastOncePerType(_) => Vec::new(),
         G::PreventDamageBy {
             combat_only,
             source,
@@ -477,6 +475,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackOrBlockCostPart(_)
         | G::BlockCost(_)
         | G::BlockCostAgainst { .. }
+        | G::BlockCostBy(_)
         | G::CombatCostOn(_, _)
         | G::AttackCostOn(_, _)
         | G::CombatCostOnBy(..)

@@ -64,7 +64,6 @@ pub(super) fn change_loyalty<L: Layout>(
         let by = counters::Putter::other(game.state.controller(source.slot()));
         counters::add(game, source, CounterKind::Loyalty, amount, by)
     } else {
-        let by = Some(game.state.controller(source.slot()));
-        counters::remove(game, source, CounterKind::Loyalty, amount, by)
+        counters::remove(game, source, CounterKind::Loyalty, amount)
     }
 }

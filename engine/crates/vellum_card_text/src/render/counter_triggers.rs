@@ -42,24 +42,13 @@ impl Ctx {
             object
         };
         let kind = kind.name();
-        // "Whenever you remove a time counter from this card": the trigger asks who removed it.
-        let by_you = trigger.whose == Players::You;
-        let (when, counters) = if last {
-            ("when", format!("the last {kind} counter"))
+        if last {
+            format!("when the last {kind} counter is removed from {object}")
         } else if trigger.batched {
-            ("whenever", format!("one or more {kind} counters"))
+            format!("whenever one or more {kind} counters are removed from {object}")
         } else {
-            ("whenever", with_article(&format!("{kind} counter")))
-        };
-        if by_you {
-            format!("{when} you remove {counters} from {object}")
-        } else {
-            let is = if trigger.batched && !last {
-                "are"
-            } else {
-                "is"
-            };
-            format!("{when} {counters} {is} removed from {object}")
+            let counter = with_article(&format!("{kind} counter"));
+            format!("whenever {counter} is removed from {object}")
         }
     }
 

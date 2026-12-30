@@ -117,7 +117,6 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::TargetWithSpellsOrActivated
-        | Governed::TapOthersLandsForMana
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound
@@ -199,6 +198,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackOrBlockCostPart(_)
         | Governed::BlockCost(_)
         | Governed::BlockCostAgainst { .. }
+        | Governed::BlockCostBy(_)
         | Governed::CombatCostOn(_, _)
         | Governed::AttackCostOn(_, _)
         | Governed::CombatCostOnBy(..)

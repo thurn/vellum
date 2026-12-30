@@ -20,6 +20,14 @@ impl Ctx {
                 self.this_word()
             )];
         }
+        if let Prevention::NextTimeDealtBackIf(source) = prevention {
+            let source = self.noun(*source, Kind::Source).indefinite(Kind::Source);
+            return vec![format!(
+                "if damage from {source} is prevented this way, {} deals that much damage to the \
+                 source's controller",
+                self.this_word()
+            )];
+        }
         match prevention {
             Prevention::AllThen(Follow::GainLife) | Prevention::NextAndGainLife(_) => {
                 return vec!["you gain life equal to the damage prevented this way".to_owned()];

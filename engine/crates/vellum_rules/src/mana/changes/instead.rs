@@ -3,7 +3,7 @@
 //!
 //! Implements: none. `mana::changes` declares the rules of CR 106.12.
 
-use super::{Product, Replacement};
+use super::{Product, Replacement, outcomes};
 use crate::mana::KINDS;
 
 /// What a replacement has a tap make in place of its own mana: `amount` mana of one of `colors`.
@@ -114,55 +114,4 @@ pub(super) fn makes_the_same<S>(
         (outcomes(amount, product, remaining).into_iter())
             .all(|way| *made.get_or_insert(way.plain()) == way.plain())
     })
-}
-
-/// All distinct products of applying `effects` to `initial` in any order.
-pub(super) fn outcomes(
-    amount: u64,
-    initial: Product,
-    effects: impl IntoIterator<Item = Replacement>,
-) -> Vec<Product> {
-    let mut groups: Vec<(Replacement, usize)> = Vec::new();
-    for effect in effects {
-        if let Some((_, n)) = groups.iter_mut().find(|(existing, _)| *existing == effect) {
-            *n += 1;
-        } else {
-            groups.push((effect, 1));
-        }
-    }
-    // A linear list: there are few effects, and the engine crates may not use hashed sets.
-    let mut seen = Vec::new();
-    let mut products = Vec::new();
-    product_outcomes(amount, initial, &mut groups, &mut seen, &mut products);
-    products
-}
-
-/// Identical effects are interchangeable, but each instance can still apply once.
-fn product_outcomes(
-    amount: u64,
-    product: Product,
-    groups: &mut [(Replacement, usize)],
-    seen: &mut Vec<(Product, Vec<usize>)>,
-    products: &mut Vec<Product>,
-) {
-    let state = (product, groups.iter().map(|&(_, n)| n).collect::<Vec<_>>());
-    if seen.contains(&state) {
-        return;
-    }
-    seen.push(state);
-    let mut applied = false;
-    for i in 0..groups.len() {
-        let (effect, count) = groups[i];
-        if count > 0
-            && let Some(next) = effect.apply(amount, product)
-        {
-            applied = true;
-            groups[i].1 -= 1;
-            product_outcomes(amount, next, groups, seen, products);
-            groups[i].1 += 1;
-        }
-    }
-    if !applied && !products.contains(&product) {
-        products.push(product);
-    }
 }

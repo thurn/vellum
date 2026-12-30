@@ -557,10 +557,7 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
                 let ok = matches!(
                     *change,
                     ManaChange::Adds {
-                        tapped: Tapped::A(_)
-                            | Tapped::Your(_)
-                            | Tapped::ForItsController(_)
-                            | Tapped::AttachedTo,
+                        tapped: Tapped::A(_) | Tapped::Your(_) | Tapped::AttachedTo,
                         added,
                         ..
                     } if supported_added(added) && change.adds_what_it_asks()
@@ -590,9 +587,7 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
                             if !(matches!(
                                 **change,
                                 ManaChange::Adds {
-                                    tapped: Tapped::A(_)
-                                        | Tapped::Your(_)
-                                        | Tapped::ForItsController(_),
+                                    tapped: Tapped::A(_) | Tapped::Your(_),
                                     added,
                                     ..
                                 } if supported_added(added) && change.fits_an_effect()

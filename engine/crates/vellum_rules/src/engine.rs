@@ -605,7 +605,7 @@ fn take_action<L: Layout>(
         Opt::PlotTop(slot) => crate::game::plot_top::begin(s, t, &mut x.events, player, slot),
         Opt::Mana { slot, color } => {
             if let Some(permanent) = s.permanent_at(slot) {
-                mana::activate_at_priority(s, t, &mut x.events, permanent, color)?;
+                mana::activate(s, t, &mut x.events, permanent, color)?;
             } else if t.can(crate::table::Capability::HandMana) {
                 // A card in the player's hand whose mana ability exiles it.
                 mana::activate_in_hand(s, t, &mut x.events, player, slot, color)?;

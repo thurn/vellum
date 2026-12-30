@@ -13047,6 +13047,19 @@
       "swamp"
     ]
   },
+  "Vernal Bloom": {
+    "reason": "wording",
+    "note": "A Forest is tapped for mana by the player who controls it, so \"a player taps a Forest\" and \"that player\" name the same trigger and the same player as \"a Forest is tapped\" and \"its controller\".",
+    "missing": [
+      "controller",
+      "tapped"
+    ],
+    "extra": [
+      "player",
+      "tap"
+    ],
+    "order": "add -> tap, add"
+  },
   "Sneaky Homunculus": {
     "reason": "wording",
     "note": "The renderer names the creatures in both halves of \"can't block or be blocked by\".",
@@ -15228,6 +15241,18 @@
       "spell"
     ],
     "extra": []
+  },
+  "Graceful Antelope": {
+    "reason": "wording",
+    "note": "\"Until this creature leaves the battlefield\" and \"for as long as this creature remains on the battlefield\" end at the same moment.",
+    "missing": [
+      "leave",
+      "until"
+    ],
+    "extra": [
+      "long",
+      "remain"
+    ]
   },
   "Guiltfeeder": {
     "reason": "wording",
@@ -17595,6 +17620,15 @@
       "opponent"
     ],
     "order": "draw -> draw, draw"
+  },
+  "Secret Invasion": {
+    "reason": "wording",
+    "note": "\"For as long as ~ remains on the battlefield\" is the same duration as \"until ~ leaves the battlefield\".",
+    "missing": [],
+    "extra": [
+      "long",
+      "remain"
+    ]
   },
   "Hulk's Thunderclap": {
     "reason": "wording",

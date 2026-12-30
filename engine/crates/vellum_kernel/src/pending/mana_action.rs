@@ -37,8 +37,6 @@ pub enum ManaActionStart<L: Layout> {
     Canceling(Seat, L::Index, ManaCost),
     /// The legend rule's choice, with the permanents already kept.
     LegendRule(Bitboard<L::Slot>),
-    /// The choice of a type of mana.
-    Type(ManaType<L>),
 }
 
 impl Copy for ManaActionStart<Small> {}
@@ -147,7 +145,6 @@ impl<L: Layout> ManaActionStart<L> {
             },
             &Self::Discarding(count) => Pending::Discard(count),
             &Self::LegendRule(kept) => Pending::LegendRule { kept },
-            Self::Type(choosing) => Pending::ManaType(*choosing),
             &Self::Companion(player, remaining) => Pending::CompanionPayment { player, remaining },
             &Self::Canceling(player, delayed, remaining) => Pending::CancelDelayedPayment {
                 player,

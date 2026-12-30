@@ -28,7 +28,7 @@ pub static CARD: CardDef = Printed::SecretInvasion
                 become_copy(
                     Objects::AttachedTo,
                     target(),
-                    Duration::WhileSource(SourceBound::UNTIL_LEAVES),
+                    Duration::WhileSource(SourceBound::REMAINS),
                 ),
             ])),
         Ability::static_ability(&LayerSpec {

@@ -64,7 +64,6 @@ fn is_text<C: crate::ids::CardId>(addition: Addition<C>, t: &GameTable) -> bool 
                     | CopyChange::SourcePowerToughness
                     | CopyChange::Colors(_)
                     | CopyChange::AddColors(_)
-                    | CopyChange::KeepColors
             )
         })
 }

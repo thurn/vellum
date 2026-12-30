@@ -43,7 +43,7 @@ pub(super) fn bound_source<L: Layout>(
     let permanent = s.permanent_at(source.slot)?;
     let tapped = s.object(source.slot).is_tapped();
     let holds = match duration {
-        Duration::WhileSourceHere | Duration::UntilSourceLeaves => true,
+        Duration::WhileSourceHere => true,
         Duration::WhileSourceTapped => tapped,
         Duration::Seated(bound) => {
             let controls = s.controller(source.slot) == bound.seat();
@@ -78,8 +78,6 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::UntilTurnedFaceDown
         | Duration::AddedCombat
         | Duration::EndOfNextTurn
-        | Duration::UntilPlayerCasts
-        | Duration::WhileTopOfLibrary
         // The attachment holds it, not the source ([`attachment`]).
         | Duration::WhileHolderAttached => false,
     };

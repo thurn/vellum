@@ -936,7 +936,6 @@ mod filter_players;
 mod flanking;
 mod flash_target;
 mod kept_amounts;
-mod layer_players;
 mod may_pay;
 mod mill;
 mod one_at_a_time;

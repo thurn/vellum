@@ -459,9 +459,6 @@ enum Part {
     /// The filters of its targets ([`crate::Ability::targets`]), which alone an activated
     /// ability reads for the player its creature attacks.
     Targets,
-    /// What its power or toughness is while its permanent attacks ([`Scope::defined_size`]), which
-    /// counts for the player that permanent attacks.
-    AttackingSize,
     /// Any part of it.
     Whole,
 }

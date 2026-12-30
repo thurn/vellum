@@ -176,7 +176,7 @@ fn event_of<L: Layout>(
 ) -> Result<Option<Event<L>>, Full> {
     if !put {
         let object = game.state.object_ref(slot);
-        return super::removal::take(game, object, TIME, L::Count::ONE, Some(by));
+        return super::take(game, object, TIME, L::Count::ONE);
     }
     if let Some(permanent) = game.state.permanent_at(slot) {
         let (by, action) = (Putter::effect(by), CounterAction::Plain);

@@ -451,6 +451,7 @@ impl RuleChange {
                 | Governed::AttackOrBlockCostPart(_)
                 | Governed::BlockCost(_)
                 | Governed::BlockCostAgainst { .. }
+                | Governed::BlockCostBy(_)
                 | Governed::CombatCostOn(_, _)
                 | Governed::AttackCostOn(_, _)
                 | Governed::CombatCostOnBy(..)
@@ -539,9 +540,6 @@ impl RuleChange {
             (Governed::TargetWithSpellsOrActivated, _) => {
                 "unable to target players and permanents with spells or activated abilities"
                     .to_owned()
-            }
-            (Governed::TapOthersLandsForMana, _) => {
-                "able to tap lands other players control for mana to cast spells".to_owned()
             }
             (Governed::TargetGraveyardCards, _) => {
                 "unable to target cards in graveyards".to_owned()

@@ -1,6 +1,5 @@
 //! The counters removed as a permanent enters ([`vellum_card::EntryAction::RemoveAllCounters`],
-//! [`vellum_card::EntryAction::RemoveEveryCounter`]): which permanents may be chosen, and the
-//! removal, which counts the counters that left.
+//! [`vellum_card::EntryAction::RemoveEveryCounter`]): which permanents may be chosen, and the removal, which counts the counters that left.
 //!
 //! Implements: none. The parent module says which rules ask for the choice.
 
@@ -38,26 +37,24 @@ pub(super) fn candidates<L: Layout>(
         .collect()
 }
 
-/// Removes every counter from each of `permanents` for the permanent in `slot` as it enters under
-/// the control of `player`, and returns how many left (see CR 122.1). A counter that stays is not
-/// one "removed this way".
+/// Removes every counter from each of `permanents` for the permanent in `slot` as it enters, and
+/// returns how many left (see CR 122.1). A counter that stays is not one "removed this way".
 pub(super) fn remove<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    (slot, player): (L::Slot, crate::ids::Seat),
+    slot: L::Slot,
     permanents: Bitboard<L::Slot>,
 ) -> Result<u32, Full> {
     let held = |s: &State<L>| {
         permanents.sum(|p| (s.counters(p).total()).saturating_mul(s.multiplicity(p)))
     };
     let before = held(s);
-    let by = Some(player);
     apart(s, t, sink, slot, |game| {
         let mut left = game.state.permanents_in(permanents);
         while let Some(object) = game.state.next_permanent(&mut left) {
             for &kind in CounterKind::ALL {
-                counters::remove(game, object, kind, L::Count::MAX, by)?;
+                counters::remove(game, object, kind, L::Count::MAX)?;
             }
         }
         Ok(())

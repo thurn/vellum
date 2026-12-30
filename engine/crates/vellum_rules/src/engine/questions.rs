@@ -209,7 +209,27 @@ fn decision_of<L: Layout>(
             let most =
                 u16::try_from(vellum_kernel::UnsignedNumber::to_u64(remaining)).unwrap_or(u16::MAX);
             let prompt = Prompt::new(Purpose::ManaColor).most(most);
-            mana::type_question(t, player, slot, kinds, prompt)
+            if kinds & (1 << crate::card::ManaColor::Colorless.index()) == 0 {
+                catalog::decision_among(
+                    t,
+                    player,
+                    ChosenKind::Color,
+                    prompt,
+                    Bitboard::single(slot),
+                    |n| kinds & (1 << n) != 0,
+                )
+            } else {
+                let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+                for (k, &color) in crate::card::ManaColor::ALL.iter().enumerate() {
+                    if kinds & (1 << k) != 0 {
+                        list.push(Opt::Mana { slot, color })?;
+                    }
+                }
+                Ok(
+                    Decision::options(player, DecisionKind::ChooseObject, list, prompt)
+                        .about(Bitboard::single(slot)),
+                )
+            }
         }
         Pending::ManaPrice {
             slot,

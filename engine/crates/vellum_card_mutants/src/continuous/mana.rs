@@ -71,12 +71,6 @@ pub(super) fn mana_changes(
                         push(name, adds(Tapped::Your(f)));
                     }
                 }
-                Tapped::ForItsController(filter) => {
-                    push("your permanents".to_owned(), adds(Tapped::Your(filter)));
-                    for (name, f) in super::filters(filter) {
-                        push(name, adds(Tapped::ForItsController(f)));
-                    }
-                }
                 Tapped::AttachedTo => {
                     push(
                         "your lands".to_owned(),

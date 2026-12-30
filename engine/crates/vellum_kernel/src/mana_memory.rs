@@ -20,8 +20,6 @@
 pub mod marks;
 mod this_turn;
 
-use std::sync::{Mutex, PoisonError};
-
 use vellum_card::{AlsoPays, CardDef, Duration, ManaColor, ManaRestriction, Words};
 
 use crate::chosen::NONE_CHOSEN;
@@ -30,7 +28,6 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number, Queue, Small};
 use crate::object::ObjectRef;
-use crate::rule_changes::{RuleChanges, RuleKind};
 use crate::stack::AS_PRINTED;
 use crate::state::State;
 use crate::table::GameTable;
@@ -224,57 +221,9 @@ impl<L: Layout> RememberedMana<L> {
     pub const NO_TYPE: u8 = NONE_CHOSEN;
 }
 
-/// The restriction of mana that `own` restricts, if anything, and that may besides be spent only on
-/// casting spells ([`vellum_card::CASTS_SPELLS_ONLY`]): both hold (see CR 106.6), so it casts the
-/// spells that `own` accepts and pays for nothing else, and its rider is the same. One value for
-/// the program for each restriction, as each is told apart by its address.
-///
-/// A restriction on which part of a cost the mana pays has no such narrowing and stays as it is
-/// ([`AlsoPays::EverythingButGeneric`], [`AlsoPays::CostsWithX`]): no land prints one.
-#[cold]
-fn spells_only(own: Option<&'static ManaRestriction>) -> &'static ManaRestriction {
-    static NARROWED: Mutex<Vec<(&ManaRestriction, &ManaRestriction)>> = Mutex::new(Vec::new());
-    let Some(own) = own else {
-        return &vellum_card::CASTS_SPELLS_ONLY;
-    };
-    match own.also {
-        AlsoPays::Nothing
-        | AlsoPays::Disturb
-        | AlsoPays::LastExiledWithThis
-        | AlsoPays::CostsWithX
-        | AlsoPays::EverythingButGeneric => own,
-        AlsoPays::AbilitiesOf(_)
-        | AlsoPays::AbilitiesOfSources(_)
-        | AlsoPays::AbilitiesOrColorlessCost(_)
-        | AlsoPays::EquipAbilities
-        | AlsoPays::PowerUp
-        | AlsoPays::ClassLevel
-        | AlsoPays::CumulativeUpkeep
-        | AlsoPays::SpecialActions(_)
-        | AlsoPays::Everything => {
-            let mut known = NARROWED.lock().unwrap_or_else(PoisonError::into_inner);
-            if let Some(&(_, narrowed)) = known.iter().find(|&&(of, _)| std::ptr::eq(of, own)) {
-                return narrowed;
-            }
-            let narrowed: &'static ManaRestriction = Box::leak(Box::new(ManaRestriction {
-                also: AlsoPays::Nothing,
-                ..*own
-            }));
-            known.push((own, narrowed));
-            narrowed
-        }
-    }
-}
-
 /// The mana restrictions the cards of one game name, numbered in order of first appearance. A
 /// restriction is the one written at its address, as a rule change is.
-///
-/// Where a rule lets a player tap other players' lands for mana that only casts spells, that
-/// restriction is numbered, and with it each of the others narrowed to spells ([`spells_only`]).
-pub(crate) fn number(
-    defs: &[&'static CardDef],
-    rules: &RuleChanges,
-) -> Vec<&'static ManaRestriction> {
+pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction> {
     let mut list: Vec<&'static ManaRestriction> = Vec::new();
     let mut name = |restriction: &'static ManaRestriction| {
         if !list.iter().any(|&r| std::ptr::eq(r, restriction)) {
@@ -293,14 +242,6 @@ pub(crate) fn number(
             .and_then(vellum_card::ManaChange::spend))
         .into_iter()
         .for_each(&mut name);
-    }
-    if !rules.of_kind(RuleKind::TapsOthersLands).is_empty() {
-        for own in std::iter::once(None).chain(list.clone().into_iter().map(Some)) {
-            let narrowed = spells_only(own);
-            if !list.iter().any(|&r| std::ptr::eq(r, narrowed)) {
-                list.push(narrowed);
-            }
-        }
     }
     // Those that may also pay for the abilities of some sources first, so that a payment
     // for an ability can say which accept its source in a bit each of a word (`vellum_rules`'
@@ -343,15 +284,6 @@ impl GameTable {
     #[inline]
     pub fn restrictions(&self) -> &[&'static ManaRestriction] {
         &self.restrictions
-    }
-
-    /// The number of `own` narrowed to casting spells, or of "Spend this mana only to cast spells."
-    /// for mana with no restriction of its own, in a game with a rule that lets a player tap other
-    /// players' lands ([`RuleKind::TapsOthersLands`]).
-    #[cold]
-    pub fn spells_only(&self, own: Option<&'static ManaRestriction>) -> RestrictionId {
-        self.restriction_id(spells_only(own))
-            .expect("numbered with the rule")
     }
 
     /// The number of `restriction` in the game, if a card of it names it.

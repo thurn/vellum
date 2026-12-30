@@ -21,13 +21,11 @@
 //! a number, does this.
 
 use vellum_card::PlayerRules;
-use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::as_counters::{is_dealt_so, players_under};
 use super::excess::Excess;
 use super::life_floor::{self, LifeLoss};
-use super::on_stack::{CombatAssignment, combat_shares};
 use super::{Recipient, apply, replaced_stacked};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -165,15 +163,6 @@ impl<L: Layout> Gathered<L> {
             shielded,
             together,
         )?;
-        self.keep_replaced(replaced)
-    }
-
-    /// Keeps the main and redirected parts of one replacement.
-    fn keep_replaced(
-        &mut self,
-        replaced: replacement::Damage<L>,
-    ) -> Result<(L::Count, Recipient<L>), Full> {
-        let source = replaced.source;
         let (mut to, mut amount) = (replaced.to, replaced.amount);
         let dealers = replaced.dealers;
         self.last = dealers;
@@ -435,7 +424,7 @@ impl<L: Layout> Gathered<L> {
     pub(crate) fn deal_in_combat(
         &mut self,
         game: &mut Game<'_, L>,
-        assigned: impl Iterator<Item = CombatAssignment<L>> + Clone,
+        assigned: impl Iterator<Item = (ObjectRef<L>, Recipient<L>, L::Count, u64)> + Clone,
         keeps_lifelink: bool,
         mut note: impl FnMut(
             ObjectRef<L>,
@@ -444,29 +433,13 @@ impl<L: Layout> Gathered<L> {
             Option<Seat>,
         ) -> Result<(), Full>,
     ) -> Result<(), Full> {
-        if L::Multiplicity::SUPPORTED && self.asks_to_take() {
-            let shares = combat_shares(game, assigned)?;
-            for hit in &shares {
-                self.prevented
-                    .expects(hit.source, hit.to, hit.amount.to_u64());
+        if self.asks_to_take() {
+            for (source, to, per_token, mult) in assigned.clone() {
+                self.expects(source, to, per_token, mult);
             }
-            for mut hit in shares {
-                self.prevented.meets(hit.source, hit.to);
-                hit.shielded = self.prevented.shielded(hit.to);
-                self.prevented.of_stack(hit.dealers);
-                let replaced = replacement::damage(game, hit, Some(&mut self.prevented))?;
-                self.keep_replaced(replaced)?;
-            }
-            self.prevented.of_tokens(1);
-        } else {
-            if self.asks_to_take() {
-                for (source, to, per_token, mult) in assigned.clone() {
-                    self.expects(source, to, per_token, mult);
-                }
-            }
-            for (source, to, per_token, mult) in assigned {
-                self.add(game, source, to, per_token, mult, true)?;
-            }
+        }
+        for (source, to, per_token, mult) in assigned {
+            self.add(game, source, to, per_token, mult, true)?;
         }
         self.deal(
             game,

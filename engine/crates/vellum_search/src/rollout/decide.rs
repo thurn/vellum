@@ -403,6 +403,15 @@ impl RolloutPolicy {
                     })
                 })
             }
+            // A payment of creatures with a total power is declined, and one begun ends as soon as it
+            // may: creatures of that much power are worth more than what they are given up for.
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::SacrificeByPower => pick
+                .choose_fixed(d, |c| {
+                    Some(match c.object() {
+                        Some(slot) => i32::from(cheap_to_lose(obs, slot)),
+                        None => 2,
+                    })
+                }),
             // Amplify reveals every card it can: revealing costs nothing, and each card adds
             // counters, or mana where a mana ability reveals them. So does attaching each of any number of Equipment to a creature of the
             // seat's, and removing a counter from each of its own permanents, which the card

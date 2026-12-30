@@ -27,7 +27,7 @@ use super::game::{gives_limiting_emblem, sacrifice_alternatives};
 use super::keywords::{counter_capabilities, keyword_capabilities, keyword_grants};
 use super::{Capabilities, Capability, granted_trigger};
 use crate::rule_changes::RuleKind;
-use crate::static_ability::{Inputs, reads_monarch};
+use crate::static_ability::Inputs;
 use crate::subtypes::SubtypeNumbers;
 
 impl Capability {
@@ -151,8 +151,6 @@ impl Capability {
         {
             found |= Capability::LayerInputs.bit();
         }
-        let reads_monarch = (face.abilities.iter().chain(face.grants)).any(reads_monarch);
-        found |= Capabilities::when(reads_monarch, Capability::LayersReadMonarch);
         found |= Capabilities::when(
             unwatched_state_trigger(face),
             Capability::UnwatchedStateTrigger,

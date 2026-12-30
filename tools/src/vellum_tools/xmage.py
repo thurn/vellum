@@ -61,11 +61,7 @@ from .card_facts import (
 from .trace_answers import xmage_as_their_own
 from . import moved_counters, xmage_counters, xmage_start, xmage_time_travel
 from .xmage_start import life_setup
-from .xmage_take import (
-    flush_look_take,
-    settle_unfinished,
-    skip_absent_pick,
-)
+from .xmage_take import flush_look_take, settle_unfinished, skip_absent_pick
 from .xmage_payment import Payments
 from .xmage_meld import meld_partner
 from . import xmage_token_copies, xmage_trace

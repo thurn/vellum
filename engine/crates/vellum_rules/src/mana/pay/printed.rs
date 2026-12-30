@@ -241,7 +241,7 @@ pub(super) fn changes_to<L: Layout>(
     if !cost_has_changes(s, t, slot, ability, tapped) {
         return Ok(None);
     }
-    let changes = changes::of_cost(s, t, (player, slot), tapped)?;
+    let changes = changes::of_cost(s, t, slot, tapped)?;
     let product = if ability.mana_unless().is_some() {
         None
     } else {

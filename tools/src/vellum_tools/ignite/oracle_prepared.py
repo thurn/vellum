@@ -46,11 +46,7 @@ class Batch:
         records: oracle_listing.Records,
         entries: list[Entry],
         indices: Sequence[int],
-        encoded: dict[int, str],
     ) -> Batch:
-        """The batch of one engine. `encoded` holds each scenario's JSON by the
-        object's `id`, so that the two engines' batches serialize a scenario once.
-        """
         if not entries:
             return cls([], [], [], {})
         names = scenario_names.named_cards(entries)
@@ -63,11 +59,7 @@ class Batch:
         hits = {}
         for entry, index in zip(entries, indices, strict=True):
             digest = prefix.copy()
-            if (text := encoded.get(id(entry))) is None:
-                text = json.dumps(entry, separators=(",", ":"))
-                encoded[id(entry)] = text
-            # The bytes of `[index, entry]`, which saved exports are keyed by.
-            digest.update(f"[{index},{text}]".encode())
+            digest.update(json.dumps([index, entry], separators=(",", ":")).encode())
             key = digest.hexdigest()
             keys.append(key)
             row = db.execute(
@@ -162,12 +154,9 @@ def prepare(
             "(key TEXT PRIMARY KEY, payload BLOB NOT NULL)"
         )
         records = oracle_listing.Records(store)
-        encoded: dict[int, str] = {}
-        java = Batch.read(
-            db, oracles.XMAGE, repo, key, records, xmage, indices, encoded
-        )
+        java = Batch.read(db, oracles.XMAGE, repo, key, records, xmage, indices)
         scripts = Batch.read(
-            db, oracles.FORGE, repo, key, records, forge, [0] * len(forge), encoded
+            db, oracles.FORGE, repo, key, records, forge, [0] * len(forge)
         )
         xm_misses, forge_misses = java.missing(), scripts.missing()
         if xm_misses or forge_misses:

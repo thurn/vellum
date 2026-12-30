@@ -1,22 +1,19 @@
 //! What keeps a card's effect going where it is about the permanent the effect is on, found once for
 //! the game's table: the kind of counter of "for as long as that land has a blight counter on it"
 //! ([`Duration::WhileAffectedHas`]), or the filter of "for as long as that creature is enchanted"
-//! ([`Duration::WhileAffectedMatches`]). The types of a spell that ends an effect of "until a player
-//! casts a creature spell" ([`Duration::UntilPlayerCasts`]) are found the same way.
+//! ([`Duration::WhileAffectedMatches`]).
 //!
 //! Implements: none. Reads card definitions.
 
 use super::capability::{Capabilities, Capability};
 use crate::ids::CardId;
-use vellum_card::{CardDef, CounterKind, Duration, Effect, Filter, Types};
+use vellum_card::{CardDef, CounterKind, Duration, Effect, Filter};
 
 /// What the permanent an effect is on must have or be for the effect to go on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Keeps {
     Counter(CounterKind),
     Filter(&'static Filter),
-    /// Until a player casts a spell of one of these types ([`Duration::UntilPlayerCasts`]).
-    NoCastOf(Types),
 }
 
 /// What a game needs for an effect that ends as something is noted: one that lasts until a card is
@@ -38,12 +35,6 @@ pub(super) fn noted(duration: Duration, changes_control: bool) -> Capabilities {
     ) | Capabilities::when(
         duration == Duration::UntilThisCardCastFromExile,
         Capability::UntilCastFromExile,
-    ) | Capabilities::when(
-        matches!(duration, Duration::UntilPlayerCasts(_)),
-        Capability::UntilPlayerCasts,
-    ) | Capabilities::when(
-        duration == Duration::WhileTopOfLibrary,
-        Capability::FollowsTopCard,
     )
 }
 
@@ -68,9 +59,6 @@ fn kept_by(def: &CardDef) -> Vec<Keeps> {
                     Keeps::Counter(*kind)
                 } else if let Duration::WhileAffectedMatches(filter) = duration {
                     Keeps::Filter(filter)
-                } else if let Duration::UntilPlayerCasts(Filter::Types(types)) = duration {
-                    // The definition check refuses any other filter.
-                    Keeps::NoCastOf(*types)
                 } else {
                     return false;
                 };
@@ -94,12 +82,6 @@ fn kept_by(def: &CardDef) -> Vec<Keeps> {
         "{}: its effects last while a permanent passes more than one filter",
         def.name
     );
-    let casts = (found.iter()).filter(|keeps| matches!(keeps, Keeps::NoCastOf(_)));
-    assert!(
-        casts.count() <= 1,
-        "{}: its effects last until a player casts spells of more than one sort",
-        def.name
-    );
     found
 }
 
@@ -117,7 +99,7 @@ impl super::GameTable {
     pub fn kept_by_counter(&self, card: impl CardId) -> Option<CounterKind> {
         self.kept_by.iter().find_map(|&(at, keeps)| match keeps {
             Keeps::Counter(kind) if at == card.index() => Some(kind),
-            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) => None,
+            Keeps::Counter(_) | Keeps::Filter(_) => None,
         })
     }
 
@@ -127,17 +109,7 @@ impl super::GameTable {
     pub fn kept_by_filter(&self, card: impl CardId) -> Option<&'static Filter> {
         self.kept_by.iter().find_map(|&(at, keeps)| match keeps {
             Keeps::Filter(filter) if at == card.index() => Some(filter),
-            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) => None,
-        })
-    }
-
-    /// The card types of which a spell, as a player casts it, ends an effect of `card` that lasts
-    /// "until a player casts a creature spell" ([`crate::store::Duration::UntilPlayerCasts`]). A
-    /// card names one sort of spell at most.
-    pub fn cast_that_ends(&self, card: impl CardId) -> Option<Types> {
-        self.kept_by.iter().find_map(|&(at, keeps)| match keeps {
-            Keeps::NoCastOf(types) if at == card.index() => Some(types),
-            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) => None,
+            Keeps::Counter(_) | Keeps::Filter(_) => None,
         })
     }
 }

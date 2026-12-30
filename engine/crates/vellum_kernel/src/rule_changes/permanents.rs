@@ -172,10 +172,6 @@ pub(super) fn of_permanents(
         }
         // Asked of the creature, as an Equipment is attached to it and while one is.
         (PermanentRule::CantBeEquipped, Objects::This) => Ok(RuleKind::CantBeEquipped),
-        // Asked of the Auras on the permanent, as another is attached to it and while one is.
-        (PermanentRule::CantBeEnchantedByOthers, Objects::AttachedTo) => {
-            Ok(RuleKind::CantBeEnchantedByOthers)
-        }
         // Asked of a creature as it would be returned for a beam me up cost.
         (PermanentRule::CantBeBeamedUp, Objects::This | Objects::AttachedTo) => {
             Ok(RuleKind::CantBeBeamedUp)
@@ -229,7 +225,6 @@ pub(super) fn of_permanents(
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)
             | PermanentRule::CantBeEquipped
-            | PermanentRule::CantBeEnchantedByOthers
             | PermanentRule::CantBeBeamedUp
             | PermanentRule::CantGetCounters(_)
             | PermanentRule::CantGetAnyCounters,

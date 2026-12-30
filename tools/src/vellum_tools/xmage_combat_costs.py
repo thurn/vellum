@@ -63,6 +63,11 @@ BLOCK_COST: re.Pattern[str] = re.compile(
     r"as long as this creature is attacking, creatures can't block unless their controller pays",
     re.I,
 )
+# "{X}{R}: This turn, creatures can't block unless their controller pays {X} for each ...".
+BLOCK_COST_THIS_TURN: re.Pattern[str] = re.compile(
+    r"^[^:\"\n]*\{X\}[^:\"\n]*: this turn, creatures can't block unless their controller pays \{X\}",
+    re.I | re.M,
+)
 COMBAT_COST_ON: re.Pattern[str] = re.compile(
     r"enchanted creature can't attack or block unless its controller pays", re.I
 )
@@ -154,6 +159,32 @@ def lasting_attack_costs(
 def block_costs(oracle: Mapping[str, str], attackers: Sequence[str]) -> int:
     """How many of the creatures attacking make blocking cost something."""
     return sum(1 for card in attackers if BLOCK_COST.search(oracle.get(card, "")))
+
+
+def block_costs_this_turn(
+    oracle: Mapping[str, str],
+    actions: Sequence[Json],
+    turns: Sequence[int],
+    turn: int,
+) -> int:
+    """How many abilities activated on `turn` make each block cost {X} until the turn ends, as
+    War Cadence's does. XMage asks nothing for an X of 0. `turns` has the turn of each of
+    `actions`."""
+    count = 0
+    for i, action in enumerate(actions):
+        if (
+            action.get("action") != "Activate"
+            or turns[i] != turn
+            or not BLOCK_COST_THIS_TURN.search(
+                oracle.get(cast(str, action.get("card", "")), "")
+            )
+        ):
+            continue
+        answer = actions[i + 1] if i + 1 < len(actions) else {}
+        if answer.get("kind") != "X":
+            raise Unsupported("the X of a cost to block that the scenario doesn't say")
+        count += cast(Json, answer["pick"]).get("n") != 0
+    return count
 
 
 def returns_to_attack(oracle: Mapping[str, str], attacker: str) -> bool:
@@ -439,4 +470,12 @@ def costs_to_block(
     `attackers`."""
     players = cast(list[Json], export.setup.get("players", []))
     against = costs_against(oracle, players, export.actions[: export.index], seat)
-    return block_costs(oracle, attackers) + against + costs_on(export, oracle, creature)
+    turns = [position.turn for position in export.trace[: export.index + 1]]
+    taxes = block_costs_this_turn(
+        oracle,
+        export.actions[: export.index],
+        turns,
+        turns[-1] if turns else 0,
+    )
+    every = block_costs(oracle, attackers) + taxes
+    return every + against + costs_on(export, oracle, creature)

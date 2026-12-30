@@ -175,9 +175,6 @@ impl Ctx {
             (Some(Duration::WhileSource(bound)), _) => {
                 super::words::source_bound(bound, &self.this)
             }
-            (Some(lasts @ (Duration::UntilPlayerCasts(_) | Duration::WhileTopOfLibrary)), _) => {
-                super::while_it_has::waiting_words(lasts)
-            }
         };
         match clauses.first_mut() {
             Some(first) => *first = format!("{lead}, {}", super::words::uncapitalized(first)),

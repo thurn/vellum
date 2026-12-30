@@ -135,8 +135,7 @@ pub fn why<L: Layout>(
     let controls = s
         .controller_or_owner(slot)
         .map_or_else(|| s.holds(player, slot), |seat| seat == player);
-    let borrows = mana::may_tap_for_mana(s, t, player, slot);
-    let control = (!controls && !borrows).then_some(Failure::Controller);
+    let control = (!controls).then_some(Failure::Controller);
     let mut printed_mana = 0;
     for (id, a) in s.abilities(t, slot) {
         if !matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana) {

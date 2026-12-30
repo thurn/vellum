@@ -31,7 +31,6 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
-                | CopyChange::KeepColors
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::SetCardTypes(_)

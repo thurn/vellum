@@ -145,7 +145,6 @@ fn may_play<L: Layout>(
         Zone::Library => {
             super::rule_lands(s, t, player, Some(face)).contains(slot)
                 || crate::casting::their_library_lands(s, t, player).contains(slot)
-                || super::permitted_lands(s, t, player).contains(slot)
         }
         Zone::Hand
         | Zone::Battlefield

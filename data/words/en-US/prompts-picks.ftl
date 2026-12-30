@@ -734,6 +734,11 @@ prompt-may-sacrifice =
         }
     .pay = Pay { $cost } and sacrifice a permanent?
 
+# Composed: the recordings show no sacrifice of creatures by total power. The words are the
+# instruction's, and Submit counts the selected creatures' total power as a crew payment's does
+# (RwKoGGUmw2k 23:09.0), over Decline.
+prompt-sacrifice-by-power = Sacrifice any number of creatures with total power { $count } or greater?
+
 # Composed: a card looked at that may go onto the battlefield instead of into the hand, over
 # Decline and Take Action. `$card` is the card.
 prompt-may-put-onto-battlefield =

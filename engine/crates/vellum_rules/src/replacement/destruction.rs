@@ -116,7 +116,7 @@ pub(super) fn remove_shield_counter<L: Layout>(
     let mut game = Game::new(s, t, sink);
     let one = <L::Count as vellum_kernel::Number>::ONE;
     let object = permanent.into();
-    crate::zones::counters::remove_from_object(&mut game, object, CounterKind::Shield, one, None)?;
+    crate::zones::counters::remove_from_object(&mut game, object, CounterKind::Shield, one)?;
     Ok(())
 }
 

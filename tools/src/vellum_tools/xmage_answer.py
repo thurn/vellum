@@ -81,8 +81,6 @@ from .xmage_take import (
     discards_together,
     exiles_one_looked_at,
     hidden_picks_as_one_choice,
-    keep_by_power,
-    keep_up_to,
     look_take,
     looks_else,
     pick_down_to_the_last,
@@ -95,6 +93,7 @@ from .xmage_take import (
     taking_card,
     zone_pick,
 )
+from .xmage_keep import keep_by_power, keep_up_to, sacrifice_by_power
 from .xmage_unasked import stop_short_of_most
 from .xmage_words import purpose_of, queue_word_answer
 from .xmage_trace import TAPPED_FOR_A_SPELL, Position
@@ -349,6 +348,9 @@ def queue_answer(
         return
     if purpose_of(action, p) == "keep-by-power":
         keep_by_power(exporter, who, card, p)
+        return
+    if purpose_of(action, p) == "sacrifice-by-power":
+        sacrifice_by_power(exporter, who, card, p)
         return
     if kind == "ChooseUpTo" and purpose_of(action, p) == "pair":
         # XMage's soulbond asks whether to use it, and for the ability of the creature that

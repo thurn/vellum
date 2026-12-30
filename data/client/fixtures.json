@@ -1687,6 +1687,13 @@
       "clicks": ["Oust", "press confirm"]
     },
     {
+      "name": "sacrifice-by-power",
+      "board": "sacrifice-by-power",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["resolving Phyrexian Dreadnought"],
+      "clicks": ["Darksteel Colossus", "Hill Giant", "press confirm"]
+    },
+    {
       "name": "random-discard-three",
       "board": "random-discard-three",
       "until": "first priority decision for seat 1 from turn 4"

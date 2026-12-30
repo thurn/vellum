@@ -542,7 +542,7 @@ impl Server {
         }
         let shared = self.shared();
         let name = req.verb.clone();
-        super::resume::run_on_daemon(&shared, &handle, &name, verb, req, false);
+        super::resume::run_on_daemon(&shared, &handle, &name, verb, req);
         handle
     }
 
@@ -650,7 +650,7 @@ impl Server {
         let shared = self.shared();
         if crate::verbproc::alive(&processes.home, handle) {
             eprintln!("ignite: `ignite {verb}` ({handle}) still runs in its verb process");
-            processes.host.track_continuing(handle);
+            processes.host.track(&self.ctx, handle);
             if self.recall_landing(handle, verb, request) {
                 return true;
             }

@@ -47,12 +47,6 @@ pub(super) fn start<L: Layout>(
             return None;
         }
         ManaActionStart::Priority(d.player, option)
-    } else if let Pending::ManaType(choosing) = pending
-        && crate::mana::others_may_tap(t)
-    {
-        // The controller of a land that another player tapped may add mana of a type they choose
-        // once this player has chosen.
-        ManaActionStart::Type(*choosing)
     } else if asks
         || (matches!(
             d.kind,

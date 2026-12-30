@@ -146,6 +146,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AttackCostOn(objects, cost) => {
             format!("with {objects:?} attacking only if their controller pays {cost:?}")
         }
+        Governed::BlockCostBy(amount) => format!(
+            "with creatures that block only if their controller pays {amount:?} mana for each"
+        ),
         Governed::CombatCostOn(objects, cost) => {
             format!("with {objects:?} attacking or blocking only if their controller pays {cost:?}")
         }
@@ -187,7 +190,6 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::TargetWithSpellsOrActivated
-        | Governed::TapOthersLandsForMana
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound

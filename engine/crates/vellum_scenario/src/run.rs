@@ -461,7 +461,7 @@ impl<L: Layout> Runner<L> {
     /// [`without_engine_checks`].
     fn position(&mut self) -> Result<Step<L>, String> {
         if let Some(step) = &self.position
-            && !self.hides_mana(step)
+            && !self.hides_life_for_mana(step)
         {
             return Ok(step.clone());
         }

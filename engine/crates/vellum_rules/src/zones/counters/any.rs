@@ -248,13 +248,13 @@ pub(crate) fn remove_instruction<L: Layout>(
                     Some(only) => {
                         // One kind and no choice: as many as there are go at once (see CR 609.3).
                         let n = (count - removed).min(on(game.state, slot, Some(only)));
-                        remove_counted(game, object, only, n, player)?;
+                        remove_counted(game, object, only, n)?;
                         break;
                     }
                     None => break,
                 },
             };
-            remove_counted(game, object, chosen, 1, player)?;
+            remove_counted(game, object, chosen, 1)?;
             removed += 1;
         }
     }
@@ -293,7 +293,7 @@ pub(crate) fn remove_among_instruction<L: Layout>(
             break;
         };
         let object = game.state.object_ref(slot);
-        remove_counted(game, object, kind, 1, player)?;
+        remove_counted(game, object, kind, 1)?;
         removed += 1;
     }
     Ok(Outcome::of(Bitboard::EMPTY, removed)?)
@@ -335,7 +335,7 @@ pub(crate) fn remove_up_to_among_instruction<L: Layout>(
         };
         let object = game.state.object_ref(slot);
         let before = on(game.state, slot, Some(kind));
-        remove_counted(game, object, kind, 1, player)?;
+        remove_counted(game, object, kind, 1)?;
         let after = if game.state.current(object).is_some() {
             on(game.state, slot, Some(kind))
         } else {
@@ -409,7 +409,7 @@ pub(crate) fn remove_any_kinds_among_instruction<L: Layout>(
         let game = run.game();
         let object = game.state.object_ref(slot);
         let before = on(game.state, slot, Some(chosen));
-        remove_counted(game, object, chosen, 1, player)?;
+        remove_counted(game, object, chosen, 1)?;
         if game.state.current(object).is_none() {
             if before > 0 {
                 removed += 1;
@@ -451,10 +451,9 @@ pub(crate) fn remove_counted<L: Layout>(
     object: ObjectRef<L>,
     kind: CounterKind,
     n: u64,
-    by: crate::ids::Seat,
 ) -> Result<(), Full> {
     let n = L::Count::try_from_u64(n).ok_or(Full::here())?;
-    super::remove_from_object(game, object, kind, n, Some(by))
+    super::remove_from_object(game, object, kind, n)
 }
 
 /// [`CounterChoice::DuplicateCounterKind`](vellum_card::CounterChoice::DuplicateCounterKind):
@@ -622,7 +621,7 @@ pub(crate) fn add_or_remove_kind_instruction<L: Layout>(
                 super::Putter::effect(you),
             )?;
         } else {
-            super::remove(game, perm, chosen, L::Count::ONE, Some(you))?;
+            super::remove(game, perm, chosen, L::Count::ONE)?;
         }
     } else if put {
         let obj = game.state.object_ref(slot);
@@ -634,7 +633,7 @@ pub(crate) fn add_or_remove_kind_instruction<L: Layout>(
             .add_counters(current, chosen, L::Count::ONE, false)?;
         game.settle(e)?;
     } else {
-        remove_counted(game, game.state.object_ref(slot), chosen, 1, you)?;
+        remove_counted(game, game.state.object_ref(slot), chosen, 1)?;
     }
     let changed = on(game.state, slot, Some(chosen)).abs_diff(before);
     if changed == 0 {

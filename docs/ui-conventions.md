@@ -2599,6 +2599,12 @@ recordings do not show them.
   renowned. No recording shows renown.
 - **A resolved effect's script cue.** An affect step identifies the permanent
   and the resolving spell or ability. The cue itself takes no time.
+- **A sacrifice by total power.** "Sacrifice it unless you sacrifice any number
+  of creatures with total power 12 or greater" is asked as one pick on the
+  battlefield, titled "Sacrifice any number of creatures with total power 12 or
+  greater?". Submit shows the total power picked, as crew's Submit does, and is
+  dim until it reaches the number. Decline sacrifices none of them. A player
+  whose creatures can't reach it is not asked. No recording shows it.
 - **A spell cast for energy.** A card that a rule lets its player cast for
   energy, as Primal Prayers does, opens the chooser of "Choosing how to cast"
   where another way can be paid too, with "Pay {E}" over the face that pays

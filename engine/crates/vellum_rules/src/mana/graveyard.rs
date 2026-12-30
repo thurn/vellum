@@ -61,8 +61,7 @@ pub(super) fn is_ability<L: Layout>(
     ability: ObjectAbility,
 ) -> bool {
     t.can(Capability::GraveyardMana)
-        && ability_of(s, t, super::price::payer(s, t, slot), slot)
-            .is_some_and(|(id, _)| id == ability)
+        && ability_of(s, t, super::price::payer(s, slot), slot).is_some_and(|(id, _)| id == ability)
 }
 
 /// The cards in `player`'s graveyard that make mana there whose price they can pay now.
@@ -134,7 +133,7 @@ pub(crate) fn begin<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
 ) -> Result<(), Full> {
-    let player = super::price::payer(s, t, slot);
+    let player = super::price::payer(s, slot);
     let Some((_, printed)) = ability_of(s, t, player, slot).filter(|&(id, _)| id == ability) else {
         return Ok(());
     };

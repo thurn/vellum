@@ -132,9 +132,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                         u8::from(s.noted_mana_of(slot, color) > 0) << color.index()
                     }
                     Kinds::Optional(color) => 1 << color.index(),
-                    Kinds::CouldProduce(_)
-                    | Kinds::ColorsCouldProduce(_)
-                    | Kinds::PaidCouldProduce => 0,
+                    Kinds::CouldProduce(_) | Kinds::ColorsCouldProduce(_) => 0,
                     // Any color: this bounds what the permanent could produce.
                     Kinds::DevotionColor | Kinds::DifferentColors => 0b1_1111,
                 };

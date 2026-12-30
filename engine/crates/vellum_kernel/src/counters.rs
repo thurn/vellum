@@ -640,7 +640,6 @@ impl<L: Layout> State<L> {
             object,
             kind,
             amount,
-            by: None,
         }
     }
 

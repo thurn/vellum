@@ -89,7 +89,6 @@ pub(super) fn may_remove<L: Layout>(
             object,
             kind,
             1,
-            player,
         )?;
     }
     Ok(Outcome {

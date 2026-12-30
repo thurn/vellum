@@ -234,8 +234,7 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         // Casualty X's copy has one of the first two exceptions that the face lists.
         if let CastingOption::CasualtyX { except } = face.casting[i]
             && (except.index() >= crate::cost::CASUALTY_X_COPIES.len()
-                || !super::replacement::plain_exception(face, except)
-                || super::replacement::keeps_colors(face, except))
+                || !super::replacement::plain_exception(face, except))
         {
             return Err(Malformed::Copy);
         }

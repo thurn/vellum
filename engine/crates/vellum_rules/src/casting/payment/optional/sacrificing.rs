@@ -1,10 +1,12 @@
 //! Optional costs that give up permanents: "you may sacrifice", "you may return a land you control
-//! to its owner's hand", and "you may pay {1} and sacrifice an artifact".
+//! to its owner's hand", "you may pay {1} and sacrifice an artifact", and "sacrifice any number of
+//! creatures with total power 12 or greater".
 //!
 //! Implements: none. The optional cost is one of CR 118.12.
 
 use vellum_card::cost::Chosen;
 use vellum_card::{CostAction, ManaCost, Measure, Prompt, Purpose};
+use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -151,13 +153,16 @@ pub(super) fn sacrificed_by<L: Layout>(
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 #[cold]
 #[inline(never)]
-pub(super) fn may_give_up<L: Layout>(
+pub(in crate::casting::payment) fn may_give_up<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
     action: CostAction,
     chosen: &Chosen,
     about: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
+    if let (CostAction::Sacrifice, Measure::TotalPower(n)) = (action, chosen.measure) {
+        return may_sacrifice_power(run, player, n, chosen, about);
+    }
     let Measure::Count(n) = chosen.measure else {
         unreachable!("the load check accepts only a number of permanents");
     };
@@ -201,6 +206,74 @@ pub(super) fn may_give_up<L: Layout>(
     } else {
         super::pay_while_resolving(game, resolution, (action, chosen), player, picked)?;
     }
+    Ok(Outcome {
+        did: true,
+        ..Outcome::of(picked, picked.count())?
+    })
+}
+
+/// "Sacrifice any number of creatures with total power 12 or greater" as the effect resolves (see
+/// CR 118.12): the player picks creatures one at a time, or declines at the first pick, may end once
+/// those picked have the power `n` between them, and may pick more. They are sacrificed together, so
+/// their powers are read as they are just before, and a negative one lowers the total (see [CR 107.1b]):
+/// "If a calculation or comparison needs to use a negative value, it does so." A creature is offered
+/// while the others left can still bring the total to `n`. A player whose creatures can't reach it is
+/// not asked ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay
+/// it fully." How a creature crews says nothing of what it adds here.
+///
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+fn may_sacrifice_power<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    n: u8,
+    chosen: &Chosen,
+    about: Bitboard<L::Slot>,
+) -> Result<Outcome<L>, Stop> {
+    let able = sacrificed_by(run, player, chosen);
+    let (game, resolution) = run.resolving();
+    let needed = i128::from(n);
+    let mut picked = Bitboard::EMPTY;
+    let mut total = 0_i128;
+    loop {
+        let s = &*game.state;
+        let power = |slot| i128::from(s.derived(slot).power.to_i64());
+        let left = able & !picked;
+        // The most that any creatures left can bring the total to.
+        let most = left.fold(total, |sum, slot| {
+            sum.saturating_add(power(slot).max(0) * i128::from(s.multiplicity(slot)))
+        });
+        let offered = left.filter(|slot| most + power(slot).min(0) >= needed);
+        if offered.is_empty() {
+            break;
+        }
+        let prompt = Prompt::new(Purpose::SacrificeByPower)
+            .count(u16::from(n))
+            .most(u16::try_from(s.count_objects(left)).unwrap_or(u16::MAX));
+        let mut list = choices::pick_options(game, offered)?;
+        if picked.is_empty() || total >= needed {
+            list.push(Opt::Done)?;
+        }
+        let question = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt);
+        let question = question.about(about);
+        let answer = resolution.described_by(chosen.filter, |resolution| {
+            resolution.answer(game, &question)
+        })?;
+        let Some(Opt::Object(slot)) = question.candidates.option(answer) else {
+            break;
+        };
+        total = total.saturating_add(i128::from(game.state.derived(slot).power.to_i64()));
+        // One of a stack of like tokens, which leaves the rest to pick from.
+        picked.insert(crate::zones::tokens::stack::split_one(
+            game.state, game.sink, slot,
+        )?);
+    }
+    if picked.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    sacrifice(run, player, chosen, picked)?;
     Ok(Outcome {
         did: true,
         ..Outcome::of(picked, picked.count())?

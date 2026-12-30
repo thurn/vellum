@@ -181,10 +181,17 @@ pub(crate) fn prevent_instruction<L: Layout>(
         scope: ShieldScope::new(side, combat_only),
         filter: match chosen {
             Some(source)
-                if prevention == Prevention::NextTimeDealtBack
-                    && let Some(spell) = run.resolution().entry.spell() =>
+                if matches!(
+                    prevention,
+                    Prevention::NextTimeDealtBack | Prevention::NextTimeDealtBackIf(_)
+                ) && let Some(spell) = run.resolution().entry.spell() =>
             {
-                ShieldFilter::DealsBack(ReturnRider { spell, source })
+                ShieldFilter::DealsBack(ReturnRider::new(
+                    spell,
+                    run.resolution().controller(),
+                    source,
+                    written,
+                ))
             }
             Some(source)
                 if prevention == Prevention::NextTime
@@ -519,6 +526,7 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
         | Prevention::AllThen(_)
         | Prevention::NextTime
         | Prevention::NextTimeDealtBack
+        | Prevention::NextTimeDealtBackIf(_)
         | Prevention::NextTimeFromSources
         | Prevention::Next(_)
         | Prevention::NextAndGainLife(_)
@@ -738,6 +746,7 @@ fn limit_of<L: Layout>(
         | Prevention::AllWhileSourceRemains => ShieldLimit::All,
         Prevention::NextTime
         | Prevention::NextTimeDealtBack
+        | Prevention::NextTimeDealtBackIf(_)
         | Prevention::NextTimeFromSources
         | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
         Prevention::Next(n) | Prevention::NextAndGainLife(n) => ShieldLimit::Next(n.into()),

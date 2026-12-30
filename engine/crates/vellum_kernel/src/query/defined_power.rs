@@ -276,10 +276,6 @@ impl<L: Layout> State<L> {
         words: &Words,
     ) -> usize {
         match *amount {
-            // A card that is no permanent isn't attacking.
-            ref sized if let Some((_, otherwise)) = static_ability::while_attacking(sized) => {
-                self.defined(t, slot, otherwise, you, words)
-            }
             Amount::Fixed(n) => usize::from(n),
             // Card factors are `u8` and battlefield counts fit in `u16`, so `usize` cannot overflow.
             Amount::Times(n, amount) => usize::from(n) * self.defined(t, slot, amount, you, words),

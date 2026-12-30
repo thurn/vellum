@@ -676,6 +676,11 @@
       "at": "end",
       "shows": "card \"Stormblood Berserker\" battlefield.yours.creatures"
     },
+    "A sacrifice by total power": {
+      "recording": "sacrifice-by-power",
+      "at": "prompt:2",
+      "shows": "text \"Sacrifice any number of creatures with total power 12 or greater?\""
+    },
     "Devour": {
       "recording": "mycoloth/devouring-two-creatures-makes-a-saproling-for-each-counter-0",
       "at": "prompt:1",

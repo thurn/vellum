@@ -58,12 +58,6 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= source_and_phase_facts(trigger);
     }
     found |= Capabilities::when(ability.is_for_others(), Capability::OpponentsActivate);
-    // The controller of a permanent that another player taps for mana chooses the type of what an
-    // Aura adds as the activation runs.
-    found |= Capabilities::when(
-        ability.is_for_others() && ability.kind() == AbilityKind::Mana,
-        Capability::ManaReplacementOrder,
-    );
     found |= cost_facts(ability) | mana_facts(ability);
     if ability.limit() != Limit::None
         || ability.kind() == AbilityKind::Activated && ability.condition().is_some()

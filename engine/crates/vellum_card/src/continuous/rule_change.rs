@@ -267,9 +267,6 @@ pub enum Governed {
     /// "You may spend mana as though it were mana of any color to activate abilities of
     /// [permanents]" ([rules](mana_docs#spendasanycolor)).
     SpendAsAnyColor(Filter),
-    /// "You may tap lands you don't control for mana. Spend this mana only to cast spells."
-    /// [Rules](mana_docs#tapotherslandsformana).
-    TapOthersLandsForMana,
     /// Mana of any type can be spent. [Rules](permission_docs#spendanytypetoactivate).
     SpendAnyTypeToActivate(Objects),
     /// "You may spend blue mana as though it were mana of any color to pay the activation costs of
@@ -395,6 +392,9 @@ pub enum Governed {
         attackers: &'static Filter,
         cost: &'static CostPart,
     },
+    /// "Creatures can't block unless their controller pays that much for each blocking creature they
+    /// control", in generic mana. [Rules](combat_docs#blockcostby).
+    BlockCostBy(&'static Amount),
     /// "[Objects] can't attack or block unless its controller pays [cost]". [Rules](combat_docs#combatcoston).
     CombatCostOn(Objects, ManaCost),
     /// "These can't attack unless their controller pays this cost." [Rules](combat_docs#attackcoston).

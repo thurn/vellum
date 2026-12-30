@@ -130,8 +130,7 @@ fn an_object_holds_each_kind_with_its_own_count() {
         Event::CountersRemoved {
             object: bear.reference(),
             kind: first,
-            amount: 2,
-            by: None,
+            amount: 2
         }
     );
     assert_eq!(

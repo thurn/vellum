@@ -64,10 +64,6 @@ fn printed_protection(def: &'static CardDef, ability: &Ability, out: &mut Vec<Op
         let Modification::AddProtection(from) = modification else {
             continue;
         };
-        // The game opens with nothing chosen, so no creature has the quality yet.
-        if matches!(from, Protection::From(filter) if filter.reads_chosen()) {
-            continue;
-        }
         let mut found = blockers(def, *from);
         // A second attacker without the protection shows that the blocker could block, and
         // tells protection for this creature alone from protection for every creature.

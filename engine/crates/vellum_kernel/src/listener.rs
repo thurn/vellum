@@ -267,15 +267,6 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     };
     let whose = match trigger.whose {
         Players::EachPlayer => Ok(()),
-        // "Whenever you remove a time counter": the player who removed it, whom the removal names.
-        Players::You
-            if matches!(
-                classified,
-                ClassifiedTrigger::CountersRemoved(_) | ClassifiedTrigger::LastCounterRemoved(_)
-            ) =>
-        {
-            Ok(())
-        }
         // "At the beginning of enchanted player's upkeep", "whenever enchanted player is dealt
         // damage", "whenever enchanted player casts a spell", "whenever enchanted opponent draws a
         // card": the player the Aura with the ability is attached to.

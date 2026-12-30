@@ -12,12 +12,13 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
 use crate::layout::{Layout, Queue};
+use crate::objects::linked::exiled_colors;
 use crate::replacement::event::Sink;
 use crate::state::{ManaEffect, State};
-use crate::table::{Capability, GameTable, ManaFace};
+use crate::table::{Capability, GameTable, ManaFace, has_dynamic_kinds};
 use vellum_card::OneAtATime;
 use vellum_card::{
-    Ability, AbilityKind, Added, Behavior, ChosenManaAmount, CostAction, Filter, ManaChange,
+    Ability, AbilityKind, Added, Behavior, ChosenManaAmount, CostAction, Filter, Kinds, ManaChange,
     ManaColor, ManaSet, ObjectAbility, Prompt, Purpose, Tapped, Types, Words,
 };
 use vellum_kernel::Number as _;
@@ -26,16 +27,13 @@ use vellum_kernel::event::Replaces;
 mod added;
 mod could_produce;
 mod instead;
-mod kinds;
 mod reserved;
 mod then;
 pub(in crate::mana) use added::{
     ANY_COLOR_KINDS, add_extra, additions, append_extra_mana, ask_any_color, of_cost,
 };
-pub(super) use could_produce::{colors_could_produce, could_produce, permanent_could_produce};
-use instead::{Instead, makes_the_same, one_of_types, outcomes};
-pub(crate) use kinds::colors_you_control;
-pub(super) use kinds::{colors_among, dynamic_kinds, own_kinds, standalone_kinds};
+pub(super) use could_produce::{colors_could_produce, could_produce};
+use instead::{Instead, makes_the_same, one_of_types};
 use reserved::Reserved;
 pub(in crate::mana) use reserved::reserved_for;
 pub(in crate::mana) use then::{Then, thens};
@@ -300,6 +298,56 @@ impl<S: SlotId> MatchingChanges<S> {
     }
 }
 
+fn outcomes(
+    amount: u64,
+    initial: Product,
+    effects: impl IntoIterator<Item = Replacement>,
+) -> Vec<Product> {
+    let mut groups: Vec<(Replacement, usize)> = Vec::new();
+    for effect in effects {
+        if let Some((_, n)) = groups.iter_mut().find(|(existing, _)| *existing == effect) {
+            *n += 1;
+        } else {
+            groups.push((effect, 1));
+        }
+    }
+    // A linear list: there are few effects, and the engine crates may not use hashed sets.
+    let mut seen = Vec::new();
+    let mut products = Vec::new();
+    product_outcomes(amount, initial, &mut groups, &mut seen, &mut products);
+    products
+}
+
+/// Identical effects are interchangeable, but each instance can still apply once.
+fn product_outcomes(
+    amount: u64,
+    product: Product,
+    groups: &mut [(Replacement, usize)],
+    seen: &mut Vec<(Product, Vec<usize>)>,
+    products: &mut Vec<Product>,
+) {
+    let state = (product, groups.iter().map(|&(_, n)| n).collect::<Vec<_>>());
+    if seen.contains(&state) {
+        return;
+    }
+    seen.push(state);
+    let mut applied = false;
+    for i in 0..groups.len() {
+        let (effect, count) = groups[i];
+        if count > 0
+            && let Some(next) = effect.apply(amount, product)
+        {
+            applied = true;
+            groups[i].1 -= 1;
+            product_outcomes(amount, next, groups, seen, products);
+            groups[i].1 += 1;
+        }
+    }
+    if !applied && !products.contains(&product) {
+        products.push(product);
+    }
+}
+
 /// Looks up the [`ManaChange`] data referenced by a live [`ManaEffect`].
 #[inline]
 #[allow(
@@ -339,7 +387,7 @@ pub(super) fn is_replaced_or_reserved<L: Layout>(
     paying: &Paying<L>,
 ) -> Result<bool, Full> {
     Ok(
-        (matches_any(s, t, slot) && matching(s, t, (s.controller(slot), slot))?.can_replace())
+        (matches_any(s, t, slot) && matching(s, t, slot)?.can_replace())
             || !reserved_for(s, t, slot, paying)?.is_empty(),
     )
 }
@@ -371,7 +419,7 @@ impl<L: Layout> ChangeScan<L> {
         slot: L::Slot,
     ) -> Result<MatchingChanges<L::Slot>, Full> {
         let active = self.active(s, t);
-        apply(s, t, (s.controller(slot), slot), || active.iter())
+        apply(s, t, slot, || active.iter())
     }
 
     pub(super) fn matches(&self, s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
@@ -464,7 +512,7 @@ fn active<'a, L: Layout>(
         let change = read_mana_change(t, card, effect);
         let filter = match change {
             ManaChange::Adds {
-                tapped: Tapped::A(filter) | Tapped::Your(filter) | Tapped::ForItsController(filter),
+                tapped: Tapped::A(filter) | Tapped::Your(filter),
                 ..
             }
             | ManaChange::Multiplies { tapped: filter, .. }
@@ -509,8 +557,7 @@ fn active<'a, L: Layout>(
             }
             let matcher = match change {
                 ManaChange::Adds {
-                    tapped:
-                        Tapped::A(filter) | Tapped::Your(filter) | Tapped::ForItsController(filter),
+                    tapped: Tapped::A(filter) | Tapped::Your(filter),
                     ..
                 }
                 | ManaChange::Multiplies { tapped: filter, .. }
@@ -549,10 +596,6 @@ fn active<'a, L: Layout>(
 /// Under [CR 106.12a], a matching ability "triggers whenever such a mana ability resolves and
 /// produces mana or the specified type of mana."
 ///
-///
-/// `player` taps it. Where a rule lets them tap a land that another player controls, what "its
-/// controller adds" is left out ([`for_its_controller`]).
-///
 /// [CR 106.12]: https://yawgatog.com/resources/magic-rules/#R10612
 /// [CR 106.12a]: https://yawgatog.com/resources/magic-rules/#R10612a
 #[cold]
@@ -560,36 +603,18 @@ fn active<'a, L: Layout>(
 pub(super) fn matching<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    (player, slot): (Seat, L::Slot),
+    slot: L::Slot,
 ) -> Result<MatchingChanges<L::Slot>, Full> {
-    if player == s.controller(slot) {
-        return apply(s, t, (player, slot), || active(s, t, None));
-    }
-    apply(s, t, (player, slot), || {
-        active(s, t, None).filter(|active| !active.change.adds_for_its_controller())
-    })
-}
-
-/// [`matching`] of the changes that have the controller of the permanent in `slot` add mana as
-/// `player`, who doesn't control it, taps it for mana.
-#[cold]
-#[inline(never)]
-pub(super) fn for_its_controller<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    (player, slot): (Seat, L::Slot),
-) -> Result<MatchingChanges<L::Slot>, Full> {
-    apply(s, t, (player, slot), || {
-        active(s, t, None).filter(|active| active.change.adds_for_its_controller())
-    })
+    apply(s, t, slot, || active(s, t, None))
 }
 
 fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange<L>>>>(
     s: &State<L>,
     t: &GameTable,
-    (controller, slot): (Seat, L::Slot),
+    slot: L::Slot,
     active: impl Fn() -> I,
 ) -> Result<MatchingChanges<L::Slot>, Full> {
+    let controller = s.controller(slot);
     let mut out = MatchingChanges::default();
     for change in active() {
         let change = change.borrow();
@@ -672,4 +697,147 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             }));
     }
     Ok(out)
+}
+
+/// The kinds of mana `slot`'s intrinsic or simple tap-for-mana abilities make when live mana
+/// changes moved it out of `sources::source`, for standalone priority activations.
+#[cold]
+#[inline(never)]
+pub(super) fn standalone_kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    d: &crate::state::Derived<L>,
+) -> u8 {
+    if !super::sources::can_tap(s, t, player, slot, d) {
+        return 0;
+    }
+    let mut kinds = s.intrinsic_mana(t, slot);
+    // Which basic land type's ability is activated makes no difference where effects replace the
+    // mana of each alike, so only the first is offered.
+    if kinds.count_ones() > 1
+        && matching(s, t, slot).is_ok_and(|changes| changes.replaces_every_kind())
+    {
+        kinds &= kinds.wrapping_neg();
+    }
+    for (ability, a) in s.abilities(t, slot) {
+        let words = s.ability_words(t, slot, ability);
+        if crate::table::is_simple(a)
+            && !crate::continuous::ability_cost::is_raised(s, t, player, slot, a)
+            && super::limits::allowed(s, t, slot, a, player, || words)
+        {
+            if has_dynamic_kinds(a) {
+                kinds |= dynamic_kinds(s, t, slot, a, &words);
+            } else {
+                kinds |= a.produces().colors;
+            }
+        }
+    }
+    kinds
+}
+
+/// The current kinds of a single-term mana ability with dynamic kinds ([`has_dynamic_kinds`]).
+#[cold]
+#[inline(never)]
+pub(super) fn dynamic_kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &Ability,
+    words: &Words,
+) -> u8 {
+    let [term] = a.product() else {
+        return 0;
+    };
+    match term.kinds {
+        Kinds::CouldProduce(filter) => could_produce(s, t, s.controller(slot), filter, words),
+        Kinds::ColorsCouldProduce(filter) => {
+            colors_could_produce(s, t, s.controller(slot), filter, words)
+        }
+        // Its ability is planned apart, a set of colors at a time.
+        Kinds::Fixed(_) | Kinds::DifferentColors => 0,
+        Kinds::ColorsOfExiledWithThis
+        | Kinds::ColorsOfThis
+        | Kinds::IfExiledWithThis(_)
+        | Kinds::IfControlsColor(_)
+        | Kinds::CommanderIdentity
+        | Kinds::ColorsOfMatchingInGraveyard(_)
+        | Kinds::ColorsAmong(_)
+        | Kinds::DevotionColor
+        | Kinds::DeckColors
+        | Kinds::Chosen
+        | Kinds::LastNoted
+        | Kinds::LastNotedOf(_)
+        | Kinds::Optional(_) => own_kinds(s, t, slot, term.kinds, &|| *words),
+    }
+}
+
+/// The kinds of mana of `kinds` for the permanent in `slot`, but for [`Kinds::CouldProduce`],
+/// which reads other permanents: none here.
+pub(super) fn own_kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kinds: Kinds,
+    words: &dyn Fn() -> Words,
+) -> u8 {
+    match kinds {
+        Kinds::Fixed(bits) => bits,
+        Kinds::DifferentColors => vellum_card::Colors::ALL.0,
+        Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
+        Kinds::ColorsOfThis => s.colors(t, slot).0,
+        Kinds::DeckColors => s.deck_colors(t, slot).0,
+        Kinds::IfExiledWithThis(color) => {
+            exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
+        }
+        Kinds::IfControlsColor(color) => {
+            colors_you_control(s, t, s.controller(slot), &words()) & (1 << color.index())
+        }
+        Kinds::CommanderIdentity => s.commander_identity(t, s.controller(slot)),
+        Kinds::ColorsOfMatchingInGraveyard(filter) => {
+            s.graveyard_colors(t, s.controller(slot), *filter, &words())
+        }
+        Kinds::ColorsAmong(filter) => colors_among(s, t, s.controller(slot), filter, &words()),
+        Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
+        Kinds::LastNoted => s.noted_mana(slot),
+        Kinds::LastNotedOf(color) => u8::from(s.noted_mana_of(slot, color) > 0) << color.index(),
+        Kinds::Optional(color) => 1 << color.index(),
+        // Which colors depends on the devotion, which a payment reads color by color.
+        Kinds::CouldProduce(_) | Kinds::ColorsCouldProduce(_) | Kinds::DevotionColor => 0,
+    }
+}
+
+/// The colors among the permanents `controller` controls, as [`Kinds::IfControlsColor`] reads
+/// them.
+pub(crate) fn colors_you_control<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    controller: Seat,
+    words: &Words,
+) -> u8 {
+    colors_among(
+        s,
+        t,
+        controller,
+        &vellum_card::effect::build::yours(),
+        words,
+    )
+}
+
+/// The colors among the permanents that `filter` accepts for `controller`, a bit each, as
+/// [`Kinds::ColorsAmong`] reads them.
+#[cold]
+#[inline(never)]
+pub(super) fn colors_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    controller: Seat,
+    filter: &Filter,
+    words: &Words,
+) -> u8 {
+    s.battlefield()
+        .iter()
+        .filter(|&&slot| filter.matches(s, t, slot, controller, words))
+        .fold(0, |colors, &slot| colors | s.colors(t, slot).0)
 }

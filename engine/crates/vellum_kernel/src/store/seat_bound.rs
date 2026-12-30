@@ -263,7 +263,6 @@ mod tests {
             Duration::WhileAttached,
             Duration::EndOfCombat,
             Duration::WhileSourceHere,
-            Duration::UntilSourceLeaves,
             Duration::WhileSourceTapped,
             Duration::UntilAnotherExiled,
             Duration::UntilCastFromExile,
@@ -279,8 +278,6 @@ mod tests {
             Duration::UntilTurnedFaceDown,
             Duration::AddedCombat,
             Duration::EndOfNextTurn,
-            Duration::UntilPlayerCasts,
-            Duration::WhileTopOfLibrary,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

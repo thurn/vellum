@@ -55,8 +55,6 @@ impl Products {
                     .collect();
                 of_units(&units)?
             }
-            // No payment activates one (`super::outlets`).
-            OutletMana::PaidCouldProduce { .. } => of_units(&[])?,
             OutletMana::ManaValue { kinds, more } => {
                 let mut values: Vec<u64> = (o.fodder.sorted(|slot| slot).into_iter())
                     .map(|slot| s.mana_value(t, slot))
@@ -132,7 +130,7 @@ fn of_one_kind<L: Layout>(
             outcomes: Search::<L>::add_mana(base, &RichSupply::NONE),
         });
     }
-    let changes = changes::matching(s, t, (s.controller(o.slot), o.slot))?;
+    let changes = changes::matching(s, t, o.slot)?;
     let products = if changes.can_replace() {
         changes.products(u64::from(base.amount))
     } else {
@@ -256,7 +254,7 @@ fn of_units<L: Layout>(
             outcomes: vec![all],
         });
     }
-    let changes = changes::matching(s, t, (s.controller(o.slot), o.slot))?;
+    let changes = changes::matching(s, t, o.slot)?;
     let products = if changes.can_replace() {
         changes.products(total)
     } else {

@@ -29,9 +29,6 @@ pub(super) fn look_any_time<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<bool, Full> {
-    if t.can(Capability::FollowsTopCard) {
-        s.end_off_top();
-    }
     if t.looks_at_library_top() {
         look_at_tops(s, t, sink);
         if s.is_derived_stale() {
@@ -239,10 +236,6 @@ pub(crate) fn reveal_top<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
 ) {
-    // The card drawn just before may be the one that a rule change of this kind follows.
-    if t.can(Capability::FollowsTopCard) {
-        s.end_off_top();
-    }
     let looking = t.rules_of(RuleKind::Player);
     let reveals = s.rules_for(player).common(looking).iter().any(|id| {
         matches!(t.rule(id).what, Governed::Player(changes)
