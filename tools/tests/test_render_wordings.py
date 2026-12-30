@@ -251,3 +251,15 @@ def test_mana_counted_in_words() -> None:
     assert words("Add six {R}.", "Add {R}{R}{R}{R}{R}{R}.").same
     assert not words("Add six {R}.", "Add {R}{R}{R}{R}{R}.").same
     assert not words("Add six {R}.", "Add {G}{G}{G}{G}{G}{G}.").same
+
+
+def test_the_player_chosen_at_random_is_that_player() -> None:
+    assert words(
+        "Choose a player at random. That player draws a card.",
+        "Choose a player at random. The chosen player draws a card.",
+    ).same
+    # A player chosen some other way is not named by this.
+    assert not words(
+        "Choose a player. You draw a card.",
+        "Choose a player. The chosen player draws a card.",
+    ).same
