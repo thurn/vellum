@@ -640,6 +640,66 @@ def test_clippy_build_and_run_scope_to_requested_packages(
     ]
 
 
+LIBRARIES_WITHOUT_TESTS = (
+    "vellum_pad",
+    "vellum_module_client",
+    "vellum_module_client_testing",
+)
+
+
+@pytest.mark.parametrize("name", LIBRARIES_WITHOUT_TESTS)
+def test_clippy_checks_a_library_without_tests_once(name: str) -> None:
+    """`--all-targets` checks a library again under `cfg(test)` unless `test` and `bench` are
+    off. A library that turns them off must hold no test, which would then never run.
+    """
+    package = paths.REPO / "client/crates" / name
+    library = tomllib.loads((package / "Cargo.toml").read_text())["lib"]
+    assert (library["test"], library["bench"]) == (False, False)
+    source = (package / "src/lib.rs").read_text()
+    assert "#[test]" not in source and "cfg(test)" not in source
+    assert "mod " not in source, "check the new module's files for tests too"
+
+
+@pytest.mark.parametrize(
+    ("returncode", "level", "outcomes"),
+    [
+        (0, None, ["pass", "pass", "pass"]),
+        (0, "warning", ["pass", "fail", "pass"]),
+        (101, "error", ["incomplete", "fail", "incomplete"]),
+    ],
+)
+def test_clippy_reports_every_library_without_tests(
+    monkeypatch: pytest.MonkeyPatch,
+    returncode: int,
+    level: str | None,
+    outcomes: list[str],
+) -> None:
+    ids = [
+        f"path+file:///w/client/crates/{name}#0.1.0" for name in LIBRARIES_WITHOUT_TESTS
+    ]
+    lines = [message("compiler-artifact", package_id) for package_id in ids]
+    if level:
+        lines.append(
+            message("compiler-message", ids[1], message={"level": level, "message": "x"})
+        )
+    lines.append(
+        message("build-finished", "", success=returncode == 0),
+    )
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda command, **options: subprocess.CompletedProcess(
+            command, returncode, stdout="\n".join(lines), stderr=""
+        ),
+    )
+    results = rust.clippy_run(
+        [f"client-clippy:{name}" for name in LIBRARIES_WITHOUT_TESTS],
+        family="client-clippy",
+        client=True,
+    )
+    assert [result.outcome for result in results] == outcomes
+
+
 @pytest.mark.parametrize(
     "prepared_result",
     [

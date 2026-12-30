@@ -5860,5 +5860,10 @@
     "label": "A landing's comparison of one named `client-test` check builds, lists and runs only that check's test binary in its package (`--test <binary>`), as it already did for the `rs` families. Before, the families that start `cargo nextest run` through a wrapper or need more than one product compiled and linked every test binary of the package: for `app_client_tests` that is `frame_allocation` and `play_allocation` beside `all`.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "`vellum_pad`, `vellum_module_client` and `vellum_module_client_testing` turn off the test and bench builds of their libraries, which hold no test, so Clippy checks each library once instead of twice. In Cargo's unit graph, a Clippy request for those three falls from 731 units to 728. A request for `vellum_pad` alone falls from 691 units to 1, because no test target is left to need its development dependency on the crate that names every shared dependency.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
