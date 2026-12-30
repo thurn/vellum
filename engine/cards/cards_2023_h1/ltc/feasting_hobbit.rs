@@ -20,3 +20,30 @@ pub static CARD: CardDef = Printed::FeastingHobbit
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const HOBBIT: &str = Card::FeastingHobbit;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Feasting Hobbit devours two Foods")
+        .hand(P0, &[HOBBIT])
+        .battlefield(
+            P0,
+            &[
+                Card::Forest,
+                Card::Plains,
+                Card::Gingerbrute,
+                Card::ThreeBowlsOfPorridge,
+            ],
+        )
+        .actions(&[
+            ME.casts(HOBBIT),
+            Resolve,
+            ME.picks_up_to(Card::Gingerbrute),
+            ME.picks_up_to(Card::ThreeBowlsOfPorridge),
+            ME.has(Zone::Graveyard, Card::Gingerbrute, 1),
+            ME.counters(HOBBIT, CounterKind::PlusOne, 6),
+        ])];
+}

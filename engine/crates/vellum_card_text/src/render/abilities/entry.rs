@@ -507,6 +507,32 @@ pub fn render_uncountered(face: &crate::Face) -> Option<String> {
     Some(ctx.uncountered_nouns(filter))
 }
 
+/// The permanents `face` devours as it enters, in the plural for its prompt, "Foods": only for
+/// devour of a quality that is neither creatures nor artifacts
+/// ([`crate::Replacement::devour`]), whose prompt a card type's count can't name.
+pub fn render_devoured_quality(face: &crate::Face) -> Option<String> {
+    let filter = face.abilities.iter().find_map(|ability| {
+        if let Rewrite::ForEach {
+            action: crate::EntryAction::Sacrifice | crate::EntryAction::SacrificeForThatMany,
+            filter,
+            ..
+        } = ability.replacement()?.rewrite
+        {
+            Some(*filter)
+        } else {
+            None
+        }
+    })?;
+    if matches!(
+        filter,
+        Filter::Types(crate::Types::CREATURE | crate::Types::ARTIFACT)
+    ) {
+        return None;
+    }
+    let mut ctx = Ctx::bare(crate::ability::AbilityKind::Replacement);
+    Some(ctx.devoured_nouns(&filter).1)
+}
+
 /// The cards of which `face` discards any number as it enters
 /// ([`crate::EntryAction::DiscardForCounters`]), in the plural for its prompt: "creature cards".
 /// `None` for a face that discards none so.

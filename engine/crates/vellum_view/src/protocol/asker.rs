@@ -97,6 +97,7 @@ pub(super) fn decision_does<L: Layout>(
             Does::StationNotByPower
         }
         _ if vellum_engine::choosing_emerge_sacrifice(obs.shown(), t) => Does::Emerge,
+        Purpose::Sacrifice if devoured_quality(t, obs, d).is_some() => Does::DevourQuality,
         // A spell's cost measured in total power, as teamwork's is, is asked as crew's is.
         Purpose::Crew
             if (obs.shown().stack().last()).is_some_and(|entry| entry.spell().is_some()) =>
@@ -288,6 +289,9 @@ pub(super) fn any_number_what<L: Layout>(
     if d.prompt.discards_any_number() {
         return entering_discard(t, obs, d);
     }
+    if let Some(what) = devoured_quality(t, obs, d) {
+        return Some(what);
+    }
     // The entering permanent's own words say what loses its counters.
     if d.prompt.removes_all_counters() {
         let slot = d.about.sole()?;
@@ -301,6 +305,22 @@ pub(super) fn any_number_what<L: Layout>(
         );
     let entry = resolving.filter(|_| any_number)?;
     vellum_card_text::render_any_number(entry.ability_in(t)?, &obs.shown().entry_words(entry))
+}
+
+/// The permanents of a quality that the permanent `d` is about devours as it enters, "Foods".
+/// `None` for another question, and for a permanent that enters as a copy, whose own face doesn't
+/// say.
+fn devoured_quality<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> Option<String> {
+    if d.prompt.purpose != Purpose::Sacrifice || d.kind != DecisionKind::ChooseUpTo {
+        return None;
+    }
+    let slot = d.about.sole()?;
+    let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
+    vellum_card_text::render_devoured_quality(face)
 }
 
 /// The cards that the permanent `d` is about discards any number of as it enters, "creature cards"

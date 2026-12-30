@@ -31,7 +31,7 @@ mod entry;
 mod exert;
 pub(in crate::render) mod firebending;
 mod gift;
-pub use entry::{render_discarded_as_enters, render_uncountered};
+pub use entry::{render_devoured_quality, render_discarded_as_enters, render_uncountered};
 pub use gift::render_gift;
 mod granted;
 mod graveyard_returns;

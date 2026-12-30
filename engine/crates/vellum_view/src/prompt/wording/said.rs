@@ -593,6 +593,11 @@ impl Holes<'_> {
             Purpose::Sacrifice if self.does == Does::Emerge => {
                 Said::picks(Msg::prompt_sacrifice_emerge())
             }
+            // Composed: devour of a quality names it, and ends with Submit 0 and no Decline,
+            // however many there are.
+            Purpose::Sacrifice if self.does == Does::DevourQuality => {
+                Said::picks(Msg::prompt_choose_any_number_of(what.unwrap_or_default()))
+            }
             Purpose::Sacrifice if part == Part::Whether => Said::picks(named(
                 what,
                 |what| Msg::prompt_sacrifice_whether(what),

@@ -106,6 +106,8 @@ pub enum Does {
     TurnFaceDown(vellum_engine::card::FaceDownWay),
     /// A choice of any number of objects, all of which the ability then does the same with.
     AnyNumber,
+    /// Devour of a quality, such as devour Food, whose prompt names the quality.
+    DevourQuality,
     /// The question offers a transform in place, for a cost or for nothing.
     Transform,
     /// The question offers to convert a permanent in place.
