@@ -109,9 +109,7 @@ impl Ctx {
         // "If a permanent would be put into a graveyard, exile it instead": the filter is the
         // battlefield, so the move is from there and Oracle text does not say "from anywhere"
         // (Samurai of the Pale Curtain).
-        if counter.is_none()
-            && let Some(clause) = self.battlefield_put_into(objects, zone, instead)
-        {
+        if let Some(clause) = self.battlefield_put_into(objects, zone, instead, counter) {
             return clause;
         }
         let from_battlefield = objects == Filter::InZone(Zone::Battlefield);

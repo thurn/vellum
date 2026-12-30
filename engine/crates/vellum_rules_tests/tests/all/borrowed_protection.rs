@@ -170,3 +170,52 @@ fn an_effect_that_removes_abilities_applies_in_timestamp_order() {
     assert!(g.s.protection_rows(&g.t, bear).next().is_none());
     g.s.check_invariants(&g.t).unwrap();
 }
+
+/// "As long as an exiled creature card with a blood counter on it has protection, this has
+/// protection", from the same quality, whoever owns the card.
+#[test]
+fn protection_is_borrowed_from_marked_cards_in_any_exile() {
+    const BLOOD: LentFrom =
+        LentFrom::Exile(Filter::All(&[creature(), with_counter(CounterKind::Blood)]));
+    static FALLEN: CardDef = card(
+        "Test Fallen",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(5, 4)
+            .abilities(&[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: &[Modification::BorrowProtection(&BLOOD)],
+            })])],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &FALLEN, &RED_KNIGHT, &SERPENT]);
+    const LIST: &Decklist = &[
+        (30, LAND.name),
+        (2, FALLEN.name),
+        (2, RED_KNIGHT.name),
+        (2, SERPENT.name),
+    ];
+
+    let mut g = Game::with(&TABLE, LIST, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let fallen = g.give(me, FALLEN.name, Zone::Battlefield);
+    let knight = g.give(them, RED_KNIGHT.name, Zone::Exile);
+    let serpent = g.give(me, SERPENT.name, Zone::Exile);
+    let mark = |g: &mut Game, slot| {
+        let at = g.s.current(g.s.object_ref(slot)).unwrap();
+        g.s.add_counters(at, CounterKind::Blood, 1, false).unwrap();
+        refresh(g);
+    };
+    let colors = |g: &Game| g.s.protection(g.s.permanent_at(fallen).unwrap()).colors();
+    refresh(&mut g);
+    assert_eq!(colors(&g), Colors::NONE);
+    mark(&mut g, knight);
+    assert_eq!(colors(&g), Colors::RED);
+    assert!(g.s.protection_rows(&g.t, fallen).next().is_none());
+    mark(&mut g, serpent);
+    let rows: Vec<_> = (g.s.protection_rows(&g.t, fallen))
+        .map(|row| row.from)
+        .collect();
+    assert_eq!(rows, [Protection::MULTICOLORED]);
+    g.s.check_invariants(&g.t).unwrap();
+}

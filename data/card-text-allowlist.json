@@ -6802,17 +6802,12 @@
   },
   "Draugr Necromancer": {
     "reason": "wording",
-    "note": "To die is to be put into a graveyard from the battlefield (CR 700.4), which the filter asks for, and the cards \"you don't own\" in exile are the cards your opponents own.",
+    "note": "The cards \"you don't own\" in exile are the cards your opponents own.",
     "missing": [
-      "control",
-      "die",
       "every-opponent"
     ],
     "extra": [
-      "anywhere",
-      "graveyard",
-      "not",
-      "zone"
+      "not"
     ]
   },
   "Search for Glory": {
@@ -15824,7 +15819,7 @@
     "reason": "wording",
     "note": "The card must be in your graveyard and be both legendary and a Trill, said in another order.",
     "diff": [
-      "Ezri Dax, Newly Joined: you may have ~ enter as a copy of any creature card in your {+graveyard in a+} graveyard that was put there from the battlefield this turn , except its name is ~ and it's {+legendary and it's+} a [-legendary-] Trill in addition to its other types ."
+      "Ezri Dax, Newly Joined: you may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn , except its name is ~ and it's {+legendary and it's+} a [-legendary-] Trill in addition to its other types ."
     ]
   },
   "Janice Rand, Essential Aide": {

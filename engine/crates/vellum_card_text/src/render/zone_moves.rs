@@ -371,6 +371,7 @@ pub(super) fn put_there(filter: Filter, several: bool) -> Option<String> {
     }
     let from = match filter.put_there_from()? {
         // The graveyard before it says whose library it was.
+        Some(Zone::Library) if filter.requires(Filter::Whose(&Players::You)) => "your library",
         Some(Zone::Library) => "their library",
         other => from_where(other),
     };

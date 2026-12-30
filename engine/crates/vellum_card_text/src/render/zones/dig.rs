@@ -430,15 +430,20 @@ impl Ctx {
             Taken::ChooseRevealed(&choose)
                 if choose.count == u8::MAX
                     && !choose.up_to
-                    && choose.to == PutTo::Hand { reveal: false }
+                    && matches!(choose.to, PutTo::Hand { reveal: false } | PutTo::Graveyard)
                     && top == 0 =>
             {
                 let kind = Kind::Card(None);
                 let cards = self.all_of_the_kinds(choose.filter, kind);
                 let library = self.possessive(player);
                 let rest = dig_rest_place(rest, &library);
+                let to = if choose.to == PutTo::Graveyard {
+                    "graveyard"
+                } else {
+                    "hand"
+                };
                 let puts = format!(
-                    "put all {cards} revealed this way into {library} hand and the rest {rest}"
+                    "put all {cards} revealed this way into {library} {to} and the rest {rest}"
                 );
                 return vec![looks, puts];
             }

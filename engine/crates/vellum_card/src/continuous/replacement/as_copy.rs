@@ -2,6 +2,7 @@
 
 use super::{Replacement, Rewrite};
 use crate::ability::CounterKeyword;
+use crate::characteristics::Keywords;
 use crate::continuous::Duration;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -76,6 +77,22 @@ impl Replacement {
         unless: CounterKeyword,
     ) -> Replacement {
         Replacement::this_enters(Rewrite::EnterAsCopyGaining { of, except, unless })
+    }
+
+    /// "You may have this enter as a copy of [a card `of` accepts] in a graveyard. If you do, it gains
+    /// [`keywords`] until end of turn." The rules are those of
+    /// [`Replacement::enter_as_copy_of_card`]. The keywords are part of how it enters, so nobody can
+    /// respond before it has them, but they are an effect of their own and no copiable value ([CR
+    /// 707.2]), so a copy of this permanent does not have them. If its controller declines, it enters
+    /// as itself and gains nothing. The Fourteenth Doctor.
+    ///
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    pub const fn enter_as_copy_then_gain(of: &'static Filter, keywords: Keywords) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterAsCopyThenGain {
+            of,
+            zone: Zone::Graveyard,
+            keywords,
+        })
     }
 
     /// "You may have this enter as a copy of any [permanent the filter accepts] on the
@@ -276,5 +293,23 @@ impl Replacement {
             duration: Duration::Indefinite,
             type_counters: &[],
         })
+    }
+}
+
+impl Rewrite {
+    /// What a permanent may enter as a copy of, for a rewrite that has it enter as one.
+    pub const fn copied(&self) -> Option<&'static Filter> {
+        if let Rewrite::EnterAsCopy { of, .. }
+        | Rewrite::EnterAsCopyWithCounter { of, .. }
+        | Rewrite::EnterAsCopyGaining { of, .. }
+        | Rewrite::EnterAsCopyThenGain { of, .. }
+        | Rewrite::EnterAsCopyWithCounters { of, .. }
+        | Rewrite::EnterAsCopyWithCopiedCounters { of, .. }
+        | Rewrite::CopyOneExilePair { filter: of } = *self
+        {
+            Some(of)
+        } else {
+            None
+        }
     }
 }

@@ -661,6 +661,25 @@ impl Ctx {
         )
     }
 
+    /// "You may play lands and cast noncreature spells from among cards you exiled that have fetch
+    /// counters on them, and you may spend mana as though it were mana of any color to cast those
+    /// spells" ([`Governed::PlayFromYourExile`]).
+    pub(super) fn play_from_your_exile(
+        &mut self,
+        who: &str,
+        cards: Filter,
+        spells: Filter,
+    ) -> String {
+        let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+        let kind = Kind::Card(None);
+        let cards = self.noun(cards, kind).plural(kind);
+        let cards = cards.replacen("cards with ", &format!("cards {who} exiled that have "), 1);
+        format!(
+            "{who} may play lands and cast {spells} from among {cards}, and {who} may spend mana \
+             as though it were mana of any color to cast those spells"
+        )
+    }
+
     /// The lands a permission to play them from another zone names: "lands", "historic lands".
     pub(super) fn played_lands(&mut self, what: Governed) -> String {
         if let Governed::PlayMatchingLandsFrom {

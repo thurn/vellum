@@ -140,6 +140,7 @@ impl Change {
             | Rewrite::EntersUnderChosenOpponent
             | Rewrite::EntersUnder(_)
             | Rewrite::EntersAttachedToChosen(_)
+            | Rewrite::MayAttachTo(_)
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
@@ -237,6 +238,7 @@ impl Change {
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyGaining { .. }
+            | Rewrite::EnterAsCopyThenGain { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
             | Rewrite::CopyOneExilePair { .. }
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }

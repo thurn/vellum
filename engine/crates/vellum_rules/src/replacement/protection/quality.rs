@@ -286,7 +286,8 @@ impl<L: Layout> Qualities<L> {
 
 /// Whether `players`, read by `reader`, names `player`: "your opponents" or "the chosen player".
 fn names<L: Layout>(s: &State<L>, players: &Players, player: Seat, reader: &Reader<L>) -> bool {
-    if let Players::Chosen = players {
+    // A resolving effect settled the player it targeted, as a choice, when it began.
+    if let Players::Chosen | Players::Target(_) = players {
         matches!(reader.chosen(s, ChosenKind::Player), Some(ChosenValue::Player(chosen)) if chosen == player)
     } else {
         crate::filter::is_for(players, player, reader.you)

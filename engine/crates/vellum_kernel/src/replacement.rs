@@ -206,14 +206,14 @@ fn kinds(
             | (Replaced::Draw(Players::You, Draws::Each), Rewrite::Dredge(1..))
             | (Replaced::Learn, Rewrite::ReturnToBattlefield)
             // The card chosen as this becomes attached, one exiled with it, is asked for as it is
-            // attached, and so are a name and a creature type, also as it enters attached, in a game with [`crate::table::Capability::ActsAsAttached`].
+            // attached, and so are a name, a creature type and a color, also as it enters attached, in a game with [`crate::table::Capability::ActsAsAttached`].
             | (
                 Replaced::ThisAttaches(_),
                 Rewrite::ChooseCard(
                     Objects::ExiledWithThis | Objects::Matching(Objects::ExiledWithThis, _),
                 )
                 | Rewrite::Choose(ChosenKind::CardName, _)
-                | Rewrite::Choose(ChosenKind::CreatureType, None),
+                | Rewrite::Choose(ChosenKind::CreatureType | ChosenKind::Color, None),
             )
             | (
                 Replaced::ThisTransforms,
@@ -258,6 +258,7 @@ fn kinds(
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyGaining { .. }
+                | Rewrite::EnterAsCopyThenGain { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
                 | Rewrite::CopyOneExilePair { .. }
                 | Rewrite::EnterAsCopyWithCopiedCounters { .. }
@@ -273,6 +274,7 @@ fn kinds(
             | (
                 Replaced::ThisTurnedFaceUp,
                 Rewrite::EntersAsForm(_)
+                | Rewrite::MayAttachTo(_)
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EntersWithCounters(
                     _,

@@ -106,14 +106,21 @@ impl Spends {
     }
 
     /// What a permanent that lets the card in `slot` be cast from exile says
-    /// ([`exiled::permission`]), or an effect that lets it be cast from an opponent's library
+    /// ([`exiled::permission_as`], for the spell of `face`), or an effect that lets it be cast from an
+    /// opponent's library
     /// ([`super::legal::their_library::permission`]).
     #[inline]
-    fn from_exile<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) -> Spends {
+    fn from_exile<'a, L: Layout>(
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+        face: impl FnOnce() -> &'a Face,
+    ) -> Spends {
         if super::legal::their_library::permission(s, t, player, slot) == Some(true) {
             return Spends::AnyColor;
         }
-        match exiled::permission(s, t, player, slot) {
+        match exiled::permission_as(s, t, player, slot, face) {
             Some(permission) if permission.any_mana => Spends::AnyType,
             Some(permission) if permission.any_color => Spends::AnyColor,
             Some(permission) if permission.snow_as_any_color => Spends::SnowAnyColor,
@@ -135,7 +142,9 @@ impl Spends {
         standing: bool,
     ) -> Spends {
         let exiled = if standing {
-            Spends::from_exile(s, t, player, slot)
+            Spends::from_exile(s, t, player, slot, || {
+                s.copiable(slot).turned(t, face).face(t)
+            })
         } else {
             Spends::AsPrinted
         };
@@ -296,7 +305,7 @@ fn in_force<L: Layout>(
 
 /// `cost`, the total cost for `player` to cast the card in `slot` as `face`, as they may pay it:
 /// with mana of any type where a permanent that lets the card be cast from exile says so
-/// ([`exiled::permission`]), or as a rule change says of such spells ([`Spends::by_rule`]). A
+/// ([`exiled::permission_as`]), or as a rule change says of such spells ([`Spends::by_rule`]). A
 /// spell that objects may pay for keeps its symbols, which they read: `legal::permitted` then says
 /// what mana pays.
 #[inline]
@@ -342,7 +351,7 @@ fn to_cast<L: Layout>(
     slot: L::Slot,
     face: &Face,
 ) -> Spends {
-    let exiled = Spends::from_exile(s, t, player, slot);
+    let exiled = Spends::from_exile(s, t, player, slot, || face);
     if exiled == Spends::AnyType {
         exiled
     } else {

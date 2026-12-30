@@ -752,4 +752,7 @@ pub enum Memo<L: Layout = Small> {
     /// attacker, never neither. A permanent has one for each player it attacked for. Written only
     /// with [`crate::Capability::RemembersLastTurnsAttackers`].
     TurnsAttacked(Seat, super::TurnsAttacked),
+    /// A spell or ability this player controlled exiled the card. Written only with
+    /// [`crate::Capability::ReadsWhoExiled`]. [`Memo::ExiledBy`] is for abilities alone.
+    MadeExiledBy(Seat),
 }

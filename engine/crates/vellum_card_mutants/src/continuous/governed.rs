@@ -454,6 +454,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::PlayFromExileOnceEachTurn { cards, any_color } => {
             exiled::played_once_each_turn(cards, any_color)
         }
+        G::PlayFromYourExile { cards, spells } => exiled::played_by_exiler(cards, spells),
         // The card table refuses no extra land plays, and the definition check no activations.
         G::ExtraLandPlays(n) => costs::unsigned(n)
             .filter(|&n| n > 0)

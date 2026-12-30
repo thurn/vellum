@@ -50,6 +50,22 @@ impl Replacement {
         }
     }
 
+    /// "As this Aura is turned face up, you may attach it to a [permanent `among` accepts]"
+    /// ([CR 708.11], see [CR 701.3a]). Its controller chooses a permanent that it could enchant while
+    /// it is being turned face up, before state-based actions are checked and before anything triggers.
+    /// The choice is no target, so hexproof and shroud do not matter, but protection does. An Aura
+    /// that they don't attach is put into its owner's graveyard (see [CR 704.5m]). Gift of Doom.
+    ///
+    /// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
+    /// [CR 704.5m]: https://yawgatog.com/resources/magic-rules/#R7045m
+    /// [CR 708.11]: https://yawgatog.com/resources/magic-rules/#R70811
+    pub const fn turned_face_up_attached(among: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::ThisTurnedFaceUp,
+            rewrite: Rewrite::MayAttachTo(among),
+        }
+    }
+
     /// "As this creature is turned face up, you may choose another creature on the battlefield.
     /// If you do, until this creature is turned face down, it becomes a copy of that creature,
     /// except [the exception at `except`]." It becomes the copy while it is being turned face up

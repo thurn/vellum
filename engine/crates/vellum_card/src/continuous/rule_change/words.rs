@@ -642,7 +642,8 @@ impl RuleChange {
                 | Governed::LookAtExiledWithThis
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
-                | Governed::PlayFromExileOnceEachTurn { .. },
+                | Governed::PlayFromExileOnceEachTurn { .. }
+                | Governed::PlayFromYourExile { .. },
                 _,
             ) => super::exiled::from_exile_words(self.what),
             (

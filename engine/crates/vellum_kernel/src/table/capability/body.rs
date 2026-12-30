@@ -527,6 +527,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
+                | Governed::PlayFromYourExile { .. }
                 | Governed::ControlSearchAndExileFound
         ),
         Capability::CastsExiled,
@@ -557,6 +558,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::SpendAsAnyColorForAnything
                 | Governed::SpendOnlyAs { .. }
                 | Governed::PlayFromExile { any_mana: true, .. }
+                | Governed::PlayFromYourExile { .. }
                 | Governed::PlayFromExileOnceEachTurn {
                     any_color: true,
                     ..
@@ -573,6 +575,9 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
     ) | Capabilities::when(
         matches!(rule.what, Governed::PlayFromExileOnceEachTurn { .. }),
         Capability::ReadsExilers,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::PlayFromYourExile { .. }),
+        Capability::ReadsWhoExiled,
     ) | Capabilities::when(
         matches!(rule.what, Governed::PlayOwnExiledThisTurn),
         Capability::ReadsExiledThisTurn,

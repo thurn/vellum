@@ -53,8 +53,8 @@ impl Scope<'_> {
 
     /// A player's protection from a quality ([`crate::Governed::PlayerProtection`]) spares no
     /// Aura. It is read off the permanent whose static ability gives it. A resolving effect leaves
-    /// no permanent to read, and keeps the colors it settled as it began, so colors are the one
-    /// quality it gives.
+    /// no permanent to read, and keeps the colors or the targeted player it settled as it began, so
+    /// those are the qualities it gives.
     pub(super) const fn player_protection(self, protection: &Protection, when: When) -> Checked {
         if !matches!(when, When::AsUsual) || matches!(protection, Protection::Sparing(..)) {
             return Err(Malformed::Rules);
@@ -67,9 +67,12 @@ impl Scope<'_> {
             Protection::ChosenColor | Protection::ColorWords(_)
         ) {
             Ok(())
+        } else if let Some(target) = protection.targeted_player() {
+            self.players(target)
         } else {
             Err(Malformed::NotYet(
-                "a resolving effect that gives a player protection from a quality other than colors",
+                "a resolving effect that gives a player protection from a quality other than colors \
+                 or a targeted player",
             ))
         }
     }
@@ -93,7 +96,10 @@ impl Scope<'_> {
             Protection::From(filter) if filter.reads_chosen() => Err(Malformed::NotYet(
                 "a resolving effect that gives protection from what a permanent chose",
             )),
-            Protection::From(filter) => quality(filter),
+            Protection::From(filter) => match protection.targeted_player() {
+                Some(target) => self.players(target),
+                None => quality(filter),
+            },
             Protection::ColorsOf(objects) => self.objects(objects),
             Protection::CardTypesOf(_) => Err(Malformed::NotYet(
                 "a resolving effect that gives protection from the card types of objects",

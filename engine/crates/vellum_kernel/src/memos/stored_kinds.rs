@@ -105,6 +105,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Protector(_)
             | Memo::GiftTo(_)
             | Memo::ExiledBy(_)
+            | Memo::MadeExiledBy(_)
             | Memo::SpellTakenFrom(_)
             | Memo::ExileOfferedTo(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)

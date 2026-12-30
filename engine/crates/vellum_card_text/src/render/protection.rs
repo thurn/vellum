@@ -8,7 +8,8 @@ use crate::ability::Ability;
 use crate::characteristics::{Colors, Keywords, Subtype};
 use crate::continuous::ChosenKind;
 use crate::continuous::{
-    Duration, Governed, Modification, PlayerRules, Protection, RuleChange, SparedAuras,
+    Duration, Governed, Modification, PlayerRules, Protection, Replaced, Rewrite, RuleChange,
+    SparedAuras,
 };
 use crate::effect::{Comparison, Effect, Objects, Players};
 use crate::filter::{Filter, Stat, StatValue};
@@ -55,6 +56,9 @@ impl Ctx {
                 "each color that's not in your commander's color identity".to_owned()
             }
             Protection::ChosenColor => match by {
+                SaidBy::Static if self.chooses_color_as_attached() => {
+                    "the last chosen color".to_owned()
+                }
                 SaidBy::Static => "the chosen color".to_owned(),
                 // "Choose a color. ... gain protection from the chosen color".
                 SaidBy::Resolving if self.chose == Some(crate::ChosenKind::Color) => {
@@ -70,6 +74,9 @@ impl Ctx {
             }
             Protection::From(Filter::Chosen(ChosenKind::CardType)) if by == SaidBy::Resolving => {
                 "the card type of your choice".to_owned()
+            }
+            Protection::From(_) if protection.targeted_player().is_some() => {
+                "that player".to_owned()
             }
             Protection::From(filter) => self.quality(filter),
             Protection::PermanentsCastThisTurn => "permanents that were cast this turn".to_owned(),
@@ -157,12 +164,33 @@ impl Ctx {
         if given != from || duration != as_long {
             return None;
         }
-        let permanent = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
         let protection = self.protection(*from, SaidBy::Resolving);
+        // "Until your next turn, you and planeswalkers you control gain protection from that
+        // player."
+        if from.targeted_player().is_some() && duration == Duration::UntilYourNextTurn {
+            let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            return Some(format!(
+                "until your next turn, you and {permanents} gain {protection}"
+            ));
+        }
+        let permanent = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
         let suffix = duration_suffix(duration, &self.this);
         Some(format!(
             "you and each {permanent} gain {protection}{suffix}"
         ))
+    }
+
+    /// Whether the face has its controller choose a color each time it becomes attached, so that the
+    /// color is "the last chosen" one (Sanctuary Blade).
+    fn chooses_color_as_attached(&self) -> bool {
+        self.face.is_some_and(|face| {
+            (face.abilities.iter())
+                .filter_map(Ability::replacement)
+                .any(|replacement| {
+                    matches!(replacement.replaces, Replaced::ThisAttaches(_))
+                        && matches!(replacement.rewrite, Rewrite::Choose(ChosenKind::Color, _))
+                })
+        })
     }
 
     /// "You and creatures you control have protection from the chosen card type." and "You and

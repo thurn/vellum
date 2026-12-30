@@ -210,6 +210,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
+        | Governed::PlayFromYourExile { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
         | Governed::RequireBlock { .. }

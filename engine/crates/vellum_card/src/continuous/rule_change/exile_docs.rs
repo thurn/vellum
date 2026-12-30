@@ -177,6 +177,17 @@
 //! though it were mana of any color to cast it" ([CR 609.4b]), which pays no `{C}`. Only a static
 //! ability says it. Evelyn, the Covetous.
 //!
+//! # `PlayFromYourExile`
+//!
+//! "You may play lands and cast noncreature spells from among cards you exiled that have fetch
+//! counters on them, and you may spend mana as though it were mana of any color to cast those
+//! spells": as [`Governed::PlayFromExile`], for the cards the filter `cards` accepts that a spell or
+//! ability exiled while the permanent's controller controlled it ([CR 109.5]), whichever object it
+//! was, so the permission covers cards exiled before this permanent entered. Each land card among
+//! them can be played, whatever other types it has. `spells` is asked of the face being cast, so the
+//! noncreature face of a creature card can be cast. The mana pays no `{C}` ([CR 609.4b]). Only a
+//! static ability says it. Haldan, Avid Arcanist.
+//!
 //! [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
 //! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
 //! [CR 305.2]: https://yawgatog.com/resources/magic-rules/#R3052

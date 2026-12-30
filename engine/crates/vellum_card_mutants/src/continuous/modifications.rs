@@ -468,6 +468,15 @@ fn gaining_rewrites(
             ));
         }
     }
+    // The copy without its keywords, for one that gains some until end of turn.
+    if let Rewrite::EnterAsCopyThenGain { of, .. } = replacement.rewrite {
+        out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            "a copy that gains nothing".to_owned(),
+            Replacement::enter_as_copy_of_card(of, None, None),
+        ));
+    }
 }
 
 /// Neighbours of "you may have this enter as a copy of [a filter] in [a zone], except [...].
@@ -810,6 +819,7 @@ pub(super) fn chosen_permanents(
             Rewrite::ChoosePermanent { among, optional }
         }),
         Rewrite::EntersAttachedToChosen(among) => (among, &Rewrite::EntersAttachedToChosen),
+        Rewrite::MayAttachTo(among) => (among, &Rewrite::MayAttachTo),
         Rewrite::PutCounterOnControlled { among, kind } => (among, &move |among| {
             Rewrite::PutCounterOnControlled { among, kind }
         }),

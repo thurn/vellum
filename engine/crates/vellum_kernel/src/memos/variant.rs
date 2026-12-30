@@ -151,6 +151,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SpellTakenFrom(_)
             | Memo::ExileOfferedTo(_)
             | Memo::ExiledBy(_)
+            | Memo::MadeExiledBy(_)
             | Memo::ExiledThisTurnBy(_)
             | Memo::SurveilledBy(_)
             | Memo::MilledThisTurn
@@ -473,6 +474,7 @@ impl<L: Layout> Memo<L> {
             Memo::PhasesInTapped => Memo::PhasesInTapped,
             Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),
             Memo::ExiledBy(player) => Memo::ExiledBy(player),
+            Memo::MadeExiledBy(player) => Memo::MadeExiledBy(player),
             Memo::ExiledThisTurnBy(player) => Memo::ExiledThisTurnBy(player),
             Memo::SurveilledBy(player) => Memo::SurveilledBy(player),
             Memo::MilledThisTurn => Memo::MilledThisTurn,
@@ -616,6 +618,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PaidCounters(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
             | Memo::ExiledBy(_)
+            | Memo::MadeExiledBy(_)
             | Memo::ExiledThisTurnBy(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)

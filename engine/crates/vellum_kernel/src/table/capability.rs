@@ -515,4 +515,7 @@ with_first_capabilities! {
     /// A card grants "If this permanent would leave the battlefield, exile it instead"
     /// ([`crate::listener::replaces_own_leaving`]).
     GrantsLeavingExiled = 396,
+    /// A card asks which player exiled a card, by a spell or by an ability
+    /// ([`crate::Memo::MadeExiledBy`]).
+    ReadsWhoExiled = 397,
 }

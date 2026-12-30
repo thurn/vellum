@@ -151,6 +151,29 @@ pub(super) fn played_once_each_turn(cards: Filter, any_color: bool) -> Neighbour
     out
 }
 
+/// The permission to play cards that its controller exiled: for other cards, for other spells, and
+/// for the cards whoever exiled them, with the mana their costs name.
+pub(super) fn played_by_exiler(cards: Filter, spells: Filter) -> Neighbours<Governed> {
+    let with = |cards, spells| Governed::PlayFromYourExile { cards, spells };
+    let mut out: Neighbours<Governed> = filters(cards)
+        .into_iter()
+        .map(|(name, cards)| (name, with(cards, spells)))
+        .collect();
+    out.extend(
+        filters(spells)
+            .into_iter()
+            .map(|(name, spells)| (format!("spells {name}"), with(cards, spells))),
+    );
+    out.push((
+        "every card, whoever exiled it".to_owned(),
+        Governed::PlayFromExile {
+            cards,
+            any_mana: false,
+        },
+    ));
+    out
+}
+
 /// The neighbours of [`Governed::PlayExiledWithThis`]: its cards cast but not played as lands, and
 /// paid for with the mana their costs name.
 fn played_for_any_color() -> Vec<(String, Governed)> {

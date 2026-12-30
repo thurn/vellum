@@ -40,13 +40,18 @@ pub fn exile<L: Layout>(
 impl<L: Layout> Run<'_, '_, L> {
     /// [`Run::now_in`] exile, for an instruction that exiled `objects`. In a game with a card that asks
     /// who controlled the ability that exiled a card, each remembers its controller. The effect of a
-    /// spell is not an ability of anybody's (see CR 113.1).
+    /// spell is not an ability of anybody's (see CR 113.1). One that asks which player exiled it counts
+    /// spells too.
     pub(crate) fn now_exiled(&mut self, objects: Bitboard<L::Slot>) -> Result<Outcome<L>, Full> {
         if self.game().table.can(Capability::ReadsExilers)
             && self.resolution().entry.spell().is_none()
         {
             let you = self.you();
             self.game().state.note_exiler(objects, you)?;
+        }
+        if self.game().table.can(Capability::ReadsWhoExiled) {
+            let you = self.you();
+            self.game().state.note_who_exiled(objects, you)?;
         }
         Ok(self.now_in(objects, Zone::Exile))
     }

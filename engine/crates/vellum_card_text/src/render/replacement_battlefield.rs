@@ -24,6 +24,7 @@ impl Ctx {
         objects: Filter,
         zone: Zone,
         instead: Zone,
+        counter: Option<(CounterKind, u8)>,
     ) -> Option<String> {
         let Filter::All(parts) = objects else {
             return None;
@@ -35,7 +36,16 @@ impl Ctx {
         let what = with_article(&self.noun(objects, kind).singular(kind));
         let creature = parts.contains(&Filter::Types(Types::CREATURE));
         if creature && zone == Zone::Graveyard && instead == Zone::Exile {
-            return Some(format!("if {what} would die, exile it instead"));
+            return Some(match counter {
+                Some((kind, count)) => {
+                    let counter = super::arrival::render_counters(kind, count);
+                    format!("if {what} would die, exile that card with {counter} on it instead")
+                }
+                None => format!("if {what} would die, exile it instead"),
+            });
+        }
+        if counter.is_some() {
+            return None;
         }
         let place = if zone == Zone::Exile {
             "exile".to_owned()

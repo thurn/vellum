@@ -266,7 +266,8 @@ impl Scope<'_> {
     /// Whether `what` is a limit with nothing to limit. "Can't untap more than no lands" is that
     /// they don't untap ([`Governed::UntapInUntapStep`]), and the untap step asks for at least
     /// one. A permission for one cast each turn is a static ability's: a cast uses up that of the
-    /// permanent with the ability, and a resolved effect has no permanent.
+    /// permanent with the ability, and a resolved effect has no permanent. So is a permission for
+    /// the cards its controller exiled, which is read only of permanents.
     const fn limits_nothing(self, what: Governed) -> bool {
         matches!(what, Governed::UntapAtMost { limit: 0, .. })
             || (matches!(
@@ -274,6 +275,7 @@ impl Scope<'_> {
                 Governed::CastFromLibraryTopOnceEachTurn { .. }
                     | Governed::PlayFromLibraryTopOnceEachTurn { .. }
                     | Governed::PlayFromExileOnceEachTurn { .. }
+                    | Governed::PlayFromYourExile { .. }
             ) && !matches!(self.ability.kind(), crate::AbilityKind::Static))
     }
 

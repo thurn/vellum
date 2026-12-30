@@ -744,3 +744,87 @@ fn lent_from_exile_with_counter_sees_any_brain_counter_and_revokes_on_departure(
     refresh(&mut g);
     assert!(lent(&g, lender).is_empty());
 }
+
+/// "As long as an exiled creature card with a blood counter on it has flying, this has flying. The
+/// same is true for ... hexproof." The cards count whoever owns them and whoever exiled them, and
+/// each lender of keywords reads them all.
+#[test]
+fn keywords_borrowed_from_exile_need_a_creature_card_with_the_counter() {
+    use vellum_card::Keywords;
+
+    const BLOOD: LentFrom = LentFrom::Exile(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::WithCounter(Some(CounterKind::Blood)),
+    ]));
+    static FALLEN: CardDef = vellum_card::card(
+        "Test Fallen",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(5, 4)
+            .abilities(&[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: &[Modification::BorrowKeywords {
+                    keywords: Keywords::FLYING.union(Keywords::HEXPROOF_FAMILY),
+                    from: &BLOOD,
+                }],
+            })])],
+    );
+    static FLIER: CardDef = vellum_card::card(
+        "Test Warded Flier",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(1, 1)
+            .keywords(Keywords::FLYING.union(Keywords::HEXPROOF_FROM_BLACK))],
+    );
+    static SHIP: CardDef = vellum_card::card(
+        "Test Ship",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .keywords(Keywords::FLYING)],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &FALLEN, &FLIER, &SHIP]);
+    const LIST: &Decklist = &[
+        (30, LAND.name),
+        (4, FALLEN.name),
+        (4, FLIER.name),
+        (4, SHIP.name),
+    ];
+
+    let mut g = Game::with(&TABLE, LIST, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let mine = g.give(me, FALLEN.name, StateZone::Battlefield);
+    let theirs = g.give(them, FALLEN.name, StateZone::Battlefield);
+    let flies = |g: &Game, slot| g.s.keywords(&g.t, slot).contains(Keywords::FLYING);
+    let mark = |g: &mut Game, slot| {
+        let at = g.s.current(g.s.object_ref(slot)).unwrap();
+        g.s.add_counters(at, CounterKind::Blood, 1, false).unwrap();
+        refresh(g);
+    };
+
+    // An artifact card with the counter lends nothing, and neither does a creature card without it.
+    let ship = g.give(me, SHIP.name, StateZone::Exile);
+    mark(&mut g, ship);
+    let exiled = g.give(them, FLIER.name, StateZone::Exile);
+    refresh(&mut g);
+    assert!(!flies(&g, mine) && !flies(&g, theirs));
+
+    mark(&mut g, exiled);
+    assert!(flies(&g, mine) && flies(&g, theirs));
+    // "Hexproof from black" is had as it is, not as plain hexproof.
+    let keywords = g.s.keywords(&g.t, mine);
+    assert_ne!(keywords.0 & Keywords::HEXPROOF_FROM_BLACK.0, 0);
+    assert_eq!(keywords.0 & Keywords::HEXPROOF.0, 0);
+
+    // A second card keeps the keyword as the first loses its counter, until it leaves too.
+    let second = g.give(me, FLIER.name, StateZone::Exile);
+    mark(&mut g, second);
+    let at = g.s.current(g.s.object_ref(exiled)).unwrap();
+    let _ = g.s.remove_counters(at, CounterKind::Blood, 1, false);
+    refresh(&mut g);
+    assert!(flies(&g, mine) && flies(&g, theirs));
+    (g.s.move_object(&mut Sink::off(), second, StateZone::Hand, Place::Top)).unwrap();
+    refresh(&mut g);
+    assert!(!flies(&g, mine) && !flies(&g, theirs));
+    g.s.check_invariants(&g.t).unwrap();
+}

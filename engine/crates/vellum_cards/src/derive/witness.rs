@@ -478,6 +478,7 @@ fn copies_as_it_enters(ability: &Ability) -> bool {
             Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyGaining { .. }
+                | Rewrite::EnterAsCopyThenGain { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
                 | Rewrite::CopyOneExilePair { .. }
                 | Rewrite::EnterAsCopyWithCopiedCounters { .. }

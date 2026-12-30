@@ -253,6 +253,13 @@ pub enum Rewrite {
         of: &'static Filter,
         except: Option<ExceptIx>,
     },
+    /// "You may have this enter as a copy of [an object the filter accepts] in [`zone`]. If you do, it
+    /// gains [`keywords`] until end of turn" ([`Replacement::enter_as_copy_then_gain`]).
+    EnterAsCopyThenGain {
+        of: &'static Filter,
+        zone: Zone,
+        keywords: Keywords,
+    },
     /// Optionally exile two matching graveyard cards, copy one and enter with extra counters equal
     /// to the other's power ([`Replacement::copy_one_exile_pair`]).
     CopyOneExilePair { filter: &'static Filter },
@@ -268,6 +275,9 @@ pub enum Rewrite {
     /// to. If you do, it enters attached to that permanent"
     /// ([`Replacement::enters_attached_to_chosen`]).
     EntersAttachedToChosen(&'static Filter),
+    /// "As this is turned face up, you may attach it to a [permanent the filter accepts]"
+    /// ([`Replacement::turned_face_up_attached`]).
+    MayAttachTo(&'static Filter),
     /// Gives an entering permanent its prepared designation (see CR 723.3a).
     EntersPrepared,
     /// "As this permanent enters, note your life total."

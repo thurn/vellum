@@ -90,7 +90,11 @@ pub struct LinkedCopy<L: Layout = Small> {
     pub copier: L::Slot,
     pub card: L::Card,
     pub face: FaceIx,
-    pub ability: AbilityIx,
+    /// The "When you do" ability, if the choice has one.
+    pub ability: Option<AbilityIx>,
+    /// The keywords that it gains until end of turn, for "If you do, it gains haste until end of
+    /// turn" ([`vellum_card::Rewrite::EnterAsCopyThenGain`]).
+    pub gains: vellum_card::Keywords,
     /// The player who chose, under whose control the permanent enters.
     pub controller: Seat,
     /// The object it copied, as it was when it was chosen.
@@ -161,8 +165,8 @@ pub struct Sink<L: Layout = Small> {
     ///
     /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
     pub copies: L::Queue<EnteringCopy<L>, 4>,
-    /// The "When you do" abilities linked to those choices, from the choice until the
-    /// permanent arrives and the ability triggers. Beside `copies`, and empty without
+    /// The "When you do" abilities and the "If you do" keywords linked to those choices, from the
+    /// choice until the permanent arrives and the ability triggers. Beside `copies`, and empty without
     /// allocating, so that a game with no such card pays nothing for it.
     pub linked: Vec<LinkedCopy<L>>,
     /// The counters that have no place in what the permanents of the batch of moves under way enter

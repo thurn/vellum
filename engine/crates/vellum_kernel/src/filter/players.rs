@@ -3,8 +3,8 @@
 //! Implements: CR 102.2
 
 use vellum_card::{
-    Behavior, CardDef, ChosenKind, Effect, Filter, Governed, LayerSpec, Node, Objects, Players,
-    Replaced, Replacement, Rewrite, Zone,
+    Behavior, CardDef, ChosenKind, Effect, Filter, Governed, LayerSpec, Modification, Node,
+    Objects, Players, Protection, Replaced, Replacement, Rewrite, Zone,
 };
 
 use crate::ids::Seat;
@@ -376,6 +376,35 @@ pub(super) fn active_opponent_targets(def: &CardDef) -> usize {
                 .sum::<usize>()
         })
         .sum()
+}
+
+/// How many protections "from that player" the resolving effects of `def` give
+/// ([`vellum_card::Protection::targeted_player`]). Each settles the player it targeted as it begins,
+/// so its filter is the only one that may name the target.
+pub(super) fn targeted_in_protections(def: &CardDef) -> usize {
+    let found = std::cell::Cell::new(0);
+    let note = |protection: Protection| {
+        found.set(found.get() + usize::from(protection.targeted_player().is_some()));
+    };
+    for effect in (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(vellum_card::Ability::data_effects)
+    {
+        effect.any(&|instruction| {
+            if let Effect::ChangeRule { rule, .. } = instruction
+                && let Governed::PlayerProtection(from) = rule.what
+            {
+                note(from);
+            }
+            for change in instruction.modifications() {
+                if let Modification::AddProtection(from) = *change {
+                    note(from);
+                }
+            }
+            false
+        });
+    }
+    found.get()
 }
 
 #[cfg(test)]

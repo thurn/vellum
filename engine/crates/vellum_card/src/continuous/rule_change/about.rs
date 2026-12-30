@@ -470,6 +470,7 @@ impl Governed {
             | Governed::PlayFromExile { .. }
             | Governed::CastFromExile { .. }
             | Governed::PlayFromExileOnceEachTurn { .. }
+            | Governed::PlayFromYourExile { .. }
             | Governed::SpendAnyTypeToCast(_)
             | Governed::Equip(_)
             | Governed::SpellXAtMost(_)

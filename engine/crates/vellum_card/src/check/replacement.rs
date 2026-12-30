@@ -40,6 +40,11 @@ impl Scope<'_> {
                 Rewrite::EnterAsCopyGaining { except, .. } => {
                     self.enters_as_copy(Some(except), Zone::Battlefield, Duration::Indefinite)
                 }
+                Rewrite::EnterAsCopyThenGain { zone, .. } => {
+                    self.enters_as_copy(None, zone, Duration::Indefinite)
+                }
+                // Only a permanent on the battlefield can be attached so.
+                Rewrite::MayAttachTo(_) => Err(Malformed::EntersWith),
                 // The filter is asked of the permanent copied, before this one enters.
                 Rewrite::EnterAsCopyWithCounter { if_copied, .. } => self.filter(if_copied),
                 Rewrite::EntersAsForm(forms) => self.forms(forms),
@@ -596,6 +601,9 @@ impl Scope<'_> {
     const fn as_turned_up(self, rewrite: Rewrite) -> Checked {
         if let Rewrite::EntersAsForm(forms) = rewrite {
             return self.forms(forms);
+        }
+        if let Rewrite::MayAttachTo(among) = rewrite {
+            return self.filter(among);
         }
         if let Rewrite::EnterAsCopy {
             zone: Zone::Battlefield,

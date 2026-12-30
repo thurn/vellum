@@ -272,7 +272,8 @@ impl RuleKind {
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
-                | Governed::PlayFromExileOnceEachTurn { .. }),
+                | Governed::PlayFromExileOnceEachTurn { .. }
+                | Governed::PlayFromYourExile { .. }),
                 When::AsUsual,
             ) => exiled::kind(what).and_then(for_controller),
             // Asked of each player it applies to, of the cards that player exiled or doesn't own.
@@ -642,6 +643,7 @@ impl RuleKind {
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
+                | Governed::PlayFromYourExile { .. }
                 | Governed::SpellXAtMost(_)
                 | Governed::CountedAsNamedBySpell { .. }
                 | Governed::CantTargetWhenCasting(_),

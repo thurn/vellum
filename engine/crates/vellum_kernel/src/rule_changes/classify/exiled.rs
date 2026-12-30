@@ -32,6 +32,11 @@ pub(super) fn kind(what: Governed) -> Result<RuleKind, Unchecked> {
     | Governed::PlayFromExileOnceEachTurn { cards, .. } = what
     {
         (RuleKind::PlayFromExile, of_a_permanent(cards))
+    } else if let Governed::PlayFromYourExile { cards, spells } = what {
+        (
+            RuleKind::PlayFromExile,
+            of_a_permanent(cards) && of_a_spells_characteristics(spells),
+        )
     } else {
         (RuleKind::CastExiledWithThis, true)
     };

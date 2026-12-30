@@ -3,7 +3,7 @@
 //! Implements: none. Asks the choices whose rules the parent module applies.
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Amount, CopyChange, CounterKind, Filter, Prompt, Types};
+use vellum_card::{Amount, CopyChange, CounterKind, Filter, Keywords, Prompt, Types};
 use vellum_kernel::copiable::additions::Addition;
 use vellum_kernel::event::LinkedCopy;
 use vellum_kernel::memos::Inherited;
@@ -377,13 +377,14 @@ fn copy_to_enter<L: Layout>(
     if applied.is_none() {
         sink.linked.retain(|linked| linked.copier != slot);
     }
-    if let Some(ability) = offer.when_you_do {
+    if offer.when_you_do.is_some() || !offer.gains.is_empty() {
         let (card, face) = offer.own.record(t);
         sink.linked.push(LinkedCopy {
             copier: slot,
             card,
             face,
-            ability,
+            ability: offer.when_you_do,
+            gains: offer.gains,
             controller: player,
             copied: s.object_ref(copied),
         });
@@ -473,6 +474,9 @@ struct Offer<L: Layout> {
     /// Whether it enters with the counters of the chosen permanent
     /// ([`Rewrite::EnterAsCopyWithCopiedCounters`]).
     copies_counters: bool,
+    /// The keywords it gains until end of turn if it copies something
+    /// ([`Rewrite::EnterAsCopyThenGain`]).
+    gains: Keywords,
     /// Whether two of the cards are exiled and one of them copied ([`Rewrite::CopyOneExilePair`]).
     pair: bool,
 }
@@ -485,6 +489,7 @@ impl<L: Layout> Offer<L> {
         clippy::disallowed_methods,
         reason = "reads the face the permanent enters with (see CR 614.12)"
     )]
+    #[allow(clippy::too_many_lines, reason = "one branch per rewrite that copies")]
     fn of(
         s: &State<L>,
         t: &GameTable,
@@ -515,6 +520,7 @@ impl<L: Layout> Offer<L> {
                 type_counters: &[],
                 counted: None,
                 copies_counters: false,
+                gains: Keywords::NONE,
                 pair: false,
             };
             let offer = if let Rewrite::EnterAsCopy {
@@ -553,6 +559,13 @@ impl<L: Layout> Offer<L> {
                     of,
                     except: Some(except),
                     unless: Some(unless),
+                    ..plain
+                }
+            } else if let Rewrite::EnterAsCopyThenGain { of, zone, keywords } = rewrite {
+                Offer {
+                    of,
+                    zone,
+                    gains: keywords,
                     ..plain
                 }
             } else if let Rewrite::EnterAsCopyWithCounters { of, kind, count } = rewrite {

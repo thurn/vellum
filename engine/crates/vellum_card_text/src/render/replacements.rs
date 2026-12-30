@@ -416,6 +416,10 @@ impl Ctx {
             (_, Rewrite::EnterAsCopyGaining { of, except, unless }) => {
                 vec![self.copy_gaining(*of, except, unless)]
             }
+            (_, Rewrite::EnterAsCopyThenGain { of, zone, keywords }) => {
+                let copy = self.enter_as_copy(*of, zone, false, None, Duration::Indefinite);
+                Self::copy_then_gains(&copy, keywords)
+            }
             (_, Rewrite::EnterAsCopyWithCopiedCounters { of, except }) => vec![
                 self.enter_as_copy(*of, Zone::Battlefield, false, except, Duration::Indefinite),
                 "if you do, it enters with additional counters on it equal to the same number and \
@@ -428,6 +432,7 @@ impl Ctx {
             }
             (_, Rewrite::EntersAsForm(forms)) => vec![self.enters_as_form(forms)],
             (_, Rewrite::EntersAsFlippedForm(&forms)) => self.enters_as_flipped_form(&this, forms),
+            (_, Rewrite::MayAttachTo(among)) => vec![self.turned_up_attached(&this, *among)],
             (_, Rewrite::EntersAttachedToChosen(among)) => self.enters_attached(&this, *among),
             (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) => {
                 vec![self.replaced_put_into(objects, zone, instead, None)]

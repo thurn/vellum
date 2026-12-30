@@ -213,6 +213,7 @@ impl<L: Layout> State<L> {
                 | Memo::SpellTakenFrom(_)
                 | Memo::ExileOfferedTo(_)
                 | Memo::ExiledBy(_)
+                | Memo::MadeExiledBy(_)
                 | Memo::ExiledThisTurnBy(_)
                 | Memo::SurveilledBy(_)
                 | Memo::MilledThisTurn

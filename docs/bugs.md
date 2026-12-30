@@ -12,6 +12,14 @@ was not found and fixed in the same session. Newest first.
   copy before it skips the question (see CR 608.2h). Guard: the copy scenario of
   Absorb Identity, which the two prompt checks also play.
 
+- A permission to play exiled cards with mana of any color could pay for a spell
+  that it did not allow. `Spends::from_exile` in `vellum_rules` asked what the
+  permissions say of the card, not of the face being cast, so a permission for
+  noncreature spells also paid for the creature spell of a card with an
+  Adventure when a second permission allowed that spell. It now asks about the
+  face. Guard: `an_adventure_is_cast_with_any_color_but_its_creature_is_not` in
+  `vellum_rules_tests`.
+
 - Kasla missed spells that gained convoke from Wand of the Worldsoul because
   casting removed the temporary keyword before checking cast triggers. The
   engine now checks cast triggers while the grant still applies, then removes
@@ -114,6 +122,12 @@ was not found and fixed in the same session. Newest first.
   decline, and an empty graveyard skips the question. The card prompt sequence
   check guards against the extra question. Treacherous Vampire's scenarios cover
   paying, declining, and having no card to exile.
+
+- `Narci, Fable Singer` drained for 0 when the Saga left before its final
+  chapter ability resolved. No card in the game said that a departed source's
+  values are read, so the engine kept no last-known information for the Saga. A
+  trigger on a final chapter resolving now says so. Guard: the scenario "Narci
+  reads the mana value of a Saga that left before its final chapter resolved".
 
 - `Narci, Fable Singer` drained for 0 when the Saga left before its final
   chapter ability resolved. No card in the game said that a departed source's

@@ -16,6 +16,7 @@ use crate::continuous::rule_change;
 use crate::departed::departed_matches;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
@@ -621,7 +622,17 @@ fn attach_one<L: Layout>(
     host: L::Slot,
     types: Types,
 ) -> Result<Outcome<L>, Full> {
-    let game = run.game();
+    onto(run.game(), attached, host, types)
+}
+
+/// [`attach_one`] outside the instructions of a spell or ability: also how an Aura is attached as it
+/// is turned face up ([`vellum_card::Rewrite::MayAttachTo`]).
+pub(crate) fn onto<L: Layout>(
+    game: &mut Game<'_, L>,
+    attached: L::Slot,
+    host: L::Slot,
+    types: Types,
+) -> Result<Outcome<L>, Full> {
     let (s, t) = (&*game.state, game.table);
     let aura = is_aura(s, t, attached);
     let may = if aura {

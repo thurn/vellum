@@ -535,6 +535,7 @@ impl Ctx {
             | Governed::PlayFromExile { .. }
             | Governed::CastFromExile { .. }
             | Governed::PlayFromExileOnceEachTurn { .. }
+            | Governed::PlayFromYourExile { .. }
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)
             | Governed::BeSacrificed(_)
