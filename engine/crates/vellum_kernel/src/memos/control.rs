@@ -175,6 +175,31 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// Has the permanent in `slot` remember that an effect of a spell or ability that `by` controls
+    /// exiles it instead of its leaving some other way ([`Memo::ExilesInsteadFor`]), in place of what an
+    /// earlier such effect had it remember. It forgets it as it leaves.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_who_exiles_instead(&mut self, slot: L::Slot, by: Seat) -> Result<(), Full> {
+        let done = self
+            .memos
+            .end(|e| !(e.slot == slot && matches!(e.memo, Memo::ExilesInsteadFor(_))));
+        self.settle_ended(done);
+        self.remember(slot, Memo::ExilesInsteadFor(by))
+    }
+
+    /// The player whose spell or ability exiles the permanent in `slot` instead of its leaving some
+    /// other way ([`State::note_who_exiles_instead`]), if one was noted.
+    pub fn exiles_instead_for(&self, slot: L::Slot) -> Option<Seat> {
+        (self.players().in_seat_order()).find(|&player| {
+            (self.memos).has(Kinds::CONTROLLED_BY, slot, Memo::ExilesInsteadFor(player))
+        })
+    }
+
     /// Whether a spell or ability that `player` controlled exiled the card in `slot`.
     pub fn made_exiled_by(&self, slot: L::Slot, player: Seat) -> bool {
         self.memos

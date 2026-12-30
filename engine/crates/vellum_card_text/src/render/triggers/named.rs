@@ -66,6 +66,7 @@ impl Ctx {
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
             | TriggerEvent::ExiledFromLibrary { .. }
+            | TriggerEvent::ExiledFromHandOrByYou
             | TriggerEvent::PutIntoGraveyardByOpponent
             | TriggerEvent::PutIntoLibrary
             | TriggerEvent::MillsBatch

@@ -782,4 +782,9 @@ pub enum Memo<L: Layout = Small> {
     /// did. It outlives that object, and ends as the permanent leaves the battlefield. Written only
     /// in a game with [`crate::Capability::LinksCountersPut`].
     CounterPutBy(Link<L>),
+    /// An effect of a spell or ability this player controlled exiles the permanent instead of its
+    /// leaving some other way ([`crate::State::note_who_exiles_instead`]). It ends as the permanent
+    /// leaves the battlefield. Written only in a game where something triggers on objects put into
+    /// exile.
+    ExilesInsteadFor(Seat),
 }

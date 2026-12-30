@@ -88,10 +88,12 @@ mod own_move;
 mod paid_entry;
 pub(crate) mod protection;
 mod regeneration_shields;
+mod returned_later;
 pub(crate) mod run_asks;
 mod searched;
 pub(crate) use searched::library_searched;
 pub mod turns;
+mod whose_exile;
 
 pub(crate) use damage::{ability_of, may_take_damage, shown_of};
 pub use draws::dredges;
@@ -224,14 +226,25 @@ enum Source<S> {
 /// The new destination, the counters the move itself puts on the object, the end of a library that
 /// the effect names, whether the object is revealed and its new zone, its owner's library, shuffled
 /// ([`vellum_card::Rewrite::RevealAndShuffleIntoLibrary`]), and the permanent whose ability does something
-/// more once it is exiled ([`vellum_card::Rewrite::ExileLinked`]), or only links the card to its permanent.
+/// more once it is exiled ([`vellum_card::Rewrite::ExileLinked`]), or only links the card to its permanent,
+/// or the lasting effect that returns it later.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Destination<S> {
     zone: Zone,
     counter: Option<(CounterKind, u8)>,
     shuffle: bool,
     end: Option<Place>,
-    then: Option<(S, ObjectAbility)>,
+    then: Option<Then<S>>,
+}
+
+/// What follows once an object is exiled instead ([`Destination::then`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Then<S> {
+    /// This ability of the permanent in the slot does something more, or links the card.
+    Ability(S, ObjectAbility),
+    /// The lasting effect that began at this timestamp returns it at the next end step
+    /// ([`vellum_card::Rewrite::ExileUntilNextEndStep`]).
+    Return(u16),
 }
 
 impl<S> From<Zone> for Destination<S> {
@@ -433,8 +446,18 @@ fn moving_with_replacements<L: Layout>(
             continue;
         }
         proposal.go(instead);
-        if let Some((permanent, ability)) = instead.then {
-            exiled_by::note(s, t, sink, slot, permanent, ability);
+        match instead.then {
+            None => {}
+            Some(Then::Ability(permanent, ability)) => {
+                exiled_by::note(s, t, sink, slot, permanent, ability);
+            }
+            Some(Then::Return(since)) => returned_later::note(s, t, sink, slot, since),
+        }
+        if instead.zone == Zone::Exile
+            && proposal.from == Zone::Battlefield
+            && t.listens_anywhere().hears(event::EventKind::PutIntoExile)
+        {
+            whose_exile::note(s, sink, slot, &found, instead);
         }
     }
     if proposal.to == Zone::Battlefield {

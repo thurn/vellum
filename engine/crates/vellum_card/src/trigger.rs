@@ -660,6 +660,10 @@ pub enum TriggerEvent {
     /// "Whenever a spell or ability [by] control causes one or more cards to be exiled from
     /// [whose] library" ([`Trigger::exiled_from_library`]): once for each library.
     ExiledFromLibrary { by: Players },
+    /// "Whenever one or more cards are put into exile from your hand or a spell or ability you
+    /// control exiles one or more permanents from the battlefield"
+    /// ([`Trigger::exiled_from_hand_or_by_you`]): once for all that is exiled at one time.
+    ExiledFromHandOrByYou,
     /// The subject player milled at least one card in this instruction.
     MillsBatch,
     /// "Whenever players finish voting": once per completed ballot, after any reveal.

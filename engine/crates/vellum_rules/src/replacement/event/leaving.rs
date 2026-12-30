@@ -19,6 +19,8 @@ use vellum_card::OneAtATime;
 /// `reasons` gives it, before any of them moves. `by` controls the resolving spell or ability that
 /// causes the moves, if one does ([`super::Sink::moved_by`]), and `resolving_for` the one whose
 /// instructions are being carried out, whatever moves ([`super::Sink::resolving_for`]).
+/// `instead_by` is who controls each replacement effect that exiles one of them
+/// ([`super::Sink::exiled_instead_by`]).
 #[inline]
 pub(super) fn look_back<L: Layout>(
     s: &mut State<L>,
@@ -26,17 +28,10 @@ pub(super) fn look_back<L: Layout>(
     moves: &[PreparedMove<L>],
     reasons: MoveReasons<'_, L::Slot>,
     [by, resolving_for]: [Option<Seat>; 2],
+    instead_by: &[(L::Slot, Option<Seat>)],
 ) -> Result<(), Full> {
-    if let Some(by) = resolving_for
-        && t.listens_anywhere().hears(EventKind::PutIntoExile)
-    {
-        let mut cards = Bitboard::EMPTY;
-        for &(slot, from, dest, ..) in moves {
-            if from == Zone::Library && dest == Zone::Exile {
-                cards.insert(slot);
-            }
-        }
-        trigger::match_exiled_from_library(s, t, by, cards)?;
+    if t.listens_anywhere().hears(EventKind::PutIntoExile) {
+        exiled(s, t, moves, resolving_for, instead_by)?;
     }
     if let Some(by) = by
         && t.listens_anywhere().hears(EventKind::DestroyedByOpponent)
@@ -74,6 +69,38 @@ pub(super) fn look_back<L: Layout>(
             .map(|&(slot, from, _, _, _)| (slot, from)),
     );
     trigger::match_look_back(s, t, leaving, leaving_graveyards, &exiled)
+}
+
+/// Matches the triggers that ask who exiles the objects of `moves`, in a game that has one that
+/// listens for an exile ([`look_back`]).
+#[cold]
+#[inline(never)]
+fn exiled<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+    resolving_for: Option<Seat>,
+    instead_by: &[(L::Slot, Option<Seat>)],
+) -> Result<(), Full> {
+    if let Some(by) = resolving_for {
+        let mut cards = Bitboard::EMPTY;
+        for &(slot, from, dest, ..) in moves {
+            if from == Zone::Library && dest == Zone::Exile {
+                cards.insert(slot);
+            }
+        }
+        trigger::match_exiled_from_library(s, t, by, cards)?;
+    }
+    let exiled = OneAtATime(
+        moves
+            .iter()
+            .filter(|&&(_, _, dest, ..)| dest == Zone::Exile)
+            .map(|&(slot, from, ..)| {
+                let replaced = instead_by.iter().rev().find(|&&(moved, _)| moved == slot);
+                (slot, from, replaced.map_or(resolving_for, |&(_, by)| by))
+            }),
+    );
+    trigger::match_exiled_from_hand_or_by(s, t, &exiled)
 }
 
 /// The cards of merged or melded permanents among `moves` going to a graveyard or library,

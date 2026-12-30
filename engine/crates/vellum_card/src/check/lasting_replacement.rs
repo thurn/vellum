@@ -21,7 +21,8 @@ impl Scope<'_> {
     /// instead of entering from exile, and a fixed number of
     /// counters that permanents enter with ("each creature you control enters with an additional
     /// +1/+1 counter on it"), or a permanent entering tapped. The exile replacement may also
-    /// apply to permanents that an opponent controls ([`about_a_permanent`]). A floor on the life
+    /// apply to permanents that an opponent controls ([`about_a_permanent`]), and one of dying
+    /// permanents may have each return at the next end step. A floor on the life
     /// that damage leaves you with is accepted too. A multiplier of
     /// counters is refused: a game asks the order of
     /// replacements (see CR 616.1) only when a static ability among its cards can need it, which one
@@ -83,6 +84,17 @@ impl Scope<'_> {
                 replaces: crate::Replaced::PutInto(filter, Zone::Graveyard),
                 rewrite: crate::Rewrite::ToZone(Zone::Exile),
             } => (filter, false),
+            // "Return it to the battlefield ... at the beginning of the next end step": the delayed
+            // ability is one of the face's own.
+            crate::Replacement {
+                replaces: crate::Replaced::Dies(objects),
+                rewrite: crate::Rewrite::ExileUntilNextEndStep(then),
+            } => {
+                if !self.delays_to_a_step(then) {
+                    return Err(Malformed::Delayed);
+                }
+                (objects, true)
+            }
             crate::Replacement {
                 replaces: crate::Replaced::Enters { objects, .. },
                 rewrite: crate::Rewrite::ToZone(Zone::Exile),
@@ -127,6 +139,14 @@ impl Scope<'_> {
             return self.objects(&crate::Objects::Target(crate::SpecIx::new(0)));
         }
         self.filter(filter)
+    }
+
+    /// Whether the face's ability at `then` waits for the beginning of a step.
+    const fn delays_to_a_step(self, then: crate::AbilityIx) -> bool {
+        let abilities = self.face.abilities;
+        then.index() < abilities.len()
+            && matches!(abilities[then.index()].trigger(), Some(trigger)
+                if trigger.delayed && matches!(trigger.event, crate::TriggerEvent::Step(_)))
     }
 }
 

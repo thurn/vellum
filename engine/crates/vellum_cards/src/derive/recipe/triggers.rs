@@ -222,6 +222,8 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         {
             vec![Recipe::DamagePlayer]
         }
+        // Two creatures leave for one spell of the ability's controller, and one of the opponent's.
+        TriggerEvent::ExiledFromHandOrByYou => vec![Recipe::ExileCreature],
         // Triggered by an instruction, lifecycle, or scenario not yet modelled as a recipe.
         TriggerEvent::LosesLife
         | TriggerEvent::LosesExactLife(_)

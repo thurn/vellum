@@ -351,6 +351,12 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Loyalty => ability.is_loyalty(),
                     CostedAbilities::Plot => plots,
                     CostedAbilities::Foretell => foretells,
+                    CostedAbilities::FirstForetellEachTurn => {
+                        foretells
+                            && s.counted(t, Count::CardsForetold, Span::ThisTurn, player)
+                                .to_i64()
+                                == 0
+                    }
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
                     CostedAbilities::Cycling | CostedAbilities::FreeCycling => ability.is_cycling(),
                     // "During each of your turns", before the first is activated.

@@ -449,7 +449,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         moves.as_slice(),
         reasons,
         [sink.moved_by, sink.resolving_for],
+        &sink.exiled_instead_by,
     )?;
+    sink.exiled_instead_by.clear();
     s.record_departing_sources(t, moves.iter().map(|&(slot, ..)| slot))?;
     // The cards of merged or melded permanents going to a graveyard or library, which their
     // owners arrange once the batch has moved ([`piles`]): one AND while no permanent is made
@@ -747,6 +749,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     }
     if !sink.exiled_by.is_empty() {
         super::exiled_by::finish(s, t, sink)?;
+    }
+    if !sink.returned_later.is_empty() {
+        super::returned_later::finish(s, sink)?;
     }
     Ok(())
 }

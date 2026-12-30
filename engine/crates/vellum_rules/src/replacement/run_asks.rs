@@ -227,16 +227,18 @@ fn some_may_prevent<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 }
 
 /// Whether a permanent put into a graveyard now may ask its controller whether it goes on top of its
-/// owner's library instead ([`Rewrite::MayToLibraryTop`]), because one has that ability. An
+/// owner's library instead ([`Rewrite::MayToLibraryTop`]), because one has that ability, or which of
+/// two effects exiles it, where one in force returns it later ([`Rewrite::ExileUntilNextEndStep`]). An
 /// action that sacrifices a permanent for a cost, or the choice of the legend rule, then runs where it
 /// can stop, as for [`replaced_payment_may_ask`]. One AND
 /// in a game with no such card.
 #[inline]
 pub(crate) fn death_may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    t.can(Capability::MayDieOntoLibrary)
-        && s.replacing()
-            .is_some_and(|r| r.replaces(ReplacementKind::MoveChoice))
-        && some_may_go_on_top(s, t)
+    s.has_lasting_replacements() && t.replaces_any().replaces(ReplacementKind::MoveChoice)
+        || t.can(Capability::MayDieOntoLibrary)
+            && s.replacing()
+                .is_some_and(|r| r.replaces(ReplacementKind::MoveChoice))
+            && some_may_go_on_top(s, t)
 }
 
 /// [`death_may_ask`] while some permanent has a choice of where one goes, out of line.

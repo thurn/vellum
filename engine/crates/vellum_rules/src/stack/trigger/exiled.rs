@@ -208,9 +208,72 @@ pub(crate) fn match_exiled_from_library<L: Layout>(
     )
 }
 
+/// Matches each "whenever one or more cards are put into exile from your hand or a spell or ability
+/// you control exiles one or more permanents from the battlefield" listener against `exiled`, the
+/// objects of one event that go to exile, each with the zone it leaves and who controls the spell or
+/// ability whose instruction or replacement effect exiles it, if one does. They have not moved, so a
+/// permanent exiled with others sees them all (see CR 603.10a).
+///
+/// The event is one occurrence however many objects either half is about (see [CR 603.2c]): "An
+/// ability triggers only once each time its trigger event occurs." Its number is how many there are,
+/// each token of a stack apart and a merged permanent once.
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+pub(crate) fn match_exiled_from_hand_or_by<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    exiled: &(impl Iterator<Item = (L::Slot, Zone, Option<Seat>)> + Clone),
+) -> Result<(), Full> {
+    if exiled.clone().next().is_none() {
+        return Ok(());
+    }
+    super::visit_kind(
+        s,
+        t,
+        EventKind::PutIntoExile,
+        &mut |s, trigger, of, words| {
+            if trigger.event != TriggerEvent::ExiledFromHandOrByYou {
+                return Ok(());
+            }
+            let you = of.controller.seat();
+            let (mut count, mut cards) = (0, Bitboard::EMPTY);
+            for (slot, from, by) in exiled.clone() {
+                if from == Zone::Hand && s.object(slot).owner() == Some(you) {
+                    count += 1;
+                } else if from == Zone::Battlefield && by == Some(you) {
+                    count += s.multiplicity(slot);
+                } else {
+                    continue;
+                }
+                cards_of(s, slot).for_each(|card| cards.insert(card));
+            }
+            if count == 0 {
+                return Ok(());
+            }
+            let count = L::Count::try_from_u64(count).ok_or_else(Full::here)?;
+            let mut info = TriggerInfo::new(None, you, count);
+            if super::ability(t, &of).names_exiled_batch() {
+                info = s.carry_arriving(info, cards)?;
+            }
+            let caused = if t.can(Capability::LeavingCausesAgain) {
+                let left = (exiled.clone())
+                    .filter(|&(_, from, by)| from == Zone::Battlefield && by == Some(you))
+                    .map(|(slot, ..)| (slot, Zone::Exile));
+                Caused::leaving_together(trigger, left)
+            } else {
+                Caused::Otherwise
+            };
+            super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
+            Ok(())
+        },
+    )
+}
+
 /// The cards that represent the object in `slot`: its own, and those under a merged permanent.
 /// A token is no card (see CR 111.6), and neither is a copy of a spell on the stack.
-pub(super) fn cards_of<L: Layout>(
+pub(crate) fn cards_of<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
 ) -> impl Iterator<Item = L::Slot> + '_ {

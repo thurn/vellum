@@ -112,6 +112,7 @@ impl ClassifiedTrigger {
                 Self::LifeLostToEffect { by, n }
             }
             TriggerEvent::ExiledFromLibrary { by } => Self::ExiledFromLibrary { by },
+            TriggerEvent::ExiledFromHandOrByYou => Self::ExiledFromHandOrByYou,
             TriggerEvent::DealsDamage { dealing, to, .. } => Self::Damage(DamageTrigger::Source {
                 dealing,
                 to: Toward::of(to),
@@ -352,7 +353,9 @@ impl ClassifiedTrigger {
             } => EventKind::Dies,
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
             Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,
-            Self::PutIntoExile { .. } | Self::ExiledFromLibrary { .. } => EventKind::PutIntoExile,
+            Self::PutIntoExile { .. }
+            | Self::ExiledFromLibrary { .. }
+            | Self::ExiledFromHandOrByYou => EventKind::PutIntoExile,
             Self::Draw(_) => EventKind::Draw,
             Self::Targeted(_)
             | Self::YouTargeted { .. }

@@ -27,11 +27,20 @@ pub(in crate::casting) fn foretold_sets<'a>(
     if status == PermitStatus::ForetoldForLess {
         // A card with no mana cost has a foretell cost that can't be paid either (see CR 118.6).
         let given = t.keyed_grants().foretell().filter(|_| face.has_mana_cost);
-        return given.map_or_else(Vec::new, |number| {
-            super::option_sets::<false>(face, true, || false, meets_condition)
+        let mut sets = given.map_or_else(Vec::new, |number| {
+            super::option_sets::<false>(face, true, || false, &meets_condition)
                 .map(|costs| costs.with_keyed(number))
-                .collect()
+                .collect::<Vec<_>>()
         });
+        // An effect may have had a card with a foretell of its own become foretold: "any foretell
+        // cost it has".
+        sets.extend(super::option_sets_for::<false, true, false>(
+            face,
+            false,
+            || false,
+            &meets_condition,
+        ));
+        return sets;
     }
     super::option_sets_for::<false, true, false>(face, false, || false, meets_condition).collect()
 }

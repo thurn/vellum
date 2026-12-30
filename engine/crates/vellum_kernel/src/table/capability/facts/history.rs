@@ -80,6 +80,9 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             if (ability.rule()).is_some_and(super::super::rule_facts::counts_power_ups) {
                 read_this_turn(&mut reads, Count::PowerUpActivations);
             }
+            if (ability.rule()).is_some_and(super::super::rule_facts::counts_foretelling) {
+                read_this_turn(&mut reads, Count::CardsForetold);
+            }
             if super::super::rule_facts::caps_ventures(ability) {
                 read_this_turn(&mut reads, Count::Ventures);
             }

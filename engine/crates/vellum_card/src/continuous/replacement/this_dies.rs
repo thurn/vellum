@@ -145,6 +145,17 @@ impl Replacement {
         }
     }
 
+    /// "If [a permanent the filter accepts] would be put into a graveyard from the battlefield, exile
+    /// it instead. Return it to the battlefield under its owner's control at the beginning of the
+    /// next end step", for [`crate::Effect::ReplaceUntil`], with the return in the face's delayed
+    /// ability at `then` ([`Rewrite::ExileUntilNextEndStep`]).
+    pub const fn exiles_dying_until_end_step(objects: &'static Filter, then: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Dies(objects),
+            rewrite: Rewrite::ExileUntilNextEndStep(crate::AbilityIx::new(then)),
+        }
+    }
+
     /// "If [a permanent the filter accepts] would die, exile it instead. When you do, [effect]",
     /// with the effect in the face's [`crate::Trigger::REFLEXIVE`] ability at `then`
     /// ([`Rewrite::ExileThenTrigger`]).

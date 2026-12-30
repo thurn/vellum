@@ -201,6 +201,12 @@ impl Ctx {
         if terms == CastTerms::FORETOLD && duration == Duration::Indefinite {
             return vec![format!("{what} becomes foretold")];
         }
+        if terms == CastTerms::FORETOLD_FOR_LESS && duration == Duration::Indefinite {
+            return vec![
+                format!("{what} becomes foretold"),
+                "its foretell cost is its mana cost reduced by {2}".to_owned(),
+            ];
+        }
         let (before, it, after) = self
             .so_many_of_them(cards, &what, duration, terms)
             .unwrap_or_else(|| self.permitted_when(cards, what, duration, terms));

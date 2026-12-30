@@ -16,7 +16,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Small};
 use crate::object::{Attachment, ObjectRef};
 use crate::relayout::Relayout;
-use crate::stack::StackEntry;
+use crate::stack::{AbilityRef, StackEntry, TriggeredAbility};
 use crate::state::Zone;
 use crate::store::Duration;
 
@@ -120,6 +120,17 @@ pub struct ExiledBy<L: Layout = Small> {
     pub controller: Seat,
 }
 
+/// The cards of one permanent that a lasting replacement effect exiles until the next end step
+/// ([`vellum_card::Rewrite::ExileUntilNextEndStep`]), kept from the choice of the effect until the
+/// batch has moved and a delayed ability waits to return them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ReturnedLater<L: Layout = Small> {
+    /// The card that represents the permanent, and those under a merged one.
+    pub cards: Bitboard<L::Slot>,
+    /// The delayed ability of the face whose spell or ability started the effect.
+    pub returns: AbilityRef<L, TriggeredAbility>,
+}
+
 /// Where executed events go for the UI or a replay (§8.2, step 6). Search leaves it off.
 ///
 /// A recording sink keeps a [`Tag`] beside each event, written from the scope the rules have
@@ -179,6 +190,16 @@ pub struct Sink<L: Layout = Small> {
     /// The permanents of the batch of moves under way that a replacement effect exiles instead
     /// of having them die, and then does something more. Empty without allocating, as `linked` is.
     pub exiled_by: Vec<ExiledBy<L>>,
+    /// The cards of the batch of moves under way that a lasting replacement effect exiles until the
+    /// next end step ([`vellum_card::Rewrite::ExileUntilNextEndStep`]), those of one permanent
+    /// together, with the delayed ability that returns them. Empty without allocating, as `linked`
+    /// is.
+    pub returned_later: Vec<ReturnedLater<L>>,
+    /// The objects of the batch of moves being prepared that a replacement effect exiles, each with
+    /// who controls the spell or ability whose effect it is, or nobody for a rule of the game. Kept
+    /// only in a game where something triggers on objects put into exile. Empty without allocating,
+    /// as `linked` is.
+    pub exiled_instead_by: Vec<(L::Slot, Option<Seat>)>,
     /// The objects of the batch of moves being prepared that an effect used up by one event gives
     /// counters as they enter ([`vellum_card::Replaced::NextEnter`]), each with the card that
     /// started the effect and its timestamp. The batch ends those effects before it moves. Empty
@@ -405,6 +426,8 @@ impl<L: Layout> Sink<L> {
             linked: Vec::new(),
             copied_counters: Vec::new(),
             exiled_by: Vec::new(),
+            returned_later: Vec::new(),
+            exiled_instead_by: Vec::new(),
             entered_once: Vec::new(),
             exiled: Vec::new(),
             chosen_permanents: Vec::new(),

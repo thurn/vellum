@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Lava Coil stopped a debug build when it resolved beside Hero of Bretagard. The
+  note of whose effect exiles a dying creature was kept as a memo that only a
+  card in exile may have. The note now has a memo of its own for permanents.
+  Guard: the assertion in `State::remember` that found it, which the Lava Coil
+  scenario of Hero of Bretagard reaches.
+
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
   701.50c). No type can require an instruction over several permanents to ask

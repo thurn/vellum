@@ -512,6 +512,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ToZoneWithCounters(..)
             | Rewrite::ExileLinked
             | Rewrite::ExileThenTrigger(_)
+            | Rewrite::ExileUntilNextEndStep(_)
             | Rewrite::Instead
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom

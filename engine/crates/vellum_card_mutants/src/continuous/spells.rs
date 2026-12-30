@@ -533,6 +533,7 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
             | CostedAbilities::Cycling
             | CostedAbilities::FreeCycling
             | CostedAbilities::Foretell
+            | CostedAbilities::FirstForetellEachTurn
             | CostedAbilities::Boast
             | CostedAbilities::Loyalty
             | CostedAbilities::PowerUp
@@ -582,7 +583,12 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
             // Plotting and foretelling are no activated abilities, so a change to its cost is none to theirs.
             .filter(|&(only, _)| {
                 only != cost.only
-                    && !matches!(cost.only, CostedAbilities::Plot | CostedAbilities::Foretell)
+                    && !matches!(
+                        cost.only,
+                        CostedAbilities::Plot
+                            | CostedAbilities::Foretell
+                            | CostedAbilities::FirstForetellEachTurn
+                    )
                     && (only == CostedAbilities::Any || cost.only == CostedAbilities::Any)
             })
             .map(|(only, name)| (name.to_owned(), AbilityCost { only, ..cost })),
@@ -600,6 +606,16 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
                         },
                     )
                 }),
+        )
+        // Of every card foretold, not the first alone.
+        .chain(
+            (cost.only == CostedAbilities::FirstForetellEachTurn).then_some((
+                "of each card foretold".to_owned(),
+                AbilityCost {
+                    only: CostedAbilities::Foretell,
+                    ..cost
+                },
+            )),
         )
         .map(|(name, cost)| (name, Governed::AbilityCosts(cost)))
         .collect();

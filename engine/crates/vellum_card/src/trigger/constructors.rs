@@ -496,7 +496,8 @@ impl Trigger {
 
     /// Whether this is "whenever one or more ... are put into exile"
     /// ([`TriggerEvent::PutIntoExile`], [`TriggerEvent::PermanentOrCardPutIntoExile`]) or "causes one
-    /// or more cards to be exiled from [a library]" ([`TriggerEvent::ExiledFromLibrary`]).
+    /// or more cards to be exiled from [a library]" ([`TriggerEvent::ExiledFromLibrary`]), or
+    /// "are put into exile from your hand or ..." ([`TriggerEvent::ExiledFromHandOrByYou`]).
     pub const fn is_batched_exile(&self) -> bool {
         self.batched
             && matches!(
@@ -504,6 +505,7 @@ impl Trigger {
                 TriggerEvent::PutIntoExile { .. }
                     | TriggerEvent::PermanentOrCardPutIntoExile { .. }
                     | TriggerEvent::ExiledFromLibrary { .. }
+                    | TriggerEvent::ExiledFromHandOrByYou
             )
     }
 

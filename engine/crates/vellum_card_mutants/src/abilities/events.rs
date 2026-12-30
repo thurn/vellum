@@ -393,6 +393,10 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::ExiledFromLibrary { .. } => Event::PutIntoExile {
             from: vellum_card::ZoneSet::LIBRARY,
         },
+        // Permanents alone, whoever exiles them.
+        Event::ExiledFromHandOrByYou => Event::PermanentOrCardPutIntoExile {
+            from: vellum_card::ZoneSet::BATTLEFIELD,
+        },
         // One life more than the ability asks for.
         Event::LosesExactLife(n) => Event::LosesExactLife(n.saturating_add(1)),
         // Another event about a player and a permanent that names the player.

@@ -159,7 +159,9 @@ fn starts_replacement(defs: &[&CardDef], is: fn(&vellum_card::Rewrite) -> bool) 
 /// creation, where effects of several players may each have that player create the tokens
 /// ([`vellum_card::Rewrite::CreateUnder`]), and entering, where such effects may each have an object
 /// enter under that player's control ([`vellum_card::Rewrite::EntersUnder`]) or be shuffled into a
-/// library while another effect exiles it ([`vellum_card::Rewrite::ShuffleIntoLibrary`]).
+/// library while another effect exiles it ([`vellum_card::Rewrite::ShuffleIntoLibrary`]), and dying,
+/// where another effect may exile for good what one of these exiles until the next end step
+/// ([`vellum_card::Rewrite::ExileUntilNextEndStep`]).
 pub(in crate::table) fn ordered_replacements(
     defs: &[&CardDef],
     capabilities: Capabilities,
@@ -192,9 +194,14 @@ pub(in crate::table) fn ordered_replacements(
     if starts_replacement(defs, |r| matches!(r, vellum_card::Rewrite::EntersUnder(_))) {
         found = found | ReplacementKind::MoveChoice;
     }
-    // Another effect may exile what one of these shuffles into a library instead of its entering.
+    // Another effect may exile what one of these shuffles into a library instead of its entering, or
+    // returns at the next end step instead of its dying.
     if starts_replacement(defs, |r| {
-        matches!(r, vellum_card::Rewrite::ShuffleIntoLibrary)
+        matches!(
+            r,
+            vellum_card::Rewrite::ShuffleIntoLibrary
+                | vellum_card::Rewrite::ExileUntilNextEndStep(_)
+        )
     }) {
         found = found | ReplacementKind::MoveChoice;
     }

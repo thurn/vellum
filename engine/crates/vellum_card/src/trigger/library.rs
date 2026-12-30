@@ -1,4 +1,4 @@
-//! Triggers on cards put into a library, on milling batches and on the end of a vote.
+//! Triggers on cards exiled by what a player controls or put into a library, on milling batches and on the end of a vote.
 
 use super::{Act, Acts, Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
@@ -21,6 +21,24 @@ impl Trigger {
         )
         .whose(from)
         .batched()
+    }
+
+    /// "Whenever one or more cards are put into exile from your hand or a spell or ability you
+    /// control exiles one or more permanents from the battlefield"
+    /// ([`TriggerEvent::ExiledFromHandOrByYou`]). All that is exiled at one time is one occurrence of
+    /// the event, both halves of it together ([CR 603.2c]): "An ability triggers only once each time
+    /// its trigger event occurs."
+    ///
+    /// The first half asks nothing of what exiled the cards: foretelling, a cost and a replaced
+    /// discard count. The second half is of permanents, tokens among them, whoever controls them,
+    /// that an instruction or a replacement effect of a spell or ability you control exiles. A
+    /// permanent exiled to pay the cost of a spell or ability is not exiled by that spell or ability. "That many" is
+    /// [`crate::Amount::Carried`], the number of objects that either half is about. Hero of Bretagard
+    /// and Ranar the Ever-Watchful.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn exiled_from_hand_or_by_you() -> Trigger {
+        Trigger::of(TriggerEvent::ExiledFromHandOrByYou, Subject::A(Filter::Any)).batched()
     }
 
     /// "Whenever one or more cards that `card` accepts are put into a library from anywhere"

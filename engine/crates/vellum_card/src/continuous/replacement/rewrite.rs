@@ -49,6 +49,16 @@ pub enum Rewrite {
     ///
     /// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
     ExileThenTrigger(AbilityIx),
+    /// "Exile it instead. Return it to the battlefield under its owner's control at the beginning of
+    /// the next end step": the object is exiled, and the face's delayed ability at this place then
+    /// waits, one for each permanent this replacement exiled, about the card it became
+    /// ([CR 603.7a]): "Delayed triggered abilities are created during the resolution of spells or
+    /// abilities, as the result of a replacement effect being applied". A token ceases to exist in
+    /// exile, so none waits for it. For a replacement that a resolved spell or ability leaves behind
+    /// ([`Replacement::exiles_dying_until_end_step`]). Cosmic Intervention.
+    ///
+    /// [CR 603.7a]: https://yawgatog.com/resources/magic-rules/#R6037a
+    ExileUntilNextEndStep(AbilityIx),
     /// [`Replacement::ENTERS_UNDER_CHOSEN_OPPONENT`].
     EntersUnderChosenOpponent,
     /// They enter under this player's control instead ([`Replacement::enter_under`]).

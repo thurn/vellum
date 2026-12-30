@@ -3987,5 +3987,25 @@
       "'whenever,' or 'at,' although that word won't usually begin the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Hero of Bretagard",
+    "scenario": [
+      "Hero of Bretagard counts a creature its controller's Lava Coil exiles"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge exiles the creature that dies to Lava Coil's damage without a ",
+      "cause, so no spell's controller is credited with the exile. XMage ",
+      "credits Lava Coil's controller, as Vellum does."
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
   }
 ]
