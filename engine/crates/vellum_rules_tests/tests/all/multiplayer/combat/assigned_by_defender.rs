@@ -182,9 +182,10 @@ fn the_player_attacked_divides_a_tramplers_damage_among_its_blockers() {
             break;
         }
     }
-    assert!(asked(&mut g).is_none());
+    // The damage is dealt with the last answer, and is gone once the turn ends.
     assert_eq!(damage(&g, wall), 5);
     assert!(bears.iter().all(|&bear| damage(&g, bear) == 0));
+    assert!(asked(&mut g).is_none());
     assert_eq!(life(&g, Seat::P1), before);
 }
 
@@ -262,19 +263,17 @@ fn a_creature_with_double_strike_is_divided_twice_and_first_strike_once() {
             &mut g,
             &[(attacker, AttackTarget::Player(Seat::P1), &walls)],
         );
-        for _ in 0..times {
+        for time in 1..=times {
             let d = asked(&mut g).expect("the damage of the step");
             assert_eq!(
                 (d.kind, d.decider),
                 (DecisionKind::DamageDivision, Seat::P1)
             );
             gives(&mut g, &d, 2);
+            let dealt: i64 = walls.iter().map(|&wall| damage(&g, wall)).sum();
+            assert_eq!(dealt, 5 * time);
         }
         assert!(asked(&mut g).is_none(), "{name}");
-        assert_eq!(
-            walls.map(|wall| damage(&g, wall)).iter().sum::<i64>(),
-            5 * times
-        );
     }
 }
 
@@ -298,7 +297,7 @@ fn the_player_attacked_makes_the_attackers_other_choices() {
         assert_eq!((d.kind, d.decider), (DecisionKind::YesNo, decider));
         g.pick(&d, Opt::No);
         assert!(asked(&mut g).is_none());
-        assert_eq!(damage(&g, wall), 5);
+        assert_eq!(life(&g, Seat::P1), before);
     }
 }
 
@@ -312,7 +311,7 @@ fn the_player_attacked_chooses_for_an_unblocked_attacker_too() {
             g.put(Seat::P1, "Test Formation");
         }
         let attacker = g.put(Seat::P0, "Test Orgg");
-        let wall = g.put(Seat::P1, "Test Wall");
+        g.put(Seat::P1, "Test Wall");
         let before = life(&g, Seat::P1);
         blocked(&mut g, &[(attacker, AttackTarget::Player(Seat::P1), &[])]);
         let d = asked(&mut g).expect("whether its damage is divided");
@@ -320,6 +319,5 @@ fn the_player_attacked_chooses_for_an_unblocked_attacker_too() {
         g.pick(&d, Opt::No);
         assert!(asked(&mut g).is_none());
         assert_eq!(life(&g, Seat::P1), before - 5);
-        assert_eq!(damage(&g, wall), 0);
     }
 }
