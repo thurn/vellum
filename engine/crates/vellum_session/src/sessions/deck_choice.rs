@@ -1,6 +1,8 @@
 //! Resolve a mode's choices once, before a game takes over the session. Only the resulting
 //! lists go to the engine. Replaying them never calls the mode.
 
+use std::collections::BTreeMap;
+
 use vellum_card_names::decks;
 use vellum_engine::CardTable;
 use vellum_messages::Msg;
@@ -122,7 +124,7 @@ impl StartGame {
         };
         let selected = request.mode.clone().unwrap_or_else(|| SelectedMode {
             id: id.to_owned(),
-            options: Default::default(),
+            options: BTreeMap::new(),
             module: None,
         });
         let count = 1 + usize::from(request.opponents.unwrap_or(1));
