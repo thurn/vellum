@@ -1,5 +1,10 @@
 [
   {
+    "label": "Mana payment skips storage-counter plans when an ordinary payment already leaves the same outcome without spending counters.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
+  },
+  {
     "label": "Ignite Clippy and nextest skip the simulator's empty binary harness. Its integration tests still use the regular executable.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

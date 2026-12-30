@@ -37,6 +37,14 @@ use super::waste::Judged;
 /// candidate of it with, taps no more than `total` sources, every rich plan is wasteful or the
 /// same outcome tapping no fewer, and none is offered. With Talon Gates of Madara on the
 /// battlefield, nearly every payment the plain path finds is such a plan.
+///
+/// A plain plan also wins when the only activations that make more than one mana get all of it
+/// by removing counters, and leaving any of their mana unspent would remove one counter too many
+/// ([`removes_too_many`]). For any color with mana left, the last source to make it must then
+/// have made one unit and can be omitted. Its own price no longer needs paying, and after it
+/// there is no more mana of that color to add, so the leftover unit can cover its absence.
+/// With an empty pool at the end, either the rich plan removed counters or each activation made
+/// at most one mana. The plain plan wins on counters first and then on taps.
 pub(super) fn offers_nothing<L: Layout>(
     sources: &Sources<L>,
     init_pool: [L::Mana; KINDS],
@@ -52,6 +60,16 @@ pub(super) fn offers_nothing<L: Layout>(
             .classes()
             .iter()
             .all(|c| c.amount == 1 && !c.is_restricted() && c.twin().is_none() && !c.is_costly());
+    if !units {
+        return false;
+    }
+    let plain = ([L::Mana::ZERO; KINDS], 0, 0, 0, 0, (false, 0));
+    let Some(plan) = out.plans().iter().find(|&q| sources.outcome(q) == plain) else {
+        return false;
+    };
+    if u64::try_from(plan_taps(plan)).expect("tap count fits") > total {
+        return false;
+    }
     let priced = (0..sources.extras.len()).all(|ei| {
         !is_free(sources, ei)
             && sources.extras[ei]
@@ -59,14 +77,35 @@ pub(super) fn offers_nothing<L: Layout>(
                 .iter()
                 .all(|act| !act.restricted && !act.consumed && !act.rider && act.total_mana() <= 1)
     });
-    let plain = ([L::Mana::ZERO; KINDS], 0, 0, 0, 0, (false, 0));
-    units
-        && priced
-        && out
-            .plans()
-            .iter()
-            .find(|&q| sources.outcome(q) == plain)
-            .is_some_and(|q| u64::try_from(plan_taps(q)).is_ok_and(|taps| taps <= total))
+    priced
+        || (plan.sequence.is_none()
+            && !sources.counts_for_snow()
+            && sources
+                .extras
+                .iter()
+                .flat_map(|extra| &extra.activations)
+                .all(|act| {
+                    !act.consumed
+                        && !act.restricted
+                        && !act.rider
+                        && !act.untaps
+                        && !act.exerts
+                        && !act.limited
+                        && !act.conditional
+                        && !act.counted
+                        && !act.counts_others
+                        && act.puts.is_none()
+                        && act.damage == 0
+                        && act.toll.is_none()
+                        && act.first == super::super::firsts::FirstUse::None
+                        && act.total_reserved() == 0
+                        && (act.total_mana() <= 1
+                            || (act.removes.is_some()
+                                && act.number > 0
+                                && act.spare == 1
+                                && act.extra_terms().is_empty()
+                                && act.type_produced.is_zero()))
+                }))
 }
 
 /// The kinds of mana every unit that could pay a price can be, where a plan makes at most one
