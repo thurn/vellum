@@ -1955,7 +1955,8 @@ def test_a_snapshot_that_never_ran_setup_is_told_from_a_stale_one(
     container: Container,
 ) -> None:
     """An environment whose own script names the wrong checkout folder runs no `setup.sh` and
-    leaves no record. Rebuilding its snapshot does not help, so the hook names the cause."""
+    leaves no record. Rebuilding its snapshot does not help, so the hook names the cause.
+    """
     container.serve(container.commits[0])
     said = container.run_hook()
     assert "NEVER RAN tools/cloud/setup.sh" in said

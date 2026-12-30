@@ -9932,22 +9932,21 @@ does the installation itself when none was started. A missing record means that
 the snapshot never ran `setup.sh`, usually because the environment's setup
 script on claude.ai names the wrong checkout folder. The hook then says so,
 apart from a stale snapshot, and asks the session to report it on its ticket.
-Either way the hook prints
-the record's steps, so the session's transcript shows each step's outcome and
-seconds, such as how long the `oracles` download took. The `ignite` build takes
-about 200 seconds on a container's 4 cores, as long as the whole snapshot
-budget, so it builds into a fixed target folder that keeps the finished crates
-for that run. `just` comes from its release archive on github.com, because its
-install script asks api.github.com, which refuses the containers' shared
-address. Each step returns at once when its result is already in place (the tool
-is on `PATH`, the store holds `ignite` for the commit, the packages are
-installed, the oracle archive for the key was unpacked), so that run costs only
-the steps whose result changed. Sessions clone `[repository] staging`, so a
-change to `setup.sh` reaches the next session a few minutes after it lands.
-Changing the environment's setup script on claude.ai (a comment is enough)
-rebuilds the snapshot, which makes the rerun free again. `[capabilities.paths]`
-makes `tools/cloud/**` need `fleet`, because a change there is proved only in a
-real container.
+Either way the hook prints the record's steps, so the session's transcript shows
+each step's outcome and seconds, such as how long the `oracles` download took.
+The `ignite` build takes about 200 seconds on a container's 4 cores, as long as
+the whole snapshot budget, so it builds into a fixed target folder that keeps
+the finished crates for that run. `just` comes from its release archive on
+github.com, because its install script asks api.github.com, which refuses the
+containers' shared address. Each step returns at once when its result is already
+in place (the tool is on `PATH`, the store holds `ignite` for the commit, the
+packages are installed, the oracle archive for the key was unpacked), so that
+run costs only the steps whose result changed. Sessions clone
+`[repository] staging`, so a change to `setup.sh` reaches the next session a few
+minutes after it lands. Changing the environment's setup script on claude.ai (a
+comment is enough) rebuilds the snapshot, which makes the rerun free again.
+`[capabilities.paths]` makes `tools/cloud/**` need `fleet`, because a change
+there is proved only in a real container.
 
 **The build pack.** A container's first build of the engine's tests took 2,096 s
 on its 4 cores, so the cloud `ignite start` of a compiling ticket starts from a
