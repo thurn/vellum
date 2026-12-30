@@ -80,7 +80,7 @@ fn counters_are_removed_from_one_token_of_a_stack_at_a_time() {
         apply(&mut s, &t, &mut x, &mut Replay, Choice(at as u16));
     }
     let left: u64 = (s.battlefield().iter())
-        .map(|&slot| u64::from(s.counters_of(slot, CounterKind::Quest)) * s.multiplicity(slot))
+        .map(|&slot| s.counters_of(slot, CounterKind::Quest) * s.multiplicity(slot))
         .sum();
     assert_eq!(left, 3);
 }

@@ -1,4 +1,4 @@
-//! Remove all but some counters of a kind from the source ([CR 122.1]).
+//! Remove all but some counters of a kind from the source (see [CR 122.1]).
 //!
 //! [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
 
@@ -13,7 +13,7 @@ use crate::state::CounterKind;
 use crate::zones::counters;
 
 /// [`KeywordEffect::RemoveAllBut`](vellum_card::KeywordEffect::RemoveAllBut): "Remove all but
-/// `keep` `kind` counters from this source." ([CR 122.1]) \"A counter is a marker placed on an
+/// `keep` `kind` counters from this source." (see [CR 122.1]) \"A counter is a marker placed on an
 /// object or player that modifies its characteristics and/or interacts with a rule, ability, or
 /// effect.\" The source loses every counter of the kind beyond `keep`, and none when it has `keep`
 /// or fewer. A source that has left the battlefield has nothing to remove. The outcome is the
