@@ -61,29 +61,38 @@ def moments(repo: Path, tip: str, days: int) -> list[tuple[int, str]]:
     return [(int(at), commit) for at, commit in reversed(lines)]
 
 
-def candidates(
-    repo: Path, tip: str, known: dict[str, str]
-) -> dict[str, card_store.Json]:
-    """The cards of `tip`'s store that need no file under the keywords `known` and have none, by
-    name."""
+def records_at(repo: Path, tip: str) -> list[tuple[card_store.Json, bool]]:
+    """Each card of `tip`'s store, with whether it has a card file there."""
     files = git(repo, "ls-tree", "-r", "--name-only", tip, "--", "engine/cards")
     written = {tuple(Path(file).with_suffix("").parts[-2:]) for file in files.split()}
     with tempfile.TemporaryDirectory() as scratch:
         path = Path(scratch) / "store.tsv"
         path.write_text(git(repo, "show", f"{tip}:{STORE}"), "utf-8", newline="\n")
         with card_store.Store(path) as opened:
-            return {
-                str(record["name"]): record
-                for kind, record in opened
-                if kind == "card"
-                and "alias" not in record
-                and store_cards.complete(record, known) is not None
-                and (
-                    set_groups.set_module(str(record["first_set"])),
-                    set_groups.card_module(str(record["name"])),
+            return [
+                (
+                    record,
+                    (
+                        set_groups.set_module(str(record["first_set"])),
+                        set_groups.card_module(set_groups.file_name(record)),
+                    )
+                    in written,
                 )
-                not in written
-            }
+                for kind, record in opened
+                if kind == "card" and "alias" not in record
+            ]
+
+
+def candidates(
+    repo: Path, tip: str, known: dict[str, str]
+) -> dict[str, card_store.Json]:
+    """The cards of `tip`'s store that need no file under the keywords `known` and have none, by
+    name."""
+    return {
+        str(record["name"]): record
+        for record, written in records_at(repo, tip)
+        if not written and store_cards.complete(record, known) is not None
+    }
 
 
 def history(repo: Path, tip: str, days: int = DAYS) -> list[dict[str, str | int]]:

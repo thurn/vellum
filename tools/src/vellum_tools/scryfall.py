@@ -66,11 +66,11 @@ def cache_dir() -> Path:
     return path
 
 
-def bulk_file(kind: str, refresh: bool = False) -> Path:
+def bulk_file(kind: str, refresh: bool = False, max_age: float = MAX_AGE) -> Path:
     """The bulk file of type `kind` (`default_cards`, `rulings`, ...) in the cache, downloaded
-    when it is missing, a week old or `refresh` is set."""
+    when it is missing, older than `max_age` seconds or `refresh` is set."""
     path = cache_dir() / f"{kind}.jsonl.gz"
-    if not refresh and path.exists() and time.time() - path.stat().st_mtime < MAX_AGE:
+    if not refresh and path.exists() and time.time() - path.stat().st_mtime < max_age:
         return path
     listing = cast(list[Json], http_get(BULK)["data"])
     entry = next((e for e in listing if e.get("type") == kind), None)
