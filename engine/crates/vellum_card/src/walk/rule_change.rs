@@ -74,6 +74,7 @@ impl crate::RuleChange {
             Governed::CastFromOwnGraveyardExiling(spells)
             | Governed::CastFromGraveyardForLife(spells)
             | Governed::CastFromAnyGraveyard { spells, .. } => spells.walk(visit),
+            Governed::AttackLifeCost { defended, .. } => defended.walk(visit),
             Governed::AttackCostWithPlaneswalkersBy(amount)
             | Governed::MaximumHandSize(
                 crate::HandSize::SevenMinus(amount) | crate::HandSize::SetTo(amount),

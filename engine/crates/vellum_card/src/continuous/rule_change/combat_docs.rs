@@ -319,6 +319,17 @@
 //! permanent as attackers are declared. Made with [`When::AsUsual`] for "you" by a static ability of
 //! a permanent. Onakke Oathkeeper.
 //!
+//! # `AttackLifeCost`
+//!
+//! "Creatures can't attack you or planeswalkers you control unless their controller pays 2 life
+//! for each of those creatures": a cost of that much life for each creature that attacks the player
+//! it applies to or one of the `defended` planeswalkers, which are the planeswalkers that player
+//! controls ([CR 508.1h]): "Costs may include paying mana, tapping permanents, sacrificing
+//! permanents, discarding cards, and so on." A player can't pay more life than they have
+//! (CR 119.4), so they can't attack with more creatures than they have the life for. Attacking
+//! another player or a battle costs nothing, and no requirement makes a player pay ([CR 508.1d]).
+//! Made with [`When::AsUsual`] for "you". Several of them add up. Sivitri, Dragon Master.
+//!
 //! # `AttackNearest`
 //!
 //! "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers

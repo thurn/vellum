@@ -170,7 +170,7 @@ fn affordable<L: Layout>(
     target: AttackTarget<L>,
 ) -> bool {
     of_target(s, t, slot, target).is_none_or(|price| {
-        price.0.is_zero() || pays_to_attack(s, t, already, price).unwrap_or(true)
+        super::prices::is_free(&price) || pays_to_attack(s, t, already, price).unwrap_or(true)
     })
 }
 

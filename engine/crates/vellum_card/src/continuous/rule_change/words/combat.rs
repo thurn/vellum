@@ -104,6 +104,10 @@ pub(super) fn combat_words(what: Governed) -> String {
             "whose planeswalkers are attacked only by creatures whose controller pays {cost} mana \
              for each"
         ),
+        Governed::AttackLifeCost { life, .. } => format!(
+            "attacked, with their planeswalkers, only by creatures whose controller pays {life} \
+             life for each"
+        ),
         Governed::AttackNearest(direction) => format!(
             "attacking only the nearest opponent to the {} and their planeswalkers",
             direction.word()

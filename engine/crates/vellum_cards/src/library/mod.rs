@@ -20,6 +20,7 @@ pub mod attached_bans;
 mod attached_combat_rules;
 mod attack_directions;
 mod attack_history;
+mod attack_in_life;
 mod attack_parts_and_all_blockers;
 mod attack_permissions;
 mod attacked_players;

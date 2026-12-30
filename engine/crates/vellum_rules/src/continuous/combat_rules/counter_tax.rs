@@ -7,7 +7,7 @@
 
 use vellum_card::{Governed, ManaCost};
 
-use super::{attack_cost_of, combat_rules_for, cost_of_makers};
+use super::{attack_prices, combat_rules_for, cost_of_makers};
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _};
 use crate::state::{AttackTarget, RuleKind, State};
@@ -89,12 +89,12 @@ fn tax_in_a_game_with_one<L: Layout>(
         .ok_or(Full::here())
 }
 
-/// Whether the creature in `slot` attacks `target` without paying mana for what it attacks.
+/// Whether the creature in `slot` attacks `target` without paying mana or life for what it attacks.
 pub(crate) fn attacks_for_free<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     target: AttackTarget<L>,
 ) -> Result<bool, Full> {
-    Ok(attack_cost_of(s, t, target)?.is_zero() && tax_per_counter(s, t, slot, target)? == 0)
+    Ok(attack_prices::is_free(s, t, target)? && tax_per_counter(s, t, slot, target)? == 0)
 }

@@ -5,7 +5,7 @@
 
 use crate::card::{ManaCost, Types};
 use crate::combat;
-use crate::continuous::combat_rules::phyrexian::{attack_life_symbols, attack_life_symbols_of};
+use crate::continuous::combat_rules::phyrexian::{attack_life, attack_life_of};
 use crate::continuous::combat_rules::{
     add_checked, attack_cost, attack_cost_of, combat_cost_on, tax_per_counter,
 };
@@ -18,9 +18,15 @@ use crate::table::GameTable;
 /// many more creatures can attack it.
 pub(super) type Place<L> = (Price, Option<(AttackTarget<L>, u64)>);
 
-/// What a creature owes to attack: the mana, and its Phyrexian symbols apart, which the mana
-/// holds as plain ones and life may pay (see CR 107.4f).
+/// What a creature owes to attack: the mana, and the life apart. The life is the mana's Phyrexian
+/// symbols, which the mana holds as plain ones and life may pay (see CR 107.4f), and as its generic
+/// amount, the life owed outright.
 pub(super) type Price = (ManaCost, ManaCost);
+
+/// Whether nothing is owed.
+pub(super) fn is_free((mana, life): &Price) -> bool {
+    mana.is_zero() && life.is_zero()
+}
 
 /// The prices `a` and `b` together.
 fn together(a: Price, b: Price) -> Option<Price> {
@@ -46,7 +52,7 @@ pub(super) fn of_target<L: Layout>(
     slot: L::Slot,
     target: AttackTarget<L>,
 ) -> Option<Price> {
-    let life = attack_life_symbols_of(s, t, target).ok()?;
+    let life = attack_life_of(s, t, target).ok()?;
     let tax = counter_tax(s, t, slot, target)?;
     together(
         (attack_cost_of(s, t, target).ok()?, life),
@@ -73,14 +79,14 @@ impl Prices {
         let players: Vec<(Seat, Price)> = s
             .players_in_turn_order(s.defending_players())
             .map(|player| {
-                let life = attack_life_symbols(s, t, player, false).ok()?;
+                let life = attack_life(s, t, player, false).ok()?;
                 Some((player, (attack_cost(s, t, player).ok()?, life)))
             })
             .collect::<Option<_>>()?;
         let mut owed = (ManaCost::NONE, ManaCost::NONE);
         for &slot in already {
             if let Some(target) = s.object(slot).attack_target() {
-                let life = attack_life_symbols_of(s, t, target).ok()?;
+                let life = attack_life_of(s, t, target).ok()?;
                 owed = together(owed, (attack_cost_of(s, t, target).ok()?, life))?;
                 let tax = counter_tax(s, t, slot, target)?;
                 owed = together(owed, (tax, ManaCost::NONE))?;
@@ -118,7 +124,7 @@ impl Prices {
                 && !combat::cant_be_attacked(s, t, walker)
             {
                 let place = AttackTarget::Planeswalker(walker);
-                let life = attack_life_symbols_of(s, t, place).ok()?;
+                let life = attack_life_of(s, t, place).ok()?;
                 let cost = together((attack_cost_of(s, t, place).ok()?, life), on)?;
                 let tax = counter_tax(s, t, slot, place)?;
                 let cost = together(cost, (tax, ManaCost::NONE))?;
@@ -142,7 +148,7 @@ impl Prices {
                 costs.push(cost);
             }
         }
-        Some(if costs.iter().any(|cost| cost.0.is_zero()) {
+        Some(if costs.iter().any(is_free) {
             vec![((ManaCost::NONE, ManaCost::NONE), None)]
         } else {
             (costs.into_iter().map(|cost| (cost, None)))
@@ -173,7 +179,7 @@ impl Prices {
                         }
                         taken.push(walker);
                     }
-                    let free = *free && (!required || cost.0.is_zero());
+                    let free = *free && (!required || is_free(&cost));
                     let more = (together(*sum, cost)?, free, taken);
                     if !next.contains(&more) {
                         next.push(more);

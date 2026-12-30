@@ -263,7 +263,9 @@ fn number_for(
         (false, _)
             if matches!(
                 rule.what,
-                Governed::AttackTaxPerCounter | Governed::WalkerAttackTax(_)
+                Governed::AttackTaxPerCounter
+                    | Governed::WalkerAttackTax(_)
+                    | Governed::AttackCostWithPlaneswalkersBy(_)
             ) =>
         {
             Err(Unchecked::Rule)

@@ -13347,3 +13347,16 @@ was not found and fixed in the same session. Newest first.
   multiplication and redirection of damage keep it up to date. Guard:
   `batched_triggers::uneven_damage` in `vellum_rules_tests` and the unit tests
   of `vellum_rules::replacement::damage::divided`.
+
+- `Forbidding Spirit`'s "until your next turn, creatures can't attack you or
+  planeswalkers you control unless their controller pays {2} for each of those
+  creatures" charged nothing: every creature attacked for free. The sum of the
+  costs to attack (`cost_of_makers` in
+  `vellum_rules::continuous::combat_rules`) read only the permanents whose
+  static abilities make such a cost, and the cost of a resolved effect belongs
+  to no permanent. `combat_rules::attack_prices` now adds the effects that are
+  in force for the player attacked, and the card table refuses a counted cost
+  (`Governed::AttackCostWithPlaneswalkersBy`) from an effect, which would have
+  no permanent to count for. Guard: the scenario "Forbidding Spirit's enters
+  trigger makes each attacker cost {2} until its controller's turn" in
+  `engine/crates/vellum_cards/src/library/attack_in_life.rs`.

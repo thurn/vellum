@@ -268,7 +268,7 @@ fn enumerate_attacks<L: Layout>(
     let crowded = crowded::counts(s, t, eligible, &needs_greater);
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
-        let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| cost.0.is_zero());
+        let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| prices::is_free(cost));
         if parts::owes(s, t, slot) || !prices.choices(s, t, slot).is_some_and(free) {
             return 0;
         }
@@ -286,8 +286,8 @@ fn enumerate_attacks<L: Layout>(
         let (mut paid, mut required_free) = (false, false);
         for (total, free) in prices.totals::<L>(added)? {
             if (!paid || (free && !required_free))
-                && (total.0.is_zero()
-                    || affordable(total.0.mana_value().into())
+                && (prices::is_free(&total)
+                    || affordable(total.0.mana_value().max(total.1.generic).into())
                         && pays_to_attack(s, t, chosen, total)?)
             {
                 paid = true;
@@ -393,22 +393,29 @@ fn combat_payment<L: Layout>(
             })
         })
     });
+    // What the cost asks for in life comes beside any symbol that life pays.
+    let outright = phyrexian.generic;
+    if !combat::attack_cost::can_pay_outright(s, t, player, outright.into()) {
+        return Some(false);
+    }
     let mut known = true;
-    let pays = |left: ManaCost, life| {
+    let pays = |left: ManaCost, life: u16| {
         let cost = if any { left.as_any_color() } else { left };
         let answer = reference_payment(
             s,
             t,
             player,
             cost,
-            Paying::NOTHING.owing(life),
+            Paying::NOTHING.owing(life.saturating_add(outright.into())),
             exclude,
             &[],
         );
         known &= answer.is_some();
         Ok(answer.unwrap_or(false))
     };
-    let paid = color_for_life::payable_phyrexian(s, t, player, total, phyrexian, pays).ok()?;
+    let paid =
+        color_for_life::payable_phyrexian(s, t, player, total, phyrexian, outright.into(), pays)
+            .ok()?;
     (known || paid).then_some(paid)
 }
 
