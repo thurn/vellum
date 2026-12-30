@@ -43,7 +43,16 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Battlemage's Bracers copies the equipped creature's ability for one mana")
             .interaction(&[SORCERER])
-            .battlefield(P0, &[BRACERS, SORCERER, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    BRACERS,
+                    SORCERER,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .actions(&[
                 ME.activates(BRACERS, 2),
                 Resolve,
@@ -58,7 +67,16 @@ pub mod scenarios {
             ]),
         Scenario::new("Battlemage's Bracers copies nothing when the mana is not paid")
             .interaction(&[SORCERER])
-            .battlefield(P0, &[BRACERS, SORCERER, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    BRACERS,
+                    SORCERER,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .actions(&[
                 ME.activates(BRACERS, 2),
                 Resolve,
@@ -72,7 +90,10 @@ pub mod scenarios {
             ]),
         Scenario::new("Battlemage's Bracers ignores a mana ability")
             .interaction(&[Card::LlanowarElves, Card::GiantGrowth])
-            .battlefield(P0, &[BRACERS, Card::LlanowarElves, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[BRACERS, Card::LlanowarElves, Card::Mountain, Card::Mountain],
+            )
             .hand(P0, &[Card::GiantGrowth])
             .actions(&[
                 ME.activates(BRACERS, 2),

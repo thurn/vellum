@@ -67,7 +67,17 @@ pub mod scenarios {
             ]),
         Scenario::new("Zaffai creates an Elemental for a spell with mana value 5")
             .interaction(&[BLAZE])
-            .battlefield(P0, &[ZAFFAI, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    ZAFFAI,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .hand(P0, &[BLAZE])
             .actions(&[
                 ME.casts(BLAZE),
@@ -82,7 +92,22 @@ pub mod scenarios {
             ]),
         Scenario::new("Zaffai also deals 10 damage for a spell with mana value 10")
             .interaction(&[BLAZE])
-            .battlefield(P0, &[ZAFFAI, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    ZAFFAI,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .hand(P0, &[BLAZE])
             .actions(&[
                 ME.casts(BLAZE),

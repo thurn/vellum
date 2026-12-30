@@ -39,10 +39,23 @@ pub mod scenarios {
     const SORCERER: &str = Card::ProdigalSorcerer;
 
     // The ping at the opponent is copied for its controller, the Performer and the Sorcerer.
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Radiant Performer copies an ability for everything else it could target")
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "Radiant Performer copies an ability for everything else it could target",
+            )
             .interaction(&[SORCERER])
-            .battlefield(P0, &[SORCERER, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    SORCERER,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .hand(P0, &[PERFORMER])
             .actions(&[
                 ME.activates(SORCERER, 0),
@@ -61,5 +74,5 @@ pub mod scenarios {
                 THEM.life(19),
                 ME.controls(SORCERER, 0),
             ]),
-    ];
+        ];
 }

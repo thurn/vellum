@@ -116,12 +116,14 @@ static ECHO: CardDef = card(
 /// "{0}: This creature deals 1 damage to any target."
 static PINGER: CardDef = card(
     "Test Pinger",
-    &[bear(Keywords::NONE).abilities(&[Ability::activated(Cost::mana(mana("{0}")))
-        .target(&TargetSpec::any_target())
-        .effect(&Effect::DealDamage {
-            to: Recipients::target(SpecIx::new(0)),
-            amount: Amount::Fixed(1),
-        })])],
+    &[
+        bear(Keywords::NONE).abilities(&[Ability::activated(Cost::mana(mana("{0}")))
+            .target(&TargetSpec::any_target())
+            .effect(&Effect::DealDamage {
+                to: Recipients::target(SpecIx::new(0)),
+                amount: Amount::Fixed(1),
+            })]),
+    ],
 );
 
 static CARDS: CardTable = CardTable::new(&[

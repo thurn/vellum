@@ -44,7 +44,18 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Donal copies a flying creature spell as a 1/1 Spirit, once each turn")
             .interaction(&[DRAKE])
-            .battlefield(P0, &[DONAL, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island])
+            .battlefield(
+                P0,
+                &[
+                    DONAL,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
             .hand(P0, &[DRAKE, DRAKE])
             .actions(&[
                 ME.casts(DRAKE),
@@ -62,7 +73,18 @@ pub mod scenarios {
             ]),
         Scenario::new("Donal may copy again after declining")
             .interaction(&[DRAKE])
-            .battlefield(P0, &[DONAL, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island])
+            .battlefield(
+                P0,
+                &[
+                    DONAL,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
             .hand(P0, &[DRAKE, DRAKE])
             .actions(&[
                 ME.casts(DRAKE),
