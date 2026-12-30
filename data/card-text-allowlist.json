@@ -949,6 +949,16 @@
       "player"
     ]
   },
+  "Goblin Snowman": {
+    "reason": "wording",
+    "note": "The creature it's blocking is the creature blocked by it.",
+    "missing": [
+      "blocking"
+    ],
+    "extra": [
+      "blocked"
+    ]
+  },
   "Gonti, Night Minister": {
     "reason": "wording",
     "note": "The spell that may be cast using mana of any type is the exiled card the creature's controller may play.",
