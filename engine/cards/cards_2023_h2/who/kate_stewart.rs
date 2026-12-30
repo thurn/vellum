@@ -92,6 +92,7 @@ pub mod scenarios {
                     face: FaceIx::FRONT,
                     costs: Castings::only(0),
                 },
+                ME.chooses(DecisionKind::TriggerOrder, KATE),
                 advance_to(1, TurnStep::End),
                 ME.controls(Token::SoldierToken.name, 1),
             ]),
