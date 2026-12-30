@@ -4,15 +4,16 @@
 //! creatures doubled.
 
 use vellum_card::effect::build::{
-    exile_prevented_from_library, multiply_combat_damage_between_creatures,
+    destroy, exile_prevented_from_library, multiply_combat_damage_between_creatures,
     next_damage_to_you_also_to_its_controller, prevent_next_from_chosen_source_then,
     redirect_next_from_chosen_source_to_its_controller, remove_counters_instead_of_damage_to_you,
+    target,
 };
 use vellum_card::phrases::damage_times;
 use vellum_card::prelude::card;
 use vellum_card::{
     Ability, Amount, CardDef, Cost, CounterKind, DamageMatch, Duration, Effect, Filter, Objects,
-    Players, Recipients, Replacement, Types, Zone as CardZone,
+    Players, Recipients, Replacement, TargetSpec, Types, Zone as CardZone,
 };
 
 use super::{FREE, activates, deal};
@@ -21,7 +22,7 @@ use crate::cast::{Game, cast};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Recipient;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, Decklist, Profile};
+use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 /// "{0}: This creature deals 2 damage to each creature and each player."
 static STORMER: CardDef = card(
@@ -91,8 +92,15 @@ static FURNACE: CardDef = card(
         .abilities(&[Ability::replacing(&damage_times(&DamageMatch::ANY, 2))])],
 );
 
+static MURDER: CardDef = card(
+    "Test Murder",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&destroy(target()))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &STORMER, &EYE, &REFLECT, &FURY, &MASK, &ECHO, &FURNACE,
+    &LAND, &STORMER, &EYE, &REFLECT, &FURY, &MASK, &ECHO, &FURNACE, &MURDER,
 ]);
 const DECK: &Decklist = &[
     (40, LAND.name),
@@ -103,6 +111,7 @@ const DECK: &Decklist = &[
     (2, MASK.name),
     (2, ECHO.name),
     (1, FURNACE.name),
+    (1, MURDER.name),
 ];
 
 fn game() -> Game {
@@ -161,24 +170,25 @@ fn the_controller_of_the_source_may_be_the_damaged_player() {
     assert_eq!(lives(&g), (14, 20));
 }
 
-/// The source is dealt with before its damage: its last controller is dealt as much.
+/// The creature is destroyed while its ability waits to resolve: its last controller is dealt as much.
 #[test]
 fn the_last_controller_of_a_source_that_left_is_dealt_as_much() {
     let mut g = game();
-    let [theirs, _] = stormers(&mut g);
-    casts(&mut g, EYE.name, Some(theirs));
-    let source = g.s.object_ref(theirs);
-    g.s.move_object(
-        &mut crate::facade::replacement::event::Sink::off(),
-        theirs,
-        Zone::Graveyard,
-        crate::facade::zone::Place::Top,
-    )
-    .unwrap();
-    let me = Recipient::Player(g.me);
-    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    crate::facade::combat::damage::deal(&mut game, source, me, 2, false).unwrap();
-    assert_eq!(lives(&g), (18, 18));
+    let theirs = g.give(g.them, STORMER.name, Zone::Battlefield);
+    let murder = g.give(g.me, MURDER.name, Zone::Hand);
+    casts(&mut g, EYE.name, None);
+    if g.current().kind == DecisionKind::ChooseObject {
+        g.pick_object(theirs);
+    }
+    g.main(g.them);
+    activates(&mut g, theirs);
+    g.pick(Opt::Pass);
+    // The Stormer is the only creature, so the spell asks for no target.
+    g.pick(cast(murder));
+    g.pass_both();
+    assert_eq!(g.s.object(theirs).zone(), Zone::Graveyard);
+    g.pass_both();
+    assert_eq!(lives(&g), (18, 16));
 }
 
 /// 2 damage doubled to 4 is dealt to me, and 4 to them by the spell, which nothing doubles again (see CR
@@ -191,7 +201,7 @@ fn as_much_as_the_damage_doubled_before_is_dealt_and_not_doubled_again() {
     casts(&mut g, EYE.name, Some(theirs));
     g.main(g.them);
     resolves(&mut g, theirs);
-    g.pick_object(furnace);
+    g.pick(Opt::Object(furnace));
     assert_eq!(lives(&g), (16, 12));
 }
 
@@ -207,7 +217,7 @@ fn a_prevention_applied_later_leaves_the_second_damage() {
         g.pick_object(theirs);
         g.main(g.them);
         resolves(&mut g, theirs);
-        g.pick_object(if eye_first { eye } else { mask });
+        g.pick(Opt::Object(if eye_first { eye } else { mask }));
         assert_eq!(lives(&g), (20, life), "eye first: {eye_first}");
     }
 }
@@ -294,8 +304,9 @@ fn the_damaged_player_chooses_which_of_two_enchantments_loses_counters() {
     let mut g = game();
     let [theirs, _] = stormers(&mut g);
     let echoes = [3, 3].map(|counters| depleted(&mut g, counters));
+    g.main(g.them);
     resolves(&mut g, theirs);
-    g.pick_object(echoes[1]);
+    g.pick(Opt::Object(echoes[1]));
     let left = echoes.map(|echo| g.s.counters_of(echo, CounterKind::Depletion));
     assert_eq!((lives(&g).0, left), (20, [3, 1]));
 }
