@@ -66,6 +66,9 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         {
             harmful
         }
+        // "[This] can be the target of spells and abilities controlled by target player": only that
+        // player can do more than before.
+        Governed::IgnoreShroud(_) if matches_player(rule.players) => helpful,
         // "Kang and that creature are goaded": it has to attack somebody.
         Governed::GoadedMatching(o) => tone_if(matches_obj(last_of(o)), TargetTone::Harmful),
         // "Creatures target opponent controls attack this turn if able."
@@ -113,6 +116,9 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::UntapOnlyChosenType(_)
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
+        | Governed::IgnoreShroud(_)
+        | Governed::BecomeEnchanted(_)
+        | Governed::GainControl(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
         | Governed::CantAttackMatchingPlaneswalkers { .. }
@@ -296,6 +302,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::AtLeastOneAttacker
         | Governed::AllAttackIfAnyDoes
         | Governed::AllAttackIfAnyMatchingDoes(_)
+        | Governed::AllAttackIfThisDoes
         | Governed::AttacksIfOthersAttack(_)
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }

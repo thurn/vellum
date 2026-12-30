@@ -3,6 +3,7 @@
 
 use super::{ToneAcc, is_target_obj, is_target_player, modifications_tone, rule_change_tone};
 use crate::Face;
+use crate::continuous::Rewrite;
 use crate::effect::{Effect, Objects, Recipients, TransformedAttached};
 use crate::index::SpecIx;
 use crate::target::TargetTone;
@@ -44,6 +45,13 @@ pub(crate) fn attached_face_tone(face: &Face) -> Option<TargetTone> {
         }
         if let Some(rule) = ability.rule() {
             acc = acc.merge(rule_change_tone(rule, None));
+        }
+        // "All damage that would be dealt to enchanted creature is dealt to its controller instead."
+        if ability
+            .replacement()
+            .is_some_and(|replacement| replacement.rewrite == Rewrite::DealtToItsController)
+        {
+            acc = acc.merge(ToneAcc::One(TargetTone::Harmful));
         }
     }
     acc.finish()

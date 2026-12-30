@@ -7,12 +7,41 @@ use vellum_card::{Filter, Governed, Objects, PermanentRule, Players, RuleChange,
 
 use super::{RuleKind, Unchecked, of_a_permanent};
 
-/// The kind of a ban on transforming or on sacrificing permanents.
-pub(super) fn of_transform_or_sacrifice(what: Governed) -> Result<RuleKind, Unchecked> {
+/// The kind of a ban on transforming permanents, sacrificing them, turning them face up, enchanting
+/// them or gaining control of them.
+pub(super) fn of_a_ban(what: Governed) -> Result<RuleKind, Unchecked> {
     if let Governed::Transform(permanents) = what {
         of_transforming(permanents)
     } else if let Governed::BeSacrificed(permanents) = what {
         of_sacrificing(permanents)
+    } else if let Governed::TurnFaceUp(permanents) = what {
+        // "As long as enchanted creature is face down, it can't be turned face up" is asked of the
+        // Aura on the permanent.
+        if permanents == Objects::AttachedTo {
+            Ok(RuleKind::CantTurnFaceUp)
+        } else {
+            of_a_group(permanents, RuleKind::CantTurnFaceUp)
+        }
+    } else if let Governed::BecomeEnchanted(permanents) = what {
+        of_a_group(permanents, RuleKind::CantBeEnchanted)
+    } else if let Governed::GainControl(permanents) = what {
+        of_a_group(permanents, RuleKind::CantGainControl)
+    } else {
+        Err(Unchecked::Rule)
+    }
+}
+
+/// `kind`, of the permanents on the battlefield that a filter accepts, read for the controller of the
+/// one that says it.
+fn of_a_group(permanents: Objects, kind: RuleKind) -> Result<RuleKind, Unchecked> {
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = permanents
+    {
+        of_a_permanent(filter)
+            .then_some(kind)
+            .ok_or(Unchecked::Filter)
     } else {
         Err(Unchecked::Rule)
     }

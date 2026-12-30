@@ -375,6 +375,7 @@ pub(super) fn with_objects(
             | Rewrite::DrawFirst(_)
             | Rewrite::Madness
             | Rewrite::DealtTo(_)
+            | Rewrite::DealtToItsController
             | Rewrite::RedirectNext { .. }
             | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }

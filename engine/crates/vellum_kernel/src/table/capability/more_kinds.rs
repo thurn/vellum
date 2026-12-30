@@ -446,7 +446,8 @@ macro_rules! with_first_capabilities {
             ReplacesDestruction = 230,
             /// A spell can't target some permanents as it is cast
             /// ([`vellum_card::Governed::CantTargetWhenCasting`]), or can only be cast now for the target it
-            /// has ([`vellum_card::Face::flash_if_targeting`]).
+            /// has ([`vellum_card::Face::flash_if_targeting`]). Or some permanents can't be enchanted, so
+            /// no Aura spell can target them ([`vellum_card::Governed::BecomeEnchanted`]).
             LimitsCastTargets = 231,
             /// Damage from all sources must be gathered before its results are applied.
             GatherDamage = 232,

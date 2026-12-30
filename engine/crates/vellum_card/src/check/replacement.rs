@@ -244,6 +244,7 @@ impl Scope<'_> {
                 | Rewrite::ExploreTwice
                 | Rewrite::DrawFirst(_)
                 | Rewrite::DealtTo(_)
+                | Rewrite::DealtToItsController
                 | Rewrite::RedirectNext { .. }
                 | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }

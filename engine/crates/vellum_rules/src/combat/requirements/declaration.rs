@@ -12,6 +12,7 @@ use super::attack_scores::Chosen;
 use super::board::{AttackBoard, AttackPick};
 use super::company::{can_be_completed, list_tokens, most_company};
 use super::hosts::{self, Host, Hosts, Joining};
+use super::if_this;
 use super::one_attacker;
 use super::places::free_places;
 use super::solitary::{Solitary, may_join, only_attacks_alone};
@@ -197,11 +198,9 @@ impl<L: Layout> Declaration<'_, L> {
         let weight =
             |hosts: &[Host]| -> u32 { (hosts.iter()).map(|host| u32::from(host.permanents)).sum() };
         let met = weight(&declaration.unmet).saturating_sub(weight(&self.unmet));
-        let most = declaration.parts(&start, t, &scene.at_the_start())?.best(
-            &start,
-            t,
-            declaration.costs,
-        )?;
+        let scene = scene.at_the_start(if_this::count(s, t));
+        let parts = declaration.parts(&start, t, &scene)?;
+        let most = parts.best(&start, t, declaration.costs)?;
         Ok(most.saturating_sub(met))
     }
 

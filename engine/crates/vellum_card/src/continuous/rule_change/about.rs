@@ -304,6 +304,9 @@ impl Governed {
             | Governed::ManaAbilitiesCostLife { of: objects, .. }
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
+            | Governed::IgnoreShroud(objects)
+            | Governed::BecomeEnchanted(objects)
+            | Governed::GainControl(objects)
             | Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantBeTargetedByOpponentsAbilities { objects, .. }
             | Governed::CantBeTargetedByOpponentsSpells { objects, .. }
@@ -316,6 +319,7 @@ impl Governed {
             }
             | Governed::TriggerWard(objects) => Some(objects),
             Governed::AttackDespiteDefenderAgainst(_)
+            | Governed::AllAttackIfThisDoes
             | Governed::CannotRepeatDefender
             | Governed::AttackOrBlockCostPart(_) => Some(Objects::This),
             Governed::CastSpells(_)

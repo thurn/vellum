@@ -54,6 +54,7 @@ mod bottom_draws;
 mod bottomed_and_prey;
 mod bound_attacks;
 mod bound_to_source;
+mod called_and_kept;
 mod cant_be_attacked;
 pub mod caps_and_thresholds;
 mod carried_deaths_and_attacks;

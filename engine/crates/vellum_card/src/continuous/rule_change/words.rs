@@ -97,6 +97,13 @@ impl RuleChange {
             (Governed::IgnoreHexproof(_), _) => {
                 "with creatures whose hexproof doesn't stop them".to_owned()
             }
+            (Governed::IgnoreShroud(_), _) => {
+                "with a permanent whose shroud doesn't stop them".to_owned()
+            }
+            (Governed::BecomeEnchanted(_), _) => {
+                "with permanents that can't be enchanted".to_owned()
+            }
+            (Governed::GainControl(_), _) => "unable to gain control of some permanents".to_owned(),
             (Governed::TriggerWard(_), _) => {
                 "with creatures whose ward abilities don't trigger".to_owned()
             }
@@ -441,6 +448,7 @@ impl RuleChange {
                 | Governed::AttackLimitAgainst(..)
                 | Governed::AllAttackIfAnyDoes
                 | Governed::AllAttackIfAnyMatchingDoes(_)
+                | Governed::AllAttackIfThisDoes
                 | Governed::AttacksIfOthersAttack(_)
                 | Governed::GoadedMatching(_)
                 | Governed::Goaded

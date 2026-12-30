@@ -5,6 +5,8 @@
 use vellum_card::{Governed, Named, Objects, Players, Protection, RuleChange, SpecIx};
 use vellum_kernel::store::{SeatBound, SeatBoundKind};
 
+use vellum_kernel::reference::Permanent;
+
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -172,6 +174,10 @@ fn started<L: Layout>(
                 combat_rules::must_attack_named_player(run, rule, permanent, duration)?;
                 continue;
             }
+            if let Governed::IgnoreShroud(_) = rule.what {
+                for_each_player(run, rule, permanent, duration)?;
+                continue;
+            }
             if let Governed::AttackPlayersOrPlaneswalkers(_, attacked) = rule.what {
                 combat_rules::cant_attack_named_players(run, rule, attacked, permanent, duration)?;
                 continue;
@@ -202,6 +208,26 @@ fn of_who_it_names<L: Layout>(
     let they = run.state().controller(source.slot);
     let bound = SeatBound::new(SeatBoundKind::YouControlSource, they);
     Some(Duration::Seated(bound))
+}
+
+/// Starts `rule` about `permanent` once for each player it is for, with their seat beside it: who
+/// they are is settled as the effect begins (see CR 611.2c).
+#[cold]
+#[inline(never)]
+fn for_each_player<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &'static RuleChange,
+    permanent: Permanent<L>,
+    duration: Duration,
+) -> Result<(), Full> {
+    for player in players_of(run, rule).in_seat_order() {
+        let (game, resolution) = run.resolving();
+        let id = (game.table.rule_id(rule)).expect("a rule change its ability names");
+        let seat = u32::try_from(player.index()).expect("a seat index fits in u32");
+        let change = Continuous::RuleBy(Subject::Object(permanent.into()), id, seat);
+        super::start(game, resolution, change, duration)?;
+    }
+    Ok(())
 }
 
 /// Starts `rule` on each of the players it is for, as an effect of no permanent.

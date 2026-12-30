@@ -424,8 +424,10 @@ fn number_for(
         // of the effects that started them, and a permission for one cast is an entry that the cast
         // uses up.
         (true, _)
-            if matches!(kind, RuleKind::CantActivateOn | RuleKind::CantBeRegenerated)
-                || matches!(rule.what, Governed::CastOnceFromGraveyard { .. }) =>
+            if matches!(
+                kind,
+                RuleKind::CantActivateOn | RuleKind::CantBeRegenerated | RuleKind::IgnoresShroud
+            ) || matches!(rule.what, Governed::CastOnceFromGraveyard { .. }) =>
         {
             Err(Unchecked::Rule)
         }

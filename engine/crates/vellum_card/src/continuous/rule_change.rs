@@ -474,6 +474,9 @@ pub enum Governed {
     AllAttackIfAnyDoes,
     /// If one of these attacks, all of them do if able. [Rules](combat_docs#allattackifanymatchingdoes).
     AllAttackIfAnyMatchingDoes(Filter),
+    /// "If this creature attacks, all creatures these players control attack if able".
+    /// [Rules](combat_docs#allattackifthisdoes).
+    AllAttackIfThisDoes,
     /// "If a creature you control attacks, [these] also attack if able". [Rules](combat_docs#attacksifothersattack).
     AttacksIfOthersAttack(Objects),
     /// Cast these from a library's top. [Rules](permission_docs#castfromlibrarytop).
@@ -679,6 +682,13 @@ pub enum Governed {
     UntapOnlyChosenType(&'static [crate::Types]),
     /// Hexproof on the permanents the expression names. [Rules](opponent_docs#ignorehexproof).
     IgnoreHexproof(Objects),
+    /// These can be the target of spells and abilities these players control as though they didn't
+    /// have shroud. [Rules](opponent_docs#ignoreshroud).
+    IgnoreShroud(Objects),
+    /// These can't be enchanted. Auras already attached stay. [Rules](opponent_docs#becomeenchanted).
+    BecomeEnchanted(Objects),
+    /// These players can't gain control of these. [Rules](opponent_docs#gaincontrol).
+    GainControl(Objects),
     /// The triggering of the ward abilities of the permanents. [Rules](opponent_docs#triggerward).
     TriggerWard(Objects),
     /// "X can't be greater than [amount]", of a spell's own X. [Rules](cost_docs#spellxatmost).

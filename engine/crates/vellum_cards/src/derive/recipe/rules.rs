@@ -99,6 +99,9 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                     {
                         out.extend(open_recipe(def, place, Recipe::Attack(P0)));
                     }
+                    Governed::AllAttackIfThisDoes => {
+                        out.extend(open_recipe(def, place, Recipe::Attack(P0)));
+                    }
                     Governed::Alone { .. }
                     | Governed::UnlessGreaterPower { .. }
                     | Governed::UnlessOthers { .. }

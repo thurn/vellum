@@ -25,6 +25,41 @@
 //! [CR 702.11b]: https://yawgatog.com/resources/magic-rules/#R70211b
 //! [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
 //!
+//! # `IgnoreShroud`
+//!
+//! Shroud ([CR 702.18a]) on the permanents the expression names, as it stops the spells and
+//! abilities these players control: "Until end of turn, Autumn Willow can be the target of spells
+//! and abilities controlled by target player as though it didn't have shroud." Made with
+//! [`crate::When::AsUsual`], by a resolved effect alone, about the permanent with the ability. The
+//! player is settled as the effect begins ([`crate::Players::Target`]) and may be you, and effects for
+//! different players add up. It follows the object, so one that leaves and returns has shroud
+//! against everybody. It does nothing about hexproof or protection. A target is checked again as the
+//! spell or ability resolves, for the player who controls it then ([CR 608.2b]).
+//!
+//! [CR 702.18a]: https://yawgatog.com/resources/magic-rules/#R70218a
+//! [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+//!
+//! # `BecomeEnchanted`
+//!
+//! "Noncreature artifacts you control can't be enchanted. This effect doesn't remove Auras already
+//! attached to those artifacts." ([CR 303.4]): with [`crate::When::Never`], for "you". An Aura spell
+//! can't target such a permanent, and one that does already has an illegal target as it resolves. No
+//! Aura enters the battlefield attached to it, and none is moved onto it. An Aura that is attached
+//! stays. The filter is read for the controller of the permanent that says it, at the time an Aura
+//! would be attached. Guardian Beast says it.
+//!
+//! [CR 303.4]: https://yawgatog.com/resources/magic-rules/#R3034
+//!
+//! # `GainControl`
+//!
+//! "Other players can't gain control of them." ([CR 101.2]): with [`crate::When::Never`], for
+//! [`crate::Players::EachOpponent`]. An effect that would give such a player control of one of these
+//! permanents does nothing to it, even if the ban ends later, and an exchange that has one of them
+//! change hands so does nothing at all ([CR 701.12a]). Which permanents an instruction can't give is
+//! settled before it gives any. A change of control that applies already stays. Guardian Beast says it.
+//!
+//! [CR 701.12a]: https://yawgatog.com/resources/magic-rules/#R70112a
+//!
 //! # `TriggerWard`
 //!
 //! The triggering of the ward abilities ([CR 702.21a]) of the permanents the expression names:

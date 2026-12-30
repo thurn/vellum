@@ -5,7 +5,7 @@
 
 use vellum_card::{Assigns, Governed, Objects, Players, RuleChange, When, Zone};
 
-use super::super::{RuleKind, Unchecked, of_a_permanent, permanents};
+use super::super::{RuleKind, Unchecked, permanents};
 
 pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     let for_controller = |kind| {
@@ -38,31 +38,16 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         (Governed::Crew(Objects::This | Objects::AttachedTo), When::Never) => {
             for_controller(RuleKind::CantCrew)
         }
-        (Governed::Transform(_) | Governed::BeSacrificed(_), When::Never) => {
-            permanents::of_transform_or_sacrifice(rule.what).and_then(for_controller)
-        }
+        (
+            Governed::Transform(_)
+            | Governed::BeSacrificed(_)
+            | Governed::TurnFaceUp(_)
+            | Governed::BecomeEnchanted(_),
+            When::Never,
+        ) => permanents::of_a_ban(rule.what).and_then(for_controller),
         // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
         (Governed::UmbraArmor(Objects::This), When::AsUsual) => {
             for_controller(RuleKind::UmbraArmor)
-        }
-        // "As long as enchanted creature is face down, it can't be turned face up": asked of
-        // the Aura on the permanent, and is for "you" or for nobody.
-        (Governed::TurnFaceUp(Objects::AttachedTo), When::Never) => {
-            for_controller(RuleKind::CantTurnFaceUp)
-        }
-        // "Permanents your opponents control can't be turned face up": of the permanents a
-        // filter accepts, read for the controller of the one that says it.
-        (
-            Governed::TurnFaceUp(Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            }),
-            When::Never,
-        ) => {
-            if !of_a_permanent(filter) {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(RuleKind::CantTurnFaceUp)
         }
         // "The legend rule doesn't apply to Spiders you control": of the permanents a filter
         // accepts on the battlefield, read for the controller of the one that says it.

@@ -456,6 +456,14 @@ pub enum Rewrite {
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     DealtTo(Objects),
+    /// Deals the damage to that permanent's controller instead ([CR 614.9]), of a static ability about
+    /// the damage to a permanent: "All damage that would be dealt to enchanted creature is dealt to
+    /// its controller instead." The player is the permanent's controller as the damage would be dealt.
+    /// The source stays the same, combat damage stays combat damage, and damage that can't be
+    /// prevented is redirected too. Treacherous Link.
+    ///
+    /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+    DealtToItsController,
     /// Deals only the next `amount` damage to `to` instead ([CR 614.9]), of a resolved
     /// [`crate::Effect::ReplaceDamage`]: "The next 2 damage that a source of your choice would
     /// deal to you and/or permanents you control this turn is dealt to any target instead." The

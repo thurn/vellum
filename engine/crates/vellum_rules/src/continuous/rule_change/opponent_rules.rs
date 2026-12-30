@@ -113,10 +113,14 @@ pub(crate) fn without_untargetable<L: Layout>(
 
 /// Whether a rule of the game may ask for the colors and card types of a copy of a spell as its
 /// targets are chosen: hexproof from a quality,
-/// [`Governed::CantBeTargetedByOpponentsSpells`] or [`Governed::TargetedBySource`].
+/// [`Governed::CantBeTargetedByOpponentsSpells`], [`Governed::TargetedBySource`] or
+/// [`Governed::BecomeEnchanted`], which stops an Aura spell.
 #[inline]
 pub(crate) fn asks_what_targets(t: &GameTable) -> bool {
-    t.can(Capability::Hexproof) || !t.rules_of(RuleKind::CantBeTargeted).is_empty()
+    t.can(Capability::Hexproof)
+        || !(t.rules_of(RuleKind::CantBeTargeted))
+            .union(t.rules_of(RuleKind::CantBeEnchanted))
+            .is_empty()
 }
 
 #[cold]

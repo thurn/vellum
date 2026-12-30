@@ -600,6 +600,18 @@
 //! each player, as a static ability of a permanent. The filter reads "you" as the controller of
 //! that permanent. Magnetic Web.
 //!
+//! # `AllAttackIfThisDoes`
+//!
+//! "If this creature attacks, all creatures you control attack if able.": a requirement of each
+//! creature of the players it applies to, which asks nothing until the creature with the ability is
+//! declared as an attacker ([CR 508.1d]): "effects that say a creature attacks if able, or that it
+//! attacks if some condition is met". It is a constraint on the declaration and no trigger, so a
+//! declaration without this creature is legal whoever else attacks, and one with it has as many of
+//! the others as can legally attack. A creature that can't attack, or only by paying, need not.
+//! Two such creatures that both attack make two requirements of each creature. What is put onto the
+//! battlefield attacking was not declared and asks nothing. Made with [`When::AsUsual`] for "you",
+//! as a static ability of the creature. Viashino Bey.
+//!
 //! # `AttacksIfOthersAttack`
 //!
 //! "If a creature you control attacks, this creature also attacks if able.": a requirement of these

@@ -320,6 +320,9 @@ impl Ctx {
             | Governed::CantBeTargetedBySpells { .. }
             | Governed::TargetedBySource(..)
             | Governed::IgnoreHexproof(_)
+            | Governed::IgnoreShroud(_)
+            | Governed::BecomeEnchanted(_)
+            | Governed::GainControl(_)
             | Governed::IgnoreOpponentHexproof
             | Governed::IgnoreOpponentHexproofFor(_) => {
                 return steps::opponent_rule(self, rule.what);
@@ -714,6 +717,7 @@ impl Ctx {
             | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
             | Governed::AllAttackIfAnyMatchingDoes(_)
+            | Governed::AllAttackIfThisDoes
             | Governed::AttacksIfOthersAttack(_)
             | Governed::GoadedMatching(_)
             | Governed::Goaded

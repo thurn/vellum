@@ -39,6 +39,7 @@ mod redirect_next;
 mod remaining;
 mod shield_follows;
 mod shields;
+mod to_controller;
 pub(crate) use shields::but_one;
 
 use changes::{Applied, Candidate, Candidates, Change, Follows, Key, Taken};
@@ -399,6 +400,10 @@ fn rewritten<L: Layout>(
             }
             Change::RedirectTo { .. } | Change::RedirectToChosen => {
                 modifiers::redirect(game, &mut p, c, counters)?;
+                p.amount
+            }
+            Change::RedirectToController => {
+                to_controller::apply(game.state(), &mut p, counters);
                 p.amount
             }
             Change::RedirectNext => redirect_next::apply(game, &mut p, c, counters, &applied)?,

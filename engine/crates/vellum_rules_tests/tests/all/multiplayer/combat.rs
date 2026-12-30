@@ -41,6 +41,7 @@ mod crowded;
 mod defending;
 mod enchanted;
 mod hosted;
+mod if_this_attacks;
 mod left_right;
 mod myriad;
 mod nearest_and_walkers;
@@ -238,6 +239,7 @@ static CARDS: CardTable = CardTable::new(&[
     &toll::CURFEW,
     &toll::WEB,
     &chosen_attackers::PROPHET,
+    &if_this_attacks::LEADER,
     &taunted::TAUNTER,
     &taunted::FEUD,
     &taunted::SQUAD,
@@ -303,7 +305,7 @@ const DECK: &Decklist = &[
     (2, "Test Bond"),
 ];
 
-/// What the games of [`attack_chooser`] and [`toll`] hold.
+/// What the games of [`attack_chooser`], [`toll`] and [`if_this_attacks`] hold.
 const CHOSEN_DECK: &Decklist = &[
     (20, "Test Land"),
     (4, "Test Bear"),
@@ -317,6 +319,7 @@ const CHOSEN_DECK: &Decklist = &[
     (1, "Test Relic"),
     (2, "Test Bander"),
     (2, "Test Curfew"),
+    (2, "Test Leader"),
 ];
 
 struct Pod {

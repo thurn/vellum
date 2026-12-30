@@ -140,6 +140,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::DealtTo(objects)) => {
                 vec![self.redirected_damage(*matching, objects)]
             }
+            (Replaced::Damage(matching), Rewrite::DealtToItsController) => {
+                vec![self.redirected_damage_to(*matching, "its controller")]
+            }
             (Replaced::DamageTo(players), Rewrite::DealtTo(objects)) => {
                 let whom = self.player(players);
                 let instead = self.objects(objects);

@@ -343,11 +343,10 @@ impl Ctx {
 
     /// A rule change from a resolving spell or ability, with how long it lasts.
     pub(super) fn change_rule(&mut self, rule: &RuleChange, duration: Duration) -> Vec<String> {
-        if let Some(clause) = self.during_next_turn(rule, duration) {
-            return vec![clause];
-        }
-        let lock = self.untap_lock(rule, duration);
-        if let Some(clause) = lock.or_else(|| self.costs_this_turn(rule, duration)) {
+        let next = self.during_next_turn(rule, duration);
+        let lock = next.or_else(|| self.untap_lock(rule, duration));
+        let open = lock.or_else(|| self.open_to_a_player(rule, duration));
+        if let Some(clause) = open.or_else(|| self.costs_this_turn(rule, duration)) {
             return vec![clause];
         }
         if matches!(rule.what, Governed::BlockSameSector) && duration == Duration::EndOfTurn {

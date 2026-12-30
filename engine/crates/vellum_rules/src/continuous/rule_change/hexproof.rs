@@ -34,6 +34,23 @@ pub(crate) fn ignores_hexproof<L: Layout>(
             && said_of(s, t, RuleKind::IgnoresHexproof, slot, Some(you)))
 }
 
+/// Whether `you` may target the permanent in `slot` as though it didn't have shroud, for a spell or
+/// ability you control (see CR 609.4), because a resolved effect says so of that permanent and names
+/// you ([`Governed::IgnoreShroud`]). It covers neither hexproof nor protection. One test while no
+/// card of the game says it.
+#[inline]
+pub(crate) fn ignores_shroud<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    you: Seat,
+) -> bool {
+    let of_kind = t.rules_of(RuleKind::IgnoresShroud);
+    !of_kind.is_empty()
+        && (s.object_rule_numbers(s.object_ref(slot), of_kind))
+            .any(|seat| usize::try_from(seat).is_ok_and(|seat| seat == you.index()))
+}
+
 /// Whether `you` may target the permanent in `slot`, which an opponent controls, as though it
 /// didn't have hexproof, because a rule change for you says so of all their permanents
 /// ([`Governed::IgnoreOpponentHexproof`]) or of those a filter accepts

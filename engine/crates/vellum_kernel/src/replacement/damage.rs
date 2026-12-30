@@ -46,6 +46,10 @@ pub(super) fn is_replaced(matching: &DamageMatch, rewrite: Rewrite) -> bool {
         | Rewrite::PreventAndPutCounter(_)
         | Rewrite::AsCountersOnThis(_)
         | Rewrite::DealtTo(Objects::AttachedTo | Objects::This) => true,
+        // Only a permanent has a controller for the damage to go to.
+        Rewrite::DealtToItsController => {
+            matches!(matching.to, Some(Recipients::Permanents(_)))
+        }
         // Counters go on a permanent the damage would be dealt to, and only a player mills.
         Rewrite::AsCounters(_)
         | Rewrite::PreventAndAddCountersToDamaged(_)

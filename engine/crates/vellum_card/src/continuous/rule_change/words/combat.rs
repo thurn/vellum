@@ -70,6 +70,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AllAttackIfAnyMatchingDoes(_) => {
             "whose creatures of some kind all attack if able once one of them attacks".to_owned()
         }
+        Governed::AllAttackIfThisDoes => {
+            "whose creatures all attack if able once a given one attacks".to_owned()
+        }
         Governed::AttacksPlayerIfAble(_) => {
             "with creatures that attack a player this turn if able".to_owned()
         }
@@ -352,6 +355,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::UntapOnlyChosenType(_)
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
+        | Governed::IgnoreShroud(_)
+        | Governed::BecomeEnchanted(_)
+        | Governed::GainControl(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
         | Governed::CantAttackMatchingPlaneswalkers { .. }

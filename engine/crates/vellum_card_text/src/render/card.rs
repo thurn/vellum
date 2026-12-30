@@ -132,6 +132,7 @@ fn said_together(ctx: &mut Ctx, abilities: &'static [Ability]) -> Option<(String
         .or_else(|| ctx.attached_otherwise(abilities))
         .or_else(|| ctx.attached_requirement(abilities))
         .or_else(|| ctx.types_replaced(abilities))
+        .or_else(|| ctx.kept_from_others(abilities))
 }
 
 fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Castings>) -> String {

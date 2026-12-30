@@ -657,6 +657,7 @@ impl Ctx {
                 | Rewrite::DrawFirst(_)
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
+                | Rewrite::DealtToItsController
                 | Rewrite::RedirectNext { .. }
                 | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }

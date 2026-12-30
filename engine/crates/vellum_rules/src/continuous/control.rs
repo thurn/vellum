@@ -10,7 +10,7 @@ mod to_opponents;
 
 pub(crate) use to_opponents::to_opponents;
 
-use super::{bound, control_changes, layers, start};
+use super::{bound, control_changes, layers, rule_change, start};
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::casting::targets::random::below;
@@ -97,7 +97,8 @@ fn give_control<L: Layout>(
 /// "Gain control of [permanents]" ([`Modification::Control`]) and "[player] gains control of
 /// [permanents]" ([`Modification::ControlBy`]), for each part of a resolving effect that says
 /// so. False when one names no player, as a target that has become illegal does, so the effect
-/// does nothing.
+/// does nothing. A permanent that the player can't gain control of stays as it is
+/// ([`rule_change::obtainable`]).
 pub(crate) fn change_control<L: Layout>(
     run: &mut Run<'_, '_, L>,
     permanents: Permanents<L>,
@@ -115,7 +116,7 @@ pub(crate) fn change_control<L: Layout>(
         let Some(player) = player else {
             return Ok(false);
         };
-        let mut left = permanents;
+        let mut left = rule_change::obtainable(run.game(), permanents, player)?;
         while let Some(permanent) = run.state().next_permanent(&mut left) {
             let (game, resolution) = run.resolving();
             give_control(game, resolution, permanent, player, lasting)?;
@@ -174,6 +175,11 @@ pub(crate) fn at_random<L: Layout>(
             permanent = rest;
         }
     }
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    chosen.retain(|&(permanent, player)| {
+        !rule_change::cant_gain_control(game.state, game.table, permanent.slot(), player)
+    });
     for (permanent, player) in chosen {
         let (game, resolution) = run.resolving();
         give_control(
@@ -215,6 +221,9 @@ enum Exchange<L: Layout> {
 ///
 /// [CR 701.12b](https://yawgatog.com/resources/magic-rules/#R70112b): "If, on the other hand,
 /// those permanents are controlled by the same player, the exchange effect does nothing."
+///
+/// Nor can one be completed that would give a player a permanent they can't gain control of
+/// ([`rule_change::cant_gain_control`]).
 fn exchange_of<L: Layout>(
     run: &Run<'_, '_, L>,
     first: Objects,
@@ -222,7 +231,11 @@ fn exchange_of<L: Layout>(
 ) -> Option<Exchange<L>> {
     let s = run.state();
     if let Some((a, b)) = two_permanents(run, first, second) {
-        return (s.controller(a.slot()) != s.controller(b.slot()))
+        let (of_a, of_b) = (s.controller(a.slot()), s.controller(b.slot()));
+        let barred = |permanent: Permanent<L>, player| {
+            rule_change::cant_gain_control(s, run.scene().t, permanent.slot(), player)
+        };
+        return (of_a != of_b && !barred(a, of_b) && !barred(b, of_a))
             .then_some(Exchange::Permanents(a, b));
     }
     if first == second {
@@ -275,8 +288,10 @@ fn exchange_with_spell<L: Layout>(
         .find_map(|(permanent, spell)| {
             let permanent = s.permanent_at(run.permanents(permanent).slots().sole()?)?;
             let spell = s.spell(s.object_ref(run.scene().objects(spell).sole()?))?;
-            (s.controller(permanent.slot()) != s.controller(spell.slot()))
-                .then_some(Exchange::WithSpell(permanent, spell))
+            let caster = s.controller(spell.slot());
+            (s.controller(permanent.slot()) != caster
+                && !rule_change::cant_gain_control(s, run.scene().t, permanent.slot(), caster))
+            .then_some(Exchange::WithSpell(permanent, spell))
         })
 }
 
@@ -372,6 +387,11 @@ pub(crate) fn exchange_chosen<L: Layout>(
             let permanent = split_permanent(game.state, game.sink, permanent)?;
             changes.push((permanent, taker));
         }
+    }
+    if changes.iter().any(|&(permanent, taker)| {
+        rule_change::cant_gain_control(game.state, game.table, permanent.slot(), taker)
+    }) {
+        return Ok(Outcome::NOTHING);
     }
     let effects: Vec<_> = (changes.iter())
         .map(|&(permanent, taker)| Continuous::Layer(permanent, LayerChange::Control(taker)))

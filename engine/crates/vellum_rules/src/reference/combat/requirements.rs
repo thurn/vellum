@@ -362,3 +362,20 @@ pub(super) fn one_attacker_demanded<L: Layout>(s: &State<L>, t: &GameTable) -> b
             })
     })
 }
+
+/// How many abilities of the creature in `slot` say that every creature of its controller attacks if
+/// it does.
+pub(super) fn brings_every_creature<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> usize {
+    (s.abilities(t, slot))
+        .filter(|&(index, ability)| {
+            ability.kind() == AbilityKind::Static
+                && (ability.rule())
+                    .is_some_and(|rule| matches!(rule.what, Governed::AllAttackIfThisDoes))
+                && crate::interpret::static_condition_holds(s, t, slot, index, ability)
+        })
+        .count()
+}

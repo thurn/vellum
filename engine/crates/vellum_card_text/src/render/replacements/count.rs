@@ -105,6 +105,7 @@ impl Count {
             | Rewrite::ChooseSharedCardType(_)
             | Rewrite::Madness
             | Rewrite::DealtTo(_)
+            | Rewrite::DealtToItsController
             | Rewrite::RedirectNext { .. }
             | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }

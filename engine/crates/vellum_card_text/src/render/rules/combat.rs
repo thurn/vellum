@@ -147,6 +147,10 @@ impl Ctx {
             Governed::AtLeastOneAttacker => requirements::must_attack_with_one(who),
             Governed::AllAttackIfAnyDoes => requirements::all_attack_if_any_does().to_owned(),
             Governed::AllAttackIfAnyMatchingDoes(filter) => self.all_attack_if_any_matching(filter),
+            Governed::AllAttackIfThisDoes => {
+                let this = self.objects(Objects::This);
+                format!("if {this} attacks, all creatures {who} control attack if able")
+            }
             Governed::AttacksIfOthersAttack(objects) => {
                 let also = self.objects(objects);
                 format!("if a creature you control attacks, {also} also attacks if able")
@@ -557,6 +561,9 @@ impl Ctx {
             | Governed::UntapOnlyChosenType(_)
             | Governed::TurnFaceUp(_)
             | Governed::IgnoreHexproof(_)
+            | Governed::IgnoreShroud(_)
+            | Governed::BecomeEnchanted(_)
+            | Governed::GainControl(_)
             | Governed::TriggerWard(_)
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::CantAttackMatchingPlaneswalkers { .. }

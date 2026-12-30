@@ -151,6 +151,19 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::UntapAtMost { permanents, limit } => untap_limit_neighbours(permanents, limit),
         G::TurnFaceUp(o) => objects_of(o, G::TurnFaceUp),
         G::IgnoreHexproof(_) | G::TriggerWard(_) => small::hexproof_or_ward(what),
+        G::BecomeEnchanted(o) => objects_of(o, G::BecomeEnchanted),
+        G::GainControl(o) => objects_of(o, G::GainControl),
+        // Whether or not this creature attacks, or whichever creature does.
+        G::AllAttackIfThisDoes => vec![
+            (
+                "must attack".to_owned(),
+                G::MustAttack(vellum_card::Objects::This),
+            ),
+            (
+                "only this one attacks if others do".to_owned(),
+                G::AttacksIfOthersAttack(vellum_card::Objects::This),
+            ),
+        ],
         G::CantBeTargetedByOpponents(o) => objects_of(o, G::CantBeTargetedByOpponents),
         G::CantBeTargetedByOpponentsSpells { objects: o, spells } => small::untargetable(o, spells),
         G::CantBeTargetedByOpponentsAbilities {
@@ -356,6 +369,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::MustAttackYouOrPlaneswalkers
         | G::AtLeastOneAttacker
         | G::AllAttackIfAnyDoes
+        | G::IgnoreShroud(_)
         | G::AttacksIfOthersAttack(_)
         | G::BeAttackedWithPlaneswalkers
         | G::LookAtExiledWithThis

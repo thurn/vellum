@@ -194,7 +194,10 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::UmbraArmor(_)),
         Capability::ReplacesDestruction,
     ) | Capabilities::when(
-        matches!(rule.what, Governed::CantTargetWhenCasting(_)),
+        matches!(
+            rule.what,
+            Governed::CantTargetWhenCasting(_) | Governed::BecomeEnchanted(_)
+        ),
         Capability::LimitsCastTargets,
     ) | Capabilities::when(
         // The colors and card types of an ability's source that leaves before the ability resolves are kept, as

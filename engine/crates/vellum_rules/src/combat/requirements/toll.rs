@@ -8,7 +8,9 @@
 //! ([`vellum_card::Governed::AttacksIfOthersAttack`]) is the same requirement of one creature
 //! ([`super::if_others`]), and "If a creature with a magnet counter on it attacks, all creatures
 //! with magnet counters on them attack if able." of some of them ([`super::together`]), which
-//! counts once one of those is declared. [`conditional`] counts all three.
+//! counts once one of those is declared. "If this creature attacks, all creatures you control attack
+//! if able." ([`vellum_card::Governed::AllAttackIfThisDoes`]) is one of every creature once that one
+//! is declared ([`super::if_this`]). [`conditional`] counts all four.
 //!
 //! So a declaration of some attackers counts one more requirement for each creature in it and each
 //! such permanent, and must obey the most that any declaration of attackers can. Declaring no
@@ -24,7 +26,7 @@
 
 use super::hosts::Hosts;
 use super::solitary::Solitary;
-use super::{AttackBoard, AttackPick, if_others, together};
+use super::{AttackBoard, AttackPick, if_others, if_this, together};
 use crate::combat::attack_cost::AttackCosts;
 use crate::continuous::rule_change::makers;
 use crate::fixed::Full;
@@ -60,16 +62,17 @@ fn count_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
 }
 
 /// How many requirements of the creature in `slot` count only once some creature attacks: the
-/// [`count`] on each creature, its own ([`if_others::count`]), and those it has with some other
-/// creatures of which one attacks by now ([`together::count`]).
+/// [`count`] on each creature, those of the creatures declared ([`if_this::count`]), its own
+/// ([`if_others::count`]), and those it has with some other creatures of which one attacks by now
+/// ([`together::count`]).
 pub(super) fn conditional<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u32 {
-    count(s, t) + if_others::count(s, t, slot) + together::count(s, t, slot)
+    count(s, t) + if_this::count(s, t) + if_others::count(s, t, slot) + together::count(s, t, slot)
 }
 
 /// Whether some creature may have a [`conditional`] requirement that any attack sets off.
 #[inline]
 pub(super) fn conditional_possible<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    if_others::possible(t) || count(s, t) > 0
+    if_others::possible(t) || count(s, t) > 0 || if_this::count(s, t) > 0
 }
 
 /// Whether declaring no attacker is legal though attacking would obey requirements: some of them

@@ -201,6 +201,9 @@ impl crate::RuleChange {
             | Governed::UmbraArmor(objects)
             | Governed::TurnFaceUp(objects)
             | Governed::IgnoreHexproof(objects)
+            | Governed::IgnoreShroud(objects)
+            | Governed::BecomeEnchanted(objects)
+            | Governed::GainControl(objects)
             | Governed::TriggerWard(objects)
             | Governed::BeAttacked(objects)
             | Governed::OfPermanents {
@@ -447,6 +450,7 @@ impl crate::RuleChange {
             | Governed::AttackNearest(_)
             | Governed::AttackHighestLifeOpponent
             | Governed::AllAttackIfAnyDoes
+            | Governed::AllAttackIfThisDoes
             | Governed::PlayersCreaturesAttackYouIfAble
             | Governed::AttackEachOther
             | Governed::BlocksByRandomPiles

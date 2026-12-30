@@ -466,6 +466,7 @@ impl Ability {
                 | Rewrite::OrderPlanarTopTwo
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
+                | Rewrite::DealtToItsController
                 | Rewrite::RedirectNext { .. }
                 | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }

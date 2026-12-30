@@ -85,6 +85,8 @@ pub(super) enum Change {
     RedirectTo { to_this: bool },
     /// Deals the damage to the permanent chosen as the effect began (see CR 614.9).
     RedirectToChosen,
+    /// Deals it to the controller of the permanent it would be dealt to ([`to_controller`]).
+    RedirectToController,
     /// Deals as much of it as is left of the effect to what was chosen as the effect began, and
     /// uses that much up ([`redirect_next`]).
     RedirectNext,

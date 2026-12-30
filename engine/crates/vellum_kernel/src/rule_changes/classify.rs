@@ -194,6 +194,7 @@ impl RuleKind {
                 | Governed::BeSacrificed(_)
                 | Governed::UmbraArmor(_)
                 | Governed::TurnFaceUp(_)
+                | Governed::BecomeEnchanted(_)
                 | Governed::LegendRule(_)
                 | Governed::StationsWith { .. }
                 | Governed::StationsWithPowerTimes { .. }
@@ -208,6 +209,11 @@ impl RuleKind {
                 | Governed::CantUntap(_),
                 _,
             ) => untap::of(rule),
+            // "Other players can't gain control of them": asked as each would gain control.
+            (Governed::GainControl(_), When::Never) => {
+                super::permanents::of_a_ban(rule.what).and_then(for_players)
+            }
+            (Governed::IgnoreShroud(_), _) => super::targeting::of_shroud(rule),
             // "Untap this artifact during each other player's untap step": of the permanent itself
             // or of the permanents a filter accepts, read for its controller.
             (
@@ -478,6 +484,7 @@ impl RuleKind {
                 | Governed::AtLeastOneAttacker
                 | Governed::AllAttackIfAnyDoes
                 | Governed::AllAttackIfAnyMatchingDoes(_)
+                | Governed::AllAttackIfThisDoes
                 | Governed::AttacksIfOthersAttack(_)
                 | Governed::GoadedMatching(_)
                 | Governed::Goaded
@@ -647,7 +654,8 @@ impl RuleKind {
                 | Governed::PlayFromYourExile { .. }
                 | Governed::SpellXAtMost(_)
                 | Governed::CountedAsNamedBySpell { .. }
-                | Governed::CantTargetWhenCasting(_),
+                | Governed::CantTargetWhenCasting(_)
+                | Governed::GainControl(_),
                 _,
             ) => Err(Unchecked::Rule),
         }

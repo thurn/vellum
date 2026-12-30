@@ -50,6 +50,7 @@ impl Change {
             | Change::AtLeast(_)
             | Change::RedirectTo { .. }
             | Change::RedirectToChosen
+            | Change::RedirectToController
             | Change::RedirectNext
             | Change::RedirectNextEvent
             | Change::MayTake

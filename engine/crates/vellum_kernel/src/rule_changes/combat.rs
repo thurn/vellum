@@ -417,6 +417,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
                 Err(Unchecked::Players)
             }
         }
+        // Of the creature with the ability, about every creature of its controller.
+        Governed::AllAttackIfThisDoes => for_controller(rule, RuleKind::AllAttackIfThisDoes),
         // Of the creature with the ability, or of the one that the permanent with it is attached to.
         Governed::AttacksIfOthersAttack(Objects::This | Objects::AttachedTo) => {
             for_controller(rule, RuleKind::AttacksIfOthersAttack)
@@ -732,6 +734,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::UntapOnlyChosenType(_)
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
+        | Governed::IgnoreShroud(_)
+        | Governed::BecomeEnchanted(_)
+        | Governed::GainControl(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
         | Governed::CantAttackMatchingPlaneswalkers { .. }

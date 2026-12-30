@@ -19,7 +19,7 @@ pub(super) static CURFEW: CardDef = vellum_card::card(
 
 /// Whether P0 may end the declaration now, and the creatures P0 is offered, after the reference has
 /// checked every declaration from the start of one.
-fn offered(g: &mut Pod) -> (bool, Vec<Slot>) {
+pub(super) fn offered(g: &mut Pod) -> (bool, Vec<Slot>) {
     let d = g.pass_until(DecisionKind::Attacker);
     if !(g.s.permanents().slots()).any(|slot| g.s.object(slot).is_attacking()) {
         verify_all_paths(&g.s, &g.t);
@@ -36,7 +36,7 @@ fn offered(g: &mut Pod) -> (bool, Vec<Slot>) {
     )
 }
 
-fn declare(g: &mut Pod, creature: Slot, player: Seat) {
+pub(super) fn declare(g: &mut Pod, creature: Slot, player: Seat) {
     let d = g.decide();
     g.pick(&d, Opt::attack(creature));
     let aim = g.decide();
@@ -134,12 +134,13 @@ pub(super) static WEB: CardDef = vellum_card::card(
         })])],
 );
 const WEB_DECK: &Decklist = &[
-    (20, "Test Land"),
+    (19, "Test Land"),
     (4, "Test Bear"),
     (2, "Test Raider"),
     (2, "Test Web"),
     (1, "Test Payer"),
     (1, "Test Narrows"),
+    (1, "Test Leader"),
 ];
 
 /// P0's Bear, with a magnet counter on each of the two and of the Raider that `magnets` says, and a
@@ -181,6 +182,21 @@ fn matching_creatures_attack_together() {
         declare(&mut g, raider, Seat::P1);
         assert_eq!(offered(&mut g), (true, vec![free]), "{webs:?}");
     }
+}
+
+/// "If this creature attacks, all creatures you control attack if able." of a creature without a
+/// counter still holds once one with a counter attacks: every creature must follow.
+#[test]
+fn a_creature_that_brings_every_other_does_so_beside_a_web() {
+    let (mut g, [bear, ..]) = magnets(&[Seat::P0], [true, false, false]);
+    let leader = g.put(Seat::P0, "Test Leader");
+    assert!(offered(&mut g).0);
+    declare(&mut g, leader, Seat::P1);
+    assert!(!offered(&mut g).0);
+    declare(&mut g, bear, Seat::P1);
+    let (done, others) = offered(&mut g);
+    assert!(!done);
+    assert_eq!(others.len(), 2);
 }
 
 /// One without a counter sets nothing off.

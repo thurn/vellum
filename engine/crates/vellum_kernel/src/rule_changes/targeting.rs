@@ -140,6 +140,21 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
     }
 }
 
+/// The kind of "[this] can be the target of spells and abilities controlled by [player] as though it
+/// didn't have shroud": of the permanent with the ability, for one player settled as the effect
+/// begins.
+pub(super) fn of_shroud(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
+    if !matches!(
+        (rule.what, rule.when),
+        (Governed::IgnoreShroud(Objects::This), When::AsUsual)
+    ) {
+        return Err(Unchecked::Rule);
+    }
+    matches!(rule.players, Players::Target(_) | Players::You)
+        .then_some(RuleKind::IgnoresShroud)
+        .ok_or(Unchecked::Players)
+}
+
 /// The kind of a ban on targeting `objects` with abilities: the permanent that says it, or
 /// permanents that a filter accepts.
 pub(super) fn of_abilities(objects: Objects, when: When) -> Result<RuleKind, Unchecked> {

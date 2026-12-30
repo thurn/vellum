@@ -572,6 +572,16 @@ impl Replacement {
         }
     }
 
+    /// "All damage that would be dealt to [the permanents `matching` accepts] is dealt to its
+    /// controller instead" ([`Rewrite::DealtToItsController`]): Treacherous Link, of the enchanted
+    /// creature.
+    pub const fn redirects_damage_to_its_controller(matching: &'static DamageMatch) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::DealtToItsController,
+        }
+    }
+
     /// "All damage that would be dealt to [the recipients `matching` accepts] is dealt to
     /// [objects] instead" ([`Rewrite::DealtTo`]), of permanents as well as of players: Ancient
     /// Adamantoise's "All damage that would be dealt to you and other permanents you control is

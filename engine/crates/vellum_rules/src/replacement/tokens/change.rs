@@ -182,6 +182,7 @@ impl Change {
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::ShuffleIntoLibrary
             | Rewrite::DealtTo(_)
+            | Rewrite::DealtToItsController
             | Rewrite::RedirectNext { .. }
             | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }

@@ -445,9 +445,7 @@ pub enum RuleKind {
     /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
     CrewsWith,
     /// The permanent with the ability, or each that its filter accepts, can't be sacrificed (see
-    /// [CR 101.2]): "the "can't" effect takes precedence." Asked of a permanent wherever one is offered or taken for a sacrifice.
-    ///
-    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    /// CR 101.2). Asked of a permanent wherever one is offered or taken for a sacrifice.
     CantBeSacrificed,
     /// The Aura with the ability has umbra armor (see [CR 702.89a]): it is destroyed in place of
     /// the permanent it enchants. Asked of each Aura attached to a permanent about to be
@@ -459,10 +457,8 @@ pub enum RuleKind {
     /// untap steps (see CR 502.3). Asked of the permanents that say it as an untap step begins.
     UntapLimit,
     /// What the permanent with the ability is attached to, or each permanent a filter accepts,
-    /// can't be turned face up (see [CR 101.2]): "the "can't" effect takes precedence." Asked of a face-down permanent
-    /// wherever the special action is offered or an effect would turn it up.
-    ///
-    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    /// can't be turned face up (see CR 101.2). Asked of a face-down permanent wherever the special
+    /// action is offered or an effect would turn it up.
     CantTurnFaceUp,
     /// The permanents a filter accepts can be the targets of the spells and abilities of the
     /// controller of the permanent that says it, as though they didn't have hexproof (see
@@ -476,6 +472,16 @@ pub enum RuleKind {
     ///
     /// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
     WardNeverTriggers,
+    /// The permanent this is on can be the target of one player's spells and abilities as though it
+    /// didn't have shroud (see CR 702.18a). Only a resolving effect starts it, with that player's
+    /// seat as its number ([`crate::state::Continuous::RuleBy`]).
+    IgnoresShroud,
+    /// No Aura can be attached to the permanents a filter accepts (see CR 303.4), but one that is
+    /// stays. Only a static ability makes it.
+    CantBeEnchanted,
+    /// The players this applies to can't gain control of the permanents a filter accepts (see CR
+    /// 101.2). Only a static ability makes it.
+    CantGainControl,
     /// The creature this is about blocks if able, whatever it blocks (see [CR 509.1c]): "The
     /// defending player checks each creature they control to see whether it's affected by any
     /// requirements (effects that say a creature must block, or that it must block if some
@@ -513,24 +519,15 @@ pub enum RuleKind {
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     PayLife,
-    /// The creature this is about can't become suspected (see [CR 101.2]): "the "can't" effect
-    /// takes precedence." Asked of each creature an instruction would suspect, of its own
-    /// abilities and those of what is attached to it.
-    ///
-    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    /// The creature this is about can't become suspected (see CR 101.2). Asked of each creature an
+    /// instruction would suspect, of its own abilities and those of what is attached to it.
     CantBecomeSuspected,
-    /// The creature this is about can't crew Vehicles (see [CR 101.2]): "the "can't" effect takes
-    /// precedence." Asked of each creature that could be tapped for a crew cost, of its own abilities
-    /// and those of what is attached to it.
-    ///
-    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    /// The creature this is about can't crew Vehicles (see CR 101.2). Asked of each creature that could
+    /// be tapped for a crew cost, of its own abilities and those of what is attached to it.
     CantCrew,
-    /// The permanent this is about can't transform (see [CR 101.2]): "the "can't" effect takes
-    /// precedence." Asked of each permanent an instruction, or a daybound or nightbound ability,
-    /// would transform, of its own abilities, those of what is attached to it, and those of the
-    /// permanents whose filter accepts it.
-    ///
-    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    /// The permanent this is about can't transform (see CR 101.2). Asked of each permanent an
+    /// instruction, or a daybound or nightbound ability, would transform, of its own abilities, those
+    /// of what is attached to it, and those of the permanents whose filter accepts it.
     CantTransform,
     /// No creature can attack the players this applies to, nor a planeswalker they control where
     /// the rule change says so ([`vellum_card::Governed::BeAttackedWithPlaneswalkers`], see
@@ -799,6 +796,9 @@ pub enum RuleKind {
     /// attacker, every creature of that opponent attacks if able (see CR 508.1d). Only a static
     /// ability makes it, and the declaration of attackers reads the permanents that say it.
     AllAttackIfAnyDoes,
+    /// Once the creature with this ability is declared as an attacker, every creature of its
+    /// controller attacks if able (see CR 508.1d). Only a static ability makes it.
+    AllAttackIfThisDoes,
     /// The creature this is about can block creatures with landwalk as though they didn't have it
     /// (see CR 702.14c, see CR 609.4). Only a static ability makes it. Asked of a blocker for an
     /// attacker with landwalk.

@@ -16,7 +16,11 @@ impl Ctx {
     }
 
     /// [`Ctx::redirected_damage`], with whom it is dealt to instead already worded.
-    pub(super) fn redirected_damage_to(&mut self, matching: DamageMatch, instead: &str) -> String {
+    pub(in crate::render) fn redirected_damage_to(
+        &mut self,
+        matching: DamageMatch,
+        instead: &str,
+    ) -> String {
         let whom = match matching.to {
             None => "players and permanents".to_owned(),
             Some(Recipients::Players(players) | Recipients::PlayersWho(players, _)) => {

@@ -6,7 +6,7 @@
 use vellum_card::{Objects, Players, Prompt, Purpose};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::{control_changes, give_control};
+use super::{control_changes, give_control, layers, rule_change};
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::decision::{DecisionKind, Opt};
@@ -58,6 +58,11 @@ pub(crate) fn to_opponents<L: Layout>(
         }
     }
     let mut given = Bitboard::EMPTY;
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    chosen.retain(|&(slot, opponent)| {
+        !rule_change::cant_gain_control(game.state, game.table, slot, opponent)
+    });
     for (slot, opponent) in chosen {
         let (game, resolution) = run.resolving();
         let Some(mut permanent) = game.state.permanent_at(slot) else {

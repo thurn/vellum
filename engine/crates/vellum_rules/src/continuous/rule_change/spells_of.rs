@@ -43,6 +43,9 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::UntapOnlyChosenType(_)
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
+        | Governed::IgnoreShroud(_)
+        | Governed::BecomeEnchanted(_)
+        | Governed::GainControl(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
         | Governed::CantAttackMatchingPlaneswalkers { .. }
@@ -181,6 +184,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackLimitAgainst(..)
         | Governed::AllAttackIfAnyDoes
         | Governed::AllAttackIfAnyMatchingDoes(_)
+        | Governed::AllAttackIfThisDoes
         | Governed::AttacksIfOthersAttack(_)
         | Governed::GoadedMatching(_)
         | Governed::Goaded

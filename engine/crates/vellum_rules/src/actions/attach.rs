@@ -41,8 +41,13 @@ pub(crate) mod each_to_opponent;
 ///
 /// [CR 303.4d](https://yawgatog.com/resources/magic-rules/#R3034d): "An Aura can't enchant
 /// itself. ... An Aura that's also a creature can't enchant anything."
+///
+/// A permanent that "can't be enchanted" takes no Aura ([`rule_change::cant_be_enchanted`]), but one
+/// that is attached to it stays ([`may_stay_enchanting`]).
 pub fn may_enchant<L: Layout>(s: &State<L>, t: &GameTable, aura: L::Slot, host: L::Slot) -> bool {
-    enchants(s, t, aura, host, || protection::protected(s, t, host, aura))
+    enchants(s, t, aura, host, || {
+        protection::protected(s, t, host, aura) || rule_change::cant_be_enchanted(s, t, host)
+    })
 }
 
 /// Whether the Aura in `aura`, on the battlefield, could have enchanted the permanent that was in

@@ -425,8 +425,12 @@ pub(crate) fn redirects<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         return false;
     }
     let redirects = |_, a: &Ability, r: &Replacement| {
-        (a.kind() == AbilityKind::Replacement && matches!(r.rewrite, Rewrite::DealtTo(_)))
-            .then_some(())
+        (a.kind() == AbilityKind::Replacement
+            && matches!(
+                r.rewrite,
+                Rewrite::DealtTo(_) | Rewrite::DealtToItsController
+            ))
+        .then_some(())
     };
     super::super::replacements(s, t, ReplacementKind::Damage, redirects)
         .next()
@@ -436,7 +440,8 @@ pub(crate) fn redirects<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 /// Adds the static abilities that deal the damage `p` to a permanent instead
 /// ([`Rewrite::DealtTo`]): "All damage that would be dealt to you is dealt to enchanted creature
 /// instead", "All damage that would be dealt to you and other permanents you control is dealt to
-/// this creature instead". One that names no permanent on the battlefield does not apply (see
+/// this creature instead"; or to the controller of the permanent it would be dealt to
+/// ([`super::to_controller`]). One that names no permanent on the battlefield does not apply (see
 /// CR 614.9), nor one that names the permanent the damage would be dealt to already. They are no
 /// prevention effects, so they apply to damage that can't be prevented too. Out of line: only a
 /// game with such a card or another damage replacement comes here.
@@ -449,13 +454,14 @@ pub(super) fn redirected<L: Layout>(
     add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
 ) -> Result<(), Full> {
     let redirects = |_, a: &Ability, r: &Replacement| {
-        if let Rewrite::DealtTo(to) = r.rewrite
-            && a.kind() == AbilityKind::Replacement
-        {
-            Some((r.replaces, to))
-        } else {
+        let to = if let Rewrite::DealtTo(to) = r.rewrite {
+            Some(to)
+        } else if r.rewrite == Rewrite::DealtToItsController {
             None
-        }
+        } else {
+            return None;
+        };
+        (a.kind() == AbilityKind::Replacement).then_some((r.replaces, to))
     };
     for (slot, ability, a, (replaces, to)) in
         super::super::replacements(s, t, ReplacementKind::Damage, redirects)
@@ -470,6 +476,13 @@ pub(super) fn redirected<L: Layout>(
         if !applies {
             continue;
         }
+        let Some(to) = to else {
+            if let Some(candidate) = super::to_controller::candidate(s, p, (slot, ability)) {
+                crate::coverage::hit(a);
+                add(candidate)?;
+            }
+            continue;
+        };
         let to_this = matches!(to, Objects::This);
         let Some(host) = redirected_to(s, slot, to_this) else {
             continue;

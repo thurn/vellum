@@ -219,6 +219,7 @@ impl RuleKind {
                 | RuleKind::MustAttack
                 | RuleKind::AttacksPermanent
                 | RuleKind::AttacksIfOthersAttack
+                | RuleKind::AllAttackIfThisDoes
                 | RuleKind::Goaded
                 | RuleKind::Alone
                 | RuleKind::CombatLimit
@@ -247,7 +248,7 @@ impl RuleKind {
     /// The combat kinds asked of the creature they are about ([`RuleKind::is_combat`]): the
     /// kinds read by the combat requirements and restrictions walker. A ban on attacking
     /// uses its own rule set, shared by static and temporary prohibitions.
-    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 23] = [
+    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 24] = [
         RuleKind::MustBlock,
         RuleKind::MustBeBlocked,
         RuleKind::RequireBlock,
@@ -260,6 +261,7 @@ impl RuleKind {
         RuleKind::MustAttack,
         RuleKind::AttacksPermanent,
         RuleKind::AttacksIfOthersAttack,
+        RuleKind::AllAttackIfThisDoes,
         RuleKind::Goaded,
         RuleKind::Alone,
         RuleKind::BlocksIfAble,
@@ -278,9 +280,10 @@ impl RuleKind {
     /// [`RuleKind::CantBlock`], [`RuleKind::StaysTapped`], which the untap step reads of
     /// each permanent, [`RuleKind::CantPhaseIn`], [`RuleKind::PermanentCantGetAnyCounters`], which
     /// putting a counter on it reads, [`RuleKind::CantActivateOn`], which activating one of its
-    /// abilities reads, [`RuleKind::Ignored`], which the ban it is about reads, and
-    /// [`RuleKind::EndedFor`], which a player with priority may pay). "Can't be attacked" is read of the planeswalker's own abilities alone, so
-    /// only a static ability makes it.
+    /// abilities reads, [`RuleKind::Ignored`], which the ban it is about reads,
+    /// [`RuleKind::EndedFor`], which a player with priority may pay, and [`RuleKind::IgnoresShroud`],
+    /// which choosing it as a target reads). "Can't be attacked" is read of the planeswalker's own
+    /// abilities alone, so only a static ability makes it.
     #[inline]
     pub(super) const fn started_on_a_permanent(self) -> bool {
         matches!(
@@ -299,6 +302,7 @@ impl RuleKind {
                 | RuleKind::CantBeTargeted
                 | RuleKind::Ignored
                 | RuleKind::EndedFor
+                | RuleKind::IgnoresShroud
         ) || (self.is_combat()
             && !self.of_players()
             && !matches!(
@@ -311,6 +315,7 @@ impl RuleKind {
                     | RuleKind::PlayerAttackersLimited
                     | RuleKind::AttackCostPart
                     | RuleKind::AttacksIfOthersAttack
+                    | RuleKind::AllAttackIfThisDoes
                     | RuleKind::ReachAgainst
                     | RuleKind::BlocksShadow
                     | RuleKind::BlockThoughTapped
@@ -348,6 +353,8 @@ impl RuleKind {
                 | RuleKind::MayVoteAgain
                 | RuleKind::ExtraDevotion
                 | RuleKind::CantBeTargeted
+                | RuleKind::CantBeEnchanted
+                | RuleKind::CantGainControl
                 | RuleKind::CantSearchLibraries
                 | RuleKind::ControlSearchAndExileFound
                 | RuleKind::ReachAgainst

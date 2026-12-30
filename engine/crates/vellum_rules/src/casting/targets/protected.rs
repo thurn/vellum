@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Filters targets under the rules declared by the parent module.
 
-use vellum_card::{Colors, FaceIx, Keywords, TargetSpec, Types};
+use vellum_card::{Colors, FaceIx, Keywords, Subtype, TargetSpec, Types};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -12,7 +12,7 @@ use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::protection::{self, Threat};
-use crate::state::{Casting, ObjectRef, StackEntry, StackItem, State, Zone};
+use crate::state::{Casting, ObjectRef, RuleKind, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::timing::needs_flash_target;
@@ -31,7 +31,9 @@ use super::{Chooser, Itself, SpellPreview, player_matches};
 /// target the permanent, and so may a copy of a spell, but no ability of an opponent or copy of
 /// one may ([CR 702.11d]): "A “hexproof from [quality]” ability is a hexproof ability."
 /// Shroud and ordinary hexproof apply even when the source is unavailable. An effect may let `you`
-/// ignore hexproof ([`rule_change::ignores_hexproof`]), but not shroud or protection.
+/// ignore hexproof ([`rule_change::ignores_hexproof`]) or the shroud of one permanent
+/// ([`rule_change::ignores_shroud`]), but not protection. No Aura spell can target a permanent that
+/// can't be enchanted ([`rule_change::cant_be_enchanted`]).
 ///
 /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
 /// [CR 702.11b]: https://yawgatog.com/resources/magic-rules/#R70211b
@@ -48,7 +50,12 @@ pub(super) fn targetable_objects<L: Layout>(
 ) -> Bitboard<L::Slot> {
     let cast_face = cast_face(&itself);
     let objects = if t.can(Capability::LimitsCastTargets) {
-        as_cast(s, t, objects, itself, you)
+        let objects = as_cast(s, t, objects, itself, you);
+        if !t.rules_of(RuleKind::CantBeEnchanted).is_empty() && is_aura_spell(s, t, &itself) {
+            objects.filter(|slot| !rule_change::cant_be_enchanted(s, t, slot))
+        } else {
+            objects
+        }
     } else {
         objects
     };
@@ -70,7 +77,10 @@ pub(super) fn targetable_objects<L: Layout>(
         {
             return true;
         }
-        if shroud && keywords.contains(Keywords::SHROUD) {
+        if shroud
+            && keywords.contains(Keywords::SHROUD)
+            && !rule_change::ignores_shroud(s, t, slot, you)
+        {
             return false;
         }
         if !hexproof || !s.opponents_of(s.controller(slot)).contains(you) {
@@ -168,6 +178,25 @@ fn quality_refuses<L: Layout>(
     }
     let (colors, types) = source_qualities(s, t, source, *itself);
     keywords.hexproof_from_source(colors, types)
+}
+
+/// Whether an Aura spell chooses or checks these targets: the one being cast, by the subtypes that its
+/// face has on the stack, one on the stack, or a copy of one. Of a copy only the card types are known
+/// here, and an enchantment spell with a target is an Aura spell (see CR 303.4a).
+#[cold]
+#[inline(never)]
+fn is_aura_spell<L: Layout>(s: &State<L>, t: &GameTable, itself: &Itself<L>) -> bool {
+    let subtypes = match (itself.preview, itself.spell) {
+        (Some(SpellPreview::Copy(qualities)), _) => {
+            return qualities.is_some_and(|(_, types)| types.contains(Types::ENCHANTMENT));
+        }
+        (Some(SpellPreview::Cast(face)), Some(slot)) => {
+            s.spell_characteristics(t, slot, face).subtypes
+        }
+        (_, Some(slot)) => s.subtypes_now(t, slot),
+        (_, None) => return false,
+    };
+    t.subtypes().has(Subtype::Aura).of(subtypes)
 }
 
 /// The face a spell not yet on the stack will be cast with.

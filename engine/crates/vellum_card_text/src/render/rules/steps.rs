@@ -191,6 +191,20 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
                 ctx.group(objects)
             )
         }
+        // The player is named by the effect that starts it ([`Ctx::change_rule`]).
+        Governed::IgnoreShroud(objects) => {
+            format!(
+                "{} can be the target of spells and abilities as though it didn't have shroud",
+                ctx.objects(objects)
+            )
+        }
+        Governed::BecomeEnchanted(objects) => {
+            format!("{} can't be enchanted", ctx.group(objects))
+        }
+        // "Other players can't gain control of them."
+        Governed::GainControl(objects) => {
+            format!("other players can't gain control of {}", ctx.group(objects))
+        }
         Governed::IgnoreOpponentHexproofFor(filter) => {
             let kind = Kind::Permanent;
             format!(

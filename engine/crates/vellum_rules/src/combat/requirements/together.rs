@@ -121,6 +121,9 @@ pub(super) struct Scene<S: SlotId> {
     /// The creatures that stay home, because attacking with one would set off what this scene
     /// leaves out.
     out: Bitboard<S>,
+    /// The requirements of every creature that an attacker makes ([`super::if_this`]) and that the
+    /// state doesn't show, because the declaration is measured from before that attacker.
+    each: u32,
 }
 
 impl<S: SlotId> Default for Scene<S> {
@@ -129,6 +132,7 @@ impl<S: SlotId> Default for Scene<S> {
             more: Vec::new(),
             begun: Vec::new(),
             out: Bitboard::EMPTY,
+            each: 0,
         }
     }
 }
@@ -136,7 +140,7 @@ impl<S: SlotId> Default for Scene<S> {
 impl<S: SlotId> Scene<S> {
     /// Whether this asks nothing more than the attackers already declared do.
     pub(super) fn is_plain(&self) -> bool {
-        self.more.is_empty()
+        self.more.is_empty() && self.each == 0
     }
 
     /// Whether the creature in `slot` stays home.
@@ -154,7 +158,8 @@ impl<S: SlotId> Scene<S> {
         (self.more.iter())
             .filter(|set| set.creatures.contains(slot))
             .map(|set| set.permanents)
-            .sum()
+            .sum::<u32>()
+            + self.each
     }
 
     /// The same requirements with every creature free to attack, as the most that can be obeyed is
@@ -166,12 +171,14 @@ impl<S: SlotId> Scene<S> {
         }
     }
 
-    /// [`Scene::with_everyone`] of the same declaration before its first attacker.
-    pub(super) fn at_the_start(&self) -> Scene<S> {
+    /// [`Scene::with_everyone`] of the same declaration before its first attacker, whose attackers
+    /// make `each` requirements of every creature.
+    pub(super) fn at_the_start(&self, each: u32) -> Scene<S> {
         Scene {
             more: [&self.begun[..], &self.more].concat(),
             begun: Vec::new(),
             out: Bitboard::EMPTY,
+            each,
         }
     }
 }
@@ -191,6 +198,7 @@ pub(super) fn scenes<L: Layout>(
         more: Vec::new(),
         begun,
         out: Bitboard::EMPTY,
+        each: 0,
     }];
     for set in waiting {
         let with: Vec<_> = (scenes.iter())
