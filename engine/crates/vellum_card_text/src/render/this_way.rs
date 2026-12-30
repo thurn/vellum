@@ -223,7 +223,10 @@ impl Ctx {
                     amount,
                     Amount::Power(_) | Amount::ManaValue(Objects::Sacrificed)
                 ) || self.discarded == Some(false)
-                    && matches!(amount, Amount::ManaValue(Objects::Those))
+                    && matches!(
+                        amount,
+                        Amount::ManaValue(Objects::Those | Objects::Discarded)
+                    )
             })
             .copied();
         // "Where X is the greatest mana value among cards discarded this way": measured from

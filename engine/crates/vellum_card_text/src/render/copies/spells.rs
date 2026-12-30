@@ -306,6 +306,19 @@ impl Ctx {
                 | CopyChange::AddKeywords(_) => all,
             });
         let the_copy = if single { "the copy" } else { "the copies" };
+        // "Except the copy is a 1/1 Spirit in addition to its other types".
+        if let [
+            CopyChange::PowerToughness(power, toughness),
+            CopyChange::AddSubtype(subtype),
+        ] = changes
+        {
+            let verb = if single { "is" } else { "are" };
+            let what = super::super::words::with_article(&format!(
+                "{power}/{toughness} {}",
+                subtype.name()
+            ));
+            return format!(", except {the_copy} {verb} {what} in addition to its other types");
+        }
         let mut except = colors.map_or(String::new(), |colors| {
             let words = super::super::words::colors(colors);
             format!(

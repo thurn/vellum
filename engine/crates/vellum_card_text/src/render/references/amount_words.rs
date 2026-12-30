@@ -383,6 +383,10 @@ impl Ctx {
             }
             // Right after a discard, "its" would read as the object acting: "That player
             // loses life equal to the discarded card's mana value".
+            // In the ability that the discard made, it is "that card".
+            Amount::ManaValue(Objects::Discarded) if self.carried_as.is_some() => {
+                "that card's mana value".to_owned()
+            }
             Amount::ManaValue(Objects::Those) if self.discarded == Some(false) => {
                 self.discarded_mana_value()
             }

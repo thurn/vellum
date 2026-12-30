@@ -37,6 +37,15 @@ impl Ctx {
         if acts.is_only(Act::PaysEcho) && matches!(trigger.subject, Subject::This) {
             return format!("when {}'s echo cost is paid", self.this);
         }
+        // "Whenever an ability of equipped creature is activated, if it isn't a mana ability".
+        if acts.is_only(Act::ActivatesAbility)
+            && matches!(trigger.subject, Subject::AttachedTo)
+            && self.objects(Objects::AttachedTo) == "equipped creature"
+        {
+            return "whenever an ability of equipped creature is activated, if it isn't a mana \
+                    ability"
+                .to_owned();
+        }
         if acts.within(Acts::PLAYERS) {
             // "Whenever you activate an ability that targets a creature or player".
             let aimed = if let Subject::A(Filter::Targets { what, only }) = trigger.subject {
@@ -257,6 +266,12 @@ pub(super) fn act_object(acts: Acts, subject: Subject) -> &'static str {
         (false, true) => "that Mount",
         (true, true) => "that permanent",
         (false, false) if aimed && acts.has(Act::ActivatesAbility) => "that ability",
+        // "Copy that ability", of an ability of the creature this is attached to.
+        (false, false)
+            if subject == Subject::AttachedTo && acts.has(Act::ActivatesAbility) =>
+        {
+            "that ability"
+        }
         (false, false) if acts.has(Act::ActivatesBySacrifice) => "that ability",
         (false, false) if acts.has(Act::Milled) => "that card",
         (false, false) if acts.has(Act::Enlists) || acts.has(Act::Connives) => "that creature",

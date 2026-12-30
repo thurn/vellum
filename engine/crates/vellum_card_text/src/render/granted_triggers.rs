@@ -309,6 +309,13 @@ impl Ctx {
             let noun = self.noun(*filter, kind).plural(kind);
             return format!("you discard one or more {noun} this way");
         }
+        // "When you discard a nonland card this way", of the one card discarded before a draw.
+        if let Condition::Is(Objects::Discarded, filter) = condition
+            && self.discarded == Some(false)
+        {
+            let noun = self.noun(filter, kind).indefinite(kind);
+            return format!("you discard {noun} this way");
+        }
         // "When you discard a card this way", of the one card just discarded.
         if let Condition::Compare(
             Amount::Count(Objects::Those),

@@ -51,6 +51,13 @@ impl Ctx {
         {
             return format!("its mana value was {least} or greater");
         }
+        // "If that spell's mana value is 5 or greater", of the spell that was cast or copied.
+        if let (Amount::ManaValue(Objects::TriggeredOn), Comparison::AtLeast, Amount::Fixed(least)) =
+            (left, comparison, right)
+            && self.trigger.map(|trigger| trigger.event) == Some(crate::TriggerEvent::CastsOrCopies)
+        {
+            return format!("that spell's mana value is {least} or greater");
+        }
         if comparison == Comparison::Prime {
             return self.prime(left);
         }
