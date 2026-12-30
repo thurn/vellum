@@ -22480,5 +22480,44 @@
       "refers only to cards in the exile zone that were put there as a result ",
       "of an instruction to exile them in the first ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sharpshooter Elf",
+    "scenario": [
+      "generated 10: cast from hand with a flying creature of toughness 10"
+    ],
+    "reason": [
+      "XMage makes the enters trigger optional, but the card says it deals ",
+      "damage, with no may"
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SharpshooterElf.java#SharpshooterElf",
+    "cr": [
+      "CR 603.3 (https://yawgatog.com/resources/magic-rules/#R6033): \"Once ",
+      "an ability has triggered, its controller puts it on the stack as an ",
+      "object that's not a card the next time a player would receive ",
+      "priority. See rule 117, 'Timing and Priority.' The ability becomes the ",
+      "topmost object on the stack. It has the text of the ability that ",
+      "created it, and no other characteristics. It remains on the stack ",
+      "until it's countered, it resolves, a rule causes it to be removed from ",
+      "the stack, or an effect moves it elsewhere.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Drillworks Mole",
+    "scenario": "generated 2: activate ability 0 on the battlefield",
+    "reason": [
+      "XMage requires exactly one commander target where the card says up to ",
+      "one, so it cannot activate the ability without a commander"
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/DrillworksMole.java#DrillworksMole",
+    "cr": [
+      "CR 115.6 (https://yawgatog.com/resources/magic-rules/#R1156): \"A ",
+      "spell or ability that requires targets may allow zero targets to be ",
+      "chosen. Such a spell or ability is still said to require targets, but ",
+      "that spell or ability is targeted only if one or more targets have ",
+      "been chosen for it.\""
+    ]
   }
 ]

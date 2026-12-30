@@ -343,6 +343,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Kenku Artificer",
+    "scenario": "generated 12: change types with every permanent an enchantment from hand",
+    "gap": "With Enchanted Evening on the battlefield, Forge never asks for the TargetCount answer the script gives the enters trigger, so the exporter passes priority until the game ends. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
     "card": "Kitt Kanto, Mayhem Diva",
     "scenario": "On an opponent's turn, tapping two creatures pumps and goads that player's creature",
     "gap": "Forge scripts the tap of two creatures as the cost of an ImmediateTrigger that its phase trigger plays, and the harness scripts a tap cost only where an effect asks a player to pay it, so Forge's AI taps without asking and the scripted picks go unused. XMage plays the scenario."
