@@ -620,6 +620,10 @@ impl Show {
             announced.over.to > now
         });
         self.rested = rested;
+        // Those the list had no room for take the place of those that ended.
+        if let Some(playing) = &mut self.playing {
+            playing.announce(&mut self.notices, self.table.data().notices);
+        }
     }
 
     /// Advances the clock to `now`, ending each script whose time is up and starting the next,

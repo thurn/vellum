@@ -8,14 +8,15 @@ use vellum_protocol::script::Notice;
 use super::{Playing, Show};
 use crate::notice::{self, Announced, Fade, NoticeRun, Place};
 
-/// How many notices the show holds before holding more allocates.
+/// How many notices the show holds at once. A script with more, such as a long run of coin flips,
+/// gives each later one as an earlier one ends.
 pub(super) const NOTICES: usize = 8;
 
 impl Playing {
     /// Adds each of its notices not added yet to `notices`, in real time: as the script starts,
     /// and for a script compiled over frames, those of the steps compiled since
-    /// (`super::part`). When the list is full, a notice replaces the one that ends first, so
-    /// that it allocates nothing.
+    /// (`super::part`). It allocates nothing: the notices that do not fit wait until those held
+    /// end (`Show::forget_ended`).
     pub(super) fn announce(&mut self, notices: &mut Vec<Announced>, tuning: Notices) {
         let given = self.notices_given.min(self.compiled.notices.len());
         let runs = &self.compiled.notices[given..];
@@ -23,9 +24,10 @@ impl Playing {
             let through = self.clock(at);
             runs.partition_point(|run| run.over.from <= through)
         });
+        let count = count.min(NOTICES.saturating_sub(notices.len()));
         self.notices_given = given + count;
         for run in &self.compiled.notices[given..self.notices_given] {
-            let announced = Announced {
+            notices.push(Announced {
                 place: Place::of(&run.notice),
                 fade: Fade::of(&run.notice, tuning),
                 turn: match run.notice {
@@ -39,12 +41,7 @@ impl Playing {
                 key: notice::key(self.number, run.step),
                 over: self.real_interval(run.over),
                 passes: run.passes,
-            };
-            if notices.len() < NOTICES {
-                notices.push(announced);
-            } else if let Some(first) = notices.iter_mut().min_by_key(|other| other.over.to) {
-                *first = announced;
-            }
+            });
         }
     }
 }

@@ -7,7 +7,7 @@
 //! At the beginning of combat on your turn, flip a coin until you lose a flip.
 //! Whenever a player wins a coin flip, draw a card.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

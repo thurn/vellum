@@ -713,6 +713,69 @@ fn a_d20_shows_its_number_once_it_lands_on_its_rollers_side() {
     }
 }
 
+/// One script can hold more coins than the show holds notices at once, and every one is shown.
+#[test]
+fn every_coin_of_a_long_run_is_shown() {
+    let flip = Act::Announce {
+        notice: Notice::Coin {
+            player: Side::YOU,
+            won: true,
+            source: ObjectId(u16::MAX),
+        },
+    };
+    let (mut client, steps) = client(scripted(vec![vec![flip]; 20], |_| {}));
+    assert_eq!(steps.len(), 20);
+    for (n, (from, to)) in steps.into_iter().enumerate() {
+        let frame = client.frame(from + (to - from) * 3 / 4);
+        let told = (frame.resolved.iter())
+            .any(|element| frame.name(element.name) == "You won the flip" && element.opacity > 0.9);
+        assert!(told, "flip {n} is not shown");
+    }
+}
+
+/// A tossed coin rises from the middle of the table and falls back to the same spot, and only then
+/// does its banner say who won. The next coin of the same ability is thrown once that banner has
+/// gone.
+#[test]
+fn a_coin_lands_before_its_banner_says_who_won() {
+    let flip = |won| Act::Announce {
+        notice: Notice::Coin {
+            player: Side::YOU,
+            won,
+            source: ObjectId(u16::MAX),
+        },
+    };
+    let coin = |frame: &Frame| {
+        let element = (frame.resolved.iter())
+            .find(|element| frame.name(element.name) == "tossed coin")
+            .expect("the coin is laid out");
+        let middle = element.corners.into_iter().sum::<Vec2>() / 4.0;
+        (middle, element.opacity)
+    };
+    let told = |frame: &Frame, words: &str| {
+        (frame.resolved.iter())
+            .any(|element| frame.name(element.name) == words && element.opacity > 0.0)
+    };
+    let (won, lost) = ("You won the flip", "You lost the flip");
+    let (mut client, steps) = client(scripted(vec![vec![flip(true)], vec![flip(false)]], |_| {}));
+    assert!(steps[0].1 <= steps[1].0, "the second coin waits: {steps:?}");
+    for ((from, to), (result, other)) in steps.into_iter().zip([(won, lost), (lost, won)]) {
+        let at = |share: u64| from + (to - from) * share / 100;
+        let flying = client.frame(at(25));
+        let (top, seen) = coin(flying);
+        assert!(seen > 0.9, "the coin is seen in flight");
+        assert!(!told(flying, won) && !told(flying, lost));
+        let landing = client.frame(at(49));
+        let (rest, _) = coin(landing);
+        assert!((rest.x - top.x).abs() < 1.0, "from {top} to {rest}");
+        assert!(rest.y - top.y > 50.0, "from {top} to {rest}");
+        assert!(!told(landing, won) && !told(landing, lost));
+        let landed = client.frame(at(75));
+        assert!(told(landed, result) && !told(landed, other));
+        assert!(coin(landed).1 <= 0.0, "the coin is gone");
+    }
+}
+
 #[test]
 fn passed_is_when_the_banner_ends() {
     let [start, after] = scripted(vec![vec![turn(Side::YOU)]], |_| {});

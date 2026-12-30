@@ -7,7 +7,7 @@
 //! At the beginning of combat on your turn, flip a coin until you lose a flip.
 //! Whenever a player wins a coin flip, double Okaun's power and toughness until end of turn.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -31,3 +31,67 @@ pub static CARD: CardDef = Printed::OkaunEyeOfChaos
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const OKAUN: &str = Card::OkaunEyeOfChaos;
+    const ZNDRSPLT: &str = Card::ZndrspltEyeOfWisdom;
+    /// "If you would flip a coin, instead flip two coins and ignore one."
+    const THUMB: &str = Card::KrarksThumb;
+    /// Okaun's "At the beginning of combat on your turn".
+    const COMBAT: u8 = 2;
+    /// Its "Whenever a player wins a coin flip", as numbered among its abilities.
+    const WIN: u8 = 3;
+
+    /// The first run is a win and a loss, and the second is four wins and a loss.
+    const ONE_THEN_FOUR: u64 = 241;
+    /// Of each two coins: both won, both won, then twice one of each.
+    const DIFFER_AT_THE_THIRD: u64 = 32;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The first run's wins resolve before the second run starts")
+            .interaction(&[ZNDRSPLT])
+            .seed(ONE_THEN_FOUR)
+            .battlefield(P0, &[OKAUN, ZNDRSPLT])
+            .library(P0, &[Card::Island; 8])
+            .actions(&[
+                Action::order_trigger(P0, OKAUN, COMBAT),
+                Action::order_trigger(P0, OKAUN, WIN),
+                stack(3),
+                Resolve,
+                ME.has_cards(Zone::Hand, 1),
+                Resolve,
+                ME.pt(OKAUN, 6, 6),
+                stack(1),
+                Resolve,
+                Action::order_trigger(P0, OKAUN, WIN),
+                Action::order_trigger(P0, OKAUN, WIN),
+                Action::order_trigger(P0, OKAUN, WIN),
+                Action::order_trigger(P0, OKAUN, WIN),
+                Resolve,
+                stack(7),
+                Resolve,
+                Resolve,
+                Resolve,
+                Resolve,
+                Resolve,
+                Resolve,
+                Resolve,
+                ME.has_cards(Zone::Hand, 5),
+                ME.pt(OKAUN, 96, 96),
+            ]),
+        Scenario::new("Two coins that differ are asked about before the next flip")
+            .interaction(&[THUMB])
+            .seed(DIFFER_AT_THE_THIRD)
+            .battlefield(P0, &[OKAUN, THUMB])
+            .actions(&[
+                ME.yes(),
+                ME.no(),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.pt(OKAUN, 24, 24),
+            ]),
+    ];
+}

@@ -78,6 +78,8 @@ impl Cause {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SourceStats {
     Bonus(i8, i8),
+    /// How many times over its power and its toughness count: 1 for one that stays as it is.
+    Times(u8, u8),
     /// Whether the source becomes a creature or stops being one.
     Creature(bool),
 }
@@ -344,6 +346,19 @@ fn source_stats<L: Layout>(
     let stats = match (modifications, duration) {
         ([Modification::ModifyPt(power, toughness)], Duration::EndOfTurn) => {
             SourceStats::Bonus(*power, *toughness)
+        }
+        (
+            &[
+                Modification::MultiplyPt {
+                    factor,
+                    power,
+                    toughness,
+                },
+            ],
+            Duration::EndOfTurn,
+        ) => {
+            let times = |multiplied| if multiplied { *factor } else { 1 };
+            SourceStats::Times(times(*power), times(*toughness))
         }
         _ => modifications.iter().rev().find_map(|change| match change {
             Modification::SetTypes(types) => {

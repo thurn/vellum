@@ -391,8 +391,10 @@ pub mod floats {
         FloatId(76),
         FloatId(77),
     ];
-    /// The coin shown when the game decides who plays first.
+    /// The banner that says who won a coin flip.
     pub const COIN: FloatId = FloatId(3);
+    /// The coin itself, tossed where that banner then stands.
+    pub const TOSSED_COIN: FloatId = FloatId(93);
     /// A d20 a player rolled.
     pub const DIE: FloatId = FloatId(85);
     /// The number the d20 came up, over the die.
