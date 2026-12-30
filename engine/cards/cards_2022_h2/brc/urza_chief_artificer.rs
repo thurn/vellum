@@ -33,8 +33,10 @@ pub static CARD: CardDef = Printed::UrzaChiefArtificer
     .abilities(&[
         Ability::affinity(&RuleChange::costs_less_for_each(&Amount::Count(
             &permanents(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Types(Types::ARTIFACT),
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Types(Types::ARTIFACT),
+                ]),
                 Filter::Whose(&Players::You),
             ])),
         ))),

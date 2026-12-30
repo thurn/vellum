@@ -30,8 +30,9 @@ pub static CARD: CardDef = Printed::TroveWarden
                 ]),
             ))
             .effect(&exile_linked(target())),
-        Ability::triggered(&Trigger::DIES).effect(&put_onto_battlefield(&onto_battlefield(
-            Objects::ExiledWithThis,
-        ))),
+        Ability::triggered(&Trigger::DIES).effect(&put_onto_battlefield(&onto_battlefield(matching(
+            &exiled_with_this(),
+            Filter::Types(Types::PERMANENT),
+        )))),
     ])
     .card();
