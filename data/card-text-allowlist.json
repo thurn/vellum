@@ -22192,5 +22192,13 @@
       "still"
     ],
     "extra": []
+  },
+  "Trove Warden": {
+    "reason": "wording",
+    "note": "\"The permanent cards among the cards exiled with it\" are each permanent card exiled with it, and \"their owner\" is each card's owner.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
   }
 }
