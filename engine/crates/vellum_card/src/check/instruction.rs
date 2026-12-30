@@ -744,6 +744,7 @@ impl Scope<'_> {
             | Effect::ExchangeLifeAndToughness { .. }
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
+            | Effect::SacrificeAndReturn { .. }
             | Effect::ExchangeRulesText(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
@@ -776,6 +777,7 @@ impl Scope<'_> {
             | Effect::OnStack(
                 crate::StackEffect::CounterOpponentsUnlessPaid(_)
                 | crate::StackEffect::CounterOpposingEntries
+                | crate::StackEffect::CounterAbilities(_)
                 | crate::StackEffect::CopyControlledExceptSelf
                 | crate::StackEffect::RetargetAnyOthers
                 | crate::StackEffect::ExileOtherSpellsAndCounterAbilities

@@ -153,6 +153,15 @@ impl Ctx {
                 "counter all spells your opponents control and all abilities your opponents control"
                     .to_owned()
             }
+            StackEffect::CounterAbilities(players) => {
+                self.done_this_way = Some("countered");
+                let who = if players == Players::EachOpponent {
+                    "your opponents control".to_owned()
+                } else {
+                    self.controls(players, true)
+                };
+                format!("counter all abilities {who}")
+            }
             StackEffect::ExileOnResolveWith(_, kind) => format!(
                 "exile that card with {} counter on it instead of putting it into your graveyard \
                  as it resolves",

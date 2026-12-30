@@ -116,6 +116,9 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
         StackEffect::CounterOpposingEntries => {
             return crate::actions::counter::opposing_instruction(run).map(Some);
         }
+        StackEffect::CounterAbilities(players) => {
+            return crate::actions::counter::abilities_instruction(run, players).map(Some);
+        }
         StackEffect::DoubleX(spells) => return x::double_instruction(run, spells).map(Some),
         StackEffect::SetX { target, value } => {
             return x::set_instruction(run, target, value).map(Some);

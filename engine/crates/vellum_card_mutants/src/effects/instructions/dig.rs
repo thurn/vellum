@@ -220,6 +220,23 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         }
         // The second pick by its filter, the same picks among cards only looked at, and each
         // pick left out.
+        Taken::OneOfEachThenOne {
+            kinds,
+            first,
+            others,
+        } => {
+            for (name, first, others) in [
+                ("none of the chosen onto the battlefield", others, others),
+                ("all the chosen onto the battlefield", first, first),
+            ] {
+                let take = Taken::OneOfEachThenOne {
+                    kinds,
+                    first,
+                    others,
+                };
+                add(Kind::SequenceStep, name.to_owned(), with_take(take));
+            }
+        }
         Taken::ChooseThenRevealed(first, then) => {
             let build = |filter| {
                 let then = leak(Choose { filter, ..*then });

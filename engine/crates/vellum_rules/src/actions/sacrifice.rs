@@ -65,7 +65,10 @@ pub(crate) fn sacrifice_all_by<L: Layout>(
 /// Those of `permanents` that the resolving effect can have sacrificed: not one that can't be
 /// or that its controller's own triggers can't take ([`Run::sacrificable`]), nor one whose
 /// controller the effect can't cause to.
-fn able<L: Layout>(run: &Run<'_, '_, L>, permanents: Permanents<L>) -> Bitboard<L::Slot> {
+pub(super) fn able<L: Layout>(
+    run: &Run<'_, '_, L>,
+    permanents: Permanents<L>,
+) -> Bitboard<L::Slot> {
     let state = run.state();
     let table = run.scene().t;
     let you = run.you();

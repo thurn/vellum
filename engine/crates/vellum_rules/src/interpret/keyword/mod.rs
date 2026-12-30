@@ -258,7 +258,10 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ReselectAttackTarget {
             attackers,
             optional,
-        } => reselect_attack::instruction(run, attackers, optional),
+        } => reselect_attack::instruction(run, attackers, optional, false),
+        KeywordEffect::ReselectAttackedPlayer(attackers) => {
+            reselect_attack::instruction(run, attackers, true, true)
+        }
         KeywordEffect::MoveAttackers { attackers, player } => {
             reselect_attack::move_to(run, attackers, player)
         }

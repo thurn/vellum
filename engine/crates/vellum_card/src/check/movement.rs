@@ -118,6 +118,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::SuspendAsResolves(..)
             | crate::StackEffect::MayExileLinkedAsResolves(_)
             | crate::StackEffect::CounterOpposingEntries
+            | crate::StackEffect::CounterAbilities(_)
             | crate::StackEffect::RetargetAnyOthers
             | crate::StackEffect::RetargetByGreatestReveal { .. }
             | crate::StackEffect::DoubleX(_)
@@ -274,6 +275,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ExchangeLifeAndToughness { .. }
         | Effect::ExchangeLifeBetween(_)
         | Effect::ExchangeControl(..)
+        | Effect::SacrificeAndReturn { .. }
         | Effect::ExchangeRulesText(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DamageTargetAndCreatures { .. }
@@ -799,6 +801,17 @@ pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
         || !(matches!(spec.per, PerPlayer::No)
             || matches!(spec.kind, TargetKind::Permanent)
             || cards)
+        // "In that player's graveyard" follows one required target permanent.
+        || match spec.owned_by_controller_of_target {
+            Some(of) => {
+                !(cards
+                    && (of as usize) < i
+                    && matches!(targets[of as usize].kind, TargetKind::Permanent)
+                    && targets[of as usize].count == 1
+                    && !targets[of as usize].optional)
+            }
+            None => false,
+        }
         || (spec.owned_by_target.is_some()
             && !(cards
                 && owner < i

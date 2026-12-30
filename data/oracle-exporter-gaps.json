@@ -91,6 +91,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Capricopian",
+    "scenario": "Each attacked player in turn may send it to another opponent",
+    "gap": "XMage asks \"Reselect attacker for Capricopian?\" with chooseUse and then targets the new player. Vellum asks one pick of a player, so the exporter writes no yes, XMage reselects nothing and the life totals differ. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Cayth, Famed Mechanist",
     "scenario": "generated 17: activate ability 2 on the battlefield with counters on creatures",
     "gap": "XMage asks a CHOICE for which permanents and players proliferate gives another counter, which the exporter does not answer."
@@ -274,6 +280,12 @@
     "card": "Glistening Sphere",
     "scenario": "Glistening Sphere makes three of one color once corrupted",
     "gap": "Forge does not pay Ball Lightning's {R}{R}{R} from the Sphere's corrupted ability, so the cast is not played. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Welder",
+    "scenario": "An opponent's artifact is exchanged for a card in that graveyard",
+    "gap": "Both targets are forced, so Vellum asks for neither, and the script XMage's test player runs in a three-seat game ends with a target it never used (\"Targets of PlayerC ... found [Goblin Welder]\"). Forge plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -983,6 +995,12 @@
     "card": "Romana II",
     "scenario": "generated 3: activate ability 0 on the battlefield with a creature token",
     "gap": "The script puts the starting token onto the battlefield without marking it as having entered this turn, so Forge finds no legal target for Romana II. Vellum counts it as entered this turn, and XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Selective Adaptation",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for an optional card once for each keyword that a revealed card has, in its own keyword order. Vellum asks for the set of cards without naming a keyword for each pick, so the exporter writes no answer and XMage fails with \"Missing CHOICE def\"."
   },
   {
     "oracle": "forge",

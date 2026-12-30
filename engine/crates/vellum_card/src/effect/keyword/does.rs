@@ -66,6 +66,7 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::ReselectAttackTarget { .. }
+            | KeywordEffect::ReselectAttackedPlayer(_)
             | KeywordEffect::MoveAttackers { .. }
             | KeywordEffect::AttackAfterControl { .. }
             | KeywordEffect::RemoveFromCombat(_)
@@ -191,6 +192,7 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::ReselectAttackTarget { .. }
+            | KeywordEffect::ReselectAttackedPlayer(_)
             | KeywordEffect::MoveAttackers { .. }
             | KeywordEffect::AttackAfterControl { .. }
             | KeywordEffect::RemoveFromCombat(_)

@@ -181,6 +181,20 @@ impl Ctx {
                 vec![self.acts(("attach", "attaches"), objects, &rest)]
             }
             Effect::EquipPlaneswalker(to) => vec![self.equips_planeswalker(to)],
+            Effect::SacrificeAndReturn {
+                sacrifice,
+                give_back,
+            } => vec![
+                format!(
+                    "choose {} and {}",
+                    self.objects(sacrifice),
+                    self.objects(give_back)
+                ),
+                "if both targets are still legal as this ability resolves, that player \
+                 simultaneously sacrifices the artifact and returns the artifact card to the \
+                 battlefield"
+                    .to_owned(),
+            ],
             Effect::ExchangeControl(first, second) => (self.exchange_with_chosen(second))
                 .unwrap_or_else(|| vec![self.exchange_control(first, second)]),
             Effect::ExchangeRulesText(first, second, duration) => {

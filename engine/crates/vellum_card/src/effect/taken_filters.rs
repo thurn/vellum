@@ -58,6 +58,7 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::RandomRevealed { filter, .. } => Some(filter),
         // Its prompts say which pair each one asks about.
         Taken::OneOfEachColorPair => Some(&Filter::COLOR_PAIRS),
+        Taken::OneOfEachThenOne { kinds, .. } => Some(kinds),
         Taken::OneOfEach(filter, _)
         | Taken::OneOfEachLooked(filter)
         | Taken::ExileThenShare { filter, .. } => Some(filter),

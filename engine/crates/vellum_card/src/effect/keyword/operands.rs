@@ -111,6 +111,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(objects)
             | KeywordEffect::RemoveFromCombatUnblocking(objects)
             | KeywordEffect::SwapWhatTheyBlock(objects)
+            | KeywordEffect::ReselectAttackedPlayer(objects)
             | KeywordEffect::ReselectAttackTarget {
                 attackers: objects, ..
             }

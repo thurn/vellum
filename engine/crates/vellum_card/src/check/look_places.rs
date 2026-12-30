@@ -61,6 +61,7 @@ const fn reveals_on_top_or_attacks_outside_choose(take: &Taken) -> bool {
         | Taken::RandomRevealed { to, .. } => on_top_or_attacking(*to),
         Taken::Choose(_)
         | Taken::OneOfEachLooked(_)
+        | Taken::OneOfEachThenOne { .. }
         | Taken::None
         | Taken::PutIf { .. }
         | Taken::IntoHand(_)
@@ -113,6 +114,7 @@ const fn puts_on_bottom(take: &Taken) -> bool {
         | Taken::ChooseRevealedTotal { .. }
         | Taken::OneOfEach(..)
         | Taken::OneOfEachLooked(_)
+        | Taken::OneOfEachThenOne { .. }
         | Taken::None
         | Taken::PutIf { .. }
         | Taken::IntoHand(_)
@@ -303,6 +305,14 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             | Taken::ChooseLooked(_),
             _,
         ) if *top > 0 => Err(Malformed::Dig),
+        // Two or more kinds, with nothing kept on top.
+        (Taken::OneOfEachThenOne { kinds, .. }, _) => {
+            if *top == 0 && matches!(kinds, Filter::AnyOf([_, _, ..])) {
+                Ok(())
+            } else {
+                Err(Malformed::Dig)
+            }
+        }
         // One card for each of two or more kinds, all to one place where nothing more is asked.
         (Taken::OneOfEach(filter, to), _) => {
             let kinds = matches!(filter, Filter::AnyOf([_, _, ..]));

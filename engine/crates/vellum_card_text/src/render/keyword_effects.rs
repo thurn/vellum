@@ -220,6 +220,10 @@ impl Ctx {
                 attackers,
                 optional,
             } => vec![self.reselects(attackers, optional)],
+            KeywordEffect::ReselectAttackedPlayer(attackers) => vec![format!(
+                "you may reselect which player {} is attacking",
+                self.objects(attackers)
+            )],
             KeywordEffect::MoveAttackers { attackers, player } => {
                 // The player is named first, as the card's targets are.
                 let who = self.player(player);

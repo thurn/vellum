@@ -285,6 +285,7 @@ impl Effect {
             | Effect::ExchangeLifeAndToughness { .. }
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
+            | Effect::SacrificeAndReturn { .. }
             | Effect::ExchangeRulesText(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
@@ -707,6 +708,7 @@ impl Effect {
             | Effect::ExchangeLifeAndToughness { .. }
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
+            | Effect::SacrificeAndReturn { .. }
             | Effect::ExchangeRulesText(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }

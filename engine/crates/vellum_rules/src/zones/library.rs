@@ -284,6 +284,14 @@ pub fn dig<L: Layout>(
             revealed::reveal_dig(run.resolving().0, player, looked)?;
             taken = put::choose_each(run, player, looked, *kinds, to)?;
         }
+        Taken::OneOfEachThenOne {
+            kinds,
+            first,
+            others,
+        } => {
+            revealed::reveal_dig(run.resolving().0, player, looked)?;
+            taken = revealed::choose_each_then_one(run, player, looked, *kinds, (first, others))?;
+        }
         Taken::OneOfEachLooked(kinds) => {
             let to = PutTo::Hand { reveal: true };
             taken = put::choose_each(run, player, looked, *kinds, to)?;
@@ -369,6 +377,7 @@ pub fn dig<L: Layout>(
             | Taken::RevealAllMatching { .. }
             | Taken::RandomRevealed { .. }
             | Taken::OneOfEach(..)
+            | Taken::OneOfEachThenOne { .. }
     ) {
         left &= !taken;
     }

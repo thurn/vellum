@@ -44,6 +44,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::MoveBlocker { blocker: objects }
         | KeywordEffect::MayMoveBlocker { blocker: objects }
         | KeywordEffect::BecomeAttacking { objects, .. }
+        | KeywordEffect::ReselectAttackedPlayer(objects)
         | KeywordEffect::ReselectAttackTarget {
             attackers: objects, ..
         }

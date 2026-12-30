@@ -54,6 +54,7 @@ pub(super) const fn change_targets_ok(
             }
             crate::TargetChange::ChangeEveryTarget
             | crate::TargetChange::ChooseNew
+            | crate::TargetChange::ChooseNewBy(_)
             | crate::TargetChange::ChangeOneTo(_)
             | crate::TargetChange::ChangeAllTo(_)
             | crate::TargetChange::ChangeSingleTargetToAnotherCreature { .. }
@@ -119,6 +120,7 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
         | crate::StackEffect::SuspendAsResolves(..)
         | crate::StackEffect::MayExileLinkedAsResolves(_)
         | crate::StackEffect::CounterOpposingEntries
+        | crate::StackEffect::CounterAbilities(_)
         | crate::StackEffect::RetargetAnyOthers
         | crate::StackEffect::RetargetByGreatestReveal { .. }
         | crate::StackEffect::ExileOtherSpellsAndCounterAbilities

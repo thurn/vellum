@@ -579,6 +579,13 @@ pub enum Effect {
     },
     /// "Exchange control of [first] and [second]". See `build::exchange_control`.
     ExchangeControl(Objects, Objects),
+    /// "If both are still legal, that player sacrifices the first and returns the second to the
+    /// battlefield at the same time": nothing happens unless the permanent is still there and the
+    /// card is still in a graveyard. Goblin Welder.
+    SacrificeAndReturn {
+        sacrifice: Objects,
+        give_back: Objects,
+    },
     /// "Exchange both objects' current rules text for this duration" (`build::exchange_rules_text`).
     ExchangeRulesText(Objects, Objects, Duration),
     /// "Exchange life totals with [player]". Its rules are on the docs of `build::exchange_life`.

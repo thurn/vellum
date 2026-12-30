@@ -23859,5 +23859,22 @@
       "player"
     ],
     "extra": []
+  },
+  "Capricopian": {
+    "reason": "wording",
+    "note": "\"Only the player it is attacking may activate this ability\" is the renderer's \"any player may activate it, only if it's attacking you\": the one condition admits just that player.",
+    "missing": [],
+    "extra": [
+      "any"
+    ],
+    "order": "activate -> activate, activate"
+  },
+  "Goblin Welder": {
+    "reason": "wording",
+    "note": "\"Target artifact a player controls\" is any artifact on the battlefield, since a permanent there always has a controller.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
   }
 }

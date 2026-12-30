@@ -467,6 +467,9 @@ pub enum KeywordEffect {
     /// "Reselect which player or permanent [attackers] is attacking", one by one (see CR 508.7),
     /// or "you may reselect" if `optional`. Tuvok, Chief Tactical Officer.
     ReselectAttackTarget { attackers: Objects, optional: bool },
+    /// "You may reselect which player [attackers] is attacking": among its controller's
+    /// opponents, never a planeswalker or a battle (see CR 508.7). Capricopian.
+    ReselectAttackedPlayer(Objects),
     /// "[attackers] are now attacking [player]", with no choice and no new declaration (see CR
     /// 508.7). One whose controller can't attack that player keeps what it attacks. Portal
     /// Manipulator.

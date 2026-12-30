@@ -200,7 +200,7 @@ fn one_of_each_in_order<L: Layout>(
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[cold]
 #[inline(never)]
-fn most_of_each<L: Layout>(
+pub(crate) fn most_of_each<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
     candidates: Bitboard<L::Slot>,

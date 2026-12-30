@@ -18,6 +18,16 @@ was not found and fixed in the same session. Newest first.
   The single-card choice already asked. No type tells "an opponent" from "each
   opponent", because `Players::EachOpponent` says both. Guard: the Guided
   Passage scenario `AN_OPPONENT_CHOOSES_EACH_KIND` in the rules library.
+- Goblin Welder, while being written, returned nothing when the artifact's
+  controller couldn't be made to sacrifice it, and first sacrificed it despite
+  such a rule. A new instruction that sacrifices has to ask what
+  `sacrifice::able` asks, which no type requires. Guard: the Welder scenario
+  with Tajuru Preserver.
+
+- Capricopian's reselection, while being written, was mandatory once another
+  effect had moved the creature onto a planeswalker: filtering the choices to
+  players removed the one that keeps what it attacks. No guard: the case needs a
+  second reselection in response to the first, which no scenario builds yet.
 
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR

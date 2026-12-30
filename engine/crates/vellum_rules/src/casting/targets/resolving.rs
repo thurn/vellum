@@ -59,6 +59,7 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         // "From their graveyard": the target player's card (see CR 608.2b).
         && spec
             .owned_by_target
+            .or(spec.owned_by_controller_of_target)
             .is_none_or(|owner| restricted::owned_by_chosen(s, entry, owner, r.slot))
         // "Attached to that creature" (see CR 608.2b).
         && spec.attached_to_target.is_none_or(|of| {

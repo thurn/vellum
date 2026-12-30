@@ -54,6 +54,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::ReselectAttackTarget { .. }
+            | KeywordEffect::ReselectAttackedPlayer(_)
             | KeywordEffect::MoveAttackers { .. }
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::MayMoveBlocker { .. } | KeywordEffect::BecomeAttacking { .. }

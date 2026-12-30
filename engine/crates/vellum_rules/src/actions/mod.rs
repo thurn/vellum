@@ -53,6 +53,7 @@ pub(crate) mod return_face_down;
 pub mod reveal;
 pub mod ring;
 pub mod sacrifice;
+pub(crate) mod sacrifice_return;
 pub mod scry;
 pub mod search;
 pub mod shuffle;
