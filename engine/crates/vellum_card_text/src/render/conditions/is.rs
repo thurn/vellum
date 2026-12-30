@@ -406,14 +406,25 @@ impl Ctx {
             return format!("{it} was {}", crate::render::words::a_types(set));
         }
         // "Whenever a creature you control dies, if it was enchanted or equipped".
-        if let (
-            Objects::TriggeredOn,
-            Filter::AnyOf([Filter::Enchanted { ours: false }, Filter::Equipped]),
-        ) = (objects, filter)
+        if objects == Objects::TriggeredOn
+            && (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Dies)
+            && let Some(was) = match filter {
+                Filter::AnyOf([Filter::Enchanted { ours: false }, Filter::Equipped]) => {
+                    Some("was enchanted or equipped")
+                }
+                Filter::Enchanted { ours: false } => Some("was enchanted"),
+                Filter::Equipped => Some("was equipped"),
+                _ => None,
+            }
+        {
+            return format!("{} {was}", self.naming(objects, "it".to_owned()));
+        }
+        // "Whenever a creature dies, if an Aura you controlled was attached to it".
+        if (objects, filter) == (Objects::TriggeredOn, Filter::EnchantedByYou)
             && (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Dies)
         {
             return format!(
-                "{} was enchanted or equipped",
+                "an Aura you controlled was attached to {}",
                 self.naming(objects, "it".to_owned())
             );
         }

@@ -13730,3 +13730,15 @@ was not found and fixed in the same session. Newest first.
   (`casting::start::limited_free`), and only that cast uses the permission up.
   Guard: the scenario "the monarch casts one spell exiled with Court of
   Locthwain for nothing" in `vellum_cards::library::linked_windows`.
+
+- "When this creature dies, if it was enchanted" and "if an Aura you controlled
+  was attached to it" did nothing: the ability triggered as the creature died,
+  and was then removed as it resolved. An intervening "if" is asked again at
+  that point (CR 603.4), when the Aura is no longer attached to anything.
+  `Condition::asks_what_was_attached` in `vellum_card` marks the questions whose
+  answer a departure settles, and it listed only "enchanted" and "equipped"
+  asked of `Objects::TriggeredOn`. It now also covers `Filter::EnchantedByYou`,
+  `Filter::EquippedWith` and `Filter::Modified`, and `Objects::This` for an
+  ability that triggers only on its own source. Guard: the scenarios of
+  `Gunner Conscript` and `Dawn Evangel`, and
+  `a_departure_settles_what_was_attached` in `vellum_card`.

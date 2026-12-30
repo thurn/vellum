@@ -29,3 +29,67 @@ pub static CARD: CardDef = Printed::DawnEvangel
     ))
     .effect(&return_to_hand(target()))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const EVANGEL: &str = Card::DawnEvangel;
+    const BEAR: &str = Prop::GreenCreature;
+    const SWAMP: &str = Card::Swamp;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The Aura is in a graveyard before the ability resolves, and the ability still happens.
+        Scenario::new("Dawn Evangel returns a creature card when a creature under your Aura dies")
+            .interaction(&[Card::Pacifism, Card::Murder])
+            .battlefield(
+                P0,
+                &[EVANGEL, Card::Plains, Card::Plains, SWAMP, SWAMP, SWAMP],
+            )
+            .battlefield(P1, &[BEAR])
+            .hand(P0, &[Card::Pacifism, Card::Murder])
+            .graveyard(P0, &[BEAR])
+            .actions(&[
+                ME.casts(Card::Pacifism),
+                ME.targets(BEAR),
+                Resolve,
+                ME.casts(Card::Murder),
+                ME.targets(BEAR),
+                Resolve,
+                ME.has(Zone::Graveyard, Card::Pacifism, 1),
+                stack(1),
+                Resolve,
+                ME.has(Zone::Hand, BEAR, 1),
+            ]),
+        Scenario::new("Dawn Evangel ignores a creature that died without an Aura")
+            .interaction(&[Card::Murder])
+            .battlefield(P0, &[EVANGEL, SWAMP, SWAMP, SWAMP])
+            .battlefield(P1, &[BEAR])
+            .hand(P0, &[Card::Murder])
+            .graveyard(P0, &[BEAR])
+            .actions(&[
+                ME.casts(Card::Murder),
+                ME.targets(BEAR),
+                Resolve,
+                stack(0),
+                ME.has(Zone::Graveyard, BEAR, 1),
+            ]),
+        Scenario::new("Dawn Evangel ignores a creature under an opponent's Aura")
+            .interaction(&[Card::HolyStrength, Card::Murder])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[EVANGEL])
+            .battlefield(P1, &[BEAR, Card::Plains, SWAMP, SWAMP, SWAMP])
+            .hand(P1, &[Card::HolyStrength, Card::Murder])
+            .graveyard(P0, &[BEAR])
+            .actions(&[
+                THEM.casts(Card::HolyStrength),
+                THEM.targets(BEAR),
+                Resolve,
+                THEM.casts(Card::Murder),
+                THEM.targets(BEAR),
+                Resolve,
+                stack(0),
+                ME.has(Zone::Graveyard, BEAR, 1),
+            ]),
+    ];
+}
