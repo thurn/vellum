@@ -3,11 +3,11 @@
 
 use super::Ctx;
 use super::filters::{Kind, Noun};
-use crate::effect::{Amount, Objects, Players, Recipients};
+use crate::effect::{Amount, Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::render::words::with_article;
 use crate::trigger::TriggerEvent;
-use crate::{AbilityIx, Arrival, CardDef, Condition, Stat, Types, Zone};
+use crate::{AbilityIx, Arrival, CardDef, ChosenKind, Condition, Stat, Types, Zone};
 
 /// Whether `amount` is the count of creatures you control, attacking or not, which `lose_life`
 /// writes as "1 life for each creature you control".
@@ -21,6 +21,32 @@ fn is_creatures_you_control(amount: Amount) -> bool {
             && parts.contains(&Filter::Whose(&Players::You))
             && (parts.len() == 2 || parts.len() == 3 && parts.contains(&Filter::Attacking))
     )
+}
+
+/// "Choose a color, then you gain 1 life for each permanent of that color": the color just
+/// chosen is "that color", and no zone is named.
+pub(super) fn chosen_color_life(effects: &[Effect]) -> Option<Vec<String>> {
+    let [
+        Effect::ChooseValue {
+            player: Players::You,
+            kind: ChosenKind::Color,
+            among: None,
+        },
+        Effect::GainLife {
+            player: Players::You,
+            amount:
+                Amount::Count(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Chosen(ChosenKind::Color),
+                }),
+        },
+    ] = effects
+    else {
+        return None;
+    };
+    Some(vec![
+        "choose a color, then you gain 1 life for each permanent of that color".to_owned(),
+    ])
 }
 
 impl Ctx {

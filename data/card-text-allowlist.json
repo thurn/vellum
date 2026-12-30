@@ -8371,14 +8371,6 @@
       "player"
     ]
   },
-  "Karn, the Great Creator": {
-    "reason": "wording",
-    "note": "The animation sets base power and base toughness, which is what \"with power and toughness each equal to\" means, and says the duration last.",
-    "missing": [],
-    "extra": [
-      "base"
-    ]
-  },
   "Niv-Mizzet Reborn": {
     "reason": "wording",
     "note": "The renderer writes the card's own name where the Oracle text uses its short form, Niv-Mizzet.",

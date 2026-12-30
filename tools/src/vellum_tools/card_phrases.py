@@ -8,6 +8,19 @@ from __future__ import annotations
 import re
 
 PHRASES: list[tuple[str, str]] = [
+    # A delayed block trigger that lasts the turn is printed with its duration first
+    # (Benefactor's Draught) or after the event (Mage Hunters' Onslaught). The comparison has
+    # already moved a leading duration to the end of the sentence.
+    (
+        r"\b(whenever [^.,]+? blocks) ?, ([^.]*?) until end of turn ?\.",
+        r"\1 this turn , \2 .",
+    ),
+    # Setting "power and toughness each equal to" an amount sets the base values (CR 613.4b),
+    # and Oracle prints it both with and without "base" (Karn, Sydri).
+    (
+        r"\bbase power and (?:base )?toughness each equal to\b",
+        "power and toughness each equal to",
+    ),
     # The player chooses the cards in their own hand and reveals them, you choose one, and its
     # owner, who is that player, discards it (Blackmail, Cabal Interrogator, Hollow Specter).
     (

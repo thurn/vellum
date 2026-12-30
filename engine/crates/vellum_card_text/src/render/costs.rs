@@ -32,7 +32,7 @@ use crate::ability::{Ability, Limit, Timing};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::ids::Zone;
-use crate::{AbilityKind, CounterKind, Words, ZoneSet};
+use crate::{AbilityKind, CounterKind, TurnPhase, TurnPoint, Words, ZoneSet};
 
 impl Ctx {
     /// "Eight cards from your graveyard", as the object of "exile".
@@ -116,6 +116,10 @@ impl Ctx {
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
         match (ability.condition(), ability.limit()) {
+            // "You can't activate this ability during combat."
+            (Some(&condition), Limit::None) if is_outside_combat(condition) => {
+                text.push_str(" You can't activate this ability during combat.");
+            }
             // "Activate only during your upkeep and only once each turn."
             (Some(_), limit) if let Some(when) = when => {
                 let once = super::paid::and_only_once(limit);
@@ -604,4 +608,15 @@ pub fn render_unless_counter(ability: &'static crate::Ability, words: &Words) ->
     }
     let (kind, chosen) = found.get()?;
     render_counters_among(kind, chosen, words)
+}
+
+/// Whether `condition` holds at every point of a turn but its combat phase.
+const fn is_outside_combat(condition: Condition) -> bool {
+    matches!(
+        condition,
+        Condition::Not(Condition::During {
+            turn: None,
+            point: TurnPoint::Phase(TurnPhase::Combat),
+        })
+    )
 }

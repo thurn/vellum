@@ -47,7 +47,8 @@ impl Ctx {
         }
         let (first, second) = (self.objects(first), self.objects(second));
         if let Some(noun) = first.strip_prefix("target ")
-            && !noun.contains(' ')
+            && (noun.rsplit_once(' '))
+                .is_none_or(|(before, _)| before.starts_with("non") && !before.contains(' '))
             && second.strip_prefix("another ") == Some(first.as_str())
         {
             return format!("exchange control of two target {}", plural(noun));

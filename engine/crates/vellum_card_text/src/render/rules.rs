@@ -62,6 +62,13 @@ impl Ctx {
                     "cast spells with the same mana value as that spell".to_owned()
                 } else {
                     let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
+                    // "Players can't cast spells during combat."
+                    if rule.players == Players::EachPlayer
+                        && rule.when == When::Never
+                        && filter == Filter::Any
+                    {
+                        return format!("players can't cast {spells}");
+                    }
                     if rule.players == Players::EachPlayer
                         && rule.when == When::Never
                         && filter.has_cast_mana_value_limit()
