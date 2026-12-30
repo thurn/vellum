@@ -10186,12 +10186,24 @@ already has a pack for the `staging` tip or a completed target pack whose build
 started in the last hour. The machine records that start in `pack-started.json`
 beside its clone once the pack is uploaded, and a pack with no record counts
 from its upload. While `staging` moves, packs are therefore an hour apart, or as
-far apart as one round takes when that is longer. When it builds a pack, it
-uploads the pack before starting the 1 to 10 minute build of the release
-`ignite` binary. On 2026-12-04 the pack of `8555f9a` took 68 minutes to reach
+far apart as one round takes when that is longer. Each round builds and uploads
+the release `ignite` binary of the tip before the pack. On 2026-12-04 the pack of `8555f9a` took 68 minutes to reach
 the hub: about 8 minutes waiting for the timer, 10 for the `ignite` build, 47
 for the builds (the count gate's alone took 20), 2 for packing and the upload to
 the hub. The mirror's share is not in the machine's journal.
+
+A Mac publishes `ignite` when cygnus does not. The scheduled action
+`cloud-ignite` (`[actions]` in `ignite.toml`) runs `vl cloud-ignite` on jarvis
+every 5 minutes. When the release ref's commit has no published
+`ignite-linux-<commit>.tar.zst` of the same release inputs, and the fleet has
+cygnus off or 10 minutes have passed since the binary was first missing, it
+cross-builds the executable with the Linux release build's cargo-zigbuild and
+zig, as a batch-class run of 4 cores, and uploads it under the same name. A
+release that replaces the one being built is built next, and the older binary
+is not uploaded, unless that already happened once in the round. A Mac never
+publishes the build packs. The Linux release tools must be installed on that
+Mac (`just linux-setup`). On 2026-12-30 one build of `ignite` from an empty
+target folder took 191 s and 663 CPU-seconds on jarvis.
 
 **Tokens and routes.** The first command is
 `ignite start <ticket> --cloud-code <code> --cloud-hub <listener>`. It trades

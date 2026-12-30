@@ -110,12 +110,11 @@ else:
     )
 
 REPO: Path = Path(__file__).resolve().parents[3]
-# The files the service runs: this one and what it imports.
 SCRIPTS: tuple[str, ...] = ("cloud_pack.py", "cloud_builds.py", "oracle_pack.py")
 
 
 def scripts_hash(folder: Path) -> str:
-    """The hash of the content of [`SCRIPTS`] in `folder`, a missing one counting as empty."""
+    """The hash of the [`SCRIPTS`] the service runs, a missing one counting as empty."""
     digest = hashlib.sha256()
     for name in SCRIPTS:
         path = folder / name
@@ -182,9 +181,9 @@ GATE_COMMAND: str = (
 )
 
 
-def git(*args: str, cwd: Path = CLONE) -> str:
+def git(*args: str, cwd: Path | None = None) -> str:
     return subprocess.run(
-        ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+        ["git", *args], cwd=cwd or CLONE, capture_output=True, text=True, check=True
     ).stdout.strip()
 
 
@@ -254,7 +253,7 @@ def size(_args: argparse.Namespace) -> int:
     return 0
 
 
-# The hub once dropped an upload ("Broken pipe") and the run gave up; it is back within a minute.
+# The hub once dropped an upload ("Broken pipe"); it is back within a minute.
 UPLOAD_ATTEMPTS: int = 4
 UPLOAD_PAUSE: float = 60.0
 
@@ -508,9 +507,8 @@ def upload_extra_pack(
 
 
 def upload_ignite(root: Path, commit: str) -> int:
-    """Builds the release `ignite` of `commit` apart from the pack, packs it as
-    `ignite-linux-<commit>.tar.zst` and uploads it for `tools/cloud/setup.sh`. Returns 0
-    on success."""
+    """Builds the release `ignite` of `commit` apart from the pack and publishes it for
+    `tools/cloud/setup.sh`. Returns 0 on success."""
     target = CLONE.parent / "ignite-release-target"
     build = ["cargo", "build", "--release", "-p", "ignite_cli"]
     build += ["--target-dir", str(target)]
@@ -518,12 +516,19 @@ def upload_ignite(root: Path, commit: str) -> int:
     if code != 0:
         print(f"cloud-pack: the ignite build failed ({code})", file=sys.stderr)
         return code
+    return publish_ignite(target / "release", commit)
+
+
+def publish_ignite(release: Path, commit: str) -> int:
+    """Uploads `release/ignite`, built from `commit`, as `ignite-linux-<commit>.tar.zst`."""
     name = ignite_name(commit)
     out = CLONE.parent / f".{name}.part"
     tar = ["tar", "--use-compress-program", "zstd -3 -T0", "-cf", str(out)]
     try:
-        tar += ["-C", str(target / "release"), "ignite"]
-        code = subprocess.run(tar).returncode
+        tar += ["-C", str(release), "ignite"]
+        # macOS's tar would add an `._ignite` entry for the file's extended attributes.
+        env = {**os.environ, "COPYFILE_DISABLE": "1"}
+        code = subprocess.run(tar, env=env).returncode
         if code == 0:
             print(f"cloud-pack: {name}: {out.stat().st_size / 2**20:.0f} MiB")
             upload(name, out, CLONE)

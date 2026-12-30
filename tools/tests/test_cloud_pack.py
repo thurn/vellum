@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from vellum_tools import cloud_builds, cloud_pack
+from vellum_tools import cloud_builds, cloud_ignite, cloud_pack
 
 REPO: Path = Path(__file__).resolve().parents[2]
 RUNS_AS_ROOT: bool = hasattr(os, "geteuid") and os.geteuid() == 0
@@ -2624,3 +2624,113 @@ def test_slim_checkout_fetches_only_the_exhaust_build_on_demand(
         cloud_builds.under_packed(build.outputs[0], tuple(dirs))
         for build in cloud_builds.declared_builds(REPO)
     )
+
+
+class ReleaseFixture:
+    """A repository with a release ref, the publisher's clone of it, and fakes for the hub's
+    artifact list and upload, the fleet's machine state and the cross-build."""
+
+    def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.origin: Path = tmp_path / "origin"
+        self.origin.mkdir()
+        git(self.origin, "init", "-q", "-b", "staging")
+        self.commit: str = self.release("1")
+        clone = tmp_path / "pack" / "vellum"
+        clone.parent.mkdir()
+        git(tmp_path, "clone", "-q", str(self.origin), str(clone))
+        self.built: list[str] = []
+        self.uploaded: list[str] = []
+        self.during_build: list[str] = []
+        self.cygnus_off = True
+        self.now = 1000.0
+        monkeypatch.setattr(cloud_pack, "CLONE", clone)
+        monkeypatch.setattr(cloud_pack, "artifacts", self.artifacts)
+        monkeypatch.setattr(cloud_pack, "upload", self.upload)
+        monkeypatch.setattr(cloud_ignite, "machine_off", lambda _: self.cygnus_off)
+        monkeypatch.setattr(cloud_ignite, "cross_build", self.cross_build)
+        monkeypatch.setattr(time, "time", lambda: self.now)
+
+    def release(self, source: str) -> str:
+        """Lands an Ignite change and moves the release ref to it."""
+        (self.origin / "ignite").mkdir(exist_ok=True)
+        (self.origin / "ignite/main.rs").write_text(source)
+        git(self.origin, "add", ".")
+        git(self.origin, "commit", "-qm", source)
+        git(self.origin, "update-ref", cloud_ignite.RELEASE_REF, "HEAD")
+        head = ["git", "rev-parse", "HEAD"]
+        return subprocess.check_output(head, cwd=self.origin, text=True).strip()
+
+    def artifacts(self) -> list[dict[str, Any]]:
+        return [{"name": name} for name in self.uploaded]
+
+    def upload(self, name: str, file: Path, cwd: Path) -> None:
+        self.uploaded.append(name)
+
+    def cross_build(self, commit: str) -> int:
+        self.built.append(commit)
+        release = cloud_ignite.target_dir() / "x86_64-unknown-linux-gnu/release"
+        release.mkdir(parents=True, exist_ok=True)
+        (release / "ignite").write_text(commit)
+        for source in self.during_build[:1]:
+            del self.during_build[0]
+            self.release(source)
+        return 0
+
+    def round(self) -> None:
+        assert cloud_ignite.publish("cygnus", 600.0) == 0
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="only a Mac runs the publisher")
+def test_a_mac_publishes_each_release_cygnus_did_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture = ReleaseFixture(tmp_path, monkeypatch)
+    fixture.round()
+    fixture.round()
+    assert fixture.uploaded == [cloud_builds.ignite_name(fixture.commit)]
+    assert fixture.built == [fixture.commit]
+
+    # A release that arrives during the build replaces the one being built.
+    second = fixture.release("2")
+    fixture.during_build = ["3"]
+    fixture.round()
+    third = fixture.built[-1]
+    assert fixture.built == [fixture.commit, second, third]
+    assert fixture.uploaded[1:] == [cloud_builds.ignite_name(third)]
+
+    # Releases that arrive during every build give up only one of them.
+    fixture.release("4")
+    fixture.during_build = ["5", "6"]
+    fixture.round()
+    assert len(fixture.built) == 5
+    assert fixture.uploaded[2:] == [cloud_builds.ignite_name(fixture.built[-1])]
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="only a Mac runs the publisher")
+def test_a_mac_waits_for_a_running_cygnus_and_skips_what_it_published(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture = ReleaseFixture(tmp_path, monkeypatch)
+    fixture.cygnus_off = False
+    fixture.round()
+    fixture.now += 599
+    # A newer release does not restart the wait.
+    fixture.release("2")
+    fixture.round()
+    assert fixture.built == []
+    fixture.now += 1
+    fixture.round()
+    assert len(fixture.uploaded) == 1
+
+    # Cygnus publishes a later commit with the same Ignite source as the release.
+    third = fixture.release("3")
+    (fixture.origin / "unrelated").write_text("")
+    git(fixture.origin, "add", ".")
+    git(fixture.origin, "commit", "-qm", "unrelated")
+    head = ["git", "rev-parse", "HEAD"]
+    later = subprocess.check_output(head, cwd=fixture.origin, text=True).strip()
+    fixture.uploaded.append(cloud_builds.ignite_name(later))
+    fixture.cygnus_off = True
+    fixture.round()
+    assert later != third
+    assert len(fixture.built) == 1

@@ -423,6 +423,18 @@ every_minutes = 60
 limit_minutes = 5
 command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.cli", "module", "schedule-switch-offs"]
 
+# Publishes the release's Linux `ignite` from jarvis when cygnus, which runs the `cloud-pack`
+# timer, is off or has not published it within 10 minutes (`cloud_ignite.py`). Without it, every
+# cloud landing compiles Ignite before its gate. jarvis hosts the hub, so it is on whenever the
+# release can move.
+[[actions.run]]
+id = "cloud-ignite"
+label = "Publish Linux ignite"
+machine = "jarvis"
+every_minutes = 5
+limit_minutes = 90
+command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.cli", "cloud-ignite", "--publisher", "cygnus", "--wait-minutes", "10"]
+
 # Stops the Lima machines that no command has used for 15 minutes (`tools/src/vellum_tools/vm_host.py`),
 # which returns their memory to macOS. Before this schedule, only a command joining a different
 # machine ran that check, so on 2026-12-05 `vellum3d-bench` sat idle on multivac for hours holding

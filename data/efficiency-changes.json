@@ -6070,5 +6070,10 @@
     "label": "Codex Cloud setup no longer copies the published oracles into a cache that already holds another key's oracles, only to discard the copy and download. It also reports which way it got the oracles, so a slow setup's `reference-engines` step can be explained.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "When cygnus is off or late, jarvis cross-builds the release's Linux `ignite` and publishes it, so cloud landings stop compiling Ignite before their gate. One cold cross-build took 191 s and 663 CPU-seconds.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]
