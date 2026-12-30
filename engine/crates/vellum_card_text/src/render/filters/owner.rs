@@ -7,6 +7,7 @@ use super::{Kind, Noun};
 use crate::Types;
 use crate::effect::Players;
 use crate::filter::Filter;
+use crate::phrases::OPPONENT_WHOSE_TURN_IT_IS;
 
 /// "A permanent an opponent owns", but "permanents your opponents own".
 pub(super) fn opponents_own(noun: &mut Noun) {
@@ -33,6 +34,10 @@ impl Ctx {
             Players::DealtDamageByThis if kind == Kind::Player => {
                 noun.kinds = vec!["opponent".to_owned()];
                 noun.suffix("previously dealt damage by it".to_owned());
+            }
+            // "Target creature that player controls", after "during an opponent's turn".
+            players if kind == Kind::Permanent && players == OPPONENT_WHOSE_TURN_IT_IS => {
+                noun.suffix("that player controls".to_owned());
             }
             Players::LostLifeThisTurn => noun.suffix("who lost life this turn".to_owned()),
             Players::AttackedThisTurn => noun.suffix("who attacked this turn".to_owned()),

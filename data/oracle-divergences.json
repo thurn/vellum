@@ -20286,5 +20286,47 @@
       "graveyard, and abilities that trigger when an object that all players ",
       "can see is put into a hand or library.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Corrosion",
+    "scenario": "Every rust counter goes when it leaves the battlefield",
+    "reason": [
+      "The script's RemoveCounterAll has neither CounterNum nor AllCounters, ",
+      "so CountersRemoveAllEffect works out an amount of 0 and removes no ",
+      "rust counter from any permanent."
+    ],
+    "code": "forge-gui/res/cardsfolder/c/corrosion.txt#SVar:TrigWipeCounters",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Desolation",
+    "scenario": "A land tapped for no mana was still tapped for mana",
+    "reason": [
+      "ManaEffect raises TAPPED_FOR_MANA only when the ability adds at least ",
+      "one mana, so DesolationWatcher never notes a player who tapped Gaea's ",
+      "Cradle with no creatures, and that player sacrifices nothing."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/mana/ManaEffect.java#apply"
+    ],
+    "cr": [
+      "CR 106.12 (https://yawgatog.com/resources/magic-rules/#R10612): \"To ",
+      "'tap [a permanent] for mana' is to activate a mana ability of that ",
+      "permanent that includes the {T} symbol in its activation cost. See ",
+      "rule 605, 'Mana Abilities.'\""
+    ]
   }
 ]

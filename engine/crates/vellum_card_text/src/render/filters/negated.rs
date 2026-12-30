@@ -141,6 +141,9 @@ impl Ctx {
             Filter::DealtCombatDamageToYouThisTurn => {
                 noun.suffix("that didn't deal combat damage to you this turn".to_owned());
             }
+            Filter::AttackedYouThisTurn => {
+                noun.suffix("that didn't attack you this turn".to_owned());
+            }
             Filter::DealtDamageToYouThisTurn => {
                 noun.suffix("that didn't deal damage to you this turn".to_owned());
             }
@@ -401,6 +404,7 @@ impl Ctx {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)

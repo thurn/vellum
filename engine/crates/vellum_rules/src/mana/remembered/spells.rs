@@ -86,6 +86,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -139,6 +140,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerControls(_)
         | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
@@ -277,6 +279,7 @@ pub(super) fn spell_has_chosen(
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -330,6 +333,7 @@ pub(super) fn spell_has_chosen(
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerControls(_)
         | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)

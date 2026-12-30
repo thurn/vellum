@@ -84,6 +84,7 @@ impl Scope<'_> {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
@@ -138,6 +139,7 @@ impl Scope<'_> {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
@@ -444,6 +446,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -498,6 +501,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerControls(_)
         | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)

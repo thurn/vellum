@@ -551,6 +551,7 @@ fn verdict(
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -600,6 +601,7 @@ fn verdict(
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerControls(_)
         | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)

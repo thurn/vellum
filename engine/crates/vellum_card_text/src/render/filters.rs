@@ -364,6 +364,7 @@ impl Ctx {
             | Filter::PutPlusOneCounterOnThisTurn
             | Filter::PutCounterOnThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::PutIntoGraveyardThisCombat => combat::add_history(noun, filter),
             Filter::WithCounter(_) | Filter::CountersAtLeast(..) => counters::add(noun, filter),
@@ -497,6 +498,11 @@ impl Ctx {
             Filter::HasModular => noun.suffix("with modular".to_owned()),
             Filter::HasFading => noun.suffix("with fading".to_owned()),
             Filter::CreatedWithThis => noun.suffix(format!("created with {}", self.this_word())),
+            Filter::ControllerControls(accepted) => {
+                let kind = Kind::Permanent;
+                let controlled = self.noun(*accepted, kind).indefinite(kind);
+                noun.suffix(format!("whose controller controls {controlled}"));
+            }
             Filter::ControllerHasAtMost(most, counted) => {
                 let few = self.few_controlled(most, *counted);
                 noun.suffix(format!("controlled by a player who controls {few}"));

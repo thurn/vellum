@@ -486,6 +486,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::DiscardedByYouThisTurn
         | Filter::GraveArrival(_)
@@ -497,6 +498,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Targets { .. } => true,
         Filter::Not(filter)
         | Filter::EquippedWith(filter)
+        | Filter::ControllerControls(filter)
         | Filter::ControllerHasAtMost(_, filter) => reads_its_maker(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| reads_its_maker(filter))

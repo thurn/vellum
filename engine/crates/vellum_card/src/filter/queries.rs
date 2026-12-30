@@ -84,6 +84,7 @@ impl Filter {
             }
             Filter::Not(filter)
             | Filter::EquippedWith(filter)
+            | Filter::ControllerControls(filter)
             | Filter::ControllerHasAtMost(_, filter) => filter.reads_tapped_or_size(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -133,6 +134,7 @@ impl Filter {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
@@ -314,6 +316,7 @@ impl Filter {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
@@ -367,6 +370,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
@@ -474,6 +478,7 @@ impl Filter {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
@@ -531,6 +536,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
@@ -681,6 +687,7 @@ impl Filter {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
@@ -719,6 +726,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)

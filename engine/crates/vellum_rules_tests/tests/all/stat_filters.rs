@@ -4,13 +4,14 @@
 //! bound on toughness, the last known power of a source that left, and the one-value limit the
 //! definition check holds.
 
-use vellum_card::effect::build::{destroy, target};
+use vellum_card::effect::build::{destroy, permanents, target};
 use vellum_card::prelude::{
     mana_value_at_least, mana_value_is_x, power_at_most, toughness_at_least,
 };
 use vellum_card::{
-    Ability, Amount, CardDef, Castings, Comparison, CounterKind, Face, FaceIx, Filter, Malformed,
-    ManaCost, Players, RuleChange, Stat, StatValue, TargetKind, TargetSpec, Types, Words, card,
+    Ability, Amount, CardDef, Castings, Comparison, Cost, CounterKind, Effect, Face, FaceIx,
+    Filter, Malformed, ManaCost, Players, RuleChange, Span, Stat, StatValue, Tally, TargetKind,
+    TargetSpec, Types, Words, card,
 };
 use vellum_kernel::filter::Evaluate;
 
@@ -162,6 +163,19 @@ static LIMIT: CardDef = card(
         })])],
 );
 
+/// Its first ability names the creatures that attacked you and its second counts the lands you
+/// tapped for mana, which has the game keep both.
+static WATCHER: CardDef = card(
+    "Test Stat Watcher",
+    &[Face::EMPTY.types(Types::ENCHANTMENT).abilities(&[
+        Ability::activated(Cost::NONE).effect(&destroy(permanents(Filter::AttackedYouThisTurn))),
+        Ability::activated(Cost::NONE).effect(&Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Tally(Players::You, Tally::LandsTappedForMana, Span::ThisTurn),
+        }),
+    ])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -174,6 +188,7 @@ static CARDS: CardTable = CardTable::new(&[
     &POWER,
     &PAIR,
     &LIMIT,
+    &WATCHER,
 ]);
 
 const DECK: &Decklist = &[
@@ -188,6 +203,7 @@ const DECK: &Decklist = &[
     (1, POWER.name),
     (1, PAIR.name),
     (1, LIMIT.name),
+    (1, WATCHER.name),
 ];
 
 fn game() -> Game {
@@ -554,4 +570,64 @@ fn a_target_filter_with_an_amount_fails_the_check() {
         AMOUNT_TARGET_SPELL.check(),
         Err(Malformed::StatValue(StatValue::Amount(&Amount::Fixed(1))))
     );
+}
+
+/// "With mana value less than or equal to the number of rust counters on it."
+const RUSTED: Filter = Filter::stat(
+    Stat::ManaValue,
+    Comparison::AtMost,
+    StatValue::OwnCounters(CounterKind::Rust),
+);
+
+#[test]
+fn a_mana_value_compares_with_the_counters_on_the_object_itself() {
+    let mut g = game();
+    let free = mine(&mut g, X_ARTIFACT.name);
+    let bear = mine(&mut g, BEAR.name);
+    let wall = mine(&mut g, WALL.name);
+    assert!(passes(&g, RUSTED, free, 0), "0 is at most no counters");
+    for (slot, kind) in [(bear, CounterKind::Rust), (wall, CounterKind::PlusOne)] {
+        assert!(!passes(&g, RUSTED, slot, 0));
+        let by = counters::Putter::effect(g.me);
+        let object = g.s.permanent_at(slot).unwrap();
+        let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+        counters::add(&mut game, object, kind, 3, by).unwrap();
+    }
+    assert!(passes(&g, RUSTED, bear, 0));
+    assert!(!passes(&g, RUSTED, wall, 0), "counters of another kind");
+}
+
+#[test]
+fn a_controller_who_controls_a_permanent_is_the_candidates_own() {
+    let mut g = game();
+    let my_bear = mine(&mut g, BEAR.name);
+    let their_bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    refresh(&mut g);
+    let controls = |types| Filter::ControllerControls(Box::leak(Box::new(Filter::Types(types))));
+    assert!(!passes(&g, controls(Types::LAND), their_bear, 0));
+    g.give(g.them, LAND.name, Zone::Battlefield);
+    refresh(&mut g);
+    assert!(passes(&g, controls(Types::LAND), their_bear, 0));
+    assert!(!passes(&g, controls(Types::LAND), my_bear, 0));
+    assert!(passes(&g, controls(Types::CREATURE), my_bear, 0), "itself");
+}
+
+#[test]
+fn an_attack_is_remembered_for_the_player_attacked_alone() {
+    let mut g = game();
+    let attacker = mine(&mut g, BEAR.name);
+    let idle = mine(&mut g, BEAR.name);
+    declare(&mut g, &[attacker]);
+    let remembers = |g: &Game, slot, you| {
+        Filter::AttackedYouThisTurn.matches(&g.s, &g.t, slot, you, &Words::NONE)
+    };
+    assert!(remembers(&g, attacker, g.them));
+    assert!(!remembers(&g, attacker, g.me), "its own controller");
+    assert!(!remembers(&g, idle, g.them));
+    // It is a new object once it has left (see CR 400.7).
+    for zone in [Zone::Hand, Zone::Battlefield] {
+        let events = &mut g.x.events;
+        event::move_one(&mut g.s, &g.t, events, attacker, zone, Reason::Effect).unwrap();
+    }
+    assert!(!remembers(&g, attacker, g.them));
 }

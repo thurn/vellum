@@ -19,6 +19,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::SharesColorWith(f)
         | Filter::SharesLandTypeWith(f)
         | Filter::EquippedWith(f)
+        | Filter::ControllerControls(f)
         | Filter::ControllerHasAtMost(_, f) => depends_on_you(*f),
         // What a spell targets is read for its controller, and an Aura "you control" is one
         // of the reader's.
@@ -29,6 +30,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::DiscardedByYouThisTurn
         | Filter::GraveArrival(_)

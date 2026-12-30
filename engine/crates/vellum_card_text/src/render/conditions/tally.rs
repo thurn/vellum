@@ -462,6 +462,7 @@ impl Ctx {
             }
             Tally::Crimes => format!("{who} committed {many} crimes {when}"),
             Tally::CardsCycled => format!("{who} cycled {many} cards {when}"),
+            Tally::LandsTappedForMana => format!("{who} tapped {many} lands for mana {when}"),
             Tally::GuessesAndPiles => {
                 format!("{who} caused {many} guesses or piles {when}")
             }

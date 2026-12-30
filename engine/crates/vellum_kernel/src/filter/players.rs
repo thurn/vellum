@@ -327,7 +327,25 @@ pub(super) fn who_chose_in_statics(def: &CardDef) -> usize {
     found
 }
 
-/// Only a player target checks the active seat, including when rechecking legality.
+/// Whether `player` is an opponent of `you` whose turn it is, which is what `players` says here:
+/// [`Filter::ACTIVE_OPPONENT`] is the only such filter the card table accepts
+/// ([`active_opponent_targets`]). It is asked again as the spell or ability resolves (see CR
+/// 608.2b).
+#[cold]
+#[inline(never)]
+pub(super) fn is_active_opponent<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    players: &Players,
+    you: Seat,
+) -> bool {
+    debug_assert!(matches!(Filter::ACTIVE_OPPONENT, Filter::Whose(only) if only == players));
+    player == s.turn().active() && is_an_opponent(player, you)
+}
+
+/// How many times the targets of `def` say [`Filter::ACTIVE_OPPONENT`]: as the player targeted, or
+/// as the controller of a targeted permanent. Both check the active seat, also when they recheck
+/// legality.
 pub(super) fn active_opponent_targets(def: &CardDef) -> usize {
     let abilities = def
         .faces
@@ -343,11 +361,17 @@ pub(super) fn active_opponent_targets(def: &CardDef) -> usize {
                 .targets()
                 .iter()
                 .chain(modes.flat_map(|mode| mode.targets.iter()))
-                .filter(|spec| {
-                    spec.kind == vellum_card::TargetKind::Player
-                        && spec.filter == Filter::ACTIVE_OPPONENT
+                .map(|spec| match (spec.kind, spec.filter) {
+                    (
+                        vellum_card::TargetKind::Player | vellum_card::TargetKind::Permanent,
+                        Filter::ACTIVE_OPPONENT,
+                    ) => 1,
+                    (vellum_card::TargetKind::Permanent, Filter::All(parts)) => (parts.iter())
+                        .filter(|&&part| part == Filter::ACTIVE_OPPONENT)
+                        .count(),
+                    _ => 0,
                 })
-                .count()
+                .sum::<usize>()
         })
         .sum()
 }

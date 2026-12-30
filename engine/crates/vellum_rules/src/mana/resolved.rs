@@ -13,8 +13,9 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::KINDS;
 use crate::replacement::event::EventKind;
-use crate::state::{ObjectRef, State};
+use crate::state::{Count, ObjectRef, State};
 use crate::table::{Capability, GameTable};
+use vellum_card::{Span, Types};
 use vellum_kernel::Number as _;
 
 use super::changes::{self, Then};
@@ -61,12 +62,34 @@ pub(super) fn begin<L: Layout>(
 ) -> Result<Option<Box<Resolving<L>>>, Full> {
     if t.can(Capability::WatchesManaActivations) {
         crate::stack::trigger::mana_ability_activated(s, t, player, slot)?;
+        if tapped {
+            note_land_tapped(s, t, player, slot)?;
+        }
     }
     let changed = tapped && t.can(Capability::ManaChanges) && s.has_mana_changes();
     if !heard(t) && !changed {
         return Ok(None);
     }
     Ok(begin_cold(s, t, player, slot, tapped, changed))
+}
+
+/// Counts the permanent in `slot` among the lands `player` tapped for mana this turn, if it is a
+/// land and a card of the game asks ([`Count::LandsTappedForMana`]). To tap a permanent for mana is
+/// to activate its mana ability with {T} in the cost (see CR 106.12), so one that adds no mana
+/// counts, and so does a land that the cost also sacrifices.
+fn note_land_tapped<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    if t.tally_place(Count::LandsTappedForMana, Span::ThisTurn)
+        .is_some()
+        && s.types(t, slot).contains(Types::LAND)
+    {
+        s.count(t, Count::LandsTappedForMana, player)?;
+    }
+    Ok(())
 }
 
 #[cold]

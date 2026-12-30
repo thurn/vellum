@@ -91,6 +91,10 @@ impl Ctx {
                 amount_phrase(cmp, &power)
             }
             StatValue::OwnPower => amount_phrase(cmp, "its power"),
+            StatValue::OwnCounters(kind) => amount_phrase(
+                cmp,
+                &format!("the number of {} counters on it", kind.name()),
+            ),
             StatValue::ControllerGraveyardCount => {
                 amount_phrase(cmp, "the number of cards in its controller's graveyard")
             }
@@ -195,6 +199,7 @@ impl Ctx {
             | StatValue::XPlus(_)
             | StatValue::SourcePower
             | StatValue::OwnPower
+            | StatValue::OwnCounters(_)
             | StatValue::BasePower
             | StatValue::ControllerGraveyardCount
             | StatValue::Odd

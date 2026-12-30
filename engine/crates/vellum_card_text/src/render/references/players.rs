@@ -349,12 +349,13 @@ impl Ctx {
                 format!("{} who {did}", self.player(players))
             }
             // "Each player who controls a permanent named ...": "you" in what is counted is each
-            // of them in turn.
+            // of them in turn. "Each player who sacrificed a Plains this way".
             crate::Condition::Compare(
                 crate::Amount::Count(Objects::All {
                     zone: crate::Zone::Battlefield,
                     ..
-                }),
+                })
+                | crate::Amount::SacrificedMatching(_),
                 crate::Comparison::AtLeast,
                 crate::Amount::Fixed(1),
             ) if players == Players::EachPlayer => {

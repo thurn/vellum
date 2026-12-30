@@ -57,6 +57,27 @@ pub(super) fn counted_parts(
     out
 }
 
+/// Neighbours of "whose controller controls [a permanent]": one who controls another kind of
+/// permanent.
+pub(super) fn controlled_parts(
+    controlled: &'static Filter,
+    rebuild: &dyn Fn(Filter) -> Filter,
+    valid: &dyn Fn(Filter) -> bool,
+) -> Neighbours<Filter> {
+    let wrap = |controlled| Filter::ControllerControls(leak(controlled));
+    let others = filters_matching(*controlled, Scope::Battlefield, &|f| {
+        valid(rebuild(wrap(f)))
+    });
+    (others.into_iter())
+        .map(|(name, f)| (format!("whose controller controls {name}"), wrap(f)))
+        .collect()
+}
+
+/// "That attacked this turn", whomever it attacked, for a filter that asks for an attack on you.
+pub(super) fn any_attack() -> Neighbours<Filter> {
+    vec![("attacked anybody".to_owned(), Filter::AttackedThisTurn)]
+}
+
 /// "That was dealt damage this turn", of any kind and by anything, for a filter that asks for
 /// noncombat damage or for damage by one creature.
 pub(super) fn any_damage() -> Neighbours<Filter> {

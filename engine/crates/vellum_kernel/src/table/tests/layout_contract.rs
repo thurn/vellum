@@ -609,6 +609,7 @@ const COUNTS: &[Count] = &[
     Count::SpellsCastOwnTurn,
     Count::NontokensPutOwnTurn,
     Count::GraveyardActivations,
+    Count::LandsTappedForMana,
 ];
 
 /// The bits of the turn flags, and the places of the turn counts.

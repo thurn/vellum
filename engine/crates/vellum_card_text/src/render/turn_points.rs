@@ -59,6 +59,8 @@ impl Ctx {
         }
         let phrase = if is_after_combat(condition) {
             "after combat".to_owned()
+        } else if condition == Condition::TurnOf(Players::EachOpponent) {
+            "during an opponent's turn".to_owned()
         } else if let Some(when) = self.turn_point(condition) {
             when
         } else if let Condition::All(parts) = condition {

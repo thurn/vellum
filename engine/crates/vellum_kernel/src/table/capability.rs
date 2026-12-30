@@ -116,7 +116,8 @@ with_first_capabilities! {
     NamesDefenderOfDamage = 280,
     /// An ability triggers on a player activating a mana ability of a permanent, or of any source
     /// with a chosen name ([`vellum_card::Act::ActivatesMana`]), so each such activation is matched against the
-    /// game's act triggers.
+    /// game's act triggers. Or a card counts the lands a player tapped for mana this turn
+    /// ([`vellum_card::Tally::LandsTappedForMana`]).
     WatchesManaActivations = 281,
     /// An ability restricts which mana can pay for its {X} symbols, or for its whole cost
     /// ([`vellum_card::Ability::spends_only_mana_of_chosen_color`]).

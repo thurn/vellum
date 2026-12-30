@@ -194,6 +194,10 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     if tally == Tally::DamageSources {
         return Capability::RecordsDamageSources.bit();
     }
+    // A land tapped for mana is noted as its mana ability is activated.
+    if tally == Tally::LandsTappedForMana {
+        return Capability::WatchesManaActivations.bit();
+    }
     // A creature that attacked earlier in the turn is told by its tracker.
     if tally == Tally::CreaturesAttacked {
         return Capability::AttackedThisTurn.bit();

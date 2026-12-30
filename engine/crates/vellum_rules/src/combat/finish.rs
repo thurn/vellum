@@ -224,6 +224,9 @@ pub(super) fn announce_attack<L: Layout>(
     if t.can(Capability::RemembersAttacks) || t.can(Capability::RemembersCombats) {
         note_players_attacked(s, t, attackers)?;
     }
+    if t.tallies().met().contains(&Met::AttackedPlayer) {
+        note_attacked_you(s, t, attackers)?;
+    }
     // Read with the effects on attacking creatures up to date, and only of those declared: one put
     // onto the battlefield attacking never "attacked" (see CR 508.4).
     if (t.tally_place(Count::AttackedPowerThisCombat, Span::ThisTurn)).is_some() {
@@ -289,6 +292,29 @@ fn note_attacks_on_battles<L: Layout>(
             )
         {
             s.note_attacked_battle(slot)?;
+        }
+    }
+    Ok(())
+}
+
+/// Has each of `attackers` remember the player it attacks ([`Met::AttackedPlayer`]), for "that
+/// attacked you this turn" (see CR 508.6). One that attacks a planeswalker or a battle remembers
+/// nobody.
+#[cold]
+#[inline(never)]
+fn note_attacked_you<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    attackers: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    for i in 0..s.battlefield().len() {
+        let slot = s.battlefield()[i];
+        if attackers.contains(slot)
+            && let Some(AttackTarget::Player(player)) = s.object(slot).attack_target()
+        {
+            s.note_met(t, slot, &|_, met, you| {
+                met == Met::AttackedPlayer && you == player
+            })?;
         }
     }
     Ok(())

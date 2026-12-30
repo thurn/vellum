@@ -575,6 +575,9 @@ kinds! {
         /// `Tally::GraveyardActivations`), a mana ability or not. Kept only in a game with a card
         /// that asks.
         GraveyardActivations = "abilities of cards in a graveyard activated this turn" => None,
+        /// The lands the player tapped for mana this turn (see CR 106.12), each tap once
+        /// (`vellum_card`'s `Tally::LandsTappedForMana`). Kept only in a game with a card that asks.
+        LandsTappedForMana = "lands tapped for mana this turn" => None,
     }
 }
 

@@ -80,6 +80,7 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
         }
         Tally::Crimes => format!("{who} committed a crime {when}"),
         Tally::CardsCycled => format!("{who} cycled a card {when}"),
+        Tally::LandsTappedForMana => format!("{who} tapped a land for mana {when}"),
         Tally::GuessesAndPiles => format!("{who} caused a guess or a pile {when}"),
         Tally::DilemmasFaced => format!("{who} faced a dilemma {when}"),
         Tally::TokensCreated | Tally::CreatedMatching(_) => {
@@ -261,6 +262,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::Crimes => "commit a crime",
         Tally::DilemmasFaced => "face a dilemma",
         Tally::CardsCycled => "cycle a card",
+        Tally::LandsTappedForMana => "tap a land for mana",
         Tally::GuessesAndPiles => "cause a guess or a pile",
         Tally::TokensCreated => "create a token",
         Tally::PutNontoken => "put a nontoken permanent onto the battlefield",

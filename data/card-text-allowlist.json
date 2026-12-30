@@ -21746,5 +21746,21 @@
       "choice",
       "during"
     ]
+  },
+  "Delirium": {
+    "reason": "wording",
+    "note": "The renderer says \"its controller\" where Oracle says \"the player\". The target is legal only while the player whose turn it is controls it, so both are the same player.",
+    "missing": [],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Corrosion": {
+    "reason": "wording",
+    "note": "The renderer says \"they\" for the artifacts that the instruction before it destroyed, where Oracle says \"artifacts destroyed this way\".",
+    "missing": [
+      "destroyed"
+    ],
+    "extra": []
   }
 }

@@ -69,6 +69,7 @@ impl Filter {
             | Filter::HasDealtCombatDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
@@ -215,6 +216,7 @@ impl Filter {
             | Filter::SharesColorWith(filter)
             | Filter::SharesLandTypeWith(filter)
             | Filter::EquippedWith(filter)
+            | Filter::ControllerControls(filter)
             | Filter::ControllerHasAtMost(_, filter)
             | Filter::DealtDamageByMatchingThisTurn(filter)
             | Filter::BlockedOrBlockedByMatchingThisTurn(filter)

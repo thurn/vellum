@@ -110,6 +110,9 @@ pub(super) fn combined<L: Layout>(
                 // does so."
                 StatValue::Amount(Amount::Life(_) | Amount::Power(_)) => wide.cast_signed(),
                 StatValue::BasePower => crate::layout::Number::to_i64(s.base_power(t, slot)),
+                StatValue::OwnCounters(kind) => {
+                    crate::layout::Number::to_i64(s.counters_of(slot, kind))
+                }
                 StatValue::ControllerGraveyardCount => {
                     i64::try_from(s.graveyard(s.controller(slot)).len()).unwrap_or(i64::MAX)
                 }
@@ -146,6 +149,9 @@ pub(super) fn combined<L: Layout>(
         }
         Filter::Greatest(stat, types) => {
             extreme(s, t, slot, (stat, types, NOTHING), Ordering::Greater, false)
+        }
+        Filter::ControllerControls(accepted) => {
+            super::counted::controller_controls(s, t, slot, accepted, (you, words, wide))
         }
         Filter::ControllerHasAtMost(most, counted) => {
             super::counted::controller_has_at_most(s, t, slot, (most, counted), (you, words, wide))
@@ -249,6 +255,7 @@ pub(super) fn combined<L: Layout>(
                     >= i64::from(at_least)
         }
         Filter::EnteredSinceYourLastTurnEnded => s.entered_since_turn_of(slot, you),
+        Filter::AttackedYouThisTurn => s.has_met(t, slot, Met::AttackedPlayer, you),
         Filter::EnteredUnderYouThisTurn => s.has_met(t, slot, Met::EnteredUnder, you),
         Filter::PutCounterOnThisTurn | Filter::PutPlusOneCounterOnThisTurn => {
             s.was_given_counter(t, slot, *filter, you)

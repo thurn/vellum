@@ -137,6 +137,8 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 Tally::CountersRemoved(_) => Some(Tally::CountersRemoved(CounterKind::PlusOne)),
                 // A card discarded for whatever reason.
                 Tally::CardsCycled => Some(Tally::CardsDiscarded),
+                // A land the player put onto the battlefield, tapped or not.
+                Tally::LandsTappedForMana => Some(Tally::LandsEntered),
                 // What a player pays beside energy.
                 Tally::EnergyPaidOrLost => Some(Tally::ManaSpentOnSpells),
                 // The damage of sources of another color.

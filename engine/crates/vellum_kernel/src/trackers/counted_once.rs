@@ -62,6 +62,7 @@ impl<L: Layout> State<L> {
                 | Met::Blocked(_)
                 | Met::Attacked(_)
                 | Met::EnteredUnder
+                | Met::AttackedPlayer
                 | Met::PutCounterOn
                 | Met::PutPlusOneCounterOn
                 | Met::BecameTapped

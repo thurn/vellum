@@ -193,6 +193,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -204,7 +205,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep => false,
-        Filter::Not(filter) | Filter::EquippedWith(filter) | Filter::ControllerHasAtMost(_, filter) => read_when(*filter, settled),
+        Filter::Not(filter) | Filter::EquippedWith(filter) | Filter::ControllerControls(filter) | Filter::ControllerHasAtMost(_, filter) => read_when(*filter, settled),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| read_when(filter, settled))
         }
