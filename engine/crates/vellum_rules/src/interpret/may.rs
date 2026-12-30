@@ -454,7 +454,7 @@ pub(super) fn instruction<L: Layout>(
             let copies = run.permanents(objects).slots();
             // Nor when no target was chosen to copy.
             if copies.is_empty()
-                || matches!(of, Objects::Target(_)) && run.scene().objects(*of).is_empty()
+                || matches!(of, Objects::Target(_)) && run.scene().objects(of).is_empty()
             {
                 return run.carry_out_or_nothing(None);
             }
@@ -464,7 +464,7 @@ pub(super) fn instruction<L: Layout>(
         Effect::CreateCopies {
             of: of @ Objects::Target(_),
             ..
-        } if run.scene().objects(*of).is_empty() => {
+        } if run.scene().objects(of).is_empty() => {
             return run.carry_out_or_nothing(None);
         }
         // Nor about a card to put into a library when there is none: "you may put that card on the
