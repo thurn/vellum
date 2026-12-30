@@ -299,7 +299,7 @@ fn push_amounts<L: Layout>(
 /// a plan only taps: kinds count for at most five colors and {C}, four ranks each.
 const COSTLY_RANK: u8 = 28;
 // Two ranks per kind, followed by the rank reserved for costly sources.
-const _: () = assert!(2 * KINDS + 2 == COSTLY_RANK as usize);
+const _: () = assert!(4 * KINDS + 4 == COSTLY_RANK as usize);
 
 /// The rank of every class a plan consumes, above any other source's.
 pub(super) const CONSUMED_RANK: u8 = COSTLY_RANK + 1;
