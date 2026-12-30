@@ -47,10 +47,13 @@ impl<L: Layout> Run<'_, '_, L> {
         }
     }
 
-    /// The objects `objects` names that an instruction to exile them moves: those not in exile
-    /// already that the resolving spell or ability can exile ([`Run::without_protected_tokens`]).
+    /// The objects `objects` names that an instruction to exile them exiles: those the
+    /// resolving spell or ability can exile ([`Run::without_protected_tokens`]). One in exile
+    /// already counts (see CR 406.7): "If an object in the exile zone becomes exiled, it
+    /// doesn't change zones, but it becomes a new object that has just been exiled." So "if
+    /// you do" holds for a milled card that a replacement had put there.
     pub(crate) fn to_exile(&self, objects: Objects) -> Bitboard<L::Slot> {
-        self.without_protected_tokens(self.elsewhere_than(objects, Zone::Exile))
+        self.without_protected_tokens(self.scene().objects(objects))
     }
 
     /// Those of `objects` that the resolving spell or ability can have sacrificed or exiled

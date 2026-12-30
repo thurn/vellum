@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
+  milled creature card, but Shadow Kin did not become a copy of it. Every
+  instruction to exile skipped a card already in exile, so "if you do" was false
+  (CR 406.7 makes it a new object that has just been exiled). Guard:
+  `a_milled_card_already_in_exile_can_be_exiled_again` in `vellum_cards`.
+
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
   token one counter for each token of the stack. The list of events that each
