@@ -64,6 +64,21 @@ def test_different_edits_to_one_entry_conflict() -> None:
         efficiency_merge.merge(text("a"), text("a1"), text("a2"))
 
 
+def test_both_sides_removing_and_editing_different_entries_keeps_every_change() -> None:
+    """Two card batches each drop the gap entries that their own change closed."""
+    merged = efficiency_merge.merge(
+        text("a", "b", "c", "d", "e"),
+        text("a", "c", "d", "e", "mine"),
+        text("a", "b", "c2", "e"),
+    )
+    assert merged == text("a", "c2", "e", "mine")
+
+
+def test_one_side_removing_what_the_other_edits_conflicts() -> None:
+    with pytest.raises(efficiency_merge.Conflict):
+        efficiency_merge.merge(text("a", "b"), text("b"), text("a2", "b"))
+
+
 def table(**entries: str) -> str:
     return json.dumps(entries, indent=2, ensure_ascii=False) + "\n"
 

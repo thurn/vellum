@@ -10,8 +10,8 @@ one set stopped on the allowlist, and one of them ran its landing's checks three
 
 The driver merges the three versions as JSON. For an array, added entries stay at their
 position among the base entries. When both sides insert at the same position, ours go first.
-An entry added on both sides is kept once. A side that edited or removed a base entry is
-merged only when the other side left the base entries alone or made the same edit. For an object,
+An entry added on both sides is kept once. Each base entry is merged by itself: a side's edit
+or removal is kept when the other side left that entry alone or did the same. For an object,
 each key is merged by itself: a side's addition, edit or removal is kept when the other side
 left that key alone or did the same, and keys that all three versions hold in sorted order
 stay sorted. Two different edits are a conflict, which falls back to
@@ -85,9 +85,9 @@ def merge_arrays(
     base = [entry_key(entry) for entry in old]
     my_edits, my_additions = array_changes(base, mine)
     their_edits, their_additions = array_changes(base, other)
-    if my_edits and their_edits and my_edits != their_edits:
+    if any(my_edits[i] != their_edits[i] for i in my_edits.keys() & their_edits.keys()):
         raise Conflict("an entry that was already in the file")
-    edits = my_edits or their_edits
+    edits = {**my_edits, **their_edits}
     merged: list[object] = []
     added: set[str] = set()
     for index in range(len(old) + 1):
