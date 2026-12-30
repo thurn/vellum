@@ -50,6 +50,7 @@ fn a_fleet_verdict_with_the_same_inputs_answers_without_a_request() {
             };
             staging_comparisons::answer(&mut conn, Place::Fleet, &ask(begin), now()).unwrap();
             let verdict = ComparedCheck {
+                express: None,
                 check: report.key.check.clone(),
                 outcome: Outcome::Fail,
                 failed_key: Some(report.key.clone()),
@@ -267,6 +268,7 @@ fn told_superseded(
         checks: checks.clone(),
     };
     let verdict = ComparedCheck {
+        express: None,
         check,
         outcome: Outcome::Fail,
         failed_key: Some(ResultKey {

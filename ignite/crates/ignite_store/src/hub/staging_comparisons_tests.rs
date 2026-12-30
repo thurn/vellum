@@ -45,6 +45,7 @@ fn look() -> ComparisonStep {
 
 fn verdict(outcome: Outcome) -> ComparedCheck {
     ComparedCheck {
+        express: None,
         check: check(),
         outcome,
         failed_key: None,
@@ -318,6 +319,7 @@ fn a_look_marks_a_containers_failure_that_the_fleet_saw_on_the_same_inputs() {
         hash: digit.repeat(64).parse().unwrap(),
     };
     let failed = |digit| ComparedCheck {
+        express: None,
         failed_key: Some(key(digit)),
         ..verdict(Outcome::Fail)
     };

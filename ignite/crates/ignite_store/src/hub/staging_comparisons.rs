@@ -229,7 +229,21 @@ fn end(
 ) -> Result<()> {
     let text = verdict
         .filter(|v| matches!(v.outcome, Outcome::Pass | Outcome::Fail))
-        .map(serde_json::to_string)
+        .map(|v| {
+            let text = serde_json::to_string(v)?;
+            if text.len() <= MAX_VERDICT_BYTES || v.express.is_none() || v.outcome != Outcome::Fail
+            {
+                return Ok(text);
+            }
+            // A verbose test can crowd the entire comparison out of the hub.
+            // Keep every input and the failure key. Only shorten the diagnostic.
+            let mut compact = v.clone();
+            let start = v
+                .output
+                .floor_char_boundary(v.output.len().saturating_sub(8192));
+            compact.output = format!("[earlier output omitted]\n{}", &v.output[start..]);
+            serde_json::to_string(&compact)
+        })
         .transpose()
         .map_err(|e| StoreError::Invalid(e.to_string()))?
         .filter(|text| text.len() <= MAX_VERDICT_BYTES);
@@ -267,7 +281,7 @@ fn look(
     check: &CheckName,
     now: Timestamp,
 ) -> Result<KnownCheck> {
-    let runs = conn
+    let mut runs: Vec<ComparisonRun> = conn
         .prepare_cached(
             "SELECT commit_sha, ticket, verdict FROM staging_comparisons
              WHERE check_name = ?1 AND place = ?2 AND os = ?3
@@ -312,6 +326,12 @@ fn look(
         .collect::<Result<_>>()?;
     let last = last_regression(conn, check)?;
     let open = last.as_ref().is_some_and(|last| last.open);
+    // A comparison must never reopen a closed regression for an express landing.
+    if last.is_some() && !open {
+        for verdict in runs.iter_mut().filter_map(|run| run.verdict.as_mut()) {
+            verdict.express = None;
+        }
+    }
     let repairs = last.as_ref().map_or_else(Vec::new, |l| l.landed.clone());
     let refused = conn
         .prepare_cached(

@@ -109,6 +109,7 @@ fn a_superseded_comparison_runs_at_the_tip_in_the_containers_next_landing() {
     let check: ignite_core::ids::CheckName = "unit:both".parse().unwrap();
     let hash = "e".repeat(64);
     let verdict = ComparedCheck {
+        express: None,
         check: check.clone(),
         outcome: Outcome::Fail,
         failed_key: Some(ResultKey {

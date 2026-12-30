@@ -217,6 +217,7 @@ fn a_landing_waits_for_the_comparison_another_one_is_making() {
         commit: bad,
         checks: vec![failed.check.clone()],
         verdicts: vec![ComparedCheck {
+            express: None,
             check: failed.check.clone(),
             outcome: Outcome::Fail,
             failed_key: Some(failed),
@@ -276,6 +277,7 @@ fn record_compared(
     };
     hub.comparisons(&ask(begin)).unwrap();
     let verdict = ComparedCheck {
+        express: None,
         check,
         outcome,
         failed_key: (outcome == Outcome::Fail).then_some(key),

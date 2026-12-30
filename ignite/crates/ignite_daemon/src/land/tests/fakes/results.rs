@@ -149,7 +149,12 @@ impl CacheGate {
                 inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
                 comparison_patterns: (!self.unproven_inputs.lock().unwrap().contains(name))
                     .then_some([].into()),
-                output: format!("{name} at {}", tree.path.display()),
+                output: self
+                    .diagnostic
+                    .lock()
+                    .unwrap()
+                    .clone()
+                    .unwrap_or_else(|| format!("{name} at {}", tree.path.display())),
                 build_failed: false,
                 seen_at: None,
                 took_ms: took_ms(name),

@@ -24,6 +24,9 @@
 //! A hub that cannot answer leaves the landing to compare the checks itself.
 
 mod retry;
+mod verdict;
+
+use verdict::{from_shared, shared, verdict_at};
 
 use std::collections::BTreeSet;
 
@@ -80,6 +83,8 @@ pub(super) struct KnownFailures {
 
 /// What a landing asks about its failing checks.
 pub(super) struct Question<'a> {
+    /// Express refusals require exact evidence, even for an open regression.
+    pub express: Option<&'a super::express_tip::Evidence>,
     /// The `staging` commit to compare them at.
     pub onto: &'a Commit,
     pub ticket: Option<&'a TicketId>,
@@ -92,6 +97,25 @@ pub(super) struct Question<'a> {
     pub passes: Passes<'a>,
     /// The check inputs that failed with the change, when a retry can identify them exactly.
     pub retry: Option<Retry<'a>>,
+}
+
+impl Question<'_> {
+    /// A completed row owns its slot until it expires. If its evidence does
+    /// not match an express failure, Begin cannot grant it. Compare it directly.
+    fn occupied(&self, unanswered: &[KnownCheck]) -> Vec<CheckName> {
+        if self.express.is_none() {
+            return Vec::new();
+        }
+        unanswered
+            .iter()
+            .filter(|row| {
+                row.runs
+                    .iter()
+                    .any(|r| r.commit == *self.onto && r.verdict.is_some())
+            })
+            .map(|row| row.check.clone())
+            .collect()
+    }
 }
 
 pub(super) struct Retry<'a> {
@@ -286,6 +310,7 @@ impl Landing {
             return KnownFailures::default();
         };
         let question = Question {
+            express: None,
             onto,
             ticket: Some(ticket),
             checks: &asked,
@@ -320,6 +345,7 @@ impl Landing {
         let ticket = pass.options.ticket.as_ref();
         let own = |check: &CheckName| pass.own.contains(check);
         let question = Question {
+            express: None,
             onto,
             ticket,
             checks: failed,
@@ -384,6 +410,14 @@ impl Landing {
             };
             let (others, unanswered) =
                 self.apply_known(ctx, question, ticket, known, &mut compared, &mut left);
+            let occupied = question.occupied(&unanswered);
+            if !occupied.is_empty() {
+                if let RunOutcome::Ran(verdicts) = run(&occupied, &mut || false)? {
+                    compared.verdicts.extend(verdicts);
+                }
+                left.retain(|c| !occupied.contains(c));
+                continue;
+            }
             compared.passed = refused_for(ctx, ticket, passes.among(ctx, onto, &unanswered));
             if !compared.passed.is_empty() {
                 break;
@@ -446,14 +480,25 @@ impl Landing {
         let mut unanswered = Vec::new();
         for row in known {
             let check = row.check.clone();
-            let open = if (question.refuses_regression)(&check) {
+            let exact = question
+                .express
+                .and_then(|e| e.confirmed(question, &row, ticket));
+            let open = if (question.refuses_regression)(&check)
+                || (question.express.is_some() && exact.is_none())
+            {
                 None
             } else {
                 self.held_by(ctx, &row, question.onto, ticket)
             };
             if let Some(open) = open {
                 compared.known.insert(check.clone(), open);
-            } else if let Some(verdict) = self.known_verdict(ctx, question, &row, ticket) {
+            } else if let Some(verdict) = match question.express {
+                Some(_) => exact
+                    .filter(|_| row.regression.is_none())
+                    .cloned()
+                    .map(from_shared),
+                None => self.known_verdict(ctx, question, &row, ticket),
+            } {
                 compared.verdicts.push(verdict);
             } else {
                 let running = row
@@ -489,6 +534,13 @@ impl Landing {
             RunOutcome::Ran(verdicts) => {
                 if !steps::stop_requested() {
                     begun.verdicts = verdicts.iter().filter_map(shared).collect();
+                    if let Some(express) = question.express {
+                        for verdict in &mut begun.verdicts {
+                            if verdict.outcome == Outcome::Fail {
+                                verdict.express.clone_from(&express.command);
+                            }
+                        }
+                    }
                 }
                 compared.verdicts.extend(verdicts);
                 left.retain(|c| !mine.contains(c));
@@ -708,64 +760,6 @@ pub(super) fn fails_by_regression(check: &CheckName) -> CheckVerdict {
         seen_at: None,
         took_ms: 0,
     }
-}
-
-/// The verdict `run` gives at `onto`: it was made there, or nothing the check reads differs
-/// between the two commits. Most of a check's inputs are directories, such as a crate's, so a
-/// changed file inside one counts. When only a changed file with an input's own path did, a
-/// landing on 2026-12-24 reported a verdict 26 commits old, with the input hash of the old
-/// commit, and the hub took it for a different failure from another landing's at the tip.
-fn verdict_at(ctx: &Context, run: &ComparisonRun, onto: &Commit) -> Option<CheckVerdict> {
-    let verdict = run.verdict.clone()?;
-    if run.commit != *onto {
-        let moved = ChangedPaths::new(&ctx.git.changed(&run.commit, onto).ok()?);
-        if verdict.inputs.is_empty() || verdict.inputs.iter().any(|path| moved.holds_within(path)) {
-            return None;
-        }
-    }
-    Some(from_shared(verdict))
-}
-
-fn from_shared(verdict: ComparedCheck) -> CheckVerdict {
-    CheckVerdict {
-        check: verdict.check,
-        outcome: verdict.outcome,
-        absent: false,
-        failed_key: verdict.failed_key,
-        platform: verdict.platform,
-        inputs: verdict.inputs,
-        comparison_patterns: None,
-        output: verdict.output,
-        build_failed: false,
-        seen_at: None,
-        took_ms: 0,
-    }
-}
-
-/// `verdict` as other landings may read it, when it is conclusive.
-fn shared(verdict: &CheckVerdict) -> Option<ComparedCheck> {
-    if verdict.build_failed || verdict.seen_at.is_some() {
-        return None;
-    }
-    let outcome = match verdict.outcome {
-        Outcome::Pass | Outcome::Flaky => Outcome::Pass,
-        Outcome::Fail
-            if verdict.failed_key.as_ref().is_some_and(|key| {
-                key.check == verdict.check && key.platform == verdict.platform
-            }) =>
-        {
-            Outcome::Fail
-        }
-        Outcome::Fail | Outcome::Incomplete => return None,
-    };
-    Some(ComparedCheck {
-        check: verdict.check.clone(),
-        outcome,
-        failed_key: verdict.failed_key.clone(),
-        platform: verdict.platform,
-        inputs: verdict.inputs.clone(),
-        output: verdict.output.clone(),
-    })
 }
 
 /// What the hub knows of each of `checks`; `None` when it cannot say.

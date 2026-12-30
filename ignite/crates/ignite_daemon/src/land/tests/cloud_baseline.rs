@@ -423,6 +423,7 @@ fn compared_by(world: &World, place: Place, commit: &Commit, outcome: Outcome) {
         platform: None,
     });
     let verdict = ComparedCheck {
+        express: None,
         check: check.clone(),
         outcome,
         failed_key,

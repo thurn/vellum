@@ -114,6 +114,7 @@ impl Landing {
                 .is_none_or(|paths| self.gate.edits(check, paths))
         };
         let question = Question {
+            express: None,
             onto,
             ticket,
             checks: &checks,

@@ -274,6 +274,10 @@ const BOTH_FAILED: &str = "     Summary [   9.1s] 7 tests run: 6 passed, 1 faile
 /// A world whose express run fails the test `suite both`, which reads `ignite/both.rs` and fails
 /// wherever that file says `broken`.
 fn world_failing_both() -> World {
+    failing_lane().0
+}
+
+fn failing_lane() -> (World, Arc<FakeExpress>) {
     let lane = Arc::new(FakeExpress {
         fails: true,
         output: Some(BOTH_FAILED),
@@ -288,7 +292,7 @@ fn world_failing_both() -> World {
         .lock()
         .unwrap()
         .push(("unit:suite::both", "ignite/both.rs", "broken"));
-    world
+    (world, lane)
 }
 
 #[test]
@@ -513,4 +517,103 @@ fn a_failed_clippy_names_clippy_on_the_failing_crate_as_the_rerun() {
         "cargo clippy --all-targets -- -D warnings"
     );
     assert_eq!(rerun_command("cargo test", named), "cargo test");
+}
+
+/// Two independent candidates fail the same test. Only the base comparison
+/// can be shared, and only while the evidence still applies.
+fn two_candidates() -> (World, Arc<FakeExpress>) {
+    let (world, lane) = failing_lane();
+    *world.hub.comparison_db.lock().unwrap() = Some(ignite_store::hub::open_in_memory().unwrap());
+    world.git.land_other(&[("ignite/both.rs", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("ignite/a.rs", "mine")]);
+    world.hold("tree-02", "t.2", "local_b", &[("ignite/b.rs", "yours")]);
+    (world, lane)
+}
+
+#[test]
+fn two_express_candidates_share_only_the_confirmed_base_failure() {
+    let (world, lane) = two_candidates();
+    *world.gate.diagnostic.lock().unwrap() = Some("x".repeat(1024 * 1024));
+    let first = world.land_as("tree-01", "local_a");
+    assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
+    let second = world.land_as("tree-02", "local_b");
+    assert_eq!(second.exit, Exit::CheckFailed, "{}", second.text);
+    assert!(
+        second.text.contains("ignite release --hold-until"),
+        "{}",
+        second.text
+    );
+    assert_eq!(lane.ran.lock().unwrap().len(), 2);
+    assert_eq!(world.gate.checks_runs.lock().unwrap().len(), 1);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn express_rechecks_a_repair_changed_settings_and_expired_evidence() {
+    for change in ["repair", "settings", "expired", "edited"] {
+        let (mut world, lane) = two_candidates();
+        let first = world.land_as("tree-01", "local_a");
+        assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
+        match change {
+            "repair" => world.git.land_other(&[("ignite/both.rs", "fixed")]),
+            "settings" => world
+                .ctx
+                .config
+                .express
+                .as_mut()
+                .unwrap()
+                .commands
+                .push("more".into()),
+            "expired" => world.clock.advance(86401.0),
+            _ => {
+                world.gate.edited.lock().unwrap().push("unit:suite::both");
+            }
+        }
+        let second = world.land_as("tree-02", "local_b");
+        assert_eq!(second.exit, Exit::CheckFailed, "{change}: {}", second.text);
+        if change == "repair" {
+            assert!(second.text.contains("passes on staging"), "{}", second.text);
+            assert!(!second.text.contains("--hold-until"));
+        }
+        assert_eq!(lane.ran.lock().unwrap().len(), 2);
+        assert_eq!(
+            world.gate.checks_runs.lock().unwrap().len(),
+            2,
+            "{change}: {}",
+            second.text
+        );
+        assert!(world.git.pushes().is_empty());
+    }
+}
+
+#[test]
+fn only_an_open_regression_can_hold_the_next_express_candidate() {
+    for status in ["open", "closed"] {
+        let (world, _) = two_candidates();
+        let first = world.land_as("tree-01", "local_a");
+        assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
+        {
+            let db = world.hub.comparison_db.lock().unwrap();
+            let conn = db.as_ref().unwrap();
+            conn.execute_batch(&format!(
+            "INSERT INTO tickets (id, title, status, created_at, created_by, updated_at, version)
+             VALUES ('Trepair', 'Regression', '{status}', 'x', 't', 'x', 0);
+             INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+             SELECT check_name, 'Trepair', commit_sha, commit_sha, 'open' FROM staging_comparisons;"
+        ))
+            .unwrap();
+        }
+        let second = world.land_as("tree-02", "local_b");
+        assert_eq!(second.exit, Exit::CheckFailed, "{}", second.text);
+        assert_eq!(
+            second.text.contains("--hold-until Trepair"),
+            status == "open",
+            "{}",
+            second.text
+        );
+        assert_eq!(
+            world.gate.checks_runs.lock().unwrap().len(),
+            if status == "open" { 1 } else { 2 }
+        );
+    }
 }

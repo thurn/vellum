@@ -411,6 +411,7 @@ impl Landing {
             // A check that does not compile with the change is not excused by a regression.
             let inputs: Vec<_> = replay.iter().filter_map(|v| v.failed_key.clone()).collect();
             let question = Question {
+                express: None,
                 onto: &candidate.onto,
                 ticket,
                 checks: &uncompared,
