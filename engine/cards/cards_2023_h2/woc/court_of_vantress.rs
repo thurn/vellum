@@ -46,6 +46,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("the monarch makes a token copy of an artifact")
+            .interaction(&[Card::SolRing])
             .hand(P0, &[Card::CourtOfVantress])
             .battlefield(
                 P0,
@@ -62,6 +63,7 @@ pub mod scenarios {
                 Resolve,
                 Resolve,
                 advance_to(3, TurnStep::Upkeep),
+                ME.target_count(1),
                 ME.targets(Card::SolRing),
                 Resolve,
                 ME.yes(),
@@ -69,16 +71,19 @@ pub mod scenarios {
                 ME.controls(Card::CourtOfVantress, 1),
             ]),
         Scenario::new("without the crown the Court becomes a copy and copies again")
+            .interaction(&[Card::SolRing, Card::GloriousAnthem])
             .battlefield(P0, &[Card::CourtOfVantress])
             .battlefield(P1, &[Card::SolRing, Card::GloriousAnthem])
             .actions(&[
                 advance_to(3, TurnStep::Upkeep),
+                ME.target_count(1),
                 ME.targets(Card::SolRing),
                 Resolve,
                 ME.yes(),
                 ME.controls(Card::SolRing, 1),
                 ME.controls(Card::CourtOfVantress, 0),
                 advance_to(5, TurnStep::Upkeep),
+                ME.target_count(1),
                 ME.targets(Card::GloriousAnthem),
                 Resolve,
                 ME.yes(),
@@ -86,12 +91,13 @@ pub mod scenarios {
                 ME.controls(Card::SolRing, 0),
             ]),
         Scenario::new("a target destroyed in response copies nothing")
-            .interaction(&[Card::Disenchant])
+            .interaction(&[Card::Disenchant, Card::SolRing])
             .hand(P0, &[Card::Disenchant])
             .battlefield(P0, &[Card::CourtOfVantress, Card::Plains, Card::Plains])
             .battlefield(P1, &[Card::SolRing])
             .actions(&[
                 advance_to(3, TurnStep::Upkeep),
+                ME.target_count(1),
                 ME.targets(Card::SolRing),
                 ME.casts(Card::Disenchant),
                 ME.targets(Card::SolRing),

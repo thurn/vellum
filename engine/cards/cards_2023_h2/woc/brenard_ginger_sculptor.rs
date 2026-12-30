@@ -90,6 +90,8 @@ pub mod scenarios {
                 ME.has(Zone::Exile, Card::GrizzlyBears, 1),
                 ME.token_pt(Card::GrizzlyBears, 3, 3),
                 ME.has_subtype(Card::GrizzlyBears, Subtype::Food, true),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::PrecombatMain),
                 ME.activates_granted(Card::GrizzlyBears, 0),
                 Resolve,
                 ME.life(23),
@@ -120,13 +122,13 @@ pub mod scenarios {
                 ME.yes(),
                 ME.casts(Card::Clone),
                 Resolve,
-                ME.yes(),
                 ME.chooses_card_to_copy(Card::GrizzlyBears),
                 ME.controls(Card::GrizzlyBears, 2),
                 ME.pt(Card::GrizzlyBears, 3, 3),
                 ME.has_subtype(Card::GrizzlyBears, Subtype::Golem, true),
             ]),
         Scenario::new("declining leaves the card in the graveyard with no token")
+            .interaction(&[Card::Murder])
             .hand(P0, &[Card::Murder])
             .battlefield(
                 P0,

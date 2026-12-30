@@ -66,6 +66,7 @@ pub mod scenarios {
                 ME.controls(Card::HillGiant, 1),
                 ME.has(Zone::Exile, Card::GrizzlyBears, 1),
                 ME.has(Zone::Exile, Card::HillGiant, 1),
+                ME.done_attacking(),
                 advance_to(1, TurnStep::End),
                 Resolve,
                 Resolve,

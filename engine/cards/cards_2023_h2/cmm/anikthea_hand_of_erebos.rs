@@ -68,6 +68,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("an enchantment returns as a 3/3 black Zombie creature that keeps its text")
+            .interaction(&[Card::GloriousAnthem])
             .hand(P0, &[Card::AniktheaHandOfErebos])
             .graveyard(P0, &[Card::GloriousAnthem])
             .battlefield(
@@ -83,6 +84,7 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(Card::AniktheaHandOfErebos),
                 Resolve,
+                ME.target_count(1),
                 ME.targets(Card::GloriousAnthem),
                 Resolve,
                 ME.has(Zone::Exile, Card::GloriousAnthem, 1),
