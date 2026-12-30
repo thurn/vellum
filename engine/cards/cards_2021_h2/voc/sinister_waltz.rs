@@ -8,6 +8,8 @@
 
 use crate::prelude::*;
 
+const THEM: Objects = target();
+
 pub static CARD: CardDef = Printed::SinisterWaltz
     .abilities(&[Ability::spell()
         .target(&TargetSpec::exactly(
@@ -17,11 +19,13 @@ pub static CARD: CardDef = Printed::SinisterWaltz
         ))
         .effect(&sequence(&[
             choose_random_up_to(target(), Amount::Fixed(2)),
-            return_to_battlefield(those()),
+            // The one not chosen goes to the bottom first, so that the two chosen are told
+            // from it even when they can't enter.
             Effect::PutIntoLibrary {
-                objects: target(),
+                objects: Objects::ExceptThose(&THEM),
                 position: LibraryPosition::Bottom,
             },
+            return_to_battlefield(Objects::ExceptThose(&THEM)),
         ]))])
     .card();
 

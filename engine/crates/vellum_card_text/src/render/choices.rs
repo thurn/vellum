@@ -247,22 +247,28 @@ impl Ctx {
             &ChoiceEffect::ReturnByPermanentType { player } => {
                 let owner = self.possessive(player);
                 self.clause(player, ("return", "returns"), |_| {
-                    format!(
-                        "up to one card of that type from {owner} graveyard to the battlefield"
-                    )
+                    format!("up to one card of that type from {owner} graveyard to the battlefield")
                 })
                 .replacen("return", "for each permanent type, return", 1)
             }
             &ChoiceEffect::ReturnWithinPower { among, most } => {
-                let cards = self.objects(among);
-                let most = self.amount(most);
+                let (other, cards) = match among {
+                    Objects::Other(cards) => ("other ", *cards),
+                    cards => ("", cards),
+                };
+                let most = if self.where_x && self.says_x(most) {
+                    "X".to_owned()
+                } else {
+                    self.amount(most)
+                };
+                let cards = self.objects(cards);
                 let cards = cards.strip_prefix("all ").unwrap_or(&cards);
                 let cards = cards.replacen(
                     " in your graveyard",
                     &format!(" with total power {most} or less from your graveyard"),
                     1,
                 );
-                format!("return any number of {cards} to the battlefield")
+                format!("return any number of {other}{cards} to the battlefield")
             }
             &ChoiceEffect::ReturnOneOf { player, among } => {
                 // "The exiled cards": what the ability carries while it lasts.

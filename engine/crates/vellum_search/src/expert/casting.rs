@@ -166,7 +166,8 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::FlashbackMinX { cost: c, .. }
                 | CastingOption::Mutate { cost: c, .. }
                 | CastingOption::Miracle(c)
-                | CastingOption::Madness(c) | CastingOption::MadnessPaying { cost: c, .. }
+                | CastingOption::Madness(c)
+                | CastingOption::MadnessPaying { cost: c, .. }
                 | CastingOption::Foretell(c)
                 | CastingOption::Blitz { cost: c, .. }
                 | CastingOption::Reduced { cost: c, .. }

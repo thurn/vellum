@@ -233,6 +233,7 @@ impl Ctx {
             }
             // What an earlier instruction moved is asked about as it was: "if it was a token".
             Condition::Token(Objects::Those) => "it was a token".to_owned(),
+            Condition::Token(Objects::TriggeredOn) => "that creature was a token".to_owned(),
             Condition::Token(objects) => {
                 let what = self.objects(objects);
                 format!("{} a token", be(&what, false, true))

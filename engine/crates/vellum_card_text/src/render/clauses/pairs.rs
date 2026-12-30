@@ -17,6 +17,9 @@ impl Ctx {
         effect: &Effect,
         next: &Effect,
     ) -> Option<String> {
+        if let Some(said) = self.constrained_pair(effect, next) {
+            return Some(said);
+        }
         self.hidden_put(effect, next)
             .or_else(|| Ctx::one_of_the_top_put(effect, next))
             .or_else(|| self.discards_one_of_their_choice(effect, next))
@@ -110,6 +113,9 @@ impl Ctx {
         previous: Option<&Effect>,
         effect: &Effect,
     ) -> Option<Vec<String>> {
+        if Ctx::said_with_the_other(previous, effect) {
+            return Some(Vec::new());
+        }
         if let Some(clause) = self.another_token_for_each(previous, effect) {
             return Some(vec![clause]);
         }

@@ -119,6 +119,12 @@ impl Ctx {
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
         match (ability.condition(), ability.limit()) {
+            // "Activate only during your turn and only if there are at least three Zombie
+            // creature cards in your graveyard."
+            (Some(&Condition::All([Condition::TurnOf(Players::You), rest])), Limit::None) => {
+                let rest = at_least(&self.condition(*rest));
+                let _ = write!(text, " Activate only during your turn and only if {rest}.");
+            }
             // "You can't activate this ability during combat."
             (Some(&condition), Limit::None) if is_outside_combat(condition) => {
                 text.push_str(" You can't activate this ability during combat.");
@@ -637,4 +643,14 @@ const fn is_outside_combat(condition: Condition) -> bool {
             point: TurnPoint::Phase(TurnPhase::Combat),
         })
     )
+}
+
+/// "There are three or more ..." as a restriction words it: "there are at least three ...".
+fn at_least(condition: &str) -> String {
+    (condition.strip_prefix("there are "))
+        .and_then(|rest| rest.split_once(" or more "))
+        .map_or_else(
+            || condition.to_owned(),
+            |(number, what)| format!("there are at least {number} {what}"),
+        )
 }

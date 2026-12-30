@@ -38,9 +38,7 @@ impl CastingOption {
             CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. } => {
                 CastingKind::Flashback
             }
-            CastingOption::Madness(_) | CastingOption::MadnessPaying { .. } => {
-                CastingKind::Madness
-            }
+            CastingOption::Madness(_) | CastingOption::MadnessPaying { .. } => CastingKind::Madness,
             CastingOption::Blitz { .. } => CastingKind::Blitz,
             CastingOption::Foretell(_) => CastingKind::Foretell,
             CastingOption::MoreThanMeetsTheEye(_) => CastingKind::MoreThanMeetsTheEye,

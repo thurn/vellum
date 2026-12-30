@@ -207,13 +207,16 @@ pub(super) fn casting_line(
         // into exile ([`crate::Ability::madness`]), an ability that prints nothing of its own.
         CastingOption::MadnessPaying { cost, parts } => {
             let mut actions = ctx.cost_actions(Cost::of_parts(parts));
+            actions
+                .iter_mut()
+                .for_each(|action| *action = capitalized(action));
             actions.insert(0, mana_text(cost));
             (
                 false,
                 format!(
                     "Madness\u{2014}{}. (If you discard this card, discard it into exile. When \
                      you do, cast it for its madness cost or put it into your graveyard.)",
-                    capitalized(&list(&actions, "and"))
+                    actions.join(", ")
                 ),
             )
         }

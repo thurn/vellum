@@ -12,6 +12,7 @@ use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::{Zone, ZoneKey};
+use crate::{OPTIONS, Opt};
 
 /// The permanent types (see CR 110.4).
 const PERMANENT_TYPES: [Types; 6] = [
@@ -51,10 +52,19 @@ pub(super) fn by_permanent_type<L: Layout>(
             continue;
         }
         let (game, resolution) = run.resolving();
+        // A card already chosen is collapsed apart from its twins: taking it again returns
+        // one card, and taking a twin returns two.
+        let distinct = crate::engine::collapse(game.state, candidates & !chosen)
+            | crate::engine::collapse(game.state, candidates & chosen);
+        let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+        list.push(Opt::Done)?;
+        for slot in distinct.sorted(|slot| slot) {
+            list.push(Opt::Object(slot))?;
+        }
         let picked = resolution.described_by(filter, |resolution| {
-            choices::pick_or_end(game, resolution, player, candidates, prompt())
+            choices::pick_among(game, resolution, player, list, prompt())
         })?;
-        if let Some(slot) = picked {
+        if let Opt::Object(slot) = picked {
             chosen.insert(slot);
         }
     }
@@ -75,6 +85,13 @@ pub(super) fn within_power<L: Layout>(
     let you = run.you();
     let most = run.scene().value(most)?;
     let mut left = run.scene().objects(among);
+    // "Other" cards of a dies ability leave out the card its source became.
+    if matches!(among, Objects::Other(_)) {
+        left = left
+            & !run
+                .scene()
+                .objects(Objects::TriggeredOnIn(vellum_card::Zone::Graveyard));
+    }
     let mut chosen = Bitboard::EMPTY;
     let mut total = 0_i64;
     loop {
@@ -97,7 +114,8 @@ pub(super) fn within_power<L: Layout>(
             break;
         }
         let (game, resolution) = run.resolving();
-        let picked = if total <= most {
+        // Choosing none is always allowed: "any number" includes zero (see CR 107.1c).
+        let picked = if total <= most || chosen.is_empty() {
             choices::pick_or_end(game, resolution, you, offered, prompt())?
         } else {
             Some(choices::pick(game, resolution, you, offered, prompt())?)

@@ -94,6 +94,11 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn greatest(&self, stat: Stat, objects: Objects) -> i64 {
+        if objects == Objects::Sacrificed
+            && matches!(stat, Stat::Power | Stat::Toughness | Stat::ManaValue)
+        {
+            return self.greatest_sacrificed(stat);
+        }
         let here = self.objects(objects).max(|slot| self.stat_of(stat, slot));
         let moved = self.moved(objects).map(|known| known_stat(stat, known));
         let revealed = self.revealed_mana_values(stat, objects);

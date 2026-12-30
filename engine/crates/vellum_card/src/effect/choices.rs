@@ -138,10 +138,7 @@ pub enum ChoiceEffect {
     /// only the total of the whole choice is bounded. Moorland Rescuer.
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    ReturnWithinPower {
-        among: Objects,
-        most: Amount,
-    },
+    ReturnWithinPower { among: Objects, most: Amount },
     /// [Rules](super::choice_rules#noteunnotedcreaturetype).
     NoteUnnotedCreatureType,
     /// "Note one of its creature types that hasn't been noted for this artifact":

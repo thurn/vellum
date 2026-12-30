@@ -18,6 +18,10 @@ impl Ctx {
                 "the greatest {stat} of a commander you own on the battlefield or in the command zone"
             );
         }
+        if objects == Objects::Sacrificed {
+            let what = self.sacrificed.as_deref().unwrap_or("creature").to_owned();
+            return format!("the greatest {stat} among {what}s sacrificed this way");
+        }
         format!(
             "the greatest {stat} among {}",
             self.counted_objects(objects)

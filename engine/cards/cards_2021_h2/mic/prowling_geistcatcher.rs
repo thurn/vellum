@@ -22,14 +22,14 @@ pub static CARD: CardDef = Printed::ProwlingGeistcatcher
             },
         )
         .effect(&sequence(&[
-            exile_linked(that_card()),
+            exile_linked(that_card_from_your_graveyard()),
             if_then(
                 Condition::Token(Objects::TriggeredOn),
                 &add_counters(this(), CounterKind::PlusOne, 1),
             ),
         ])),
         Ability::triggered(&Trigger::LEAVES).effect(&put_onto_battlefield(&PutOnto {
-            objects: exiled_with_this(),
+            objects: matching(&Objects::ExiledWithThis, Filter::Any),
             under: Some(you()),
             tapped: false,
             linked: false,
