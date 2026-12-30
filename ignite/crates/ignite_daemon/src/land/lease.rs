@@ -426,12 +426,7 @@ impl Estimate {
 
 /// What a landing says of itself when it asks for the lease. `recheck_s` is how long it expects
 /// its recheck to take, when it wants a turn and knows.
-fn said(
-    ctx: &Context,
-    ticket: &TicketId,
-    turn: bool,
-    recheck_s: Option<f64>,
-) -> serde_json::Value {
+fn said(ctx: &Context, ticket: &TicketId, turn: bool, recheck_s: Option<f64>) -> serde_json::Value {
     let mut said = serde_json::json!({ "ticket": ticket, "machine": ctx.machine, "turn": turn });
     if let Some(seconds) = recheck_s {
         said["recheck_s"] = serde_json::json!(seconds);

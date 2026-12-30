@@ -4302,11 +4302,11 @@ runs the same checks as in any pass. Every other landing waits meanwhile, so a
 turn lasts at most 4 minutes, and a landing whose recheck is known to need
 longer takes none, except as described below.
 
-The landings that wait for the lease queue at the hub, and it gives a free
-lease to the head. First come a tip round's or a release train's writer and then
-the landing of an open staging adaptation. Then come the landings that only
-push, then those that want a turn. Among equals, the one that has lost the most
-passes goes first, then the one that arrived first.
+The landings that wait for the lease queue at the hub, and it gives a free lease
+to the head. First come a tip round's or a release train's writer and then the
+landing of an open staging adaptation. Then come the landings that only push,
+then those that want a turn. Among equals, the one that has lost the most passes
+goes first, then the one that arrived first.
 
 A short turn holds the others up very little, so it goes first among those that
 want a turn. A landing that asks for a turn sends how long it expects its next
@@ -4314,11 +4314,12 @@ recheck to take, and sends it again each time it asks, because a commit that
 lands meanwhile can add checks to it. One that expects at most 30 seconds goes
 ahead of the longer ones and of those with no estimate, however many passes they
 have lost. A landing that short turns have passed three times goes ahead of
-every later turn, short or long, also of one that has lost more passes. A landing that took the lease for its push also gives it
-back, instead of keeping it as its turn, when a waiting short turn would go
-ahead of that turn. On December 30, 2026, between 12:40 and 2:33 PM Pacific, 57
-landings waited about 535 minutes for other landings' turns, and one of them
-waited 37 minutes for a turn of 18 seconds.
+every later turn, short or long, also of one that has lost more passes. A
+landing that took the lease for its push also gives it back, instead of keeping
+it as its turn, when a waiting short turn would go ahead of that turn. On
+December 30, 2026, between 12:40 and 2:33 PM Pacific, 57 landings waited about
+535 minutes for other landings' turns, and one of them waited 37 minutes for a
+turn of 18 seconds.
 
 A landing by verdict takes its turn after one lost pass when the checks of its
 last recheck ran for at most 4 minutes and the lease is free when the next pass

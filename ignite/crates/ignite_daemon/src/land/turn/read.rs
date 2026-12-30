@@ -66,8 +66,8 @@ impl Turns {
     /// end, when the time of one that was ended is only the least it takes, after a turn that was
     /// cut off, or once the landing has given its tree up, so that the next recheck builds again.
     pub(in crate::land) fn estimate(&self) -> Option<f64> {
-        let measured = (self.answered() || !(self.outlasted || self.owes.untimed))
-            && !self.kept.gave_up();
+        let measured =
+            (self.answered() || !(self.outlasted || self.owes.untimed)) && !self.kept.gave_up();
         measured.then(|| self.recheck_needs()).flatten()
     }
 
