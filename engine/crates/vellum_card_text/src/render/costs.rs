@@ -49,6 +49,7 @@ impl Ctx {
     }
 
     /// Timing, limits and cost changes printed after an activated ability's effect.
+    #[allow(clippy::too_many_lines, reason = "one arm per restriction")]
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
         if let Some(color) = ability.cost().spend_only_on_x()
