@@ -389,7 +389,7 @@ def check_installed_factory(assembly: str, sources: dict[str, str]) -> None:
     assert "setup.build_connected(" in feeds
     assert "Live::showing(self.data.clone(), inbox, self.modes, Some)" in sources["session/setup"]
     assert "self.start_game(&request)" in sources["session"]
-    assert "self.sessions.start_mode(request, mode)" in sources["session/modes"]
+    assert "sessions.start_mode(request, mode)" in sources["session/modes"]
 
 
 def test_installed_session_receives_the_app_mode_factory() -> None:
