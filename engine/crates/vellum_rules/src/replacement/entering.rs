@@ -216,16 +216,15 @@ pub(super) fn entering<L: Layout>(
             continue;
         }
         // What it enters with beside its counters, which are counted below as if they were alone.
-        let rewrite = match replacement.rewrite {
-            Rewrite::EntersWithCountersAnd(kind, n, keywords) => {
-                entry.otherwise = entry.otherwise.union(keywords);
-                Rewrite::EntersWithCounters(kind, n)
-            }
-            Rewrite::EntersWithCountersAndAbility(kind, n, _) => {
-                entry.is_modified_by(replacement)?;
-                Rewrite::EntersWithCounters(kind, n)
-            }
-            rewrite => rewrite,
+        let rewrite = if let Rewrite::EntersWithCountersAnd(kind, n, keywords) = replacement.rewrite
+        {
+            entry.otherwise = entry.otherwise.union(keywords);
+            Rewrite::EntersWithCounters(kind, n)
+        } else if let Rewrite::EntersWithCountersAndAbility(kind, n, _) = replacement.rewrite {
+            entry.is_modified_by(replacement)?;
+            Rewrite::EntersWithCounters(kind, n)
+        } else {
+            replacement.rewrite
         };
         match rewrite {
             Rewrite::EntersTapped => entry.tapped = true,
