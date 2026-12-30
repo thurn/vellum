@@ -983,10 +983,10 @@ caller cannot establish what arbitrary library code does.
 
 ### Work during play
 
-Ignite runs `source:module-idle` when a manifest, the lockfile or one of
-the guarded game and frame declarations changes. It follows the locked
-dependency graph across dependency kinds and targets. Only the final app
-assemblies may reach the registry from outside it.
+Ignite runs `source:module-idle` when a manifest, the lockfile or one of the
+guarded game and frame declarations changes. It follows the locked dependency
+graph across dependency kinds and targets. Only the final app assemblies may
+reach the registry from outside it.
 
 The installed feed resolves the chosen mode at setup. The table receives
 contributions computed from the selected provider and the viewer's projection.
@@ -995,10 +995,10 @@ on first use. An in-memory fixture registers an inactive mode whose callbacks
 panic and verifies that the chosen provider alone supplies the badge.
 
 The check guards the compile-time and layout-test size assertions for
-`State<Small>`. It rejects module catalogs and setup types in the game and
-frame declarations it checks. Version one has no in-game hooks. If hooks are
-added, the hook store for `Small` must be `()` and dispatch must exist only
-for `Large`. Review the Rust code for behavior within permitted calls.
+`State<Small>`. It rejects module catalogs and setup types in the game and frame
+declarations it checks. Version one has no in-game hooks. If hooks are added,
+the hook store for `Small` must be `()` and dispatch must exist only for
+`Large`. Review the Rust code for behavior within permitted calls.
 
 ### Testing the checks
 
