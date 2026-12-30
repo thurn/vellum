@@ -3428,5 +3428,25 @@
       "An activated ability's analog to a spell's mana cost (as referenced in ",
       "rule 601.2f) is its activation cost.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Zhulodok, Void Gorger",
+    "scenario": [
+      "The creature mutated over Zhulodok gives both instances of cascade"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge puts one cascade trigger on the stack when Zhulodok is under a ",
+      "mutated creature, and two when Zhulodok is not merged. A merged ",
+      "permanent has all abilities of its cards, so there are two. The code ",
+      "at fault in Forge was not found."
+    ],
+    "cr": [
+      "CR 702.140e (https://yawgatog.com/resources/magic-rules/#R702140e): ",
+      "\"A mutated permanent has all abilities of each card and token that ",
+      "represents it. Its other characteristics are derived from the topmost ",
+      "card or token.\""
+    ]
   }
 ]

@@ -6,6 +6,23 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With a creature mutated over a permanent that gives spells a triggered ability
+  as they are cast, casting such a spell stopped the game with an index out of
+  range. `visit` in `stack/trigger/exile_grants.rs` read the ability from the
+  top card of the merged permanent, while the rule change was that of the card
+  under it. It now finds the face that makes the rule change. Review found it.
+  Guard: the scenario "The creature mutated over Zhulodok gives both instances
+  of cascade".
+
+- A permanent that gives spells a triggered ability as they are cast, by their
+  mana value, ignored the X of a spell with {X} in its cost: Walking Ballista
+  cast with X as 4 has mana value 8, but the filter saw 0. `visit` in
+  `stack/trigger/exile_grants.rs` passed 0 as X to `accepts_through`, which no
+  card noticed until `Zhulodok, Void Gorger` asked for a mana value. It now
+  passes the X announced for the spell. Guard: the scenario "X counts toward the
+  mana value, and the spell cast from exile does not cascade", which the oracles
+  play too.
+
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom
   it was free to attack, and mana for three, no token was offered. The

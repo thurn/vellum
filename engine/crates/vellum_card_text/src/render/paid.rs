@@ -357,7 +357,12 @@ impl super::Ctx {
         let keyword = self.cast_ability_keyword(grant);
         let from = self.cast_from(spells, players);
         let space = if from.is_empty() { "" } else { " " };
-        format!("{every} {who} cast{space}{from} have {keyword}")
+        // "Colorless spells you cast from your hand with mana value 7 or greater".
+        let (every, value) = match every.split_once(" with mana value ") {
+            Some((every, value)) => (every, format!(" with mana value {value}")),
+            None => (every.as_str(), String::new()),
+        };
+        format!("{every} {who} cast{space}{from}{value} have {keyword}")
     }
 
     /// The keyword of the ability that the face gives spells as they are cast.

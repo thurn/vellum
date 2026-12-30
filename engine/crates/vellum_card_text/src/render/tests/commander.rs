@@ -137,3 +137,12 @@ fn encore_renders_its_keyword_and_reminder() {
          Activate only as a sorcery.)"
     );
 }
+
+/// The encore that Graywater's Fixer gives cards has no face to read its delayed sacrifice from.
+#[test]
+fn granted_encore_renders_its_keyword() {
+    assert_eq!(
+        crate::render::render_ability(&crate::GRANTED_ENCORE_FOR_MANA_VALUE),
+        "Encore {X}, where X is this card's mana value"
+    );
+}
