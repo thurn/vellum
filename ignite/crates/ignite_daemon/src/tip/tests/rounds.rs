@@ -15,6 +15,7 @@ use ignite_store::hub::{self, tips};
 
 use super::*;
 
+mod capped;
 mod last;
 mod packages;
 
