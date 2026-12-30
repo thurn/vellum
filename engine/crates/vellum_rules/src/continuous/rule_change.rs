@@ -406,6 +406,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

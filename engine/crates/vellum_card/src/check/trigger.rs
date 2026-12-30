@@ -726,6 +726,7 @@ pub(super) const fn granted(
                             | Duration::WhileAffectedTapped
                             | Duration::WhileAffectedMatches(_)
                             | Duration::WhileAttachedToIt(_)
+                            | crate::Duration::WhileTapped(_)
                             | Duration::UntilTurnedFaceDown
                             | Duration::WhileAnyCarriedExiled
                             | Duration::EndOfNextTurn

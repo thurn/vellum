@@ -325,6 +325,11 @@ pub(super) fn combined<L: Layout>(
         Filter::CountersAtLeast(kind, n) => s.counters_of(slot, kind) >= n.into(),
         Filter::HasCycling => super::cycling::has_cycling(s, t, slot),
         Filter::HasMutate => has_casting_ability(s, t, slot, Face::has_mutate),
+        // "A spell with cascade": what it prints, or what an effect gave it (see CR 702.85a).
+        Filter::HasCascade => {
+            has_casting_ability(s, t, slot, Face::has_cascade)
+                || s.card_grants(t, slot).any(|g| g.ability(t).is_cascade())
+        }
         Filter::HasMadness => {
             has_casting_ability(s, t, slot, Face::has_madness) || s.is_given_madness(t, slot)
         }

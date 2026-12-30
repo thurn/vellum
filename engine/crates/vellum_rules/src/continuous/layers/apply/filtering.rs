@@ -247,6 +247,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize
@@ -597,6 +598,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

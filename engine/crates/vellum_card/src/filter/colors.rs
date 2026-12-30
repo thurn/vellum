@@ -149,6 +149,7 @@ impl Filter {
             | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate
+            | Filter::HasCascade
             | Filter::HasDisturb
             | Filter::HasEmbalm
             | Filter::HasEternalize

@@ -81,7 +81,7 @@ impl Ctx {
 
     /// The changes of a "becomes a copy" exception, one clause each, except that "it has this
     /// ability and \"...\"" says "it has" once for both abilities.
-    pub(super) fn exception_clauses(
+    pub(in crate::render) fn exception_clauses(
         &mut self,
         changes: &[CopyChange],
         plural: bool,

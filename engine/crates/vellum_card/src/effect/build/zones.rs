@@ -673,6 +673,21 @@ pub const fn search_zones(
     }
 }
 
+/// Choose library, graveyard or both and search for at most this many matching cards: "search
+/// your library and/or graveyard for up to five Doctor cards" (see CR 701.23a). The library is
+/// shuffled only if it was searched (see CR 701.24).
+pub const fn search_either(filter: Filter, count: u8, found: Found) -> Effect {
+    Effect::SearchZones {
+        searcher: Players::You,
+        owner: &Players::You,
+        zones: &[Zone::Library, Zone::Graveyard],
+        filter,
+        count: Amount::Fixed(count),
+        found,
+        either: true,
+    }
+}
+
 /// [`Effect::Draw`]: "[player] draws [count] cards".
 pub const fn draw(player: Players, count: u8) -> Effect {
     Effect::Draw {

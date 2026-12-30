@@ -123,6 +123,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SharesColorWithActivationMana
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

@@ -4,8 +4,8 @@
 use super::super::super::Ctx;
 use super::super::super::filters::Kind;
 use super::super::super::while_attached::kept_by;
-use super::super::super::words::number;
-use crate::Zone;
+use super::super::super::words::{duration_suffix, number};
+use crate::{ExceptIx, Filter, Types, Zone};
 use crate::continuous::Duration;
 use crate::effect::{
     Amount, Comparison, Condition, Effect, LibraryPosition, Objects, PickLimit, Players, Stop,
@@ -248,5 +248,41 @@ impl Ctx {
         ));
         clauses.push("you may put that card on the bottom of your library".to_owned());
         Some(clauses)
+    }
+
+    /// "Choose target creature you control. Each other creature becomes a copy of that creature
+    /// until end of turn, except it isn't legendary": every creature but the target copies it,
+    /// with an exception.
+    pub(in crate::render) fn others_become_copies(
+        &mut self,
+        objects: Objects,
+        of: Objects,
+        except: Option<ExceptIx>,
+        duration: Duration,
+    ) -> Option<Vec<String>> {
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[others, Filter::Not(&Filter::OneOf(&chosen))]),
+        } = objects
+        else {
+            return None;
+        };
+        let (Objects::Target(spec), Some(except)) = (of, except) else {
+            return None;
+        };
+        if chosen != of || others != Filter::Types(Types::CREATURE) {
+            return None;
+        }
+        let spec = *self.targets.get(spec.index())?;
+        let changes = self.face?.excepts.get(except.index())?.0;
+        let excepted = self.exception_clauses(changes, false).join(" and ");
+        let phrase = self.target_phrase(spec);
+        self.mentioned.iter_mut().for_each(|said| *said = true);
+        let noun = (self.noun(others, Kind::Permanent)).singular(Kind::Permanent);
+        let duration = duration_suffix(duration, &self.this);
+        Some(vec![
+            format!("choose {phrase}"),
+            format!("each other {noun} becomes a copy of that {noun}{duration}, except {excepted}"),
+        ])
     }
 }

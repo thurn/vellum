@@ -28,7 +28,7 @@ pub(crate) fn apply_printed_copy<L: Layout>(
     values: Copiable<L>,
     duration: CardDuration,
 ) -> Result<Outcome<L>, Full> {
-    let attachment = bound::attachment(run, duration);
+    let attachment = bound::named_holder(run, duration);
     let duration = lasting(duration, run.resolution().entry.controller());
     let holder = if duration == Duration::WhileHolderAttached {
         attachment

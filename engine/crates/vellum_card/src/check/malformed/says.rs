@@ -375,6 +375,9 @@ impl Malformed {
             Malformed::WhileAttachedToIt => {
                 "`Duration::WhileAttachedToIt` (\"for as long as that Aura is attached to it\") works only with `Effect::BecomeCopy` and an `Effect::Modify` that only changes control, and names `Objects::This` or `Objects::Carried`"
             }
+            Malformed::WhileTapped => {
+                "`Duration::WhileTapped` (\"for as long as that creature remains tapped\") works only with `Effect::BecomeCopy` and names `Objects::Target`"
+            }
             Malformed::PutOntoAttached => {
                 "`Effect::PutOntoAttached` puts one card, the cards chosen before it, or the cards in a zone matching a filter onto the battlefield, never attacking: name one target, `Objects::Those`, `Objects::InZoneOf`, or `Objects::CardsIn`, or wrap it in `for_each_object(...)` with `Objects::Each`"
             }

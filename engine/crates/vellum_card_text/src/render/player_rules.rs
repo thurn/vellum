@@ -475,6 +475,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
                 super::words::with_article(kind.name())
             )
         }
+        Some(Duration::WhileTapped(_)) => {
+            format!("for as long as that creature remains tapped, {clause}")
+        }
         Some(Duration::WhileAttachedToIt(attachment)) => {
             let kept = super::while_attached::kept_by(*attachment, "this permanent");
             format!("{kept}, {clause}")

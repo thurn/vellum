@@ -173,6 +173,9 @@ impl Ctx {
                     super::words::with_article(kind.name())
                 )
             }
+            (Some(Duration::WhileTapped(_)), _) => {
+                "for as long as that creature remains tapped".to_owned()
+            }
             (Some(Duration::WhileAttachedToIt(attachment)), _) => {
                 super::while_attached::kept_by(*attachment, &self.this)
             }

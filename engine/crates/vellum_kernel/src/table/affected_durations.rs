@@ -31,6 +31,7 @@ pub(super) fn noted(duration: Duration, changes_control: bool) -> Capabilities {
                 Duration::WhileMonarch(_)
                     | Duration::WhileSource(_)
                     | Duration::WhileAttachedToIt(_)
+                    | vellum_card::Duration::WhileTapped(_)
                     | Duration::WhileAffectedHas(_)
                     | Duration::WhileAffectedMatches(_)
             ),

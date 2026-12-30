@@ -220,6 +220,13 @@ pub enum Duration {
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileAttachedToIt(&'static Objects),
+    /// Ends the first time the specified permanent untaps or leaves: "for as long as that
+    /// creature remains tapped", of a permanent other than the source ([CR 611.2b]): "If the
+    /// “for as long as” duration never starts, the effect does nothing." Only an
+    /// [`crate::Effect::BecomeCopy`] takes it, of [`Objects::Target`]. Zygon Infiltrator.
+    ///
+    /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+    WhileTapped(&'static Objects),
     /// "For as long as any of those cards remain exiled", of a delayed triggered ability alone
     /// ([`crate::Trigger::until`]): it triggers every time its event happens while one of the
     /// objects it carries ([`crate::effect::build::delay_with`]) is still in exile, and ends once

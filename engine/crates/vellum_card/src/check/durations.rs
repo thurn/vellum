@@ -315,6 +315,15 @@ impl Scope<'_> {
                 )),
             },
             Some(Duration::WhileTopOfLibrary) => while_top_of_library(effect),
+            Some(Duration::WhileTapped(objects)) => {
+                if matches!(effect, Effect::BecomeCopy { .. })
+                    && matches!(objects, Objects::Target(_))
+                {
+                    self.objects(objects)
+                } else {
+                    Err(Malformed::WhileTapped)
+                }
+            }
             Some(Duration::WhileAttachedToIt(objects)) => {
                 let kept = if let Effect::Modify { modifications, .. } = effect {
                     only_control(modifications)

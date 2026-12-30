@@ -722,6 +722,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
                 with_article(kind.name())
             )
         }
+        crate::continuous::Duration::WhileTapped(_) => {
+            " for as long as that creature remains tapped".to_owned()
+        }
         crate::continuous::Duration::WhileAttachedToIt(attachment) => {
             format!(" {}", super::while_attached::kept_by(*attachment, this))
         }

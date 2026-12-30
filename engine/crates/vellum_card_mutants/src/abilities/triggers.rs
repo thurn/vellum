@@ -114,6 +114,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::WhileAffectedTapped
         | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
+        | vellum_card::Duration::WhileTapped(_)
         | Duration::UntilTurnedFaceDown
         | Duration::WhileAnyCarriedExiled
         | Duration::UntilPlayerCasts(_)

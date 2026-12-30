@@ -170,6 +170,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate
+            | Filter::HasCascade
             | Filter::HasDisturb
             | Filter::HasEmbalm
             | Filter::HasEternalize

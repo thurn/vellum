@@ -192,6 +192,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasForetell
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasCycling
         | Filter::Stat {
             stat: Stat::ManaValue,

@@ -469,7 +469,8 @@ impl Ctx {
             | Filter::HasWarp
             | Filter::HasForetell
             | Filter::HasFreerunning
-            | Filter::HasMutate => keyword::has(noun, filter, kind),
+            | Filter::HasMutate
+            | Filter::HasCascade => keyword::has(noun, filter, kind),
             Filter::Unpaired => noun.adjectives.push("unpaired".to_owned()),
             // "A Ring-bearer you control": the designation is its controller's (CR 701.54e).
             Filter::RingBearer(players) => {

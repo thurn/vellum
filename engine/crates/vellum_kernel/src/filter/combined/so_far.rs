@@ -155,6 +155,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

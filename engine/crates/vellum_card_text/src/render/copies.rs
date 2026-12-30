@@ -408,7 +408,11 @@ impl Ctx {
         // "This becomes a copy of target creature card exiled with it".
         let saved_it = self.this_is_it;
         self.this_is_it |= objects == Objects::This;
-        let of = self.objects(of);
+        // The duration that follows names "that creature" again, so the copy does too.
+        let of = match duration {
+            crate::continuous::Duration::WhileTapped(_) => "that creature".to_owned(),
+            _ => self.objects(of),
+        };
         self.this_is_it = saved_it;
         let changes = except
             .and_then(|ix| self.face?.excepts.get(ix.index()))

@@ -169,6 +169,7 @@ impl Scope<'_> {
             | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate
+            | Filter::HasCascade
             | Filter::HasDisturb
             | Filter::HasEmbalm
             | Filter::HasEternalize
@@ -538,6 +539,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize
