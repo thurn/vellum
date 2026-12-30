@@ -37,6 +37,13 @@ class Phrases(unittest.TestCase):
             " put that card onto the battlefield and the rest back into your library .",
         )
 
+    def test_a_permanent_put_into_a_graveyard_from_the_battlefield_dies(self) -> None:
+        self.assert_same_words(
+            "whenever ~ or another nonland permanent you control is put into a graveyard from"
+            " the battlefield , draw a card .",
+            "whenever ~ or another nonland permanent you control dies , draw a card .",
+        )
+
     def test_a_chosen_player_adds_mana(self) -> None:
         self.assert_same_words(
             "choose a player . that player adds two mana of any one color they choose .",
