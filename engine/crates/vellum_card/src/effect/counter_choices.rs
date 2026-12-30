@@ -80,6 +80,47 @@ pub enum CounterChoice {
         to: Objects,
         kind: CounterKind,
     },
+    /// "Move a selected counter or subset of counters from these sources to one destination":
+    /// "move a counter from [from] onto [to]" with `one`, else "move any number of counters from
+    /// among [from] onto [to]". The ability's controller picks the counters as the instruction is
+    /// reached ([CR 608.2d]): a source, where `from` names several, then a kind, where it has
+    /// several. Without `one` they may stop before the first. The counters chosen then move
+    /// together. The destination is never a source, and a counter that it can't have, or any
+    /// where it has left, is not removed ([CR 122.5]). The outcome is the destination and the
+    /// counters moved. Agent's Toolkit and Slippery Bogbonder.
+    ///
+    /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    MoveChosenCounters {
+        from: Objects,
+        to: Objects,
+        one: bool,
+    },
+    /// "Choose one counter and give each eligible other object that kind": the controller
+    /// chooses one of `from` that has a counter and then a kind on it ([CR 608.2d]), and each
+    /// other object `to` names gets one counter of that kind, all at once ([CR 122.1]). With
+    /// `absent_only`, only one with no counter of the kind gets it, which is checked after the
+    /// choice. Without it the text reads "choose a kind of counter". Aven Courier and
+    /// Contractual Safeguard.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    SpreadChosenKind {
+        from: Objects,
+        to: Objects,
+        absent_only: bool,
+    },
+    /// "For each kind of counter on [among], you may put your choice of [an `instead` counter]
+    /// or a counter of that kind on [onto]": each kind that any of `among` has as this applies
+    /// is asked about once, however many counters there are, and may be declined ([CR 608.2d]).
+    /// The counters chosen are then put together. Bribe Taker.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    SubstituteEachKind {
+        among: Objects,
+        onto: Objects,
+        instead: CounterKind,
+    },
     /// "Choose a counter on [to]. Give that permanent or player another counter of that kind":
     /// the kinds present on the one permanent or player `to` names are read at resolution
     /// ([CR 608.2d]). With none, nothing happens. With one, it is given automatically. With two

@@ -198,7 +198,14 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         ChoiceEffect::Counters(
             CounterChoice::MoveAnyNumber { from, to, .. }
             | CounterChoice::DistributeMovedCounters { from, to, .. }
-            | CounterChoice::MoveCountersAmong { from, to, .. },
+            | CounterChoice::MoveCountersAmong { from, to, .. }
+            | CounterChoice::MoveChosenCounters { from, to, .. }
+            | CounterChoice::SpreadChosenKind { from, to, .. }
+            | CounterChoice::SubstituteEachKind {
+                among: from,
+                onto: to,
+                ..
+            },
         ) => Operands::of_objects(from).objects(to),
         ChoiceEffect::Counters(
             CounterChoice::AddEachCounterKind { to }

@@ -205,7 +205,12 @@ impl Ctx {
             | ChoiceEffect::SecretVoteForCreatures { .. }
             | ChoiceEffect::SecretBinary { .. }
             | ChoiceEffect::CollectOptions { .. }
-            | ChoiceEffect::Counters(CounterChoice::PutChosenCounterKind { .. })) => {
+            | ChoiceEffect::Counters(
+                CounterChoice::PutChosenCounterKind { .. }
+                | CounterChoice::MoveChosenCounters { .. }
+                | CounterChoice::SpreadChosenKind { .. }
+                | CounterChoice::SubstituteEachKind { .. },
+            )) => {
                 self.later_choice(c)
             }
             ChoiceEffect::Joint(joint) => self.joint(joint),

@@ -98,6 +98,9 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
             | CounterChoice::RemoveUpToAmong { .. }
             | CounterChoice::RemoveAnyKindsAmong { .. }
             | CounterChoice::MoveCountersAmong { .. }
+            | CounterChoice::MoveChosenCounters { .. }
+            | CounterChoice::SpreadChosenKind { .. }
+            | CounterChoice::SubstituteEachKind { .. }
             | CounterChoice::DistributeMovedCounters { .. }
             | CounterChoice::DuplicateCounterKind { .. }
             | CounterChoice::AddOrRemoveCounterKind { .. }
