@@ -1,13 +1,7 @@
 //! Building the open decision, its refusals and what passing leads to.
 
-use vellum_card::{Behavior, Effect, Filter, Objects, Rewrite, Words};
-use vellum_card_text::{
-    opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
-    render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_taken,
-    render_divided_recipients, render_materials, render_optional_card_filter,
-    render_optional_target_subject, render_tapped_permanents, render_target_subject,
-};
-use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
+use vellum_card_text::render_cast_choice;
+use vellum_engine::card::Purpose;
 use vellum_engine::layout::Queue;
 use vellum_engine::state::{CastStep, Pending, StackEntry, TurnStep};
 use vellum_engine::{
@@ -17,19 +11,15 @@ use vellum_engine::{
 };
 use vellum_messages::Msg;
 
-use super::what::decision_what;
-use super::asker::{
-    any_number_what, decision_does, exiled_with_what, several_targets_what, targeting_face,
-};
+use super::ObjectId;
+use super::asker::decision_does;
 use super::candidates::{additional_cost_label, asks_additional_cost};
-use super::costs::settles_x;
-use super::subject::{names_its_subject, one_subject};
+use super::what::decision_what;
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
     Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, choice_label, name,
-    shown, side, stack_item,
+    side, stack_item,
 };
-use super::{ObjectId, optional};
 use crate::prompt::wording::Does;
 use crate::prompt::{halt_prompt, prompt_view};
 
