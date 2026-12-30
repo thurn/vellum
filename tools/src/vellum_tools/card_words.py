@@ -639,6 +639,21 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     # A copy's exceptions say what the object is and what it has, with "it" once or twice.
     (r"(\bin addition to its other types and )it has\b", r"\1has"),
+    # Attractions are opened one at a time (CR 701.51b), so two opens in a row open two. The
+    # second open ends its sentence, and two sentences join only from the start of the first:
+    # otherwise a condition, "may" or "for each" would cover only one of them.
+    (
+        r"(?<!\bmay )\bopen an attraction(?:,? then |,? and )open an attraction\b(?= ?(?:\.|$))",
+        "open two attractions",
+    ),
+    (
+        r"(^|[.—] ?)open an attraction ?\. open an attraction\b(?= ?(?:\.|$))",
+        r"\1open two attractions",
+    ),
+    # A word is counted once however often it is said, so an optional sticker, and one that
+    # goes on your own permanent, get a word each. Another "may" or "own" can't hide their loss.
+    (r"\bmay (?=put an? (?:[\w-]+ )?sticker\b)", "may maysticker "),
+    (r"(\bsticker on [^.]*? you own)\b", r"\1 ownsticker"),
 ]
 PHRASES[:0] = card_phrases.SENTENCES
 PHRASES += card_phrases.GENERAL_PHRASES + card_offers.PHRASES + card_phrases.PHRASES
@@ -649,12 +664,16 @@ AMOUNT: re.Pattern[str] = re.compile(
 )
 
 # What a player is told to do, beside the keyword actions of the Comprehensive Rules (CR 701).
-PLAIN_ACTIONS: tuple[str, ...] = ("add", "deal", "draw", "look", "lose")
+PLAIN_ACTIONS: tuple[str, ...] = (
+    *("add", "deal", "draw", "look", "lose"),
+    # Opening an Attraction and putting a sticker (CR 701.51, 123) are instructions too.
+    *("open", "sticker"),
+)
 # Keyword actions that rules text mostly says in a condition or as a noun: "if you cast it",
 # "a +1/+1 counter". Their place in a sentence is phrasing.
 NOT_INSTRUCTIONS: frozenset[str] = frozenset(("cast", "counter"))
 # The instructions whose number says how many.
-COUNTED: frozenset[str] = frozenset("discard draw lose mill scry surveil".split())
+COUNTED: frozenset[str] = frozenset("discard draw lose mill open scry surveil".split())
 
 
 def singular(word: str) -> str:

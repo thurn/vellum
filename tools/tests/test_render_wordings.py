@@ -263,3 +263,79 @@ def test_the_player_chosen_at_random_is_that_player() -> None:
         "Choose a player. You draw a card.",
         "Choose a player. The chosen player draws a card.",
     ).same
+
+
+STICKER = "Put a sticker on a nonland permanent you own."
+
+
+@pytest.mark.parametrize(
+    "rendered",
+    [
+        "Open an Attraction, then open an Attraction.",
+        "Open an Attraction. Open an Attraction.",
+        "Open an Attraction and open an Attraction.",
+    ],
+)
+def test_two_opens_in_a_row_open_two_attractions(rendered: str) -> None:
+    assert words("Open two Attractions.", rendered).same
+    assert words(
+        "When ~ enters, open two Attractions.",
+        "When ~ enters, open an Attraction, then open an Attraction.",
+    ).same
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        # Number.
+        ("Open two Attractions.", "Open an Attraction."),
+        ("Open an Attraction.", "Open an Attraction, then open an Attraction."),
+        (
+            "Open two Attractions.",
+            "Open an Attraction. Open an Attraction. Open an Attraction.",
+        ),
+        ("You get {TK}{TK}{TK}.", "You get {TK}{TK}."),
+        ("Sticker kicker {1}", "Sticker kicker {2}"),
+        # A count or condition that covers only one of the two opens.
+        (
+            "Open two Attractions for each opponent you have.",
+            "Open an Attraction. Open an Attraction for each opponent you have.",
+        ),
+        (
+            "Open two Attractions if you control a Forest.",
+            "Open an Attraction, then open an Attraction if you control a Forest.",
+        ),
+        (
+            "If ~ was kicked, open two Attractions.",
+            "If ~ was kicked, open an Attraction. Open an Attraction.",
+        ),
+        # A second "may" or "own" in the paragraph hides neither.
+        (
+            f"You may draw a card. You may {STICKER.lower()}",
+            f"You may draw a card. {STICKER}",
+        ),
+        (
+            f"{STICKER} Exile a card you own.",
+            "Put a sticker on a nonland permanent you control. Exile a card you own.",
+        ),
+        ("Visit — Draw a card.", "Prize — Draw a card."),
+        # Order.
+        (
+            f"Open an Attraction. {STICKER}",
+            f"{STICKER} Open an Attraction.",
+        ),
+        # Ownership and type restriction.
+        (STICKER, "Put a sticker on a nonland permanent you control."),
+        (STICKER, "Put a sticker on a permanent you own."),
+        # Condition.
+        ("If ~ was kicked, open an Attraction.", "Open an Attraction."),
+        # Choice.
+        (f"You may {STICKER.lower()}", STICKER),
+        (
+            "Open two Attractions.",
+            "You may open an Attraction. Open an Attraction.",
+        ),
+    ],
+)
+def test_attraction_and_sticker_changes_stay_apart(oracle: str, rendered: str) -> None:
+    assert not words(oracle, rendered).same
