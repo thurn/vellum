@@ -5760,5 +5760,10 @@
     "label": "`just code outline`, `show` and `uses` read Rust by symbol, and a Claude Code hook refuses one read of over 12,000 bytes of a Rust file and gives the outline of those lines instead. In the seven days to December 29, 2026, writing and re-reading the results of read and search commands was about 48% of the cost of Opus 5.6 and Sonnet 5.6 ticket sessions, and results over 5,000 tokens of every kind were 35%. Sessions that used the commands have tool calls of the kind `code reader`.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "A shared resource such as the oracle engines no longer stands unused for a tip round's check or a platform sweep that cannot start yet, because it waits for memory or another resource, or, for a sweep, a core. A landing's check that can start plays meanwhile. Before, `ignite` reported such a landing as waiting for a resource that nothing held. The number of commands that hold a resource at once is unchanged.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

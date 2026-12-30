@@ -164,7 +164,7 @@ impl Ledger {
             && self.memory_blocker(waiter).is_none()
     }
 
-    fn memory_blocker(&self, waiter: &Waiter) -> Option<Blocker> {
+    pub(super) fn memory_blocker(&self, waiter: &Waiter) -> Option<Blocker> {
         let alone = self.held.is_empty();
         if let (Some(need), Some(free_mb)) = (waiter.request.memory_mb, self.unclaimed_memory_mb())
             && need > free_mb

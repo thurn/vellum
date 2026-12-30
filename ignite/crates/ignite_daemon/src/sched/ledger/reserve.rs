@@ -75,6 +75,9 @@ impl Ledger {
     /// asked four seconds later started at once on the reserve, and the check waited 58 minutes. A
     /// running grant is never stopped for this: the tip request waits at most for the current
     /// holders to finish.
+    ///
+    /// A tip request that cannot start even with `name` free does not keep it
+    /// ([`Self::could_take`]), so a landing's check runs on the idle resource meanwhile.
     pub(super) fn kept_for_tip(&self, name: &str, waiter: &Waiter, picked: &[u64]) -> u32 {
         let sweeps = |w: &Waiter| w.request.reserve == Some(Reserve::Sweep);
         let round = |w: &Waiter| w.request.reserve.is_some_and(Reserve::is_tip) && !sweeps(w);
@@ -91,8 +94,33 @@ impl Ledger {
                 && w.id != waiter.id
                 && !picked.contains(&w.id)
                 && w.request.resources.iter().any(|r| r == name)
+                && self.could_take(name, w)
         });
         u32::try_from(kept.count()).unwrap_or(u32::MAX)
+    }
+
+    /// Whether tip request `waiter` could start if the resource `name` were free: it has the
+    /// memory and every other resource it needs, and a sweep also has a core. While one of these
+    /// is missing, keeping `name` for it leaves `name` unused for as long as other commands run.
+    /// The request keeps its place in `waiting`, so it is ahead again once it could start.
+    ///
+    /// A check of the round keeps `name` while it waits for a core, because it gets the next
+    /// free one ([`Ledger::start_round`]) and `master` waits for it. So do landings and agents
+    /// that a sweep waits behind: a sweep may hold the resource for an hour.
+    fn could_take(&self, name: &str, waiter: &Waiter) -> bool {
+        if waiter.request.reserve.is_none() {
+            return true;
+        }
+        let others_free = waiter
+            .request
+            .resources
+            .iter()
+            .filter(|other| *other != name)
+            .all(|other| self.resource_held(other) < self.limits.capacity(other));
+        let has_core = waiter.request.reserve != Some(Reserve::Sweep)
+            || self.tip_reserve_free() > 0
+            || self.outside_cores() + self.committed_cores() < self.limits.cores;
+        others_free && has_core && self.memory_blocker(waiter).is_none()
     }
 
     /// The cores of the tip reserve each waiting request on it would take if it started now:

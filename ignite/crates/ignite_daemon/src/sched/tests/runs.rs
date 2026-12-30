@@ -8,6 +8,7 @@ use ignite_core::capacity::Floor;
 use ignite_core::fakes::FakeClock;
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
+use ignite_core::traits::Reserve;
 
 use super::{FakeHost, T0, ask, at};
 use crate::sched::{
@@ -479,4 +480,139 @@ fn a_resource_blocked_batch_does_not_keep_released_cores_from_a_build() {
         [(batch, 4)]
     );
     assert_eq!(ledger.status().committed, 8);
+}
+
+/// A tip round's check that plays in the oracle engines and needs `memory_mb` of memory.
+fn oracle_check_of_a_round(memory_mb: u64) -> GrantRequest {
+    GrantRequest {
+        reserve: Some(Reserve::TipRound),
+        memory_mb: Some(memory_mb),
+        ..super::with_resource(Class::Tip, 1, "oracle")
+    }
+}
+
+fn started(ledger: &mut Ledger, seconds: f64) -> Vec<u64> {
+    let step = ledger.step(at(seconds));
+    step.granted.iter().map(|g| g.id).collect()
+}
+
+/// The oracle engines are free, but the tip round's check that is first in line for them waits
+/// for memory. A landing's check that fits plays meanwhile. The round's check waits for that one
+/// command to end, however much memory comes free, and is then ahead of later landings again.
+#[test]
+fn a_check_that_waits_for_memory_does_not_keep_a_free_resource_from_a_landing() {
+    let mut ledger = Ledger::new(limits());
+    let busy = ledger.enqueue(ask(Class::Agent, 2), T0);
+    assert_eq!(started(&mut ledger, 0.0), [busy]);
+    ledger.observe(Some(0.0), Some(2_000));
+    let round = ledger.enqueue(oracle_check_of_a_round(8_000), at(1.0));
+    let landing = ledger.enqueue(super::with_resource(Class::Land, 2, "oracle"), at(2.0));
+    assert_eq!(started(&mut ledger, 2.0), [landing]);
+
+    ledger.observe(Some(0.0), Some(16_000));
+    let later = ledger.enqueue(super::with_resource(Class::Land, 2, "oracle"), at(3.0));
+    assert!(
+        started(&mut ledger, 3.0).is_empty(),
+        "one command at a time"
+    );
+    ledger.release(landing);
+    assert_eq!(started(&mut ledger, 4.0), [round]);
+    assert!(
+        started(&mut ledger, 5.0).is_empty(),
+        "one command at a time"
+    );
+    ledger.release(round);
+    assert_eq!(started(&mut ledger, 6.0), [later]);
+}
+
+/// A check that needs the oracle engines and a second resource, which a long command holds, does
+/// not keep the engines unused until that command ends.
+#[test]
+fn a_check_that_waits_for_one_resource_does_not_keep_another_from_a_landing() {
+    let mut ledger = Ledger::new(limits());
+    let guest = ledger.enqueue(super::with_resource(Class::Agent, 1, "bench-vm"), T0);
+    assert_eq!(started(&mut ledger, 0.0), [guest]);
+    let mut both = oracle_check_of_a_round(1);
+    both.resources.push("bench-vm".to_owned());
+    let both = ledger.enqueue(both, at(1.0));
+    let landing = ledger.enqueue(super::with_resource(Class::Land, 1, "oracle"), at(2.0));
+    assert_eq!(started(&mut ledger, 2.0), [landing]);
+    ledger.release(guest);
+    assert!(
+        started(&mut ledger, 3.0).is_empty(),
+        "one command at a time"
+    );
+    ledger.release(landing);
+    assert_eq!(started(&mut ledger, 4.0), [both]);
+}
+
+/// Every shared core and every core of the tip reserve is held, so a platform sweep that asked
+/// first for the oracle engines cannot start. A landing's check that has waited long enough to
+/// start on an idle core the shared ones do not count plays meanwhile.
+#[test]
+fn a_sweep_without_a_core_does_not_keep_a_free_resource_from_a_landing() {
+    let mut ledger = Ledger::new(Limits {
+        reserved: 2,
+        tip_build: 2,
+        ..limits()
+    });
+    let on_reserve = |reserve, request: GrantRequest| GrantRequest {
+        reserve: Some(reserve),
+        ..request
+    };
+    ledger.enqueue(ask(Class::Agent, 5), T0);
+    ledger.enqueue(ask(Class::Agent, 3), T0);
+    assert_eq!(started(&mut ledger, 0.0).len(), 2);
+    let round = ledger.enqueue(on_reserve(Reserve::TipRound, ask(Class::Tip, 2)), T0);
+    assert_eq!(started(&mut ledger, 0.0), [round]);
+    assert_eq!(ledger.status().committed, 8);
+    let sweep = super::with_resource(Class::Tip, 1, "oracle");
+    let sweep = ledger.enqueue(on_reserve(Reserve::Sweep, sweep), at(1.0));
+    let landing = ledger.enqueue(super::with_resource(Class::Land, 1, "oracle"), at(2.0));
+    ledger.observe(Some(0.0), None);
+    assert_eq!(started(&mut ledger, 60.0), [landing]);
+
+    ledger.release(round);
+    assert!(
+        started(&mut ledger, 61.0).is_empty(),
+        "one command at a time"
+    );
+    let later = ledger.enqueue(super::with_resource(Class::Land, 1, "oracle"), at(62.0));
+    ledger.release(landing);
+    assert_eq!(started(&mut ledger, 63.0), [sweep]);
+    assert!(!ledger.holds(later));
+}
+
+/// A check of a round that only lacks a core keeps the free resource, because it gets the next
+/// core. When its work is cancelled, a landing's check takes the resource at once. When the
+/// command that holds the resource is told to stop, nothing else starts until it has ended.
+#[test]
+fn cancelling_a_check_hands_its_resource_on_only_once_its_command_ended() {
+    let mut ledger = Ledger::new(limits());
+    let busy = ledger.enqueue(ask(Class::Agent, 5), T0);
+    let other = ledger.enqueue(ask(Class::Agent, 3), T0);
+    assert_eq!(started(&mut ledger, 0.0).len(), 2);
+    assert_eq!(ledger.status().committed, 8);
+    let round = ledger.enqueue(oracle_check_of_a_round(1), at(1.0));
+    let landing = ledger.enqueue(super::with_resource(Class::Land, 1, "oracle"), at(2.0));
+    ledger.observe(Some(0.0), None);
+    assert!(started(&mut ledger, 2.0).is_empty());
+    ledger.release(round);
+    ledger.release(other);
+    assert_eq!(started(&mut ledger, 3.0), [landing]);
+    ledger.release(landing);
+    ledger.release(busy);
+
+    let idle = ledger.enqueue(super::with_resource(Class::Idle, 1, "oracle"), at(4.0));
+    assert_eq!(started(&mut ledger, 4.0), [idle]);
+    let next = ledger.enqueue(super::with_resource(Class::Land, 1, "oracle"), at(5.0));
+    let stopping = ledger.step(at(5.0));
+    assert_eq!(stopping.stop, [idle]);
+    assert!(
+        stopping.granted.is_empty(),
+        "the stopped command still runs"
+    );
+    assert!(started(&mut ledger, 6.0).is_empty(), "it has not ended yet");
+    ledger.release(idle);
+    assert_eq!(started(&mut ledger, 7.0), [next]);
 }
