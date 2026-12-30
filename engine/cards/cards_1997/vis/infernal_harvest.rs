@@ -45,5 +45,22 @@ pub mod scenarios {
                     ME.has(Zone::Hand, Card::Swamp, 2),
                     THEM.controls(BEAR, 1),
                 ]),
+            // Fling reads what its cost sacrificed, so this game keeps what costs take.
+            Scenario::new("X stays 2 in a game that keeps what costs take")
+                .battlefield(P0, &[Card::Swamp; 4])
+                .hand(P0, &[HARVEST])
+                .battlefield(P1, &[BEAR, FLIER])
+                .hand(P1, &[Card::Fling])
+                .actions(&[
+                    ME.casts(HARVEST),
+                    ME.x(2),
+                    ME.target_count(1),
+                    ME.targets(BEAR),
+                    ME.picks(Card::Swamp),
+                    ME.picks(Card::Swamp),
+                    Resolve,
+                    ME.has(Zone::Hand, Card::Swamp, 2),
+                    THEM.has(Zone::Graveyard, BEAR, 1),
+                ]),
         ];
 }

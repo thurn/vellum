@@ -93,6 +93,12 @@ was not found and fixed in the same session. Newest first.
   pay. Both forms are now counted. It was found by review before any card used
   the bare form. Guard: none, because the amounts the card check accepts and
   those the interpreter matches are two hand-kept lists.
+- Infernal Harvest announced with X=2 resolved with X=0, and with two targets the
+  game panicked. In a game with any card that reads what a cost took, a spell
+  keeps the permanents it returns to hand, and paying an exactly-X cost that is
+  kept replaced X with the total mana value of what was taken, which only
+  "discard X cards" wants. Only a discard replaces X now. Guard: the Infernal
+  Harvest scenario with Fling in the game.
 
 - Naming a player's cards in the command zone together with their hand crashed
   the game. The command zone has no part for each player, and the lookup indexed
