@@ -65,6 +65,8 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::LibraryBottom { .. }
         | Objects::AllButLibraryBottom { .. }
         | Objects::TopOfYourGraveyard(_)
+        | Objects::GraveyardTop { .. }
+        | Objects::GraveyardBottom(_)
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)

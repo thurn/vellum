@@ -46,8 +46,37 @@ pub(super) fn part_of_library(
             .filter(|&(_, objects)| valid(objects))
             .collect(),
         Objects::AllButLibraryBottom { players, count } => all_but(players, count, valid),
+        // The other end of the pile, and other players' piles.
+        Objects::GraveyardBottom(players) => {
+            let top = Objects::GraveyardTop {
+                players,
+                filter: vellum_card::Filter::Any,
+            };
+            graveyard_end(players, &Objects::GraveyardBottom, top, valid)
+        }
+        Objects::GraveyardTop { players, filter } => {
+            let top = |players| Objects::GraveyardTop { players, filter };
+            graveyard_end(players, &top, Objects::GraveyardBottom(players), valid)
+        }
         _ => Vec::new(),
     }
+}
+
+/// `other`, the other end of the graveyard, and the same end of other players' graveyards.
+fn graveyard_end(
+    players: &'static Players,
+    make: &dyn Fn(&'static Players) -> Objects,
+    other: Objects,
+    valid: &dyn Fn(Objects) -> bool,
+) -> Neighbours<Objects> {
+    let mut out: Neighbours<Objects> = recipients_matching(*players, &|p| valid(make(leak(p))))
+        .into_iter()
+        .map(|(name, p)| (name, make(leak(p))))
+        .collect();
+    if valid(other) {
+        out.push(("the other end of the graveyard".to_owned(), other));
+    }
+    out
 }
 
 /// [`Objects::AllButLibraryBottom`] of other players' libraries, or that leaves one card more or

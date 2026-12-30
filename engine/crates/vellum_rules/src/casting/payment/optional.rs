@@ -43,7 +43,7 @@ pub use forage::forage_objects;
 pub(in crate::casting) mod one_of;
 mod processing;
 mod repeated;
-pub(crate) use repeated::{may_pay_repeated, most_payable};
+pub(crate) use repeated::{may_pay_repeated, most_payable, pay_up_to};
 mod sacrificing;
 pub(super) use sacrificing::may_give_up;
 mod times;

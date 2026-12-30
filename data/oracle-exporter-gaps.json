@@ -240,6 +240,48 @@
     "gap": "XMage asks the targeted player which land is next and then, for each mana ability of a land with several, whether to activate it. The exporter names the land that Vellum's answer picks, but not which of its abilities."
   },
   {
+    "oracle": "xmage",
+    "card": "Fade Away",
+    "scenario": "each player pays for some creatures and all sacrifices wait for both",
+    "gap": "XMage asks how many creatures to pay for with getAmount and then takes the mana in a payOrRollback, and the exporter has no answer for that amount. XMage also sacrifices for each player before the next one pays."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fade Away",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks how many creatures to pay for with getAmount and then takes the mana in a payOrRollback, and the exporter has no answer for that amount. XMage also sacrifices for each player before the next one pays."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fade Away",
+    "scenario": "paying nothing sacrifices as many permanents as there are creatures",
+    "gap": "XMage asks how many creatures to pay for with getAmount and then takes the mana in a payOrRollback, and the exporter has no answer for that amount. XMage also sacrifices for each player before the next one pays."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fade Away",
+    "scenario": "three players choose in turn order",
+    "gap": "XMage asks how many creatures to pay for with getAmount and then takes the mana in a payOrRollback, and the exporter has no answer for that amount. XMage also sacrifices for each player before the next one pays."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fade Away",
+    "scenario": "each player pays for some creatures and all sacrifices wait for both",
+    "gap": "Forge repeats a Sacrifice with an unless cost for each creature in turn and never asks how many to pay for, so the harness cannot answer the number that Vellum asked."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fade Away",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge repeats a Sacrifice with an unless cost for each creature in turn and never asks how many to pay for, so the harness cannot answer the number that Vellum asked."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fade Away",
+    "scenario": "three players choose in turn order",
+    "gap": "Forge repeats a Sacrifice with an unless cost for each creature in turn and never asks how many to pay for, so the harness cannot answer the number that Vellum asked."
+  },
+  {
     "oracle": "forge",
     "card": "Fiery Justice",
     "scenario": "generated 67: cast from hand with no targets",

@@ -247,6 +247,21 @@ pub enum Objects {
     ///
     /// [CR 404.2]: https://yawgatog.com/resources/magic-rules/#R4042
     TopOfYourGraveyard(u8),
+    /// "The top creature card of your graveyard": in each named player's graveyard, the card
+    /// put there last among those the filter accepts, passing over the others, or nothing if it
+    /// accepts none ([CR 404.2]). Nobody chooses it. With [`Filter::Any`] it is the top card,
+    /// whatever it is.
+    ///
+    /// [CR 404.2]: https://yawgatog.com/resources/magic-rules/#R4042
+    GraveyardTop {
+        players: &'static Players,
+        filter: Filter,
+    },
+    /// "The bottom card of target player's graveyard": the card that has been in each named
+    /// player's graveyard longest ([CR 404.2]). Phyrexian Furnace.
+    ///
+    /// [CR 404.2]: https://yawgatog.com/resources/magic-rules/#R4042
+    GraveyardBottom(&'static Players),
     /// The permanents the filter accepts that were attached to this object as it last existed
     /// on the battlefield: "an Equipment that was attached to Zack Fair", read after Zack Fair
     /// was sacrificed for the ability's cost

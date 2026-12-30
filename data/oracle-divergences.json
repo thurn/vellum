@@ -23004,5 +23004,26 @@
       "effect offers that player the choice to draw a card, that player can't ",
       "choose to do so.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barrow Ghoul",
+    "scenario": "the creature card nearest the top is exiled, past a land",
+    "reason": [
+      "XMage keeps a graveyard bottom first and exiles the first creature ",
+      "card it finds there, which is the one nearest the bottom, so the ",
+      "creature card put there last stays in the graveyard."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/costs/common/",
+      "ExileTopCreatureCardOfGraveyardCost.java#pay"
+    ],
+    "cr": [
+      "CR 404.2 (https://yawgatog.com/resources/magic-rules/#R4042): \"Each ",
+      "graveyard is kept in a single face-up pile. A player can examine the ",
+      "cards in any graveyard at any time but normally can't change their ",
+      "order. Additional rules applying to sanctioned tournaments may allow a ",
+      "player to change the order of cards in their graveyard.\""
+    ]
   }
 ]

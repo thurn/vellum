@@ -25,6 +25,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 
 mod choose;
+mod delayed_rider;
 mod linked;
 mod reflects;
 mod shared_color;
@@ -80,6 +81,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
     } else {
         to
     };
+    let (then, delays) = delayed_rider::of(run, to, then);
     if prevention == Prevention::AllFromOthersToYouAndYours {
         return linked_shield(run, then.expect("checked prevention rider"));
     }
@@ -173,7 +175,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
         )
     });
     let rider = then
-        .filter(|_| side == PreventSide::ByToPlayers || puts_counters || creates_prevented)
+        .filter(|_| {
+            side == PreventSide::ByToPlayers || puts_counters || creates_prevented || delays
+        })
         .map(|ability| {
             let entry = &run.resolution().entry;
             ShieldRider {

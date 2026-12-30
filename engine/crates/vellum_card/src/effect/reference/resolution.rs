@@ -55,6 +55,8 @@ impl Objects {
             | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::LibraryBottom { .. }
+            | Objects::GraveyardTop { .. }
+            | Objects::GraveyardBottom(_)
             | Objects::AllButLibraryBottom { .. }
             | Objects::RevealedBy(_)
             | Objects::RevealedAsNamed

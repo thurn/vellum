@@ -1,7 +1,7 @@
 //! The shields and the damage dealt back that name what a spell or an ability targets.
 
 use super::super::{Checked, Malformed};
-use super::{gains_prevented_life, puts_prevented_counters};
+use super::{delays_prevented_damage, gains_prevented_life, puts_prevented_counters};
 use crate::Filter;
 use crate::ability::Behavior;
 use crate::continuous::{Replaced, Replacement, Rewrite};
@@ -21,7 +21,7 @@ pub(super) const fn about_a_target(
     rider: &crate::Ability,
 ) -> bool {
     let Effect::PreventDamage {
-        to: Recipients::Permanents(Objects::Target(target)),
+        to,
         prevention,
         from: None,
         side,
@@ -31,6 +31,18 @@ pub(super) const fn about_a_target(
         return false;
     };
     let [spec] = ability.targets() else {
+        return false;
+    };
+    // "To any target", a shield of an amount whose rider waits for the end step.
+    if let Recipients::Both(Players::Target(player), Objects::Target(target)) = to {
+        return player.index() == 0
+            && target.index() == 0
+            && spec.count == 1
+            && matches!(side, PreventSide::To)
+            && matches!(prevention, Prevention::Next(_))
+            && delays_prevented_damage(rider);
+    }
+    let Recipients::Permanents(Objects::Target(target)) = to else {
         return false;
     };
     let one = target.index() == 0

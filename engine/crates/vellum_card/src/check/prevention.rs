@@ -484,6 +484,26 @@ pub(crate) const fn puts_prevented_counters(ability: &crate::Ability) -> bool {
     )
 }
 
+/// Whether `ability` is a shield's rider that leaves what it prevented to a delayed ability
+/// ([`crate::effect::build::delay_prevented`]).
+pub(crate) const fn delays_prevented_damage(ability: &crate::Ability) -> bool {
+    matches!(
+        ability.replacement(),
+        Some(Replacement {
+            replaces: Replaced::None,
+            rewrite: Rewrite::Also,
+        })
+    ) && matches!(
+        ability.body(),
+        Behavior::Data(Effect::Delay {
+            carrying: Some(Amount::Carried),
+            object: Some(Objects::Carried),
+            player: None,
+            ..
+        })
+    )
+}
+
 /// A card of several faces has at most one ability that [`deals_to_spells_target`]: a shield against
 /// a chosen source finds it by its card alone ([`CardDef::deals_prevented`]).
 pub(super) const fn card(card: &CardDef) -> Checked {

@@ -361,6 +361,8 @@ impl<L: Layout> Scene<'_, L> {
             }
             Objects::LibraryTop { players, count } => self.library_top(*players, *count),
             Objects::TopOfYourGraveyard(count) => self.graveyard_top(count),
+            Objects::GraveyardTop { players, filter } => self.graveyard_end(*players, Some(filter)),
+            Objects::GraveyardBottom(players) => self.graveyard_end(*players, None),
             Objects::LibraryBottom { players, count } => self.library_bottom(*players, *count),
             Objects::AllButLibraryBottom { players, count } => {
                 self.all_but_library_bottom(*players, count)

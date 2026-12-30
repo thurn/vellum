@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The parent module declares the rules for how many there are.
 
-use vellum_card::{Amount, Players};
+use vellum_card::{Amount, Filter, Players};
 
 use crate::bitboard::Bitboard;
 use crate::interpret::scene::Scene;
@@ -36,6 +36,37 @@ impl<L: Layout> Scene<'_, L> {
             .filter(|&slot| self.s.card_behind(slot).is_some())
             .take(usize::from(count))
             .collect()
+    }
+
+    /// One card of each player's graveyard: with `top`, the card put there last among those the
+    /// filter accepts; with no filter to read, the card that has been there longest (see
+    /// [CR 404.2]): "Each graveyard is kept in a single face-up pile."
+    ///
+    /// [CR 404.2]: https://yawgatog.com/resources/magic-rules/#R4042
+    #[cold]
+    pub(in crate::interpret::scene) fn graveyard_end(
+        &self,
+        players: Players,
+        top: Option<Filter>,
+    ) -> Bitboard<L::Slot> {
+        let mut cards = Bitboard::EMPTY;
+        for player in self.players(players).in_seat_order() {
+            let pile = self.s.graveyard(player);
+            let is_card = |&slot: &L::Slot| self.s.card_behind(slot).is_some();
+            let found = match top {
+                Some(filter) => pile
+                    .iter()
+                    .rev()
+                    .copied()
+                    .filter(is_card)
+                    .find(|&slot| !self.passing(Bitboard::single(slot), filter).is_empty()),
+                None => pile.iter().copied().find(is_card),
+            };
+            if let Some(slot) = found {
+                cards.insert(slot);
+            }
+        }
+        cards
     }
 
     /// The bottom cards of each player's library, in their original zone. See [CR 401.2]:

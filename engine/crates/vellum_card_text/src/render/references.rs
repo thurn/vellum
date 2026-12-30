@@ -193,6 +193,21 @@ impl Ctx {
                     super::words::number(count)
                 )
             }
+            Objects::GraveyardTop { players, filter } => {
+                let whose = self.possessive(*players);
+                if filter == Filter::Any {
+                    format!("the top card of {whose} graveyard")
+                } else {
+                    let noun = self
+                        .noun(filter, Kind::Card(None))
+                        .singular(Kind::Card(None));
+                    format!("the top {noun} of {whose} graveyard")
+                }
+            }
+            Objects::GraveyardBottom(players) => {
+                let whose = self.possessive(*players);
+                format!("the bottom card of {whose} graveyard")
+            }
             Objects::LibraryBottom { players, count } => self.bottom_cards(*players, *count),
             Objects::AllButLibraryBottom { players, count } => {
                 let kept = self.bottom_cards(*players, Amount::Fixed(count));
@@ -430,6 +445,8 @@ impl Ctx {
             | Objects::LibraryBottom { .. }
             | Objects::AllButLibraryBottom { .. }
             | Objects::TopOfYourGraveyard(_)
+            | Objects::GraveyardTop { .. }
+            | Objects::GraveyardBottom(_)
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)

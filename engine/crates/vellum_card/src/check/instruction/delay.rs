@@ -83,6 +83,8 @@ impl Scope<'_> {
                         | Objects::LibraryBottom { .. }
                         | Objects::AllButLibraryBottom { .. }
                         | Objects::TopOfYourGraveyard(_)
+                        | Objects::GraveyardTop { .. }
+                        | Objects::GraveyardBottom(_)
                         | Objects::Matching(..)
                 )
             )

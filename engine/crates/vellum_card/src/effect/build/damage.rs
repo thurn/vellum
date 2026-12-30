@@ -444,6 +444,35 @@ pub const fn prevent_next_to_target_then(amount: u8, then: u8) -> Effect {
     }
 }
 
+/// [`prevent_next_damage_to_any_target`] whose `then` is the place on the face of the ability
+/// `Ability::replacing(&Replacement::IF_PREVENTED)` with the effect [`delay_prevented`]. A player,
+/// or a permanent that is no creature as the spell resolves, gets the shield alone. Scars of the
+/// Veteran.
+pub const fn prevent_next_to_any_target_then(n: u8, then: u8) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::target(SpecIx::new(0)),
+        prevention: Prevention::Next(n),
+        from: None,
+        side: PreventSide::To,
+        combat_only: false,
+        then: Some(AbilityIx::new(then)),
+    }
+}
+
+/// "For each 1 damage prevented this way, [do something] at the beginning of the next end step":
+/// the effect of the ability that [`prevent_next_to_any_target_then`] names. `ability` is the
+/// place on the face of the delayed ability, which reads the creature as
+/// [`Objects::Carried`] and the total as [`Amount::Carried`], as [`counters_for_prevented`] does.
+/// One delayed ability waits for each shield, and each later prevention adds to its total.
+pub const fn delay_prevented(ability: u8) -> Effect {
+    Effect::Delay {
+        ability: AbilityIx::new(ability),
+        carrying: Some(Amount::Carried),
+        object: Some(Objects::Carried),
+        player: None,
+    }
+}
+
 /// "For each 1 damage prevented this way, put a [kind] counter on that creature": the effect of the
 /// ability that [`prevent_next_to_target_then`] names.
 pub const fn counters_for_prevented(kind: CounterKind) -> Effect {

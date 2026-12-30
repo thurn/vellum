@@ -211,12 +211,16 @@ impl Objects {
             Objects::All { filter, .. } => filter.names_paid(),
             Objects::InZoneOf {
                 players, filter, ..
-            } => players.names_paid() || filter.names_paid(),
+            }
+            | Objects::GraveyardTop { players, filter } => {
+                players.names_paid() || filter.names_paid()
+            }
             Objects::And(one, other) => one.names_paid() || other.names_paid(),
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 players.names_paid() || count.names_paid()
             }
             Objects::DrawnThisTurn(players)
+            | Objects::GraveyardBottom(players)
             | Objects::AllButLibraryBottom { players, .. }
             | Objects::RevealedBy(players)
             | Objects::CardsIn { players, .. }

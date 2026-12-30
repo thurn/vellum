@@ -8,6 +8,7 @@ use super::words::{list, number, with_article};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Bring, Effect, Objects, Players, PutOnto};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
     pub(super) fn bring(&mut self, bring: &Bring) -> Vec<String> {
@@ -89,6 +90,20 @@ impl Ctx {
                     self.objects(attacker)
                 )]
             }
+            // "Target player returns each commander they control from the battlefield to the
+            // command zone."
+            Bring::IntoCommandZone(Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                players,
+                filter: Filter::Commander,
+            }) => vec![self.clause(*players, ("return", "returns"), |_| {
+                let whose = if *players == Players::You {
+                    "you"
+                } else {
+                    "they"
+                };
+                format!("each commander {whose} control from the battlefield to the command zone")
+            })],
             Bring::IntoCommandZone(objects) => {
                 vec![self.acts(("return", "returns"), objects, " to the command zone")]
             }
