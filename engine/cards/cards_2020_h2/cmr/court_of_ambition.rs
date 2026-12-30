@@ -137,6 +137,26 @@ pub mod scenarios {
                 THEM.life(14),
                 Player(P2).life(20),
             ]),
+        Scenario::new("The opposing monarch's Court asks you to discard two cards")
+            .at(2, P1, TurnStep::PrecombatMain)
+            .hand(P1, &[COURT])
+            .battlefield(P1, &[Card::Swamp; 4])
+            .hand(P0, &[FIRST, SECOND, Card::Swamp])
+            .library(P0, &[Card::Island; 4])
+            .library(P1, &[Card::Swamp; 4])
+            .actions(&[
+                THEM.casts(COURT),
+                Resolve,
+                Resolve,
+                advance_to(2, TurnStep::End),
+                Resolve,
+                advance_to(4, TurnStep::Upkeep),
+                Resolve,
+                ME.yes(),
+                ME.picks(FIRST),
+                ME.picks(SECOND),
+                ME.life(20),
+            ]),
         no_monarch("Without the monarch, discarding one card keeps the opponent's life").actions(&[
             advance_to(3, TurnStep::Upkeep),
             Resolve,
