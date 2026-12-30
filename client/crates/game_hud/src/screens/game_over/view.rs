@@ -207,9 +207,13 @@ fn result(input: &Inputs, outcome: Option<&OutcomeView>) -> Element {
     };
     let words = &input.words.0;
     let title = words.format(&heading(input, outcome));
+    let area = input.area;
+    // "Match Victory" in large text is wider than a narrow phone, so the title wraps.
     let mut heading = text(&title)
         .style(title_style)
         .color(color::TEXT)
+        .text_align(TextAlign::Center)
+        .max_width(area.width - 2.0 * space::M)
         .passes(true);
     heading.text = Some(words.upper(&title));
     let culprit = outcome.and_then(|outcome| match outcome {
@@ -219,7 +223,6 @@ fn result(input: &Inputs, outcome: Option<&OutcomeView>) -> Element {
         _ => None,
     });
     let changed = changed_cards(words, &input.settlement);
-    let area = input.area;
     let mut centre = area.centre();
     // A short landscape window has no room for the names between the title and the buttons at
     // its foot, so there the group is centred in the space above the two buttons.
