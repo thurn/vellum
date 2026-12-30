@@ -36,6 +36,7 @@ was not found and fixed in the same session. Newest first.
   offered is payable" because no card matched. Nothing tied the announced X to
   the card. `Ability::x_from_cost` now covers that cost, and the card load check
   refuses such a cost without it (`Malformed::XFromCost`).
+
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and
