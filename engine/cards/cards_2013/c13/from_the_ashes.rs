@@ -33,10 +33,9 @@ const REPLACE: Effect = for_each_player(
 );
 
 pub static CARD: CardDef = Printed::FromTheAshes
-    .abilities(&[Ability::spell().effect(&sequence(&[
-        destroy(permanents(nonbasic_land())),
-        REPLACE,
-    ]))])
+    .abilities(&[
+        Ability::spell().effect(&sequence(&[destroy(permanents(nonbasic_land())), REPLACE]))
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

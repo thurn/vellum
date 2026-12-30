@@ -11,29 +11,26 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GrinningTotem
     .abilities(&[
-        Ability::activated(Cost::of(
-            mana("{2}"),
-            &[CostPart::TAP, CostPart::SACRIFICE],
-        ))
-        .target(&TargetSpec::opponent())
-        .effect(&sequence(&[
-            Effect::SearchZones {
-                searcher: Players::You,
-                owner: &target_player(),
-                zones: &[Zone::Library],
-                filter: Filter::Any,
-                count: Amount::Fixed(1),
-                found: Found::Exile,
-                either: false,
-            },
-            permit_cast(
-                you(),
-                those(),
-                Duration::UntilYourNextUpkeep,
-                CastTerms::PLAIN.played(),
-            ),
-            delay_with(1, those()),
-        ])),
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]))
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                Effect::SearchZones {
+                    searcher: Players::You,
+                    owner: &target_player(),
+                    zones: &[Zone::Library],
+                    filter: Filter::Any,
+                    count: Amount::Fixed(1),
+                    found: Found::Exile,
+                    either: false,
+                },
+                permit_cast(
+                    you(),
+                    those(),
+                    Duration::UntilYourNextUpkeep,
+                    CastTerms::PLAIN.played(),
+                ),
+                delay_with(1, those()),
+            ])),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You).next())
             .effect(&put_into_graveyard(carried_object())),
     ])
