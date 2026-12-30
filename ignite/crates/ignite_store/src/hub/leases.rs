@@ -144,7 +144,7 @@ fn update(
             return wait(
                 conn,
                 current,
-                queue,
+                &queue,
                 &asking,
                 (!no_queue).then_some(joins),
                 now,
@@ -493,7 +493,7 @@ impl Caller<'_> {
 fn wait(
     conn: &Connection,
     current: &Lease,
-    waiters: Vec<LeaseWaiter>,
+    waiters: &[LeaseWaiter],
     caller: &Caller<'_>,
     joins: Option<bool>,
     now: Timestamp,
@@ -513,7 +513,7 @@ fn wait(
         }));
     };
     let position = waiters.iter().position(|w| caller.is(w)).unwrap_or(0) + 1;
-    if waiters != current.waiters {
+    if waiters != current.waiters.as_slice() {
         conn.execute(
             "UPDATE leases SET waiters = ?1 WHERE name = ?2",
             params![json!(waiters).to_string(), current.name],
