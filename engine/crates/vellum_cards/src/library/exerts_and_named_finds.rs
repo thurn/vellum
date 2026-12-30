@@ -89,9 +89,10 @@ const FOUND: &[Scenario] =
                 ME.casts(ENCOURAGEMENT),
                 Resolve,
                 // The library's two first, which XMage asks for before the graveyard's.
-                ME.picks_up_to(FOREST),
-                ME.picks_up_to(NISSA),
-                ME.picks_up_to(BEHEMOTH),
+                // The graveyard's Behemoth must be found, so no pick can end the search
+                // before it, and the last card is the only one left.
+                ME.picks(FOREST),
+                ME.picks(NISSA),
                 ME.has(Zone::Hand, FOREST, 1),
                 ME.has(Zone::Hand, BEHEMOTH, 1),
                 ME.has(Zone::Hand, NISSA, 1),

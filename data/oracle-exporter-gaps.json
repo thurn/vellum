@@ -294,6 +294,12 @@
     "gap": "XMage's test player chooses which of two Initiates the automatic payment activates and takes the one already activated three times, where the scenario relies on the other one being activated."
   },
   {
+    "oracle": "xmage",
+    "card": "Journey for the Elixir",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's search takes exactly two cards, so it refuses the script that ends the search without both, as CR 701.23b allows for a library. Forge plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Kaervek's Spite",
     "scenario": "generated 1: cast from hand",
@@ -1146,6 +1152,12 @@
     "card": "White Plume Adventurer",
     "scenario": "generated 15: to Upkeep of turn 4 on the battlefield with filter partners",
     "gap": "Forge's UntapEffect offers only tapped creatures for \"untap a creature you control\", so the script's choice of an untapped creature, which changes nothing, can't be answered. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Verdant Crescendo",
+    "scenario": "Verdant Crescendo returns Nissa from the graveyard",
+    "gap": "Vellum picks the one Nissa in the graveyard without asking. Because the card's text also says \"Search your library for\", the exporter queues that pick as a target, and XMage asks its graveyard pick, from 0 cards, as a choice, so it takes nothing. Forge plays the scenario."
   },
   {
     "oracle": "xmage",

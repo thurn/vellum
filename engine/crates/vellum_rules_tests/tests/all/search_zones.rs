@@ -10,7 +10,7 @@ use vellum_card::definition::Shape;
 use vellum_card::effect::build::{destroy, search_zones};
 use vellum_card::{
     Ability, Amount, CardDef, Cost, Effect, Face, FaceIx, Filter, Found, ObjectAbility, Objects,
-    Players, Purpose, SpecIx, TargetSpec, Types,
+    Players, Purpose, PutTo, SpecIx, TargetSpec, Types,
 };
 
 use super::LAND;
@@ -53,6 +53,26 @@ static EXTRACTOR: CardDef = CardDef {
                     zone: Zone::Battlefield,
                     filter: Filter::SameNameAs(&THAT_CARD),
                 })),
+            // Journey for the Elixir's search: one card of each of two descriptions.
+            Ability::activated(Cost::NONE).effect(&Effect::SearchZones {
+                searcher: Players::You,
+                owner: &Players::You,
+                zones: &[Zone::Library, Zone::Graveyard],
+                filter: Filter::AnyOf(&[Filter::Types(Types::CREATURE), Filter::Named("Test Ice")]),
+                count: Amount::Fixed(2),
+                found: Found::OneOfEach(PutTo::Hand { reveal: true }),
+                either: false,
+            }),
+            // A search for one card, in the same two zones.
+            Ability::activated(Cost::NONE).effect(&Effect::SearchZones {
+                searcher: Players::You,
+                owner: &Players::You,
+                zones: &[Zone::Library, Zone::Graveyard],
+                filter: Filter::Types(Types::CREATURE),
+                count: Amount::Fixed(1),
+                found: Found::RevealToHand,
+                either: false,
+            }),
         ],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -438,4 +458,63 @@ fn a_text_change_on_the_searching_card_changes_no_name() {
             .iter()
             .all(|&slot| game.s.definition_name(&game.t, slot) == BEAR.name)
     );
+}
+
+/// The open search, which must be the searcher's pick: whether it can be ended, and its
+/// candidates.
+fn may_end(game: &mut Game) -> (bool, Vec<Slot>) {
+    let d = game.current();
+    let choices = || (0..d.len()).map(|i| crate::facade::Choice(i as u16));
+    let done = choices().any(|c| d.candidates.option(c) == Some(Opt::Done));
+    // A pick that must be made names objects, and one that can be ended names options.
+    let cards = choices()
+        .filter_map(|c| {
+            d.candidates.object(c).or(match d.candidates.option(c) {
+                Some(Opt::Object(slot)) => Some(slot),
+                _ => None,
+            })
+        })
+        .collect();
+    (done, cards)
+}
+
+#[test]
+fn a_match_in_the_graveyard_must_be_found_while_its_place_is_open() {
+    let (mut game, device) = game();
+    let me = game.me;
+    let public = game.give(me, BEAR.name, Zone::Graveyard);
+    activate(&mut game, device, 3, None);
+
+    let (done, offered) = may_end(&mut game);
+    assert!(!done, "a creature card is in the graveyard");
+    assert!(offered.contains(&public));
+    game.pick_object(public);
+    // The other place can be filled only from the library, so it may be left.
+    let (done, _) = may_end(&mut game);
+    assert!(done);
+    game.pick(Opt::Done);
+    assert_eq!(named(&game, me, Zone::Hand, BEAR.name).len(), 1);
+}
+
+#[test]
+fn a_search_for_one_card_must_find_a_match_in_the_graveyard_or_the_library() {
+    let (mut game, device) = game();
+    let me = game.me;
+    let public = game.give(me, BEAR.name, Zone::Graveyard);
+    activate(&mut game, device, 4, None);
+
+    // A hidden card may be taken instead, but the search can't end with nothing.
+    let (done, offered) = may_end(&mut game);
+    assert!(!done);
+    assert!(offered.contains(&public));
+    assert!(offered.len() > 1);
+}
+
+#[test]
+fn a_search_that_matches_only_hidden_cards_may_find_nothing() {
+    let (mut game, device) = game();
+    activate(&mut game, device, 4, None);
+
+    let (done, _) = may_end(&mut game);
+    assert!(done);
 }

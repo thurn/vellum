@@ -373,7 +373,7 @@ pub const MOOGLE_SCENARIOS: &[Scenario] = &[
             Resolve,
             Resolve,
             ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
-            ME.picks_up_to(RING),
+            ME.picks(RING),
             ME.has(Zone::Hand, RING, 1),
         ]),
     Scenario::new("Delivery Moogle searches library and graveyard together")

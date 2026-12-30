@@ -47,7 +47,6 @@ const SUMMONS: &[Scenario] = &[Scenario::new(
     Resolve,
     ME.yes(),
     ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
-    ME.picks_up_to(BEARS),
     ME.has(Zone::Hand, BEARS, 1),
     ME.has(Zone::Graveyard, SPIRIT, 1),
 ])];

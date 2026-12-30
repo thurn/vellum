@@ -56,7 +56,6 @@ pub mod scenarios {
                 ME.targets(Card::HillGiant),
                 Resolve,
                 ME.chooses_number(1),
-                ME.picks_up_to(WEB),
                 ME.controls(WEB, 1),
                 ME.tapped(SPINNER, 1),
             ]),

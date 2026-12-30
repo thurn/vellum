@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The enclosing module implements the rule on searching.
 
-use vellum_card::{Amount, Found, Objects, Players, prompt};
+use vellum_card::{Amount, Found, Objects, Players, PutTo, prompt};
 
 use super::found::{
     attach_to_target, enter_with_counted, exile_face_down_with_source, exile_with_source,
@@ -14,11 +14,13 @@ use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::filter::Filter;
+use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Reason;
+use crate::resolution::Resolution;
 use crate::state::{Zone, ZoneKey};
 use crate::zones;
 use crate::zones::library;
@@ -31,7 +33,10 @@ use crate::zones::library;
 /// that zone (even if it's a hidden zone)", and no other player sees them. With a quality
 /// stated, they may find fewer or none
 /// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)): "that player isn't
-/// required to find some or all of those cards even if they're present in that zone." Nothing
+/// required to find some or all of those cards even if they're present in that zone." That
+/// leave is for hidden zones only: a search for one card (a `count` of exactly 1) must find a
+/// match in a public zone ([`pick_or_must`]), as must one of each name ([`one_of_each`]). A
+/// larger `count` is the search's "up to" or "any number", which may leave any card. Nothing
 /// is revealed (CR 701.23e). A library searched is shuffled by its owner, whether or not
 /// anything was found in it. The outcome is the cards found. With [`Found::ExileAll`] every
 /// matching card in a public zone is found, and the searcher chooses only among those in
@@ -176,7 +181,17 @@ pub(crate) fn zones_instruction<L: Layout>(
             with_different_names(game, resolution, searcher, candidates, none, limit, prompt)
         })?
     } else if let (Found::OneOfEach(_), Filter::AnyOf(kinds)) = (found, filter) {
-        one_of_each(run, searcher, candidates, kinds)?
+        // Only the "and/or" search puts its cards onto the battlefield: the shapes are those
+        // `unsayable_search` lists.
+        let and_or = matches!(found, Found::OneOfEach(PutTo::Battlefield { .. }));
+        one_of_each(
+            run,
+            searcher,
+            candidates,
+            candidates & !hidden,
+            and_or,
+            kinds,
+        )?
     } else if found == Found::ExileAll {
         // "All cards": only those in a hidden zone may be left (see CR 701.23b).
         let may_leave = candidates & hidden;
@@ -186,8 +201,24 @@ pub(crate) fn zones_instruction<L: Layout>(
         })?;
         found | (candidates & !hidden)
     } else {
+        let due = if amount == Amount::Fixed(1) {
+            candidates & !hidden
+        } else {
+            Bitboard::EMPTY
+        };
         resolution.described_by(filter, |resolution| {
-            choices::pick_up_to(game, resolution, searcher, candidates, min, limit, prompt)
+            let mut chosen = Bitboard::EMPTY;
+            while chosen.count() < limit {
+                let left = candidates & !chosen;
+                let picked = if chosen.count() < min {
+                    Some(choices::pick(game, resolution, searcher, left, prompt)?)
+                } else {
+                    pick_or_must(game, resolution, searcher, left, due, prompt)?
+                };
+                let Some(slot) = picked else { break };
+                chosen.insert(slot);
+            }
+            Ok::<_, Stop>(chosen)
         })?
     };
     let (game, resolution) = run.resolving();
@@ -316,13 +347,15 @@ pub(crate) fn zones_instruction<L: Layout>(
 
 /// "A card named Magnifying Glass and/or a card named Thinking Cap": up to one card of
 /// `candidates` for each of `kinds`, picked one at a time so that each fills a place of its own
-/// ([`each_fills_a_place`]). The searcher may stop before any pick
-/// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)): "that player isn't
-/// required to find some or all of those cards even if they're present in that zone."
+/// ([`each_fills_a_place`]). The searcher may stop only when no card of `public` can fill a
+/// place still open ([`pick_or_must`]). With `and_or`, "a card named X and/or a card named Y",
+/// finding one of them is enough, so only the first pick can be due.
 fn one_of_each<L: Layout>(
     run: &mut Run<'_, '_, L>,
     searcher: Seat,
     candidates: Bitboard<L::Slot>,
+    public: Bitboard<L::Slot>,
+    and_or: bool,
     kinds: &'static [Filter],
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let groups: Vec<Bitboard<L::Slot>> = (kinds.iter())
@@ -338,12 +371,39 @@ fn one_of_each<L: Layout>(
         let prompt = Prompt::new(Purpose::SearchPair).most(u16::try_from(most).unwrap_or(u16::MAX));
         let (game, resolution) = run.resolving();
         let picked = resolution.described_by(Filter::AnyOf(kinds), |resolution| {
-            choices::pick_or_end(game, resolution, searcher, left, prompt)
+            let due = if and_or && !chosen.is_empty() {
+                Bitboard::EMPTY
+            } else {
+                public
+            };
+            pick_or_must(game, resolution, searcher, left, due, prompt)
         })?;
         let Some(slot) = picked else {
             return Ok(chosen);
         };
         chosen.insert(slot);
+    }
+}
+
+/// One more of the cards `left` that a search can find, or `None` to end it. The searcher may
+/// end it only when none of them is in `due`, the matches in public zones
+/// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)): "If a player is
+/// searching a hidden zone for cards with a stated quality ... that player isn't required to
+/// find some or all of those cards". A hidden card still fills the place of a public one.
+fn pick_or_must<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    searcher: Seat,
+    left: Bitboard<L::Slot>,
+    due: Bitboard<L::Slot>,
+    prompt: Prompt,
+) -> Result<Option<L::Slot>, Stop> {
+    if left.is_empty() {
+        Ok(None)
+    } else if (left & due).is_empty() {
+        choices::pick_or_end(game, resolution, searcher, left, prompt)
+    } else {
+        choices::pick(game, resolution, searcher, left, prompt).map(Some)
     }
 }
 
