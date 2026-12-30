@@ -3,8 +3,8 @@
 //! Implements: CR 102.2
 
 use vellum_card::{
-    Behavior, CardDef, ChosenKind, Effect, Filter, Governed, LayerSpec, Modification, Node,
-    Objects, Players, Protection, Replaced, Replacement, Rewrite, Zone,
+    Behavior, CardDef, ChosenKind, DamageMatch, Effect, Filter, Governed, LayerSpec, Modification,
+    Node, Objects, Players, Protection, Replaced, Replacement, Rewrite, Zone,
 };
 
 use crate::ids::Seat;
@@ -378,6 +378,18 @@ pub(super) fn who_chose_in_statics(def: &CardDef) -> usize {
         }
     }
     found
+}
+
+/// How many filters of `def` name one of two chosen players ([`Players::OneOfChosen`],
+/// [`Players::OtherChosen`]) in damage that a replacement of a face changes: the two of
+/// [`DamageMatch::BETWEEN_CHOSEN_PLAYERS`], the only match the rules read them in.
+pub(super) fn pairs_in_replaced_damage(def: &CardDef) -> usize {
+    let between = |ability: &&vellum_card::Ability| {
+        matches!(ability.replacement(), Some(Replacement { replaces: Replaced::Damage(matching), .. })
+            if **matching == DamageMatch::BETWEEN_CHOSEN_PLAYERS)
+    };
+    let abilities = def.faces.iter().flat_map(|face| face.abilities);
+    2 * abilities.filter(between).count()
 }
 
 /// Whether `player` is an opponent of `you` whose turn it is, which is what `players` says here:

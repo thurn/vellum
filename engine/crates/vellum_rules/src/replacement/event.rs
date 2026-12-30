@@ -617,6 +617,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if !sink.chosen.is_empty() {
         remember_chosen(s, sink)?;
     }
+    for (slot, chosen, by) in std::mem::take(&mut sink.chosen_secretly) {
+        s.choose_secretly(slot, chosen, by)?;
+    }
     if !sink.chosen_permanents.is_empty() {
         super::entering::remember_permanents(s, t, sink)?;
     }
@@ -734,7 +737,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         )?;
     }
     if t.listens_anywhere().hears(EventKind::PutIntoLibrary) {
-        moved_triggers::match_put_into_library(s, t, moves.as_slice())?;
+        let parts = parts.as_ref().map(Queue::as_slice);
+        moved_triggers::match_put_into_library(s, t, moves.as_slice(), parts.unwrap_or_default())?;
     }
     if !arrived.is_empty() && t.can(Capability::BatchedEntries) {
         let entered = (moves.iter()).filter(|each| each.2 == Zone::Battlefield);

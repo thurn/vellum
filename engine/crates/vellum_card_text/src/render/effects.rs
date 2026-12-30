@@ -77,6 +77,7 @@ impl Ctx {
                 .or_else(|| self.destroyed_if_it_is(condition, then, otherwise))
                 .or_else(|| self.paid_tokens_arrive(condition, then, otherwise))
                 .or_else(|| self.exactly_chosen(condition, then, otherwise))
+                .or_else(|| self.retargeted_if_aimed(condition, then, otherwise))
                 .or_else(|| {
                     let exchange = self.exchanged_power(condition, then);
                     exchange

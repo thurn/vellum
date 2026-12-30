@@ -436,6 +436,9 @@ pub(super) fn entering<L: Layout>(
             Rewrite::ChooseByOpponent(kind) => {
                 choose::by_opponent(s, t, sink, slot, controller, kind)?;
             }
+            Rewrite::ChooseOpponentSecretly => {
+                choose::opponent_secretly(s, sink, slot, controller)?;
+            }
             Rewrite::ChooseNamesWithOpponent { .. } => {
                 if let Rewrite::ChooseNamesWithOpponent { ref among } = replacement.rewrite {
                     choose::names_with_opponent(s, t, sink, slot, controller, among)?;

@@ -156,6 +156,9 @@ pub enum Rewrite {
     /// permanent remembers as for [`Rewrite::Choose`]
     /// ([`Replacement::choose_by_opponent_as_enters`]).
     ChooseByOpponent(ChosenKind),
+    /// Its controller secretly chooses an opponent as it enters
+    /// ([`Replacement::CHOOSE_OPPONENT_SECRETLY`]).
+    ChooseOpponentSecretly,
     /// "You and an opponent each choose a card name" as it enters, each among the names of cards
     /// `among` accepts. Its controller picks the opponent, who is no target, and then both choose,
     /// the active player first ([CR 101.4]): "If multiple players would make choices and/or take

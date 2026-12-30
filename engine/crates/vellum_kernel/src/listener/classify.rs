@@ -171,6 +171,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Destroyed => Self::Destroyed,
             TriggerEvent::PutIntoGraveyardByOpponent => Self::PutIntoGraveyardByOpponent,
             TriggerEvent::PutIntoLibrary => Self::PutIntoLibrary,
+            TriggerEvent::PutIntoCommandZone => Self::PutIntoCommandZone,
             TriggerEvent::MillsBatch => Self::MillsBatch,
             TriggerEvent::VotingFinished => Self::VotingFinished,
             TriggerEvent::BecomesTarget => Self::Targeted(TargetedTrigger::BecomesTarget),
@@ -374,7 +375,7 @@ impl ClassifiedTrigger {
             Self::DestroyedByOpponent | Self::Destroyed | Self::PutIntoGraveyardByOpponent => {
                 EventKind::DestroyedByOpponent
             }
-            Self::PutIntoLibrary => EventKind::PutIntoLibrary,
+            Self::PutIntoLibrary | Self::PutIntoCommandZone => EventKind::PutIntoLibrary,
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch { .. }
             | Self::CombatDamageToPlayersTogether

@@ -170,7 +170,7 @@ impl Malformed {
                 "`Effect::ChooseValue.among` restricts a card name, or a card type by `Filter::Types` or `Filter::Not` of one, a creature type by `Filter::Not` of one creature type, or a player by `Filter::Whose`: drop it or file a ticket for the missing vocabulary"
             }
             Malformed::SecretChoice => {
-                "`ChoiceEffect::ChooseSecretly` chooses one of two or more creature types, and `CostAction::RevealChoice` needs an ability of the same face that chooses one secretly, as `CostAction::RevealChosenOpponent` needs one with `ChoiceEffect::RememberOpponentSecretly`"
+                "`ChoiceEffect::ChooseSecretly` chooses one of two or more creature types, and `CostAction::RevealChoice` needs an ability of the same face that chooses one secretly, as `CostAction::RevealChosenOpponent` needs one with `ChoiceEffect::RememberOpponentSecretly` or `Rewrite::ChooseOpponentSecretly`"
             }
             Malformed::TokenChoice => {
                 "`ChoiceEffect::CreateOneOf` offers two or more tokens, each with a name of its own"

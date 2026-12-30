@@ -11,6 +11,7 @@ impl SpellCost {
     pub(super) fn walk(&self, visit: Visit) {
         if let SpellCost::LessBy(amount)
         | SpellCost::LessByForKind(_, amount)
+        | SpellCost::LessByItsOwn(amount)
         | SpellCost::NextLessBy(amount)
         | SpellCost::MoreBy(amount)
         | SpellCost::LessManaForEach((_, amount)) = *self

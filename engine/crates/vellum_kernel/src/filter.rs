@@ -468,6 +468,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut that_player = 0;
     let mut enchanted = 0;
     let mut who_chose = 0;
+    let mut of_a_pair = 0;
     let mut extreme_life = 0;
     let mut active_opponent = 0;
     let mut targeted = 0;
@@ -489,6 +490,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             enchanted += 1;
         } else if let Filter::Whose(Players::WhoChose(_)) = filter {
             who_chose += 1;
+        } else if let Filter::Whose(Players::OneOfChosen | Players::OtherChosen) = filter {
+            of_a_pair += 1;
         } else if let Filter::AttackingPlayerOrPlaneswalkers(players) = filter {
             read &= reads(players);
         } else if let Filter::AttackingPlayer(players) = filter {
@@ -542,6 +545,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                 + players::players_in_protections(def, false))
         && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
         && (who_chose == 0 || who_chose == players::who_chose_in_statics(def))
+        && (of_a_pair == 0 || of_a_pair == players::pairs_in_replaced_damage(def))
         && (targeted == 0 || targeted == players::players_in_protections(def, true))
         && (active_opponent == 0 || active_opponent == players::active_opponent_targets(def))
         && (seated_beside == 0 || seated_beside == players::seated_beside_in_targets(def))

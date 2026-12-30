@@ -104,6 +104,23 @@ pub(crate) fn choose_value<L: Layout>(
     }
 }
 
+/// Records the opponent that `player` secretly chooses for the permanent in `slot` as it enters
+/// ([`Rewrite::ChooseOpponentSecretly`], see CR 614.12a), apart from what permanents choose openly
+/// ([`Sink::chosen_secretly`]). With one opponent nothing is asked.
+#[cold]
+#[inline(never)]
+pub(super) fn opponent_secretly<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+) -> Result<(), Full> {
+    if let Some(chosen) = self::player(s, sink, slot, player, ChosenKind::Opponent)? {
+        sink.chosen_secretly.push((slot, chosen, player));
+    }
+    Ok(())
+}
+
 /// The player of `kind` that `chooser` chooses for the permanent in `slot` as it enters or
 /// transforms,
 /// asked through the record of answers, or `None` where no player can be chosen.

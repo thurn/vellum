@@ -14,6 +14,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessForBuyback(_)
         | SpellCost::LessBy(_)
         | SpellCost::LessByForKind(..)
+        | SpellCost::LessByItsOwn(_)
         | SpellCost::NextLessBy(_)
         | SpellCost::NextUndaunted
         | SpellCost::NextAffinity(_)

@@ -136,7 +136,25 @@ static SECRET_OPPONENT: CardDef = CardDef {
     tokens: &[],
 };
 
-static OPPONENT_CARDS: CardTable = CardTable::new(&[&SECRET_OPPONENT]);
+/// "As this enchantment enters, secretly choose an opponent." and "Reveal the player you chose: Draw
+/// a card."
+static ENTERS_SECRETLY: CardDef = CardDef {
+    name: "Test Secret Entry",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::replacing(&vellum_card::Replacement::CHOOSE_OPPONENT_SECRETLY),
+            Ability::activated(Cost::of_parts(&[CostPart::REVEAL_CHOSEN_OPPONENT]))
+                .effect(&vellum_card::prelude::draw(vellum_card::Players::You, 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static OPPONENT_CARDS: CardTable = CardTable::new(&[&SECRET_OPPONENT, &ENTERS_SECRETLY]);
 
 /// With three players, neither opponent learns which of them was chosen: a state dealt for either
 /// holds each of them at some time, and never the player who chose.
@@ -189,4 +207,56 @@ fn only_the_player_who_chose_knows_a_secret_opponent() {
             assert!(dealt[0] == 0 && dealt[1] > 0 && dealt[2] > 0, "{dealt:?}");
         }
     }
+}
+
+/// An opponent chosen as a permanent enters is kept as secretly as one that an ability chooses: no
+/// event names the player, no other seat reads them, and two permanents that enter together each keep
+/// a choice of their own. Once one of them has left, it remembers nothing.
+#[test]
+fn an_opponent_chosen_as_a_permanent_enters_is_secret() {
+    let deck: &[(u8, &str)] = &[(8, "Test Secret Entry")];
+    let t = GameTable::for_seats(
+        Format::CONSTRUCTED,
+        &OPPONENT_CARDS,
+        &[deck; 3],
+        &[&[] as &[(u8, &str)]; 3],
+    )
+    .unwrap();
+    let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+    crate::facade::rederive(&mut s, &t).unwrap();
+    let both: Vec<_> = (crate::fixture_slots(s.zone(ZoneKey::Of(Seat::P0, Zone::Library))))
+        .take(2)
+        .collect();
+    let mut sink = Sink::recording();
+    event::move_batch(
+        &mut s,
+        &t,
+        &mut sink,
+        both.iter().copied().collect(),
+        Zone::Battlefield,
+        Reason::Effect,
+        event::Entry::default(),
+    )
+    .unwrap();
+    crate::facade::rederive(&mut s, &t).unwrap();
+    assert!(
+        !(sink.events().iter()).any(|e| matches!(e, event::Event::ValueChosen { .. })),
+        "the log names a player"
+    );
+    for &slot in &both {
+        assert_eq!(s.chosen(slot), None, "no public choice");
+        assert_eq!(s.who_chose_secretly(slot), Some(Seat::P0));
+        // A run that can't pause for the question takes its first answer.
+        assert_eq!(s.secret_opponent(Seat::P0, slot), Some(Seat::P1));
+        for viewer in [Seat::P1, Seat::P2] {
+            let theirs = Observation::new(&s, viewer);
+            assert_eq!(theirs.secret_choice(slot), None);
+            assert_eq!(theirs.memos(slot).iter().count(), 0);
+        }
+    }
+    let gone = both[0];
+    event::move_one(&mut s, &t, &mut sink, gone, Zone::Exile, Reason::Effect).unwrap();
+    assert_eq!(s.who_chose_secretly(gone), None);
+    assert_eq!(s.who_chose_secretly(both[1]), Some(Seat::P0));
 }

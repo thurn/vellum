@@ -62,6 +62,9 @@ impl Ctx {
                 "{{1}} less to {action} for each time you've cast your commander from the command \
                  zone this game"
             ),
+            Amount::CastsOfCommander(_) => format!(
+                "{{1}} less to {action} for each time it's been cast from the command zone this game"
+            ),
             Amount::Count(objects @ Objects::InZoneOf { .. })
                 if let Some(cards) = self.types_or_adventures(*objects) =>
             {
@@ -159,7 +162,6 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
-            | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked

@@ -90,17 +90,34 @@ static BEACON: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &SPELL_A, &COMMANDER, &DIVERTER, &PROTECTOR, &BEACON]);
+/// "Whenever your commander is put into the command zone from anywhere, you gain 1 life."
+static WATCHER: CardDef = vellum_card::card(
+    "Test Command Watcher",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::triggered(&vellum_card::Trigger::put_into_command_zone(
+                Filter::YOUR_COMMANDER_CARD,
+            ))
+            .effect(&vellum_card::prelude::gain_life(Players::You, 1)),
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &SPELL_A, &COMMANDER, &DIVERTER, &PROTECTOR, &BEACON, &WATCHER,
+]);
 
 /// A 99-card library: half lands, the rest spells nothing can pay for, one diverter, one
-/// protector and one beacon.
+/// protector, one beacon and one watcher.
 const LIBRARY: &Decklist = &[
     (50, "Test Land"),
-    (46, "Test Spell A"),
+    (45, "Test Spell A"),
     (1, "Test Command Diverter"),
     (1, "Test Bastion Protector"),
     (1, "Test Command Beacon"),
+    (1, "Test Command Watcher"),
 ];
 const LEADER: &Decklist = &[(1, "Test Taxed Commander")];
 
@@ -585,9 +602,16 @@ fn a_merged_commander_parts_from_its_other_cards() {
             let permanent = s.permanent_at(onto).unwrap();
             s.merge(&mut Sink::off(), spell, FaceIx::FRONT, permanent, false)
                 .unwrap();
+            // Only the watcher of the commander's owner sees it, once, though the permanent's own
+            // card may have gone elsewhere.
+            from_library(&t, &mut s, me, WATCHER.name, Zone::Battlefield);
+            let other_player = s.opponents_of(me).in_seat_order().next().unwrap();
+            from_library(&t, &mut s, other_player, WATCHER.name, Zone::Battlefield);
             layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
             let asked = move_answering(&t, &mut s, onto, to, &[true]);
             assert_eq!(asked.len(), 1);
+            let waiting = s.triggers();
+            assert_eq!(waiting.len(), 1, "{to:?}, on top: {commander_on_top}");
             let commander_card = commander(&s, me);
             let non_commander = if commander_on_top { under } else { onto };
             assert_eq!(s.object(commander_card).zone(), Zone::Command);

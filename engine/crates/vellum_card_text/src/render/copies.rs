@@ -16,6 +16,7 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
 
+mod aimed;
 mod conditional;
 mod gained;
 mod groups;

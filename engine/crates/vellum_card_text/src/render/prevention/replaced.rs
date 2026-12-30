@@ -368,6 +368,20 @@ impl Ctx {
         matching: DamageMatch,
         dealt: Dealt,
     ) -> String {
+        if matching == DamageMatch::BETWEEN_CHOSEN_PLAYERS
+            && let Dealt::Times(n) = dealt
+        {
+            let many = if n == 2 {
+                "double".to_owned()
+            } else {
+                format!("{} times", number(n))
+            };
+            return format!(
+                "if a source controlled by one of the chosen players would deal damage to the \
+                 other chosen player or a permanent that player controls, that source deals {many} \
+                 that damage to that player or permanent instead"
+            );
+        }
         let source = if matching.source == Filter::Any {
             "a source".to_owned()
         } else if let Filter::OneOf(one @ (&Objects::This | &Objects::AttachedTo)) = matching.source

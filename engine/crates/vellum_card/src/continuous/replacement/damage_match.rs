@@ -34,6 +34,23 @@ impl DamageMatch {
         combat: None,
     };
 
+    /// "If a source controlled by one of the chosen players would deal damage to the other chosen
+    /// player or a permanent that player controls", of the two players the permanent with the
+    /// ability chose as it entered ([`crate::ChosenKind::TwoPlayers`]). "The other" is the one who
+    /// doesn't control the source, so it works in both directions and never on a player's own
+    /// things. The engine reads the pair in this combination alone. Bitter Feud.
+    pub const BETWEEN_CHOSEN_PLAYERS: DamageMatch = DamageMatch {
+        source: Filter::Whose(&crate::Players::OneOfChosen),
+        to: Some(Recipients::Both(
+            crate::Players::OtherChosen,
+            crate::Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter: Filter::Whose(&crate::Players::OtherChosen),
+            },
+        )),
+        combat: None,
+    };
+
     /// The filter of the permanents where it is about damage to any player or to a permanent of a
     /// kind, whoever controls it: "a player or battle" (Rankle and Torbran).
     pub const fn players_and_kind(&self) -> Option<Filter> {

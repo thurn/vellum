@@ -28,6 +28,9 @@ pub enum CarriedChoice {
     /// The player carried by the trigger chooses within the original controller's filter: "of that
     /// player's choice".
     CarriedPlayer,
+    /// The attacking player, among whatever the spec's kind and filter allow: "target permanent of
+    /// their choice".
+    AttackingPlayer,
     /// The player the ability carries chooses, among their opponents who control more
     /// permanents of these types than they do.
     OpponentsControllingMore(Types),
@@ -122,6 +125,22 @@ impl TargetSpec {
     pub const fn of_its_controllers_choice(self) -> TargetSpec {
         TargetSpec {
             chosen_by_carried: Some(CarriedChoice::ItsController),
+            ..self
+        }
+    }
+
+    /// "That attacking player may tap or untap target permanent of their choice": the active player,
+    /// who alone declares attackers (see CR 508.1), chooses the target as the ability is put on the
+    /// stack ([CR 603.3d]), whoever controls it. The controller of the ability stays its controller,
+    /// so a creature of theirs with hexproof is a legal target. Only an ability that triggers as
+    /// attackers are declared says it. Unlike [`TargetSpec::chosen_by_carried_player`], it names the
+    /// attacking player where the player the trigger carries is the one attacked. Curse of Inertia.
+    ///
+    /// [CR 603.3d]: https://yawgatog.com/resources/magic-rules/#R6033d
+    #[must_use]
+    pub const fn of_attacking_players_choice(self) -> TargetSpec {
+        TargetSpec {
+            chosen_by_carried: Some(CarriedChoice::AttackingPlayer),
             ..self
         }
     }

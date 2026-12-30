@@ -166,6 +166,7 @@ impl CostChanges {
             SpellCost::LessForBuyback(n) => self.less_buyback += u32::from(n),
             SpellCost::LessBy(_)
             | SpellCost::LessByForKind(..)
+            | SpellCost::LessByItsOwn(_)
             | SpellCost::NextLessBy(_)
             | SpellCost::NextUndaunted
             | SpellCost::NextAffinity(_)

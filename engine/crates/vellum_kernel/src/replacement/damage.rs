@@ -10,6 +10,10 @@ use super::{Unreplaced, reads_players};
 /// the permanent with the ability or the one it is attached to: a filter read without a
 /// resolution knows no other, and would accept no source.
 pub(super) fn damage_match(matching: &DamageMatch) -> Result<(), Unreplaced> {
+    // "The other chosen player" is read beside the source's controller, and in no other match.
+    if *matching == DamageMatch::BETWEEN_CHOSEN_PLAYERS {
+        return Ok(());
+    }
     if let Filter::OneOf(objects) = matching.source
         && !matches!(objects, Objects::This | Objects::AttachedTo)
     {

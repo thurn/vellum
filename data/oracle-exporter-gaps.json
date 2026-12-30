@@ -15921,5 +15921,29 @@
     "card": "Word of Command",
     "scenario": "Word of Command can make the opponent cast Word of Command",
     "gap": "XMage's class asks the player who commanded the second Word of Command which card to take, and the script gives that answer to the commanded player, as every other choice they make is asked of them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mairsil, the Pretender",
+    "scenario": "Mairsil uses a caged card's ability once each turn",
+    "gap": "XMage asks whether to exile a card from hand or from the graveyard before the card is chosen. Vellum offers the cards of both zones in one question, so the script has no answer for XMage's, and Griselbrand is not the card exiled. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mairsil, the Pretender",
+    "scenario": "a Mairsil that an opponent took has none of its owner's caged abilities",
+    "gap": "XMage asks whether to exile a card from hand or from the graveyard before the card is chosen. Vellum offers the cards of both zones in one question, so the script has no answer for XMage's, and Griselbrand is not the card exiled. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mairsil, the Pretender",
+    "scenario": "a Mairsil that returns uses the card it caged before, in the same turn",
+    "gap": "XMage asks whether to exile a card from hand or from the graveyard before the card is chosen. Vellum offers the cards of both zones in one question, so the script has no answer for XMage's, and Griselbrand is not the card exiled. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Myth Unbound",
+    "scenario": "Myth Unbound draws as your countered commander leaves the graveyard",
+    "gap": "The script queues the commander spell as Counterspell's target, and XMage's test player leaves it in the queue because it takes the only spell on the stack by itself. The card drawn and every other state match."
   }
 ]

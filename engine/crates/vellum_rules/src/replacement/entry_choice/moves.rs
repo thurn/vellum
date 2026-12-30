@@ -84,6 +84,7 @@ pub(super) fn apart<L: Layout>(
     let copies = std::mem::take(&mut sink.copies);
     let copied_counters = std::mem::take(&mut sink.copied_counters);
     let exiled = std::mem::take(&mut sink.exiled);
+    let secrets = std::mem::take(&mut sink.chosen_secretly);
     let permanents = std::mem::take(&mut sink.chosen_permanents);
     let emblems = std::mem::take(&mut sink.emblems);
     let entered_once = std::mem::take(&mut sink.entered_once);
@@ -95,6 +96,7 @@ pub(super) fn apart<L: Layout>(
     sink.copies = copies;
     sink.copied_counters = copied_counters;
     sink.exiled = exiled;
+    sink.chosen_secretly = secrets;
     sink.chosen_permanents = permanents;
     sink.emblems = emblems;
     sink.entered_once = entered_once;

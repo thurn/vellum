@@ -407,6 +407,11 @@ impl<L: Layout> Scene<'_, L> {
             Condition::Is(Objects::TriggeredOn, Filter::Targets { what, only }) => {
                 self.triggering_spell_targets(what, only)
             }
+            // "If it's controlled by the chosen player and if it targets you", of a target spell or
+            // ability.
+            Condition::Is(names @ Objects::Target(_), filter) if filter.reads_spell_targets() => {
+                self.on_stack_is(names, filter)
+            }
             Condition::Is(names, Filter::Attacking) => {
                 let objects = self.objects(names);
                 let mut moved = self.moved(names).peekable();

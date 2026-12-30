@@ -69,6 +69,7 @@ impl Ctx {
             | TriggerEvent::ExiledFromHandOrByYou
             | TriggerEvent::PutIntoGraveyardByOpponent
             | TriggerEvent::PutIntoLibrary
+            | TriggerEvent::PutIntoCommandZone
             | TriggerEvent::MillsBatch
             | TriggerEvent::VotingFinished
             | TriggerEvent::DrawsChosenName

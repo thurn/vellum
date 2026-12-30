@@ -84,6 +84,17 @@ static GAINS: CardDef = card(
         .abilities(&[Ability::activated(Cost::NONE).effect(&gain_life(you(), 3))])],
 );
 
+/// "{0}: You gain 1 life. Activate no more than twice each turn."
+static TWICE: CardDef = card(
+    "Test Twice",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .effect(&gain_life(you(), 1))
+            .activate_twice_each_turn()])],
+);
+
 static CREATURE: CardDef = card(
     "Test Fodder",
     &[Face::EMPTY
@@ -111,6 +122,7 @@ static CARDS: CardTable = CardTable::new(&[
     &REMOVES,
     &SACRIFICES,
     &GAINS,
+    &TWICE,
     &CREATURE,
     &SPENDER,
 ]);
@@ -121,6 +133,7 @@ const DECK: &[(u8, &str)] = &[
     (2, REMOVES.name),
     (2, SACRIFICES.name),
     (2, GAINS.name),
+    (2, TWICE.name),
     (12, CREATURE.name),
     (1, SPENDER.name),
 ];
@@ -233,4 +246,20 @@ fn a_lent_ability_is_offered_once_each_turn() {
     g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     assert!(offers(&mut g, borrower, first));
+}
+
+/// Both limits hold, so the stricter one does ([CR 602.5b]): an ability that says "no more than twice
+/// each turn" is activated once in a turn when it is lent with "only once each turn".
+///
+/// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
+#[test]
+fn a_looser_limit_of_a_lent_ability_does_not_replace_once_each_turn() {
+    let (mut g, borrower, _) = game(TWICE.name, 1, Payment::Greedy);
+    let lent = ObjectAbility::Lent(0, 0);
+    activate(&mut g, borrower, lent);
+    assert_eq!(g.s.player(g.me).life(), 21);
+    assert!(!offers(&mut g, borrower, lent), "twice is once here");
+    g.s.begin_turn(&g.t).unwrap();
+    g.main(g.me);
+    assert!(offers(&mut g, borrower, lent));
 }

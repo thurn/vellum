@@ -441,6 +441,7 @@ impl Ability {
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseByOpponent(_)
+                | Rewrite::ChooseOpponentSecretly
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChooseSharedCardType(_)

@@ -397,8 +397,10 @@ fn limit_allows<L: Layout>(
         }
         // The number is compared at each activation, so a smaller one afterwards undoes nothing.
         Limit::EachTurnUpToAmount => a.limit_amount().is_some_and(|amount| {
+            let used = s.uses_this_turn(t, slot, ability);
             crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)
-                .is_ok_and(|most| s.uses_this_turn(t, slot, ability) < u64::from(most))
+                .is_ok_and(|most| used < u64::from(most))
+                && (used == 0 || !s.lent_once_each_turn(t, ability))
         }),
         // See CR 702.142a: "Activate only if this creature attacked this turn and only once
         // each turn." Only a creature declared as an attacker attacked (see CR 508.4), which

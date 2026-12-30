@@ -124,8 +124,9 @@ pub(super) fn watched(
         | ClassifiedTrigger::ExiledFromLibrary { .. }
         // The cards of a hand and the permanents exiled together.
         | ClassifiedTrigger::ExiledFromHandOrByYou
-        // The cards put into a library, and whose library they entered.
+        // The cards put into a library or the command zone, and who owns them.
         | ClassifiedTrigger::PutIntoLibrary
+        | ClassifiedTrigger::PutIntoCommandZone
         // The land or the spell, and who played it.
         | ClassifiedTrigger::PlaysFrom { .. }
         // The card played, and who played it.

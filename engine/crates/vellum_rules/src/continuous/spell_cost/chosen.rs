@@ -9,6 +9,7 @@ use vellum_kernel::filter::subtypes_share_creature_type;
 use vellum_kernel::layout::Layout;
 
 use super::super::rule_change::{Spelled, accepts_through};
+use crate::filter::is_for;
 use crate::interpret;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -27,9 +28,11 @@ pub(super) fn reads_maker(t: &GameTable, spells: Filter) -> bool {
 }
 
 /// Whether `spells` asks for a creature type shared with the permanent that says it
-/// ([`Filter::SharesCreatureTypeWithThis`]).
+/// ([`Filter::SharesCreatureTypeWithThis`]), or for a commander, whose owner is compared with that
+/// permanent's controller ([`Filter::YOUR_COMMANDER_CARD`]).
 fn shares_with_maker(spells: Filter) -> bool {
-    let shares = |part: &Filter| *part == Filter::SharesCreatureTypeWithThis;
+    let shares =
+        |part: &Filter| matches!(part, Filter::SharesCreatureTypeWithThis | Filter::Commander);
     if let Filter::All(parts) = spells {
         parts.iter().any(shares)
     } else {
@@ -64,6 +67,12 @@ pub(super) fn accepts_with_maker<L: Layout>(
             has_chosen_value(s, t, (source, kind), spell, face, spelled)
         } else if part == Filter::SharesCreatureTypeWithThis {
             shares_creature_type(s, t, source, face, spelled)
+        } else if part == Filter::Commander {
+            // The card is one whatever zone it is cast from and whoever casts it (see CR 903.3).
+            s.is_commander(spell)
+        } else if let Filter::Owned(players) = part {
+            (s.object(spell).owner())
+                .is_some_and(|owner| is_for(players, owner, s.derived(source).controller))
         } else if let Filter::SharesCardTypeWith(&cards) = part {
             let you = s.derived(source).controller;
             (spelled.map_or(face.types, |c| c.types))

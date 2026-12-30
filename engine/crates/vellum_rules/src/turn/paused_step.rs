@@ -308,6 +308,7 @@ fn run<L: Layout>(
             sink.exiled_instead_by.clear();
             sink.entered_once.clear();
             sink.exiled.clear();
+            sink.chosen_secretly.clear();
             sink.chosen_permanents.clear();
             sink.emblems.clear();
             Ok(Progress {

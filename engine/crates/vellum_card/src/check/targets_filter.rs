@@ -10,6 +10,31 @@ use crate::trigger::{Act, CastNumber, Subject, TriggerEvent};
 use super::{Checked, Malformed, Scope};
 
 impl Scope<'_> {
+    /// Checks a condition about a target spell or ability on the stack that asks what it targets
+    /// (`Condition::Is` of `Objects::Target`): the rules read who controls it and what it targets,
+    /// and nothing else of it.
+    pub(super) const fn entry_on_stack(self, filter: &Filter) -> Checked {
+        if let Filter::Targets { what, .. } = filter {
+            what_read(what)
+        } else if let Filter::Whose(players) = filter {
+            self.players(players)
+        } else if let Filter::All(parts) = filter {
+            let mut i = 0;
+            while i < parts.len() {
+                if matches!(parts[i], Filter::All(_)) {
+                    return Err(Malformed::SpellTargets);
+                }
+                if let Err(malformed) = self.entry_on_stack(&parts[i]) {
+                    return Err(malformed);
+                }
+                i += 1;
+            }
+            Ok(())
+        } else {
+            Err(Malformed::SpellTargets)
+        }
+    }
+
     /// Checks a condition that asks what the spell a cast trigger is about targets, which the
     /// rules read with the ability's source (`Condition::Is` of `Objects::TriggeredOn`).
     pub(super) const fn cast_spell_targets(self, what: &Recipients) -> Checked {

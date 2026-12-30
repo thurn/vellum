@@ -24,6 +24,7 @@ use crate::table::{Capability, GameTable};
 mod alike;
 mod by_maker;
 mod changes;
+mod chosen_pair;
 mod destroy_next;
 mod divided;
 mod heals_prior;

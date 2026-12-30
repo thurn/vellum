@@ -18,6 +18,7 @@ was not found and fixed in the same session. Newest first.
   The single-card choice already asked. No type tells "an opponent" from "each
   opponent", because `Players::EachOpponent` says both. Guard: the Guided
   Passage scenario `AN_OPPONENT_CHOOSES_EACH_KIND` in the rules library.
+
 - Goblin Welder, while being written, returned nothing when the artifact's
   controller couldn't be made to sacrifice it, and first sacrificed it despite
   such a rule. A new instruction that sacrifices has to ask what
@@ -28,11 +29,19 @@ was not found and fixed in the same session. Newest first.
   effect had moved the creature onto a planeswalker: filtering the choices to
   players removed the one that keeps what it attacks. No guard: the case needs a
   second reselection in response to the first, which no scenario builds yet.
+
 - Lava Coil stopped a debug build when it resolved beside Hero of Bretagard. The
   note of whose effect exiles a dying creature was kept as a memo that only a
   card in exile may have. The note now has a memo of its own for permanents.
   Guard: the assertion in `State::remember` that found it, which the Lava Coil
   scenario of Hero of Bretagard reaches.
+
+- Locus of Enlightenment could activate Vampire Bats' ability twice in a turn,
+  though it may activate each of the abilities it was lent only once each turn.
+  A limit that the ability prints replaced the limit of the effect that lends
+  it, also where the printed one is looser. The stricter of the two now counts.
+  Guard: `a_looser_limit_of_a_lent_ability_does_not_replace_once_each_turn` in
+  `vellum_rules_tests`.
 
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR

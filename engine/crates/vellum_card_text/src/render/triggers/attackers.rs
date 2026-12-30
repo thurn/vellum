@@ -12,6 +12,19 @@ use crate::phrases::ATTACKING_PLAYER;
 use crate::trigger::{Declared, Subject, Trigger};
 
 impl Ctx {
+    /// "Whenever enchanted player is attacked", or "whenever a player attacks enchanted player with one
+    /// or more creatures" where the ability goes on about "that attacking player".
+    fn enchanted_player_attacked(&self) -> String {
+        let names_attacker = (self.ability.iter())
+            .flat_map(vellum_card::Ability::targets)
+            .any(|spec| spec.chosen_by_carried == Some(crate::CarriedChoice::AttackingPlayer));
+        if names_attacker {
+            "whenever a player attacks enchanted player with one or more creatures".to_owned()
+        } else {
+            "whenever enchanted player is attacked".to_owned()
+        }
+    }
+
     /// "Whenever you attack", "whenever you attack with one or more [subject]", "whenever you
     /// attack with three or more creatures" and "whenever two or more creatures attack"
     /// ([`crate::TriggerEvent::PlayerAttacks`]).
@@ -20,7 +33,7 @@ impl Ctx {
             return "whenever one or more of your opponents are attacked".to_owned();
         }
         if declared.is_at_enchanted_player() && trigger.whose == Players::EachPlayer {
-            return "whenever enchanted player is attacked".to_owned();
+            return self.enchanted_player_attacked();
         }
         if declared.is_between_you_and_enchanted() {
             let enchanted = self.player(Players::Enchanted);

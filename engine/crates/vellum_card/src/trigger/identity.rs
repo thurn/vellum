@@ -254,6 +254,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::Destroyed
             | TriggerEvent::PutIntoGraveyardByOpponent
             | TriggerEvent::PutIntoLibrary
+            | TriggerEvent::PutIntoCommandZone
             | TriggerEvent::MillsBatch
             | TriggerEvent::VotingFinished
             | TriggerEvent::DrawsChosenName
@@ -446,6 +447,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::Destroyed
             | TriggerEvent::PutIntoGraveyardByOpponent
             | TriggerEvent::PutIntoLibrary
+            | TriggerEvent::PutIntoCommandZone
             | TriggerEvent::MillsBatch
             | TriggerEvent::VotingFinished
             | TriggerEvent::DrawsChosenName

@@ -1,4 +1,5 @@
-//! Triggers on cards exiled by what a player controls or put into a library, on milling batches and on the end of a vote.
+//! Triggers on cards exiled by what a player controls or put into a library or the command zone, on
+//! milling batches and on the end of a vote.
 
 use super::{Act, Acts, Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
@@ -46,6 +47,17 @@ impl Trigger {
     /// trigger this.
     pub const fn put_into_library(card: Filter) -> Trigger {
         Trigger::of(TriggerEvent::PutIntoLibrary, Subject::A(card)).batched()
+    }
+
+    /// "Whenever [a card that `card` accepts] is put into the command zone from anywhere"
+    /// ([`TriggerEvent::PutIntoCommandZone`]), once for each such card. The cards are matched after
+    /// they have moved (see CR 603.6), so a permanent that leaves the battlefield in the same event
+    /// doesn't trigger. A commander is put there by the choice of its owner ([CR 903.9a]): "its owner
+    /// may put it into the command zone." Myth Unbound.
+    ///
+    /// [CR 903.9a]: https://yawgatog.com/resources/magic-rules/#R9039a
+    pub const fn put_into_command_zone(card: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::PutIntoCommandZone, Subject::A(card))
     }
 
     /// "Whenever [whose] mill one or more cards" ([`TriggerEvent::MillsBatch`]): once per
