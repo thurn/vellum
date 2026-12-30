@@ -7,6 +7,7 @@ use ignite_core::ids::TreeId;
 use ignite_core::traits::Result;
 
 use crate::build::{Use, outputs_overlap, try_outputs};
+use crate::trees::seed_pack;
 
 use super::super::seed::tree_locks;
 use super::super::{Seeding, Trees, disk};
@@ -93,6 +94,7 @@ impl Trees {
         let mut removed = Ok(());
         self.releasing_outputs(&mut || removed = disk::remove_output(&dir));
         removed?;
+        seed_pack::discarded(&path, output);
         self.freed_beside_trim(tree, bytes);
         self.report_cleanup(format!(
             "discarded {output} in {tree} to keep incremental caches ({bytes} bytes)"

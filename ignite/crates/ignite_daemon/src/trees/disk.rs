@@ -167,6 +167,9 @@ impl Trees {
             let mut removed = Ok(());
             self.releasing_outputs(&mut || removed = remove_output(&dir));
             removed?;
+            if let Ok(output) = dir.strip_prefix(path) {
+                super::seed_pack::discarded(path, &output.to_string_lossy());
+            }
             released = released.saturating_add(bytes);
             self.freed_beside_trim(tree, bytes);
             self.report_cleanup(format!(

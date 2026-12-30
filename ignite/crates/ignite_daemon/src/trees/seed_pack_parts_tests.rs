@@ -536,3 +536,107 @@ fn a_cancelled_unpack_ends_its_downloads() {
         assert!(!f.clone.join("target").exists());
     }
 }
+
+/// Three things make a client build slow on a short disk, and only the first two compile:
+/// the restore never brought an output, cleanup deleted it later, or another build holds it
+/// and this one waits.
+#[cfg(unix)]
+#[test]
+fn a_slow_build_is_an_omitted_output_a_discarded_one_or_a_live_writer() {
+    use super::super::products::{Product, rebuild_reason, remember, restored};
+    let f = crate::trees::tests::Fixture::checkout_only(1);
+    let tree = f.lease("T.1", false).tree;
+    let repo = f.repo.clone();
+    write(
+        &repo.join("ignite.toml"),
+        r#"[repository]
+remote = "origin"
+staging = "staging"
+master = "master"
+trees = ".trees"
+checks = "checks"
+[hub]
+url = "http://127.0.0.1:1"
+project = "demo"
+[gate]
+threshold = 0.004
+seconds = 60
+"#,
+    );
+    write(
+        &repo.join("checks/products.toml"),
+        r#"[product.headless]
+build = "cargo build"
+inputs = ["src/**"]
+outputs = ["target", "client/target"]
+[product.boundary]
+build = "cargo check"
+inputs = ["src/**"]
+outputs = ["boundary/target"]
+"#,
+    );
+    let outputs = ["client/target", "boundary/target"].map(str::to_owned);
+    f.trees.config().compiled_outputs.set(outputs.into());
+    write(&repo.join("client/target/app"), "client");
+
+    // The restore had room for everything but the boundary target.
+    let built: Vec<Product> = serde_json::from_value(serde_json::json!([
+        { "name": "headless", "state": "built" },
+        { "name": "boundary", "state": "built" },
+    ]))
+    .unwrap();
+    let short = Shortfall {
+        left_out: vec![("boundary/target".to_owned(), GB)],
+        free: GB,
+        needed: 2 * GB,
+        unkept: Vec::new(),
+    };
+    let products = restored(&repo, Some(built), Some(&short));
+    let packed = Commit::new("a".repeat(40)).unwrap();
+    remember(&repo, &packed, products.as_deref());
+    write(&super::super::record_file(&repo), &format!("{packed}\n"));
+
+    let unit = ignite_core::protocol::hub::CompileUnit {
+        crate_name: "app".into(),
+        mode: "build".into(),
+        instructions: None,
+        cpu_s: 1.0,
+        rebuilt: true,
+        hash_changed: Some(false),
+    };
+    let reason = |product: &str, units: &[_]| {
+        let declared = serde_json::from_value(serde_json::json!({
+            "build": "cargo build",
+            "inputs": ["src/**"],
+            "outputs": ["target"],
+        }))
+        .unwrap();
+        let graph = ignite_core::inputs::CrateGraph::default();
+        rebuild_reason(&repo, product, &declared, &[], &graph, units)
+    };
+    let compiled = std::slice::from_ref(&unit);
+    assert_eq!(
+        reason("boundary", compiled).unwrap(),
+        format!(
+            "pack {packed} has boundary omitted (left out boundary/target for lack of disk space)"
+        )
+    );
+
+    // A live writer keeps its output. A build that waits for it compiles nothing.
+    let writing = ["client/target".to_owned()];
+    let writer = crate::build::try_outputs(&repo, Some(&writing), &crate::build::Use::Replace)
+        .unwrap()
+        .unwrap();
+    assert_eq!(f.trees.discard_output(&tree, "client/target").unwrap(), 0);
+    assert!(repo.join("client/target/app").is_file());
+    assert_eq!(reason("headless", &[]), None);
+    assert_eq!(reason("headless", compiled), None);
+    drop(writer);
+
+    // Cleanup deletes the output that the restore brought.
+    assert!(f.trees.discard_output(&tree, "client/target").unwrap() > 0);
+    assert_eq!(
+        reason("headless", compiled).unwrap(),
+        format!("pack {packed} has headless partial (discarded client/target to free disk space)")
+    );
+}
