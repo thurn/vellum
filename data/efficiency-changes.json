@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "Ignite integration builds skip packages without integration tests, and named batches link only the test suites they run.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Set checking with marking reports rule ownership findings before landing and runs the audit only when its inputs change.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

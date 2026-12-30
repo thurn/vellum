@@ -86,7 +86,16 @@ def test_ignite_tip_lists_exactly_the_tests_left_out_of_the_release() -> None:
     assert set(release["inputs"]) == set(tip["inputs"])
     selection = tip["list"].split(" -E ")[1]
     assert "binary_id(=ignite_cli::integration)" in selection
+    assert "binary_id(=ignite_daemon)" in selection
     assert release["list"].split(" -E ")[1] == f"!({selection})"
+    assert set(tip["listing_excludes"]) == {
+        "ignite_core",
+        "ignite_git",
+        "ignite_hub",
+        "ignite_os",
+        "ignite_sim",
+        "ignite_store",
+    }
 
     # Even when the selector falls back to Cargo's default test targets,
     # express leaves the CLI integration tests to tip verification.

@@ -168,6 +168,7 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
             "--lib --test integration -p ignite_daemon -p ignite_cli",
         ),
         (cli, "--bin ignite", "--test integration -p ignite_cli"),
+        ("-p ignite_daemon", "--tests", "--lib -p ignite_daemon"),
         (
             f"-p ignite_sim {cli}",
             "--bin ignite --lib --test builds",
@@ -268,6 +269,68 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
             assert nextest.call_args.args[0][3] == "--cargo-metadata"
             queries += 1
     assert queries == 6
+
+
+def test_named_ignite_integration_runs_build_only_the_requested_harnesses() -> None:
+    run = families()["ignite-integration"]["run"].split()
+    args = run[run.index("integration") :]
+    args[args.index("{packages}")] = "--workspace"
+    inventory = [
+        {"name": name} for name in ("ignite_cli", "ignite_daemon", "ignite_sim")
+    ]
+    cli = "(binary_id(=ignite_cli::integration) & test(=ticket_cli::a))"
+    cli_other = "(binary_id(=ignite_cli::integration) & test(=ticket_cli::b))"
+    daemon = "(binary_id(=ignite_daemon) & test(=trees::tests::a))"
+    both = ["--lib", "--test", "integration"]
+
+    # Ignite may widen a run to the workspace when one package alone would
+    # resolve different features. Keep both packages in Cargo's scope.
+    for filter_args, targets in (
+        (["-E", f"{cli} | {cli_other}"], ["--test", "integration"]),
+        (["-E", daemon], ["--lib"]),
+        (["-E", cli, "-E", daemon], both),
+        (["-E", f"{cli} | {daemon}"], both),
+        ([], both),
+        (["-E", f"!{cli}"], both),
+        (["-E", daemon, "--filterset=all()"], both),
+    ):
+        actual = gate_targets.command([*args, *filter_args], inventory)
+        assert actual == [
+            "cargo",
+            "nextest",
+            "run",
+            *targets,
+            "-p",
+            "ignite_daemon",
+            "-p",
+            "ignite_cli",
+            *(arg for arg in args[2:] if arg != "--workspace"),
+            *filter_args,
+        ]
+
+
+def test_ignite_integration_prebuild_skips_packages_with_no_selected_suite() -> None:
+    product = tables("product")["ignite-integration-tests"]
+    build = product["build"].split()
+    args = build[build.index("integration") :]
+    args[args.index("{packages}")] = "--workspace"
+    args.extend(["--exclude", "ignite_cli", "--exclude", "ignite_daemon"])
+    packages = [
+        {"id": name, "name": name}
+        for name in ("ignite_cli", "ignite_daemon", "ignite_sim")
+    ]
+    inventory = {
+        "workspace_members": [package["id"] for package in packages],
+        "packages": packages,
+    }
+    with (
+        patch("subprocess.check_output", return_value=json.dumps(inventory).encode()),
+        patch("subprocess.call") as nextest,
+    ):
+        assert gate_targets.main(args) == 0
+        args[args.index("--workspace") :] = ["-p", "ignite_sim"]
+        assert gate_targets.main(args) == 0
+    nextest.assert_not_called()
 
 
 def test_a_target_name_that_members_share_is_passed_to_cargo_once() -> None:
