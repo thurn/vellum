@@ -46,6 +46,7 @@ was not found and fixed in the same session. Newest first.
   entry condition asked only whether a kicker was paid, not whose. A copy of
   another card now counts as not kicked (see CR 607.2a). Guard:
   `a_kicked_creature_that_enters_as_a_copy_has_neither` in `vellum_rules_tests`.
+
 - An ability that prevents damage "by sources of the chosen color" compiled and
   prevented nothing. The damage rules read its filter of the source without what
   the permanent chose as it entered, so no source had the chosen color. `it` in
