@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "An express landing reuses verification when a rebase drops an identical documentation edit that already landed.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Mana payment skips storage-counter plans when an ordinary payment already leaves the same outcome without spending counters.",
     "metric": "ignite.gate-instructions",
     "expect": "down"

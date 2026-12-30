@@ -42,6 +42,7 @@
 //! moves the release ref on the commands' pass (see [`super::release`]). A machine whose
 //! `express_cores` is zero has no express lane, and its landings all go through the gate.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{Read, Seek, SeekFrom};
@@ -370,10 +371,11 @@ impl Expressed {
 }
 
 /// Whether an express pass on the commit `earlier.0`, whose change's own files were
-/// `earlier.1`, still holds for `head`, whose own files are `changed`. It does not when the
-/// files differ, or when the commits between the two touch one of them or a build input of the
-/// workspace in the commands' directory of `express` (see [`is_build_input`]). The order of the
-/// files does not matter.
+/// `earlier.1`, still holds for `head`, whose own files are `changed`. An inert file can enter
+/// or leave the change's file list when its contents are identical in both candidates. For
+/// example, another landing may include the same documentation edit and leave only the code
+/// edit to land. When the file list changes, the candidates must still agree on the express
+/// paths, build inputs, and declared formatting inputs.
 ///
 /// A file of the change that the landed commits touch too does not count when it matches the
 /// section's `inert` patterns: no command builds it, or a command only checks its formatting,
@@ -390,18 +392,30 @@ fn still_holds(
     head: &Commit,
     changed: &[String],
 ) -> ignite_core::traits::Result<bool> {
-    let sorted = |files: &[String]| {
-        let mut files = files.to_vec();
-        files.sort();
-        files
-    };
-    if sorted(earlier.1) != sorted(changed) {
+    let owned_before: BTreeSet<_> = earlier.1.iter().collect();
+    let owned_now: BTreeSet<_> = changed.iter().collect();
+    let dir = express.dir.trim_matches('/');
+    if owned_before
+        .symmetric_difference(&owned_now)
+        .any(|file| !express.is_inert(file) || is_build_input(file, dir))
+    {
         return Ok(false);
     }
-    let dir = express.dir.trim_matches('/');
     let moved = git.changed(earlier.0, head)?;
+    let ownership_changed = owned_before != owned_now;
     Ok(!moved.iter().any(|file| {
-        (changed.contains(file) && !express.is_inert(file)) || is_build_input(file, dir)
+        let owned = owned_now.contains(file);
+        is_build_input(file, dir)
+            || owned != owned_before.contains(file)
+            || (owned && !express.is_inert(file))
+            || (ownership_changed
+                && (express.covers(std::slice::from_ref(file))
+                    || express.formatting.iter().any(|check| {
+                        check
+                            .inputs
+                            .iter()
+                            .any(|pattern| ignite_core::inputs::path_matches(pattern, file))
+                    })))
     }))
 }
 

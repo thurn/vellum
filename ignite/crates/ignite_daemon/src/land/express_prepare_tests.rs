@@ -37,13 +37,19 @@ fn replay_prepares_only_the_commands_that_can_change_build_outputs() {
     lane.builds = Some(space.clone());
     let mut express = section(&lane);
     express.non_build_commands = express.commands[..2].to_vec();
-    let git = ignite_git::GitCli {
+    express.inert = vec!["tool/notes.md".to_owned()];
+    express.formatting = vec![ignite_core::formatting::FormatCheck {
+        command: commands[1].to_owned(),
+        version: "git --version".to_owned(),
+        inputs: vec!["format.toml".to_owned()],
+    }];
+    let git_cli = ignite_git::GitCli {
         repo: lane.repo.clone(),
         remote: "origin".to_owned(),
     };
 
-    let files = own();
-    let first = commit_files(&lane.repo, &["tool/lib.txt"], "the change");
+    let files = vec!["tool/lib.txt".to_owned(), "tool/notes.md".to_owned()];
+    let first = commit_files(&lane.repo, &["tool/lib.txt", "tool/notes.md"], "the change");
     let run = lane.run_in(&lane.repo, &express, &files);
     assert!(run.passed(), "{run:?}");
     assert_eq!(
@@ -52,10 +58,12 @@ fn replay_prepares_only_the_commands_that_can_change_build_outputs() {
     );
     let passed = Expressed::new(first, files.clone(), express.clone(), run);
 
+    // The tip brought in the identical notes as well as an unrelated edit. The new candidate
+    // keeps those notes, but its own diff no longer includes them.
     let moved = commit_files(&lane.repo, &["notes.txt"], "an unrelated landing");
     assert!(
         passed
-            .carried(&git, &express, &moved, &files)
+            .carried(&git_cli, &express, &moved, &own())
             .unwrap()
             .unwrap()
             .carried
@@ -65,29 +73,50 @@ fn replay_prepares_only_the_commands_that_can_change_build_outputs() {
         [Prepare, Passed]
     );
 
+    let reruns = |section: &ignite_core::config::Express, head: &Commit| {
+        assert!(
+            passed
+                .carried(&git_cli, section, head, &own())
+                .unwrap()
+                .is_none()
+        );
+        let run = lane.run_in(&lane.repo, section, &own());
+        assert!(run.passed(), "{run:?}");
+        assert_eq!(
+            run.ran
+                .iter()
+                .map(|(name, _)| name.as_str())
+                .collect::<Vec<_>>(),
+            section
+                .commands
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            std::mem::take(&mut *space.0.lock().unwrap()),
+            [Prepare, Passed]
+        );
+    };
+
     let mut edited = express.clone();
     edited.commands[0] = "git status --short".to_owned();
-    assert!(
-        passed
-            .carried(&git, &edited, &moved, &files)
-            .unwrap()
-            .is_none()
-    );
+    edited.non_build_commands[0] = edited.commands[0].clone();
+    reruns(&edited, &moved);
 
-    let moved = commit_files(&lane.repo, &["tool/Cargo.lock"], "new dependencies");
-    assert!(
-        passed
-            .carried(&git, &express, &moved, &files)
-            .unwrap()
-            .is_none()
-    );
-    let run = lane.run_in(&lane.repo, &express, &files);
-    assert!(run.passed(), "{run:?}");
-    assert_eq!(
-        run.ran.iter().map(|(name, _)| name).collect::<Vec<_>>(),
-        commands
-    );
-    assert_eq!(*space.0.lock().unwrap(), [Prepare, Passed]);
+    for file in [
+        "tool/lib.txt",
+        "tool/other.rs",
+        "format.toml",
+        "rust-toolchain.toml",
+        "tool/Cargo.lock",
+        "tool/notes.md",
+    ] {
+        // Isolate each changed input so an earlier source edit cannot mask stale reuse.
+        git(&lane.repo, &["reset", "--hard", moved.as_str()]);
+        let changed = commit_files(&lane.repo, &[file], "changed input");
+        reruns(&express, &changed);
+    }
     fs::remove_dir_all(root).unwrap();
 }
 

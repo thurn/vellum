@@ -437,6 +437,36 @@ fn an_express_pass_that_lost_the_race_to_unrelated_files_pushes_without_running_
 }
 
 #[test]
+fn a_second_express_pass_reuses_the_run_when_the_tip_already_has_its_documentation() {
+    let lane = Arc::new(FakeExpress::default());
+    let mut world = express_world(&lane);
+    world.ctx.config.express.as_mut().unwrap().inert = vec!["ignite/notes.md".to_owned()];
+    let world = Arc::new(world);
+    world.hold(
+        "tree-01",
+        "t.1",
+        "local_a",
+        &[("ignite/lib.rs", "new"), ("ignite/notes.md", "the notes")],
+    );
+    lands_during_first_run(
+        &world,
+        &lane,
+        &[
+            ("ignite/notes.md", "the notes"),
+            ("other.txt", "their work"),
+        ],
+    );
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    assert!(reply.text.contains("on an earlier pass"), "{}", reply.text);
+    assert_eq!(lane.trees.lock().unwrap().len(), 1);
+    assert_eq!(released(&world), ["release"]);
+}
+
+#[test]
 fn an_express_pass_that_lost_the_race_to_a_lock_file_change_runs_the_commands_again() {
     let lane = Arc::new(FakeExpress::default());
     let world = Arc::new(express_world(&lane));
