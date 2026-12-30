@@ -48,6 +48,9 @@ impl Ctx {
                 "enter without being played".to_owned()
             }
             TriggerEvent::EntersUnplayed => "enters without being played".to_owned(),
+            TriggerEvent::EntersFromOutsideHand => {
+                "enters from anywhere other than your hand".to_owned()
+            }
             TriggerEvent::EntersCounting(kind) => filters::enters_counting(kind),
             TriggerEvent::EntersAttacking => "enters attacking".to_owned(),
             TriggerEvent::Dies

@@ -26,6 +26,8 @@ pub enum Cause {
     Entering,
     /// A permanent entering caused its own ability to trigger.
     OwnEntry,
+    /// The final chapter ability of a Saga triggering.
+    FinalChapter,
 }
 
 impl TriggerEvent {

@@ -257,6 +257,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
             TriggerEvent::Enters
                 | TriggerEvent::EntersFromOrCastFrom(_)
                 | TriggerEvent::EntersUnplayed
+                | TriggerEvent::EntersFromOutsideHand
                 | TriggerEvent::Dies
                 | TriggerEvent::DiesOrExiled
                 | TriggerEvent::Leaves

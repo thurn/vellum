@@ -167,6 +167,9 @@ impl Ctx {
             TriggerEvent::AbilityTriggers {
                 cause: crate::Cause::OwnEntry,
             } => self.own_entry_causes_trigger(trigger),
+            TriggerEvent::AbilityTriggers {
+                cause: crate::Cause::FinalChapter,
+            } => "whenever the final chapter ability of a Saga you control triggers".to_owned(),
             TriggerEvent::DestroyedByOpponentSpellOrAbility => self.destroyed_by_opponent(trigger),
             TriggerEvent::PutIntoGraveyardByOpponent => self.graveyard_by_opponent(trigger),
             TriggerEvent::DrawsChosenName => {
@@ -196,6 +199,7 @@ impl Ctx {
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
             | TriggerEvent::EntersUnplayed
+            | TriggerEvent::EntersFromOutsideHand
             | TriggerEvent::EntersCounting(_)
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies

@@ -126,6 +126,7 @@ impl Trigger {
                 TriggerEvent::Enters
                     | TriggerEvent::EntersFromOrCastFrom(_)
                     | TriggerEvent::EntersUnplayed
+                    | TriggerEvent::EntersFromOutsideHand
             )
     }
 
@@ -254,6 +255,19 @@ impl Trigger {
     /// ([CR 603.2c](https://yawgatog.com/resources/magic-rules/#R6032c)).
     pub const fn creates_token(whose: Players, tokens: Filter) -> Trigger {
         Trigger::of(TriggerEvent::CreatesTokenEach, Subject::A(tokens)).whose(whose)
+    }
+
+    /// "Whenever the final chapter ability of a Saga [whose] control triggers", whether or not
+    /// it then resolves ([CR 715.2d](https://yawgatog.com/resources/magic-rules/#R7152d)): "A
+    /// Saga's final chapter number is the greatest value among chapter abilities it has."
+    pub const fn final_saga_chapter_triggers(whose: Players) -> Trigger {
+        Trigger::of(
+            TriggerEvent::AbilityTriggers {
+                cause: crate::Cause::FinalChapter,
+            },
+            Subject::A(Filter::Any),
+        )
+        .whose(whose)
     }
 
     /// "Whenever the final chapter ability of a Saga [whose] control resolves"

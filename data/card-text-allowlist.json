@@ -23065,5 +23065,18 @@
       "exiled"
     ],
     "order": "exile, exile -> exile"
+  },
+  "The First Tyrannic War": {
+    "reason": "wording",
+    "note": "The chosen card is put onto the battlefield once, in one of two branches: with a counter for each land if its mana cost has {X}, and without otherwise. You choose from your own hand, so it enters under its owner's control.",
+    "missing": [
+      "battlefield",
+      "contain",
+      "enter"
+    ],
+    "extra": [
+      "otherwise",
+      "owner"
+    ]
   }
 }

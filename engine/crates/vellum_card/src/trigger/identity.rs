@@ -177,6 +177,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::PlaysLand
             | TriggerEvent::EntersUntapped
             | TriggerEvent::EntersUnplayed
+            | TriggerEvent::EntersFromOutsideHand
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
@@ -362,6 +363,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::PlaysLand
             | TriggerEvent::EntersUntapped
             | TriggerEvent::EntersUnplayed
+            | TriggerEvent::EntersFromOutsideHand
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled

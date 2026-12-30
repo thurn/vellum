@@ -139,6 +139,7 @@ impl Ctx {
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
             | TriggerEvent::EntersUnplayed
+            | TriggerEvent::EntersFromOutsideHand
             | TriggerEvent::EntersCounting(_)
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies

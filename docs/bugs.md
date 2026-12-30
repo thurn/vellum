@@ -96,6 +96,13 @@ was not found and fixed in the same session. Newest first.
   `votes_in_secret` in `vellum_kernel` now names every secret choice that is no
   vote. Guard: `a_player_who_chooses_votes_does_not_learn_a_secret_choice` in
   `vellum_rules_tests`.
+- A new "enters from anywhere other than your hand" trigger read every card's
+  owner as the ability's controller in a shared-zone format, so a land put in
+  from another player's hand would not have triggered The Lost and the Damned
+  (see CR 400.3). The owner helper takes a flag for "a card leaving a shared
+  zone", and hands are never shared. No guard: it takes a shared-deck game with
+  a card that puts another player's land in under your control, and no scenario
+  plays that yet.
 
 - Elsha of the Infinite lets a noncreature spell be cast from the top of the
   library as though it had flash. While the card was being written, a sorcery

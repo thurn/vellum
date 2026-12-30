@@ -25,6 +25,7 @@ pub enum EntersTrigger {
     EntersUntapped,
     /// Entered, and is no land just played ([`TriggerEvent::EntersUnplayed`]).
     EntersUnplayed,
+    EntersFromOutsideHand,
     /// Entered, carrying its counters of the kind ([`TriggerEvent::EntersCounting`]).
     EntersCounting(CounterKind),
     /// Entered attacking ([`TriggerEvent::EntersAttacking`]).
@@ -33,13 +34,12 @@ pub enum EntersTrigger {
     /// "Enters or transforms into [this face]": matched against an entry and against a
     /// transform ([`crate::event::Event::Transformed`]).
     EntersOrTransforms,
-    /// "A permanent entering causes a triggered ability to trigger"
-    /// ([`TriggerEvent::AbilityTriggers`]): matched as that ability is put on the stack, and
-    /// never against the entry itself.
+    /// These two [`TriggerEvent::AbilityTriggers`] causes match on the stack, not an entry.
     AbilityTriggers,
     /// "[A creature] entering causes a triggered ability of that creature to trigger"
     /// ([`vellum_card::Cause::OwnEntry`]): matched as [`EntersTrigger::AbilityTriggers`] is.
     OwnAbilityTriggers,
+    FinalChapterTriggers,
     /// Entered attached to a permanent the filter accepts ([`TriggerEvent::EntersAttached`]).
     EntersAttached(&'static Filter),
     /// "Enters transformed": with its back face up ([`TriggerEvent::EntersTransformed`]).
@@ -189,6 +189,9 @@ impl ClassifiedTrigger {
             TriggerEvent::Enters => Self::Enters(EntersTrigger::Enters),
             TriggerEvent::EntersUntapped => Self::Enters(EntersTrigger::EntersUntapped),
             TriggerEvent::EntersUnplayed => Self::Enters(EntersTrigger::EntersUnplayed),
+            TriggerEvent::EntersFromOutsideHand => {
+                Self::Enters(EntersTrigger::EntersFromOutsideHand)
+            }
             TriggerEvent::EntersCounting(kind) => Self::Enters(EntersTrigger::EntersCounting(kind)),
             TriggerEvent::EntersAttacking => Self::Enters(EntersTrigger::EntersAttacking),
             TriggerEvent::EntersAttached(host) => Self::Enters(EntersTrigger::EntersAttached(host)),
@@ -211,6 +214,7 @@ impl ClassifiedTrigger {
                 Cause::Attacking => Self::Attack(AttackTrigger::AbilityTriggers),
                 Cause::Entering => Self::Enters(EntersTrigger::AbilityTriggers),
                 Cause::OwnEntry => Self::Enters(EntersTrigger::OwnAbilityTriggers),
+                Cause::FinalChapter => Self::Enters(EntersTrigger::FinalChapterTriggers),
             },
             TriggerEvent::PlayerAttacks(declared) => {
                 Self::Attack(AttackTrigger::PlayerAttacks(declared))

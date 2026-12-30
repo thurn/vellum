@@ -188,7 +188,9 @@ pub(super) fn fires<L: Layout>(
                     })
                 }
                 // Matched as the ability is put on the stack (`super::caused`).
-                EntersTrigger::AbilityTriggers | EntersTrigger::OwnAbilityTriggers => None,
+                EntersTrigger::AbilityTriggers
+                | EntersTrigger::OwnAbilityTriggers
+                | EntersTrigger::FinalChapterTriggers => None,
                 EntersTrigger::EntersTransformed => {
                     (super::entered::transformed(s, t, object.slot)
                         && subject.matches(object, words))
@@ -199,6 +201,16 @@ pub(super) fn fires<L: Layout>(
                 EntersTrigger::EntersUntapped => (!s.object(object.slot).is_tapped()
                     && subject.matches(object, words))
                 .then(|| info(Some(object), you, s.x_of(object.slot))),
+                // Only the ability's controller's own hand is "your hand" (see CR 400.3).
+                EntersTrigger::EntersFromOutsideHand
+                    if from == Zone::Hand
+                        && graveyard::owner(s, object, you, false) == Some(you) =>
+                {
+                    None
+                }
+                EntersTrigger::EntersFromOutsideHand => subject
+                    .matches_entering(object, words)
+                    .then(|| info(Some(object), s.controller(object.slot), L::Count::ZERO)),
                 // Every entry but a land played (see CR 305.4).
                 EntersTrigger::EntersUnplayed => (reason != Reason::Play
                     && subject.matches_entering(object, words))

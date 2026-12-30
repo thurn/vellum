@@ -35,7 +35,7 @@ pub(super) fn watched(
     zones: ZoneSet,
 ) -> Result<(About, bool), Unmatched> {
     Ok(match classified {
-        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersUnplayed | EntersTrigger::EntersCounting(_) | EntersTrigger::EntersTransformed | EntersTrigger::EntersAttacking | EntersTrigger::EntersAttached(_))
+        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersUnplayed | EntersTrigger::EntersFromOutsideHand | EntersTrigger::EntersCounting(_) | EntersTrigger::EntersTransformed | EntersTrigger::EntersAttacking | EntersTrigger::EntersAttached(_))
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::TappedNotAttacking
@@ -216,7 +216,8 @@ pub(super) fn watched(
         | ClassifiedTrigger::FlipWon
         | ClassifiedTrigger::FlipLost
         // The controller of the Saga whose final chapter ability resolved.
-        | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
+        | ClassifiedTrigger::FinalSagaChapter
+        | ClassifiedTrigger::Enters(EntersTrigger::FinalChapterTriggers) => (About::Nothing, true),
         // Every voter together: the ability reads the votes it carries.
         ClassifiedTrigger::VotingFinished
         // An ability triggered as a permanent entered, and nothing says which permanent.
