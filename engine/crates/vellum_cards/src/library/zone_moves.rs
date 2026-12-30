@@ -9,7 +9,7 @@
 
 use vellum_card::CounterKind;
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Scenario};
+use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -26,6 +26,10 @@ const ICY: &str = names::ICY_MANIPULATOR;
 const SHATTER: &str = names::SHATTER;
 const GRIM_FEAST: &str = names::GRIM_FEAST;
 const ANTHEM: &str = names::GLORIOUS_ANTHEM;
+const MURDER: &str = names::MURDER;
+/// "Target player mills two cards." {U}.
+const SCOUR: &str = names::THOUGHT_SCOUR;
+const GROWN_BEARS: &[Permanent] = &[Permanent::new(BEARS).counters(CounterKind::PlusOne, 2)];
 /// "Create two 1/1 red Goblin creature tokens."
 const FODDER: &str = names::DRAGON_FODDER;
 /// "Enchant creature. You control enchanted creature."
@@ -349,6 +353,31 @@ const TOUGHNESS_THAT_DIED: &[Scenario] =
                 KILLS_BEARS[2],
                 Resolve,
                 ME.life(23),
+            ]),
+        Scenario::new("Grim Feast gains the toughness the creature last had, counters and all")
+            .interaction(&[MURDER])
+            .battlefield(P0, &[GRIM_FEAST, SWAMP, SWAMP, SWAMP])
+            .permanents(P1, GROWN_BEARS)
+            .hand(P0, &[MURDER])
+            .actions(&[ME.casts(MURDER), Resolve, Resolve, ME.life(24)]),
+        Scenario::new("Grim Feast gains the printed toughness of a creature at its printed size")
+            .interaction(&[MURDER])
+            .battlefield(P0, &[GRIM_FEAST, SWAMP, SWAMP, SWAMP])
+            .battlefield(P1, &[BEARS])
+            .hand(P0, &[MURDER])
+            .actions(&[ME.casts(MURDER), Resolve, Resolve, ME.life(22)]),
+        Scenario::new("Grim Feast gains nothing for an opponent's creature card that is milled")
+            .interaction(&[SCOUR])
+            .battlefield(P0, &[GRIM_FEAST, ISLAND])
+            .library(P0, &[FOREST])
+            .library(P1, &[BEARS, BEARS])
+            .hand(P0, &[SCOUR])
+            .actions(&[
+                ME.casts(SCOUR),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.has(Zone::Graveyard, SCOUR, 1),
+                ME.life(20),
             ]),
     ];
 
