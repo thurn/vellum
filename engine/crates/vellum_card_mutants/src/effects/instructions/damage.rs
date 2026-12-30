@@ -35,8 +35,8 @@ pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind,
             vellum_card::DividedTotal::Fixed(n) => (Amount::Fixed(n), Amount::Fixed(n + 1)),
             vellum_card::DividedTotal::X => (Amount::X, Amount::Plus(1, &Amount::X)),
             vellum_card::DividedTotal::Of(amount) | vellum_card::DividedTotal::UpTo(amount) => {
-            (*amount, Amount::Plus(1, amount))
-        }
+                (*amount, Amount::Plus(1, amount))
+            }
         };
         let to = match super::super::super::targets::targets()
             .get(spec.index())

@@ -14020,10 +14020,9 @@ was not found and fixed in the same session. Newest first.
   `Filter::SameNameAs` of the ability's source, although no check refused such a
   trigger. It now compares the two names as the event happens. Guard: the
   scenarios of Pirated Copy, in one of which an opponent's creature draws a
-  card.
-  `Duration` variant the number 22 in `Duration::variant`. Each variant has its
-  own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
-  arms with one number.
+  card. `Duration` variant the number 22 in `Duration::variant`. Each variant
+  has its own number again. Guard: Clippy's `match_same_arms` lint, which
+  refuses two arms with one number.
 
 - A spell with "Replicate—Tap an untapped Dalek you control" offered one payment
   too many when a Dalek also had to be tapped for the spell's mana. A cast

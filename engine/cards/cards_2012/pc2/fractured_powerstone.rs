@@ -5,6 +5,7 @@
 //! {T}: Add {C}.
 //! {T}: Roll the planar die. Activate only as a sorcery.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

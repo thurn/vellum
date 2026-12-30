@@ -103,7 +103,8 @@ pub(super) fn most_shares<L: Layout>(
     player: Seat,
     x: u64,
 ) -> Result<Option<u8>, Full> {
-    let Some((_, DividedTotal::Of(amount) | DividedTotal::UpTo(amount))) = divided_by(effect, local)
+    let Some((_, DividedTotal::Of(amount) | DividedTotal::UpTo(amount))) =
+        divided_by(effect, local)
     else {
         return Ok(None);
     };

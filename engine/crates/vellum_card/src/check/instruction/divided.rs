@@ -23,7 +23,9 @@ impl Scope<'_> {
         let total_ok = match total {
             DividedTotal::Fixed(n) => n > 0 && target.shares_fixed(n),
             DividedTotal::X => target.up_to_x,
-            DividedTotal::Of(_) | DividedTotal::UpTo(_) => target.optional && !target.up_to_x && target.count > 1,
+            DividedTotal::Of(_) | DividedTotal::UpTo(_) => {
+                target.optional && !target.up_to_x && target.count > 1
+            }
         };
         let kind_ok = if allow_players {
             matches!(

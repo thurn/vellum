@@ -7,6 +7,7 @@
 //! battlefield under your control."
 //! Whenever a creature deals damage to enchanted planeswalker, destroy that creature.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
@@ -48,27 +49,30 @@ pub mod scenarios {
     const TALENT: &str = Card::LilianasTalent;
     const WALKER: &str = Prop::Planeswalker;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Liliana's Talent destroys both creatures that damage an opposing planeswalker at once")
-            .at(1, P0, TurnStep::PrecombatMain)
-            .hand(P0, &[TALENT])
-            .battlefield(P0, &[Card::Swamp, Card::Swamp, Prop::Vanilla, Prop::GreenCreature])
-            .battlefield(P1, &[WALKER])
-            .actions(&[
-                ME.casts(TALENT),
-                Resolve,
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Prop::Vanilla),
-                ME.chooses(DecisionKind::AttackTarget, WALKER),
-                ME.attacks_with(Prop::GreenCreature),
-                ME.chooses(DecisionKind::AttackTarget, WALKER),
-                Action::order_trigger(P0, TALENT, 2),
-                Resolve,
-                Resolve,
-                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
-                ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
-                ME.has(Zone::Graveyard, TALENT, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Liliana's Talent destroys both creatures that damage an opposing planeswalker at once",
+    )
+    .at(1, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[TALENT])
+    .battlefield(
+        P0,
+        &[Card::Swamp, Card::Swamp, Prop::Vanilla, Prop::GreenCreature],
+    )
+    .battlefield(P1, &[WALKER])
+    .actions(&[
+        ME.casts(TALENT),
+        Resolve,
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(Prop::Vanilla),
+        ME.chooses(DecisionKind::AttackTarget, WALKER),
+        ME.attacks_with(Prop::GreenCreature),
+        ME.chooses(DecisionKind::AttackTarget, WALKER),
+        Action::order_trigger(P0, TALENT, 2),
+        Resolve,
+        Resolve,
+        ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+        ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
+        ME.has(Zone::Graveyard, TALENT, 1),
+    ])];
 }

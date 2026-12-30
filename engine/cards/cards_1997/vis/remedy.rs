@@ -25,28 +25,29 @@ pub mod scenarios {
     const REMEDY: &str = Card::Remedy;
     const BOLT: &str = Card::LightningBolt;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Remedy's shield is used up across two damage events",
-    )
-    .at(1, P0, TurnStep::PrecombatMain)
-    .interaction(&[Card::LightningBolt])
-    .hand(P0, &[REMEDY, BOLT, BOLT])
-    .battlefield(
-        P0,
-        &[Card::Plains, Card::Plains, Card::Mountain, Card::Mountain],
-    )
-    .actions(&[
-        ME.casts(REMEDY),
-        ME.target_count(1),
-        ME.targets_player(ME),
-        Resolve,
-        ME.casts(BOLT),
-        ME.targets_player(ME),
-        Resolve,
-        ME.life(20),
-        ME.casts(BOLT),
-        ME.targets_player(ME),
-        Resolve,
-        ME.life(19),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Remedy's shield is used up across two damage events")
+                .at(1, P0, TurnStep::PrecombatMain)
+                .interaction(&[Card::LightningBolt])
+                .hand(P0, &[REMEDY, BOLT, BOLT])
+                .battlefield(
+                    P0,
+                    &[Card::Plains, Card::Plains, Card::Mountain, Card::Mountain],
+                )
+                .actions(&[
+                    ME.casts(REMEDY),
+                    ME.target_count(1),
+                    ME.targets_player(ME),
+                    Resolve,
+                    ME.casts(BOLT),
+                    ME.targets_player(ME),
+                    Resolve,
+                    ME.life(20),
+                    ME.casts(BOLT),
+                    ME.targets_player(ME),
+                    Resolve,
+                    ME.life(19),
+                ]),
+        ];
 }

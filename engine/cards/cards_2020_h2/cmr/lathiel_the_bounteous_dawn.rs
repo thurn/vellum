@@ -39,20 +39,21 @@ pub mod scenarios {
         .battlefield(P0, &[LATHIEL, Prop::Vanilla, Prop::GreenCreature]);
 
     pub const SCENARIOS: &[Scenario] = &[
-        BASE.titled("Lathiel distributes fewer counters than the life gained").actions(&[
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.attacks_with(LATHIEL),
-            ME.done_attacking(),
-            advance_to(1, TurnStep::PostcombatMain),
-            ME.passes(),
-            ME.target_count(1),
-            ME.targets(Prop::Vanilla),
-            ME.chooses_number(1),
-            Resolve,
-            ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
-            ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
-        ]),
+        BASE.titled("Lathiel distributes fewer counters than the life gained")
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(LATHIEL),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.passes(),
+                ME.target_count(1),
+                ME.targets(Prop::Vanilla),
+                ME.chooses_number(1),
+                Resolve,
+                ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
+                ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
+            ]),
         Scenario::new("Lathiel splits a chosen total between two creatures")
             .at(1, P0, TurnStep::PrecombatMain)
             .permanents(
