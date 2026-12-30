@@ -5,6 +5,7 @@
 //! Exile target creature. Until the end of your next turn, you may cast that card and you may spend
 //! mana as though it were mana of any color to cast that spell.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! way. You may cast that card for as long as it remains exiled, and you may spend mana as though
 //! it were mana of any color to cast that spell.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! At the beginning of your end step, if you gained life this turn, you may cast this creature from
 //! your graveyard.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
