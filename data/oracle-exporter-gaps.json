@@ -15149,5 +15149,17 @@
     "card": "Lathiel, the Bounteous Dawn",
     "scenario": "Lathiel distributes fewer counters than the life gained",
     "gap": "XMage makes the player distribute all of the life gained where the card says \"up to that many\", so it asks for another target. Forge does not play the scenario, so no second oracle confirms it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Explosion of Riches",
+    "scenario": "Explosion of Riches asks each other player in turn order",
+    "gap": "Each trigger of Explosion of Riches draws its target at random from two opponents. Vellum and XMage use independent random number generators, so the script leaves the draws that Vellum recorded unused. The scenarios with one opponent play in XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Explosion of Riches",
+    "scenario": "Explosion of Riches asks each other player in turn order",
+    "gap": "Each trigger of Explosion of Riches draws its target at random from two opponents. Vellum and Forge use independent random number generators, so the damage falls on another opponent in Forge. The scenarios with one opponent play in Forge."
   }
 ]

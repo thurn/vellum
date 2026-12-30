@@ -12,6 +12,16 @@ was not found and fixed in the same session. Newest first.
   it. Kasla's Wand scenario checks that the granted spell triggers her and the
   following spell casts without triggering her.
 
+- `Kwain, Itinerant Meddler` and `Temporary Truce` asked a player who couldn't
+  draw another card this turn whether to draw one, although CR 121.3 says that
+  such a player can't choose to. The offer now reads how many cards each player
+  may still draw. Guard: the `Narset, Parter of Veils` scenario of
+  `simultaneous_results`.
+- In the AI's rollouts, `Kwain, Itinerant Meddler` and `Temporary Truce` never
+  had a player dredge or reveal a card with miracle. `Effect::draws_itself`
+  answered no for every `ChoiceEffect`, so nothing expected the question. It now
+  names the two draw offers. No guard: a new `ChoiceEffect` that draws must
+  still be added there by hand, because its match has one arm for them all.
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either
   answer did nothing. The may step now looks for the copied object before it

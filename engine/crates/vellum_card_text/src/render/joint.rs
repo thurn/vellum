@@ -94,6 +94,7 @@ impl Ctx {
                      gains {drawn} life"
                 )
             }
+            JointChoice::DrawThenOffer { players, then } => self.drawn_this_way_text(players, then),
             JointChoice::KeepColorByController => "each player chooses a color. Then exile each \
                  permanent unless it's colorless or it's only the color its controller chose"
                 .to_owned(),
@@ -106,6 +107,20 @@ impl Ctx {
                 "then each player who searched a library this way shuffles".to_owned()
             }
         }
+    }
+
+    /// "Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ..."
+    /// ([`JointChoice::DrawThenOffer`]).
+    fn drawn_this_way_text(&mut self, players: Players, then: AbilityIx) -> String {
+        let who = self.player(players);
+        let reflexive = self.reflexive(None, then).join(". ");
+        let does = (reflexive.strip_prefix("when you do")).unwrap_or(&reflexive);
+        // A target chosen among several opponents says so, since nobody chooses it.
+        let does = does.replace(
+            "target opponent chosen at random",
+            "target opponent chosen at random from among your opponents",
+        );
+        format!("draw a card, then {who} may draw a card. Whenever a card is drawn this way{does}")
     }
 
     /// "For each opponent, tap up to one untapped creature you control. When you do, ..."

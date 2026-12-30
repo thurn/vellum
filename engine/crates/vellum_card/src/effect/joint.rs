@@ -61,6 +61,17 @@ pub enum JointChoice {
         drawn: u8,
         short: u8,
     },
+    /// "Draw a card, then each other player may draw a card. Whenever a card is drawn this way,
+    /// [reflexive ability]": the controller draws a card, then every one of `players` says in turn
+    /// order whether they will, and then those who said so draw. The reflexive ability at `then`
+    /// of the same face triggers once for each card that anyone drew ([CR 603.12a]): "if the trigger
+    /// event or events occur multiple times during the resolution of the spell or ability that
+    /// created it, the reflexive triggered ability will trigger once for each of those times." A
+    /// draw that was replaced by something else drew no card, and one replaced by two draws drew
+    /// two (see CR 614.6). Explosion of Riches.
+    ///
+    /// [CR 603.12a]: https://yawgatog.com/resources/magic-rules/#R60312a
+    DrawThenOffer { players: Players, then: AbilityIx },
     /// "For each opponent, tap up to one untapped creature you control. When you do, [reflexive
     /// ability]": for each of `players` in turn order, the controller picks up to one untapped
     /// permanent that `among` accepts and that they did not pick for a player before. These are no

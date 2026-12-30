@@ -61,6 +61,15 @@ pub const fn draw_then_gain(players: Players, max: u8, drawn: u8, short: u8) -> 
     }))
 }
 
+/// [`JointChoice::DrawThenOffer`]: "draw a card, then each of [players] may draw a card. Whenever a
+/// card is drawn this way, [the reflexive ability at `then`]".
+pub const fn draw_then_offer(players: Players, then: u8) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::DrawThenOffer {
+        players,
+        then: AbilityIx::new(then),
+    }))
+}
+
 /// [`JointChoice::TapOneForEach`]: "for each [player], tap up to one untapped [permanent `among`
 /// accepts]. When you do, [the reflexive ability at `then`]". `among` says whose permanents they
 /// are, and that they are untapped goes without saying.

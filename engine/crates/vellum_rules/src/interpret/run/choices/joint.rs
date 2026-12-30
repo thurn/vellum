@@ -5,7 +5,9 @@
 //! Implements: none. APNAP choice order, drawing and life belong to their owning modules.
 
 use super::{keep_color, tap_for_each};
-use vellum_card::{Amount, Effect, JointChoice, Objects, Players, Prompt, Purpose, Span, Tally};
+use vellum_card::{
+    AbilityIx, Amount, Effect, JointChoice, Objects, Players, Prompt, Purpose, Span, Tally,
+};
 use vellum_kernel::format::SimultaneousDraws;
 
 use crate::PlayerSet;
@@ -17,6 +19,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::ReplacementKind;
+use crate::stack::delayed_triggers;
 use crate::zones::drawing;
 
 #[cold]
@@ -44,6 +47,7 @@ pub(super) fn instruction<L: Layout>(
             drawn,
             short,
         } => draw_then_gain(run, players, max, (drawn, short)),
+        JointChoice::DrawThenOffer { players, then } => draw_then_offer(run, players, then),
         JointChoice::ShuffleSearchers => shuffle_searchers(run),
         JointChoice::KeepColorByController => keep_color::instruction(run),
         JointChoice::TapOneForEach {
@@ -191,10 +195,83 @@ fn draw_then_gain<L: Layout>(
     max: u8,
     (per_drawn, per_short): (u8, u8),
 ) -> Result<Outcome<L>, Stop> {
+    let said = offer_draws(run, players, max)?;
+    // See CR 104.1: "A game ends immediately when a player wins".
+    if run.state().outcome().is_some() {
+        return Ok(Outcome::NOTHING);
+    }
+    for (player, _, before) in said {
+        let drawn = drawn_this_turn(run, player)?.saturating_sub(before);
+        let drawn = u8::try_from(drawn).unwrap_or(u8::MAX).min(max);
+        let life = drawn
+            .saturating_mul(per_drawn)
+            .saturating_add((max - drawn).saturating_mul(per_short));
+        if life > 0 {
+            run.registers.that_player = Some(player);
+            let gained =
+                crate::game::life::gain_instruction(run, Players::ThatPlayer, Amount::Fixed(life))?;
+            run.set_outcome(gained);
+        }
+    }
+    Ok(Outcome::NOTHING)
+}
+
+/// "Draw a card, then each other player may draw a card. Whenever a card is drawn this way,
+/// ...": the controller has drawn before anyone answers, and the answers come before the draws
+/// they lead to (see CR 101.4). The reflexive ability at `then` triggers once for each card drawn,
+/// whoever drew it, read from the counts of cards drawn this turn (see [CR 603.12a]): "the reflexive
+/// triggered ability will trigger once for each of those times." The outcome is how many.
+///
+/// [CR 603.12a]: https://yawgatog.com/resources/magic-rules/#R60312a
+fn draw_then_offer<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    then: AbilityIx,
+) -> Result<Outcome<L>, Stop> {
+    let before = drawn_by_everyone(run)?;
+    let you = run.you();
+    drawing::draw(run.game(), you, L::Count::from(1))?;
+    if run.state().outcome().is_some() {
+        return Ok(Outcome::NOTHING);
+    }
+    offer_draws(run, players, 1)?;
+    if run.state().outcome().is_some() {
+        return Ok(Outcome::NOTHING);
+    }
+    let drawn = drawn_by_everyone(run)?.saturating_sub(before);
+    for _ in 0..drawn {
+        delayed_triggers::reflexive(run, None, then, None, None)?;
+    }
+    Ok(Outcome::of(Bitboard::EMPTY, drawn)?)
+}
+
+/// The cards that all players together have drawn this turn.
+fn drawn_by_everyone<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<u32, Stop> {
+    let mut drawn = 0u32;
+    for player in run.in_turn_order(Players::EachPlayer) {
+        drawn = drawn.saturating_add(drawn_this_turn(run, player)?);
+    }
+    Ok(drawn)
+}
+
+/// Asks each of `players` in turn order how many cards up to `max` they draw, and then has them
+/// draw. Returns the number each said, with how many cards they had drawn this turn before it.
+/// The game may be over once it returns.
+fn offer_draws<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    max: u8,
+) -> Result<Vec<(Seat, u8, u32)>, Stop> {
     let mut said = Vec::new();
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let number = if max == 1 {
+        // A player who can't draw can't choose to (see CR 121.3), so there is nothing to ask.
+        let allowed =
+            rule_change::draws_allowed(game.state, game.table, player, L::Count::from(max));
+        let max = vellum_kernel::UnsignedNumber::to_u8_saturating(allowed);
+        let number = if max == 0 {
+            0
+        } else if max == 1 {
             let prompt = Prompt::new(Purpose::May);
             u8::from(choices::yes_no(
                 game,
@@ -222,7 +299,7 @@ fn draw_then_gain<L: Layout>(
             .collect();
         drawing::replaced_count::draw_each(run.game(), &drawers, None, None)?;
         if run.state().outcome().is_some() {
-            return Ok(Outcome::NOTHING);
+            return Ok(said);
         }
     }
     let rounds = match (replaced, dealt) {
@@ -240,24 +317,11 @@ fn draw_then_gain<L: Layout>(
             drawing::draw(run.game(), player, L::Count::from(cards))?;
             // See CR 104.1: "A game ends immediately when a player wins".
             if run.state().outcome().is_some() {
-                return Ok(Outcome::NOTHING);
+                return Ok(said);
             }
         }
     }
-    for (player, _, before) in said {
-        let drawn = drawn_this_turn(run, player)?.saturating_sub(before);
-        let drawn = u8::try_from(drawn).unwrap_or(u8::MAX).min(max);
-        let life = drawn
-            .saturating_mul(per_drawn)
-            .saturating_add((max - drawn).saturating_mul(per_short));
-        if life > 0 {
-            run.registers.that_player = Some(player);
-            let gained =
-                crate::game::life::gain_instruction(run, Players::ThatPlayer, Amount::Fixed(life))?;
-            run.set_outcome(gained);
-        }
-    }
-    Ok(Outcome::NOTHING)
+    Ok(said)
 }
 
 fn drawn_this_turn<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<u32, Stop> {

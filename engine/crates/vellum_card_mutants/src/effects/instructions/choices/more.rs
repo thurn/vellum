@@ -15,6 +15,22 @@ use super::{Kind, objects_in};
 #[allow(clippy::too_many_lines, reason = "one arm per choice")]
 pub(super) fn later_neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match choice {
+        // One pile more or fewer, and the separation of other permanents.
+        ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
+            let build = |piles, among| {
+                Effect::Choice(ChoiceEffect::SeparatePermanentsRandom { piles, among })
+            };
+            for (name, piles) in [("one pile more", piles + 1), ("one pile fewer", piles - 1)] {
+                let changed = build(piles, among);
+                if accepted(changed) {
+                    add(Kind::Amount, name.to_owned(), changed);
+                }
+            }
+            let valid = |filter: Filter| accepted(build(piles, filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(piles, changed));
+            }
+        }
         ChoiceEffect::SeparateObjects {
             objects,
             separator,

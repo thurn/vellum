@@ -452,6 +452,7 @@ pub mod shared;
 pub mod shared_qualities;
 pub mod shields;
 pub mod silent_entries;
+mod simultaneous_results;
 mod single_targets;
 pub mod small_triggers;
 mod source_colors;

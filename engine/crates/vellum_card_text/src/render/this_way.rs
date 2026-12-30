@@ -49,7 +49,30 @@ pub(super) fn chosen_color_life(effects: &[Effect]) -> Option<Vec<String>> {
     ])
 }
 
+/// "The greatest mana value among cards discarded this way".
+const GREATEST_DISCARDED: Amount =
+    Amount::Greatest(Stat::ManaValue, &Objects::DiscardedBy(&Players::EachPlayer));
+
+/// Whether `condition`, asked of each player as "you", is "discarded a card with the greatest mana
+/// value among cards discarded this way".
+pub(super) fn discarded_greatest(condition: &Condition) -> bool {
+    *condition
+        == Condition::Compare(
+            Amount::Greatest(Stat::ManaValue, &Objects::DiscardedBy(&Players::You)),
+            crate::Comparison::AtLeast,
+            GREATEST_DISCARDED,
+        )
+}
+
 impl Ctx {
+    /// The players of whom [`discarded_greatest`] is asked.
+    pub(super) fn who_discarded_greatest(&mut self, players: Players) -> String {
+        let who = self.player(players);
+        format!(
+            "{who} who discarded a card with the greatest mana value among cards discarded this way"
+        )
+    }
+
     /// A life total set to twice its current value reads as "double your life total".
     pub(super) fn set_life(&mut self, player: Players, to: Amount) -> String {
         let whose = self.possessive(player);
@@ -149,6 +172,13 @@ impl Ctx {
                 let part = super::resources::part_name(divisor);
                 return format!("{part} {whose} life, rounded {direction}");
             }
+            // "Each player who discarded a card with the greatest mana value among cards discarded
+            // this way loses life equal to that mana value."
+            if amount == GREATEST_DISCARDED
+                && matches!(player, Players::Who(_, condition) if discarded_greatest(condition))
+            {
+                return "life equal to that mana value".to_owned();
+            }
             if matches!(amount, Amount::Count(_)) && !c.where_x && !is_creatures_you_control(amount)
             {
                 format!("life equal to {}", c.amount(amount))
@@ -234,6 +264,45 @@ impl Ctx {
             .or_else(|| self.chosen_damage(first, second))
             .or_else(|| self.remove_from_either(first, second))
             .or_else(|| self.each_player_returns(first, second))
+            .or_else(|| self.each_chosen_card_put(first, second))
+    }
+
+    /// "Each opponent chooses a creature card in their graveyard. Put those cards onto the
+    /// battlefield under your control": each chooses in turn, and then all of them move at once.
+    fn each_chosen_card_put(
+        &mut self,
+        choose: &crate::Effect,
+        then: &crate::Effect,
+    ) -> Option<String> {
+        use crate::effect::Effect;
+        let Effect::ForEachPlayer {
+            effect:
+                Effect::Choose {
+                    player: Players::ThatPlayer,
+                    among:
+                        Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            players: Players::ThatPlayer,
+                            ..
+                        },
+                    optional: false,
+                    ..
+                },
+            ..
+        } = choose
+        else {
+            return None;
+        };
+        let Effect::PutOntoBattlefield(onto) = then else {
+            return None;
+        };
+        if **onto != crate::effect::build::onto_battlefield_under(Objects::Those, Players::You) {
+            return None;
+        }
+        let chosen = self.effect(choose).join(". ");
+        Some(format!(
+            "{chosen}. Put those cards onto the battlefield under your control"
+        ))
     }
 
     /// "Each player returns two land cards from their graveyard to the battlefield": each

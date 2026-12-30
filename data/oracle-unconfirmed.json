@@ -3659,5 +3659,27 @@
       "shuffle a library or a face-down pile of cards, randomize the cards ",
       "within it so that no player knows their order.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skullslither Worm",
+    "scenario": [
+      "Skullslither Worm's counters for two opponents are put all at once"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "SkullslitherWormEffect calls Permanent.addCounters once for each ",
+      "opponent who couldn't discard, so Hardened Scales adds one counter for ",
+      "each of them and the Worm gets six. The Oracle text has one ",
+      "instruction that counts those opponents, so Vellum puts four counters ",
+      "as one event and Hardened Scales adds one, as Forge does. No rule says ",
+      "in so many words that a 'for each' instruction is one event."
+    ],
+    "cr": [
+      "CR 614.5 (https://yawgatog.com/resources/magic-rules/#R6145): \"A ",
+      "replacement effect doesn't invoke itself repeatedly; it gets only one ",
+      "opportunity to affect an event or any modified events that may replace ",
+      "that event.\""
+    ]
   }
 ]

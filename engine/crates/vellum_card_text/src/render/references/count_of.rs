@@ -548,6 +548,19 @@ impl Ctx {
             | Amount::UnlockedDoors(_)) => {
                 format!("X {plural}, where X is {}", self.amount(other))
             }
+            // "Draw a card for each opponent who controls fewer creatures than you": those of the
+            // players who don't have as many or more.
+            Amount::Difference(
+                &Amount::PlayerCount(all),
+                &Amount::PlayersWithAtLeastMore(players, 0, amount),
+            ) if all == players => {
+                let more = self.players_with_more(players, 1, *amount).0;
+                let fewer = more.replacen(" more ", " fewer ", 1);
+                format!(
+                    "{} for each {fewer}",
+                    super::super::words::with_article(singular)
+                )
+            }
             // "Draw cards equal to the difference".
             Amount::Difference(..) | Amount::AbsoluteDifference(..) => {
                 format!("{plural} equal to {}", self.amount(amount))
