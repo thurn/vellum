@@ -1,0 +1,31 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Stirring Bard {3}{R}
+//! Creature — Dragon Bard, 0/4
+//!
+//! Defender
+//! When this creature enters, you take the initiative.
+//! Mantle of Inspiration — {T}: Target creature gains menace and haste until end of turn.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::StirringBard
+    .keywords(Keywords::DEFENDER)
+    .abilities(&[Ability::activated(Cost::TAP)
+        .target(&TargetSpec::creature())
+        .effect(&modify(
+            target(),
+            &[Modification::AddKeywords(
+                Keywords::MENACE.union(Keywords::HASTE),
+            )],
+            Duration::EndOfTurn,
+        ))])
+    .flavor_words(&[FlavorWord::new(0, "Mantle of Inspiration")])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}

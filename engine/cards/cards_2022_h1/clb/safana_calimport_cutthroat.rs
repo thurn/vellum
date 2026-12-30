@@ -1,0 +1,25 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Safana, Calimport Cutthroat {2}{B}
+//! Legendary Creature — Human Rogue, 3/2
+//!
+//! Menace
+//! At the beginning of your end step, if you have the initiative, create a Treasure token. Create
+//! three of those tokens instead if you've completed a dungeon.
+//! Choose a Background (You can have a Background as a second commander.)
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::SafanaCalimportCutthroat
+    .keywords(Keywords::MENACE)
+    .abilities(&[Ability::commander_keyword(
+        CommanderKeyword::ChooseABackground,
+    )])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}
