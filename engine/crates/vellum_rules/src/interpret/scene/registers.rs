@@ -169,6 +169,9 @@ pub(crate) struct Registers<L: Layout> {
     /// What each player in turn chose from a shared graveyard to move, until the move: each
     /// card then enters under the control of the player who chose it.
     pub(crate) shared_picks: Vec<(Seat, Bitboard<L::Slot>)>,
+    /// While each player in turn searches for cards that all enter the battlefield together, whose
+    /// search found which. Boxed, so that a resolution without one carries a null pointer.
+    pub(crate) found_together: Option<Box<Vec<(Seat, Bitboard<L::Slot>)>>>,
     /// How many hand cards and permanents each player owned in the last
     /// [`vellum_card::Effect::ShuffleTogether`] of this resolution
     /// ([`vellum_card::Amount::ShuffledFor`]).
@@ -237,6 +240,7 @@ impl<L: Layout> Default for Registers<L> {
             picked: Vec::new(),
             source_counters: None,
             shared_picks: Vec::new(),
+            found_together: None,
             shuffled_for: Table::filled(L::Count::from(0_u8)),
             discard_counts: Table::filled(L::Count::from(0_u8)),
             life_paid: None,

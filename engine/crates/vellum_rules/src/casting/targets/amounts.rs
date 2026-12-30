@@ -47,6 +47,9 @@ pub(super) fn compared<L: Layout>(
     } else if let Amount::WerePermanents(_) = amount {
         // Counted as the permanent left, which the trigger carries as its X.
         Some(x)
+    } else if let Amount::PlayersAttacked = amount {
+        // Counted as attackers were declared, which the trigger carries as its X.
+        Some(x)
     } else if let Amount::Carried = amount {
         // A number settled as a reflexive or delayed ability was made (see CR 608.2h), which
         // its entry carries as its X.

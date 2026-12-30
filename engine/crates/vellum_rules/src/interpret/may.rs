@@ -10,7 +10,7 @@ use vellum_card::{
 };
 use vellum_kernel::Number as _;
 
-use crate::actions::sacrifice;
+use crate::actions::{sacrifice, search};
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Prompt, Purpose, Stop};
 use crate::continuous::{layers, rule_change};
@@ -202,6 +202,11 @@ pub(super) fn instruction<L: Layout>(
         ) => {
             if let Some(searcher) = run.one(searchers)
                 && cant_search(run, searcher, searcher)?
+            {
+                return run.carry_out_or_nothing(None);
+            }
+            if let Effect::Search { count, .. } = *effect
+                && search::instructed(run, searchers, count)?.is_none()
             {
                 return run.carry_out_or_nothing(None);
             }

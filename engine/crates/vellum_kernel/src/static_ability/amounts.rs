@@ -203,6 +203,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
         | Amount::DestroyedMatching(_)
+        | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay | Amount::ManaValueDestroyed
@@ -244,6 +245,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::Most(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
+        | Amount::PlayersWithAtLeastMore(..)
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::ManaSymbols { .. }

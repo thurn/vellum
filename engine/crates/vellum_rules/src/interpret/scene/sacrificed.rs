@@ -22,6 +22,9 @@ pub(crate) struct Sacrificed<L: Layout> {
     /// The permanents as they were on the battlefield, each with its X, where their last-known
     /// information was recorded ([`crate::interpret::Run::sacrificing`]).
     pub(crate) departed: Vec<(ObjectRef<L>, L::Count)>,
+    /// The same permanents, each with how many it stood for, as a stack of tokens is several
+    /// ([`vellum_card::Amount::SacrificedMatching`]).
+    pub(crate) refs: Vec<(ObjectRef<L>, u64)>,
     /// The permanents sacrificed, counting each merged permanent once.
     pub(crate) count: u64,
     power: i64,
@@ -48,6 +51,7 @@ impl<L: Layout> Scene<'_, L> {
         Sacrificed {
             objects: slots,
             departed: Vec::new(),
+            refs: Vec::new(),
             count: self.s.count_objects(slots),
             power: total(&|slot| self.s.power(self.t, slot).to_i64()),
             toughness: total(&|slot| self.s.toughness(self.t, slot).to_i64()),

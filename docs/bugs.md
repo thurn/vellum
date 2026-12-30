@@ -66,6 +66,16 @@ was not found and fixed in the same session. Newest first.
   `drawing::replaced_count::draw_each`, which rewrites every instruction before
   it deals a card. Guard: the scenario "From a shared library a number of cards
   a player says to draw is one instruction".
+- When New Frontiers let each player search for basic lands, the first player's
+  lands entered the battlefield before the next player searched, so that player
+  chose knowing what had been found, and an ability that watches lands enter saw
+  two events. Winds of Abandon, Veteran Explorer and Boldwyr Heavyweights did
+  the same. `Effect::ForEachPlayer` carried out the whole search, with its move
+  and its shuffle, for one player at a time. The players now all search first,
+  then every card enters as one event, and then they shuffle
+  (`Run::search_together`). Guard: the scenario "New Frontiers waits for every
+  player's search before any land enters" in
+  `vellum_cards::library::joint_choices`.
 
 - "Choose a creature at random" chose a Dragon half the time beside 100
   identical Saproling tokens, where it should choose it once in 101 times. A

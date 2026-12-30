@@ -4,7 +4,7 @@ use super::{Checked, Scope, costs};
 use crate::filter::Filter;
 
 impl Scope<'_> {
-    /// Whether `filter` asks of what an instruction destroyed or exiled only what
+    /// Whether `filter` asks of what an instruction destroyed, sacrificed or exiled only what
     /// [`costs::paid_kind`] may, whether it was a token and who controlled it, which its last-known
     /// information holds too ([`crate::Amount::DestroyedMatching`], see CR 608.2h).
     pub(super) const fn left_kind(self, filter: &Filter) -> Checked {

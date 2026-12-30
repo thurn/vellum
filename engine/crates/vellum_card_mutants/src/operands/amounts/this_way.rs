@@ -1,4 +1,4 @@
-//! Neighbouring values of what a resolution destroyed or exiled that a filter matched.
+//! Neighbouring values of what a resolution destroyed, sacrificed or exiled that a filter matched.
 
 use vellum_card::{Amount, Filter};
 
@@ -11,6 +11,11 @@ pub(super) fn destroyed(filter: Filter) -> Neighbours<Amount> {
     let mut out = vec![("everything destroyed".to_owned(), Amount::DestroyedThisWay)];
     out.extend(others(filter, Amount::DestroyedMatching));
     out
+}
+
+/// What another filter matched of what was sacrificed.
+pub(super) fn sacrificed(filter: Filter) -> Neighbours<Amount> {
+    others(filter, Amount::SacrificedMatching).collect()
 }
 
 /// The total power of what another filter matched.

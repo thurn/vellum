@@ -431,4 +431,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::TurnedUpThisTurn`]), so turning one face up records
     /// [`crate::effects::damage_sources::TurnFact::TurnedUp`].
     TurnedUpThisTurn = 381,
+    /// A card counts the players attacked this combat ([`Amount::PlayersAttacked`]), so a trigger
+    /// on one creature's attack records how many there are where its ability asks.
+    CountsPlayersAttacked = 382,
 }

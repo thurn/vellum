@@ -140,6 +140,11 @@ impl Ctx {
                 let (kind, whose) = self.kind_that_left(filter, false);
                 format!("{one} for each {kind}{whose} destroyed this way")
             }
+            Amount::SacrificedMatching(&filter) => {
+                let one = super::super::words::with_article(singular);
+                let (kind, whose) = self.kind_that_left(filter, false);
+                format!("{one} for each {kind}{whose} sacrificed this way")
+            }
             // "A card for each past vote".
             Amount::Votes(option) => {
                 let one = super::super::words::with_article(singular);
@@ -400,7 +405,12 @@ impl Ctx {
             Amount::PlayersWithMore(players, amount) => format!(
                 "{} for each {}",
                 super::super::words::with_article(singular),
-                self.players_with_more(players, *amount).0
+                self.players_with_more(players, 1, *amount).0
+            ),
+            Amount::PlayersWithAtLeastMore(players, by, amount) => format!(
+                "{} for each {}",
+                super::super::words::with_article(singular),
+                self.players_with_more(players, by, *amount).0
             ),
             // "Draw a card for each graveyard with seven or more cards in it": each player has
             // one graveyard, so Oracle text counts the graveyards.

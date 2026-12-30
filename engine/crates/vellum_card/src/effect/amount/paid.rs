@@ -15,6 +15,7 @@ impl Amount {
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedMatching(_)
+            | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
@@ -97,7 +98,8 @@ impl Amount {
             | Amount::Party(players) => players.names_paid(),
             Amount::Most(players, amount)
             | Amount::Fewest(players, amount)
-            | Amount::PlayersWithMore(players, amount) => {
+            | Amount::PlayersWithMore(players, amount)
+            | Amount::PlayersWithAtLeastMore(players, _, amount) => {
                 players.names_paid() || amount.names_paid()
             }
             Amount::PlayersWho(players, condition) => {

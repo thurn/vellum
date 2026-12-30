@@ -188,6 +188,10 @@ impl Ctx {
                 let (those, whose) = self.kind_that_left(filter, true);
                 format!("the number of {those}{whose} destroyed this way")
             }
+            Amount::SacrificedMatching(&filter) => {
+                let (those, whose) = self.kind_that_left(filter, true);
+                format!("the number of {those}{whose} sacrificed this way")
+            }
             Amount::PowerExiledMatching(&filter) => {
                 let (those, whose) = self.kind_that_left(filter, true);
                 format!("the total power of {those}{whose} exiled this way")
@@ -234,9 +238,7 @@ impl Ctx {
                     self.objects(objects)
                 )
             }
-            Amount::PlayersAttacked => {
-                "the number of opponents you attacked with a creature this combat".to_owned()
-            }
+            Amount::PlayersAttacked => "the number of players you attacked this combat".to_owned(),
             Amount::Times(2, amount) => format!("twice {}", self.amount(*amount)),
             Amount::Times(n, amount) => format!("{n} times {}", self.amount(*amount)),
             // The number leads what a cost took: "2 plus the sacrificed permanent's mana value".
@@ -467,7 +469,11 @@ impl Ctx {
                 "the number of opponents you have".to_owned()
             }
             Amount::PlayersWithMore(players, amount) => {
-                let (_, plural) = self.players_with_more(players, *amount);
+                let (_, plural) = self.players_with_more(players, 1, *amount);
+                format!("the number of {plural}")
+            }
+            Amount::PlayersWithAtLeastMore(players, by, amount) => {
+                let (_, plural) = self.players_with_more(players, by, *amount);
                 format!("the number of {plural}")
             }
             Amount::PlayersWho(players, condition) => {

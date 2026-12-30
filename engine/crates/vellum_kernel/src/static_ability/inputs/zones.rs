@@ -29,6 +29,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
         | Amount::DestroyedMatching(_)
+        | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
@@ -70,6 +71,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::Most(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
+        | Amount::PlayersWithAtLeastMore(..)
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::ManaSymbols { .. }
@@ -161,6 +163,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
         | Amount::DestroyedMatching(_)
+        | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
@@ -201,6 +204,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Most(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
+        | Amount::PlayersWithAtLeastMore(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)

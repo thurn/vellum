@@ -64,7 +64,13 @@ impl Ctx {
             Amount::PlayersWithMore(players, amount) => {
                 format!(
                     "1 {unit} for each {}",
-                    self.players_with_more(players, *amount).0
+                    self.players_with_more(players, 1, *amount).0
+                )
+            }
+            Amount::PlayersWithAtLeastMore(players, by, amount) => {
+                format!(
+                    "1 {unit} for each {}",
+                    self.players_with_more(players, by, *amount).0
                 )
             }
             Amount::PlayersWho(players, condition) => {
@@ -212,6 +218,7 @@ impl Ctx {
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedMatching(_)
+            | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay

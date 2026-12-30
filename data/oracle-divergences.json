@@ -19317,5 +19317,32 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Wave of Vitriol",
+    "scenario": [
+      "each player finds a basic land for each nonbasic land they lost"
+    ],
+    "reason": [
+      "RepeatEachEffect carries out the whole search for one sacrificed land ",
+      "at a time, so each basic land enters the battlefield before the next ",
+      "player searches, instead of all entering together once every player ",
+      "has searched."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/RepeatEachEffect",
+      ".java#resolve"
+    ],
+    "cr": [
+      "CR 101.4 (https://yawgatog.com/resources/magic-rules/#R1014): \"If ",
+      "multiple players would make choices and/or take actions at the same ",
+      "time, the active player (the player whose turn it is) makes any ",
+      "choices required, then the next player in turn order (usually the ",
+      "player seated to the active player's left) makes any choices required, ",
+      "followed by the remaining nonactive players in turn order. Then the ",
+      "actions happen simultaneously. This rule is often referred to as the ",
+      "'Active Player, Nonactive Player (APNAP) order' rule.\""
+    ]
   }
 ]

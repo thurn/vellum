@@ -67,6 +67,25 @@ static GOBLIN_EATER: CardDef = card(
         .abilities(&[Ability::devour(1), when_enters(&GAIN_TWICE_GOBLINS)])],
 );
 
+static CREATURE: Filter = Filter::Types(Types::CREATURE);
+
+/// A 0/0 with "Devour X, where X is the number of creatures devoured this way" and "When this
+/// creature enters, you gain life equal to the number of creatures it devoured."
+static HELLION: CardDef = card(
+    "Test Hellion",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(0, 0)
+        .abilities(&[
+            Ability::replacing(&Replacement::devour_that_many(&CREATURE)),
+            when_enters(&Effect::GainLife {
+                player: Players::You,
+                amount: Amount::Devoured(Objects::This),
+            }),
+        ])],
+);
+
 /// "You may have this creature enter as a copy of any creature on the battlefield."
 static CLONE: CardDef =
     card(
@@ -107,6 +126,7 @@ static CARDS: CardTable = CardTable::new(&[
     &CHANGELING,
     &HATCHLING,
     &GOBLIN_EATER,
+    &HELLION,
     &CLONE,
     &BLINK,
     &DESTROY,
@@ -118,6 +138,7 @@ const DECK: &Decklist = &[
     (4, "Test Changeling"),
     (2, "Test Hatchling"),
     (2, "Test Goblin Eater"),
+    (2, "Test Hellion"),
     (2, "Test Clone"),
     (1, "Test Blink"),
     (1, "Test Destroy"),
@@ -317,4 +338,34 @@ fn some_tokens_of_a_stack_are_devoured_and_the_rest_stay() {
     let counters = s.counters_of(eater, CounterKind::PlusOne);
     assert_eq!(counters, 3);
     assert_eq!(s.player(me).life() - before, 6);
+}
+
+/// Each creature devoured gives as many counters as there were creatures devoured, and the number
+/// it devoured is still the number of creatures.
+#[test]
+fn devour_x_gives_the_square_of_the_creatures_devoured() {
+    for (food, counters) in [
+        (&["Test Bear"][..], 1),
+        (&["Test Bear", "Test Goblin"], 4),
+        (&["Test Bear", "Test Goblin", "Test Changeling"], 9),
+    ] {
+        let mut g = with(&["Test Bear", "Test Goblin", "Test Changeling"]);
+        let before = life(&g);
+        let hellion = play(&mut g, "Test Hellion", None);
+        devour(&mut g, food);
+        g.pass_both();
+        assert_eq!(g.s.counters_of(hellion, CounterKind::PlusOne), counters);
+        assert_eq!(life(&g) - before, food.len() as i64, "devoured {food:?}");
+    }
+}
+
+/// Devouring nothing is allowed, and a 0/0 with no counters is put into the graveyard.
+#[test]
+fn devour_x_may_devour_nothing() {
+    let mut g = with(&["Test Bear"]);
+    let hellion = play(&mut g, "Test Hellion", None);
+    devour(&mut g, &[]);
+    g.decide();
+    assert_eq!(g.s.object(hellion).zone(), Zone::Graveyard);
+    assert_eq!(named(&g, "Test Bear").len(), 1);
 }

@@ -3,7 +3,7 @@
 //! says them.
 
 use super::{Ability, Behavior, Ctx, Effect, Filter, TriggerEvent};
-use crate::ability::{EntryKeyword, devour_of, entry_choice_of};
+use crate::ability::{EntryKeyword, devour_of, devours_that_many, entry_choice_of};
 use crate::continuous::{EntryAction, Replacement, Rewrite};
 use crate::cost::CostPart;
 use crate::effect::KeywordEffect;
@@ -23,6 +23,9 @@ impl Ctx {
     ) -> Option<String> {
         if let Some((per, filter)) = ability.replacement().and_then(devour_of) {
             return Some(self.devour_line(per, filter, reminder));
+        }
+        if let Some(filter) = ability.replacement().and_then(devours_that_many) {
+            return Some(self.devour_that_many_line(filter, reminder));
         }
         if let Some((keyword, n)) = ability.replacement().and_then(entry_choice_of) {
             return Some(self.entry_choice_line(keyword, n, reminder));
@@ -184,6 +187,23 @@ impl Ctx {
         )
     }
 
+    /// "Devour X, where X is the number of creatures devoured this way (As this creature enters, you
+    /// may sacrifice any number of creatures. It enters with X +1/+1 counters on it for each of
+    /// those creatures.)"
+    fn devour_that_many_line(&mut self, filter: &Filter, reminder: bool) -> String {
+        let (quality, those) = self.devoured_nouns(filter);
+        let quality = quality.map_or_else(String::new, |quality| format!("{quality} "));
+        let keyword =
+            format!("Devour {quality}X, where X is the number of {those} devoured this way");
+        if !reminder {
+            return keyword;
+        }
+        format!(
+            "{keyword} (As this creature enters, you may sacrifice any number of {those}. It enters \
+             with X +1/+1 counters on it for each of those {those}.)"
+        )
+    }
+
     /// Devour's rule as clauses, for a replacement no keyword line says.
     pub(in crate::render) fn devour_clauses(
         &mut self,
@@ -240,6 +260,26 @@ impl Ctx {
     ) -> Vec<String> {
         match action {
             EntryAction::Sacrifice => self.devour_clauses(this, per, filter),
+            EntryAction::SacrificeForThatMany => {
+                let (_, those) = self.devoured_nouns(filter);
+                let counters = times_that_many(per);
+                vec![
+                    format!("as {this} enters, you may sacrifice any number of {those}"),
+                    format!(
+                        "it enters with {counters} +1/+1 counters on it for each of those {those}"
+                    ),
+                ]
+            }
+            EntryAction::RemoveEveryCounter => {
+                let those = self.noun(*filter, Kind::Permanent).plural(Kind::Permanent);
+                let counters = counted(per, "+1/+1 counter", "+1/+1 counters");
+                vec![
+                    format!("as {this} enters, remove all counters from all {those}"),
+                    format!(
+                        "{this} enters with {counters} on it for each counter removed this way"
+                    ),
+                ]
+            }
             EntryAction::RevealFromHand => self.reveal_from_hand_clauses(this, per, filter),
             EntryAction::ExileFromGraveyard
             | EntryAction::ExileOneFromAnyGraveyard

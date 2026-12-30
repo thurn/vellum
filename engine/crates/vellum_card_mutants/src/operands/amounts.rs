@@ -343,6 +343,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .map(|(name, which)| (name, Amount::Devoured(which)))
             .collect(),
         Amount::DestroyedMatching(filter) => this_way::destroyed(*filter),
+        Amount::SacrificedMatching(filter) => this_way::sacrificed(*filter),
         Amount::PowerExiledMatching(filter) => this_way::power_exiled(*filter),
         Amount::DevouredMatching(which, filter) => devoured::matching(which, *filter),
         // Once, however often it has mutated, or for however many colors.

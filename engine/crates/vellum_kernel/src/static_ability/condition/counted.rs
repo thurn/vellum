@@ -299,6 +299,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
         | Amount::DestroyedMatching(_)
+        | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
@@ -348,6 +349,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Most(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
+        | Amount::PlayersWithAtLeastMore(..)
         | Amount::Devotion { .. }
         | Amount::ManaSymbols { .. }
         | Amount::If { .. }

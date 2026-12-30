@@ -242,6 +242,7 @@ impl Ctx {
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedMatching(_)
+            | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
@@ -296,6 +297,7 @@ impl Ctx {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::PlayersWithMore(..)
+            | Amount::PlayersWithAtLeastMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::ManaSymbols { .. }

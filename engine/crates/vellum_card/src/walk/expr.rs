@@ -428,6 +428,7 @@ impl Amount {
             Amount::WereAttached(filter)
             | Amount::WerePermanents(filter)
             | Amount::DestroyedMatching(filter)
+            | Amount::SacrificedMatching(filter)
             | Amount::PowerExiledMatching(filter) => filter.walk(visit),
             Amount::DevouredMatching(objects, filter) => {
                 objects.walk(visit);
@@ -502,7 +503,8 @@ impl Amount {
             }
             Amount::Most(players, amount)
             | Amount::Fewest(players, amount)
-            | Amount::PlayersWithMore(players, amount) => {
+            | Amount::PlayersWithMore(players, amount)
+            | Amount::PlayersWithAtLeastMore(players, _, amount) => {
                 players.walk(visit);
                 amount.walk(visit);
             }

@@ -25,6 +25,7 @@ impl Amount {
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedMatching(_)
+            | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
@@ -94,7 +95,8 @@ impl Amount {
             | Amount::Party(players) => players.needs_a_resolution(),
             Amount::Most(players, amount)
             | Amount::Fewest(players, amount)
-            | Amount::PlayersWithMore(players, amount) => {
+            | Amount::PlayersWithMore(players, amount)
+            | Amount::PlayersWithAtLeastMore(players, _, amount) => {
                 players.needs_a_resolution() || amount.needs_a_resolution()
             }
             Amount::Difference(from, less)

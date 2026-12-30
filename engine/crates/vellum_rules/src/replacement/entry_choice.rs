@@ -115,6 +115,12 @@ fn own_choice<L: Layout, T>(
 /// battlefield.”" It is remembered only in a game with a card that asks
 /// ([`remember_devoured`]).
 ///
+/// "Devour X, where X is the number of creatures devoured this way"
+/// ([`EntryAction::SacrificeForThatMany`]) is devour with that number as its N. "As this enters,
+/// remove all counters from all permanents" ([`EntryAction::RemoveEveryCounter`]) asks nothing.
+/// The permanent is not on the battlefield yet, and of two that enter together, the first takes
+/// every counter (see CR 614.12).
+///
 /// Amplify ([CR 702.38a]): "“Amplify N” means “As this object enters, reveal any number of
 /// cards from your hand that share a creature type with it. This permanent enters with N +1/+1
 /// counters on it for each card revealed this way. You can't reveal this card or any other cards
@@ -179,10 +185,14 @@ pub(crate) fn for_each<L: Layout>(
     };
     let player = super::entering_player(s, m.slot, m.entry.controller);
     let able = candidates(s, t, m.slot, player, action, filter, batch);
+    if let EntryAction::RemoveEveryCounter = action {
+        let removed = all_counters::remove(s, t, sink, m.slot, able)?;
+        return with_counters(m, removed, per);
+    }
     let (prompt, about) = match action {
         // The card type the question names, "Sacrifice any number of creatures", where the
         // filter is one.
-        EntryAction::Sacrifice => {
+        EntryAction::Sacrifice | EntryAction::SacrificeForThatMany => {
             let types = if let Filter::Types(types) = *filter {
                 types.0
             } else {
@@ -213,7 +223,7 @@ pub(crate) fn for_each<L: Layout>(
             Bitboard::single(m.slot),
         ),
         EntryAction::Process(_) => (Prompt::new(Purpose::Process), Bitboard::single(m.slot)),
-        EntryAction::RemoveAllCounters => {
+        EntryAction::RemoveAllCounters | EntryAction::RemoveEveryCounter => {
             (Prompt::remove_all_counters_each(), Bitboard::single(m.slot))
         }
         EntryAction::DiscardForCounters(_) => {
@@ -223,9 +233,11 @@ pub(crate) fn for_each<L: Layout>(
     // How many it may choose in all.
     let limit = match action {
         EntryAction::Sacrifice
+        | EntryAction::SacrificeForThatMany
         | EntryAction::RevealFromHand
         | EntryAction::ExileAnyFromYourGraveyard
         | EntryAction::RemoveAllCounters
+        | EntryAction::RemoveEveryCounter
         | EntryAction::DiscardForCounters(_) => u32::MAX,
         EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
         EntryAction::ExileOneFromAnyGraveyard
@@ -308,17 +320,20 @@ pub(crate) fn for_each<L: Layout>(
             chosen = 1;
         }
         // One for each counter removed, not for each permanent.
-        EntryAction::RemoveAllCounters => {
+        EntryAction::RemoveAllCounters | EntryAction::RemoveEveryCounter => {
             chosen = all_counters::remove(s, t, sink, m.slot, picked)?;
         }
         EntryAction::DiscardForCounters(kinds) => {
             discards::for_counters(s, t, sink, &mut m, (player, picked), (kinds, per))?;
             return Ok(m);
         }
-        EntryAction::Sacrifice => {
+        EntryAction::Sacrifice | EntryAction::SacrificeForThatMany => {
             m.entry.devoured_matching = devoured::matching(s, t, sink, &m, (player, picked))?;
             sacrifice(s, t, sink, m.slot, picked)?;
             m.entry.devoured = L::Count::try_from_u64(u64::from(chosen)).ok_or(Full::here())?;
+            if let EntryAction::SacrificeForThatMany = action {
+                chosen = chosen.checked_mul(chosen).ok_or(Full::here())?;
+            }
         }
         EntryAction::RevealFromHand => {
             for &card in order.iter() {
@@ -344,10 +359,16 @@ pub(crate) fn for_each<L: Layout>(
             );
         }
     }
-    if per == 0 {
+    with_counters(m, chosen, per)
+}
+
+/// `m`, whose permanent enters with `per` +1/+1 counters for each of `number`, all put on it at
+/// once.
+fn with_counters<L: Layout>(mut m: Move<L>, number: u32, per: u8) -> Result<Move<L>, Full> {
+    if number == 0 || per == 0 {
         return Ok(m);
     }
-    let count = L::Count::try_from_u64(u64::from(chosen) * u64::from(per)).ok_or(Full::here())?;
+    let count = L::Count::try_from_u64(u64::from(number) * u64::from(per)).ok_or(Full::here())?;
     m.entry.enters_with(CounterKind::PlusOne, count)?;
     Ok(m)
 }
@@ -487,7 +508,7 @@ fn candidates<L: Layout>(
 ) -> Bitboard<L::Slot> {
     let words = crate::card::Words::NONE;
     match action {
-        EntryAction::Sacrifice => s
+        EntryAction::Sacrifice | EntryAction::SacrificeForThatMany => s
             .battlefield()
             .iter()
             .copied()
@@ -523,7 +544,9 @@ fn candidates<L: Layout>(
             })
             .collect(),
         EntryAction::Process(n) => processing::candidates(s, slot, player, n, batch),
-        EntryAction::RemoveAllCounters => all_counters::candidates(s, t, slot, player, filter),
+        EntryAction::RemoveAllCounters | EntryAction::RemoveEveryCounter => {
+            all_counters::candidates(s, t, slot, player, filter)
+        }
         EntryAction::ExileFromGraveyard
         | EntryAction::ExileOneFromYourGraveyard
         | EntryAction::ExileAnyFromYourGraveyard => {

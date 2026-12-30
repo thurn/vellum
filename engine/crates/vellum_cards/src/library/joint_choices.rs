@@ -18,6 +18,7 @@ const DISCOVERY: &str = names::TEMPT_WITH_DISCOVERY;
 const TRUCE: &str = names::TEMPORARY_TRUCE;
 const KWAIN: &str = names::KWAIN_ITINERANT_MEDDLER;
 const OFFERING: &str = names::INTELLECTUAL_OFFERING;
+const FRONTIERS: &str = names::NEW_FRONTIERS;
 const FOREST: &str = names::FOREST;
 const SWAMPS: &[&str] = &[names::SWAMP; 5];
 const FORESTS: &[&str] = &[FOREST; 4];
@@ -219,6 +220,26 @@ const OFFERINGS: &[Scenario] =
         ]),
     ];
 
+const SEARCHING: &[Scenario] = &[
+    Scenario::new("New Frontiers waits for every player's search before any land enters")
+        .battlefield(P0, &[FOREST; 4])
+        .hand(P0, &[FRONTIERS, FOREST])
+        .library(P0, &[names::PLAINS, names::PLAINS])
+        .library(P1, &[names::SWAMP, names::SWAMP])
+        .actions(&[
+            ME.casts(FRONTIERS),
+            ME.x(1),
+            Resolve,
+            ME.yes(),
+            ME.picks_up_to(names::PLAINS),
+            ME.controls(names::PLAINS, 0),
+            THEM.yes(),
+            THEM.picks_up_to(names::SWAMP),
+            ME.tapped(names::PLAINS, 1),
+            THEM.tapped(names::SWAMP, 1),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (EXHUME, EXHUMING),
     (SHELL, SHELLING),
@@ -228,4 +249,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TRUCE, TRUCING),
     (KWAIN, MEDDLING),
     (OFFERING, OFFERINGS),
+    (FRONTIERS, SEARCHING),
 ];

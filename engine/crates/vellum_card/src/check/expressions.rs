@@ -74,9 +74,9 @@ impl Scope<'_> {
             Amount::UpkeepManaSpent(_) => Err(Malformed::NotYet(
                 "Amount::UpkeepManaSpent outside a cumulative upkeep paid trigger",
             )),
-            Amount::DestroyedMatching(filter) | Amount::PowerExiledMatching(filter) => {
-                self.left_kind(filter)
-            }
+            Amount::DestroyedMatching(filter)
+            | Amount::SacrificedMatching(filter)
+            | Amount::PowerExiledMatching(filter) => self.left_kind(filter),
             // Only a permanent's own memo says what it devoured.
             Amount::Fixed(_)
             | Amount::PermanentAndSpellColorsThisTurn
@@ -461,7 +461,8 @@ impl Scope<'_> {
             Amount::Tally(..) => Err(Malformed::Tally),
             Amount::Most(players, amount)
             | Amount::Fewest(players, amount)
-            | Amount::PlayersWithMore(players, amount) => {
+            | Amount::PlayersWithMore(players, amount)
+            | Amount::PlayersWithAtLeastMore(players, _, amount) => {
                 both(self.players(players), self.amount(amount))
             }
             Amount::PlayersWho(players, condition) => {

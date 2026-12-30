@@ -239,7 +239,24 @@ pub(super) static FORK: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// A 1/1 with "As this creature enters, remove all counters from all permanents. This creature enters
+/// with a +1/+1 counter on it for each counter removed this way."
+static THIEF: CardDef = vellum_card::definition::card(
+    "Test Thief",
+    &[Face {
+        types: Types::CREATURE,
+        has_mana_cost: true,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::replacing(
+            &Replacement::remove_every_counter_as_enters(1, &Filter::Any),
+        )],
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &THIEF,
     &LAND,
     &ISLAND,
     &MOUNTAIN,
@@ -261,6 +278,7 @@ static CARDS: CardTable = CardTable::new(&[
 ]);
 
 const DECK: &Decklist = &[
+    (4, "Test Thief"),
     (8, LAND.name),
     (8, ISLAND.name),
     (8, MOUNTAIN.name),
@@ -539,4 +557,62 @@ fn a_copy_of_the_spell_does_not_gain_the_bloodthirst_given_to_the_original() {
         .expect("the copy became a token");
     assert_eq!(g.s.counters_of(token, CounterKind::PlusOne), 0);
     assert_eq!(g.s.counters_of(vampire, CounterKind::PlusOne), 3);
+}
+
+/// Counters of every kind and controller go, and each is one +1/+1 counter. The counters that a
+/// player has stay.
+#[test]
+fn a_creature_that_takes_all_counters_counts_every_kind_and_spares_players() {
+    let mut g = game();
+    let mine = g.give(g.me, WALKER.name, Zone::Battlefield);
+    let theirs = g.give(g.them, PRISM.name, Zone::Battlefield);
+    g.s.board()
+        .set_counters(mine, CounterKind::Loyalty, 3)
+        .unwrap();
+    g.s.board()
+        .set_counters(theirs, CounterKind::Charge, 2)
+        .unwrap();
+    g.s.board()
+        .set_counters(theirs, CounterKind::PlusOne, 1)
+        .unwrap();
+    let them = g.them;
+    g.t.enable_starting_player_counters();
+    g.s.add_player_counters(them, CounterKind::Poison, 2)
+        .unwrap();
+    let thief = cast_with(&mut g, &[], &THIEF);
+    assert_eq!(g.s.counters_of(thief, CounterKind::PlusOne), 6);
+    assert_eq!(g.s.counters(theirs).total(), 0);
+    g.decide();
+    assert_ne!(
+        g.s.object(mine).zone(),
+        Zone::Battlefield,
+        "no loyalty left"
+    );
+    assert_eq!(g.s.player_counters(them).count(), 1);
+}
+
+/// Of two that enter at the same time, the first takes every counter, and neither takes from the
+/// other, which is not on the battlefield yet.
+#[test]
+fn of_two_that_enter_together_one_takes_every_counter() {
+    let mut g = game();
+    let prism = g.give(g.them, PRISM.name, Zone::Battlefield);
+    g.s.board()
+        .set_counters(prism, CounterKind::Charge, 4)
+        .unwrap();
+    let thieves = [0, 1].map(|_| g.give(g.me, THIEF.name, Zone::Hand));
+    event::move_batch(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        thieves.into_iter().collect(),
+        Zone::Battlefield,
+        Reason::Effect,
+        event::Entry::default(),
+    )
+    .unwrap();
+    let mut taken = thieves.map(|slot| g.s.counters_of(slot, CounterKind::PlusOne));
+    taken.sort_unstable();
+    assert_eq!(taken, [0, 4]);
+    assert_eq!(g.s.counters(prism).total(), 0);
 }
