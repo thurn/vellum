@@ -92,10 +92,9 @@ pub(super) fn instruction<L: Layout>(
 /// [`vellum_card::KeywordEffect::MoveAttackers`]: each of `attackers` that is attacking now
 /// attacks `player`, and nobody chooses anything. As with a reselection, it is not attacking
 /// anew ([CR 508.7a]) and restrictions on declaring attackers don't apply ([CR 508.7b]). The
-/// new player must be an opponent of its controller ([CR 508.7c]): "While reselecting which
-/// player, planeswalker, or battle a creature is attacking, that creature’s controller may
-/// choose only players and planeswalkers that are its controller’s opponents". Otherwise it
-/// keeps what it attacks. The outcome is the creatures that attack something else now.
+/// new player must be an opponent of its controller ([CR 508.7c]): "The reselected player,
+/// planeswalker, or battle must be an opponent of the attacking creature’s controller".
+/// Otherwise it keeps what it attacks. The outcome is the creatures that attack something else now.
 ///
 /// [CR 508.7a]: https://yawgatog.com/resources/magic-rules/#R5087a
 /// [CR 508.7b]: https://yawgatog.com/resources/magic-rules/#R5087b

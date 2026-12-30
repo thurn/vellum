@@ -7,6 +7,7 @@
 //! of target attacking creatures their opponents control. Those creatures are now attacking that
 //! player.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
