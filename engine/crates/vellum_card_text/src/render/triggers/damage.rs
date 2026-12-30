@@ -90,12 +90,10 @@ impl Ctx {
         let source = match trigger.subject {
             Subject::A(crate::Filter::Any) => "a source".to_owned(),
             // A spell deals damage too (CR 120.1), so the source is no permanent.
-            Subject::A(crate::Filter::Whose(&Players::EachOpponent)) if or_permanent => {
+            Subject::A(crate::Filter::Whose(&Players::EachOpponent)) => {
                 "a source an opponent controls".to_owned()
             }
-            Subject::A(crate::Filter::Whose(&Players::You)) if or_permanent => {
-                "a source you control".to_owned()
-            }
+            Subject::A(crate::Filter::Whose(&Players::You)) => "a source you control".to_owned(),
             Subject::A(filter @ (crate::Filter::Chosen(_) | crate::Filter::ColorWords(_))) => {
                 self.noun(filter, Kind::Source).indefinite(Kind::Source)
             }

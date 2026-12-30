@@ -31,7 +31,7 @@ pub(in crate::derive) fn counted_counter_openings(def: &'static CardDef) -> Vec<
         };
         let which = match removed {
             Removed::All => "all",
-            Removed::X | Removed::AnyNumber | Removed::Exactly(_) => "two",
+            Removed::X | Removed::AnyNumber | Removed::Exactly(_) | Removed::For(_) => "two",
         };
         let mut out = Opening::new(
             def,

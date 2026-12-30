@@ -171,10 +171,11 @@ fn own_counters(part: CostPart) -> Neighbours<CostPart> {
 
 /// A cost that removes X, any number or all of the counters of a kind: one of them alone, and all
 /// of them for the first two. "Any number" says what X does, which only the effect's words tell
-/// apart. "−X" as one loyalty counter, and as none. A number that the card prints has none.
+/// apart. "−X" as one loyalty counter, and as none. A number that the card prints or an effect
+/// reads has none here.
 fn counted_removal(part: CostPart) -> Neighbours<CostPart> {
     if let CostPart::This(CostAction::RemoveCounters(Some(kind), removed)) = part
-        && !matches!(removed, Removed::Exactly(_))
+        && !matches!(removed, Removed::Exactly(_) | Removed::For(_))
     {
         let mut out = vec![("1 counter".to_owned(), CostPart::remove(kind))];
         if removed != Removed::All {

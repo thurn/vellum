@@ -410,6 +410,52 @@ pub const THREE_LANDS: &[Scenario] = &[
         ]),
 ];
 
+const MAGISTRATE: &str = names::MAGNANIMOUS_MAGISTRATE;
+
+/// Player 0 sends their own Elk, mana value 2, back to its owner's graveyard with Lightning Bolt
+/// while Magnanimous Magistrate has `reprieve` counters.
+const fn reprieved(name: &'static str, reprieve: &'static [Permanent]) -> Scenario {
+    Scenario::new(name)
+        .permanents(P0, reprieve)
+        .battlefield(P0, &[ELK, names::MOUNTAIN])
+        .hand(P0, &[names::LIGHTNING_BOLT])
+        .interaction(&[names::LIGHTNING_BOLT])
+}
+
+/// "You may remove that many counters" asks for as many as the amount says, and a permanent with
+/// fewer can't pay ([CR 118.3]): "A player can't pay a cost without having the necessary resources
+/// to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+pub const MAY_REMOVE_AMOUNT: &[Scenario] = &[
+    reprieved(
+        "Removing as many counters as the mana value returns the creature",
+        &[Permanent::new(MAGISTRATE).counters(CounterKind::Reprieve, 2)],
+    )
+    .actions(&[
+        ME.casts(names::LIGHTNING_BOLT),
+        ME.targets(ELK),
+        Resolve,
+        Resolve,
+        ME.yes(),
+        ME.controls(ELK, 1),
+        ME.counters(MAGISTRATE, CounterKind::Reprieve, 0),
+    ]),
+    reprieved(
+        "A permanent with too few counters to remove asks nothing",
+        &[Permanent::new(MAGISTRATE).counters(CounterKind::Reprieve, 1)],
+    )
+    .actions(&[
+        ME.casts(names::LIGHTNING_BOLT),
+        ME.targets(ELK),
+        Resolve,
+        Resolve,
+        stack(0),
+        ME.has(Zone::Graveyard, ELK, 1),
+        ME.counters(MAGISTRATE, CounterKind::Reprieve, 1),
+    ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DRAKE, UNLESS_AMOUNT),
     (AWAKE, MAY_PAY_AMOUNT),
@@ -417,4 +463,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (PRISON, UNLESS_SACRIFICED),
     (RETRIBUTION, X_AMONG_CREATURES),
     (PEARL, THREE_LANDS),
+    (MAGISTRATE, MAY_REMOVE_AMOUNT),
 ];

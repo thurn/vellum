@@ -258,7 +258,7 @@ impl Cost {
     pub const fn removes_x(&self) -> Option<CounterKind> {
         match self.removes_counted() {
             Some((kind, Removed::X | Removed::AnyNumber)) => Some(kind),
-            Some((_, Removed::Exactly(_) | Removed::All)) | None => None,
+            Some((_, Removed::Exactly(_) | Removed::All | Removed::For(_))) | None => None,
         }
     }
 

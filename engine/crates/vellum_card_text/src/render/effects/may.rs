@@ -148,6 +148,10 @@ impl Ctx {
                     format!("{counters} from {}", self.this),
                 )
             }
+            [CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::For(_)))] => (
+                ("remove", "removes"),
+                format!("that many {} counters from {}", kind.name(), self.this),
+            ),
             // "You may remove three quest counters from among permanents you control."
             [
                 CostPart::Chosen(

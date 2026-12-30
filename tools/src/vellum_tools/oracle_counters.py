@@ -87,6 +87,9 @@ def forge_counters() -> dict[str, str]:
         out[kind] = kind.upper()
     # Custom counter type in Forge (`CounterCustomType`), not an enum constant.
     out["Void"] = "void"
+    # Magnanimous Magistrate's script, the one user of these counters, names them `REPR`, which is
+    # no enum constant's name, so Forge makes them a custom type of their own.
+    out["Reprieve"] = "REPR"
     return out
 
 

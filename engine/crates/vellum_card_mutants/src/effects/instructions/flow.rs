@@ -1,7 +1,8 @@
 //! Neighbouring values of instructions that may be done, or done again.
 
 use vellum_card::{
-    AbilityIx, Amount, Condition, Cost, CostPart, DieResult, Effect, Objects, Parity, Players, Stop,
+    AbilityIx, Amount, Condition, Cost, CostAction, CostPart, DieResult, Effect, Objects, Parity,
+    Players, Removed, Stop,
 };
 
 use super::super::super::costs::unsigned;
@@ -67,6 +68,18 @@ pub(super) fn unless(
             .into_iter()
             .map(|(name, amount)| (name, CostPart::PayCountersFor(kind, leak(amount))))
             .collect(),
+        [CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::For(amount)))] => {
+            amounts(*amount)
+                .into_iter()
+                .map(|(name, amount)| {
+                    let removed = Removed::For(leak(amount));
+                    (
+                        name,
+                        CostPart::This(CostAction::RemoveCounters(Some(kind), removed)),
+                    )
+                })
+                .collect()
+        }
         [CostPart::PayCounters(kind, n)] => unsigned(n)
             .filter(|&n| n > 0)
             .map(|n| (n.to_string(), CostPart::PayCounters(kind, n)))

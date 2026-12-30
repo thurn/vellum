@@ -29,6 +29,15 @@ pub enum Removed {
     ///
     /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
     AnyNumber,
+    /// "Remove that many reprieve counters": as many as the amount says when the cost is asked
+    /// for. Only an optional payment of an effect takes it, as that effect resolves
+    /// ([CR 118.12]), so no spell or activated ability does. A source with fewer counters can't
+    /// pay ([CR 118.3]): "A player can't pay a cost without having the necessary resources to
+    /// pay it fully." Magnanimous Magistrate.
+    ///
+    /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    For(&'static crate::Amount),
     /// "Remove all elixir counters": every counter of the kind there is as the cost is paid. It
     /// can be paid with none there. Essence Bottle and Molten Hydra.
     All,
