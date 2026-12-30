@@ -24507,5 +24507,50 @@
       "among",
       "least"
     ]
+  },
+  "Wall of Corpses": {
+    "reason": "wording",
+    "note": "\"Creature blocked by this creature\" is the creature this creature is blocking.",
+    "missing": [
+      "blocking"
+    ],
+    "extra": [
+      "blocked"
+    ]
+  },
+  "Divining Witch": {
+    "reason": "wording",
+    "note": "The chosen name is \"that name\", and the rest of the cards revealed this way, all but the named one, are exiled.",
+    "missing": [
+      "other",
+      "revealed"
+    ],
+    "extra": [
+      "rest"
+    ]
+  },
+  "Magnigoth Treefolk": {
+    "reason": "wording",
+    "note": "Each of the five lines grants one basic landwalk while you control a land of that type, which together is landwalk of each basic land type among your lands.",
+    "missing": [
+      "among",
+      "basic",
+      "land",
+      "landwalk",
+      "type"
+    ],
+    "extra": [
+      "forest",
+      "forestwalk",
+      "island",
+      "islandwalk",
+      "long",
+      "mountain",
+      "mountainwalk",
+      "plain",
+      "plainswalk",
+      "swamp",
+      "swampwalk"
+    ]
   }
 }
