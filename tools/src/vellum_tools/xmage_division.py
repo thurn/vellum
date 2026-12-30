@@ -166,34 +166,39 @@ def queue_amounts(
         raise Unsupported("the announced division does not match the total")
 
 
-def counters_before_other_target(cards: Cards, source: str) -> int | None:
-    """The counter total when XMage asks for Vellum's second target group first."""
+def trigger_counter_division(cards: Cards, source: str) -> tuple[int, bool] | None:
+    """The announced counter total and whether XMage takes it before a plain target."""
     for ability in cards.abilities(source):
         if ability["kind"] != "Triggered":
             continue
         instructions = cast(list[Json], ability.get("instructions", []))
-        if not any(
-            e["kind"] == "Destroy" and e.get("objects") == "Target 0"
-            for e in instructions
-        ):
-            continue
         for effect in instructions:
             total = effect.get("divided")
+            if effect["kind"] != "AddCounters" or not isinstance(total, int):
+                continue
             if (
-                effect["kind"] == "AddCounters"
-                and effect.get("objects") == "Target 1"
-                and isinstance(total, int)
+                effect.get("objects") == "Target 0"
+                and len(cast(list[Json], ability.get("targets", []))) == 1
+                and xmage_classes.uses(source, "new TargetPermanentAmount(")
+            ):
+                return total, False
+            if (
+                effect.get("objects") == "Target 1"
+                and any(
+                    e["kind"] == "Destroy" and e.get("objects") == "Target 0"
+                    for e in instructions
+                )
                 and xmage_classes.uses(source, "new TargetCreaturePermanentAmount(")
                 and xmage_classes.uses(source, "new SecondTargetPointer()")
             ):
-                return total
+                return total, True
     return None
 
 
 def announce_trigger_counters(
     exporter: Exporter, action: Json, position: Position, source: str | None
 ) -> bool:
-    """Reorder a trigger's target queues where XMage takes the divided targets first."""
+    """Queue a trigger's targets with their shares before any plain target XMage asks last."""
     if (
         action["kind"] not in ("Target", "TargetCount")
         or not position.stack
@@ -201,9 +206,10 @@ def announce_trigger_counters(
     ):
         return False
     source = source or cast(str, position.stack[-1]["name"])
-    total = counters_before_other_target(exporter.cards, source)
-    if total is None:
+    division = trigger_counter_division(exporter.cards, source)
+    if division is None:
         return False
+    total, has_destroy_target = division
     answers = [a for a in position.forced if a["kind"] in ("Target", "TargetCount")]
     if exporter.actions[exporter.index] is action:
         answers.append(action)
@@ -211,20 +217,23 @@ def announce_trigger_counters(
         answers.extend(announcements(exporter, position.stack))
     targets = [a for a in answers if a["kind"] == "Target"]
     counts = [number(a) for a in answers if a["kind"] == "TargetCount"]
-    if not targets or counts != [len(targets) - 1]:
+    divided = targets[1:] if has_destroy_target else targets
+    if not targets or counts != [len(divided)]:
         raise Unsupported(
             "a divided counter trigger with unfinished or interrupted targets"
         )
-    destroy, *divided = targets
     shares = [number(a) for a in answers if a["kind"] == "ChooseObject"]
-    who = exporter.player(destroy["player"])
+    who = exporter.player(targets[0]["player"])
     if divided:
         queue_amounts(exporter, who, position, divided, shares, total)
     elif shares:
         raise Unsupported("a divided counter trigger with shares and no recipients")
     else:
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
-    exporter.emit(target_command(who, cast(Json, destroy["pick"]), position, exporter))
+    if has_destroy_target:
+        exporter.emit(
+            target_command(who, cast(Json, targets[0]["pick"]), position, exporter)
+        )
     exporter.taken.update(id(answer) for answer in answers)
     return True
 

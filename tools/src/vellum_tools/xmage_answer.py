@@ -438,6 +438,24 @@ def queue_answer(
         kind == "ChooseObject"
         and card is not None
         and p.purpose == "arrange"
+        and xmage_arrange.takes_then_orders_library_top(exporter.cards, resolving)
+    ):
+        if p.hand_picks_remaining is not None:
+            take(exporter, who, resolving, card, p.hand_picks_remaining)
+            if p.hand_picks_remaining == 1:
+                remaining = p.surveil_look.copy()
+                remaining.remove(card)
+                if len(set(remaining)) == 1:
+                    xmage_arrange.finish_order(
+                        exporter, who, xmage_arrange.Surveil(remaining)
+                    )
+        else:
+            xmage_arrange.reorder(exporter, who, p.surveil_look, card)
+        return
+    if (
+        kind == "ChooseObject"
+        and card is not None
+        and p.purpose == "arrange"
         and xmage_arrange.orders_library_top(exporter.cards, resolving)
     ):
         xmage_arrange.reorder(exporter, who, p.surveil_look, card)

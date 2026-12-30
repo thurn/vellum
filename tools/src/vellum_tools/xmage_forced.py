@@ -8,7 +8,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
 from .additional_costs import beholds_several
-from . import xmage_classes
+from . import xmage_arrange, xmage_classes
 from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_guards import refuse_declined_siege_cast
 from .xmage_java import STEPS, java_string
@@ -267,6 +267,15 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         return
     if kind in FORCED_CHOICES and "card" in pick:
         who = exporter.player(answer["player"])
+        if answer.get("purpose") == "arrange" and exporter.index:
+            previous = exporter.trace[exporter.index - 1]
+            source = cast(str, previous.stack[-1]["name"]) if previous.stack else ""
+            if xmage_arrange.takes_then_orders_library_top(exporter.cards, source):
+                if exporter.surveil is not None:
+                    # Vellum finished the order silently once only identical cards remained.
+                    xmage_arrange.finish_order(exporter, who, exporter.surveil)
+                    exporter.surveil = None
+                return
         if answer.get("purpose") == "arrange" and (
             (source := resolved_last(exporter)) is not None
             and xmage_classes.uses(source, "RevealLibraryPickControllerEffect")
@@ -341,7 +350,19 @@ def identical_take(exporter: Exporter, p: Position) -> None:
         return
     taken = dig.get("take")
     if isinstance(taken, int):
-        if dig.get("rest") != "Any" or len(p.forced) != dig.get("count"):
+        if len(p.forced) != dig.get("count"):
+            return
+        if xmage_arrange.takes_then_orders_library_top(exporter.cards, source):
+            who = exporter.player(p.forced[0]["player"])
+            count = min(taken, len(p.forced))
+            queue_take(exporter, who, [name] * count)
+            xmage_arrange.finish_order(
+                exporter, who, xmage_arrange.Surveil([name] * (len(p.forced) - count))
+            )
+            if exporter.take_pending == source:
+                exporter.take_pending = None
+            return
+        if dig.get("rest") != "Any":
             return
         count = taken
     else:

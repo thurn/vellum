@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from . import xmage_classes
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
@@ -59,12 +60,28 @@ def orders_library_top(cards: Cards, source: str) -> bool:
     )
 
 
+def takes_then_orders_library_top(cards: Cards, source: str) -> bool:
+    """Whether XMage asks which cards to take before ordering the rest on top."""
+    dig = cards.instruction(source, "Dig")
+    return (
+        dig is not None
+        and isinstance(dig.get("take"), int)
+        and not dig.get("top")
+        and dig.get("rest") == "Top"
+        and xmage_classes.uses(source, "new LookLibraryAndPickControllerEffect(")
+    )
+
+
+def finish_order(exporter: Exporter, who: str, order: Surveil) -> None:
+    """Queue the top order without a surveil's graveyard target."""
+    exporter.lines.extend(order.commands(who)[1:])
+
+
 def reorder(exporter: Exporter, who: str, looked: list[str], card: str) -> None:
     """One pick, from the top down, of the cards to put back. XMage takes the whole order
     at once, so the lines come with the last pick."""
     order = exporter.surveil or Surveil(looked.copy())
     done = order.pick("ChooseObject", card)
     if done:
-        # A surveil's cards left on top, with nothing to target.
-        exporter.lines.extend(order.commands(who)[1:])
+        finish_order(exporter, who, order)
     exporter.surveil = None if done else order
