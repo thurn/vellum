@@ -27,6 +27,81 @@ def crate(root: Path, directory: str, name: str, extra: str, source: str) -> Non
     (root / directory / "src/lib.rs").write_text(source)
 
 
+def test_base_checkout_preserves_cargo_inputs_without_unrelated_data(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "full"
+    root.mkdir()
+    (root / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["engine/crates/*"]\nresolver = "3"\n'
+    )
+    (root / "Cargo.lock").write_text(
+        'version = 4\n[[package]]\nname = "api"\nversion = "0.1.0"\n'
+    )
+    toolchain = paths.REPO / "rust-toolchain.toml"
+    (root / toolchain.name).write_bytes(toolchain.read_bytes())
+    (root / ".cargo").mkdir()
+    (root / ".cargo/config.toml").write_text("[net]\noffline = true\n")
+    crate(root, "engine/crates/api", "api", '[lib]\npath = "entry.rs"\n', "")
+    api = root / "engine/crates/api"
+    (api / "src/lib.rs").rename(api / "entry.rs")
+    for target in (
+        "build.rs",
+        "src/bin/tool/main.rs",
+        "tests/check.rs",
+        "benches/run.rs",
+        "examples/demo.rs",
+    ):
+        (api / target).parent.mkdir(parents=True, exist_ok=True)
+        (api / target).write_text("fn main() {}\n")
+    (root / "data").mkdir()
+    large = root / "data/unrelated.bin"
+    large.write_bytes(bytes(4 * 1024 * 1024))
+    modules.git(root, "init", "-q")
+    modules.git(root, "add", ".")
+    modules.git(
+        root,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "-qm",
+        "test: base",
+    )
+    base = modules.git(root, "rev-parse", "HEAD").strip()
+
+    def size(tree: Path) -> int:
+        return sum(
+            p.stat().st_size
+            for p in tree.rglob("*")
+            if p.is_file() and ".git" not in p.parts
+        )
+
+    old = tmp_path / "dependency"
+    modules.checkout_base(root, old, base, {})
+    modules.boundary.require_base_tree(old, base)
+    assert size(root) - size(old) >= large.stat().st_size
+    policy = modules.graph.Policy()
+    assert modules.graph.cache_key(root, policy) == modules.graph.cache_key(old, policy)
+
+    def targets(tree: Path) -> set[Path]:
+        package = modules.graph.read_metadata(tree)["packages"][0]
+        sources = {Path(target["src_path"]) for target in package["targets"]}
+        assert all(path.is_file() for path in sources)
+        return {path.resolve().relative_to(tree.resolve()) for path in sources}
+
+    assert targets(old) == targets(root)
+
+    adapted = tmp_path / "adaptation"
+    large.write_bytes(b"changed")
+    modules.checkout_base(
+        root, adapted, base, modules.git_changes.changed_paths(root, base)
+    )
+    assert not (adapted / "data/unrelated.bin").exists()
+    assert not (adapted / "engine/crates/api/entry.rs").exists()
+
+
 @pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
 def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

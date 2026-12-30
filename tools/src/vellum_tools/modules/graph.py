@@ -13,7 +13,7 @@ import os
 import platform
 import subprocess
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -313,6 +313,20 @@ def check_rules_reviews(
                 raise ValueError(f"{directory}: unreviewed rules dependency {key}")
 
 
+# The base checkout and the graph cache must see the same implicit Cargo targets.
+TARGET_FILES = ("build.rs", "src/main.rs", "src/lib.rs")
+TARGET_DIRS = ("src/bin", "tests", "examples", "benches")
+TARGET_GLOBS = ("*.rs", "*/main.rs")
+
+
+def workspace_crates(root: Path) -> Iterator[Path]:
+    members = manifest.table(root / "Cargo.toml")["workspace"]["members"]
+    for pattern in members:
+        for crate in root.glob(pattern):
+            if (crate / "Cargo.toml").is_file():
+                yield crate
+
+
 def cache_key(root: Path, policy: Policy) -> str:
     """Hash workspace inputs and Cargo's implicit target names, never Rust bodies."""
     home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
@@ -343,19 +357,15 @@ def cache_key(root: Path, policy: Policy) -> str:
     for name in ("config", "config.toml"):
         if (home / name).is_file():
             digest.update((home / name).read_bytes())
-    members = manifest.table(root / "Cargo.toml")["workspace"]["members"]
-    for pattern in members:
-        for crate in root.glob(pattern):
-            if not (crate / "Cargo.toml").is_file():
-                continue
-            inputs.append((crate / "Cargo.toml").relative_to(root).as_posix())
-            for target in ("build.rs", "src/main.rs", "src/lib.rs"):
-                if (crate / target).is_file():
-                    inputs.append((crate / target).relative_to(root).as_posix())
-            for folder in ("src/bin", "tests", "examples", "benches"):
-                for glob in ("*.rs", "*/main.rs"):
-                    for path in (crate / folder).glob(glob):
-                        inputs.append(path.relative_to(root).as_posix())
+    for crate in workspace_crates(root):
+        inputs.append((crate / "Cargo.toml").relative_to(root).as_posix())
+        for target in TARGET_FILES:
+            if (crate / target).is_file():
+                inputs.append((crate / target).relative_to(root).as_posix())
+        for folder in TARGET_DIRS:
+            for glob in TARGET_GLOBS:
+                for path in (crate / folder).glob(glob):
+                    inputs.append(path.relative_to(root).as_posix())
     for path in sorted(inputs):
         digest.update(json.dumps(path).encode())
         if not path.endswith(".rs"):

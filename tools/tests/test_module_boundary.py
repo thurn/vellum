@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from vellum_tools import git_changes
 from vellum_tools.ignite import modules
 from vellum_tools.modules import boundary, sync
 
@@ -124,10 +125,92 @@ def test_module_policy_rejects_duplicate_fields(trees: Trees) -> None:
     assert "duplicate field 'core'" in result.message
 
 
-def test_isolated_edit(trees: Trees) -> None:
+def compare(trees: Trees, expected: boundary.Classification) -> None:
     root, old = trees
+    base = git(old, "rev-parse", "HEAD")
+    assert boundary.check(root, old, base=base) == expected
+    assert modules.verify(root, base, git_changes.changed_paths(root, base)) == expected
+
+
+def compare_failure(trees: Trees, message: str) -> None:
+    root, old = trees
+    base = git(old, "rev-parse", "HEAD")
+    with pytest.raises(ValueError, match=message):
+        boundary.check(root, old, base=base)
+    with pytest.raises(ValueError, match=message):
+        modules.verify(root, base, git_changes.changed_paths(root, base))
+
+
+def update_base(trees: Trees) -> None:
+    root, old = trees
+    commit(root, "")
+    git(old, "checkout", "-q", "--detach", git(root, "rev-parse", "HEAD"))
+
+
+def register(root: Path, name: str) -> None:
+    path = root / "modules" / name / "module.toml"
+    path.write_text(path.read_text().replace("kind = []", 'kind = ["mode"]'))
+    sync.write(sync.changes(root / "modules"))
+
+
+@pytest.mark.parametrize("change", ["add", "remove", "replace"])
+def test_core_registration_changes(trees: Trees, change: str) -> None:
+    root, _ = trees
+    ids = []
+    if change != "add":
+        register(root, "demo")
+        update_base(trees)
+        git(root, "rm", "-qr", "modules/demo")
+        sync.write(sync.changes(root / "modules"))
+        ids.append("demo")
+    if change != "remove":
+        sync.scaffold(root / "modules", "other", ("rules",))
+        register(root, "other")
+        ids.append("other")
+    module_policy(
+        root, main_menu=["commander", "other"] if change != "remove" else ["commander"]
+    )
+    commit(root, f"Adapts-Modules: {', '.join(ids)}: update the registered modes")
+    compare(trees, boundary.Classification("core", tuple(ids)))
+
+
+@pytest.mark.parametrize(
+    ("missing", "message"),
+    [
+        ("modules/demo/module.toml", "missing manifest"),
+        ("modules/registry/rules/src/lib.rs", "stale generated registry"),
+        (f"{API}/Cargo.toml", "invalid local dependency path"),
+    ],
+)
+def test_missing_input_in_base_fails_closed(
+    trees: Trees, missing: str, message: str
+) -> None:
+    root, _ = trees
+    git(root, "rm", "-q", missing)
+    update_base(trees)
+    git(root, "checkout", "HEAD^", "--", missing)
+    register(root, "demo")
+    put(root, f"{API}/src/lib.rs", "pub fn changed() {}")
+    commit(root, "Adapts-Modules: demo: change the setup API")
+    compare_failure(trees, message)
+
+
+def test_renamed_core_input_only_existed_in_base(trees: Trees) -> None:
+    root, _ = trees
+    path = f"{API}/resources/input[1].txt"
+    put(root, path, "old input")
+    update_base(trees)
+    git(root, "mv", path, "outside.txt")
+    put(root, SOURCE, "// Stop using the old input.\n")
+    commit(root, "Adapts-Modules: demo: remove the old input")
+    compare(trees, boundary.Classification("core", ("demo",)))
+
+
+def test_isolated_edit(trees: Trees) -> None:
+    root, _ = trees
+    compare(trees, boundary.Classification("core"))
     put(root, SOURCE, "// New module implementation\n")
-    assert boundary.check(root, old) == boundary.Classification("module", ("demo",))
+    compare(trees, boundary.Classification("module", ("demo",)))
 
 
 def test_rename_outside_module(trees: Trees) -> None:
@@ -191,11 +274,11 @@ def test_isolated_rejects_trailer(trees: Trees, trailer: str) -> None:
 
 
 def test_core_adaptation_uses_base_side_of_removed_input(trees: Trees) -> None:
-    root, old = trees
+    root, _ = trees
     (root / API / "src/lib.rs").unlink()
     put(root, SOURCE, "// Adapt to new setup\n")
     commit(root, "Adapts-Modules: demo: remove use of the old setup API")
-    assert boundary.check(root, old) == boundary.Classification("core", ("demo",))
+    compare(trees, boundary.Classification("core", ("demo",)))
 
 
 @pytest.mark.parametrize(
@@ -208,16 +291,15 @@ def test_core_adaptation_uses_base_side_of_removed_input(trees: Trees) -> None:
 def test_core_rejects_unrelated_or_extra_declarations(
     trees: Trees, trailer: str, message: str
 ) -> None:
-    root, old = trees
+    root, _ = trees
     put(root, SOURCE, "// Updated\n")
     put(root, "misc.txt", "Unrelated\n")
     commit(root, trailer)
-    with pytest.raises(ValueError, match=message):
-        boundary.check(root, old)
+    compare_failure(trees, message)
 
 
 def test_lock_change_requires_graph_validation(trees: Trees) -> None:
-    root, old = trees
+    root, _ = trees
     put(root, SOURCE, "// Updated\n")
     lock = root / "Cargo.lock"
     lock.write_text(
@@ -226,8 +308,7 @@ def test_lock_change_requires_graph_validation(trees: Trees) -> None:
             'name = "vellum_module"\nversion = "0.2.0"',
         )
     )
-    with pytest.raises(ValueError, match="unrelated Cargo.lock changes"):
-        boundary.check(root, old)
+    compare_failure(trees, "unrelated Cargo.lock changes")
 
 
 SAVE_DIRECTORY = "modules/demo/saves"

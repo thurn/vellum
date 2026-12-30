@@ -47,22 +47,18 @@ def core_evidence(root: Path, ids: set[str], paths: set[str]) -> set[str]:
     """Find changed local inputs reachable in this side's locked graph."""
     if not ids:
         return set()
-    workspace = manifest.table(root / "Cargo.toml")["workspace"]
     lock = graph.lock_packages(manifest.table(root / LOCK))
     changed_packages: set[str] = set()
-    for pattern in workspace["members"]:
-        for directory in root.glob(pattern):
-            if not (directory / "Cargo.toml").is_file():
-                continue
-            relative = directory.relative_to(root).as_posix()
-            if relative.startswith("modules/"):
-                continue
-            if any(
-                path.startswith(f"{relative}/") and (root / path).is_file()
-                for path in paths
-            ):
-                package = manifest.table(directory / "Cargo.toml")["package"]
-                changed_packages.add(package["name"])
+    for directory in graph.workspace_crates(root):
+        relative = directory.relative_to(root).as_posix()
+        if relative.startswith("modules/"):
+            continue
+        if any(
+            path.startswith(f"{relative}/") and (root / path).is_file()
+            for path in paths
+        ):
+            package = manifest.table(directory / "Cargo.toml")["package"]
+            changed_packages.add(package["name"])
     affected = set()
     for module_id in ids:
         names = {manifest.package_name(module_id, role) for role in manifest.ROLES}

@@ -119,7 +119,69 @@ def select(
     return selected
 
 
-def verify(root: Path, base: str, changes: dict[str, str | None]) -> None:
+def explicit_targets(crate: Path) -> set[Path]:
+    """Cargo also accepts target paths outside the crate's usual source directories."""
+    data = manifest.table(crate / "Cargo.toml")
+    targets = [data.get("lib", {})]
+    for kind in ("bin", "example", "test", "bench"):
+        targets.extend(data.get(kind, []))
+    sources = {crate / target["path"] for target in targets if "path" in target}
+    build = data.get("package", {}).get("build")
+    if isinstance(build, str):
+        sources.add(crate / build)
+    return sources
+
+
+def checkout_base(
+    root: Path, old: Path, base: str, core: dict[str, str | None]
+) -> None:
+    """Keep the complete module and registry trees, including unexpected entries."""
+    git(root, "clone", "--quiet", "--shared", "--no-checkout", str(root), str(old))
+    patterns = ["/modules/", "Cargo.toml", "/Cargo.lock", ".gitattributes"]
+    if not core:
+        # Only an isolated dependency edit runs Cargo's workspace graph comparison.
+        patterns.extend(["/.cargo/", "/rust-toolchain", "/rust-toolchain.toml"])
+        patterns.extend(f"**/{path}" for path in graph.TARGET_FILES)
+        patterns.extend(
+            f"**/{folder}/{glob}"
+            for folder in graph.TARGET_DIRS
+            for glob in graph.TARGET_GLOBS
+        )
+    git(old, "sparse-checkout", "set", "--no-cone", *patterns)
+    git(old, "checkout", "--quiet", "--detach", base)
+
+    extra: set[str] = set()
+    for crate in graph.workspace_crates(old):
+        relative = crate.relative_to(old).as_posix()
+        if relative.startswith("modules/"):
+            continue
+        if core:
+            # core_evidence checks file existence on both sides, including the old
+            # name of a renamed file. A new path has no blob in the base.
+            extra.update(
+                path
+                for path, blob in core.items()
+                if blob is not None and path.startswith(f"{relative}/")
+            )
+        else:
+            for target in explicit_targets(crate):
+                extra.add(target.resolve().relative_to(old.resolve()).as_posix())
+    if extra:
+        # These are literal Git names, possibly containing wildcards or newlines.
+        git_changes.git(
+            old,
+            "--literal-pathspecs",
+            "checkout",
+            "--ignore-skip-worktree-bits",
+            "--pathspec-from-file=-",
+            "--pathspec-file-nul",
+            stdin="".join(f"{path}\0" for path in sorted(extra)),
+        )
+
+
+def verify(
+    root: Path, base: str, changes: dict[str, str | None]
+) -> boundary.Classification:
     """Run the boundary on the listing's own diff, so that Git scans the tree once."""
     changed = set(changes)
     owned = [p for p in changed if p.startswith("modules/") and p.count("/") >= 2]
@@ -132,13 +194,12 @@ def verify(root: Path, base: str, changes: dict[str, str | None]) -> None:
             for p in owned
         )
     ):
-        boundary.check(root, base=base, changes=changes)
-        return
+        return boundary.check(root, base=base, changes=changes)
     with tempfile.TemporaryDirectory(prefix="module-base-", dir=root.parent) as temp:
         old = Path(temp)
-        git(root, "clone", "--quiet", "--shared", "--no-checkout", str(root), str(old))
-        git(old, "checkout", "--quiet", "--detach", base)
-        boundary.check(root, old, base=base, changes=changes)
+        core = {p: changes[p] for p in changed.difference(owned, {boundary.LOCK})}
+        checkout_base(root, old, base, core)
+        return boundary.check(root, old, base=base, changes=changes)
 
 
 def listing(root: Path, stage: str) -> list[Listed]:
