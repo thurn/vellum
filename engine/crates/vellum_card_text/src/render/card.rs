@@ -19,7 +19,7 @@ pub(super) use casting::dashed_cost;
 pub use casting::render_given_up;
 pub use chapters::render_chapter;
 use intrinsic::{adds_lost_intrinsic_mana, intrinsic_line};
-use merged::merged;
+pub(in crate::render) use merged::merged;
 pub(super) use modes::mode_line;
 pub use modes::{render_chosen_modes, render_mode};
 use printed_word::with_flavor_word;

@@ -22231,5 +22231,29 @@
       "condition, it still affects that object even if the object has changed ",
       "characteristics.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Calculating Lich",
+    "scenario": "generated 10: attack on the battlefield with filter partners",
+    "reason": [
+      "XMage listens for the one declared-attackers event, which names no ",
+      "attacking creature, so it finds no defender and the ability never ",
+      "triggers. It triggers once for each creature declared as an attacker ",
+      "against an opponent."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/c/CalculatingLich.java",
+      "#CalculatingLichTriggeredAbility.checkTrigger"
+    ],
+    "cr": [
+      "CR 508.3a (https://yawgatog.com/resources/magic-rules/#R5083a): \"An ",
+      "ability that reads 'Whenever [a creature] attacks, . . .' triggers if ",
+      "that creature is declared as an attacker. Similarly, 'Whenever [a ",
+      "creature] attacks [a player, planeswalker, or battle], . . .' triggers ",
+      "if that creature is declared as an attacker attacking that player or ",
+      "permanent. Such abilities won't trigger if a creature is put onto the ",
+      "battlefield attacking.\""
+    ]
   }
 ]

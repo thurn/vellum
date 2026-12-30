@@ -39,6 +39,7 @@ mod plays;
 mod plot_one;
 mod proliferated;
 mod riders;
+mod said_once;
 mod shapes;
 mod subject;
 mod unless;
@@ -124,6 +125,10 @@ impl Ctx {
             .or_else(|| self.any_number_sacrificed_then_sought(effects))
             .or_else(|| self.any_number_sacrificed_then_exiled(effects))
             .or_else(|| self.any_number_moved_then_counted(effects))
+            .or_else(|| self.any_number_exiled_then_token_each(effects))
+            .or_else(|| self.exiled_then_counters_by_its_power(effects))
+            .or_else(|| self.returned_of_your_color(effects))
+            .or_else(|| self.counters_then_untap_them(effects))
             .or_else(|| self.discard_any_number_then_investigate(effects))
             .or_else(|| self.reveal_from_hand_or_top(effects))
             .or_else(|| self.any_number_from_milled(effects))

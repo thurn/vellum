@@ -1374,3 +1374,40 @@ def test_damage_a_player_may_take_to_stop_an_instruction() -> None:
         "~ deals 1 damage to target creature unless that creature's controller has ~ "
         "deal 2 damage to them ."
     )
+
+
+@pytest.mark.parametrize(
+    "oracle,rendered,same",
+    [
+        (
+            "If a permanent you controlled left the battlefield this turn, draw a card.",
+            "If a permanent left the battlefield under your control this turn, draw a card.",
+            True,
+        ),
+        (
+            "If a permanent you controlled left the battlefield this turn, draw a card.",
+            "If a permanent entered the battlefield under your control this turn, draw a card.",
+            False,
+        ),
+        (
+            "Exile up to one target creature card from a graveyard. If you do, draw a card.",
+            "Exile up to one target creature card from a graveyard. If you exiled a card this "
+            "way, draw a card.",
+            True,
+        ),
+        (
+            "Exile up to one target creature card from a graveyard. If you do, draw a card.",
+            "Exile up to one target creature card from a graveyard. If you exiled a creature "
+            "this way, draw a card.",
+            False,
+        ),
+        (
+            # A token exiled this way is no card.
+            "Exile up to one target creature. If you do, draw a card.",
+            "Exile up to one target creature. If you exiled a card this way, draw a card.",
+            False,
+        ),
+    ],
+)
+def test_departures_and_optional_exiles(oracle: str, rendered: str, same: bool) -> None:
+    assert (card_words.spoken(oracle) == card_words.spoken(rendered)) is same

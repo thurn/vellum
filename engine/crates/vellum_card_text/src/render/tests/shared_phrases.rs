@@ -9,10 +9,10 @@ use crate::effect::build::{
     that_player, those,
 };
 use crate::prelude::{
-    Ability, Amount, CardDef, Colors, Condition, DamageMatch, Effect, Face, Filter, Objects,
-    Players, PreventSide, Prevention, Recipients, Replacement, Rewrite, TargetSpec, Trigger,
-    TurnStep, Types, Zone, discard, draw, if_then, mana, sacrifice, sacrifice_chosen, sequence,
-    this, when_enters, you,
+    Ability, Amount, CardDef, Colors, Condition, DamageMatch, Effect, Face, Filter, LayerSpec,
+    Modification, Objects, Players, PreventSide, Prevention, Recipients, Replacement, Rewrite,
+    TargetSpec, Trigger, TurnStep, Types, Zone, discard, draw, if_then, mana, sacrifice,
+    sacrifice_chosen, sequence, this, when_enters, you,
 };
 use crate::{ChosenKind, Replaced};
 
@@ -245,4 +245,41 @@ fn a_player_who_had_to_and_did_not_could_not() {
         "Choose a nonland card name. Target player reveals their hand. That player discards a \
          card with that name. If they can't, you draw a card."
     );
+}
+
+#[test]
+fn entering_and_leaving_grants_are_one_sentence_only_with_one_effect() {
+    static DRAW: Effect = draw(you(), 1);
+    static TWO: Effect = draw(you(), 2);
+    static COMMANDERS: LayerSpec = LayerSpec {
+        affected: permanents(crate::Filter::Types(Types::CREATURE)),
+        condition: None,
+        modifications: &[Modification::grant(0), Modification::grant(1)],
+    };
+    static SAME: CardDef = one_face(
+        "Test Sage",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::static_ability(&COMMANDERS)])
+            .grants(&[
+                when_enters(&DRAW),
+                Ability::triggered(&Trigger::LEAVES)
+                    .effect(&DRAW)
+                    .in_paragraph_before(),
+            ])],
+    );
+    static OTHER: CardDef = one_face(
+        "Test Scholar",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::static_ability(&COMMANDERS)])
+            .grants(&[
+                when_enters(&DRAW),
+                Ability::triggered(&Trigger::LEAVES)
+                    .effect(&TWO)
+                    .in_paragraph_before(),
+            ])],
+    );
+    assert!(render(&SAME).contains(" enters or leaves the battlefield, draw a card.\""));
+    assert!(!render(&OTHER).contains("enters or leaves"));
 }

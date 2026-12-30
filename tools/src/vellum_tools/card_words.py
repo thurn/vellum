@@ -358,6 +358,18 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     (r"\bif you control one or more (\w+?)s\b", r"if you control a \1"),
     # A comparison with one number says "exactly" or not.
     (r"\bis exactly (\d+)\b", r"is \1"),
+    # What you controlled when it left is what left under your control (CR 603.10a). Only a
+    # permanent that left this turn is matched, so that one that died or entered still differs.
+    (
+        r"\ba permanent you controlled left the battlefield this turn\b",
+        "a permanent left the battlefield under your control this turn",
+    ),
+    # "If you do" after exiling up to one target card asks whether a card was exiled. Only the
+    # sentence right after that exile is matched, so that a changed condition still differs.
+    (
+        r"(\bexile up to one target [^.]*\bcard\b[^.]*\. )if you exiled a card this way\b",
+        r"\1if you do",
+    ),
     # One player attacks, so "a player attacks with three or more creatures" (Aurelia) and
     # "three or more creatures attack" (Argent Dais) say the same.
     (
