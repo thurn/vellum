@@ -510,6 +510,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"(?:its|their) other types\b",
         r"\1",
     ),
+    # A player just chosen at random is "that player" on the card and "the chosen player"
+    # in the rendered text.
+    (
+        r"(\bchoose (?:a player|an opponent) at random ?\. )the chosen player\b",
+        r"\1that player",
+    ),
     # "They lose 3 life" names a player again: only players lose life.
     (r"\bthey lose (?=(?:(?:\d+|x) life|half their life)\b)", "that player loses "),
     # A card just exiled is played "from exile", which Oracle text says or leaves out.

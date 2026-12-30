@@ -849,6 +849,30 @@
   },
   {
     "oracle": "xmage",
+    "card": "Wildfire Devils",
+    "scenario": "Wildfire Devils copies a card the opponent drawn at random exiles",
+    "gap": "XMage draws the player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wildfire Devils",
+    "scenario": "Wildfire Devils does nothing when the player drawn has no spell card",
+    "gap": "XMage draws the player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wildfire Devils",
+    "scenario": "generated 11: play a land on the battlefield",
+    "gap": "XMage draws the player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wildfire Devils",
+    "scenario": "generated 18: wait for a step twice on the battlefield",
+    "gap": "XMage draws the player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Wildgrowth Archaic",
     "scenario": "Runadi's counters and the Archaic's add together",
     "gap": "With both entry effects waiting on Craw Wurm, XMage asks its player which to apply first, and the exporter writes no answer, so XMage fails with \"Missing CHOICE def\". The counters total the same in either order."
