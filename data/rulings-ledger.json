@@ -14908,6 +14908,18 @@
       "covered": "Effect::Explore"
     }
   ],
+  "Serpent's Soul-Jar": [
+    {
+      "published_at": "2021-02-05",
+      "hash": "98d21088fc7b",
+      "covered": "Objects::TriggeredOnIn"
+    },
+    {
+      "published_at": "2021-02-05",
+      "hash": "d3041ffde1ae",
+      "covered": "Governed::CastOneExiledWithThis"
+    }
+  ],
   "Shadowspear": [
     {
       "published_at": "2020-01-24",

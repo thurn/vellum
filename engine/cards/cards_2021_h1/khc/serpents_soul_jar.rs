@@ -46,6 +46,8 @@ pub mod scenarios {
     const KEY: &str = Card::VoltaicKey;
     const ELVES: &str = Card::LlanowarElves;
     const BOLT: &str = Card::LightningBolt;
+    const OPALESCENCE: &str = Card::Opalescence;
+    const PROWESS: &str = Card::ProwessOfTheFair;
 
     pub const SCENARIOS: &[Scenario] = &[
         // The second activation's permission is its own, so a turn with two casts two.
@@ -93,6 +95,50 @@ pub mod scenarios {
                 ME.casts(ELVES),
                 Resolve,
                 ME.controls(ELVES, 2),
+            ]),
+        Scenario::new("An Elf that dies after the Jar's ability resolves may be cast")
+            .interaction(&[ELVES, BOLT])
+            .battlefield(P0, &[JAR, ELVES, Card::Mountain, Card::Forest])
+            .hand(P0, &[BOLT])
+            .actions(&[
+                ME.activates(JAR, 1),
+                Resolve,
+                ME.casts(BOLT),
+                ME.targets(ELVES),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Exile, ELVES, 1),
+                ME.casts(ELVES),
+                Resolve,
+                ME.controls(ELVES, 1),
+                ME.life(18),
+            ]),
+        // The exiled Kindred Enchantment is an Elf card but no creature spell, so only the card in
+        // hand can be cast.
+        Scenario::new("The Jar casts no spell that is not a creature spell")
+            .interaction(&[OPALESCENCE, PROWESS, BOLT])
+            .battlefield(
+                P0,
+                &[
+                    JAR,
+                    OPALESCENCE,
+                    PROWESS,
+                    Card::Mountain,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[BOLT, Prop::Artifact])
+            .actions(&[
+                ME.casts(BOLT),
+                ME.targets(PROWESS),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Exile, PROWESS, 1),
+                ME.activates(JAR, 1),
+                Resolve,
+                ME.deciding(DecisionKind::Priority, 2),
             ]),
     ];
 }

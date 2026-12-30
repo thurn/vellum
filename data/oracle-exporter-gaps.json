@@ -17188,5 +17188,11 @@
     "card": "Malignant Growth",
     "scenario": "an opponent draws a card for the growth counter and takes 1 damage",
     "gap": "XMage asks the opponent for a choice in the upkeep that the exporter's script never answers, so XMage does not finish the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serpent's Soul-Jar",
+    "scenario": "Each activation of the Jar lets one more creature spell be cast",
+    "gap": "After a second activation XMage holds two identical permissions and asks which one the Elf is cast under (PlayerImpl.chooseApprovingObject). The answer changes nothing and the harness queues none. Forge plays the scenario."
   }
 ]
