@@ -224,7 +224,7 @@ impl<L: Layout> Prevented<L> {
                 self.add(game.state().object_ref(by), ability, kind, (each, None))?;
                 Then::Mill(players)
             }
-            super::super::Taken::ExileTop => Then::ExileTop(players),
+            super::super::Taken::ExileTop { .. } => Then::ExileTop(players),
             super::super::Taken::ExileFromGraveyard => Then::ExileFromGraveyard(players),
             super::super::Taken::ExileFromGraveyardOrLose => {
                 let (card, face, ability) =

@@ -58,7 +58,10 @@ pub enum Rewrite {
     /// [Rules](entry_docs#enterstappedunlessyoucontrol).
     EntersTappedUnlessYouControl(u8, &'static Filter),
     /// [Rules](entry_docs#entersunless).
-    EntersUnless { cost: &'static CostPart, may: bool },
+    EntersUnless {
+        cost: &'static CostPart,
+        may: bool,
+    },
     /// Its controller may pay N life as it enters; if they don't, it enters tapped. Whoever
     /// puts it onto the battlefield asks its controller first.
     EntersTappedUnlessPayLife(u8),
@@ -117,7 +120,9 @@ pub enum Rewrite {
     /// ([`Replacement::CHOOSE_OPPONENT_SECRETLY`]).
     ChooseOpponentSecretly,
     /// [Rules](entry_docs#choosenameswithopponent).
-    ChooseNamesWithOpponent { among: Filter },
+    ChooseNamesWithOpponent {
+        among: Filter,
+    },
     /// Multiplies the replaced number by N, whatever it counts (damage dealt, tokens created or
     /// counters placed): "twice that many" or "double that damage" is 2.
     Multiply(u8),
@@ -206,7 +211,9 @@ pub enum Rewrite {
     },
     /// Optionally exile two matching graveyard cards, copy one and enter with extra counters equal
     /// to the other's power ([`Replacement::copy_one_exile_pair`]).
-    CopyOneExilePair { filter: &'static Filter },
+    CopyOneExilePair {
+        filter: &'static Filter,
+    },
     /// [Rules](entry_docs#entersasform).
     EntersAsForm(&'static [ExceptIx]),
     /// [Rules](entry_docs#entersasflippedform).
@@ -265,7 +272,10 @@ pub enum Rewrite {
     PreventAndMill(Players),
     /// [`Rewrite::PreventAndMill`] with `times` as many cards as there was damage
     /// ([`Replacement::prevents_damage_to_mill_times`]).
-    PreventAndMillTimes { players: Players, times: u8 },
+    PreventAndMillTimes {
+        players: Players,
+        times: u8,
+    },
     /// [Rules](damage_docs#preventandexiletop).
     PreventAndExileTop,
     /// [`Replacement::prevents_damage_and_exiles_from_graveyard`].
@@ -292,6 +302,7 @@ pub enum Rewrite {
     /// The player who would be dealt the damage ([`Replaced::Damage`]) mills that many cards
     /// instead. It prevents nothing, so it applies to damage that can't be prevented too.
     InsteadDamagedPlayerMills,
+    InsteadDamagedPlayerExiles,
     /// [Rules](damage_docs#countersonthisanddamagedplayermills).
     CountersOnThisAndDamagedPlayerMills(CounterKind),
     /// The controller of the permanent that would be dealt the damage ([`Replaced::DamageToThis`])
@@ -347,11 +358,20 @@ pub enum Rewrite {
         choose_source: bool,
     },
     /// [Rules](damage_docs#redirectnextevent).
-    RedirectNextEvent { to: Recipients, choose_source: bool },
+    RedirectNextEvent {
+        to: Recipients,
+        choose_source: bool,
+    },
     /// [Rules](damage_docs#redirectallfrom).
-    RedirectAllFrom { to: Objects },
+    RedirectAllFrom {
+        to: Objects,
+    },
     /// [Rules](damage_docs#redirectnexttocontroller).
-    RedirectNextToController { choose_source: bool },
+    RedirectNextToController {
+        choose_source: bool,
+    },
+    RedirectAllToController,
+    DealtToPlayer(Players),
     /// [Rules](damage_docs#alsodealttocontroller).
     AlsoDealtToController,
     /// [Rules](damage_docs#removecountersinstead).
@@ -361,7 +381,10 @@ pub enum Rewrite {
     /// [Rules](damage_docs#setdamage).
     SetDamage(u8),
     /// [Rules](damage_docs#multiplynext).
-    MultiplyNext { times: u8, by: Objects },
+    MultiplyNext {
+        times: u8,
+        by: Objects,
+    },
     /// [Rules](damage_docs#destroyinsteadonce).
     DestroyInsteadOnce,
     /// [Rules](entry_docs#madness).
@@ -435,10 +458,16 @@ pub enum Rewrite {
     /// [Rules](other_docs#attachtochosenplayer).
     AttachToChosenPlayer,
     /// [Rules](other_docs#becomecopyof).
-    BecomeCopyOf { of: Objects, except: ExceptIx },
+    BecomeCopyOf {
+        of: Objects,
+        except: ExceptIx,
+    },
     /// Choose a number in `min..=max` at random as this enters (see CR 614.1c), stored as
     /// [`ChosenKind::Number`] with no player decision.
-    ChooseRandomNumber { min: u32, max: u32 },
+    ChooseRandomNumber {
+        min: u32,
+        max: u32,
+    },
     /// [Rules](entry_docs#choosecard).
     ChooseCard(Objects),
     /// "As this enters, choose a card type shared among [this many] exiled cards used to craft it"

@@ -226,6 +226,18 @@ impl Ctx {
         choose_source: bool,
     ) -> String {
         let damage = super::damage_kind(matching.combat);
+        // "The next time target attacking creature would deal combat damage to this creature this
+        // turn, that creature deals that damage to itself instead": the target is named first.
+        if let (Filter::OneOf(&dealer @ Objects::Target(a)), Some(whom)) =
+            (matching.source, matching.to)
+            && to == Recipients::Permanents(Objects::Target(a))
+        {
+            let dealer = self.objects(dealer);
+            let whom = self.recipients(whom);
+            return format!(
+                "the next time {dealer} would deal {damage} to {whom} this turn, that creature deals that damage to itself instead"
+            );
+        }
         let instead = self.recipients(to);
         match matching.to {
             None if choose_source => {

@@ -459,6 +459,8 @@ pub(super) fn other_rewrites(
         Rewrite::PreventAndMill(_) | Rewrite::InsteadDamagedPlayerMills => {
             ("milling nothing", Rewrite::PreventAll)
         }
+        // The damage is gone, and nobody exiles for it.
+        Rewrite::InsteadDamagedPlayerExiles => ("exiling nothing", Rewrite::PreventAll),
         // Nothing is put on the source.
         Rewrite::CountersOnThisAndDamagedPlayerMills(_) => {
             ("no counters", Rewrite::InsteadDamagedPlayerMills)

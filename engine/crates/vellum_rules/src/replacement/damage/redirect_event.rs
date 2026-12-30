@@ -44,14 +44,22 @@ pub(super) fn instruction<L: Layout>(
     }
     let this = run.resolution().entry.object();
     let by_this = matching.source == Filter::OneOf(&Objects::This);
+    // "The next time target attacking creature would deal combat damage": the effect keeps that
+    // object.
+    let dealer = match matching.source {
+        Filter::OneOf(&dealer) if !by_this => Some(dealer),
+        _ => None,
+    };
     let from = if choose_source {
         crate::combat::damage::shields::choose_source(run, &matching.source)?
     } else if by_this {
         this
+    } else if let Some(dealer) = dealer {
+        super::lasting::one_dealer(run, dealer)?
     } else {
         None
     };
-    if (choose_source || by_this) && from.is_none() {
+    if (choose_source || by_this || dealer.is_some()) && from.is_none() {
         return Ok(Outcome::NOTHING);
     }
     // "... to target creature": the one the effect is about, which may be gone already (see CR
@@ -113,7 +121,7 @@ pub(super) fn candidate<L: Layout>(
     let applies = to
         && matching.combat.is_none_or(|combat| combat == p.combat)
         && at.effect.from().is_none_or(|from| from == p.source)
-        && (matches!(matching.source, Filter::Any | Filter::OneOf(&Objects::This))
+        && (matches!(matching.source, Filter::Any | Filter::OneOf(_))
             || accepts_source(
                 s,
                 t,

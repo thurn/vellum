@@ -46,6 +46,25 @@ pub(super) fn candidate<L: Layout>(
         })
 }
 
+/// The redirection `by` of a resolved effect that has all of the damage `p` dealt to the
+/// controller of its source ([`Rewrite::RedirectAllToController`]), which it is not used up by.
+pub(super) fn lasting<L: Layout>(
+    s: &State<L>,
+    p: &Damage<L>,
+    by: Key<L::Slot>,
+    shown: Option<L::Slot>,
+) -> Option<Candidate<L::Slot>> {
+    let change = Change::RedirectToSourceController;
+    dealt_to(s, p, change)
+        .filter(|&player| p.to != Recipient::Player(player))
+        .map(|_| Candidate {
+            key: by,
+            change,
+            at: 0,
+            shown,
+        })
+}
+
 /// Has the damage `p` be dealt to the player that `change` names.
 pub(super) fn apply<L: Layout>(
     s: &State<L>,

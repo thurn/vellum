@@ -65,6 +65,7 @@ impl<L: Layout> Policy<'_, L> {
                     Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::InsteadDamagedPlayerMills
+                    | Rewrite::InsteadDamagedPlayerExiles
                     | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                     | Rewrite::PreventAndPutCounter(_)
                     | Rewrite::PreventAndRemoveOneCounter(_)
@@ -153,6 +154,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::InsteadDamagedPlayerMills
+                    | Rewrite::InsteadDamagedPlayerExiles
                     | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                     | Rewrite::PreventAndBothDrawHalf
                     | Rewrite::PreventHalfRoundedUp

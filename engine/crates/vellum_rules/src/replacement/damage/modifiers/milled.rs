@@ -40,9 +40,11 @@ pub(super) fn change<L: Layout>(
         (Rewrite::PreventAndMillTimes { players, times }, _) => {
             ((named(players), times), preventable, MILL)
         }
-        (Rewrite::PreventAndExileTop, _) => {
-            ((PlayerSet::only(you), 1), preventable, Taken::ExileTop)
-        }
+        (Rewrite::PreventAndExileTop, _) => (
+            (PlayerSet::only(you), 1),
+            preventable,
+            Taken::ExileTop { instead: false },
+        ),
         // Its caller finds it only for damage that can be prevented: a card is exiled "for each 1
         // damage prevented this way".
         (Rewrite::PreventAndExileFromGraveyard, _) => (
@@ -60,6 +62,11 @@ pub(super) fn change<L: Layout>(
             (PlayerSet::only(player), 1),
             true,
             Taken::Mill { instead: true },
+        ),
+        (Rewrite::InsteadDamagedPlayerExiles, Recipient::Player(player)) => (
+            (PlayerSet::only(player), 1),
+            true,
+            Taken::ExileTop { instead: true },
         ),
         (Rewrite::CountersOnThisAndDamagedPlayerMills(kind), Recipient::Player(player)) => (
             (PlayerSet::only(player), 1),

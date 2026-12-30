@@ -75,6 +75,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::InsteadDamagedPlayerMills) => {
                 vec![self.damaged_player_mills(*matching)]
             }
+            (Replaced::Damage(matching), Rewrite::InsteadDamagedPlayerExiles) => {
+                vec![self.damaged_player_exiles(*matching)]
+            }
             (Replaced::Damage(matching), Rewrite::PreventAndBothDrawHalf) => {
                 vec![self.prevented_and_both_draw(*matching)]
             }

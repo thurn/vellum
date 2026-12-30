@@ -118,6 +118,8 @@ impl Count {
             | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }
             | Rewrite::RedirectNextToController { .. }
+            | Rewrite::RedirectAllToController
+            | Rewrite::DealtToPlayer(_)
             | Rewrite::AlsoDealtToController
             | Rewrite::RemoveCountersInstead(_)
             | Rewrite::MayBeDealtToYou
@@ -129,6 +131,7 @@ impl Count {
             | Rewrite::PreventAndRemoveOneCounter(_)
             | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
             | Rewrite::InsteadDamagedPlayerMills
+            | Rewrite::InsteadDamagedPlayerExiles
             | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
             | Rewrite::DestroyInsteadOnce
             | Rewrite::InsteadSacrificePermanents

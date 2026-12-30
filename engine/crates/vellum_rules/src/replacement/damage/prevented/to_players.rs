@@ -41,8 +41,8 @@ impl Change {
             | Change::PreventForSourceDraw => true,
             Change::Half { prevents } => prevents,
             Change::PreventForMill { cards, .. } => match cards {
-                Taken::Mill { instead } => !instead,
-                Taken::ExileTop | Taken::ExileFromGraveyard => true,
+                Taken::Mill { instead } | Taken::ExileTop { instead } => !instead,
+                Taken::ExileFromGraveyard => true,
                 Taken::MillForCounters(_) | Taken::ExileFromGraveyardOrLose => false,
             },
             Change::Multiply(_)

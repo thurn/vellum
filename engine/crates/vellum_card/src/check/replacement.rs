@@ -297,6 +297,8 @@ impl Scope<'_> {
                 | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
                 | Rewrite::RedirectNextToController { .. }
+                | Rewrite::RedirectAllToController
+                | Rewrite::DealtToPlayer(_)
                 | Rewrite::AlsoDealtToController
                 | Rewrite::RemoveCountersInstead(_)
                 | Rewrite::MayBeDealtToYou
@@ -306,6 +308,7 @@ impl Scope<'_> {
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
+                | Rewrite::InsteadDamagedPlayerExiles
                 | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                 | Rewrite::DestroyInsteadOnce
                 | Rewrite::InsteadSacrificePermanents

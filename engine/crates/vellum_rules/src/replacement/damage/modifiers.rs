@@ -107,6 +107,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::InsteadDamagedPlayerMills
+                | Rewrite::InsteadDamagedPlayerExiles
                 | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp

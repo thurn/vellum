@@ -9,11 +9,11 @@ use vellum_card::effect::build::{
     sequence,
 };
 use vellum_card::phrases::damage_times;
-use vellum_card::prelude::card;
+use vellum_card::prelude::{Governed, RuleChange, When, card};
 use vellum_card::{
     Ability, Amount, CardDef, Cost, CounterKind, DamageMatch, Duration, Effect, Face, Filter,
     Keywords, ManaCost, ObjectAbility, Objects, Players, PreventSide, Prevention, Recipients,
-    Replacement, Rewrite, SpecIx, TargetSpec, Trigger, Types, Zone as CardZone,
+    Replaced, Replacement, Rewrite, SpecIx, TargetSpec, Trigger, Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -181,6 +181,87 @@ static MOURNER: CardDef = card(
         ])],
 );
 
+/// "{0}: The next time target creature would deal combat damage to this creature this turn, that
+/// creature deals that damage to itself instead."
+static DANCER: CardDef = card(
+    "Test Dancer",
+    &[FREE
+        .types(Types::CREATURE)
+        .power_toughness(1, 9)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::creature())
+            .effect(&Effect::ReplaceDamage {
+                matching: &DamageMatch {
+                    source: Filter::OneOf(&Objects::Target(SpecIx::new(0))),
+                    to: Some(Recipients::Permanents(Objects::This)),
+                    combat: Some(true),
+                },
+                rewrite: Rewrite::RedirectNextEvent {
+                    to: Recipients::Permanents(Objects::Target(SpecIx::new(0))),
+                    choose_source: false,
+                },
+                duration: Duration::EndOfTurn,
+            })])],
+);
+/// "All combat damage that would be dealt to you this turn by target creature is dealt to its
+/// controller instead."
+static MIRROR: CardDef = card(
+    "Test Mirror",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&Effect::ReplaceDamage {
+            matching: &DamageMatch {
+                source: Filter::OneOf(&Objects::Target(SpecIx::new(0))),
+                to: Some(Recipients::Players(Players::You)),
+                combat: Some(true),
+            },
+            rewrite: Rewrite::RedirectAllToController,
+            duration: Duration::EndOfTurn,
+        })])],
+);
+/// "All damage that would be dealt to target creature this turn is dealt to you instead."
+static VALOR: CardDef = card(
+    "Test Valor",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&Effect::ReplaceDamage {
+            matching: &DamageMatch {
+                source: Filter::Any,
+                to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(0)))),
+                combat: None,
+            },
+            rewrite: Rewrite::DealtToPlayer(Players::You),
+            duration: Duration::EndOfTurn,
+        })])],
+);
+/// "If damage would be dealt to a player, that player exiles that many cards from the top of their
+/// library instead."
+static SANCTUARY: CardDef = card(
+    "Test Sanctuary",
+    &[FREE
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::replacing(&Replacement {
+            replaces: Replaced::Damage(&DamageMatch {
+                source: Filter::Any,
+                to: Some(Recipients::Players(Players::EachPlayer)),
+                combat: None,
+            }),
+            rewrite: Rewrite::InsteadDamagedPlayerExiles,
+            ..Replacement::NONE
+        })])],
+);
+/// "Damage can't be prevented."
+static NO_PREVENTION: CardDef = card(
+    "Test No Prevention",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::EachPlayer,
+            what: Governed::PreventDamage { combat_only: false },
+            when: When::Never,
+        })])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &DETOUR,
@@ -197,6 +278,11 @@ static CARDS: CardTable = CardTable::new(&[
     &LEAK,
     &HYDRA,
     &MOURNER,
+    &DANCER,
+    &MIRROR,
+    &VALOR,
+    &SANCTUARY,
+    &NO_PREVENTION,
 ]);
 const DECK: &Decklist = &[
     (30, LAND.name),
@@ -214,6 +300,11 @@ const DECK: &Decklist = &[
     (1, LEAK.name),
     (1, HYDRA.name),
     (1, MOURNER.name),
+    (1, DANCER.name),
+    (1, MIRROR.name),
+    (1, VALOR.name),
+    (1, SANCTUARY.name),
+    (1, NO_PREVENTION.name),
 ];
 
 fn game() -> Game {
@@ -499,4 +590,108 @@ fn the_owner_of_a_creature_that_died_is_found() {
         g.choose(Choice(0));
     }
     assert_eq!(g.s.player(me).life(), 17);
+}
+
+/// Deals `amount` combat damage from `source` to `to`.
+fn strike(g: &mut Game, source: Slot, to: Recipient, amount: u8) {
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let source = g.s.object_ref(source);
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    crate::facade::combat::damage::deal(&mut game, source, to, amount, true).unwrap();
+}
+
+/// Activates `slot`'s ability targeting `target` and lets it resolve.
+fn activates(g: &mut Game, slot: Slot, target: Slot) {
+    g.pick(Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(0),
+    });
+    g.pick_object(target);
+    g.pass_both();
+}
+
+/// Casts the spell `name` at `target` and lets it resolve.
+fn casts_at(g: &mut Game, name: &str, target: Slot) {
+    let spell = g.give(g.me, name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pick_object(target);
+    g.pass_both();
+}
+
+/// Two activations send the next two events back to the attacker, never one of them twice.
+#[test]
+fn each_redirection_to_the_source_takes_one_whole_event() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let dancer = g.give(me, DANCER.name, Zone::Battlefield);
+    let attacker = g.give(them, BIG.name, Zone::Battlefield);
+    activates(&mut g, dancer, attacker);
+    activates(&mut g, dancer, attacker);
+    let to_dancer = to(&g, dancer);
+    deal(&mut g, attacker, to_dancer, 1);
+    assert_eq!(g.s.object(dancer).damage(), 1, "only combat damage moves");
+    for taken in [2, 4] {
+        strike(&mut g, attacker, to_dancer, 2);
+        assert_eq!(g.s.object(attacker).damage(), taken);
+        assert_eq!(g.s.object(dancer).damage(), 1);
+    }
+    strike(&mut g, attacker, to_dancer, 2);
+    assert_eq!(g.s.object(dancer).damage(), 3);
+}
+
+#[test]
+fn all_combat_damage_of_one_creature_to_you_goes_to_its_controller() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let attacker = g.give(them, BIG.name, Zone::Battlefield);
+    let other = g.give(them, BIG.name, Zone::Battlefield);
+    let mine = g.give(me, SMALL.name, Zone::Battlefield);
+    casts_at(&mut g, MIRROR.name, attacker);
+    for _ in 0..2 {
+        strike(&mut g, attacker, Recipient::Player(me), 3);
+    }
+    assert_eq!((g.s.player(me).life(), g.s.player(them).life()), (20, 14));
+    strike(&mut g, other, Recipient::Player(me), 1);
+    deal(&mut g, attacker, Recipient::Player(me), 2);
+    let to_mine = to(&g, mine);
+    strike(&mut g, attacker, to_mine, 1);
+    assert_eq!((g.s.player(me).life(), g.s.player(them).life()), (17, 14));
+    assert_eq!(g.s.object(mine).damage(), 1);
+}
+
+/// The creature may be anyone's, and damage of any kind from any source moves, more than once.
+#[test]
+fn all_damage_to_a_creature_is_dealt_to_you_instead() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let source = g.give(them, BIG.name, Zone::Battlefield);
+    let target = g.give(them, SMALL.name, Zone::Battlefield);
+    casts_at(&mut g, VALOR.name, target);
+    let to_target = to(&g, target);
+    deal(&mut g, source, to_target, 2);
+    strike(&mut g, source, to_target, 3);
+    assert_eq!(g.s.player(me).life(), 15);
+    assert_eq!(g.s.object(target).damage(), 0);
+    deal(&mut g, source, Recipient::Player(them), 1);
+    assert_eq!((g.s.player(me).life(), g.s.player(them).life()), (15, 19));
+}
+
+/// It is no prevention, so damage that can't be prevented is replaced too. Each player exiles from
+/// their own library, all of it where it holds fewer, and loses no life.
+#[test]
+fn damage_to_a_player_exiles_from_their_library_instead() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let source = g.give(them, BIG.name, Zone::Battlefield);
+    g.give(me, SANCTUARY.name, Zone::Battlefield);
+    g.give(me, NO_PREVENTION.name, Zone::Battlefield);
+    let (mine, theirs) = (g.s.library(me).len(), g.s.library(them).len());
+    deal(&mut g, source, Recipient::Player(me), 3);
+    strike(&mut g, source, Recipient::Player(them), 2);
+    assert_eq!(g.s.library(me).len(), mine - 3);
+    assert_eq!(g.s.library(them).len(), theirs - 2);
+    deal(&mut g, source, Recipient::Player(me), 200);
+    deal(&mut g, source, Recipient::Player(me), 1);
+    assert_eq!(g.s.library(me).len(), 0);
+    assert_eq!((g.s.player(me).life(), g.s.player(them).life()), (20, 20));
 }

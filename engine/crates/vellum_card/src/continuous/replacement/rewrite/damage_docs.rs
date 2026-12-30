@@ -125,6 +125,14 @@
 //! the same time is one event and gives it away once. Damage that can't be prevented is dealt,
 //! and the permanent changes hands all the same (see CR 615.12).
 //!
+//! # `InsteadDamagedPlayerExiles`
+//!
+//! "That player exiles that many cards from the top of their library instead" ([CR 614.1a]):
+//! Crumbling Sanctuary. It is no prevention effect, so it replaces damage that can't be
+//! prevented too.
+//!
+//! [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+//!
 //! # `CountersOnThisAndDamagedPlayerMills`
 //!
 //! [`Rewrite::InsteadDamagedPlayerMills`], and that many of these counters go on the permanent
@@ -222,6 +230,23 @@
 //!
 //! [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
 //!
+//! # `RedirectAllToController`
+//!
+//! "All of that damage is dealt to the source's controller instead" ([CR 614.9]), of a resolved
+//! [`crate::Effect::ReplaceDamage`] about the damage one target deals to you this turn: Mirror
+//! Strike. It is not used up, and the player is the source's controller as the damage would be
+//! dealt.
+//!
+//! [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+//!
+//! # `DealtToPlayer`
+//!
+//! "That damage is dealt to you instead" ([CR 614.9]), of a resolved
+//! [`crate::Effect::ReplaceDamage`] about all damage that would be dealt to a target this turn:
+//! Sivvi's Valor. The engine reads [`Players::You`].
+//!
+//! [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+//!
 //! # `AlsoDealtToController`
 //!
 //! "The next time that source would deal damage to you this turn, instead it deals that much damage
@@ -304,4 +329,4 @@ use super::Rewrite;
 #[cfg(doc)]
 use crate::Amount;
 #[cfg(doc)]
-use crate::effect::{Objects, Recipients};
+use crate::effect::{Objects, Players, Recipients};

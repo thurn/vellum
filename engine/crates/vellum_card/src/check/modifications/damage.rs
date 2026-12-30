@@ -66,6 +66,37 @@ impl Scope<'_> {
         if let crate::Rewrite::DealtTo(to) = rewrite {
             return dealt_to(matching, to, duration);
         }
+        // "All combat damage that would be dealt to you this turn by target unblocked creature is
+        // dealt to its controller instead."
+        if let crate::Rewrite::RedirectAllToController = rewrite {
+            return if matches!(duration, Duration::EndOfTurn)
+                && matches!(matching.to, Some(Recipients::Players(Players::You)))
+                && matches!(matching.source, Filter::OneOf(Objects::Target(_)))
+            {
+                Ok(())
+            } else {
+                Err(Malformed::NotYet(
+                    "a redirection of all damage to its source's controller other than of a target's damage to you this turn",
+                ))
+            };
+        }
+        // "All damage that would be dealt to target creature this turn is dealt to you instead."
+        if let crate::Rewrite::DealtToPlayer(whom) = rewrite {
+            return if matches!(duration, Duration::EndOfTurn)
+                && matches!(whom, Players::You)
+                && matches!(
+                    matching.to,
+                    Some(Recipients::Permanents(Objects::Target(_)))
+                )
+                && matches!(matching.source, Filter::Any)
+            {
+                Ok(())
+            } else {
+                Err(Malformed::NotYet(
+                    "a redirection of damage to a player other than of all damage to a target to you this turn",
+                ))
+            };
+        }
         // "All damage that would be dealt this turn to target creature you control by a source of
         // your choice is dealt to another target creature instead", or "... is dealt to this creature
         // instead".
@@ -256,15 +287,18 @@ const fn next_event(
             Some(Recipients::Players(Players::You) | Recipients::Permanents(Objects::Target(_))),
             true,
         ) => true,
-        (
-            Some(
-                Recipients::Both(Players::You, Objects::This)
-                | Recipients::Permanents(Objects::This),
-            ),
-            false,
-        ) => {
+        (Some(Recipients::Both(Players::You, Objects::This)), false) => {
             matches!(matching.source, crate::Filter::Any)
         }
+        // "... to this creature", from anything, or "the next time that creature would deal
+        // combat damage to this creature", of a target that is dealt it instead.
+        (Some(Recipients::Permanents(Objects::This)), false) => match matching.source {
+            crate::Filter::Any => true,
+            crate::Filter::OneOf(Objects::Target(_)) => {
+                matches!(to, Recipients::Permanents(Objects::Target(_)))
+            }
+            _ => false,
+        },
         (None, false) => matches!(matching.source, crate::Filter::OneOf(Objects::This)),
         // "The next time a source of your choice would deal damage this turn".
         (None, true) => matches!(matching.source, crate::Filter::Any),
