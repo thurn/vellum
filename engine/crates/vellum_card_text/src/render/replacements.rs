@@ -559,7 +559,7 @@ impl Ctx {
                  play it"
             )],
             (Replaced::BeginStep(step), Rewrite::MaySkipStepForLife(life)) => vec![format!(
-                "if you would begin your {} step, you may skip that step instead. If you do, you gain \
+                "if you would begin your {}, you may skip that step instead. If you do, you gain \
                  {life} life",
                 super::words::step_name(step)
             )],

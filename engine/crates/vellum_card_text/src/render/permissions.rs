@@ -435,7 +435,9 @@ impl Ctx {
         // Each says "this turn" itself, or is part of the replacement that starts it.
         if matches!(
             rule.what,
-            Governed::OfPermanents { .. } | Governed::GetCounters(_)
+            Governed::OfPermanents { .. }
+                | Governed::GetCounters(_)
+                | Governed::SpendAnyTypeForOneSpell
         ) {
             return vec![self.started_change(rule)];
         }

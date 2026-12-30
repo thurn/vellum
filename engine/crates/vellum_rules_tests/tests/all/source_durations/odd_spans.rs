@@ -7,7 +7,7 @@
 use vellum_card::effect::build::{add_counters, change_mana, destroy, gain_life, this, you};
 use vellum_card::{
     Amount, CastingOption, Comparison, Condition, CostPart, CounterKind, KeywordEffect, ManaChange,
-    ManaColor, ManaCost, ManaSet, NextTime, Replacement, Stat, StatValue, Trigger, mana,
+    ManaColor, ManaCost, NextTime, Replacement, Stat, StatValue, Trigger, mana,
 };
 
 use super::*;
@@ -70,6 +70,12 @@ static PUMP: CardDef = vellum_card::card(
         )])],
 );
 
+static FROZEN: KeywordEffect = KeywordEffect::NextTime(NextTime::SkipUntaps {
+    objects: target(),
+    steps: 2,
+});
+static FREEZES: [Effect; 2] = [Effect::Tap(target()), Effect::Keyword(&FROZEN)];
+
 /// A free instant: "Tap target creature. It doesn't untap during its controller's next two untap
 /// steps."
 static FREEZE: CardDef = vellum_card::card(
@@ -78,13 +84,7 @@ static FREEZE: CardDef = vellum_card::card(
         .types(Types::INSTANT)
         .abilities(&[Ability::spell().targeting(CREATURE).effect(
             &const {
-                sequence(&[
-                    Effect::Tap(target()),
-                    Effect::Keyword(&KeywordEffect::NextTime(NextTime::SkipUntaps {
-                        objects: target(),
-                        steps: 2,
-                    })),
-                ])
+                sequence(&FREEZES)
             },
         )])],
 );
@@ -94,7 +94,7 @@ static DREAMER: CardDef = permanent!(
     "Test Dreamer",
     Types::CREATURE,
     &[
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+        Ability::triggered(&const { Trigger::step(TurnStep::Upkeep, Players::You) })
             .only_if(&Condition::StartedTurnUntapped(Objects::This))
             .effect(&const { add_counters(this(), CounterKind::Dream, 1) }),
         Ability::rule_change(&const { RuleChange::counters_at_most(CounterKind::Dream, 7) }),
@@ -129,7 +129,7 @@ static GNOME: CardDef = permanent!(
     "Test Gnome",
     Types::CREATURE,
     &[Ability::activated(Cost::TAP)
-        .target(&TargetSpec::permanent(Filter::Types(Types::LAND)))
+        .target(&const { TargetSpec::permanent(Filter::Types(Types::LAND)) })
         .effect(&const { change_mana(&FADED, Duration::Indefinite) })],
 );
 
@@ -187,8 +187,8 @@ static DRAW_WATCH: CardDef = permanent!(
     "Test Draw Watch",
     Types::ARTIFACT,
     &[
-        Ability::triggered(&Trigger::step(TurnStep::Draw, Players::You))
-            .effect(&gain_life(you(), 1))
+        Ability::triggered(&const { Trigger::step(TurnStep::Draw, Players::You) })
+            .effect(&const { gain_life(you(), 1) })
     ],
 );
 
@@ -207,15 +207,15 @@ static CLEANUP_WATCH: CardDef = permanent!(
     "Test Cleanup Watch",
     Types::ARTIFACT,
     &[
-        Ability::triggered(&Trigger::step(TurnStep::Cleanup, Players::You))
-            .effect(&gain_life(you(), 1))
+        Ability::triggered(&const { Trigger::step(TurnStep::Cleanup, Players::You) })
+            .effect(&const { gain_life(you(), 1) })
     ],
 );
 /// {G} Sorcery. "As an additional cost to cast this spell, sacrifice a creature."
 static ALTAR: CardDef = vellum_card::card(
     "Test Altar",
     &[Face {
-        additional_cost: &[CostPart::SACRIFICE_CREATURE],
+        additional_cost: &[CostPart::sacrifice(Filter::Types(Types::CREATURE))],
         ..sorcery(mana("{G}")).abilities(ONE_LIFE)
     }],
 );
@@ -246,15 +246,35 @@ static CARDS: CardTable = CardTable::new(&[
     &TRINKET,
 ]);
 
+const DECK: &[(u8, &str)] = &[
+    (20, LAND.name),
+    (3, NO_UPKEEP.name),
+    (3, CLEANUP_WATCH.name),
+    (3, ALTAR.name),
+    (3, PLAIN.name),
+    (3, SHAPER.name),
+    (3, OLD_MAN.name),
+    (3, PUMP.name),
+    (3, FREEZE.name),
+    (3, DREAMER.name),
+    (3, PHOENIX.name),
+    (3, DOOM.name),
+    (3, GNOME.name),
+    (3, STAR.name),
+    (3, GREEN.name),
+    (3, COLORLESS.name),
+    (3, WHITE.name),
+    (3, HYBRID.name),
+    (3, KICKED.name),
+    (3, FASTING.name),
+    (3, DRAW_WATCH.name),
+    (3, SWITCH.name),
+    (3, TRINKET.name),
+];
+
+
 fn game() -> Game {
-    let mut deck = vec![(20, LAND.name)];
-    deck.extend(
-        (CARDS.iter())
-            .filter(|c| c.name != LAND.name)
-            .map(|c| (3, c.name)),
-    );
-    let deck: &'static [_] = Box::leak(deck.into_boxed_slice());
-    Game::with(&CARDS, deck, Profile::EXACT)
+    Game::with(&CARDS, DECK, Profile::EXACT)
 }
 
 /// Casts the free instant `spell` of `player`'s at `at` and resolves it.
@@ -678,7 +698,8 @@ fn a_second_cleanup_step_still_ends_what_lasts_until_end_of_turn() {
     }
     g.pass_both();
     assert_eq!(power(&mut g, creature), 2);
-    advance_to(&mut g, g.them, TurnStep::Upkeep, &first);
+    let them = g.them;
+    advance_to(&mut g, them, TurnStep::Upkeep, &first);
     assert_eq!(g.s.turn().number(), turn + 1);
     assert_eq!(power(&mut g, creature), 1);
 }

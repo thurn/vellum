@@ -20,15 +20,13 @@ pub static CARD: CardDef = Printed::RasputinDreamweaver
             &Amount::Fixed(7),
         )),
         Ability::mana(
-            Cost::of_parts(&[CostPart::This(CostAction::RemoveCounter(
-                CounterKind::Dream,
-            ))]),
+            Cost::of_parts(&[CostPart::This(CostAction::RemoveCounter(Some(CounterKind::Dream)))]),
             ManaSet::of(ManaColor::Colorless, 1),
         ),
         Ability::activated(Cost::of_parts(&[CostPart::This(
-            CostAction::RemoveCounter(CounterKind::Dream),
+            CostAction::RemoveCounter(Some(CounterKind::Dream)),
         )]))
-        .effect(&prevent_next_damage(this(), 1)),
+        .effect(&prevent_next_damage(Recipients::Permanents(this()), 1)),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
             .only_if(&Condition::StartedTurnUntapped(Objects::This))
             .effect(&add_counters(this(), CounterKind::Dream, 1)),

@@ -11,10 +11,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::Halfdane
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-            .target(&TargetSpec::one(
-                TargetKind::Permanent,
-                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Other]),
-            ))
+            .target(&TargetSpec::creature().other())
             .effect(&modify(
                 this(),
                 &[Modification::SetBasePt(
