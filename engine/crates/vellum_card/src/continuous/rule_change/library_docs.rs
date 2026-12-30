@@ -14,5 +14,18 @@
 //! card and playing it as a land are permissions of their own. Made with
 //! [`When::AsUsual`](super::When::AsUsual). Mikey & Don, Party Planners.
 //!
+//! # `PlayFromLibraryTopOnceEachTurn`
+//!
+//! "Once each turn, you may play a historic land or cast a historic spell from the top of your
+//! library": as [`Governed::CastFromLibraryTopOnceEachTurn`](super::Governed), but playing a land that
+//! the filter accepts uses the same permission as casting a spell does ([CR 701.18b]): "To play a card
+//! means to play that card as a land or to cast that card as a spell, whichever is appropriate." A
+//! land played this way uses a land play, so it is played only on its player's own turn (see CR
+//! 305.3), while a spell with flash uses the permission on any turn. A linked ability made with
+//! [`crate::Trigger::plays_this_way`] of any card, "When you do", triggers on either. A player whom
+//! another permission lets play the card too uses this one where such an ability is linked to it.
+//! Made with [`When::AsUsual`](super::When::AsUsual), and only by a static ability. The Fourth Doctor.
+//!
+//! [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
 //! [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
 //! [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710

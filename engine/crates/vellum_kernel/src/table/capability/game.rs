@@ -171,6 +171,9 @@ pub(in crate::table) fn ordered_replacements(
     if capabilities.contains(Capability::MayDieOntoLibrary) {
         found = found | ReplacementKind::Move | ReplacementKind::MoveChoice;
     }
+    if capabilities.contains(Capability::GrantsLeavingExiled) {
+        found = found | ReplacementKind::Move;
+    }
     if starts_replacement(defs, |r| matches!(r, vellum_card::Rewrite::CreateUnder(_))) {
         found = found | ReplacementKind::Tokens;
     }

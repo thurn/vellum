@@ -434,6 +434,7 @@ impl GameTable {
                 (rule_changes.add_each_turn_cast(ability))
                     .and_then(|()| rule_changes.add_foretell_grant(ability))
                     .and_then(|()| rule_changes.add_card_keyword_grants(ability))
+                    .and_then(|()| rule_changes.add_suspend_cost_grant(ability))
                     .map_err(|unchecked| TableError::Rule {
                         card: def.name,
                         unchecked,

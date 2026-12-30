@@ -75,6 +75,11 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
     {
         out.extend(graveyard::from_outside_too(play));
     }
+    if ability.graveyard_play_lands().is_some()
+        && let Some(play) = ability.graveyard_play()
+    {
+        out.push(graveyard::any_land(play));
+    }
     out
 }
 

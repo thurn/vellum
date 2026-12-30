@@ -122,6 +122,7 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         }
         (
             Governed::CastFromLibraryTopOnceEachTurn { spells }
+            | Governed::PlayFromLibraryTopOnceEachTurn { cards: spells }
             | Governed::CastFromLibraryTopWithHaste(spells)
             | Governed::CastTopWithCounter { spells, .. },
             When::AsUsual,

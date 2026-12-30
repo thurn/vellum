@@ -48,7 +48,8 @@ fn reads_players(players: Players) -> Result<(), Unreplaced> {
 pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
     // The kinds the granted ones replace are no kinds of the card's own faces: the layers find
     // which permanents have them ([`crate::table::Capability::GrantsDamageReplacement`],
-    // [`crate::table::Capability::MayDieOntoLibrary`]).
+    // [`crate::table::Capability::MayDieOntoLibrary`],
+    // [`crate::table::Capability::GrantsLeavingExiled`]).
     let mut granted = (def.faces.iter().flat_map(|face| face.grants))
         .filter(|ability| crate::listener::replaces_for_itself(ability));
     kinds(def, &mut granted)?;
@@ -342,6 +343,11 @@ fn kinds(
                 if replaces != Replaced::ThisDies {
                     mask = linked::exiled(mask, def, instead);
                 }
+            }
+            // "If this permanent would leave the battlefield, exile it instead": any move of the
+            // permanent off the battlefield.
+            (Replaced::ThisLeaves, Rewrite::ToZone(Zone::Exile)) => {
+                mask = mask | ReplacementKind::Move;
             }
             // "If this card would be put into a graveyard from anywhere, reveal it and shuffle it
             // into its owner's library instead": a move of the card's own, read from its face

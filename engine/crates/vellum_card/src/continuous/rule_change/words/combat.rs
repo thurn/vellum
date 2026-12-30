@@ -302,6 +302,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
+        | Governed::PlayFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::CastFromLibraryTopWithHaste(_)
         | Governed::CastTopWithCounter { .. }

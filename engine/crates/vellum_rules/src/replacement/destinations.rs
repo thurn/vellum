@@ -109,6 +109,15 @@ pub(super) fn static_destinations<'a, L: Layout>(
         {
             Some((&Filter::Any, of_own_death(rewrite)?))
         }
+        // See CR 614.1a. One already going to exile goes there.
+        (Replaced::ThisLeaves, Rewrite::ToZone(instead))
+            if p == slot
+                && a.kind() == AbilityKind::Replacement
+                && from == Zone::Battlefield
+                && !matches!(to, Zone::Battlefield | Zone::Exile) =>
+        {
+            Some((&Filter::Any, instead.into()))
+        }
         (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary)
             if p == slot && a.kind() == AbilityKind::Replacement && zone == to =>
         {

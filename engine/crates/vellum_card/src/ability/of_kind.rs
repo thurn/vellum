@@ -351,7 +351,7 @@ impl Ability {
     pub const fn graveyard_cast(&self) -> Option<&'static Filter> {
         match self.of_kind {
             OfKind::CastFromGraveyard(spells, _) => Some(spells),
-            OfKind::PlayFromGraveyard(play, _) => Some(&play.spells),
+            OfKind::PlayFromGraveyard(from) => Some(&from.play().spells),
             OfKind::CastFromGraveyardPaying(terms) => terms.at_no_cost(),
             OfKind::PlayFromGraveyardEachType
             | OfKind::BandsWithOther(_)

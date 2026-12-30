@@ -366,6 +366,11 @@ impl Ability {
             && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const SUSPEND_X_EFFECT))
     }
 
+    /// The suspend cost, if this ability is the special action of suspend.
+    pub fn suspend_cost(&self) -> Option<ManaCost> {
+        (self.suspend_time().is_some() || self.is_suspend_x()).then(|| self.cost().mana)
+    }
+
     /// Whether this ability is one of the two triggered abilities that follow suspend's special
     /// action ([`SUSPEND_UPKEEP`], [`SUSPEND_CAST`]), which its keyword line says.
     pub fn is_suspend_trigger(&self) -> bool {
@@ -378,5 +383,20 @@ impl Ability {
     pub fn is_plot(&self) -> bool {
         self.is_special_action()
             && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const PLOT_EFFECT))
+    }
+}
+
+impl crate::Face {
+    /// The suspend cost of this face, if it has suspend. One of {0}, as Lotus Bloom's, is a cost.
+    pub fn suspend_cost(&self) -> Option<ManaCost> {
+        self.abilities.iter().find_map(Ability::suspend_cost)
+    }
+
+    /// The least X that this face's suspend cost may be paid with: 1 for "Suspend X—[cost]. X can't
+    /// be 0.", and otherwise 0.
+    pub fn suspend_least_x(&self) -> u8 {
+        (self.abilities.iter())
+            .find(|ability| ability.suspend_cost().is_some())
+            .map_or(0, Ability::least_x)
     }
 }

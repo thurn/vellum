@@ -738,6 +738,10 @@ impl Ctx {
         if terms == CastTerms::PLOTTED && duration == Duration::Indefinite {
             return vec![format!("{what} becomes plotted")];
         }
+        // "It becomes foretold." (see CR 702.143d): the card's owner may cast it as a foretold card.
+        if terms == CastTerms::FORETOLD && duration == Duration::Indefinite {
+            return vec![format!("{what} becomes foretold")];
+        }
         let (before, it, after) = self
             .so_many_of_them(cards, &what, duration, terms)
             .unwrap_or_else(|| self.permitted_when(cards, what, duration, terms));

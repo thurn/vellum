@@ -502,6 +502,7 @@ impl RuleChange {
             ) => super::exiled::library_top_words(filter, pay_life),
             (
                 Governed::CastFromLibraryTopOnceEachTurn { .. }
+                | Governed::PlayFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
                 | Governed::CastFromLibraryTopWithHaste(_)
                 | Governed::CastTopWithCounter { .. }

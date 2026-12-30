@@ -17,7 +17,7 @@ use vellum_kernel::reference::Spell;
 use super::{among_all, each_type, outside, permitter};
 use crate::bitboard::Bitboard;
 use crate::casting::costs::x_range_start;
-use crate::casting::land::face::land_face;
+use crate::casting::land::face::{any_face_accepted as land_accepted, land_face};
 use crate::casting::steps::top;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
@@ -46,15 +46,30 @@ fn permission<L: Layout>(
 }
 
 /// The permanent whose unused permission lets `player` play a land from their graveyard now: the
-/// first in battlefield order, and none outside their own turn.
-fn land_permitter<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Option<L::Slot> {
+/// first in battlefield order, and none outside their own turn. With `land`, one that accepts that
+/// land card ([`Ability::play_matching_from_graveyard_each_turn`]).
+///
+/// [`Ability::play_matching_from_graveyard_each_turn`]: vellum_card::Ability::play_matching_from_graveyard_each_turn
+fn land_permitter<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    land: Option<L::Slot>,
+) -> Option<L::Slot> {
+    let takes = |ability: &vellum_card::Ability| {
+        ability.graveyard_play().is_some()
+            && match (land, ability.graveyard_play_lands()) {
+                (Some(land), Some(&lands)) => land_accepted(s, t, player, land, lands),
+                (None, _) | (_, None) => true,
+            }
+    };
     if s.turn().active() != player {
         return None;
     }
     s.battlefield().iter().copied().find(|&slot| {
         s.controller(slot) == player
             && !s.cast_from_graveyard_this_turn(slot)
-            && (s.abilities(t, slot)).any(|(_, ability)| ability.graveyard_play().is_some())
+            && (s.abilities(t, slot)).any(|(_, ability)| takes(ability))
     })
 }
 
@@ -70,12 +85,13 @@ pub(in crate::casting) fn lands<L: Layout>(
     player: Seat,
 ) -> Bitboard<L::Slot> {
     let among_all = among_all::lands(s, t, player);
-    if land_permitter(s, t, player).is_none() {
+    if land_permitter(s, t, player, None).is_none() {
         return among_all | each_type::lands(s, t, player);
     }
     let zone = Zone::Graveyard;
     let buried = rule_change::graveyard_to_play(s, t, player).filter(|slot| {
         land_face(s, t, slot).is_some()
+            && land_permitter(s, t, player, Some(slot)).is_some()
             && !rule_change::prohibits_land_from_zone(s, t, slot, zone, player)
     });
     among_all | buried | outside::lands(s, t, player)
@@ -96,7 +112,7 @@ pub(in crate::casting) fn play_land<L: Layout>(
     if among_all::play_land(s, t, player, slot)? || each_type::play_land(s, t, player)? {
         return Ok(None);
     }
-    let Some(permitter) = land_permitter(s, t, player) else {
+    let Some(permitter) = land_permitter(s, t, player, Some(slot)) else {
         return Ok(None);
     };
     #[cfg(debug_assertions)]

@@ -106,6 +106,7 @@ impl crate::RuleChange {
             | Governed::PlayMatchingLandsFrom { lands: filter, .. }
             | Governed::CastFromLibraryTop { spells: filter, .. }
             | Governed::CastFromLibraryTopOnceEachTurn { spells: filter }
+            | Governed::PlayFromLibraryTopOnceEachTurn { cards: filter }
             | Governed::CastFromLibraryTopWithHaste(filter)
             | Governed::GraveyardKeyed { cards: filter, .. }
             | Governed::CastFromZone { spells: filter, .. }

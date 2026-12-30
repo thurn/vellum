@@ -247,6 +247,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
+        | Governed::PlayFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::CastFromLibraryTopWithHaste(_)
         | Governed::CastTopWithCounter { .. }

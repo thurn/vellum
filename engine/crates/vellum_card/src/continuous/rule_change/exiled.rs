@@ -249,6 +249,11 @@ pub(super) fn from_exile_words(what: Governed) -> String {
 pub(super) fn from_library_words(what: Governed) -> String {
     if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
         format!("{} once each turn", library_top_words(spells, false))
+    } else if let Governed::PlayFromLibraryTopOnceEachTurn { cards } = what {
+        format!(
+            "{} or play a land once each turn",
+            library_top_words(cards, false)
+        )
     } else if let Governed::CastFromLibraryTopWithParts { spells, .. } = what {
         format!("{} for another cost", library_top_words(spells, false))
     } else if let Governed::CastFromLibraryTopWithHaste(spells) = what {

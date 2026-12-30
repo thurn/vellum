@@ -30,7 +30,9 @@ use crate::state::{CounterKind, MoveReplacement, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
 use crate::zone::Place;
 use vellum_card::OneAtATime;
-use vellum_kernel::listener::{replaces_for_itself, replaces_own_damage, replaces_own_death};
+use vellum_kernel::listener::{
+    replaces_for_itself, replaces_own_damage, replaces_own_death, replaces_own_leaving,
+};
 use vellum_kernel::reference::Spell;
 
 pub(crate) mod acting;
@@ -494,7 +496,7 @@ fn statics_unread<'a, L: Layout>(
 /// Whether the permanent in `p` may have a replacement ability of `kind`: one of the face that
 /// is up, of a card under a merged permanent, or one it is granted ([`statics`]). The faces under
 /// it are read only in a game with a card that merges, and what it is granted only in a game
-/// with a card that grants a replacement of damage or of a death.
+/// with a card that grants a replacement of damage, of a death or of leaving the battlefield.
 #[inline]
 pub(crate) fn may_replace<L: Layout>(
     s: &State<L>,
@@ -506,6 +508,7 @@ pub(crate) fn may_replace<L: Layout>(
         Capability::Merges,
         Capability::GrantsDamageReplacement,
         Capability::MayDieOntoLibrary,
+        Capability::GrantsLeavingExiled,
     ]);
     s.definition(p).may_replace(t).replaces(kind)
         || (t.can_any(NOT_ON_ITS_FACE) && merged_or_granted_may_replace(s, t, p, kind))
@@ -528,6 +531,9 @@ fn merged_or_granted_may_replace<L: Layout>(
         || (matches!(kind, ReplacementKind::Move | ReplacementKind::MoveChoice)
             && t.can(Capability::MayDieOntoLibrary)
             && (s.granted_abilities(t, p)).any(|(_, a)| replaces_own_death(a)))
+        || (kind == ReplacementKind::Move
+            && t.can(Capability::GrantsLeavingExiled)
+            && (s.granted_abilities(t, p)).any(|(_, a)| replaces_own_leaving(a)))
         || (t.can(Capability::Merges)
             && s.merged_faces_now(t, p).any(|(card, face)| {
                 crate::definition::Definition::<L>::of_face(card, face)

@@ -15168,5 +15168,17 @@
     "scenario": "nothing is exiled once it has left in response",
     "failure": "(Targets of PlayerB) Count are not equal (found [Grizzly Bears]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
     "gap": "XMage doesn't ask which card to exile once Intellect Devourer has left, since none can be exiled. Vellum still asks, so the exporter queues an answer that XMage never uses. The game ends the same."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Face of Boe",
+    "scenario": "The Face of Boe can't cast Aeon Chronicler with an X of 0",
+    "gap": "XMage asks which card with suspend to cast even when the player cannot pay its suspend cost. The exporter has no answer to this extra choice, since Vellum offers no such cast (CR 118.3). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Face of Boe",
+    "scenario": "The Face of Boe offers no spell whose suspend cost can't be paid",
+    "gap": "XMage asks which card with suspend to cast even when the player cannot pay its suspend cost. The exporter has no answer to this extra choice, since Vellum offers no such cast (CR 118.3). Forge plays the scenario."
   }
 ]

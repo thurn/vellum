@@ -23,11 +23,13 @@ was not found and fixed in the same session. Newest first.
   answered no for every `ChoiceEffect`, so nothing expected the question. It now
   names the two draw offers. No guard: a new `ChoiceEffect` that draws must
   still be added there by hand, because its match has one arm for them all.
+
 - The game table refused Hall of Gemstone, so no game with it could start. The
   table lists by hand the changes to mana that a resolving effect may make, and
   the new `ManaChange::ChosenColorInstead` was missing from the list. Guard: the
   play step of `just set check`, which builds a table with every card that a
   change touches.
+
 - A creature spell cast during a resolution that then "gains haste until end of
   turn" entered without haste. `continuous::instruction` started such an effect
   on a spell only for a longer duration or for the object a trigger was about,

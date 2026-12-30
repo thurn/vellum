@@ -409,7 +409,14 @@ impl Ctx {
             }
             // Each play that the permission before this ability allowed, or only some of them.
             TriggerEvent::PlaysThisWay if matches!(trigger.subject, Subject::A(Filter::Any)) => {
-                "when they do".to_owned()
+                format!(
+                    "when {} do",
+                    if trigger.whose == Players::You {
+                        "you"
+                    } else {
+                        "they"
+                    }
+                )
             }
             TriggerEvent::PlaysThisWay => format!(
                 "{} this way",

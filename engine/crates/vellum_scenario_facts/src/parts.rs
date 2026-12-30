@@ -243,6 +243,7 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                     | GrantedKeyword::LifeForManaValueFrom(_)
                     | GrantedKeyword::Evidence(_)
                     | GrantedKeyword::Foretell
+                    | GrantedKeyword::Suspend
                     | GrantedKeyword::BeamMeUp { .. }
                     | GrantedKeyword::Madness
                     | GrantedKeyword::Miracle

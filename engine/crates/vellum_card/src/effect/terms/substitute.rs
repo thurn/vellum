@@ -8,4 +8,9 @@
 pub enum CastSubstitute {
     /// "By discarding a card."
     DiscardACard,
+    /// "Pay its suspend cost rather than its mana cost.": the mana cost of the card's own suspend
+    /// ([`crate::Ability::suspend`], [`crate::Ability::suspend_x`]), {X} announced as it is cast (see
+    /// CR 107.3a). Only cards with suspend are offered, a suspend cost of {0} among them. The Face
+    /// of Boe.
+    SuspendCost,
 }

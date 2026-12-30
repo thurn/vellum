@@ -1,14 +1,16 @@
 //! The offer to cast a card as an ability resolves ([`crate::Effect::MayCast`]): "you may cast
 //! that card without paying its mana cost", "you may cast a noncreature spell from your hand".
 
+mod substitute;
+
 use super::filters::{Kind, zone_name};
 use super::words::with_article;
 use super::{Ctx, EachObject};
 use crate::CastBudget;
 use crate::continuous::{Governed, RuleChange};
 use crate::effect::{
-    Amount, CastSubstitute, CastTerms, Condition, Effect, LibraryPosition, Objects, Players, PutTo,
-    Recipients, Taken,
+    Amount, CastTerms, Condition, Effect, LibraryPosition, Objects, Players, PutTo, Recipients,
+    Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -345,23 +347,6 @@ impl Ctx {
             format!("any number of the copies{free}")
         });
         vec![format!("copy {them}"), cast]
-    }
-
-    /// "You may cast [card] by discarding a card rather than paying its mana cost."
-    pub(super) fn cast_by(
-        &mut self,
-        player: Players,
-        card: Objects,
-        instead: CastSubstitute,
-    ) -> Vec<String> {
-        self.may = true;
-        let paying = match instead {
-            CastSubstitute::DiscardACard => "by discarding a card",
-        };
-        vec![self.clause(player, ("cast", "casts"), |c| {
-            let cast = c.spell_offered(card, None);
-            format!("{cast} {paying} rather than paying its mana cost")
-        })]
     }
 
     /// A single spell may come from any of several zones. Keep the restrictions on the spell

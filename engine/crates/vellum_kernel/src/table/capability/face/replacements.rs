@@ -182,6 +182,15 @@ pub(super) fn granted_of_death(grants: &[vellum_card::Ability]) -> Capabilities 
     }
 }
 
+/// What a game needs for the replacement of a permanent's own leaving that `grants` give
+/// ([`crate::listener::replaces_own_leaving`]).
+pub(super) fn granted_of_leaving(grants: &[vellum_card::Ability]) -> Capabilities {
+    Capabilities::when(
+        grants.iter().any(crate::listener::replaces_own_leaving),
+        Capability::GrantsLeavingExiled,
+    )
+}
+
 /// What a game needs for a card that gives spells sunburst: any permanent spell may gain it after
 /// it is paid for, so each remembers the colors of mana spent on it (see CR 702.44a).
 pub(super) fn granted_sunburst(grants: &[vellum_card::Ability]) -> Capabilities {

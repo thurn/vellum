@@ -22,6 +22,7 @@ use vellum_card::{FaceIx, Filter, Governed};
 use vellum_kernel::query::Copiable;
 
 pub(crate) mod face;
+pub(crate) mod library_top;
 mod limit;
 
 use face::{accepts, land_face, land_faces, own_permission};
@@ -76,6 +77,9 @@ pub(crate) fn play_land<L: Layout>(
         s.object(slot).zone(),
         Zone::Exile | Zone::Graveyard | Zone::Library
     ) {
+        if s.object(slot).zone() == Zone::Library {
+            library_top::use_for(s, t, player, slot, face)?;
+        }
         limit::use_up(s, t, player, slot);
     } else if s.object(slot).zone() == Zone::Outside {
         if permitted_lands(s, t, player).contains(slot) {

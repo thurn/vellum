@@ -135,6 +135,7 @@ fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
             | Governed::PlayOwnExiledWithThis
             | Governed::PlayOwnExiledThisTurn
             | Governed::LinkedPlayOnOwnTurn
+            | Governed::PlayFromLibraryTopOnceEachTurn { .. }
             | Governed::PlayFromZone { .. }
     )
 }
@@ -221,6 +222,30 @@ impl RuleChanges {
         if ability.is_foretell_for_less()
             && !self.keyed_grants.add(vellum_card::KeyedGrant::FORETELL)
         {
+            return Err(Unchecked::KeyedGrants);
+        }
+        Ok(())
+    }
+
+    /// Registers [`vellum_card::KeyedGrant::SUSPEND`] in the game's keyed grants when an effect of
+    /// `ability` lets a player cast a spell for its suspend cost
+    /// ([`vellum_card::CastSubstitute::SuspendCost`]).
+    pub(crate) fn add_suspend_cost_grant(
+        &mut self,
+        ability: &vellum_card::Ability,
+    ) -> Result<(), Unchecked> {
+        let casts = ability.data_effects().any(|effect| {
+            effect.any(&|e| {
+                matches!(
+                    e,
+                    vellum_card::Effect::MayCast {
+                        instead: Some(vellum_card::CastSubstitute::SuspendCost),
+                        ..
+                    }
+                )
+            })
+        });
+        if casts && !self.keyed_grants.add(vellum_card::KeyedGrant::SUSPEND) {
             return Err(Unchecked::KeyedGrants);
         }
         Ok(())

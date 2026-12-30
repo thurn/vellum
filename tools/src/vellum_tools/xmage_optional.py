@@ -485,12 +485,13 @@ def offered_card(
 
 def picks_exiled_cast(source: str | None) -> bool:
     """Whether XMage's class of `source` asks which of the cards it exiled to cast, one or none,
-    and then casts it without asking whether to, as Nathan Drake's does."""
-    return (
-        source is not None
-        and xmage_classes.uses(source, 'withChooseHint("to cast")')
+    and then casts it without asking whether to, as Nathan Drake's does. The Face of Boe's asks
+    the same of the cards in a hand."""
+    if source is None or not xmage_classes.uses(source, "CardUtil.castSingle("):
+        return False
+    return xmage_classes.uses(source, "TargetCardInHand(0, 1,") or (
+        xmage_classes.uses(source, 'withChooseHint("to cast")')
         and xmage_classes.uses(source, "TargetCardInExile(0, 1,")
-        and xmage_classes.uses(source, "CardUtil.castSingle(")
     )
 
 

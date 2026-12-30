@@ -506,4 +506,7 @@ with_first_capabilities! {
     /// A card names what was exiled for each player ([`vellum_card::Objects::MovedForPlayer`]),
     /// so a resolution notes whom each card it exiles was exiled for.
     ReadsMovedForPlayer = 393,
+    /// A card grants "If this permanent would leave the battlefield, exile it instead"
+    /// ([`crate::listener::replaces_own_leaving`]).
+    GrantsLeavingExiled = 394,
 }

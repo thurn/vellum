@@ -19,7 +19,7 @@ pub(super) fn act<L: Layout>(
     let granted = costs.granted_keyed();
     let given = granted
         .and_then(|number| t.keyed_grants().get(number))
-        .map(|grant| CastingName::from(grant.option(cast.cost)));
+        .map(|grant| CastingName::from(grant.option_on(cast)));
     Act::Cast {
         card,
         back: face == FaceIx::BACK,

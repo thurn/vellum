@@ -2,6 +2,7 @@
 //! the other costs of spells cast from a graveyard, and how a [`Castings`] names what a cast pays.
 
 use crate::counter::CounterKind;
+use crate::definition::Face;
 use crate::effect::Condition;
 use crate::filter::Filter;
 use crate::mana::ManaCost;
@@ -38,6 +39,9 @@ pub enum GrantedKeyword {
     /// Madness, its cost the mana cost of the face cast, which [`crate::Governed::GrantMadness`]
     /// gives some cards.
     Madness,
+    /// The suspend cost of the face cast, which a resolving effect lets a player pay rather than its
+    /// mana cost ([`crate::CastSubstitute::SuspendCost`]).
+    Suspend,
     /// Beam me up, its cost the mana cost of the face cast, which
     /// [`crate::Modification::GrantBeamMeUp`] gives some cards in a graveyard.
     BeamMeUp {
@@ -92,6 +96,13 @@ impl KeyedGrant {
         parts: &[],
     };
 
+    /// The suspend cost of the face cast ([`GrantedKeyword::Suspend`]).
+    pub const SUSPEND: KeyedGrant = KeyedGrant {
+        keyword: GrantedKeyword::Suspend,
+        cost: ManaCost::NONE,
+        parts: &[],
+    };
+
     /// Granted beam me up ([`GrantedKeyword::BeamMeUp`]). Its cost is read of the face cast.
     pub const fn beam_me_up(not_granter: bool) -> KeyedGrant {
         KeyedGrant {
@@ -127,6 +138,18 @@ impl KeyedGrant {
         parts: &[],
     };
 
+    /// [`KeyedGrant::option`] of a cast of `face`, whose suspend cost
+    /// ([`Face::suspend_cost`]) is the cost of [`KeyedGrant::SUSPEND`]. A face without one is
+    /// offered no such cast.
+    pub fn option_on(self, face: &Face) -> CastingOption {
+        if self.keyword == GrantedKeyword::Suspend
+            && let Some(cost) = face.suspend_cost()
+        {
+            return CastingOption::alternative(cost, self.parts);
+        }
+        self.option(face.cost)
+    }
+
     /// The casting option that a cast of a face with the mana cost `printed` pays for this cost, as
     /// though the face listed it.
     pub fn option(self, printed: ManaCost) -> CastingOption {
@@ -156,6 +179,7 @@ impl KeyedGrant {
                 parts: self.parts,
             },
             GrantedKeyword::Cost
+            | GrantedKeyword::Suspend
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
             | GrantedKeyword::LifeForManaValueFrom(_) => {
@@ -181,6 +205,7 @@ impl KeyedGrant {
                 Some(CastingKind::Miracle)
             }
             GrantedKeyword::BeamMeUp { .. }
+            | GrantedKeyword::Suspend
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
@@ -195,6 +220,7 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.condition(),
             GrantedKeyword::Warp
+            | GrantedKeyword::Suspend
             | GrantedKeyword::Evoke
             | GrantedKeyword::Foretell
             | GrantedKeyword::Madness
@@ -238,6 +264,7 @@ impl KeyedGrant {
             GrantedKeyword::Cost => [2, 0, 3, 1],
             GrantedKeyword::Warp => [1, 3, 2, 0],
             GrantedKeyword::CostFrom(_)
+            | GrantedKeyword::Suspend
             | GrantedKeyword::Evoke
             | GrantedKeyword::FreeFrom(_)
             | GrantedKeyword::LifeForManaValueFrom(_)
@@ -423,6 +450,13 @@ impl KeyedGrants {
         (0..)
             .zip(self.0)
             .filter_map(|(number, grant)| Some((number, grant?)))
+    }
+
+    /// The number of [`KeyedGrant::SUSPEND`], if this game has a card that lets a player cast a spell
+    /// for its suspend cost.
+    pub fn suspend(&self) -> Option<u8> {
+        self.iter()
+            .find_map(|(number, grant)| (grant == KeyedGrant::SUSPEND).then_some(number))
     }
 
     /// The number of [`KeyedGrant::FORETELL`], if this game has a card that gives that foretell.
