@@ -473,6 +473,10 @@ impl Ctx {
                 vec![self.instead_of_destroying_another(objects, ability)]
             }
             (Replaced::ThisDies, Rewrite::ToZone(instead)) => vec![would_die(&this, instead)],
+            (Replaced::ThisLeaves, Rewrite::ToZone(Zone::Exile)) => vec![format!(
+                "if {this} would leave the battlefield, exile it instead of putting it anywhere \
+                 else"
+            )],
             (Replaced::ThisDies, Rewrite::ToLibraryBottom) => vec![format!(
                 "if {this} would die, put it on the bottom of its owner's library instead"
             )],
@@ -562,6 +566,7 @@ impl Ctx {
                 | Replaced::ControllerDiscardsByEffect
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
+                | Replaced::ThisLeaves
                 | Replaced::Learn
                 | Replaced::Planeswalk
                 | Replaced::Destroyed(_)

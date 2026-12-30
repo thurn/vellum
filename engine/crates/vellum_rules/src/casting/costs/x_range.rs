@@ -4,7 +4,7 @@
 
 use vellum_card::Types;
 
-use crate::card::{Ability, CastingOption, Castings, Face, KeyedGrants};
+use crate::card::{Ability, CastingOption, Castings, Face, KeyedGrant, KeyedGrants};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -49,6 +49,17 @@ pub(crate) fn x_range_start(
 /// "the only legal choice for X".
 pub(crate) fn spell_least_x(face: &Face, costs: Castings) -> u8 {
     face.spell_ability_with(costs).map_or(0, Ability::least_x)
+}
+
+/// The least X of a suspend cost that an effect lets the caster pay: 1 where the card says "Suspend
+/// X—[cost]. X can't be 0.", which is about that X whoever pays it, and otherwise 0.
+fn suspend_least_x(face: &Face, costs: Castings, grants: &KeyedGrants) -> u8 {
+    let grant = (costs.granted_keyed()).and_then(|number| grants.get(number));
+    if grant == Some(KeyedGrant::SUSPEND) {
+        face.suspend_least_x()
+    } else {
+        0
+    }
 }
 
 /// [`x_range_start`] for a cast with casting options or an additional cost.
@@ -157,7 +168,7 @@ fn x_range_with_costs(
     if in_mana_cost {
         min = Some(min.unwrap_or(0));
     }
-    min
+    min.map(|min| min.max(suspend_least_x(face, costs, grants)))
 }
 
 /// Whether `player` may announce `x` for the spell of the card in `slot`, cast as `face`, under

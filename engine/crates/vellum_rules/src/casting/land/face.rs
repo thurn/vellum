@@ -144,6 +144,7 @@ fn may_play<L: Layout>(
         }
         Zone::Library => {
             super::rule_lands(s, t, player, Some(face)).contains(slot)
+                || super::library_top::lands(s, t, player, Some(face)).contains(slot)
                 || crate::casting::their_library_lands(s, t, player).contains(slot)
                 || super::permitted_lands(s, t, player).contains(slot)
         }
@@ -182,6 +183,18 @@ pub(super) fn accepts<L: Layout>(
         let face = s.copiable(slot).turned(t, face).face(t);
         super::super::card_stats::accepts(s, t, player, slot, lands, face, 0)
     }
+}
+
+/// Whether `lands` accepts the card in `slot` played with some land face of it ([`accepts`]).
+pub(in crate::casting) fn any_face_accepted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    lands: Filter,
+) -> bool {
+    (land_faces(s, t, slot).into_iter().flatten())
+        .any(|face| accepts(s, t, player, slot, face, lands))
 }
 
 /// The ability of the land face `face` of the card in `slot`, in a graveyard, that lets `player`

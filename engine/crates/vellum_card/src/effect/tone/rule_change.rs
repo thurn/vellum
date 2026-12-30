@@ -296,6 +296,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::AttacksIfOthersAttack(_)
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
+        | Governed::PlayFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::CastFromLibraryTopWithHaste(_)
         | Governed::CastTopWithCounter { .. }

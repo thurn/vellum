@@ -8364,6 +8364,12 @@ public final class VellumForgeHarness {
                 run.taps = pick.getAsJsonArray("taps");
                 floatTaps(spell);
             } else {
+                // Vellum asks for the X of the cost the offer names, such as a suspend cost with an
+                // {X}, before the spell's targets (CR 601.2b).
+                JsonObject x = run.takeFollowing(player, Set.of("X"));
+                if (x != null) {
+                    spell.setXManaCostPaid(x.get("n").getAsInt());
+                }
                 run.chooseTargets(player, spell);
             }
             boolean played = ComputerUtil.playStack(spell, player, getGame());

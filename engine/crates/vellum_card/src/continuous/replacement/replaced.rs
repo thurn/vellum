@@ -214,6 +214,9 @@ pub enum Replaced {
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
     ThisDies,
+    /// The permanent with the ability leaving the battlefield for any zone
+    /// ([`Replacement::THIS_LEAVES_EXILED`]). The rules read it of a permanent that is granted it.
+    ThisLeaves,
     /// A permanent these name being destroyed ([`Replacement::if_destroyed`]).
     Destroyed(Objects),
     /// Another permanent the filter accepts being destroyed

@@ -361,7 +361,7 @@ impl Castings {
             if self.has_granted_emerge() {
                 Some(CastingOption::emerge(face.cost, GRANTED_EMERGE_PARTS))
             } else {
-                Some(grants.get(self.granted_keyed()?)?.option(face.cost))
+                Some(grants.get(self.granted_keyed()?)?.option_on(face))
             }
         } else if self.discards_instead() {
             Some(CastingOption::alternative(

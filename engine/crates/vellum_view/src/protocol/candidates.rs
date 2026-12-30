@@ -580,7 +580,7 @@ fn cast_candidate<L: Layout>(
         let granted = (costs.granted_keyed()).and_then(|number| t.keyed_grants().get(number));
         let offer = granted
             .filter(|grant| grant.is_free() || grant.pays_life_for_mana_value())
-            .map(|grant| grant.option(face.cost));
+            .map(|grant| grant.option_on(face));
         let options = (costs.paid(face, t.keyed_grants())).filter(|&option| Some(option) != offer);
         let flashback = granted_flashback(t, obs, slot, face, costs);
         if let Some(cost) = flashback {

@@ -39,6 +39,9 @@ pub(in crate::casting) enum Only {
     /// The miracle cost with this number among the game's grants, for the triggered ability of a
     /// miracle that an effect gave the card ([`vellum_card::Modification::GrantMiracle`]).
     GivenMiracle(u8),
+    /// The suspend cost of the card, which the effect gives, by its number among the game's grants
+    /// ([`vellum_card::CastSubstitute::SuspendCost`]).
+    GivenSuspend(u8),
     /// A discard rather than the mana cost, which the effect gives
     /// ([`Castings::DISCARD_INSTEAD`]); the cast is then free of its mana cost.
     Discard,

@@ -105,7 +105,14 @@ impl Ctx {
     /// ([`Ability::play_from_graveyard_each_turn`]). With `outside`, "you may play a [card] you own from
     /// outside the game or from your graveyard"
     /// ([`Ability::play_from_graveyard_or_outside_each_turn`]).
-    pub(super) fn graveyard_play(&mut self, play: &crate::GraveyardPlay, outside: bool) -> String {
+    /// With `lands`, only those may be played
+    /// ([`Ability::play_matching_from_graveyard_each_turn`]).
+    pub(super) fn graveyard_play(
+        &mut self,
+        play: &crate::GraveyardPlay,
+        lands: Option<&Filter>,
+        outside: bool,
+    ) -> String {
         if outside {
             let kind = Kind::Card(None);
             let card = with_article(&self.noun(play.spells, kind).singular(kind));
@@ -115,10 +122,20 @@ impl Ctx {
             );
         }
         let noun = self.noun(play.spells, Kind::Spell).singular(Kind::Spell);
+        let spell = with_article(&noun);
+        let land = lands.map_or_else(
+            || "a land from your graveyard".to_owned(),
+            |&lands| {
+                let kind = Kind::Card(None);
+                let lands = self
+                    .noun(lands, kind)
+                    .singular(kind)
+                    .replacen(" card", " land", 1);
+                with_article(&lands)
+            },
+        );
         let line = format!(
-            "once during each of your turns, you may play a land from your graveyard or cast {} \
-             from your graveyard",
-            with_article(&noun)
+            "once during each of your turns, you may play {land} or cast {spell} from your graveyard"
         );
         // Nothing says what kind of permanent the card becomes.
         let this = std::mem::replace(&mut self.this, "this permanent".to_owned());
@@ -503,6 +520,13 @@ impl Ctx {
     ) -> String {
         if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
             self.cast_from_library_top_once_each_turn(players, spells)
+        } else if let Governed::PlayFromLibraryTopOnceEachTurn { cards } = what {
+            let (who, whose) = (self.player(players), self.possessive(players));
+            let spell = with_article(&self.noun(cards, Kind::Spell).singular(Kind::Spell));
+            let land = spell.replacen("spell", "land", 1);
+            format!(
+                "once each turn, {who} may play {land} or cast {spell} from the top of {whose} library"
+            )
         } else if let Governed::CastFromLibraryTopWithHaste(spells) = what {
             self.cast_from_library_top_with_haste(players, spells)
         } else if let Governed::CastFromLibraryTopWithParts { spells, parts } = what {

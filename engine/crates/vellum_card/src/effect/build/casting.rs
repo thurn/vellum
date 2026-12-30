@@ -67,6 +67,16 @@ pub const fn permit_cast(
     }
 }
 
+/// "[The cards] become foretold", of cards that an instruction before exiled face down
+/// ([CR 702.143d]): "If an effect states that a card in exile becomes foretold, that card becomes a
+/// foretold card." Its owner may cast it on a later turn for any foretell cost it has. A card with
+/// none is foretold, but can't be cast so. The Foretold Soldier.
+///
+/// [CR 702.143d]: https://yawgatog.com/resources/magic-rules/#R702143d
+pub const fn become_foretold(owner: Players, cards: Objects) -> Effect {
+    permit_cast(owner, cards, Duration::Indefinite, CastTerms::FORETOLD)
+}
+
 /// [`Effect::PermitCast`]: "[player] may play that card this turn", bound to the card or cards
 /// that the last mill instruction of this resolution milled ([`Objects::Milled`]), including
 /// playing a milled land card ([CR 701.18b], [CR 701.17c]).

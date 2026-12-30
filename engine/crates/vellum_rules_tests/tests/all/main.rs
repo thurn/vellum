@@ -440,6 +440,7 @@ mod off_battlefield_static;
 mod omen;
 mod once_a_turn_offers;
 mod once_each_turn;
+mod once_each_turn_plays;
 mod one_loyalty;
 mod one_of_each;
 mod opening_hand;

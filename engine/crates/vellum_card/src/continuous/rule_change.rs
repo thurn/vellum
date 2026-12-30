@@ -474,6 +474,8 @@ pub enum Governed {
     CastFromLibraryTop { spells: Filter, pay_life: bool },
     /// One such cast each turn. [Rules](permission_docs#castfromlibrarytoponceeachturn).
     CastFromLibraryTopOnceEachTurn { spells: Filter },
+    /// One such land play or cast each turn. [Rules](library_docs#playfromlibrarytoponceeachturn).
+    PlayFromLibraryTopOnceEachTurn { cards: Filter },
     /// "You may cast [filter] spells from the top of your library by [paying `parts`] in addition to
     /// paying their other costs". [Rules](land_docs#castfromlibrarytopwithparts).
     CastFromLibraryTopWithParts {

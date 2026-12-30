@@ -247,6 +247,11 @@ fn recompute<L: Layout>(
     {
         replacing |= Replaces::kind(ReplacementKind::Move) | ReplacementKind::MoveChoice;
     }
+    if t.can(Capability::GrantsLeavingExiled)
+        && granted::replaces(&s, t, vellum_kernel::listener::replaces_own_leaving)
+    {
+        replacing |= Replaces::kind(ReplacementKind::Move);
+    }
     if t.can(Capability::EmblemLimitsDamage) && emblems::limit_damage(&s, t) {
         replacing |= Replaces::kind(ReplacementKind::Damage);
     }

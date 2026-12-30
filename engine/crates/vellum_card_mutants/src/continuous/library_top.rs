@@ -44,6 +44,20 @@ pub(super) fn once_each_turn(
     out
 }
 
+/// The permission for one land or spell each turn: for other cards, and for spells alone.
+pub(super) fn play_once_each_turn(
+    filters: Vec<(String, Filter)>,
+    cards: Filter,
+) -> Vec<(String, Governed)> {
+    let mut out: Vec<_> = filters
+        .into_iter()
+        .map(|(name, cards)| (name, Governed::PlayFromLibraryTopOnceEachTurn { cards }))
+        .collect();
+    let spells = Governed::CastFromLibraryTopOnceEachTurn { spells: cards };
+    out.push(("a spell alone".to_owned(), spells));
+    out
+}
+
 /// The permission that asks for another cost: for other spells, and for no more than their own
 /// costs.
 pub(super) fn with_parts(

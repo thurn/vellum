@@ -148,6 +148,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
                 | Governed::PlotFromLibraryTop
                 | Governed::PlayOpponentLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
+                | Governed::PlayFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
                 | Governed::CastFromLibraryTopWithHaste(_)
                 | Governed::CastTopWithCounter { .. }

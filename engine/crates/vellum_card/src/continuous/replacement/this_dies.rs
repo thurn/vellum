@@ -13,6 +13,17 @@ impl Replacement {
     /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
     pub const THIS_DIES_EXILED: Replacement = Replacement::this_dies_to(Zone::Exile);
 
+    /// "If this permanent would leave the battlefield, exile it instead of putting it anywhere
+    /// else" ([CR 614.1a]): replaces every move of it off the battlefield but one into exile. As an
+    /// ability that a permanent has, it ends if the permanent loses its abilities, unlike
+    /// [`crate::effect::build::exile_instead_if_it_leaves`]. The Eighth Doctor grants it.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const THIS_LEAVES_EXILED: Replacement = Replacement {
+        replaces: Replaced::ThisLeaves,
+        rewrite: Rewrite::ToZone(Zone::Exile),
+    };
+
     /// "If this creature would die, put it on the bottom of its owner's library instead"
     /// ([CR 614.6](https://yawgatog.com/resources/magic-rules/#R6146)): "If an event is
     /// replaced, it never happens." So it does not die.

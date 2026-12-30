@@ -292,6 +292,8 @@ fn permission(t: &GameTable, id: RuleId) -> Option<(Filter, bool, bool)> {
         Some((spells, false, false))
     } else if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
         Some((spells, false, true))
+    } else if let Governed::PlayFromLibraryTopOnceEachTurn { cards } = what {
+        Some((cards, false, true))
     } else if let Governed::CastFromLibraryTopWithHaste(spells) = what {
         Some((spells, false, false))
     } else if let Governed::CastFromLibraryTopWithParts { .. } = what {
@@ -368,7 +370,8 @@ pub(in crate::casting) fn begin_under<L: Layout>(
 /// moves, because paying may change the spell's power or remove the permanent that permits the
 /// cast (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows that
 /// player to cast it". A permission that lets the player cast it from there any number of times is
-/// used before one for each turn, and among those one that gives the spell haste
+/// used before one for each turn, unless a linked ability triggers on the use of the latter, as
+/// "When you do, create a Food token" does, and among those one that gives the spell haste
 /// ([`Governed::CastFromLibraryTopWithHaste`]), and then one with a linked ability that triggers on
 /// the cast ([`crate::stack::trigger::played_this_way`]). What [`begin_under`] needs of it is
 /// returned.
@@ -430,11 +433,18 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
                         .find(|&maker| crate::stack::trigger::triggers_this_way(s, t, maker));
                 }
             }
-        } else if unused.is_some() {
-            // Every one permits the cast, and the first is used.
+        } else if unused.is_some_and(|(maker, _)| {
+            let linked = crate::stack::trigger::triggers_this_way(s, t, maker);
+            linked
+                || !matches!(
+                    t.rule(id).what,
+                    Governed::PlayFromLibraryTopOnceEachTurn { .. }
+                )
+        }) {
+            // Every one permits the cast, and the first is used, or the first with a linked ability.
         } else if spells.shares_card_type_with().is_none() {
             if accepted(Types::NONE) {
-                unused = rule_change::unused_library_maker(s, t, player, id);
+                unused = rule_change::unused_library_maker(s, t, player, id).or(unused);
             }
         } else {
             // Each permanent accepts only what shares a type with the cards exiled with itself.
@@ -447,7 +457,7 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
         }
     }
     if let Some((maker, ability)) = unused
-        && !unlimited
+        && (!unlimited || crate::stack::trigger::triggers_this_way(s, t, maker))
     {
         s.mark_ability_used(maker, ability)?;
         relied.maker = Some(maker);

@@ -100,6 +100,9 @@ impl Ability {
         }
         if let Some(play) = self.graveyard_play() {
             play.spells.walk(visit);
+            if let Some(lands) = self.graveyard_play_lands() {
+                lands.walk(visit);
+            }
         }
         if let Some((_, filter)) = self.target_reduction() {
             filter.walk(visit);
@@ -286,6 +289,7 @@ impl Ability {
                 | Replaced::ControllerDiscardsByEffect
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
+                | Replaced::ThisLeaves
                 | Replaced::CounteredByYou,
             )
             | None => {}

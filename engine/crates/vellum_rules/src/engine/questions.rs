@@ -386,6 +386,11 @@ fn changed_lands<L: Layout>(
     } else {
         rule_lands(s, t, player, None)
     };
+    let from_top = if t.rules_of(RuleKind::CastFromLibraryTop).is_empty() {
+        Bitboard::EMPTY
+    } else {
+        crate::casting::land::library_top::lands(s, t, player, None)
+    };
     let in_hand = if rule_change::prohibits_play_land_from_zone(s, t, player, (Zone::Hand, true)) {
         Bitboard::EMPTY
     } else {
@@ -393,7 +398,7 @@ fn changed_lands<L: Layout>(
     };
     let exiled = crate::casting::exiled_lands(s, t, player);
     let theirs = crate::casting::opponents_lands(s, t, player);
-    Ok(in_hand | by_rule | self_permitted_lands(s, t, player) | exiled | theirs)
+    Ok(in_hand | by_rule | from_top | self_permitted_lands(s, t, player) | exiled | theirs)
 }
 
 /// Why the viewer may neither cast the card in `slot`, from their hand, nor play it as a land

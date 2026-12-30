@@ -532,6 +532,7 @@ impl Ctx {
                 return self.cast_from_library_top(rule.players, spells, pay_life);
             }
             what @ (Governed::CastFromLibraryTopOnceEachTurn { .. }
+            | Governed::PlayFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromLibraryTopWithHaste(_)
             | Governed::CastFromLibraryTopWithParts { .. }) => {
                 return self.cast_from_library_top_with_more(rule.players, what);

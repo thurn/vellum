@@ -15,7 +15,9 @@ use super::options::Only;
 /// alternative cost, so no other alternative cost joins it (see CR 118.9a), and the optional
 /// additional costs may. A madness that a rule change gives ([`Only::GivenMadness`]) is no option
 /// of the face, so each set names its cost by its number ([`Castings::with_keyed`]). A face with no
-/// mana cost gives it a cost that can't be paid (see CR 118.6), so it has no set. The cost of a
+/// mana cost gives it a cost that can't be paid (see CR 118.6), so it has no set. The
+/// suspend cost that an effect lets a player pay ([`Only::GivenSuspend`]) is one only of a face that
+/// has suspend, with a mana cost or without one. The cost of a
 /// miracle that an effect gives ([`Only::GivenMiracle`]) is named the same way: a fixed cost can
 /// be paid for a face with no mana cost, while a reduced mana cost cannot (see CR 118.6).
 ///
@@ -37,6 +39,7 @@ pub(in crate::casting) fn only_sets<'a>(
             });
             (!needs_mana_cost || face.has_mana_cost).then_some(number)
         }
+        Only::GivenSuspend(number) => face.suspend_cost().is_some().then_some(number),
         Only::Option(_) | Only::Discard => None,
     };
     Castings::subsets(face).filter_map(move |costs| {

@@ -147,3 +147,22 @@ pub(super) fn within_spent<L: Layout>(
             && crate::casting::spent_pays(s.copiable(slot).mana_cost(t), spent)
     })
 }
+
+/// The cards of `cards` that have suspend, which alone may be cast for a suspend cost
+/// ([`vellum_card::CastSubstitute::SuspendCost`]).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads each face the card could be cast as"
+)]
+pub(super) fn with_suspend_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    cards: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    cards.filter(|slot| {
+        s.card_def(t, slot)
+            .is_some_and(|def| def.faces.iter().any(|face| face.suspend_cost().is_some()))
+    })
+}

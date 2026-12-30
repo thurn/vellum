@@ -108,7 +108,11 @@ impl Ctx {
         } else if let Some(play) = ability.graveyard_play() {
             (
                 None,
-                self.graveyard_play(play, ability.plays_from_outside()),
+                self.graveyard_play(
+                    play,
+                    ability.graveyard_play_lands(),
+                    ability.plays_from_outside(),
+                ),
             )
         } else if let Some(among) = ability.plays_among_graveyards() {
             (None, self.play_among_graveyards(among))

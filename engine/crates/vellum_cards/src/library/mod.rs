@@ -259,6 +259,7 @@ mod halved_and_legend_copies;
 mod hand_limits_and_untap_emblem;
 mod haunt;
 mod hidden_zone_choices;
+mod historic_plays;
 mod hone_counters;
 mod index;
 mod instruction_results;

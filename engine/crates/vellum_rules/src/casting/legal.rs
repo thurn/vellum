@@ -688,7 +688,12 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                 }
                 match ways.only {
                     None => {}
-                    Some(only @ (Only::Option(_) | Only::GivenMadness | Only::GivenMiracle(_))) => {
+                    Some(
+                        only @ (Only::Option(_)
+                        | Only::GivenMadness
+                        | Only::GivenMiracle(_)
+                        | Only::GivenSuspend(_)),
+                    ) => {
                         only_options(s, t, now, slot, f, from, only, out)?;
                     }
                     Some(Only::Discard) => discard_options(s, t, now, slot, f, from, out)?,

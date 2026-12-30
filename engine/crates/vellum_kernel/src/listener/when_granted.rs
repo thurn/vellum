@@ -25,11 +25,11 @@ use crate::rule_changes::RuleKind;
 /// card table records of each face's own abilities, so a granted one would silently do
 /// nothing: another triggered ability is matched only from the listeners of the faces' own
 /// abilities ([`of`]), and a replacement effect or a rule change only through the faces'
-/// replacement and rule masks. Seven of those are read of the permanent instead: the choice of
+/// replacement and rule masks. Eight of those are read of the permanent instead: the choice of
 /// an additional counter as it enters, a fixed number of counters it enters with
 /// ([`super::enters_with_fixed_counters`]), a counter removed instead of untapping, a replacement of
 /// damage by or to the permanent ([`replaces_own_damage`]), one of its being put into a graveyard
-/// ([`replaces_own_death`]), a rule about itself that the rules
+/// ([`replaces_own_death`]), one of its leaving the battlefield ([`replaces_own_leaving`]), a rule about itself that the rules
 /// read of the permanent, and a rule about players ([`changes_player_rules`]).
 ///
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
@@ -110,9 +110,18 @@ pub fn read_when_granted(ability: &Ability) -> bool {
 
 /// Whether `ability` is a replacement effect about the permanent with it that the rules find among
 /// the abilities the permanent has when another object grants it: of damage
-/// ([`replaces_own_damage`]) or of its being put into a graveyard ([`replaces_own_death`]).
+/// ([`replaces_own_damage`]), of its being put into a graveyard ([`replaces_own_death`]) or of its
+/// leaving the battlefield ([`replaces_own_leaving`]).
 pub fn replaces_for_itself(ability: &Ability) -> bool {
-    replaces_own_damage(ability) || replaces_own_death(ability)
+    replaces_own_damage(ability) || replaces_own_death(ability) || replaces_own_leaving(ability)
+}
+
+/// Whether `ability`, under no condition of its own, exiles the permanent with it rather than let it
+/// leave the battlefield for another zone ([`vellum_card::Replacement::THIS_LEAVES_EXILED`]).
+pub fn replaces_own_leaving(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Replacement
+        && ability.condition().is_none()
+        && (ability.replacement()).is_some_and(|r| r.replaces == Replaced::ThisLeaves)
 }
 
 /// Whether `ability`, under no condition of its own, lets the controller of the permanent with it

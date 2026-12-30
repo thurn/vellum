@@ -316,6 +316,18 @@ pub(super) fn each_turn_saying(
     out
 }
 
+/// A permanent's permission to play some lands or cast a spell from a graveyard each turn
+/// ([`Ability::play_matching_from_graveyard_each_turn`]), for any land.
+pub(super) fn any_land(play: &'static GraveyardPlay) -> (&'static str, Kind, String, Ability) {
+    let ability = Ability::play_from_graveyard_each_turn(play);
+    (
+        "graveyard play",
+        Kind::RuleGoverned,
+        "any land".to_owned(),
+        ability,
+    )
+}
+
 /// A permanent's permission to play one card each turn from a graveyard or outside the game
 /// ([`Ability::play_from_graveyard_or_outside_each_turn`]): for other spells, and from the graveyard
 /// alone.

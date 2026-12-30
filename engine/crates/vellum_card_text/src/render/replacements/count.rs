@@ -222,6 +222,7 @@ impl Ctx {
             | Replaced::ControllerDiscardsByEffect
             | Replaced::ThisPutInto(_)
             | Replaced::ThisDies
+            | Replaced::ThisLeaves
             | Replaced::Learn
             | Replaced::Planeswalk
             | Replaced::Destroyed(_)

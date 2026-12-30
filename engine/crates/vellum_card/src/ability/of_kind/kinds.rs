@@ -84,9 +84,9 @@ pub(in crate::ability) enum OfKind {
     PlayFromGraveyardEachType,
     /// Static abilities: once during each of its controller's turns, permission to play a land or
     /// cast a spell the filter accepts from their graveyard
-    /// ([`Ability::play_from_graveyard_each_turn`]), and whether the card may instead be one they
-    /// own from outside the game ([`Ability::play_from_graveyard_or_outside_each_turn`]).
-    PlayFromGraveyard(&'static crate::GraveyardPlay, bool),
+    /// ([`Ability::play_from_graveyard_each_turn`]), and which lands, or whether the card may
+    /// instead be one they own from outside the game.
+    PlayFromGraveyard(super::super::graveyard_play::PlayedFrom),
     /// Static abilities: "bands with other [creatures `filter` accepts]"
     /// ([`Ability::bands_with_other`]).
     BandsWithOther(&'static Filter),

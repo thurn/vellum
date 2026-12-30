@@ -237,15 +237,24 @@ fn offer_spell<L: Layout>(
     // exile with an object that a static ability reads, say) may have made stale, so they
     // are brought up to date before the options are found.
     layers::refresh(game.state, game.table, game.sink)?;
+    let cards = if instead == Some(CastSubstitute::SuspendCost) {
+        kind::with_suspend_cost(game.state, game.table, cards)
+    } else {
+        cards
+    };
     let only = match instead {
         Some(CastSubstitute::DiscardACard) => Some(Only::Discard),
+        Some(CastSubstitute::SuspendCost) => {
+            let number = (game.table.keyed_grants().suspend()).expect("the table lists its grant");
+            Some(Only::GivenSuspend(number))
+        }
         None => only_cost(game.table, resolution),
     };
     // A substitute for the mana cost, such as counters for its mana value, is an alternative cost
     // (see CR 118.9a), so the cast pays no mana cost and X is 0 (see CR 107.3b).
     let terms = CastTerms {
         free: terms.free
-            || instead.is_some()
+            || instead == Some(CastSubstitute::DiscardACard)
             || terms.instead.is_some()
             || terms.counters_for_mana_value.is_some()
             || terms.pay_life_mana_value,

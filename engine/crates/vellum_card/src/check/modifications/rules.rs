@@ -272,6 +272,7 @@ impl Scope<'_> {
             || (matches!(
                 what,
                 Governed::CastFromLibraryTopOnceEachTurn { .. }
+                    | Governed::PlayFromLibraryTopOnceEachTurn { .. }
                     | Governed::PlayFromExileOnceEachTurn { .. }
             ) && !matches!(self.ability.kind(), crate::AbilityKind::Static))
     }
