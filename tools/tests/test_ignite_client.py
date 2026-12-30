@@ -692,6 +692,17 @@ def test_headless_products_only_link_the_programs_their_families_run() -> None:
         assert spec["program_scope"] == "machine"
 
 
+def test_a_headless_build_supplies_the_recorder_without_a_second_cold_build() -> None:
+    products = manifest()["product"]
+    recorder, headless = products["client-recorder"], products["client-headless"]
+    assert recorder["programs_from"] == "client-headless"
+    # Reuse is sound only while the larger command builds all the smaller one does.
+    smaller = client_build.RECORDER_BUILD
+    assert client_build.HEADLESS_BUILD[: len(smaller)] == smaller
+    assert set(recorder["programs"]) <= set(headless["programs"])
+    assert recorder["inputs"] == headless["inputs"]
+
+
 def test_client_product_uses_crate_lib_inputs_without_broad_globs() -> None:
     inputs = manifest()["product"]["client"]["inputs"]
     assert isinstance(inputs, list)
