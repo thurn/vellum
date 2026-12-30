@@ -14857,3 +14857,11 @@ was not found and fixed in the same session. Newest first.
   equal payments of mana, so its unit test failed on staging.
   `Cost::mana_choice` now refuses equal ways. Guard:
   `other_choices_of_costs_are_refused` in `vellum_card`.
+
+- In a shared-deck game, a player whose cards went to the top or bottom of the
+  library (Aetherspouts) was asked where each went but never to order them. A
+  card in a shared library has no owner, and the cards to order were picked by
+  its owner after the move, so they all counted as the caster's. The player who
+  was asked about a card now orders it. Guard:
+  `a_player_orders_the_creatures_aetherspouts_put_into_the_shared_library` in
+  `vellum_cards`.

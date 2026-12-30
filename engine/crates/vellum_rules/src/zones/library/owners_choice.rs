@@ -29,8 +29,10 @@ use crate::zone::Place;
 /// may arrange them in any order. That library's owner doesn't reveal the order in which the
 /// cards go into the library." A token is not ordered: it ceases to exist there.
 ///
-/// A card in a shared graveyard has no owner, and the player who performs the instruction is
-/// asked instead. The outcome is the cards that are in a library.
+/// A card put into a shared library has no owner there, so the player who was asked about it
+/// before the move also orders it. A card in a shared graveyard has no owner to begin with, and
+/// the player who performs the instruction is asked both instead. The outcome is the cards that
+/// are in a library.
 #[cold]
 #[inline(never)]
 pub(super) fn put<L: Layout>(
@@ -55,14 +57,17 @@ pub(super) fn put<L: Layout>(
     let owners = run.in_turn_order(Players::EachPlayer);
     let ordered = run.in_game_order(objects)?;
     let mut chose_near = Bitboard::EMPTY;
-    // Who was asked about what: a card entering a shared library is nobody's any more.
+    // Who was asked about what, and every card that the answer moves: a card entering a shared
+    // library is nobody's any more.
     let mut asked = [Bitboard::<L::Slot>::EMPTY; Seat::MAX];
+    let mut held = [Bitboard::<L::Slot>::EMPTY; Seat::MAX];
     for owner in owners.clone() {
         for &slot in ordered.iter() {
-            let (game, resolution) = run.resolving();
-            if game.state.object(slot).owner().unwrap_or(taker) != owner {
+            if run.state().object(slot).owner().unwrap_or(taker) != owner {
                 continue;
             }
+            held[owner.index()] |= run.with_piles(Bitboard::single(slot));
+            let (game, resolution) = run.resolving();
             asked[owner.index()].insert(slot);
             let about = Bitboard::single(slot);
             if choices::yes_no(game, resolution, owner, top_or_bottom, about)? {
@@ -123,7 +128,8 @@ pub(super) fn put<L: Layout>(
             }
             let theirs = placed.filter(|slot| {
                 let object = s.object(slot);
-                !object.is_token() && object.owner().unwrap_or(taker) == owner
+                let mine = held[owner.index()].contains(slot);
+                !object.is_token() && object.owner().map_or(mine, |now| now == owner)
             });
             super::in_any_order::arrange_in_place(game, resolution, owner, theirs, place)?;
         }
