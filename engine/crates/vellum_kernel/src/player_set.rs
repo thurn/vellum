@@ -4,7 +4,8 @@
 
 use std::hash::{Hash, Hasher};
 
-use crate::ids::Seat;
+use crate::ids::{Seat, SlotId as _};
+use crate::layout::{Layout, Number as _, UnsignedNumber as _};
 use vellum_card::OneAtATime;
 
 /// A set of players. Like a [`crate::Bitboard`] it is a set and has no order of its own:
@@ -50,25 +51,40 @@ impl CombatHistory {
     }
 }
 
-/// The players a departed permanent had dealt combat damage, and whether it was its
-/// controller's Ring-bearer, in one byte for the reason [`CombatHistory`] is one.
+/// A departed permanent's combat damage recipients this turn, damage recipients
+/// this game and Ring-bearer designation. Two bits per seat and one for the
+/// designation fit in one byte for two players and in the larger count for six.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct DamagedAndBearer(u8);
+pub(crate) struct DamagedAndBearer<L: Layout>(L::Count);
 
-impl DamagedAndBearer {
-    const RING_BEARER: u8 = 1 << 7;
+impl<L: Layout> DamagedAndBearer<L> {
+    const SEATS: usize = L::Slot::PLAYERS;
+    const MASK: u64 = (1 << Self::SEATS) - 1;
+    const RING_BEARER: u64 = 1 << (2 * Self::SEATS);
 
-    pub(crate) fn new(players: PlayerSet, ring_bearer: bool) -> Self {
-        const { assert!(Seat::MAX < 8) }
-        Self(players.0 | if ring_bearer { Self::RING_BEARER } else { 0 })
+    pub(crate) fn new(combat: PlayerSet, game: PlayerSet, ring_bearer: bool) -> Self {
+        let bits = u64::from(combat.bits())
+            | (u64::from(game.bits()) << Self::SEATS)
+            | if ring_bearer { Self::RING_BEARER } else { 0 };
+        Self(L::Count::try_from_u64(bits).expect("two bits per seat and a flag fit the layout"))
     }
 
-    pub(crate) fn players(self) -> PlayerSet {
-        PlayerSet(self.0 & !Self::RING_BEARER)
+    pub(crate) fn combat(self) -> PlayerSet {
+        let bits = self.0.to_u64() & Self::MASK;
+        PlayerSet::from_bits(u8::try_from(bits).expect("one bit per seat"))
+    }
+
+    pub(crate) fn game(self) -> PlayerSet {
+        let bits = (self.0.to_u64() >> Self::SEATS) & Self::MASK;
+        PlayerSet::from_bits(u8::try_from(bits).expect("one bit per seat"))
     }
 
     pub(crate) fn ring_bearer(self) -> bool {
-        self.0 & Self::RING_BEARER != 0
+        self.0.to_u64() & Self::RING_BEARER != 0
+    }
+
+    pub(crate) fn relayout<M: Layout>(self) -> DamagedAndBearer<M> {
+        DamagedAndBearer::new(self.combat(), self.game(), self.ring_bearer())
     }
 }
 

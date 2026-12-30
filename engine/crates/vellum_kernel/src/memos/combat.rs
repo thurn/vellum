@@ -77,7 +77,7 @@ impl<L: Layout> State<L> {
         }
         self.last_known(source)
             .map_or(crate::PlayerSet::NOBODY, |row| {
-                row.damaged_and_bearer.players()
+                row.damaged_and_bearer.combat()
             })
     }
 

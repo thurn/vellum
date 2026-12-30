@@ -231,6 +231,9 @@ const NUMBERED: &[&str] = &[
     "time-travel",
     "may-vote-again",
     "sacrifice-by-power",
+    "may-take-damage",
+    "blocker-pile",
+    "remove-counters-for-reduction",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

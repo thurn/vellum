@@ -774,7 +774,8 @@ pub(super) fn instruction<L: Layout>(
     }
 }
 
-/// Whether `of` is a target and none was chosen. A target that has moved since is still copied,
+/// Whether `of` is a target with neither a current object nor saved copiable values.
+/// A target that has moved since it was chosen is still copied,
 /// as it last existed: "If the effect requires information from a specific object ... the effect
 /// uses the current information of that object if it's in the public zone it was expected to be
 /// in; if it's no longer in that zone ... the effect uses the object's last known information"
@@ -783,7 +784,7 @@ fn no_target_to_copy<L: Layout>(run: &mut Run<'_, '_, L>, of: Objects) -> bool {
     let scene = run.scene();
     matches!(of, Objects::Target(_))
         && scene.objects(of).is_empty()
-        && scene.moved(of).next().is_none()
+        && !scene.moved(of).any(|known| known.copiable.is_some())
 }
 
 /// Whether none of `drawers` may draw a card now, as a player who "can't draw more than one

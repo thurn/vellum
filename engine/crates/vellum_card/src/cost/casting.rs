@@ -549,7 +549,9 @@ mod tests {
             );
             assert_eq!(
                 costs.kinds(&CREATURE, &KeyedGrants::NONE),
-                listed.kinds(&CREATURE, &KeyedGrants::NONE)
+                listed
+                    .kinds(&CREATURE, &KeyedGrants::NONE)
+                    .with(CastingKind::Emerge)
             );
         }
         for costs in [

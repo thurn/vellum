@@ -19049,8 +19049,7 @@
     "note": "Returning the target creature card to your hand unless its mana value is at most your experience counters (returning it to the battlefield under its owner's control instead) describes the same choice and result as the printed wording.",
     "missing": [
       "battlefield",
-      "otherwise",
-      "you"
+      "otherwise"
     ],
     "extra": [
       "control",

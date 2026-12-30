@@ -123,10 +123,6 @@ macro_rules! with_later_purposes {
             ///
             /// [`Prompt::prevents_damage_to`]: super::Prompt::prevents_damage_to
             MayPrevent = "may-prevent" => YesNo,
-            /// Whether to be dealt all the damage that an event would deal to a creature, as an
-            /// effect lets a player ([`crate::Rewrite::MayBeDealtToYou`]). The prompt's count is
-            /// how much, and the question is about the creature.
-            MayTakeDamage = "may-take-damage" => YesNo,
             /// Cards in the hand to reveal as a permanent enters, for an ability other than amplify
             /// ([`EntryAction::RevealFromHand`](crate::EntryAction::RevealFromHand)): "As this
             /// enters, you may reveal any number of other artifact cards from your hand." One pick
@@ -201,6 +197,14 @@ macro_rules! with_later_purposes {
             /// pick at a time. The end is offered first of all, which declines, and once they have
             /// the power.
             SacrificeByPower = "sacrifice-by-power" => Pick,
+            /// Whether to be dealt all the damage that an event would deal to a creature, as an
+            /// effect lets a player ([`crate::Rewrite::MayBeDealtToYou`]). The prompt's count is
+            /// how much, and the question is about the creature.
+            MayTakeDamage = "may-take-damage" => YesNo,
+            /// Which creatures go into the next pile that chance assigns to an attacking creature
+            /// ([`crate::Governed::BlocksByRandomPiles`]), answered as [`Purpose::SeparateRevealed`]
+            /// is. There is one question per pile. An empty pile ends the choices.
+            BlockerPile = "blocker-pile" => Split,
             /// How many counters to remove from among the caster's permanents as an additional cost,
             /// each of which lowers the spell's cost
             /// ([`crate::CastingOption::RemoveCountersForReduction`]). [`Prompt::count`] is the most

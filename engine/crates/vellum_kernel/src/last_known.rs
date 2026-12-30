@@ -92,11 +92,10 @@ pub struct LastKnown<L: Layout = Small> {
     /// [`LastKnown::attacked_this_combat`], [`LastKnown::was_modified`],
     /// [`LastKnown::was_suspected`] and [`LastKnown::was_cast_from`].
     pub standing: Standing,
-    /// The players to whom it dealt combat damage the turn it left
-    /// ([`State::combat_damaged`]), in a game with a card that asks. Beside them, whether it was
-    /// its controller's Ring-bearer (see CR 701.54e), which protection from Ring-bearers reads
-    /// of one that has left (see CR 608.2h).
-    pub(crate) damaged_and_bearer: DamagedAndBearer,
+    /// Players damaged this game and in combat this turn, and whether it was its
+    /// controller's Ring-bearer (see CR 701.54e). Protection from Ring-bearers
+    /// checks that designation even after the source leaves (see CR 608.2h).
+    pub(crate) damaged_and_bearer: DamagedAndBearer<L>,
     /// The players it had attacked that turn ([`State::players_attacked`]), in a game with a card
     /// that asks.
     pub(crate) combat_history: crate::player_set::CombatHistory,
@@ -217,7 +216,7 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if self.standing != Standing::default() {
             self.standing.hash(h);
         }
-        let damaged = self.damaged_and_bearer.players();
+        let damaged = self.damaged_and_bearer.combat();
         if !damaged.is_empty() {
             damaged.hash(h);
         }
@@ -263,6 +262,11 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         }
         if self.was_ring_bearer() {
             2u8.hash(h);
+        }
+        let game = self.damaged_and_bearer.game();
+        if !game.is_empty() {
+            3u8.hash(h);
+            game.hash(h);
         }
     }
 }
@@ -464,6 +468,7 @@ impl<L: Layout> State<L> {
             standing: self.standing(slot),
             damaged_and_bearer: DamagedAndBearer::new(
                 self.combat_damaged(slot),
+                self.players_damaged_this_game(slot),
                 self.ring_bearer(self.controller(slot)) == Some(slot),
             ),
             combat_history: self.combat_history(slot),

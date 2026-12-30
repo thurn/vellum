@@ -64,7 +64,10 @@ fn reads_source_types(spec: &TargetSpec) -> bool {
     } else {
         core::slice::from_ref(&spec.filter)
     };
+    // In "target triggered ability or colorless spell", only the spell has to be
+    // colorless. Neither mixed target kind tests the source's types or colors.
     spec.kind.abilities().is_some()
+        && !spec.kind.spells()
         && parts
             .iter()
             .any(|part| matches!(part, Filter::Types(_) | Filter::Colorless))
