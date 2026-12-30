@@ -201,3 +201,64 @@ fn counters_on_two_targets_and_what_they_mark_are_spoken_of_one_at_a_time() {
          types."
     );
 }
+
+#[test]
+fn a_later_draw_is_additional_only_where_the_card_says_so() {
+    static DRAWS: crate::Effect = crate::effect::build::sequence(&[
+        crate::effect::build::draw(crate::effect::build::you(), 1),
+        crate::Effect::Draw {
+            player: crate::effect::build::you(),
+            count: Amount::Counters(Objects::This, CounterKind::Quest),
+        },
+    ]);
+    let ability = Ability::spell().effect(&DRAWS);
+    let unmarked = render_worded(&ability, Wording::of(0));
+    let marked = render_worded(&ability, Wording::of(0).says_additional_card());
+    assert!(!unmarked.contains("additional"), "{unmarked}");
+    assert_eq!(
+        marked,
+        unmarked.replace("Draw a card for each", "Draw an additional card for each")
+    );
+}
+
+#[test]
+fn a_union_of_a_card_type_and_a_subtype_is_thats_only_where_the_card_says_each() {
+    static SAFE: crate::Effect = modify(
+        permanents(Filter::All(&[
+            Filter::AnyOf(&[
+                Filter::Types(Types::ARTIFACT),
+                Filter::Subtype(crate::Subtype::Human),
+            ]),
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ])),
+        &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
+        Duration::EndOfTurn,
+    );
+    let ability = Ability::spell().effect(&SAFE);
+    let unmarked = render_ability(&ability);
+    assert!(!unmarked.contains("that's"), "{unmarked}");
+    assert_eq!(
+        render_worded(&ability, Wording::of(0).says_each()),
+        "Each creature you control that's an artifact or Human gains indestructible until end \
+         of turn."
+    );
+}
+
+#[test]
+fn what_a_targeted_player_sacrificed_is_that_creature() {
+    static THEIRS: crate::Effect = crate::effect::build::sequence(&[
+        crate::effect::build::sacrifice_chosen(
+            crate::effect::build::target_player(),
+            Filter::Types(Types::CREATURE),
+            1,
+        ),
+        crate::Effect::GainLife {
+            player: crate::effect::build::you(),
+            amount: Amount::Toughness(Objects::Sacrificed),
+        },
+    ]);
+    static PLAYER: crate::TargetSpec = crate::TargetSpec::player();
+    let theirs = render_ability(&Ability::spell().target(&PLAYER).effect(&THEIRS));
+    assert!(theirs.contains("that creature's toughness"), "{theirs}");
+}

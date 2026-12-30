@@ -186,6 +186,10 @@ impl Ctx {
         let additional = self
             .trigger
             .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Step(TurnStep::Draw)));
+        // "Draw a card, then draw an additional card for each quest counter on ~": a later
+        // draw of the ability, counted as any other is.
+        let later = self.drew_this_way
+            && (self.wording).is_some_and(|wording| wording.draws_additional_cards());
         // "Whenever an opponent draws their second card each turn, you draw two cards." After
         // "if you do", which has said who acts, it is "draw a card" again (Mind's Eye).
         self.state_you |= !self.after_if_you_do
@@ -207,7 +211,11 @@ impl Ctx {
             if count == Amount::Power(Objects::Those) {
                 self.plural = plural;
             }
-            return clause;
+            return if later {
+                clause.replacen("a card", "an additional card", 1)
+            } else {
+                clause
+            };
         }
         self.discarded = None;
         self.those_named = None;
