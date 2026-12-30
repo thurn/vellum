@@ -710,6 +710,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::GrantPayment { .. }
         | Governed::GrantCastAbility { .. }
         | Governed::GrantFirstCastAbility { .. }
+        | Governed::GrantFirstCastKeyword { .. }
         | Governed::LifeForMana(_)
         | Governed::PayLifeForMana { .. }
         | Governed::LifeForLess { .. }

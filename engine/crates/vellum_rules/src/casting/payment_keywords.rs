@@ -1,14 +1,14 @@
 //! The keywords that let a spell's caster do something else than pay its mana: those its face
 //! prints and those a rule change in force gives it, as "Spells you cast have delve." does
-//! ([`Governed::GrantPayment`]).
+//! ([`vellum_card::Governed::GrantPayment`]).
 //!
 //! Implements: none. Finds the keywords that `casting::delve` and `casting::convoke` carry out.
 
-use vellum_card::{Castings, Governed};
+use vellum_card::Castings;
 
 use crate::card::{Face, Keywords, Words};
 use crate::continuous::rule_change::{self, Spelled};
-use crate::continuous::spell_cost::cast_from_its_zone;
+use crate::continuous::spell_cost::{cast_from_its_zone, is_the_first};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
@@ -32,8 +32,22 @@ pub(crate) fn of<L: Layout>(
     if t.rules_of(RuleKind::GrantPayment).is_empty() {
         face.keywords
     } else {
-        face.keywords.union(granted(s, t, player, spell, face))
+        face.keywords
+            .union(granted(s, t, player, spell, face, false))
     }
+}
+
+/// [`of`], for a spell that has become cast, which is counted among those its caster cast this turn:
+/// "the first historic spell you cast each turn" is the one with none before it.
+pub(crate) fn of_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+) -> Keywords {
+    face.keywords
+        .union(granted(s, t, player, spell, face, true))
 }
 
 #[cold]
@@ -44,20 +58,23 @@ fn granted<L: Layout>(
     player: Seat,
     spell: L::Slot,
     face: &Face,
+    is_cast: bool,
 ) -> Keywords {
     let spelled = Spelled::of(s, t, player, spell, face, Castings::NONE);
     (s.rules_for(player)
         .common(t.rules_of(RuleKind::GrantPayment)))
     .iter()
     .fold(Keywords::NONE, |given, id| {
-        let Governed::GrantPayment { spells, keyword } = t.rule(id).what else {
-            unreachable!("a rule of kind GrantPayment");
-        };
+        let (spells, keyword) =
+            (t.rule(id).what.given_payment()).expect("a rule of kind GrantPayment");
         let gives = |_, words: &Words| {
             rule_change::accepts_through(spells, face, spelled.as_ref(), 0, words)
         };
         let accepted = rule_change::any_accepts(s, t, player, Rules::NONE.with(id), &gives);
-        if accepted && cast_from_its_zone(s, t, player, spell, spells) {
+        if accepted
+            && is_the_first(s, t, id, player, is_cast)
+            && cast_from_its_zone(s, t, player, spell, spells)
+        {
             given.union(keyword)
         } else {
             given

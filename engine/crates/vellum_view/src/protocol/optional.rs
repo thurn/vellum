@@ -191,6 +191,10 @@ fn copies_one_spell(effect: &Effect) -> bool {
 /// Whether what `ability` triggers on is always a spell, and never a land or an ability.
 fn triggers_on_a_spell(ability: &Ability) -> bool {
     ability.trigger().is_some_and(|trigger| {
-        trigger.event.is_cast() || matches!(trigger.event, TriggerEvent::CastsOrCopies)
+        trigger.event.is_cast()
+            || matches!(
+                trigger.event,
+                TriggerEvent::CastsOrCopies | TriggerEvent::Copies
+            )
     })
 }

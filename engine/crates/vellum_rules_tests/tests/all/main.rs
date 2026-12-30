@@ -266,6 +266,7 @@ mod finality;
 mod firebending;
 mod first_and_next_costs;
 mod first_cast_grant;
+mod first_cast_keywords;
 mod first_power_ups;
 mod first_time_triggers;
 mod flashback;

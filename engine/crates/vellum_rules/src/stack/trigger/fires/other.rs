@@ -79,9 +79,12 @@ pub(super) fn fires_other<L: Layout>(
             cast,
             ..
         } => {
-            let ClassifiedTrigger::CastOrCopy = classified else {
+            // "Whenever you copy a spell" hears the copies alone.
+            if !matches!(classified, ClassifiedTrigger::CastOrCopy)
+                && (cast || !matches!(classified, ClassifiedTrigger::Copy))
+            {
                 return Ok(None);
-            };
+            }
             (whose(controller)
                 && subject.matches(spell, words)
                 && (!cast || cast_number::matches(s, t, controller, trigger)))

@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   one token at a time. Review found it in new code for a cost to attack
   planeswalkers alone. Guard: the test
   `some_of_a_stack_attack_a_taxed_planeswalker_where_the_player_is_barred`.
+
 - "You may pay {2} and sacrifice an Aura attached to Three Dog" never offered
   the payment. `controlled_by` in `casting/payment/optional/sacrificing.rs`
   matched the cost's filter without the resolving ability, so a filter that
@@ -23,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   keep it through one helper, `Run::sacrificing`. Guard: the scenarios in
   `engine/cards/cards_2024_h1/pip/three_dog_galaxy_news_dj.rs`, which both
   oracles play too.
+
 - When a player left a game of three or more while another player was answering
   the same question about each player in turn (whose life total each player
   gets, as Reverse the Sands asks), the answer given for the player who left was
@@ -75,6 +77,7 @@ was not found and fixed in the same session. Newest first.
   last-known information. Guard: the departed-target scenario in
   `engine/crates/vellum_cards/src/library/copy_exceptions.rs`, which XMage and
   Forge play too.
+
 - A spell cast from a graveyard by foraging, whose own additional cost was
   "exile two cards from your graveyard or pay {1}{W}", was offered with four
   other cards there and no mana for {1}{W}, although the two costs exile five
@@ -13327,6 +13330,7 @@ was not found and fixed in the same session. Newest first.
   readers of "the chosen name" ask about each with `State::has_chosen_name` or
   `State::card_names_chosen`. Guard: the two Yarok scenarios in
   `engine/cards/cards_2026_q2/sos/petrified_hamlet.rs`.
+
 - With a stack of alike tokens in a `Large` game, one token that dealt damage by
   its own ability triggered "whenever a source you control deals exactly 1
   damage to you" (`Sahir, Visitor in Darkness`) once for every token of the

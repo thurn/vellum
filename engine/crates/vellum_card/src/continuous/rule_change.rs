@@ -22,6 +22,7 @@ mod crew_power;
 mod equip;
 pub mod exile_docs;
 mod exiled;
+mod first_spell;
 pub mod graveyard_docs;
 mod hand_size;
 pub mod keyword_docs;
@@ -56,6 +57,7 @@ pub use cause::{TriggerCause, TriggerSources};
 pub use crew_power::CrewPower;
 pub use equip::EquipRule;
 pub use exiled::ExiledCasts;
+pub use first_spell::FirstKeyword;
 pub use hand_size::HandSize;
 pub use linked_cast::LinkedCast;
 pub use named::Named;
@@ -190,6 +192,12 @@ pub enum Governed {
     GrantCastAbility { spells: Filter, grant: GrantIx },
     /// Give the first matching spell a player casts each turn the indexed ability as it is cast.
     GrantFirstCastAbility { spells: Filter, grant: GrantIx },
+    /// "The first historic spell you cast each turn has convoke."
+    /// [Rules](keyword_docs#grantfirstcastkeyword).
+    GrantFirstCastKeyword {
+        spells: Filter,
+        keyword: FirstKeyword,
+    },
     /// "For each {B} in a cost, you may pay 2 life." [Rules](cost_docs#lifeformana).
     LifeForMana(ManaColor),
     /// "You may pay 1 life. If you do, add {C}." [Rules](life_docs#paylifeformana).

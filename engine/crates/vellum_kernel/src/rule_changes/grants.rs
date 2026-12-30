@@ -6,11 +6,18 @@ use vellum_card::Governed;
 
 use super::{RuleKind, Unchecked, of_a_spells_characteristics, of_cast_zone_and_characteristics};
 
-/// The kind of `what`, a static ability's grant of convoke or another way of paying, or of a
-/// triggered ability a spell has as it is cast.
+/// The kind of `what`, a static ability's grant of convoke or another way of paying, of a
+/// triggered ability a spell has as it is cast, or of casualty to the first spell of a turn.
 pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
-    let (spells, kind) = if let Governed::GrantPayment { spells, .. } = what {
+    let (spells, kind) = if let Some((spells, _)) = what.given_payment() {
         (spells, RuleKind::GrantPayment)
+    } else if let Some((spells, _)) = what.given_casualty() {
+        // How many instances a spell has is asked of the spell alone, without its zone.
+        return if of_a_spells_characteristics(spells) {
+            Ok(RuleKind::GrantCasualty)
+        } else {
+            Err(Unchecked::Filter)
+        };
     } else if let Governed::GrantCastAbility { spells, .. }
     | Governed::GrantFirstCastAbility { spells, .. } = what
     {

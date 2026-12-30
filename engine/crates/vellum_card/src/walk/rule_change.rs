@@ -127,6 +127,7 @@ impl crate::RuleChange {
             | Governed::CollectEvidenceInstead { spells: filter, .. }
             | Governed::GrantPayment { spells: filter, .. }
             | Governed::GrantCastAbility { spells: filter, .. } | Governed::GrantFirstCastAbility { spells: filter, .. }
+            | Governed::GrantFirstCastKeyword { spells: filter, .. }
             | Governed::LifeForLess { spells: filter, .. }
             | Governed::CantTargetWhenCasting(filter)
             | Governed::GrantMadness(filter)

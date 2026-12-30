@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Derives test positions.
 
-use vellum_card::{CardDef, Castings, FaceIx, Filter, Types};
+use vellum_card::{CardDef, Castings, FaceIx, Filter, Governed, Types};
 use vellum_scenario::{Action, P0};
 
 use super::super::Opening;
@@ -11,16 +11,39 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::Place;
 use crate::names;
 
-/// Player 0 casts an instant, a sorcery and a creature spell for a given casualty beside a creature
+/// The card types cast for a casualty given to each matching spell.
+const EACH: [Types; 3] = [Types::INSTANT, Types::SORCERY, Types::CREATURE];
+/// The card types cast for a casualty given to the first matching spell of a turn.
+const FIRST: [Types; 4] = [
+    Types::ARTIFACT,
+    Types::INSTANT,
+    Types::SORCERY,
+    Types::CREATURE,
+];
+
+/// Player 0 casts a spell of each card type for the casualty that `what` gives beside a creature
 /// with exactly the power it asks for. A cast that is not offered is skipped, so a change to the
 /// types or to the number shows.
-pub(super) fn openings(def: &'static CardDef, place: Place, minimum: u8, out: &mut Vec<Opening>) {
+pub(super) fn openings(
+    def: &'static CardDef,
+    place: Place,
+    what: &Governed,
+    out: &mut Vec<Opening>,
+) {
+    let Some((_, minimum)) = what.given_casualty() else {
+        return;
+    };
+    let types = if what.first_cast_of().is_some() {
+        &FIRST[..]
+    } else {
+        &EACH[..]
+    };
     let creature = match minimum {
         1 => names::MERFOLK_OF_THE_PEARL_TRIDENT,
         2 => names::GRIZZLY_BEARS,
         _ => names::HILL_GIANT,
     };
-    for types in [Types::INSTANT, Types::SORCERY, Types::CREATURE] {
+    for &types in types {
         let of_type = Filter::Types(types);
         let Some(card) = cost_partner(def, P0, of_type, 0) else {
             continue;

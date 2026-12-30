@@ -324,6 +324,8 @@ pub enum ClassifiedTrigger {
     /// matched from each cast in a game that has one. The spell's filter is the trigger's
     /// subject.
     CastOrCopy,
+    /// A player copies a spell ([`TriggerEvent::Copies`]): the copies alone.
+    Copy,
     /// A player gains life ([`TriggerEvent::GainsLife`]).
     LifeGained,
     /// A spell the filter accepts causes a player to gain life
@@ -648,6 +650,7 @@ impl ClassifiedTrigger {
             TriggerEvent::RingTempts => Self::RingTempted,
             TriggerEvent::ChoosesRingBearer => Self::RingBearerChosen,
             TriggerEvent::CastsOrCopies => Self::CastOrCopy,
+            TriggerEvent::Copies => Self::Copy,
             TriggerEvent::GainsLife => Self::LifeGained,
             TriggerEvent::GainsLifeFromSpell(filter) => Self::LifeGainedFromSpell(filter),
             TriggerEvent::GetsCounters(kind) => Self::CountersGotten(kind),
@@ -762,7 +765,7 @@ impl ClassifiedTrigger {
                 EventKind::DieRolled
             }
             Self::FlipWon | Self::FlipLost => EventKind::FlipWon,
-            Self::CastOrCopy => EventKind::SpellCopied,
+            Self::CastOrCopy | Self::Copy => EventKind::SpellCopied,
             Self::PlaysFrom { .. } | Self::PlaysExiledWithThis => EventKind::Played,
             Self::LifeGained | Self::LifeGainedFromSpell(_) => EventKind::LifeGained,
             Self::CountersGotten(_) => EventKind::PlayerCounters,

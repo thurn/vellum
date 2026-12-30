@@ -20,6 +20,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     linked_spells::BY_CARD,
     stack_entries::BY_CARD,
     next_resolves::BY_CARD,
+    first_cast_keywords::BY_CARD,
     first_draw::BY_CARD,
     first_extra_draw::BY_CARD,
     treasure_grants::BY_CARD,

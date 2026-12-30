@@ -109,7 +109,8 @@ impl RuleKind {
             (
                 Governed::GrantPayment { .. }
                 | Governed::GrantCastAbility { .. }
-                | Governed::GrantFirstCastAbility { .. },
+                | Governed::GrantFirstCastAbility { .. }
+                | Governed::GrantFirstCastKeyword { .. },
                 When::AsUsual,
             ) => {
                 super::grants::of_payment(rule.what).and_then(for_players)
@@ -700,6 +701,7 @@ impl RuleKind {
                 | Governed::GrantPayment { .. }
                 | Governed::GrantCastAbility { .. }
                 | Governed::GrantFirstCastAbility { .. }
+                | Governed::GrantFirstCastKeyword { .. }
                 | Governed::LifeForMana(_)
                 | Governed::PayLifeForMana { .. }
                 | Governed::LifeForLess { .. }

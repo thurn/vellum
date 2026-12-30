@@ -118,7 +118,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
                 | Governed::GrantPayment { spells, .. }
                 | Governed::GrantCastAbility { spells, .. }
                 if spells.asks_cast_zone()
-        ),
+        ) || (rule.what.first_cast_of()).is_some_and(|spells| spells.asks_cast_zone()),
         Capability::RemembersCastZone,
     );
     found |= ability_cost_facts(rule) | spell_price_facts(rule);
@@ -172,13 +172,12 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
                 rule.what,
                 Governed::SpellCosts { nth: Some(_), .. }
                     | Governed::AlternativeCost { nth: Some(_), .. }
-                    | Governed::GrantFirstCastAbility { .. }
-            ),
+            ) || rule.what.first_cast_of().is_some(),
             Capability::TracksSpellCasts,
         );
     // A rule may give any spell a keyword that pays with objects.
     found |= Capabilities::when(
-        matches!(rule.what, Governed::GrantPayment { .. }),
+        rule.what.given_payment().is_some(),
         Capability::PaysWithObjects,
     ) | Capabilities::when(
         matches!(

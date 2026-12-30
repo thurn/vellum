@@ -29,6 +29,7 @@ impl Ctx {
                         || matches!(
                             trigger.event,
                             TriggerEvent::CastsOrCopies
+                                | TriggerEvent::Copies
                                 | TriggerEvent::BecomesTargetOfSpell
                                 | TriggerEvent::BecomesTargetOfSpellOf(_)
                         )

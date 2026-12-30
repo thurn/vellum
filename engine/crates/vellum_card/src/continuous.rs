@@ -28,9 +28,10 @@ pub use pt_signs::PtSigns;
 pub use rule_change::payment_keyword;
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CANT_BE_COUNTERED, CrewPower,
-    DETAINED, EquipRule, ExiledCasts, GOADED, Governed, GraveyardCasts, Group, HandSize, IGNORED,
-    LinkedCast, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST, NEXT_SPELL_REDUCTION,
-    Named, PermanentRule, RuleChange, SeatDirection, SpellCost, TriggerCause, TriggerSources, When,
+    DETAINED, EquipRule, ExiledCasts, FirstKeyword, GOADED, Governed, GraveyardCasts, Group,
+    HandSize, IGNORED, LinkedCast, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST,
+    NEXT_SPELL_REDUCTION, Named, PermanentRule, RuleChange, SeatDirection, SpellCost, TriggerCause,
+    TriggerSources, When,
 };
 pub use rule_change::{cap_docs, combat_docs, exile_docs, land_docs, life_docs};
 pub(crate) use rule_change::{next_spell_costs_less_rule, next_spell_has_rule};

@@ -22,7 +22,7 @@ mod untap;
 
 use super::Ctx;
 use super::filters::Kind;
-use crate::continuous::{Governed, RuleChange, When};
+use crate::continuous::{FirstKeyword, Governed, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
@@ -527,8 +527,16 @@ impl Ctx {
             }
             Governed::GrantFirstCastAbility { spells, grant } => {
                 let keyword = self.cast_ability_keyword(grant);
-                let spells = self.noun(spells, Kind::Spell).singular(Kind::Spell);
-                return format!("the first {spells} {who} cast each turn has {keyword}");
+                return self.first_spell_has(spells, rule.players, &who, keyword);
+            }
+            Governed::GrantFirstCastKeyword { spells, keyword } => {
+                let keyword = match keyword {
+                    FirstKeyword::Payment(keyword) => {
+                        crate::continuous::payment_keyword(keyword).to_owned()
+                    }
+                    FirstKeyword::Casualty(minimum) => format!("casualty {minimum}"),
+                };
+                return self.first_spell_has(spells, rule.players, &who, &keyword);
             }
             Governed::LifeForMana(_)
             | Governed::PayLifeForMana { .. }

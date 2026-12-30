@@ -415,6 +415,27 @@ impl super::Ctx {
         format!("each {spell} you cast has casualty {minimum}")
     }
 
+    /// "the first historic spell you cast each turn has convoke"
+    /// ([`crate::Governed::GrantFirstCastKeyword`], [`crate::Governed::GrantFirstCastAbility`]),
+    /// or "the first spell you cast from anywhere other than your hand each turn has demonstrate".
+    pub(super) fn first_spell_has(
+        &mut self,
+        spells: Filter,
+        players: crate::Players,
+        who: &str,
+        keyword: &str,
+    ) -> String {
+        let kind = super::filters::Kind::Spell;
+        let from = self.cast_from(spells, players);
+        let from = if from.is_empty() {
+            from
+        } else {
+            format!(" {from}")
+        };
+        let spell = self.noun(spells, kind).singular(kind);
+        format!("the first {spell} {who} cast{from} each turn has {keyword}")
+    }
+
     /// "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them"
     /// ([`crate::Governed::GrantEvoke`]).
     pub(super) fn granted_evoke(

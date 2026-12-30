@@ -352,7 +352,7 @@ impl<L: Layout> MatchSubject<'_, L> {
             reason = "a spell on the stack is the face being cast alone"
         )]
         let face = s.definition(spell.slot).face(t);
-        let has = payment_keywords::of(s, t, caster, spell.slot, face);
+        let has = payment_keywords::of_cast(s, t, caster, spell.slot, face);
         (has != face.keywords).then_some(has)
     }
 

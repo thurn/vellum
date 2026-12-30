@@ -147,8 +147,8 @@ impl GameTable {
     }
 
     /// The rule changes that are about only the nth matching spell a player casts each turn
-    /// ([`vellum_card::Governed::SpellCosts`]), whose matching spells are counted as they become
-    /// cast ([`crate::State::count_matching`]).
+    /// ([`vellum_card::Governed::SpellCosts`], [`vellum_card::Governed::GrantFirstCastKeyword`]),
+    /// whose matching spells are counted as they become cast ([`crate::State::count_matching`]).
     #[inline]
     pub fn rules_counting_spells(&self) -> Rules {
         self.rule_changes.counting_spells()

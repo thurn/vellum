@@ -133,7 +133,7 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
 fn copied_on_cast(rule: &RuleChange) -> Capabilities {
     let parts = if let Governed::GrantConspire(_) = rule.what {
         Some(&CONSPIRE_PARTS[..])
-    } else if let Governed::GrantCasualty { minimum, .. } = rule.what {
+    } else if let Some((_, minimum)) = rule.what.given_casualty() {
         usize::from(minimum)
             .checked_sub(1)
             .and_then(|index| CASUALTY_PARTS.get(index))

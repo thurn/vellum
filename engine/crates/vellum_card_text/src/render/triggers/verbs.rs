@@ -211,6 +211,7 @@ impl Ctx {
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastUsingTeamwork
             | TriggerEvent::CastsOrCopies
+            | TriggerEvent::Copies
             | TriggerEvent::PlaysFrom { .. }
             | TriggerEvent::PlaysExiledWithThis
             | TriggerEvent::YouBecomeTargetOfSpellOrAbility

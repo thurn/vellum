@@ -1,5 +1,5 @@
 //! The conspire and the casualty that rule changes in force give the spells a player casts
-//! ([`Governed::GrantConspire`], [`Governed::GrantCasualty`]), as "Each red or green instant or
+//! ([`Governed::GrantConspire`], [`Governed::GrantCasualty`], [`Governed::GrantFirstCastKeyword`]), as "Each red or green instant or
 //! sorcery spell you cast has conspire." does: the casts that pay for them, and how many instances
 //! the spell has (see CR 702.78a, see CR 702.153a).
 //!
@@ -7,6 +7,7 @@
 
 use crate::card::{AddedKeyword, CastingIx, Castings, Face, FaceIx, Governed, Words};
 use crate::continuous::rule_change;
+use crate::continuous::spell_cost::is_the_first;
 use crate::decision::{OPTIONS, Opt};
 use crate::filter::{self, Evaluate as _};
 use crate::fixed::Full;
@@ -88,7 +89,7 @@ fn push_given<L: Layout, const TARGETS: bool>(
 /// Casualty's are too (see CR 702.153b), and a printed casualty of another number is another cost.
 ///
 /// A cast has room for as many as the face's own options leave ([`Castings::room`]), which the
-/// keywords of the game share. No printed instant or sorcery lists more than two options, so there
+/// keywords of the game share. No card that a rule gives either keyword lists more than two options, so there
 /// is room for two at least, and a further instance is not offered.
 ///
 /// [CR 702.78b]: https://yawgatog.com/resources/magic-rules/#R70278b
@@ -136,7 +137,7 @@ fn push_copied<L: Layout, const TARGETS: bool>(
         None
     };
     let spell = half.as_deref().unwrap_or(proposed);
-    let count = instances(spell, t, now.player, slot, keyword);
+    let count = instances(spell, t, now.player, slot, keyword, false);
     if count == 0 {
         return Ok(());
     }
@@ -199,7 +200,8 @@ const fn kind(keyword: AddedKeyword) -> RuleKind {
 /// How many instances of `keyword`, conspire or casualty, the rule changes in force give the spell
 /// in `slot`, which `player`
 /// casts or has cast: one for each permanent or emblem that says so, and one for each other rule in
-/// force, which a resolved spell or ability started. The filter reads the object in `slot` as it is in `s`, with the
+/// force, which a resolved spell or ability started. A rule about only the first such spell of a turn
+/// asks whether the spell `is_cast`, and so is counted, or only offered. The filter reads the object in `slot` as it is in `s`, with the
 /// colors that an effect gives it. The derived state must be up to date.
 pub(in crate::casting) fn instances<L: Layout>(
     s: &State<L>,
@@ -207,6 +209,7 @@ pub(in crate::casting) fn instances<L: Layout>(
     player: Seat,
     slot: L::Slot,
     keyword: AddedKeyword,
+    is_cast: bool,
 ) -> usize {
     let kind = kind(keyword);
     let in_force = (s.rules_for(player)).common(t.rules_of(kind));
@@ -215,12 +218,16 @@ pub(in crate::casting) fn instances<L: Layout>(
     }
     let accepts = |&id: &RuleId| {
         let what = t.rule(id).what;
-        let (Governed::GrantConspire(spells) | Governed::GrantCasualty { spells, .. }) = what
+        let (Governed::GrantConspire(spells)
+        | Governed::GrantCasualty { spells, .. }
+        | Governed::GrantFirstCastKeyword { spells, .. }) = what
         else {
             unreachable!("a rule that gives conspire or casualty");
         };
         // Casualty 1 and casualty 2 are different keywords here, since they cost differently.
-        what.added_keyword() == Some(keyword) && spells.matches(s, t, slot, player, &Words::NONE)
+        what.added_keyword() == Some(keyword)
+            && is_the_first(s, t, id, player, is_cast)
+            && spells.matches(s, t, slot, player, &Words::NONE)
     };
     let mut made = 0;
     let mut unmade = in_force;
@@ -253,7 +260,7 @@ pub(in crate::casting) fn lapsed<L: Layout>(
         if matches!(keyword, AddedKeyword::Offspring(_)) {
             continue;
         }
-        let given = instances(s, t, player, slot, keyword);
+        let given = instances(s, t, player, slot, keyword, true);
         let paid = (costs.granted(face))
             .filter(|&index| face.casting_option_with(index, grants) == keyword.option());
         for index in paid.skip(given) {

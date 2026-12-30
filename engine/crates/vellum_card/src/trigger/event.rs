@@ -109,6 +109,7 @@ impl TriggerEvent {
                     | Self::PlaysLand
                     // The player who cast or copied the spell.
                     | Self::CastsOrCopies
+                    | Self::Copies
                     | Self::PlaysFrom { .. }
                     | Self::PlaysExiledWithThis
                     | Self::DealsDamage {

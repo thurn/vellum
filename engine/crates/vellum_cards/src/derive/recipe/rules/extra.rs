@@ -80,8 +80,8 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     Governed::GrantConspire(spells) => {
                         given_conspire_openings(def, place, spells, out);
                     }
-                    Governed::GrantCasualty { minimum, .. } => {
-                        super::casualty::openings(def, place, minimum, out);
+                    Governed::GrantCasualty { .. } | Governed::GrantFirstCastKeyword { .. } => {
+                        super::casualty::openings(def, place, &rule.what, out);
                     }
                     Governed::GrantOffspring { spells, cost } => {
                         given_offspring_openings(def, place, spells, cost, out);

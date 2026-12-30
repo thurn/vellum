@@ -11,7 +11,7 @@ use super::other_zones::Visit;
 use crate::bitboard::Bitboard;
 use crate::card::FaceAbility;
 use crate::continuous::rule_change::{self, Spelled};
-use crate::continuous::spell_cost::cast_from_its_zone;
+use crate::continuous::spell_cost::{cast_from_its_zone, is_the_first};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
@@ -120,14 +120,11 @@ pub(super) fn visit<L: Layout>(
         let found: Vec<_> = rule_change::makers(s, t, RuleKind::GrantCastAbility)
             .filter_map(|(maker, id, you)| {
                 let rule = t.rule(id);
-                let (spells, grant, first_only) =
-                    if let Governed::GrantCastAbility { spells, grant } = rule.what {
-                        (spells, grant, false)
-                    } else if let Governed::GrantFirstCastAbility { spells, grant } = rule.what {
-                        (spells, grant, true)
-                    } else {
-                        return None;
-                    };
+                let (Governed::GrantCastAbility { spells, grant }
+                | Governed::GrantFirstCastAbility { spells, grant }) = rule.what
+                else {
+                    return None;
+                };
                 if !crate::filter::is_for(&rule.players, player, you)
                     || !rule_change::accepts_through(
                         spells,
@@ -137,7 +134,7 @@ pub(super) fn visit<L: Layout>(
                         &s.words_of(maker),
                     )
                     || !cast_from_its_zone(s, t, player, slot, spells)
-                    || (first_only && s.casts_matching(t, &spells, player) != L::Count::from(1u8))
+                    || !is_the_first(s, t, id, player, true)
                 {
                     return None;
                 }

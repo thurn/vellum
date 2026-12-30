@@ -248,7 +248,7 @@ impl RuleChanges {
             rule.what,
             Governed::SpellCosts { nth: Some(_), .. }
                 | Governed::AlternativeCost { nth: Some(_), .. }
-        );
+        ) || rule.what.first_cast_of().is_some();
         if self.list.len() == Rules::CAPACITY
             || (counts_spells
                 && self.counting_spells.iter().count() == crate::trackers::MATCHING_PLACES)

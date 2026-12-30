@@ -13198,6 +13198,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "The Twelfth Doctor",
+    "scenario": "a cast copy of a card is the first spell from outside the hand",
+    "gap": "XMage's Isochron Scepter asks whether to create the copy and then whether to cast it, and the script answers only the offer to cast, so XMage never casts the copy and the answers after it stay unused."
+  },
+  {
+    "oracle": "xmage",
     "card": "Manhole Missile",
     "scenario": "generated 14: cast from hand with a creature of toughness 10",
     "gap": "The exporter answers the card to put on the bottom as a choice, and XMage's class asks for it as a target, so the queued choice is never used (\"Count are not equal\")."

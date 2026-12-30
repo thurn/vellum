@@ -191,6 +191,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::GrantPayment { .. }
         | Governed::GrantCastAbility { .. }
         | Governed::GrantFirstCastAbility { .. }
+        | Governed::GrantFirstCastKeyword { .. }
         | Governed::LifeForMana(_)
         | Governed::PayLifeForMana { .. }
         | Governed::LifeForLess { .. }

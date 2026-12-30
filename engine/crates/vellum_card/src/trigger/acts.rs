@@ -17,6 +17,12 @@ impl Trigger {
         Trigger::of(TriggerEvent::CastsOrCopies, Subject::A(spell)).whose(whose)
     }
 
+    /// "Whenever [whose] copy a spell" that `spell` accepts ([`TriggerEvent::Copies`]), as on The
+    /// Twelfth Doctor.
+    pub const fn copies(whose: Players, spell: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::Copies, Subject::A(spell)).whose(whose)
+    }
+
     /// "Whenever [whose] commit a crime" ([`TriggerEvent::CommitsCrime`]), as on Blood Hustler
     /// and Magda, the Hoardmaster.
     pub const fn commits_crime(whose: Players) -> Trigger {
