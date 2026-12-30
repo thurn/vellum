@@ -3886,6 +3886,13 @@ recordings do not show them.
   place. The phone keeps dark system chrome in either system appearance. The
   bottom actions clear the gesture bar, and the game buttons rise above the
   keyboard.
+- **Time travel.** Time travel is a pick of the player's permanents with a time
+  counter and the suspended cards they own, built from the multi-pick that
+  proliferate uses: titled "Time travel" over "Choose permanents and suspended
+  cards", with Submit and the number picked or Submit 0. Then "Choose One" asks
+  of each one picked whether to put a time counter or remove one, on the two
+  faces that such a choice has elsewhere, and no counter changes until the last
+  answer.
 - **Two locked doors, and a door an effect locks.** A Room with both doors
   locked shows a keyhole on each half. With mana for either door, a click on it
   opens two buttons over it, side by side, each with the name of its half. When

@@ -643,6 +643,12 @@ prompt-proliferate =
     .title = Proliferate
     .subtitle = Choose players and permanents
 
+# Composed: as proliferate's prompt above, over the permanents and suspended cards with a time
+# counter. "Choose One" then asks of each one picked whether to put a time counter or remove one.
+prompt-time-travel =
+    .title = Time travel
+    .subtitle = Choose permanents and suspended cards
+
 # Composed: from battlefield picks. The player confirms one permanent for each available type.
 prompt-keep-by-type =
     .title = Choose { $what } to keep.

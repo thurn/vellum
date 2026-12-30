@@ -116,6 +116,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::DiscardOrSacrifice { .. }
         | ChoiceEffect::SacrificeFromHitThenReveal
         | ChoiceEffect::KeepSharingWithChosen
+        | ChoiceEffect::TimeTravel(_)
         | ChoiceEffect::CastCounteredInExile
         | ChoiceEffect::CopyLandsOfChosenType { .. }
         // What it offers is mutated as the effects they are.

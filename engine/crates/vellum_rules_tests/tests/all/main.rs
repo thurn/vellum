@@ -594,6 +594,7 @@ mod that_player;
 mod their_hand;
 mod thrice_each_turn;
 mod throw;
+mod time_travel;
 mod times_kicked_of;
 mod together;
 mod token_arrival;

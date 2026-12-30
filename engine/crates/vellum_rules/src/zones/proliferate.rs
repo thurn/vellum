@@ -229,7 +229,7 @@ fn choose<L: Layout>(
 }
 
 /// The options of one pick: the end, then `players` by seat, then `permanents`.
-fn options<L: Layout>(
+pub(super) fn options<L: Layout>(
     game: &Game<'_, L>,
     players: PlayerSet,
     permanents: Bitboard<L::Slot>,

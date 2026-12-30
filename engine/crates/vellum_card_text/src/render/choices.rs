@@ -454,6 +454,8 @@ impl Ctx {
             &ChoiceEffect::FlipCoinEachPlayer { players } => self.coin_each_player(players),
             &ChoiceEffect::DuplicateCounterKind { to } => self.duplicate_counter_kind(to),
             &ChoiceEffect::AddOrRemoveCounterKind { to } => self.add_or_remove_counter_kind(to),
+            ChoiceEffect::TimeTravel(Players::You) => "time travel".to_owned(),
+            &ChoiceEffect::TimeTravel(players) => format!("{} time travels", self.player(players)),
             ChoiceEffect::FlipUntilLoss => {
                 self.flipped_until_loss = true;
                 "flip a coin until you lose a flip".to_owned()

@@ -200,6 +200,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::AddOrRemoveCounterKind { to } => {
             counters::any::add_or_remove_kind_instruction(run, to)
         }
+        ChoiceEffect::TimeTravel(players) => counters::time_travel::instruction(run, players),
         ChoiceEffect::OpponentAtRandom {
             not_attacked_last_combat: spared,
         } => Ok(random_opponent::choose(run, spared)?),

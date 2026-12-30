@@ -520,6 +520,10 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_proliferate_subtitle(),
                 ..Said::picks(Msg::prompt_proliferate_title())
             },
+            Purpose::TimeTravel => Said {
+                subtitle: Msg::prompt_time_travel_subtitle(),
+                ..Said::picks(Msg::prompt_time_travel_title())
+            },
             // Composed: the pick of hand cards to splice ends with Done, whether it took any or
             // none, as an arranging browser does.
             Purpose::Splice => Said {

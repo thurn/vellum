@@ -6450,6 +6450,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Time travel",
+      "rule": "Time travel is a pick of the player's permanents with a time counter and the suspended cards they own, built from the multi-pick that proliferate uses: titled \"Time travel\" over \"Choose permanents and suspended cards\", with Submit and the number picked or Submit 0. Then \"Choose One\" asks of each one picked whether to put a time counter or remove one, on the two faces that such a choice has elsewhere, and no counter changes until the last answer."
+    },
+    {
+      "kind": "not-seen",
       "name": "Two locked doors, and a door an effect locks",
       "rule": "A Room with both doors locked shows a keyhole on each half. With mana for either door, a click on it opens two buttons over it, side by side, each with the name of its half. When an effect locks a door, the dimming and the keyhole fade in over about 0.3 s, with no light."
     },

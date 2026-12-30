@@ -139,6 +139,12 @@ impl RolloutPolicy {
                     Purpose::Endure => d.about.sole().is_some_and(|slot| {
                         obs.derived(slot).power.quantity_i64() > i64::from(d.prompt.most)
                     }),
+                    // One time counter fewer casts our suspended card a turn sooner. Any other
+                    // counter is put.
+                    Purpose::PutOrRemoveCounter => !d.about.sole().is_some_and(|slot| {
+                        let object = obs.object(slot);
+                        object.zone() == vellum_engine::Zone::Exile && object.owner() == Some(p.me)
+                    }),
                     Purpose::Fight => p.fight_worth(d),
                     Purpose::MayExchangeLife => d.prompt.most > d.prompt.count,
                     // Revealing draws a card only after a wrong guess.

@@ -112,6 +112,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         }
         ChoiceEffect::DraftExiled { .. } => Operands::of_objects(&Objects::ExiledThisWay),
         ChoiceEffect::ChoosePermanentColorForMana(players)
+        | ChoiceEffect::TimeTravel(players)
         | ChoiceEffect::FlipCoinEachPlayer { players }
         | ChoiceEffect::SecretNumbers { players, .. }
         | ChoiceEffect::DiscardOrSacrifice { players, .. } => Operands::of_players(players),

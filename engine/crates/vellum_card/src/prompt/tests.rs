@@ -228,6 +228,7 @@ const NUMBERED: &[&str] = &[
     "sector",
     "damage-source",
     "nonbasic-land-type",
+    "time-travel",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

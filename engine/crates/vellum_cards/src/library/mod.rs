@@ -442,6 +442,7 @@ pub mod temples;
 mod things_instead;
 pub mod this_way;
 mod throws;
+mod time_travel;
 pub mod tokens;
 pub mod tokens_and_departures;
 mod tokens_of_choice;

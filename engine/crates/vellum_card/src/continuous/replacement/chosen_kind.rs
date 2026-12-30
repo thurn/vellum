@@ -164,6 +164,7 @@ impl ChosenKind {
             Purpose::Priority
             | Purpose::KeepTapped
             | Purpose::Proliferate
+            | Purpose::TimeTravel
             | Purpose::BidLife
             | Purpose::CommandZone
             | Purpose::Learn
