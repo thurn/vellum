@@ -165,6 +165,25 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to this creature while it has a [remove] counter on it, prevent
+    /// that damage, remove that many [remove] counters from it, then give each player a [give]
+    /// counter for each [remove] counter removed this way"
+    /// ([`Rewrite::PreventRemoveAndDistribute`]). Damage greater than the number of counters gives
+    /// only as many as were removed. Damage that can't be prevented is dealt, and removes and gives
+    /// counters all the same ([CR 615.12]): "any additional effects they have will take place".
+    /// (Bloatfly Swarm)
+    ///
+    /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+    pub const fn prevents_damage_giving_each_player(
+        remove: CounterKind,
+        give: CounterKind,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventRemoveAndDistribute { remove, give },
+        }
+    }
+
     /// "If damage would be dealt to [this permanent], prevent that damage. When damage is prevented
     /// this way, [effect]" ([`Rewrite::PreventAndTrigger`]), `then` being the place on the face of
     /// the [`crate::Trigger::REFLEXIVE`] ability with that effect. (Phyrexian Vindicator)

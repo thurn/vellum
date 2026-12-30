@@ -90,6 +90,7 @@ pub(super) fn with_objects(
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
+            | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndSourceControllerDraws
             | Rewrite::InsteadSacrificePermanents
@@ -251,6 +252,7 @@ pub(super) fn with_objects(
             | Replaced::LosingGame(_)
             | Replaced::LifeReducedToZeroOrLess
             | Replaced::LoseLife(_)
+            | Replaced::RadiationLoss
             | Replaced::CoinFlips { .. }
             | Replaced::VillainousChoice(_)
             | Replaced::RollDie(_)
@@ -276,6 +278,7 @@ pub(super) fn with_objects(
             | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
             | Rewrite::GainNoLife
+            | Rewrite::GainThatMuchLife
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -356,6 +359,7 @@ pub(super) fn with_objects(
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
+            | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::MayCreateInstead(_)

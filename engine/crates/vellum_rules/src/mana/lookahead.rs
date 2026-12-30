@@ -331,6 +331,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
             | Rewrite::GainNoLife
+            | Rewrite::GainThatMuchLife
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -391,6 +392,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
+            | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::MayCreateInstead(_)

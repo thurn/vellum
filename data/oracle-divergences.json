@@ -18419,5 +18419,61 @@
       "spell or ability. To vote, each player, starting with a specified ",
       "player and proceeding in turn order, chooses one of those choices.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mutational Advantage",
+    "scenario": [
+      "Mutational Advantage does not protect what gets counters later in the ",
+      "turn"
+    ],
+    "reason": [
+      "XMage tests the filter 'permanents you control with counters on them' ",
+      "again each time damage would be dealt, so a planeswalker cast after ",
+      "Mutational Advantage resolved is protected too. 'Those permanents' are ",
+      "the ones that had counters as the spell resolved."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "PreventAllDamageToAllEffect.java#applies"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Strong, the Brutish Thespian",
+    "scenario": "Whoever controls Strong as radiation resolves gains the life",
+    "reason": [
+      "XMage gives Strong's static ability the duration Custom, which fixes ",
+      "the effect's controller. When Control Magic takes Strong, ",
+      "setControllerForEffect skips the effect, so the first controller still ",
+      "gains life from radiation and the new one loses it."
+    ],
+    "code": "Mage/src/main/java/mage/constants/Duration.java#Custom",
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
   }
 ]

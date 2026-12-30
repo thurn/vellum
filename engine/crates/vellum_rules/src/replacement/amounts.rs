@@ -93,7 +93,8 @@ fn milled_in_order<L: Layout>(
             | Change::TransformAndSetLife(_)
             | Change::DrawInstead
             | Change::LoseThatMuchLife
-            | Change::GainNoLife => {
+            | Change::GainNoLife
+            | Change::GainThatMuchLife => {
                 unreachable!("the card table admits no other change of milling")
             }
         }
@@ -268,7 +269,8 @@ fn gained<L: Layout>(
             | Change::TransformAndSetLife(_)
             | Change::DrawInstead
             | Change::LoseThatMuchLife
-            | Change::GainNoLife => Some(life),
+            | Change::GainNoLife
+            | Change::GainThatMuchLife => Some(life),
         }
         .ok_or_else(Full::here)?;
     }
@@ -314,6 +316,7 @@ pub(crate) fn life_to_gain<L: Layout>(
             | Change::Replace(..)
             | Change::Instead(_)
             | Change::CreateInstead(..)
+            | Change::GainThatMuchLife
             | Change::TransformAndSetLife(_) => {}
         }
     }
@@ -412,6 +415,34 @@ pub(crate) fn life_lost<L: Layout, N: Number>(
     N::try_from_i64(lost).ok_or_else(Full::here)
 }
 
+/// `player` gains `amount` life instead of losing it. The effects of `applied`, which applied to the
+/// loss, do not apply again if something has them lose that life after all ([CR 614.5]): "it gets
+/// only one opportunity to affect an event or any modified events that may replace that event."
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+#[cold]
+#[inline(never)]
+fn gain_instead<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: i64,
+    applied: &[Option<OriginIn<L>>],
+) -> Result<(), Full> {
+    let gained = L::Life::try_from_i64(amount).ok_or_else(Full::here)?;
+    let outer = game.sink.applied.len();
+    for from in applied.iter().flatten() {
+        if let Origin::Ability(slot, index) = *from {
+            let by = game.state.object_ref(slot);
+            game.sink.applied.push((by, index))?;
+        }
+    }
+    let done = crate::game::life::gain(game, player, gained);
+    while game.sink.applied.len() > outer {
+        game.sink.applied.pop();
+    }
+    done
+}
+
 /// The affected player chooses among applicable effects ([CR 616.1](https://yawgatog.com/resources/magic-rules/#R6161)): "the affected
 /// player chooses one to apply". Recheck after each multiplier, since it may make
 /// the loss lethal. A replacement that sets life to a specific number changes the
@@ -424,10 +455,6 @@ fn replaced_loss<L: Layout>(
     player: Seat,
     mut loss: i64,
     floored: bool,
-    #[expect(
-        unused_variables,
-        reason = "no effect of the vocabulary replaces only the life lost from radiation yet"
-    )]
     cause: LifeLossCause,
 ) -> Result<i64, Full> {
     use crate::game::{ending, life};
@@ -454,6 +481,13 @@ fn replaced_loss<L: Layout>(
             {
                 Some(Change::TransformAndSetLife(n))
             }
+            // "A card that refers to life loss “from radiation” refers to life lost as a result of
+            // the triggered ability associated with rad counters" (see CR 729.1a).
+            (Replaced::RadiationLoss, Rewrite::GainThatMuchLife)
+                if cause == LifeLossCause::Radiation && s.controller(slot) == player =>
+            {
+                Some(Change::GainThatMuchLife)
+            }
             _ => None,
         };
         let mut found = Candidates::<L>::default();
@@ -461,7 +495,10 @@ fn replaced_loss<L: Layout>(
             super::replacements(s, game.table, ReplacementKind::LifeLoss, pick)
         {
             let from = Origin::Ability(slot, index);
-            if !applied.as_slice().contains(&Some(from)) {
+            let before = (s.object_ref(slot), index);
+            if !applied.as_slice().contains(&Some(from))
+                && !game.sink.applied.as_slice().contains(&before)
+            {
                 crate::coverage::hit(ability);
                 found.push(Some(Candidate { from, change }))?;
             }
@@ -474,6 +511,12 @@ fn replaced_loss<L: Layout>(
         applied.push(Some(next.from))?;
         match (next.from, next.change) {
             (_, Change::Multiply(n)) => loss = loss.checked_mul(n.into()).ok_or_else(Full::here)?,
+            // No life is lost, so no other effect finds a loss to replace (see CR 614.6). The
+            // spell or ability that is resolving has the player gain the life.
+            (_, Change::GainThatMuchLife) => {
+                gain_instead(game, player, loss, applied.as_slice())?;
+                loss = 0;
+            }
             (Origin::Ability(slot, index), Change::TransformAndSetLife(n)) => {
                 let permanent = game
                     .state

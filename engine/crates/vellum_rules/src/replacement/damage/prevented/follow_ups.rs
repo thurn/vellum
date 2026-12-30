@@ -22,7 +22,7 @@ use super::{Cards, CounterChange, On, Prevented, Row, Then, trigger_for, waiting
 use crate::bitboard::Bitboard;
 use crate::card::ObjectAbility;
 use crate::layout::Queue as _;
-use crate::state::State;
+use crate::state::{CounterKind, State};
 
 impl<L: Layout> Prevented<L> {
     /// Adds what `then` does for `amount` damage that `ability` of the permanent `by` replaced.
@@ -434,14 +434,19 @@ fn change_each<L: Layout>(
         }
         CounterChange::RemoveOne => (L::Count::ONE, None),
         CounterChange::RemoveThatMany(trigger) => (amount, trigger),
+        CounterChange::RemoveAndGiveEach(_) => (amount, None),
     };
     // All the damage is prevented however few counters there are, and the ability
     // counts only those removed. It triggers when one or more are (see CR 603.12).
-    let removed = most.min(held);
+    counters::remove(game, on, row.kind, most.min(held))?;
+    // An effect may say that they can't be removed, and then none were.
+    let removed = held - game.state.counters_of(on.slot(), row.kind);
     if removed.is_zero() {
         return Ok(());
     }
-    counters::remove(game, on, row.kind, removed)?;
+    if let CounterChange::RemoveAndGiveEach(kind) = row.change {
+        return give_each_player(game, on, kind, removed, you);
+    }
     let Some((ability, times)) = trigger else {
         return Ok(());
     };
@@ -459,6 +464,25 @@ fn change_each<L: Layout>(
         amount: removed,
     };
     trigger_for(game, &cards, ability, times)
+}
+
+/// Gives each player `removed` counters of `kind`, by the ability of `on` that removed as many from
+/// it, which `you` controls. Each token of a stack has an ability of its own that does.
+#[cold]
+#[inline(never)]
+fn give_each_player<L: Layout>(
+    game: &mut Game<'_, L>,
+    on: Permanent<L>,
+    kind: CounterKind,
+    removed: L::Count,
+    you: Seat,
+) -> Result<(), Full> {
+    for _ in 0..game.state.multiplicity(on.slot()) {
+        for player in game.state.players_in_turn_order(game.state.players()) {
+            counters::give_player_counters(game, player, you, kind, removed)?;
+        }
+    }
+    Ok(())
 }
 
 /// Some tokens of a stack, and the damage each of them was dealt.

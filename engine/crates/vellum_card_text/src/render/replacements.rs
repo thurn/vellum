@@ -54,6 +54,7 @@ impl Ctx {
                 | Replaced::GainLifeByOwnSpellOrAbility
                 | Replaced::GainLife(_)
                 | Replaced::LoseLife(_)
+                | Replaced::RadiationLoss
                 | Replaced::Proliferate(_)
                 | Replaced::Surveil(_)
                 | Replaced::CoinFlips { .. }
@@ -64,6 +65,7 @@ impl Ctx {
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::GainNoLife
+                | Rewrite::GainThatMuchLife
                 | Rewrite::WinFlips
                 | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::AdditionalVillainousChoice
@@ -596,19 +598,10 @@ impl Ctx {
                 )]
             }
             (Replaced::DamageToThis, Rewrite::PreventAndRemoveCounters(kind, then)) => {
-                let name = kind.name();
-                let mut clauses = vec![format!(
-                    "if damage would be dealt to {this} while it has a {name} counter on it, \
-                     prevent that damage and remove that many {name} counters from it"
-                )];
-                if let Some(then) = then {
-                    clauses.extend(self.reflexive_led(
-                        &format!("one or more counters are removed from {this} this way"),
-                        then,
-                        false,
-                    ));
-                }
-                clauses
+                self.prevented_to_remove_counted(kind, then)
+            }
+            (Replaced::DamageToThis, Rewrite::PreventRemoveAndDistribute { remove, give }) => {
+                vec![self.prevented_to_distribute(remove, give)]
             }
             (Replaced::DamageToThis, Rewrite::PreventAndRemoveUpTo(kind)) => {
                 vec![self.prevented_to_remove(kind, None)]
@@ -692,6 +685,7 @@ impl Ctx {
                 | Replaced::LosingGame(_)
                 | Replaced::LifeReducedToZeroOrLess
                 | Replaced::LoseLife(_)
+                | Replaced::RadiationLoss
                 | Replaced::CoinFlips { .. }
                 | Replaced::Explore(_)
                 | Replaced::Connive(_)
@@ -723,6 +717,7 @@ impl Ctx {
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::GainNoLife
+                | Rewrite::GainThatMuchLife
                 | Rewrite::OneThenChangeRule
                 | Rewrite::Dredge(_)
                 | Rewrite::Multiply(_)
@@ -766,6 +761,7 @@ impl Ctx {
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventRemoveAndCreateTokens(..)
+                | Rewrite::PreventRemoveAndDistribute { .. }
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::MayCreateInstead(_)

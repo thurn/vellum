@@ -281,6 +281,10 @@ fn multiplied(modification: Modification, add: &mut impl FnMut(Modification)) {
 }
 
 /// Neighbours of replacement rewrites that place or remove counters.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm for each rewrite that names a kind of counter"
+)]
 pub(super) fn counter_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
@@ -357,6 +361,19 @@ pub(super) fn counter_rewrites(
             change_kind(kind, &|kind| {
                 Rewrite::PreventRemoveAndCreateTokens(kind, token)
             });
+        }
+        Rewrite::PreventRemoveAndDistribute { remove, give } => {
+            change_kind(remove, &|remove| Rewrite::PreventRemoveAndDistribute {
+                remove,
+                give,
+            });
+            for (name, give) in operands::player_counters(give) {
+                push(
+                    Kind::PlacedCounter,
+                    name,
+                    Rewrite::PreventRemoveAndDistribute { remove, give },
+                );
+            }
         }
         Rewrite::RemoveCounterToUntap(kind) => change_kind(kind, &Rewrite::RemoveCounterToUntap),
         Rewrite::PutCounterOnControlled { among, kind } => {
@@ -683,6 +700,10 @@ pub(super) fn other_rewrites(
         Rewrite::PreventRemoveAndCreateTokens(kind, _) => {
             ("creating nothing", Rewrite::PreventAndRemoveUpTo(kind))
         }
+        Rewrite::PreventRemoveAndDistribute { remove, .. } => (
+            "giving no counters",
+            Rewrite::PreventAndRemoveCounters(remove, None),
+        ),
         Rewrite::ExileAndTakeTurn => ("no extra turn", Rewrite::ToZone(Zone::Exile)),
         Rewrite::HalveRoundedDown => ("twice as many", Rewrite::Multiply(2)),
         Rewrite::PreventAllBut(n) => (

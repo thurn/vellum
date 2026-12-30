@@ -1,11 +1,12 @@
 //! The triggered ability of rad counters ([CR 729.1]) with test-only cards: what a response that
 //! takes the counters does to it, whom a copy of it affects, and that only a game with a card that
-//! gives rad counters has it. `vellum_cards`' library plays it with a real card.
+//! gives rad counters has it, and whom "you gain life rather than lose life from radiation" has
+//! gain life. `vellum_cards`' library plays it with a real card.
 //!
 //! [CR 729.1]: https://yawgatog.com/resources/magic-rules/#R7291
 
 use vellum_card::effect::build::{add_player_counters, copy_spell, lose_life, target};
-use vellum_card::{Amount, Effect, Filter, TargetKind, TargetSpec};
+use vellum_card::{Amount, Effect, Filter, Replacement, TargetKind, TargetSpec};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -13,7 +14,7 @@ use crate::facade::card::{Ability, CardDef, Face, ManaCost, Players, Types};
 use crate::facade::layout::Small;
 use crate::facade::state::{CounterKind, TurnStep, Zone};
 use crate::facade::table::Capability;
-use crate::facade::{CardTable, Choice, Decklist, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 /// A free instant: "You get two rad counters."
 static IRRADIATE: CardDef = vellum_card::card(
@@ -62,12 +63,50 @@ static MIRROR: CardDef = vellum_card::card(
             .effect(&copy_spell(target()))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &IRRADIATE, &CLEANSE, &MIRROR]);
+/// An enchantment: "You gain life rather than lose life from radiation."
+static GLOW: CardDef = vellum_card::card(
+    "Test Glow",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::GAINS_LIFE_FROM_RADIATION)])],
+);
+
+/// An enchantment: "If a player would lose life, they lose twice that much life instead."
+static ANGUISH: CardDef = vellum_card::card(
+    "Test Anguish",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::multiplies_life_lost(
+            Players::EachPlayer,
+            2,
+        ))])],
+);
+
+/// An enchantment: "If an opponent would gain life, that player loses that much life instead."
+static REMEDY: CardDef = vellum_card::card(
+    "Test Remedy",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::lose_instead_of_gain(
+            Players::EachOpponent,
+        ))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &IRRADIATE, &CLEANSE, &MIRROR, &BLEED, &GLOW, &ANGUISH, &REMEDY,
+]);
 const DECK: &Decklist = &[
     (20, LAND.name),
     (10, IRRADIATE.name),
     (4, CLEANSE.name),
     (2, MIRROR.name),
+    (1, BLEED.name),
+    (3, GLOW.name),
+    (1, ANGUISH.name),
+    (1, REMEDY.name),
 ];
 
 /// A game with no card that gives a player rad counters.
@@ -78,7 +117,22 @@ const PLAIN_DECK: &Decklist = &[(20, LAND.name), (4, BLEED.name)];
 /// nonland cards on top of their library, moved on to their main phase, where the ability waits
 /// on the stack.
 fn irradiated(cleanses: usize) -> (Game, Vec<crate::facade::ids::Slot>) {
+    irradiated_beside(cleanses, &[], &[])
+}
+
+/// [`irradiated`] with `mine` on the starting player's battlefield and `theirs` on the opponent's.
+fn irradiated_beside(
+    cleanses: usize,
+    mine: &[&str],
+    theirs: &[&str],
+) -> (Game, Vec<crate::facade::ids::Slot>) {
     let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    for (player, names) in [(g.me, mine), (g.them, theirs)] {
+        for name in names {
+            g.give(player, name, Zone::Battlefield);
+        }
+    }
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
     let me = g.me;
     let hand = (0..cleanses)
         .map(|_| g.give(me, CLEANSE.name, Zone::Hand))
@@ -172,4 +226,74 @@ fn a_game_without_rad_counters_has_no_radiation() {
     assert!((g.t.radiation_card::<<Small as crate::facade::layout::Layout>::Card>()).is_none());
     let g = Game::with(&CARDS, DECK, Profile::EXACT);
     assert!(g.t.can(Capability::Radiation));
+}
+
+/// The counters are removed all the same, and a second such permanent finds no loss to replace.
+#[test]
+fn life_is_gained_once_rather_than_lost_from_radiation() {
+    for glows in [&[GLOW.name][..], &[GLOW.name, GLOW.name]] {
+        let (mut g, _) = irradiated_beside(0, glows, &[]);
+        g.pass_both();
+        assert_eq!(after(&g, 0), (0, 22, 2));
+    }
+}
+
+/// "You" is the controller of the permanent, not the player who has the rad counters.
+#[test]
+fn an_opponents_permanent_replaces_no_loss_of_yours() {
+    let (mut g, _) = irradiated_beside(0, &[], &[GLOW.name]);
+    g.pass_both();
+    assert_eq!(after(&g, 0), (0, 18, 2));
+}
+
+/// Any loss but that of the ability of rad counters is one as usual.
+#[test]
+fn other_life_is_still_lost() {
+    let (mut g, _) = irradiated_beside(0, &[GLOW.name], &[]);
+    let bleed = g.give(g.me, BLEED.name, Zone::Hand);
+    g.choose(Choice(0));
+    g.current();
+    g.main(g.me);
+    g.pick(cast(bleed));
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), 19);
+}
+
+/// The player who would lose the life chooses which effect applies first ([CR 616.1]): twice the
+/// loss is gained if the loss is doubled first, and once it is a gain nothing doubles it.
+///
+/// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+#[test]
+fn the_player_orders_the_gain_and_a_doubled_loss() {
+    for (first, life) in [(GLOW.name, 22), (ANGUISH.name, 24)] {
+        let (mut g, _) = irradiated_beside(0, &[GLOW.name], &[ANGUISH.name]);
+        g.pass_both();
+        let d = g.decide();
+        assert_eq!(d.kind, DecisionKind::ChooseObject);
+        assert_eq!(d.player, g.me);
+        let slot =
+            g.s.in_zone(Zone::Battlefield)
+                .filter(|slot| g.s.name(&g.t, slot) == first)
+                .sole();
+        g.pick(Opt::Object(slot.expect("on the battlefield")));
+        assert_eq!(after(&g, 0), (0, life, 2));
+    }
+}
+
+/// Each effect applies once, though the loss it doubled becomes a gain and that a loss again
+/// ([CR 614.5]): "it gets only one opportunity to affect an event or any modified events that may
+/// replace that event."
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+#[test]
+fn a_doubled_loss_that_becomes_a_loss_again_is_doubled_once() {
+    let (mut g, _) = irradiated_beside(0, &[GLOW.name], &[ANGUISH.name, REMEDY.name]);
+    g.pass_both();
+    let slot =
+        g.s.in_zone(Zone::Battlefield)
+            .filter(|slot| g.s.name(&g.t, slot) == ANGUISH.name)
+            .sole();
+    g.decide();
+    g.pick(Opt::Object(slot.expect("on the battlefield")));
+    assert_eq!(after(&g, 0), (0, 16, 2));
 }

@@ -27,6 +27,13 @@ pub(super) fn replacement_capabilities(
         found |=
             Capability::PlayerCounters.bit() | super::super::keywords::counter_capabilities(kind);
     }
+    // It gives them to players, and the walk of the card finds what their kind needs.
+    if matches!(
+        replacement.rewrite,
+        Rewrite::PreventRemoveAndDistribute { .. }
+    ) {
+        found |= Capability::PlayerCounters.bit();
+    }
     // Sunburst counts the colors of mana spent to cast its spell (see CR 702.44a).
     if matches!(replacement.rewrite, Rewrite::Sunburst) {
         found |= Capability::ColorsSpent.bit();

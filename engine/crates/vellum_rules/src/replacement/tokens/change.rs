@@ -21,6 +21,8 @@ pub(in crate::replacement) enum Change {
     LoseThatMuchLife,
     /// Replaces a life gain event with nothing ([`Rewrite::GainNoLife`]).
     GainNoLife,
+    /// Replaces a loss of life with gaining that much ([`Rewrite::GainThatMuchLife`]).
+    GainThatMuchLife,
     /// Replaces a life gain event with drawing that many cards instead ([`Rewrite::DrawInstead`]).
     DrawInstead,
     /// Multiplies by N the counts of the tokens with one of these types
@@ -68,6 +70,7 @@ impl Change {
             | Change::DrawInstead
             | Change::LoseThatMuchLife
             | Change::GainNoLife
+            | Change::GainThatMuchLife
             | Change::PlusToken(_)
             | Change::PlusEach(_)
             | Change::Replace(..)
@@ -87,6 +90,7 @@ impl Change {
             Rewrite::Plus(n) => Some(Change::Plus(n)),
             Rewrite::LoseThatMuchLife => Some(Change::LoseThatMuchLife),
             Rewrite::GainNoLife => Some(Change::GainNoLife),
+            Rewrite::GainThatMuchLife => Some(Change::GainThatMuchLife),
             Rewrite::DrawInstead => Some(Change::DrawInstead),
             Rewrite::HalveRoundedDown => Some(Change::Halve),
             Rewrite::Minus(n) => Some(Change::Minus(n)),
@@ -185,6 +189,7 @@ impl Change {
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
+            | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndMillTimes { .. }

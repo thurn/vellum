@@ -623,6 +623,7 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
         ReplacementKind::Counters,
         ReplacementKind::LifeGainPlus,
         ReplacementKind::LethalLifeLoss,
+        ReplacementKind::RadiationLoss,
         ReplacementKind::LosingGame,
         ReplacementKind::MoveChoice,
         ReplacementKind::Countering,

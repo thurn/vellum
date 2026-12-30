@@ -147,6 +147,12 @@ pub enum Replaced {
     /// One of these players losing life, to an effect, to damage or by paying it
     /// ([`Replacement::multiplies_life_lost`]), "you" being the permanent's controller.
     LoseLife(Players),
+    /// Life the affected player would lose from radiation
+    /// ([`Replacement::GAINS_LIFE_FROM_RADIATION`]), that player being the permanent's controller
+    /// ([CR 729.1a](https://yawgatog.com/resources/magic-rules/#R7291a)): "A card that refers to
+    /// life loss “from radiation” refers to life lost as a result of the triggered ability
+    /// associated with rad counters." Any other loss is left alone.
+    RadiationLoss,
     /// "If [player] would lose the game". Conceding and another player winning bypass this event.
     LosingGame(Players),
     /// "If your life total would be reduced to 0 or less" (see CR 119.3).
