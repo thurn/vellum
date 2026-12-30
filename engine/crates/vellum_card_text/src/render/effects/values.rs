@@ -57,6 +57,9 @@ impl Ctx {
             (ChosenKind::Player, Some(&Filter::Whose(&Players::MostLife))) => {
                 "a player with the most life or tied for most life".to_owned()
             }
+            (ChosenKind::Player, Some(&Filter::Whose(&Players::EachOpponent))) => {
+                "an opponent".to_owned()
+            }
             (_, Some(among)) => {
                 let kind = Kind::Card(None);
                 format!("{} name", self.noun(*among, kind).indefinite(kind))

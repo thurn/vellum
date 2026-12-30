@@ -50,7 +50,7 @@ pub static CARD: CardDef = Printed::TheRani
         .effect(&investigate()),
     ])
     .card()
-    .creating(&[&MARK]);
+    .creating(&[&MARK, &crate::tokens::CLUE]);
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
