@@ -56,10 +56,15 @@ impl Ctx {
             Players::WithNumber(NumberRank::NotLowest) => {
                 "each player who didn't choose the lowest number".to_owned()
             }
-            Players::WithNumber(NumberRank::ChoseFirst) => {
-                let options = self.ability.and_then(|ability| ability.secret_options());
-                let [first, _] = options.expect("the ability has the opponents choose");
-                format!("each opponent who chose {first}")
+            Players::WithNumber(rank @ (NumberRank::ChoseFirst | NumberRank::ChoseSecond)) => {
+                let options = self.ability.and_then(|ability| ability.word_options());
+                let [first, second] = options.expect("the ability has the opponents choose");
+                let word = if rank == NumberRank::ChoseFirst {
+                    first
+                } else {
+                    second
+                };
+                format!("each opponent who chose {word}")
             }
             Players::WithNumber(NumberRank::Chose(place)) => self.with_answer(place),
             Players::DidntDiscard(filter) => format!(

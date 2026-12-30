@@ -8,7 +8,9 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::list;
 use crate::characteristics::BasicLandTypes;
-use crate::effect::{Amount, Arrival, ChoiceEffect, Effect, Objects};
+use crate::characteristics::Keywords;
+use crate::continuous::{Duration, Modification};
+use crate::effect::{Amount, Arrival, ChoiceEffect, Effect, NumberRank, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -93,6 +95,90 @@ impl Ctx {
             }
             _ => unreachable!("`choice` sends only these here"),
         }
+    }
+
+    /// "Each opponent chooses fame or fortune. For each player who chose fame, [do this]. For
+    /// each player who chose fortune, [do that]."
+    pub(super) fn split_opponents(
+        &mut self,
+        [first, second]: [&str; 2],
+        [with_first, with_second]: [&Effect; 2],
+    ) -> String {
+        let with_first = match self.takes_one_of_each(with_first) {
+            Some(said) => said,
+            None => self.effect(with_first).join(". "),
+        };
+        let with_second = match self.once_for_each(with_second) {
+            Some(said) => said,
+            None => self.effect(with_second).join(". "),
+        };
+        format!(
+            "each opponent chooses {first} or {second}. For each player who chose {first}, \
+             {with_first}. For each player who chose {second}, {with_second}"
+        )
+    }
+
+    /// "Gain control of a creature that player controls until end of turn. Untap those creatures
+    /// and they gain haste until end of turn": one of each player's, chosen and then taken.
+    fn takes_one_of_each(&mut self, effect: &Effect) -> Option<String> {
+        let &Effect::Sequence(
+            &[
+                Effect::Choice(ChoiceEffect::ChooseOneForEachPlayer {
+                    players: Players::WithNumber(NumberRank::ChoseFirst),
+                    among,
+                    ..
+                }),
+                Effect::Modify {
+                    objects: Objects::Those,
+                    modifications: &[Modification::Control],
+                    duration: Duration::EndOfTurn,
+                },
+                Effect::Untap(Objects::Those),
+                Effect::Modify {
+                    objects: Objects::Those,
+                    modifications: &[Modification::AddKeywords(Keywords::HASTE)],
+                    duration: Duration::EndOfTurn,
+                },
+            ],
+        ) = effect
+        else {
+            return None;
+        };
+        let kind = Kind::Permanent;
+        let noun = self.noun(among, kind);
+        Some(format!(
+            "gain control of {} that player controls until end of turn. Untap those {} and they \
+             gain haste until end of turn",
+            noun.indefinite(kind),
+            noun.plural(kind)
+        ))
+    }
+
+    /// "You draw a card and create a Treasure token", once for each player who chose a word.
+    fn once_for_each(&mut self, effect: &Effect) -> Option<String> {
+        let &Effect::Sequence(
+            &[
+                Effect::Draw {
+                    player: Players::You,
+                    count: Amount::PlayerCount(drawers),
+                },
+                Effect::CreateTokens {
+                    player: Players::You,
+                    token,
+                    count: Amount::PlayerCount(makers),
+                    arrival,
+                },
+            ],
+        ) = effect
+        else {
+            return None;
+        };
+        let fortune = Players::WithNumber(NumberRank::ChoseSecond);
+        if drawers != fortune || makers != fortune {
+            return None;
+        }
+        let tokens = self.created_tokens(token, Amount::Fixed(1), arrival);
+        Some(format!("you draw a card and create {tokens}"))
     }
 
     /// One clause for each reward that does something, in the order of the wins it takes.

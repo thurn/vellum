@@ -584,6 +584,12 @@ def zone_pick(
         return "addTarget"
     if p.purpose == "choose" and opponent_picks_revealed(cards, source, p, player):
         return "addTarget"
+    # "Target opponent chooses X cards from their hand" asked with `choose` over the hand,
+    # which reads the choice queue.
+    if p.purpose == "choose" and xmage_classes.uses(
+        source, "opponent.choose(Outcome.Detriment, opponent.getHand()"
+    ):
+        return "setChoice"
     if cards.chooses_exiled_card_with_counter(source) or (
         p.purpose == "choose" and exiles_chosen_graveyard_card(exporter, source)
     ):

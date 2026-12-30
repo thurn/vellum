@@ -7,7 +7,7 @@
 //!
 //! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 
-use super::{Effect, Objects, Players};
+use super::{ChoiceEffect, Effect, Objects, Players};
 use crate::prompt::Prompt;
 
 /// What [`super::ChoiceEffect::Joint`] holds.
@@ -42,6 +42,20 @@ pub enum JointChoice {
     /// libraries unshuffled ([`crate::Found::OntoBattlefieldWithoutShuffle`]). Tempt with
     /// Discovery.
     ShuffleSearchers,
+    /// "Each player chooses a color, then exile colored permanents except those solely that
+    /// controller's color": each player in turn order from the active player ([CR 101.4])
+    /// announces a color, and then every permanent that has a color goes to exile at once,
+    /// unless its one color is the one its controller chose. Selective Obliteration.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    KeepColorByController,
+    /// "Collect one of two answers per opponent and run each branch for its group in order"
+    /// ([`Effect::split_opponents`]). Seize the Spotlight.
+    SplitOpponents {
+        options: [&'static str; 2],
+        first: &'static Effect,
+        second: &'static Effect,
+    },
     /// "Each player may draw up to `max` cards": every one of `players` says how many, in turn
     /// order, then all draw, and then each gains `drawn` life for each card they drew and
     /// `short` life for each card under `max` they didn't. A draw that was replaced drew no
@@ -52,4 +66,12 @@ pub enum JointChoice {
         drawn: u8,
         short: u8,
     },
+}
+
+impl Effect {
+    /// "Each player chooses a color. Then exile each permanent unless it's colorless or it's only
+    /// the color its controller chose." ([`JointChoice::KeepColorByController`]).
+    pub const fn keep_color_by_controller() -> Effect {
+        Effect::Choice(ChoiceEffect::Joint(JointChoice::KeepColorByController))
+    }
 }

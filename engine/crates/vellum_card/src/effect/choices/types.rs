@@ -36,6 +36,9 @@ pub enum NumberRank {
     /// doesn't": those with this answer to the last [`ChoiceEffect::CollectOptions`] of the
     /// resolution, for the rest of it. Nobody before one.
     Chose(u8),
+    /// "Each opponent who chose [the second word]", among the instructions that follow a
+    /// [`ChoiceEffect::SplitOpponents`].
+    ChoseSecond,
 }
 
 /// The parts of a [`ChoiceEffect::RevealUntilCapped`].

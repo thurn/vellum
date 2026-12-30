@@ -195,7 +195,7 @@ fn instruction<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u8) -> 
     if let Some((_, _, options)) = ability.collected_options() {
         return Some(super::vote_option(options.get(usize::from(place))?));
     }
-    if let Some(options) = ability.secret_options() {
+    if let Some(options) = ability.word_options() {
         return Some(super::vote_option(options.get(usize::from(place))?));
     }
     if let Some(options) = ability.modify_one_of() {

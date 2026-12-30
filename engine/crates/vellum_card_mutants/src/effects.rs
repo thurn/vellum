@@ -401,6 +401,18 @@ pub(super) fn effect_neighbours(
                 );
             }
         }
+        Effect::Choice(ChoiceEffect::Joint(JointChoice::SplitOpponents {
+            options,
+            first,
+            second,
+        })) => {
+            let changed: Rebuild =
+                Rc::new(move |first| Effect::split_opponents(options, first, second));
+            visit_child(first, &format!("{at}, chose the first"), &changed, out);
+            let changed: Rebuild =
+                Rc::new(move |second| Effect::split_opponents(options, first, second));
+            visit_child(second, &format!("{at}, chose the second"), &changed, out);
+        }
         Effect::Choice(ChoiceEffect::SecretPlayerVote { opponent, you }) => {
             let theirs: Rebuild = Rc::new(move |theirs| Effect::secret_player_vote(theirs, you));
             let at_theirs = format!("{at}, for each vote for an opponent");
@@ -657,6 +669,9 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             both_heads,
             both_tails,
         }) => vec![both_heads, both_tails],
+        Effect::Choice(ChoiceEffect::Joint(JointChoice::SplitOpponents {
+            first, second, ..
+        })) => vec![first, second],
         Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards }) => rewards.to_vec(),
         Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => outcomes.to_vec(),
         Effect::Choice(ChoiceEffect::Joint(JointChoice::OfferEach {

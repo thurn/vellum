@@ -40,6 +40,9 @@ pub(super) fn prevention_filter(
             both_heads,
             both_tails,
         }) => find(both_heads).or_else(|| find(both_tails)),
+        Effect::Choice(vellum_card::ChoiceEffect::Joint(
+            vellum_card::JointChoice::SplitOpponents { first, second, .. },
+        )) => find(first).or_else(|| find(second)),
         Effect::Choice(vellum_card::ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
             rewards.into_iter().find_map(find)
         }

@@ -32,6 +32,7 @@ const fn needs_source(effect: &Effect) -> bool {
                     | crate::ChoiceEffect::FlipUntilLossOrStop { .. }
                     | crate::ChoiceEffect::SecretPlayerVote { .. }
                     | crate::ChoiceEffect::SecretBinary { .. }
+                    | crate::ChoiceEffect::Joint(crate::JointChoice::SplitOpponents { .. })
             )
             | Effect::ExileLinked(_)
             | Effect::Dig {

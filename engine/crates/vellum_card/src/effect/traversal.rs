@@ -105,6 +105,11 @@ impl Effect {
             Effect::Choice(super::ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
                 Branches::Flips(*rewards)
             }
+            Effect::Choice(super::ChoiceEffect::Joint(super::JointChoice::SplitOpponents {
+                first,
+                second,
+                ..
+            })) => Branches::Flips([first, second, &Effect::NOTHING]),
             Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => {
                 Branches::Flips(outcomes)
             }

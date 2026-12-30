@@ -38,7 +38,10 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::ReturnFlipped(_)
             | Effect::ReturnWithLandsTapped(_)
             | Effect::BecomeBlocked(_)
-            | Effect::Choice(ChoiceEffect::ReturnEitherFace(_))
+            | Effect::Choice(
+                ChoiceEffect::ReturnEitherFace(_)
+                    | ChoiceEffect::Joint(vellum_card::JointChoice::KeepColorByController)
+            )
             | Effect::PutOntoBattlefield(_)
             | Effect::Assimilate(_)
             | Effect::PutOntoAttached { .. }

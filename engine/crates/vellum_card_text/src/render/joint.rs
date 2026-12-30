@@ -92,6 +92,14 @@ impl Ctx {
                      gains {drawn} life"
                 )
             }
+            JointChoice::KeepColorByController => "each player chooses a color. Then exile each \
+                 permanent unless it's colorless or it's only the color its controller chose"
+                .to_owned(),
+            JointChoice::SplitOpponents {
+                options,
+                first,
+                second,
+            } => self.split_opponents(options, [first, second]),
             JointChoice::ShuffleSearchers => {
                 "then each player who searched a library this way shuffles".to_owned()
             }

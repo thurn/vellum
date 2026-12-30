@@ -734,6 +734,24 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         @Override
         public boolean choose(Outcome outcome, Cards cards, TargetCard target, Ability source, Game game) {
+            // "Chooses X cards from their hand", asked as X or more: Vellum's picks are exactly
+            // X, and where every card must be taken it asks nothing.
+            if (target.getMaxNumberOfTargets() == Integer.MAX_VALUE && target.getMinNumberOfTargets() > 0
+                    && !cards.isEmpty() && cards.stream().allMatch(id -> game.getState().getZone(id) == Zone.HAND)) {
+                if (cards.size() == target.getMinNumberOfTargets()) {
+                    cards.forEach(id -> target.add(id, game));
+                    return true;
+                }
+                if (getChoices().size() >= target.getMinNumberOfTargets()) {
+                    while (target.getTargets().size() < target.getMinNumberOfTargets()) {
+                        String name = getChoices().remove(0);
+                        target.add(cards.stream()
+                                .filter(id -> !target.getTargets().contains(id) && isNamed(game, id, name))
+                                .findFirst().orElseThrow(() -> new AssertionError("no " + name + " to choose")), game);
+                    }
+                    return true;
+                }
+            }
             return withOptional(
                     name -> name.equals(CHOICE_SKIP) && target.getMinNumberOfTargets() == 0
                             && !target.possibleTargets(getId(), source, game, cards).isEmpty()
@@ -1286,6 +1304,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 return chooseReturn(game);
             }
             if (message != null && queuedStartsWith(BRANCH)) {
+                // "Fame or fortune" (Seize the Spotlight), yes for the first.
+                if (message.startsWith("Choose fame ")) {
+                    return takeBranch() == 0;
+                }
                 // "+1/-1 or -1/+1" (Endling), yes for the first.
                 if (message.equals("Give +1/-1 or -1/+1?")) {
                     return takeBranch() == 0;
