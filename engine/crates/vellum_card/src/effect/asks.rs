@@ -38,9 +38,19 @@ impl Effect {
 
     /// Whether carrying this out for one object and then another comes to the same in either
     /// order, so an [`Effect::ForEachTarget`] of it asks for none: counters put on one permanent
-    /// change nothing about those put on the next.
+    /// change nothing about those put on the next, and the delayed triggers set up beside them
+    /// are ordered as they trigger.
     pub const fn is_alike_in_any_order(&self) -> bool {
-        matches!(self, Effect::AddCounters { .. })
+        let Effect::Sequence(mut steps) = self else {
+            return matches!(self, Effect::AddCounters { .. } | Effect::Delay { .. });
+        };
+        while let [step, rest @ ..] = steps {
+            if !step.is_alike_in_any_order() {
+                return false;
+            }
+            steps = rest;
+        }
+        true
     }
 
     /// Whether carrying this out may ask a player to choose
