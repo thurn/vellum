@@ -10,15 +10,13 @@
 use crate::prelude::*;
 use vellum_card::SpecIx;
 
-static BOTH: [Filter; 2] = [
-    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
-    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&TARGETED)]),
-];
 static TARGETED: Players = Players::Target(SpecIx::new(0));
+static MINE: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
+static THEIRS: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&TARGETED)]);
 
 /// The creatures of both players, to untap and to give haste.
 const fn both() -> Objects {
-    permanents(Filter::AnyOf(&BOTH))
+    Objects::And(&const { permanents(MINE) }, &const { permanents(THEIRS) })
 }
 
 pub static CARD: CardDef = Printed::ReinsOfPower
@@ -29,12 +27,12 @@ pub static CARD: CardDef = Printed::ReinsOfPower
             // The first takes the opponent's creatures, which the second then leaves out, so
             // that neither takes back what the other moved.
             modify(
-                permanents(BOTH[1]),
+                permanents(THEIRS),
                 &[Modification::ControlBy(&Players::You)],
                 Duration::EndOfTurn,
             ),
             modify(
-                Objects::ExceptThose(&const { permanents(creature_you_control()) }),
+                Objects::ExceptThose(&const { permanents(MINE) }),
                 &[Modification::ControlBy(&TARGETED)],
                 Duration::EndOfTurn,
             ),

@@ -23,6 +23,7 @@ pub static CARD: CardDef = Printed::ZellixSanityFlayer
             .effect(&mill(target_player(), 3)),
         Ability::commander_keyword(CommanderKeyword::ChooseABackground),
     ])
+    .wordings(&[Wording::of(0).says_you()])
     .flavor_words(&[FlavorWord::new(0, "Hive Mind")])
     .card()
     .creating(&[&HORROR]);
