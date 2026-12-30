@@ -22640,5 +22640,33 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Defensive Formation",
+    "scenario": [
+      "the attacking player divides the damage of a planeswalker's attacker"
+    ],
+    "reason": [
+      "XMage has the player with Defensive Formation divide the damage of ",
+      "every attacker whose defending player they are, so it asks them about ",
+      "a creature attacking their planeswalker too. The card says it only of ",
+      "creatures attacking you, and the attacking player divides the damage ",
+      "of the rest."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/combat/CombatGroup.java",
+      "#defenderAssignsCombatDamage"
+    ],
+    "cr": [
+      "CR 510.1c (https://yawgatog.com/resources/magic-rules/#R5101c): \"A ",
+      "blocked creature assigns its combat damage to the creatures blocking ",
+      "it. If no creatures are currently blocking it (if, for example, they ",
+      "were destroyed or removed from combat), it assigns no combat damage. ",
+      "If exactly one creature is blocking it, it assigns all its combat ",
+      "damage to that creature. If two or more creatures are blocking it, it ",
+      "assigns its combat damage to those creatures divided as its controller ",
+      "chooses among them.\""
+    ]
   }
 ]

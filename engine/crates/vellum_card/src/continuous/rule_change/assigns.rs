@@ -35,6 +35,17 @@ pub enum Assigns {
     /// made as it resolved starts it: "You may have creatures you control assign their combat
     /// damage this turn as though they weren't blocked." Predatory Focus.
     AlwaysAsThoughUnblocked,
+    /// "Rather than the attacking player, you assign the combat damage of each creature attacking
+    /// you. You can divide that creature's combat damage as you choose among any of the creatures
+    /// blocking it": the controller of the ability assigns it for each blocked attacker among
+    /// these, in place of the attacker's controller ([CR 510.1c]): it "assigns its combat damage to
+    /// those creatures divided as its controller chooses among them." All of it goes to
+    /// creatures blocking the attacker, even of an attacker with trample. The filter says which
+    /// attackers, as [`crate::Filter::AttackingPlayer`] of "you" leaves out those attacking a
+    /// planeswalker. Defensive Formation.
+    ///
+    /// [CR 510.1c]: https://yawgatog.com/resources/magic-rules/#R5101c
+    DividedByYou,
 }
 
 impl Assigns {
@@ -57,6 +68,7 @@ impl Assigns {
             Assigns::AlwaysAsThoughUnblocked => {
                 "with creatures that assign combat damage as though unblocked"
             }
+            Assigns::DividedByYou => "who assign the combat damage of some attackers",
         }
     }
 }

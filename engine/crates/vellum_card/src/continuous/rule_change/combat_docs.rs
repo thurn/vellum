@@ -326,6 +326,16 @@
 //! pays a cost, that player is not required to pay that cost". Made with
 //! [`When::AsUsual`] for "you".
 //!
+//! # `AttackCostBy`
+//!
+//! "Creatures can't attack you unless their controller pays {X} for each creature they control
+//! that's attacking you, where X is [amount]": [`Governed::AttackCost`] of that much generic mana.
+//! The amount is read of the permanent that says it as the total cost to attack is determined, and
+//! what is owed doesn't change afterwards ([CR 508.1h]): "Once the total cost is determined, it
+//! becomes “locked in.”" An amount of 0 costs nothing, and attacking a planeswalker or a battle
+//! costs nothing. Two permanents that say it each add their amount. Made with [`When::AsUsual`] for
+//! "you" by a static ability of a permanent. Collective Restraint.
+//!
 //! # `AttackCostWithPlaneswalkers`
 //!
 //! "Creatures can't attack you or planeswalkers you control unless their controller pays [cost]
@@ -484,6 +494,15 @@
 //! chooses. Only a resolving effect starts it, for "you", made with [`When::AsUsual`]. It asks
 //! nothing of the creatures: "Creatures your opponents control block this turn if able" is
 //! [`Governed::BlocksAnyIfAble`] of a [`Group`] beside it. Brutal Hordechief.
+//!
+//! # `AttackerChoosesBlocks`
+//!
+//! "The attacking player chooses how each creature blocks each combat": the active player makes
+//! every choice of the declaration of blockers in place of each defending player, one defending
+//! player after another ([CR 509.1a]). The restrictions, requirements and costs to block are those
+//! of [`Governed::ChooseBlocks`]: the creatures' controller pays, and may refuse to. Of this and an
+//! effect that names another player, the one with the later timestamp says who chooses. Made for
+//! each player with [`When::AsUsual`] by a static ability of a permanent. Invasion Plans.
 //!
 //! # `BlocksByRandomPiles`
 //!

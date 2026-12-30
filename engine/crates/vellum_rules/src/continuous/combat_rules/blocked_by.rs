@@ -119,7 +119,8 @@ fn refused_in_force<L: Layout>(
             BlockedBy::AtLeast(_)
             | BlockedBy::AtMost(_)
             | BlockedBy::AllDefendingCreatures
-            | BlockedBy::ExactlyOneIfAble => false,
+            | BlockedBy::ExactlyOneIfAble
+            | BlockedBy::AtLeastIfAble(_) => false,
             BlockedBy::UnlessAttackingOwner => !attacks_its_owner(s, attacker),
             BlockedBy::DefendingPlayerControls(filter) => {
                 !(blocks_despite_landwalk(s, t, blocker) && is_landwalk(filter))
@@ -225,7 +226,8 @@ fn bounds_in_force<L: Layout>(
             | BlockedBy::SourceLesserPower
             | BlockedBy::DefendingPlayerControls(_)
             | BlockedBy::UnlessAttackingOwner
-            | BlockedBy::ExactlyOneIfAble => {}
+            | BlockedBy::ExactlyOneIfAble
+            | BlockedBy::AtLeastIfAble(_) => {}
         }
         false
     });
@@ -251,6 +253,24 @@ pub(crate) fn one_blocker_requirements(t: &GameTable) -> Rules {
             )
         })
         .fold(Rules::NONE, Rules::with)
+}
+
+/// The rule changes of the game that say an attacker must be blocked by some number of creatures or
+/// more if able ([`BlockedBy::AtLeastIfAble`]), each with that number. Each is a requirement, as
+/// [`one_blocker_requirements`] are. One test while no card of the game restricts its blockers.
+#[inline]
+pub(crate) fn crowd_requirements(t: &GameTable) -> impl Iterator<Item = (RuleId, u16)> {
+    (t.rules_of(RuleKind::BlockedBy).iter()).filter_map(|id| {
+        if let Governed::BlockedBy {
+            by: BlockedBy::AtLeastIfAble(least),
+            ..
+        } = t.rule(id).what
+        {
+            Some((id, u16::from(least)))
+        } else {
+            None
+        }
+    })
 }
 
 /// Whether `visit` says yes of any [`Governed::BlockedBy`] restriction in force on `attacker`

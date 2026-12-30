@@ -253,6 +253,11 @@ impl Ctx {
                     mana_text(cost)
                 )
             }
+            Governed::AttackCostBy(&amount) => format!(
+                "creatures can't attack {who} unless their controller pays {{X}} for each \
+                 creature they control that's attacking {who}, where X is {}",
+                self.amount(amount)
+            ),
             Governed::AttackCostWithPlaneswalkers(cost) => format!(
                 "creatures can't attack {who} or planeswalkers {who} control unless their \
                  controller pays {} for each of those creatures",
@@ -381,6 +386,9 @@ impl Ctx {
                 }
             }
             Governed::ChooseBlocks(chooser) => self.chooses_blocks(chooser),
+            Governed::AttackerChoosesBlocks => {
+                "the attacking player chooses how each creature blocks each combat".to_owned()
+            }
             Governed::BlocksByRandomPiles => super::requirements::RANDOM_PILES.to_owned(),
             Governed::ChooseAttackers(chooser) => self.chooses_which(chooser, "attack"),
             Governed::SpellCap { .. }

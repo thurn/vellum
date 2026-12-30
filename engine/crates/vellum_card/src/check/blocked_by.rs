@@ -30,7 +30,10 @@ impl Scope<'_> {
             ));
         }
         match by {
-            BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) => Err(Malformed::BlockedBy),
+            // One blocker is "must be blocked if able" ([`crate::Governed::MustBeBlocked`]).
+            BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) | BlockedBy::AtLeastIfAble(0 | 1) => {
+                Err(Malformed::BlockedBy)
+            }
             BlockedBy::Matching(filter)
             | BlockedBy::OnlyMatching(filter)
             | BlockedBy::OnlyMatchingOrInPile(filter)
@@ -42,7 +45,8 @@ impl Scope<'_> {
             | BlockedBy::SourceLesserPower
             | BlockedBy::AllDefendingCreatures
             | BlockedBy::UnlessAttackingOwner
-            | BlockedBy::ExactlyOneIfAble => Ok(()),
+            | BlockedBy::ExactlyOneIfAble
+            | BlockedBy::AtLeastIfAble(_) => Ok(()),
         }
     }
 }

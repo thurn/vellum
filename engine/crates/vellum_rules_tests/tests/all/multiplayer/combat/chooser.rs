@@ -28,7 +28,7 @@ static COMMANDS: Effect = Effect::Sequence(&[
     change_rule(&THEY_BLOCK, Duration::EndOfTurn),
     change_rule(&YOU_CHOOSE, Duration::EndOfTurn),
 ]);
-static COMMAND: Ability = Ability::activated(Cost::NONE).effect(&COMMANDS);
+pub(super) static COMMAND: Ability = Ability::activated(Cost::NONE).effect(&COMMANDS);
 pub(super) static CHIEF: CardDef = vellum_card::card(
     "Test Chief",
     &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[COMMAND])],

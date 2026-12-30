@@ -281,7 +281,9 @@ fn number_for(
                 rule.what,
                 Governed::AttackTaxPerCounter
                     | Governed::WalkerAttackTax(_)
+                    | Governed::AttackCostBy(_)
                     | Governed::AttackCostWithPlaneswalkersBy(_)
+                    | Governed::AttackerChoosesBlocks
             ) =>
         {
             Err(Unchecked::Rule)

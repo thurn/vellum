@@ -542,6 +542,7 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         // nobody else, and each of two players has only the other to attack.
         G::ChooseBlocks(_)
         | G::ChooseAttackers(_)
+        | G::AttackerChoosesBlocks
         | G::BlocksByRandomPiles
         | G::PlayersCreaturesAttackPermanentIfAble(_)
         | G::PlayersCreaturesAttackYouIfAble
@@ -625,6 +626,7 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 )
             })
             .collect(),
+        G::AttackCostBy(amount) => super::attack_prices::neighbours(amount),
         // One mana more or less, and a cost that leaves planeswalkers out.
         G::AttackCostWithPlaneswalkers(cost) => costs::unsigned(cost.generic)
             .map(|generic| {

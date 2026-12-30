@@ -434,7 +434,7 @@ impl<'a, L: Layout> Paying<'a, L> {
             && board
                 .tracked
                 .iter()
-                .all(|(_, attacker)| attacker.minimum <= 1)
+                .all(|(_, attacker)| attacker.wanted() <= 1)
         {
             return false;
         }

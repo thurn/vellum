@@ -405,6 +405,7 @@ impl Governed {
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
+            | Governed::AttackCostBy(_)
             | Governed::AttackCostWithPlaneswalkersBy(_)
             | Governed::AttackCostAnywhereBy(_)
             | Governed::AttackTaxPerCounter
@@ -415,6 +416,7 @@ impl Governed {
             | Governed::BlockCost(_)
             | Governed::BlockCostBy(_)
             | Governed::ChooseBlocks(_)
+            | Governed::AttackerChoosesBlocks
             | Governed::ChooseAttackers(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)

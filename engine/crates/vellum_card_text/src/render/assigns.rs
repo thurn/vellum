@@ -35,6 +35,15 @@ impl Ctx {
                 "{creatures} assign their combat damage{when} as though they weren't blocked"
             );
         }
+        if by == Assigns::DividedByYou {
+            let creatures = self.one_at_a_time(creatures);
+            let creatures = creatures.replace("that's attacking", "attacking");
+            return format!(
+                "rather than the attacking player, you assign the combat damage of {creatures}{when}. \
+                 You can divide that creature's combat damage as you choose among any of the \
+                 creatures blocking it"
+            );
+        }
         let creatures_text = self.one_at_a_time(creatures);
         match by {
             Assigns::Toughness => format!(
@@ -47,7 +56,9 @@ impl Ctx {
                 "you may assign {creatures_text}'s combat damage divided as you choose among defending player and/or any number of creatures they control{when}"
             ),
             Assigns::Nothing => format!("{creatures_text} assigns no combat damage{when}"),
-            Assigns::AsThoughUnblocked | Assigns::AlwaysAsThoughUnblocked => {
+            Assigns::AsThoughUnblocked
+            | Assigns::AlwaysAsThoughUnblocked
+            | Assigns::DividedByYou => {
                 if creatures == Objects::AttachedTo {
                     // The attached creature's controller is who is asked, who need not be you.
                     format!(
@@ -83,9 +94,8 @@ impl Ctx {
             | Assigns::Nothing
             | Assigns::AsThoughUnblocked
             | Assigns::AlwaysAsThoughUnblocked
-            | Assigns::DividedAmongDefendingAndCreatures => {
-                "[unsupported way to station]".to_owned()
-            }
+            | Assigns::DividedAmongDefendingAndCreatures
+            | Assigns::DividedByYou => "[unsupported way to station]".to_owned(),
         }
     }
 

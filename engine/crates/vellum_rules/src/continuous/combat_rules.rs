@@ -40,7 +40,7 @@ use crate::state::{AttackTarget, RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 pub(crate) use barring::players_barring;
 pub use blocked_by::blocker_bounds;
-pub(crate) use blocked_by::{one_blocker_requirements, refuses_blocker};
+pub(crate) use blocked_by::{crowd_requirements, one_blocker_requirements, refuses_blocker};
 pub(crate) use blockers::{blocks_only_allows, required_blockers, required_by_filter};
 pub(crate) use counter_tax::{
     anywhere as attack_tax_anywhere, attacks_for_free, owes_apart, tax_per_counter,

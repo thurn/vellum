@@ -530,6 +530,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackLimitAgainst(..)
         | G::AttackCost(_)
         | G::AttackCostWithPlaneswalkers(_)
+        | G::AttackCostBy(_)
         | G::AttackCostWithPlaneswalkersBy(_)
         | G::AttackCostAnywhereBy(_)
         | G::AttackTaxPerCounter
@@ -546,6 +547,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackCostOn(_, _)
         | G::CombatCostOnBy(..)
         | G::ChooseBlocks(_)
+        | G::AttackerChoosesBlocks
         | G::BlocksByRandomPiles
         | G::ChooseAttackers(_)) => combat_neighbours(what, is_static),
     }

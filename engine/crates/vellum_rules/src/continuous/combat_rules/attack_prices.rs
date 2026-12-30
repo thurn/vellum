@@ -38,6 +38,10 @@ pub(super) fn mana<L: Layout>(
             Ok(ManaCost::NONE)
         } else if let Governed::AttackCostWithPlaneswalkersBy(&amount) = what {
             counted_cost::generic_of(s, t, maker, amount)
+        } else if let Governed::AttackCostBy(&amount) = what
+            && !planeswalkers
+        {
+            counted_cost::generic_of(s, t, maker, amount)
         } else {
             Ok(mana_said(what, planeswalkers))
         }

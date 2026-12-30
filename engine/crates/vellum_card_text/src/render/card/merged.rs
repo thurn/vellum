@@ -98,7 +98,7 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         {
             return Some(sentences(&[ctx.silent_event(first, "entering or dying")]));
         }
-        if let Some(text) = (ctx.combat_only_with(before, ability))
+        if let Some(text) = (ctx.two_blocking_rules(before, ability))
             .or_else(|| ctx.cant_attack_block_or(before, ability))
             .or_else(|| ctx.stationing_and_crewing(before, ability))
         {

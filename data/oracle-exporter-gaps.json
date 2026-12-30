@@ -15813,5 +15813,11 @@
     "card": "Tayam, Luminous Enigma",
     "scenario": "Tayam pays with counters of two kinds from two creatures",
     "gap": "Vellum has one way to pay and asks nothing, so the script names no counters, and the Forge harness takes the first ones it finds, which leaves Grizzly Bears its two +1/+1 counters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Defensive Formation",
+    "scenario": "a lone blocker takes all of a trampler's damage",
+    "gap": "XMage asks the player attacked how much of the trampler's damage its lone blocker takes, and accepts all 6 as Vellum assigns it. Vellum gives the blocker all of it without a question, so the exporter has no answer to send and XMage's test player takes the default of 1."
   }
 ]

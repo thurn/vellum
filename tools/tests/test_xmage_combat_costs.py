@@ -46,6 +46,18 @@ def test_a_cost_of_planeswalkers_alone_leaves_the_player_free() -> None:
     assert attack_costs(oracle, field, planeswalker=True) == 2
 
 
+def test_a_cost_for_basic_land_types_is_not_asked_without_a_basic_land() -> None:
+    oracle = {
+        "Restraint": "Domain — Creatures can't attack you unless their controller pays {X} for "
+        "each creature they control that's attacking you, where X is the number of basic land "
+        "types among lands you control."
+    }
+    field: list[Json] = [{"card": "Restraint"}, {"card": "Bear"}]
+    assert attack_costs(oracle, field, planeswalker=False) == 0
+    field.append({"card": "Island"})
+    assert attack_costs(oracle, field, planeswalker=False) == 1
+
+
 def test_a_tapped_angel_costs_nothing() -> None:
     field: list[Json] = [
         {"card": "Angel", "tapped": True},

@@ -30,8 +30,10 @@ use vellum_kernel::Number as _;
 use vellum_kernel::format::Format;
 
 mod any_attacker;
+mod assigned_by_defender;
 mod attack_chooser;
 mod attacked_permanent;
+mod attacker_chooses;
 mod barred;
 mod by_opponent;
 mod chooser;

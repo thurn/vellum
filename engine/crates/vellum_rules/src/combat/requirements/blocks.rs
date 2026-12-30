@@ -18,7 +18,7 @@ use crate::combat::defenders::counts_against;
 use crate::combat::{can_block, has};
 use crate::continuous::combat_rules::{
     blocker_bounds, blocks_only_allows, combat_requirement_count, combat_rules_on,
-    one_blocker_requirements, required_by_filter,
+    crowd_requirements, one_blocker_requirements, required_by_filter,
 };
 use crate::continuous::rule_change::groups;
 use crate::engine::collapse;
@@ -28,10 +28,12 @@ use crate::table::GameTable;
 use vellum_kernel::Number as _;
 
 mod additional;
+mod crowds;
 mod filtered;
 mod paid;
 mod search;
 mod single;
+use crowds::Crowds;
 use search::best_block;
 use single::SingleAttacker;
 
@@ -226,13 +228,14 @@ impl<L: Layout> BlockBoard<L> {
         let must_block = t.rules_of(RuleKind::MustBlock);
         let must_be_blocked = t.rules_of(RuleKind::MustBeBlocked);
         let exactly_one = one_blocker_requirements(t);
+        let crowded = crowd_requirements(t).fold(Rules::NONE, |all, (id, _)| all.with(id));
         let filtered = t.rules_of(RuleKind::RequireBlock);
         let waived = block_cost::in_force(s, t, player);
         let kinds = if waived {
             Rules::NONE
         } else {
             (must_block.union(must_be_blocked))
-                .union(exactly_one)
+                .union(exactly_one.union(crowded))
                 .union(filtered)
         };
         let mut board = Self {
@@ -283,6 +286,7 @@ impl<L: Layout> BlockBoard<L> {
             let mb = count(must_block);
             let mbb = count(must_be_blocked);
             let exactly_one = count(exactly_one);
+            let crowds = Crowds::of(s, t, slot, rules.common(crowded));
             let grouped = !rules.common(filtered).is_empty();
             if grouped {
                 let groups =
@@ -295,6 +299,7 @@ impl<L: Layout> BlockBoard<L> {
             if mb != 0
                 || mbb != 0
                 || exactly_one != 0
+                || !crowds.is_empty()
                 || minimum > 1
                 || maximum != u16::MAX
                 || paired
@@ -307,6 +312,7 @@ impl<L: Layout> BlockBoard<L> {
                         mb,
                         mbb,
                         exactly_one,
+                        crowds,
                         minimum,
                         maximum,
                         already: 0,
@@ -547,13 +553,15 @@ pub(crate) fn could_be_blocked_by<L: Layout>(
 }
 
 /// An attacker with a blocking requirement or a restriction on its number of blockers.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct TrackedAttacker {
     mb: u32,
     mbb: u32,
     /// Its requirements to be blocked by exactly one creature
     /// ([`vellum_card::BlockedBy::ExactlyOneIfAble`]), which a second blocker breaks.
     exactly_one: u32,
+    /// Its requirements to be blocked by several creatures or more.
+    crowds: Crowds,
     /// The fewest creatures that may block it, if any do.
     minimum: u16,
     /// The most creatures that may block it, `u16::MAX` without a limit.
@@ -572,7 +580,13 @@ impl TrackedAttacker {
     fn obeyed(&self, blockers: u16) -> u32 {
         let blocked = if blockers == 0 { 0 } else { self.mbb };
         let alone = if blockers == 1 { self.exactly_one } else { 0 };
-        self.mb * u32::from(blockers) + blocked + alone
+        self.mb * u32::from(blockers) + blocked + alone + self.crowds.obeyed(blockers)
+    }
+
+    /// How many blockers it takes until one more is of no use to its restrictions and
+    /// requirements, but for those that every blocker obeys.
+    fn wanted(&self) -> u16 {
+        self.minimum.max(self.crowds.most())
     }
 
     /// How many creatures blocking it a legal declaration keeps, of `possible` that could:

@@ -171,7 +171,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // creatures a rule names, not for those a filter accepts.
         | Governed::BlockedBy {
             attackers: Objects::All { .. } | Objects::Other(_),
-            by: BlockedBy::ExactlyOneIfAble,
+            by: BlockedBy::ExactlyOneIfAble | BlockedBy::AtLeastIfAble(_),
         } => Err(Unchecked::Rule),
         // Only an effect on one creature remembers the player chosen.
         Governed::BlockedBy {
@@ -335,6 +335,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
                 Err(Unchecked::Players)
             }
         }
+        Governed::AttackerChoosesBlocks if rule.players == Players::EachPlayer => {
+            Ok(RuleKind::ChooseBlocks)
+        }
         // A requirement to attack some players, which the requirements to attack count with the
         // others. Of the creatures an effect names as it resolves, never of a static ability's
         // ([`super::number`]), and of players read for the creature's owner. "You" is the player who
@@ -488,6 +491,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             Ok(RuleKind::PlayerAttackersLimited)
         }
         Governed::AttackCost(_)
+        | Governed::AttackCostBy(_)
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackTaxPerCounter
@@ -541,6 +545,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         Governed::MustBlock(_)
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)
+        | Governed::AttackerChoosesBlocks
         | Governed::BlocksByRandomPiles
         | Governed::AttacksOthersIfAble(_)
         | Governed::AttacksPermanentIfAble(..)

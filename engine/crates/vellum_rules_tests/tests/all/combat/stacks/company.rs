@@ -52,12 +52,38 @@ static SQUAD: CardDef = vellum_card::card(
         .power_toughness(1, 1)
         .abilities(&[Ability::rule_change(&NEEDS_TWO)])],
 );
+/// "This creature must be blocked by two or more creatures if able."
+static GIANT: CardDef = vellum_card::card(
+    "Giant Token",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::rule_change(
+            &const {
+                vellum_card::prelude::blocked_by(
+                    Objects::This,
+                    vellum_card::BlockedBy::AtLeastIfAble(2),
+                )
+            },
+        )])],
+);
+static BRUTE: CardDef = vellum_card::card(
+    "Brute Token",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .keywords(Keywords::MENACE)],
+);
+static GUARD: CardDef = vellum_card::card(
+    "Guard Token",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(1, 1)],
+);
 /// A land that lists the tokens, so that the game knows them.
 static BARRACKS: CardDef = CardDef {
     name: "Barracks",
     shape: Shape::Single,
     faces: &[Face::EMPTY.types(Types::LAND)],
-    tokens: &[&SHY, &SQUAD, &WING],
+    tokens: &[&SHY, &SQUAD, &WING, &GIANT, &BRUTE, &GUARD],
 };
 static BARRACKS_TABLE: CardTable = CardTable::new(&[&BARRACKS]);
 
@@ -118,4 +144,35 @@ fn tokens_of_a_stack_block_together() {
     assert!(asked > 0);
     // The attacker they block deals nothing to the player, and the other deals 1.
     assert_eq!(g.s.player(g.defender()).life(), 19);
+}
+
+/// Two tokens of one stack are the two creatures that an attacker must be blocked by, or that one
+/// with menace may be, beside another attacker.
+#[test]
+fn tokens_of_a_stack_are_the_several_blockers_an_attacker_asks_for() {
+    for (first, forced) in [(&GIANT, true), (&BRUTE, false)] {
+        let mut g = game();
+        let attackers = [first, &BRUTE].map(|token| g.put_token_stack(g.attacker, token, 1));
+        let guards = g.put_token_stack(g.defender(), &GUARD, 2);
+        g.pass_to_attackers();
+        for attacker in attackers {
+            g.pick(DecisionKind::Attacker, Opt::attack(attacker));
+        }
+        let mut asked = false;
+        while let Step::Decide(d) = g.step() {
+            if g.s.turn().step() >= TurnStep::PostcombatMain {
+                break;
+            }
+            if d.kind == DecisionKind::Blocker {
+                asked = true;
+                let options = LargeGame::options(&d);
+                assert_eq!(options, [Opt::Done, Opt::Block(guards)]);
+            }
+            apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
+        }
+        // Both have to block the first attacker, which leaves nothing to ask, or neither blocks.
+        assert_eq!(asked, !forced, "{}", first.name);
+        let through = if forced { 1 } else { 2 };
+        assert_eq!(g.s.player(g.defender()).life(), 20 - through);
+    }
 }
