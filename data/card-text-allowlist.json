@@ -24923,5 +24923,39 @@
       "own",
       "you"
     ]
+  },
+  "Ertai's Trickery": {
+    "reason": "wording",
+    "note": "\"Counter it if it was kicked\" and \"Counter target spell if it is kicked\" both counter the target only when it is kicked, judged as this resolves.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Waterspout Elemental": {
+    "reason": "wording",
+    "note": "\"Skip your next turn\" addresses the controller, as \"you skip your next turn\" does.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Magma Burst": {
+    "reason": "wording",
+    "note": "\"Any other target\" is the second target, which must differ from the first, as \"another target\" says.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "other"
+    ]
+  },
+  "Illuminate": {
+    "reason": "wording",
+    "note": "The name and \"it\" both mean Illuminate, and \"draw X cards\" addresses the controller as \"you draw X cards\" does.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

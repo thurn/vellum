@@ -16720,5 +16720,17 @@
     "card": "Kaya, Ghost Assassin",
     "scenario": "generated 50: pay exactly for ability 0 on the battlefield",
     "gap": "Forge exiles a targeted creature without asking whether to exile Kaya instead, so the script's answer to that choice has nowhere to go."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Magma Burst",
+    "scenario": "generated 47: cast with options 1 from hand with a creature of toughness 10",
+    "gap": "XMage gives the kicked Magma Burst one target slot that takes two targets, and the script names the two targets separately, so XMage's test player finds no answer (\"Missing TARGET def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pollen Remedy",
+    "scenario": "generated 102: cast from hand then deal 2 damage to each creature",
+    "gap": "Forge asks for a divided damage share that the script does not supply for Pollen Remedy's prevention. XMage plays the scenario."
   }
 ]
