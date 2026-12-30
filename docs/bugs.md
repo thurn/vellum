@@ -24,6 +24,12 @@ was not found and fixed in the same session. Newest first.
   amount without "other", and any amount it did not list counted the cards
   exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
   Acolyte with counters on creatures of both players.
+
+- A permanent that enters with a counter for each counter among other creatures
+  got none: the card check accepted the amount, but entering read only the same
+  amount without "other", and any amount it did not list counted the cards
+  exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
+  Acolyte with counters on creatures of both players.
 - A land sacrificed for its own mana did not count as tapped for mana: a player
   who used Crystal Vein's second ability took no damage from Manabarbs. The
   matcher of the trigger looked for the land where it was, and it had already
@@ -96,6 +102,7 @@ was not found and fixed in the same session. Newest first.
   `votes_in_secret` in `vellum_kernel` now names every secret choice that is no
   vote. Guard: `a_player_who_chooses_votes_does_not_learn_a_secret_choice` in
   `vellum_rules_tests`.
+
 - A new "enters from anywhere other than your hand" trigger read every card's
   owner as the ability's controller in a shared-zone format, so a land put in
   from another player's hand would not have triggered The Lost and the Damned
