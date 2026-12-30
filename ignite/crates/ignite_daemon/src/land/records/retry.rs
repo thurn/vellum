@@ -1,8 +1,10 @@
 //! The wall time between a landing's refusal, or its end without a verdict (it was stopped or
 //! cut off), and the next attempt. Repair
 //! commands report their own costs. Use the union of their lifetimes for the
-//! repair time and publish only the uncovered intervals as waits.
+//! repair time and publish only the uncovered intervals as waits. The repair time is also
+//! broken down by verb and outcome, never by a command's arguments.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use ignite_core::ids::{Handle, MachineId, SessionId, TicketId, TreeId};
@@ -30,6 +32,63 @@ struct Command {
     verb: String,
     started: Timestamp,
     at: Timestamp,
+    outcome: Outcome,
+}
+
+/// How a repair command stood when the next landing started. A later ending is not read, so
+/// that measuring the same gap again gives the same answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum Outcome {
+    Succeeded,
+    /// A failed check or a conflict.
+    Failed,
+    Stopped,
+    Other,
+    Unfinished,
+}
+
+impl Outcome {
+    fn of(state: &str, exit: Option<i64>) -> Self {
+        let is = |wanted: Exit| exit == Some(wanted as i64);
+        match state {
+            "stopped" | "incomplete" => Self::Stopped,
+            _ if is(Exit::Success) => Self::Succeeded,
+            _ if is(Exit::CheckFailed) || is(Exit::Conflict) => Self::Failed,
+            _ => Self::Other,
+        }
+    }
+
+    fn words(self) -> &'static str {
+        match self {
+            Self::Succeeded => "succeeded",
+            Self::Failed => "failed",
+            Self::Stopped => "stopped",
+            Self::Other => "ended otherwise",
+            Self::Unfinished => "unfinished",
+        }
+    }
+}
+
+/// How the landing before the gap ended.
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum Preceding {
+    CheckFailed,
+    Conflict,
+    NoVerdict,
+}
+
+/// The commands of one verb and outcome. There are only a few of each, so the list is short
+/// however many commands a gap has.
+#[derive(Debug, Serialize)]
+struct Group {
+    verb: String,
+    outcome: Outcome,
+    commands: usize,
+    /// The part of `repair_s` these commands own. Time they share with a command that started
+    /// earlier belongs to that one.
+    seconds: f64,
 }
 
 #[derive(Debug, Serialize)]
@@ -38,6 +97,8 @@ pub(crate) struct RetryGap {
     pub to: Timestamp,
     pub repair_s: f64,
     pub unattributed_s: f64,
+    preceding: Preceding,
+    by_command: Vec<Group>,
     commands: Vec<Command>,
 }
 
@@ -51,11 +112,25 @@ struct GapSpans {
 impl RetryGap {
     /// Walk commands in start order. The cursor skips all covered time, even
     /// when one command began while another was still running.
-    fn between(from: Timestamp, to: Timestamp, commands: Vec<Command>) -> (Self, GapSpans) {
+    fn between(
+        from: Timestamp,
+        to: Timestamp,
+        preceding: Preceding,
+        commands: Vec<Command>,
+    ) -> (Self, GapSpans) {
         let mut cursor = from;
         let mut waits = Vec::new();
         let mut covered: Vec<Span> = Vec::new();
+        let mut groups: BTreeMap<(&str, Outcome), (usize, f64)> = BTreeMap::new();
         for command in &commands {
+            let group = groups
+                .entry((command.verb.as_str(), command.outcome))
+                .or_default();
+            group.0 += 1;
+            group.1 += command
+                .at
+                .seconds_since(command.started.max(cursor))
+                .max(0.0);
             if command.started > cursor {
                 waits.push((cursor, command.started));
             }
@@ -81,14 +156,42 @@ impl RetryGap {
             .iter()
             .map(|(start, end)| end.seconds_since(*start))
             .sum();
+        let by_command = groups
+            .into_iter()
+            .map(|((verb, outcome), (commands, seconds))| Group {
+                verb: verb.to_owned(),
+                outcome,
+                commands,
+                seconds,
+            })
+            .collect();
         let gap = Self {
             from,
             to,
             repair_s,
             unattributed_s,
+            preceding,
+            by_command,
             commands,
         };
         (gap, GapSpans { waits, covered })
+    }
+
+    /// The repair commands by verb and outcome, as `2 test failed for 15 s`.
+    pub(crate) fn by_command_words(&self) -> String {
+        self.by_command
+            .iter()
+            .map(|group| {
+                format!(
+                    "{} {} {} for {:.0} s",
+                    group.commands,
+                    group.verb,
+                    group.outcome.words(),
+                    group.seconds
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 }
 
@@ -159,12 +262,14 @@ impl RetryRecords {
         {
             return Ok(None);
         }
-        let ended = if refused.state == "done"
-            && matches!(refused.exit, Some(code) if code == Exit::CheckFailed as i64 || code == Exit::Conflict as i64)
-        {
-            "was refused"
-        } else {
-            "ended without a verdict"
+        let preceding = match Outcome::of(&refused.state, refused.exit) {
+            Outcome::Failed if refused.exit == Some(Exit::Conflict as i64) => Preceding::Conflict,
+            Outcome::Failed => Preceding::CheckFailed,
+            _ => Preceding::NoVerdict,
+        };
+        let ended = match preceding {
+            Preceding::CheckFailed | Preceding::Conflict => "was refused",
+            Preceding::NoVerdict => "ended without a verdict",
         };
         let (Some(session), Some(tree), Some(finished)) =
             (retry.session, retry.tree, refused.finished_at)
@@ -193,20 +298,25 @@ impl RetryRecords {
         .into_iter()
         .filter_map(|command| {
             let started = Timestamp::parse(&command.started).ok()?.max(from);
-            let at = match command.finished {
-                Some(end) => Timestamp::parse(&end).ok()?.min(to),
-                None => to,
+            let finished = match command.finished {
+                Some(end) => Some(Timestamp::parse(&end).ok()?).filter(|end| *end <= to),
+                None => None,
             };
+            let at = finished.unwrap_or(to);
+            let outcome = finished.map_or(Outcome::Unfinished, |_| {
+                Outcome::of(&command.state, command.exit)
+            });
             (at > started).then_some(Command {
                 handle: command.id,
                 verb: command.verb,
                 started,
                 at,
+                outcome,
             })
         })
         .collect();
 
-        let (gap, spans) = RetryGap::between(from, to, commands);
+        let (gap, spans) = RetryGap::between(from, to, preceding, commands);
         if !spans.waits.is_empty() || !spans.covered.is_empty() {
             let mut queue = || -> Result<()> {
                 let tx = conn

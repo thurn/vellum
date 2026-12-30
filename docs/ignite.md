@@ -2354,7 +2354,10 @@ Rules for cores:
   recorded an answer. On fleet and cloud workers, a retry in the same session
   and tree measures from the refused handle's durable completion to the next
   handle's start. Its reply lists repair commands and counts overlapping time
-  once. Records with the family `land:retry-wait` cover the portions of that
+  once. It also says how the earlier landing ended and groups the commands by
+  verb and by outcome as of the retry's start, with a count and seconds for each.
+  Shared time belongs to the command that started first, so the groups add up to
+  the repair time. No command's arguments are reported. Records with the family `land:retry-wait` cover the portions of that
   interval with no recorded repair command and carry zero CPU time. They can
   include edits and other shell work that Ignite cannot observe. The same
   applies after a landing that was stopped or cut off, which left no refusal.

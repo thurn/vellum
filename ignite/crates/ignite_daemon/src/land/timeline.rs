@@ -392,8 +392,14 @@ impl Timeline {
                 format!(" for {checks}")
             };
             let breakdown = self.retry_gap.as_ref().map_or_else(String::new, |gap| {
+                let commands = gap.by_command_words();
+                let commands = if commands.is_empty() {
+                    commands
+                } else {
+                    format!(" ({commands})")
+                };
                 format!(
-                    ". Repair commands occupied {:.0} s, with {:.0} s unattributed",
+                    ". Repair commands occupied {:.0} s{commands}, with {:.0} s unattributed",
                     gap.repair_s, gap.unattributed_s
                 )
             });
