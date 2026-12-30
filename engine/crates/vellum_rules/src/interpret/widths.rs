@@ -8,10 +8,11 @@ use crate::card::Words;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, TriggeredAbility};
+use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State};
 use crate::table::GameTable;
 
-use super::{ability_of, without_resolution};
+use super::outside_resolution::of_player;
+use super::without_resolution;
 
 /// Reads the amount a resolving mana ability makes. The activation keeps its own source
 /// and controller even if paying the cost removed the permanent (see CR 113.7a).
@@ -45,7 +46,19 @@ pub(crate) fn counted_amount_through<L: Layout>(
     amount: vellum_card::Amount,
     words: Words,
 ) -> Result<L::Count, Full> {
-    let (card, face) = s.definition(slot).record(t);
-    let subject = ability_of(s, slot, card, face, TriggeredAbility::default());
+    counted_amount_for(s, t, slot, s.controller(slot), amount, words)
+}
+
+/// [`counted_amount_through`] with `you` in place of the controller of the object in `slot`, for a
+/// triggered ability whose source may since have become a card with no owner.
+pub(crate) fn counted_amount_for<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    you: Seat,
+    amount: vellum_card::Amount,
+    words: Words,
+) -> Result<L::Count, Full> {
+    let subject = of_player(s, t, slot, you);
     without_resolution(s, t, &subject, Some(words), |scene| scene.amount(amount))
 }

@@ -68,7 +68,7 @@ pub(crate) use scene::distinct;
 pub(crate) use scene::static_players_against;
 pub(crate) use scene::{Outcome, Putter};
 pub(crate) use scene::{known_mana_value, returned_mana_value};
-pub(crate) use widths::{counted_amount_through, mana_product_amount};
+pub(crate) use widths::{counted_amount_for, counted_amount_through, mana_product_amount};
 
 /// Resolves the ability `resolution` is of
 /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of the

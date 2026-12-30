@@ -21,8 +21,9 @@ use crate::zone::Place;
 /// ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "If an effect puts two or
 /// more cards in a specific position in a library at the same time, the owner of those cards
 /// may arrange them in any order. That library's owner doesn't reveal the order in which the
-/// cards go into the library." The player performing the instruction arranges cards of a
-/// shared library. Where the card names an `arranger`, that player orders every owner's cards
+/// cards go into the library." A card put into a shared library has no owner there, so the
+/// player whose card it was before the move arranges it; the player performing the instruction
+/// arranges a card of that library that was nobody's already. Where the card names an `arranger`, that player orders every owner's cards
 /// instead (see CR 101.1). The outcome is the cards in a library.
 #[cold]
 #[inline(never)]
@@ -36,6 +37,15 @@ pub(super) fn put_in_any_order<L: Layout>(
     let moving = run.elsewhere_than(objects, Zone::Library);
     let taker = run.taker();
     let known = arranger.map(|player| (player, super::arranger::known(run, player, moving)));
+    // Whose each card was: the move takes a card's owner away in a shared library.
+    let mut held = [Bitboard::<L::Slot>::EMPTY; Seat::MAX];
+    if arranger.is_none() {
+        for owner in run.in_turn_order(Players::EachPlayer) {
+            let s = run.state();
+            held[owner.index()] = moving.filter(|slot| s.object(slot).owner() == Some(owner));
+        }
+    }
+    let had_owner = held.iter().fold(Bitboard::EMPTY, |all, &cards| all | cards);
     if !moving.is_empty() {
         run.remember(moving)?;
         let game = run.game();
@@ -52,9 +62,11 @@ pub(super) fn put_in_any_order<L: Layout>(
     for owner in run.in_turn_order(Players::EachPlayer) {
         let (game, resolution) = run.resolving();
         let s = &*game.state;
-        let theirs = placed
-            .objects
-            .filter(|slot| s.object(slot).owner().unwrap_or(taker) == owner);
+        let theirs = placed.objects.filter(|slot| match s.object(slot).owner() {
+            Some(now) => now == owner,
+            None if had_owner.contains(slot) => held[owner.index()].contains(slot),
+            None => owner == taker,
+        });
         let player = arranger.unwrap_or(owner);
         arrange_in_place(game, resolution, player, theirs, place)?;
     }
