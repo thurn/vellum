@@ -16167,5 +16167,11 @@
     "card": "Soul Burn",
     "scenario": "the life gained is at most the planeswalker's loyalty",
     "gap": "Forge's human player notes on the spell how much mana of each color paid for X (PlaySpellAbility), but Forge's AI, which pays for the script, does so only in its own decision to cast this card (DamageDealAi). So Count$xColorPaid reads 0, and Forge gains no life. XMage plays the scenario and agrees."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soul Burn",
+    "scenario": "a copy had no mana spent on X, so it gains no life",
+    "gap": "XMage's copy keeps the mana that paid for the original spell, so it counts black mana spent on X and gains 2 life, though no mana was spent on the copy (CR 707.10). Forge, as the script plays it, counts no mana spent on X at all, so it can't show which engine is wrong and the disagreement is recorded here."
   }
 ]
