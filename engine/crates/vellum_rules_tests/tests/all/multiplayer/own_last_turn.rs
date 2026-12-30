@@ -460,7 +460,11 @@ fn a_returned_card_counts_for_the_opponent_told_to_put_it_there() {
     g.activate_in(Seat::P1, Seat::P0, toolbox, KILL);
     let d = g.decide();
     assert_eq!(d.kind, DecisionKind::Target);
-    g.pick(&d, Opt::Object(mourner));
+    let at_mourner = (0..d.len() as u16)
+        .map(Choice)
+        .find(|&c| d.candidates.object(c) == Some(mourner))
+        .expect("the Mourner can be targeted");
+    apply(&mut g.s, &g.t, &mut g.x, &mut Replay, at_mourner);
     let d = g.play_until(|_, d| d.kind == DecisionKind::Target);
     g.pick(&d, Opt::Player(Seat::P1));
     assert_eq!(g.attackable(Seat::P2), [P1]);
