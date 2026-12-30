@@ -17,11 +17,16 @@ pub static CARD: CardDef = Printed::EndlessWhispers
             condition: None,
             modifications: &[Modification::grant(0)],
         }),
+        // "That player puts this card ...": they perform the instruction, not the controller of
+        // the delayed ability, which matters to what asks who put a permanent there.
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next()).effect(
-            &put_onto_battlefield(&onto_battlefield_under(
-                carried_object(),
+            &for_each_player(
                 Players::ThatPlayer,
-            )),
+                &put_onto_battlefield(&onto_battlefield_under(
+                    carried_object(),
+                    Players::ThatPlayer,
+                )),
+            ),
         ),
     ])
     .grants(&[Ability::triggered(&Trigger::DIES)
