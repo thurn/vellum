@@ -32,6 +32,8 @@ pub mod scenarios {
 
     const SKAAB: &str = Card::CleaverSkaab;
     const CORPSE: &str = Card::WalkingCorpse;
+    const GERALF: &str = Card::StitcherGeralf;
+    const ZOMBIE: &str = "Zombie Token";
 
     pub const SCENARIOS: &[Scenario] =
         &[
@@ -45,6 +47,35 @@ pub mod scenarios {
                     Resolve,
                     ME.controls(CORPSE, 2),
                     ME.has(Zone::Graveyard, CORPSE, 1),
+                ]),
+            // The token's X is one of its copiable values, kept once it has left.
+            Scenario::new("Cleaver Skaab copies a sacrificed X/X Zombie token with its X")
+                .interaction(&[Card::StitcherGeralf])
+                .battlefield(
+                    P0,
+                    &[
+                        SKAAB,
+                        GERALF,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P0, &[CORPSE, CORPSE, Card::Island])
+                .library(P1, &[Card::Island, Card::Island, Card::Island])
+                .actions(&[
+                    ME.activates(GERALF, 0),
+                    Resolve,
+                    ME.picks_up_to(CORPSE),
+                    ME.picks_up_to(CORPSE),
+                    ME.token_pt(ZOMBIE, 4, 4),
+                    ME.activates(SKAAB, 0),
+                    Resolve,
+                    ME.controls(ZOMBIE, 2),
+                    ME.token_pt(ZOMBIE, 4, 4),
                 ]),
         ];
 }

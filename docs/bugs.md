@@ -11,6 +11,13 @@ was not found and fixed in the same session. Newest first.
   instruction to exile skipped a card already in exile, so "if you do" was false
   (CR 406.7 makes it a new object that has just been exiled). Guard:
   `a_milled_card_already_in_exile_can_be_exiled_again` in `vellum_cards`.
+- A copy of an X/X token that had left the battlefield (Cleaver Skaab
+  sacrificing Stitcher Geralf's Zombie) entered as a 0/0 and died. The token's X
+  is a memo that ends as it leaves, and its last-known row did not keep it, so
+  each path that copied from the row passed that it remembered nothing. The row
+  now keeps what a copy takes (`LastKnown::inherited`). No type makes a copy
+  path pass it. Guard: scenarios on Cleaver Skaab and Mirage Phalanx that copy a
+  departed token.
 
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every

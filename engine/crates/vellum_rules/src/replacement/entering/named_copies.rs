@@ -299,7 +299,8 @@ fn original<L: Layout>(
     let (values, remembered) = if s.is_current(of) {
         (s.copiable(of.slot), s.inherited(of.slot))
     } else {
-        (s.last_known(of)?.copiable, Inherited::x(at.x))
+        let row = s.last_known(of)?;
+        (row.copiable, row.inherited)
     };
     Some(entering_values_of(t, values, remembered))
 }

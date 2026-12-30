@@ -55,6 +55,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber as _};
+use crate::memos::Inherited;
 use crate::object::{Derived, ObjectRef};
 use crate::player_set::{DamagedAndBearer, PlayerSet};
 use crate::query::Copiable;
@@ -115,6 +116,9 @@ pub struct LastKnown<L: Layout = Small> {
     pub(crate) other_names: L::OtherNames,
     /// The costs paid for the spell it was ([`crate::memos::Memo::Paid`]).
     pub(crate) paid: vellum_card::CastingKinds,
+    /// What it remembered that a copy of it may take ([`State::inherited`]): the X of an X/X
+    /// token and the permanent that created it. Both memos end as it leaves.
+    pub inherited: Inherited<L>,
 
     pub copiable: Copiable<L>,
 }
@@ -242,6 +246,10 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
             self.paid.hash(h);
         }
         self.copiable.hash(h);
+        // Hashed only when it remembered either, so any other row hashes as it did before.
+        if self.inherited != Inherited::NOTHING {
+            self.inherited.hash(h);
+        }
         self.attached_to().hash(h);
         if let Some(player) = self.enchanted_player() {
             player.hash(h);
@@ -342,6 +350,7 @@ impl<L: Layout> LastKnown<L> {
             && self.chosen == other.chosen
             && self.other_names == other.other_names
             && self.copiable == other.copiable
+            && self.inherited == other.inherited
             && self.attached_to() == other.attached_to()
             && self.enchanted_player() == other.enchanted_player()
     }
@@ -486,6 +495,7 @@ impl<L: Layout> State<L> {
             chosen: choice::KnownChoices::of(self.all_chosen(slot)),
             other_names: self.other_names(slot)?,
             paid: self.costs_paid(slot),
+            inherited: self.inherited(slot),
 
             copiable: self.copiable(slot),
         };
