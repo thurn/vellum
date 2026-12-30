@@ -50,7 +50,6 @@ const NOTHING_TAKEN: Scenario = Scenario::new("Smelting Vat may put nothing onto
     ]);
 
 const TWO_HITS: Scenario = Scenario::new("Muxus puts every Goblin it reveals onto the battlefield")
-    .interaction(&[MUXUS])
     .hand(P0, &[MUXUS])
     .battlefield(P0, &[names::MOUNTAIN; 6])
     .library(
