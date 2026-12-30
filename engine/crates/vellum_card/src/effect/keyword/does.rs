@@ -23,6 +23,7 @@ impl KeywordEffect {
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::ReturnFaceDownTappedAs(..)
+            | KeywordEffect::PutFaceDownWithNotedName { .. }
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Recruit { .. }
@@ -81,6 +82,7 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Paradigm
             | KeywordEffect::AuraSwap
@@ -151,6 +153,7 @@ impl KeywordEffect {
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::ReturnFaceDownTappedAs(..)
+            | KeywordEffect::PutFaceDownWithNotedName { .. }
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
@@ -204,6 +207,7 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad

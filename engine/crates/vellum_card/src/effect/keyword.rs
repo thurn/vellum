@@ -169,6 +169,13 @@ pub enum KeywordEffect {
     /// names, which lists their characteristics (CR 708.2a). Only a way whose cards enter
     /// together, neither manifested nor cloaked, is well-formed.
     ReturnFaceDownTappedAs(Objects, Players, super::FaceDownWay),
+    /// "Note the name of [card] and put it onto the battlefield face down", under your control, with
+    /// the face `way` names. The permanent remembers the name for its ability with
+    /// [`KeywordEffect::MayCastCopyWithNotedName`] (see CR 607.2d). Magar of the Magic Strings.
+    PutFaceDownWithNotedName { objects: Objects, way: FaceDownWay },
+    /// "You may create a copy of the card with the noted name. You may cast the copy without paying
+    /// its mana cost." A permanent with no noted name, such as a copy, does nothing.
+    MayCastCopyWithNotedName,
     /// "Return [cards] to the battlefield face down under their owners' control. They're [subtype]
     /// lands" ([CR 708.2a], [CR 708.3]): each enters face down with only the land card type and
     /// `subtype` as its sole subtype, no name, no colors, no mana cost and no other abilities

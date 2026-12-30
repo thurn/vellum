@@ -785,4 +785,8 @@ pub enum Memo<L: Layout = Small> {
     /// This player spent mana to cast this spell, whose caster chose them for assist (see CR 702.132a).
     /// Only the spell keeps it. Written only with [`crate::Capability::Assist`].
     AssistedBy(Seat),
+    /// The card whose name an effect noted as it put this permanent onto the battlefield
+    /// ([`vellum_card::KeywordEffect::PutFaceDownWithNotedName`]). It is no copiable value (see CR
+    /// 707.2), so a copy has none. Ends as the permanent leaves (see CR 400.7).
+    NotedCardName(L::Card),
 }

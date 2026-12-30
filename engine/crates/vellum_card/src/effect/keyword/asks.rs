@@ -31,6 +31,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Cipher
+            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::Myriad
             | KeywordEffect::Mobilize { .. }
             | KeywordEffect::AuraSwap
@@ -73,6 +74,7 @@ impl KeywordEffect {
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::ReturnFaceDownTappedAs(..)
+            | KeywordEffect::PutFaceDownWithNotedName { .. }
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }

@@ -12,6 +12,7 @@ pub mod additions;
 mod colors;
 mod conditional;
 mod defined_pt;
+mod face_down;
 mod flip;
 mod loyalty;
 mod mana_cost;
@@ -634,7 +635,7 @@ impl<L: Layout> Copiable<L> {
 
     /// The event kinds the triggered abilities of any face of the definition listen to: more than
     /// the face that is up may have, so a mask to skip an object by and nothing else. A face-down
-    /// permanent has no abilities ([CR 708.2a]), so none.
+    /// permanent has only the abilities listed for it ([CR 708.2a]).
     ///
     /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
     #[inline]
@@ -643,18 +644,6 @@ impl<L: Layout> Copiable<L> {
             Self::face_down_listens(t, self.face)
         } else {
             t.listens(self.card)
-        }
-    }
-
-    /// What a face-down permanent listens to, out of line: only a cloaked or disguised one's
-    /// ward ([`vellum_card::FACE_DOWN_WARD`]), in the table's card for that face.
-    #[cold]
-    #[inline(never)]
-    fn face_down_listens(t: &GameTable, face: FaceIx) -> Listens {
-        if face == FaceIx::DOWN_WARD {
-            t.listens(t.face_down_ward::<L>())
-        } else {
-            Listens::NONE
         }
     }
 
@@ -673,13 +662,13 @@ impl<L: Layout> Copiable<L> {
 
     /// The kinds of event the static abilities of any face of the definition replace, and
     /// whether one changes a rule for players: like [`Copiable::may_listen`], a mask to skip
-    /// an object by. A face-down permanent has no abilities ([CR 708.2a]), so none.
+    /// an object by. A face-down permanent has only the abilities listed for it ([CR 708.2a]).
     ///
     /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
     #[inline]
     pub fn may_replace(self, t: &GameTable) -> Replaces {
         if self.face.is_face_down() {
-            Replaces::NONE
+            Self::face_down_replaces(t, self.face)
         } else {
             t.replaces(self.card)
         }
@@ -800,23 +789,6 @@ impl<L: Layout> Copiable<L> {
             (Self::face_down_record(t, self.face), FaceIx::FRONT)
         } else {
             (self.card, self.face)
-        }
-    }
-
-    /// The card a face-down permanent's record names, out of line: most games have none.
-    #[cold]
-    #[inline(never)]
-    fn face_down_record(t: &GameTable, face: FaceIx) -> L::Card {
-        if face == FaceIx::DOWN_WARD {
-            t.face_down_ward::<L>()
-        } else if face == FaceIx::DOWN_ARTIFACT_5_5 {
-            t.face_down_artifact::<L>()
-        } else if let Some(index) = face.down_land_index() {
-            t.face_down_land::<L>(index)
-        } else if let Some(index) = face.down_typed_index() {
-            t.face_down_typed::<L>(index)
-        } else {
-            t.face_down_copy::<L>()
         }
     }
 

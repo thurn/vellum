@@ -26,6 +26,8 @@ pub enum Face {
     DownCyberman,
     /// Face down as a 2/2 Horror creature ([`FaceIx::DOWN_HORROR`]).
     DownHorror,
+    /// Face down as a 3/3 with a noted name ([`FaceIx::DOWN_NOTED_NAME`]).
+    DownNotedName,
     /// Face down as a Plains land ([`FaceIx::DOWN_PLAINS`]).
     DownPlains,
     /// Face down as an Island land ([`FaceIx::DOWN_ISLAND`]).
@@ -53,6 +55,7 @@ impl Face {
             FaceIx::DOWN_ARTIFACT_5_5 => Face::DownArtifact,
             FaceIx::DOWN_CYBERMAN => Face::DownCyberman,
             FaceIx::DOWN_HORROR => Face::DownHorror,
+            FaceIx::DOWN_NOTED_NAME => Face::DownNotedName,
             FaceIx::DOWN_PLAINS => Face::DownPlains,
             FaceIx::DOWN_ISLAND => Face::DownIsland,
             FaceIx::DOWN_SWAMP => Face::DownSwamp,
@@ -73,6 +76,7 @@ impl Face {
             Face::DownArtifact => FaceIx::DOWN_ARTIFACT_5_5,
             Face::DownCyberman => FaceIx::DOWN_CYBERMAN,
             Face::DownHorror => FaceIx::DOWN_HORROR,
+            Face::DownNotedName => FaceIx::DOWN_NOTED_NAME,
             Face::DownPlains => FaceIx::DOWN_PLAINS,
             Face::DownIsland => FaceIx::DOWN_ISLAND,
             Face::DownSwamp => FaceIx::DOWN_SWAMP,

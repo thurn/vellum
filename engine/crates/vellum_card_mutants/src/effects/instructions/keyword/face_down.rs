@@ -6,6 +6,10 @@ use vellum_card::{Effect, KeywordEffect, PutOnto};
 use super::super::super::super::operands::{objects_in, single_in};
 use super::super::super::super::{Kind, leak};
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each instruction that puts cards down"
+)]
 pub(super) fn returns_face_down(
     effect: &'static KeywordEffect,
     add: &mut impl FnMut(Kind, String, Effect),
@@ -67,6 +71,25 @@ pub(super) fn returns_face_down(
             );
             for (name, objects) in objects_in(objects, &|o| down(o, under)) {
                 add(Kind::EffectObjects, name, down(objects, under));
+            }
+        }
+        KeywordEffect::PutFaceDownWithNotedName { objects, way } => {
+            add(
+                Kind::Keyword,
+                "put as a plain 2/2".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::ReturnFaceDownUnder(
+                    objects,
+                    vellum_card::Players::You,
+                ))),
+            );
+            let down = |objects| {
+                Effect::Keyword(leak(KeywordEffect::PutFaceDownWithNotedName {
+                    objects,
+                    way,
+                }))
+            };
+            for (name, objects) in objects_in(objects, &down) {
+                add(Kind::EffectObjects, name, down(objects));
             }
         }
         KeywordEffect::ReturnFaceDownLand { cards, subtype } => {

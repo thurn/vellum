@@ -4,17 +4,18 @@
 
 use vellum_card::{
     CardDef, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_LAND_CARDS,
-    FACE_DOWN_TYPED_CARDS, FACE_DOWN_WARD_CARD,
+    FACE_DOWN_SPEC_CARDS, FACE_DOWN_TYPED_CARDS, FACE_DOWN_WARD_CARD,
 };
 use vellum_engine::{CardId, CardIx, GameTable};
 
 /// The definitions with no name, by what a save calls each.
-static NAMELESS: [(&str, &CardDef); 10] = [
+static NAMELESS: [(&str, &CardDef); 11] = [
     ("", &FACE_DOWN_COPY),
     ("(face down, ward)", &FACE_DOWN_WARD_CARD),
     ("(face down, 5/5 artifact)", &FACE_DOWN_ARTIFACT_5_5_CARD),
     ("(face down, Cyberman)", &FACE_DOWN_TYPED_CARDS[0]),
     ("(face down, Horror)", &FACE_DOWN_TYPED_CARDS[1]),
+    ("(face down, noted name)", &FACE_DOWN_SPEC_CARDS[0]),
     ("(face down, Plains)", &FACE_DOWN_LAND_CARDS[0]),
     ("(face down, Island)", &FACE_DOWN_LAND_CARDS[1]),
     ("(face down, Swamp)", &FACE_DOWN_LAND_CARDS[2]),

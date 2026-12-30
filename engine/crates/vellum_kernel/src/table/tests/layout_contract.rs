@@ -345,6 +345,7 @@ fn numbers() {
         (Memo::PutOntoBattlefieldBy(Seat::P0), 151),
         (Memo::CounterPutBy(link), 152),
         (Memo::AssistedBy(Seat::P0), 153),
+        (Memo::NotedCardName(crate::ids::CardIx::default()), 154),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

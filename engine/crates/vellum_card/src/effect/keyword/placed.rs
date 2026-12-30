@@ -50,6 +50,7 @@ impl KeywordEffect {
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::ReturnFaceDownTappedAs(..)
+            | KeywordEffect::PutFaceDownWithNotedName { .. }
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
@@ -98,6 +99,7 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad

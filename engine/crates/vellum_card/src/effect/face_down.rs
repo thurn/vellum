@@ -50,6 +50,10 @@ pub enum FaceDownWay {
     /// [`FaceDownWay::TypedArtifactCreature`]. The way is one that
     /// [`crate::FACE_DOWN_TYPED_WAYS`] lists.
     TypedCreature(Subtype),
+    /// A nameless colorless creature with the size and abilities at this place of
+    /// [`crate::FACE_DOWN_SPECS`], as Magar of the Magic Strings lists: "It's a 3/3 creature with
+    /// ...". Not manifested, so it can't be turned face up for its mana cost.
+    CreatureWithAbilities(crate::FaceDownSpecIx),
 }
 
 impl FaceDownWay {
@@ -63,6 +67,7 @@ impl FaceDownWay {
                 .expect("a way that `FACE_DOWN_TYPED_WAYS` lists"),
             FaceDownWay::TypedCreature(subtype) => crate::FaceIx::down_creature(subtype)
                 .expect("a way that `FACE_DOWN_TYPED_WAYS` lists"),
+            FaceDownWay::CreatureWithAbilities(spec) => crate::FaceIx::down_spec(spec),
         }
     }
 
@@ -88,7 +93,8 @@ impl FaceDownWay {
             | FaceDownWay::Cloak
             | FaceDownWay::ArtifactCreature5_5
             | FaceDownWay::TypedArtifactCreature(_)
-            | FaceDownWay::TypedCreature(_) => Ok(()),
+            | FaceDownWay::TypedCreature(_)
+            | FaceDownWay::CreatureWithAbilities(_) => Ok(()),
         }
     }
 
@@ -100,6 +106,7 @@ impl FaceDownWay {
             FaceDownWay::ArtifactCreature5_5
                 | FaceDownWay::TypedArtifactCreature(_)
                 | FaceDownWay::TypedCreature(_)
+                | FaceDownWay::CreatureWithAbilities(_)
         )
     }
 
@@ -111,7 +118,8 @@ impl FaceDownWay {
             FaceDownWay::Cloak
             | FaceDownWay::ArtifactCreature5_5
             | FaceDownWay::TypedArtifactCreature(_)
-            | FaceDownWay::TypedCreature(_) => FaceDownWay::Manifest,
+            | FaceDownWay::TypedCreature(_)
+            | FaceDownWay::CreatureWithAbilities(_) => FaceDownWay::Manifest,
         }
     }
 
@@ -123,7 +131,8 @@ impl FaceDownWay {
             FaceDownWay::Cloak => ("cloak", "cloaks"),
             FaceDownWay::ArtifactCreature5_5
             | FaceDownWay::TypedArtifactCreature(_)
-            | FaceDownWay::TypedCreature(_) => ("put", "puts"),
+            | FaceDownWay::TypedCreature(_)
+            | FaceDownWay::CreatureWithAbilities(_) => ("put", "puts"),
         }
     }
 }
@@ -135,14 +144,16 @@ impl Effect {
     /// [`super::KeywordEffect::CloakShuffledTapped`]), or a look that puts the cards chosen onto the battlefield
     /// face down ([`crate::PutTo::BattlefieldFaceDown`]). So does one that turns permanents face
     /// down where they are ([`super::KeywordEffect::TurnFaceDownAs`]) or returns them face down
-    /// and tapped ([`super::KeywordEffect::ReturnFaceDownTappedAs`]).
+    /// and tapped ([`super::KeywordEffect::ReturnFaceDownTappedAs`]), or notes the name of the cards it puts
+    /// ([`super::KeywordEffect::PutFaceDownWithNotedName`]).
     pub fn turns_face_down(&self, asked: impl Fn(FaceDownWay) -> bool) -> bool {
         let puts = |choose: &Choose| choose.to.face_down().is_some_and(&asked);
         if let Effect::Manifest(manifest) = self {
             asked(manifest.way)
         } else if let Effect::Keyword(
             super::KeywordEffect::TurnFaceDownAs(_, way)
-            | super::KeywordEffect::ReturnFaceDownTappedAs(_, _, way),
+            | super::KeywordEffect::ReturnFaceDownTappedAs(_, _, way)
+            | super::KeywordEffect::PutFaceDownWithNotedName { way, .. },
         ) = self
         {
             asked(*way)

@@ -3940,7 +3940,9 @@ public final class VellumForgeHarness {
 
         /** Whether `card` goes by `name` in a scenario: its own name, or for a face-down card, which has none (CR 708.2a), or one whose name an effect set (CR 612.8), its card's. A Room goes by both names of its card, whichever doors are unlocked (CR 709.5). */
         static boolean named(Card card, String name) {
-            return card.getName().equals(name)
+            // A script calls a face-down permanent by its card's name, and only a face-up copy of one
+            // has no name.
+            return (card.getName().equals(name) && !(name.isEmpty() && card.isFaceDown()))
                     // Forge names some predefined tokens without the word: "Heartwood".
                     || (card.isToken() && (card.getName() + " Token").equals(name))
                     || (card.hasNameOverwrite() && card.getCurrentState().getName().equals(name))

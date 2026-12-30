@@ -22546,5 +22546,39 @@
       "determine the controller of a delayed triggered ability, see rules ",
       "603.7d-g.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Magar of the Magic Strings",
+    "scenario": [
+      "a Clone that copied the face-down creature is exiled as it leaves"
+    ],
+    "reason": [
+      "setFaceDownState puts only the listed power, toughness, type and ",
+      "keywords into the face-down state, which is what a copy effect copies, ",
+      "so the triggered and replacement abilities listed for the creature are ",
+      "not copiable. The Clone lacks \"If this creature would leave the ",
+      "battlefield, exile it\" and returns to its owner's hand."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardFactoryUtil.java",
+      "#setFaceDownState"
+    ],
+    "cr": [
+      "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When ",
+      "copying an object, the copy acquires the copiable values of the ",
+      "original object's characteristics and, when copying a spell, choices ",
+      "made when casting or activating it (modes, targets, the value of X, ",
+      "whether it was kicked, how it will affect multiple targets, and so ",
+      "on). The copiable values are the values derived from the text printed ",
+      "on the object (that text being name, mana cost, color indicator, card ",
+      "type, subtype, supertype, rules text, power, toughness, loyalty, ",
+      "and/or defense), as modified by other copy effects, by its face-down ",
+      "status, and by 'as . . . enters' and 'as . . . is turned face up' ",
+      "abilities that set power and toughness (and may also set additional ",
+      "characteristics). Other effects (including type-changing and ",
+      "text-changing effects), status, counters, and stickers are not ",
+      "copied.\""
+    ]
   }
 ]

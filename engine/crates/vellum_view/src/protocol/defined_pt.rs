@@ -105,6 +105,17 @@ pub(super) fn face_down_type<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) 
     })
 }
 
+/// The rules text of a face-down permanent that the effect listed abilities for
+/// ([`vellum_card::FACE_DOWN_SPECS`]). It says nothing of the card that it hides.
+pub(super) fn face_down_rules<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> Option<String> {
+    let object = obs.object(slot);
+    let spec = (object.on_battlefield()).then(|| object.face().down_spec_index())??;
+    Some(vellum_card_text::render_face(
+        &vellum_card::FACE_DOWN_SPEC_CARDS[spec],
+        vellum_card::FaceIx::FRONT,
+    ))
+}
+
 /// The name a permanent has in place of its card's: the one an effect set
 /// ([`vellum_card::Modification::SetName`]), as Honest Work names a creature Humble Merchant, or
 /// a face-up copy's own ([`vellum_card::CopyChange::Name`]), as Superior Spider-Man keeps his.

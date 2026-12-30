@@ -95,6 +95,18 @@ pub(crate) fn under_tapped<L: Layout>(
     under_one(run, objects, controller, way.face(), true)
 }
 
+/// Puts `objects`, cards off the battlefield, onto it untapped under the control of the player
+/// whose ability it is, with the face `way` names (see [CR 708.2a]).
+///
+/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+pub(crate) fn under_you<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    way: FaceDownWay,
+) -> Result<Outcome<L>, Stop> {
+    under_one(run, objects, Players::You, way.face(), false)
+}
+
 /// Returns each of `objects` that is not already on the battlefield to it under the control of
 /// the one player `controller` names, with face `face`.
 fn under_one<L: Layout>(

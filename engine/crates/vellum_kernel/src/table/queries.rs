@@ -92,6 +92,15 @@ impl GameTable {
         L::of::<GameIndex>(s, l)
     }
 
+    /// The game index of [`vellum_card::FACE_DOWN_SPEC_CARDS`]`[index]`, where the abilities of such a
+    /// permanent are found.
+    #[inline]
+    pub fn face_down_spec<L: Layout>(&self, index: usize) -> L::Card {
+        let (s, l) = self.face_down_specs[index]
+            .expect("a face-down creature with abilities in a game whose cards make one");
+        L::of::<GameIndex>(s, l)
+    }
+
     /// The game index of the definition that holds the abilities of `designation`
     /// ([`vellum_card::Shape::Designation`]), as a state of layout `L` stores it, if the game
     /// has it.

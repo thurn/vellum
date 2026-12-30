@@ -184,6 +184,11 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             add(Kind::Keyword, "no mobilize".to_owned(), Effect::NOTHING);
         }
         KeywordEffect::Cipher => add(Kind::Keyword, "no cipher".to_owned(), Effect::NOTHING),
+        KeywordEffect::MayCastCopyWithNotedName => add(
+            Kind::Keyword,
+            "no copy of the noted card".to_owned(),
+            Effect::NOTHING,
+        ),
         KeywordEffect::ExileAndGrantCombatCast { .. } => add(
             Kind::Keyword,
             "no exiled combat cast".to_owned(),
@@ -479,6 +484,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::ReturnFaceDown(_)
         | KeywordEffect::ReturnFaceDownUnder(..)
         | KeywordEffect::ReturnFaceDownTappedAs(..)
+        | KeywordEffect::PutFaceDownWithNotedName { .. }
         | KeywordEffect::ReturnFaceDownLand { .. } => returns_face_down(effect, add),
         KeywordEffect::ReturnConverted(cards) => {
             add(

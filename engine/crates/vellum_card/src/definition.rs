@@ -18,8 +18,8 @@ pub use bestow::BESTOW_ENCHANT;
 pub use face::{Face, FaceUse};
 pub use face_ability::{FaceAbility, ObjectAbility};
 pub use face_down::{
-    FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_LANDS, FACE_DOWN_TYPED, FACE_DOWN_TYPED_WAYS,
-    FACE_DOWN_WARD, is_face_down_face,
+    FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_LANDS, FACE_DOWN_SPECS, FACE_DOWN_TYPED,
+    FACE_DOWN_TYPED_WAYS, FACE_DOWN_WARD, FaceDownSpecIx, is_face_down_face,
 };
 pub use flavor_word::{FlavorWord, WordPlace};
 pub use room::{Door, Halves, doors, halves, room};
@@ -287,6 +287,8 @@ fn face_down(face: FaceIx) -> &'static Face {
         &FACE_DOWN_LANDS[index]
     } else if let Some(index) = face.down_typed_index() {
         &FACE_DOWN_TYPED[index]
+    } else if let Some(index) = face.down_spec_index() {
+        &FACE_DOWN_SPECS[index]
     } else {
         &FACE_DOWN
     }
@@ -354,6 +356,27 @@ impl FaceIx {
     /// Face down as a 2/2 Horror creature, the second of [`FACE_DOWN_TYPED`]
     /// ([`crate::FaceDownWay::TypedCreature`]).
     pub const DOWN_HORROR: FaceIx = FaceIx(u8::MAX - 9);
+
+    /// Face down as the first of [`FACE_DOWN_SPECS`], a 3/3 creature with two abilities
+    /// ([`FaceDownSpecIx::NOTED_NAME_3_3`]).
+    pub const DOWN_NOTED_NAME: FaceIx = FaceIx(u8::MAX - 10);
+
+    /// The face of a face-down creature with the characteristics at `spec`.
+    pub const fn down_spec(spec: FaceDownSpecIx) -> FaceIx {
+        match spec {
+            FaceDownSpecIx::NOTED_NAME_3_3 => FaceIx::DOWN_NOTED_NAME,
+            _ => panic!("a place in `FACE_DOWN_SPECS`"),
+        }
+    }
+
+    /// The index into [`FACE_DOWN_SPECS`] and [`FACE_DOWN_SPEC_CARDS`], if this is the face of a
+    /// face-down creature with a size and abilities that an effect listed.
+    pub const fn down_spec_index(self) -> Option<usize> {
+        match self {
+            FaceIx::DOWN_NOTED_NAME => Some(0),
+            _ => None,
+        }
+    }
 
     /// The face of a face-down 2/2 artifact creature of type `subtype`, if
     /// [`FACE_DOWN_TYPED_WAYS`] lists that way.
@@ -426,11 +449,11 @@ impl FaceIx {
     }
 
     /// Whether this is a face-down face: [`FaceIx::DOWN`], [`FaceIx::DOWN_WARD`],
-    /// [`FaceIx::DOWN_ARTIFACT_5_5`], a face-down basic land or a face-down creature with a
-    /// creature type, the last of which has the lowest index.
+    /// [`FaceIx::DOWN_ARTIFACT_5_5`], a face-down basic land, a face-down creature with a
+    /// creature type or one of [`FACE_DOWN_SPECS`], the last of which has the lowest index.
     #[inline]
     pub const fn is_face_down(self) -> bool {
-        self.0 >= FaceIx::DOWN_HORROR.0
+        self.0 >= FaceIx::DOWN_NOTED_NAME.0
     }
 
     /// The index in [`CardDef::faces`], as wire formats write it.
@@ -495,6 +518,16 @@ pub static FACE_DOWN_TYPED_CARDS: [CardDef; 2] = [
         tokens: &[],
     },
 ];
+
+/// The cards that hold [`FACE_DOWN_SPECS`], in the same order: what a copy or record of such a
+/// permanent uses, and where its abilities are found. A game's table holds one only when a card of
+/// the game puts cards onto the battlefield so.
+pub static FACE_DOWN_SPEC_CARDS: [CardDef; 1] = [CardDef {
+    name: "",
+    shape: Shape::Single,
+    faces: std::slice::from_ref(&FACE_DOWN_SPECS[0]),
+    tokens: &[],
+}];
 
 /// The cards that hold [`FACE_DOWN_LANDS`], in [`crate::BasicLandTypes::SUBTYPES`] order: what a
 /// copy or last-known-information record of a face-down basic land uses, as [`FACE_DOWN_COPY`] is

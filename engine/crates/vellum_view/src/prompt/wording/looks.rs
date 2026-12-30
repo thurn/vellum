@@ -13,7 +13,8 @@ pub(super) fn turned_face_down(way: FaceDownWay, most: i64) -> Msg {
         FaceDownWay::Cloak => Msg::prompt_look_battlefield_cloak(most),
         FaceDownWay::ArtifactCreature5_5
         | FaceDownWay::TypedArtifactCreature(_)
-        | FaceDownWay::TypedCreature(_) => Msg::prompt_look_battlefield_title(most),
+        | FaceDownWay::TypedCreature(_)
+        | FaceDownWay::CreatureWithAbilities(_) => Msg::prompt_look_battlefield_title(most),
     }
 }
 

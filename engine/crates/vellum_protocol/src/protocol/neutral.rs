@@ -137,6 +137,7 @@ impl ObjectView {
             pt: None,
             copy_pt: None,
             face_down_type: None,
+            face_down_rules: None,
             copy_name: None,
             keywords: Vec::new(),
             ability_changes: Vec::new(),

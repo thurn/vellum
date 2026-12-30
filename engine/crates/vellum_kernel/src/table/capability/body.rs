@@ -363,6 +363,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
             | Effect::LinkChosen
             | Effect::NoteLifeLost
             | Effect::GainLinkedLife
+            | Effect::Keyword(vellum_card::KeywordEffect::MayCastCopyWithNotedName)
     );
     let linked_inner = if let Effect::ForLinkedPlayer(inner) = instruction {
         walked_capabilities(inner)

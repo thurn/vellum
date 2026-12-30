@@ -99,6 +99,7 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad
@@ -144,6 +145,15 @@ impl KeywordEffect {
             | KeywordEffect::ChangeLoyalty(_) => Ok(()),
             KeywordEffect::CumulativeUpkeepAction(upkeep) => upkeep_limit(&upkeep.limit),
             KeywordEffect::WishUnrevealed { to, .. } => wished_to(*to),
+            KeywordEffect::PutFaceDownWithNotedName { way, .. } => {
+                if matches!(way, crate::FaceDownWay::CreatureWithAbilities(_)) {
+                    way.check()
+                } else {
+                    Err(crate::Malformed::NotYet(
+                        "a noted name on a permanent with no ability that reads it",
+                    ))
+                }
+            }
             KeywordEffect::TurnFaceDownAs(_, way) => {
                 if way.enter_together() {
                     way.check()

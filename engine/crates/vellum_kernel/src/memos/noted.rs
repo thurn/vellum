@@ -38,6 +38,8 @@ enum Notes<'a, L: Layout> {
     /// The life paid as the source entered ([`Memo::EntryLifePaid`]).
     EntryLife(L::Life),
     LinkedPlayer(Seat),
+    /// The card whose name was noted ([`Memo::NotedCardName`]).
+    Card(L::Card),
 }
 
 /// Whether the triggered ability `of` is one of `source`'s that notes a creature type for it.
@@ -56,6 +58,7 @@ fn notes<L: Layout>(
         Notes::Life(_) => ability.notes_life(),
         Notes::EntryLife(_) => ability.reads_entry_life(),
         Notes::LinkedPlayer(_) => ability.links_player(),
+        Notes::Card(_) => ability.reads_noted_card(),
     }
 }
 
@@ -166,6 +169,19 @@ impl<L: Layout> State<L> {
                 }
             })
             .unwrap_or(0)
+    }
+
+    /// The card whose name was noted for the permanent in `slot`, if one was.
+    #[cold]
+    #[inline(never)]
+    pub fn noted_card(&self, slot: L::Slot) -> Option<L::Card> {
+        self.memos.find(Kinds::CHOSEN, slot, |memo| {
+            if let Memo::NotedCardName(card) = memo {
+                Some(card)
+            } else {
+                None
+            }
+        })
     }
 
     /// Replaces the types of mana noted for the permanent `source` with `types`. Nothing is noted
@@ -351,6 +367,9 @@ impl<L: Layout> State<L> {
         if let Some(player) = self.linked_player(slot) {
             self.carry_notes(t, source, Notes::LinkedPlayer(player))?;
         }
+        if let Some(card) = self.noted_card(slot) {
+            self.carry_notes(t, source, Notes::Card(card))?;
+        }
         if !noted.is_empty() {
             self.carry_notes(t, source, Notes::Types(&noted))?;
         }
@@ -389,6 +408,7 @@ impl<L: Layout> State<L> {
         match values {
             Notes::Life(life) | Notes::EntryLife(life) => self.carry_life(group, life)?,
             Notes::LinkedPlayer(player) => self.carry_linked_player(group, player)?,
+            Notes::Card(card) => self.carry_printed_card(group, card)?,
             Notes::Types(numbers) => {
                 for &number in numbers {
                     self.carry_creature_type(group, number)?;

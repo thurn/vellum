@@ -90,6 +90,7 @@ impl Ctx {
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::ReturnFaceDownTappedAs(..)
+            | KeywordEffect::PutFaceDownWithNotedName { .. }
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Populate { .. }
             | KeywordEffect::EmpowerJace(_)
@@ -135,6 +136,7 @@ impl Ctx {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad

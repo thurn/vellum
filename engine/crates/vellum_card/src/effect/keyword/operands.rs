@@ -95,6 +95,7 @@ impl KeywordEffect {
                 NextTime::AdaptAsBare(objects) | NextTime::ReturnAsYouUntap(objects),
             )
             | KeywordEffect::ReturnFaceDown(objects)
+            | KeywordEffect::PutFaceDownWithNotedName { objects, .. }
             | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
@@ -196,6 +197,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Cipher
+            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad
             | KeywordEffect::DelayForCountersPut(_)

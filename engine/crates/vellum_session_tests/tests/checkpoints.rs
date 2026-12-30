@@ -472,12 +472,13 @@ fn a_token_names_its_creator_after_checkpoint_recovery() {
 }
 
 /// A copy of a face-down permanent has no name, and what it is depends on how the original was put
-/// face down: a 2/2, a 2/2 with ward, a 5/5 artifact, a Cyberman artifact or a Horror. A game that
-/// holds all five definitions restores each copy as itself.
+/// face down: a 2/2, a 2/2 with ward, a 5/5 artifact, a Cyberman artifact, a Horror or a 3/3 with
+/// two abilities. A game that holds all six definitions restores each copy as itself.
 #[test]
 fn copies_of_differently_face_down_permanents_survive_checkpoint_recovery() {
     use vellum_cards::names::{
-        CYBERSHIP, ILLITHID_HARVESTER, ISLAND, RANSOM_NOTE, TEZZERET_CRUEL_MACHINIST,
+        CYBERSHIP, ILLITHID_HARVESTER, ISLAND, MAGAR_OF_THE_MAGIC_STRINGS, RANSOM_NOTE,
+        TEZZERET_CRUEL_MACHINIST,
     };
     use vellum_engine::card::FaceIx;
     use vellum_engine::profile::Profile;
@@ -489,7 +490,8 @@ fn copies_of_differently_face_down_permanents_survive_checkpoint_recovery() {
             (1, RANSOM_NOTE),
             (1, CYBERSHIP),
             (1, ILLITHID_HARVESTER),
-            (6, ISLAND),
+            (1, MAGAR_OF_THE_MAGIC_STRINGS),
+            (5, ISLAND),
         ],
         &[(10, ISLAND)],
     ];
@@ -500,6 +502,7 @@ fn copies_of_differently_face_down_permanents_survive_checkpoint_recovery() {
         table.face_down_artifact::<Small>(),
         table.face_down_typed::<Small>(0),
         table.face_down_typed::<Small>(1),
+        table.face_down_spec::<Small>(0),
     ];
     let mut initial = State::<Small>::deal(&table, 5, Profile::EXACT).unwrap();
     initial.board().begin_before_turn(3, Seat::P0);
@@ -516,6 +519,45 @@ fn copies_of_differently_face_down_permanents_survive_checkpoint_recovery() {
         .map(|&slot| recovered.definition(slot).record(&table).0)
         .collect();
     assert_eq!(restored, copies);
+}
+
+/// A rebuilt game keeps the name noted for a face-down creature, which casts copies of that card.
+#[test]
+fn a_noted_card_name_survives_checkpoint_recovery() {
+    use vellum_cards::names::{ISLAND, LIGHTNING_BOLT, MAGAR_OF_THE_MAGIC_STRINGS};
+    use vellum_engine::card::FaceIx;
+    use vellum_engine::profile::Profile;
+    use vellum_engine::state::{Memo, Zone};
+    use vellum_engine::{Format, GameTable, State};
+
+    let decks: [&Decklist; 2] = [
+        &[
+            (1, MAGAR_OF_THE_MAGIC_STRINGS),
+            (1, LIGHTNING_BOLT),
+            (8, ISLAND),
+        ],
+        &[(10, ISLAND)],
+    ];
+    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, decks).unwrap();
+    let mut initial: State = State::deal(&table, 5, Profile::EXACT).unwrap();
+    initial.board().begin_before_turn(3, Seat::P0);
+    let bolt = (initial.library(Seat::P0).iter().copied())
+        .find(|&slot| table.def(initial.card_really_is(slot)).name == LIGHTNING_BOLT)
+        .unwrap();
+    let card = initial.card_really_is(bolt);
+    initial.board().place(bolt, Zone::Battlefield).unwrap();
+    initial.board().set_face(bolt, FaceIx::DOWN_NOTED_NAME);
+    for memo in [Memo::TurnedFaceDown, Memo::NotedCardName(card)] {
+        initial.board().remember(bolt, memo).unwrap();
+    }
+    let saved = Checkpoint::of(&table, &initial);
+    let mut recovered: State = State::deal(&table, 5, Profile::EXACT).unwrap();
+    saved.arrange(&table, &mut recovered, 5).unwrap();
+    let &[creature] = recovered.battlefield().iter().as_slice() else {
+        panic!("one permanent");
+    };
+    assert_eq!(recovered.object(creature).face(), FaceIx::DOWN_NOTED_NAME);
+    assert_eq!(recovered.noted_card(creature), Some(card));
 }
 
 /// Deep-Cavern Bat exiled a card from a hand, so a rebuilt game returns it there and not to the

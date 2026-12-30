@@ -58,6 +58,7 @@ impl KeywordEffect {
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::ReturnFaceDownTappedAs(..)
+            | KeywordEffect::PutFaceDownWithNotedName { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
@@ -97,6 +98,7 @@ impl KeywordEffect {
             | KeywordEffect::NoteManaAmountSpent
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad

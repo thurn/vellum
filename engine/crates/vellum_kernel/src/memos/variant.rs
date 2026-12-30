@@ -104,6 +104,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
+            | Memo::NotedCardName(_)
             | Memo::EntryLifePaid(_)
             | Memo::NotedType(_)
             | Memo::NotedMana(_)
@@ -460,6 +461,7 @@ impl<L: Layout> Memo<L> {
             Memo::PairedUnder(player) => Memo::PairedUnder(player),
             Memo::Manifested => Memo::Manifested,
             Memo::CraftMaterial => Memo::CraftMaterial,
+            Memo::NotedCardName(card) => Memo::NotedCardName(crate::relayout::card(card)),
             Memo::ExiledByAbilityOf(card) => Memo::ExiledByAbilityOf(crate::relayout::card(card)),
             Memo::TurnedFaceDown => Memo::TurnedFaceDown,
             Memo::CastFrom(zone) => Memo::CastFrom(zone),
@@ -544,6 +546,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
+            | Memo::NotedCardName(_)
             | Memo::EntryLifePaid(_)
             | Memo::NotedType(_)
             | Memo::NotedMana(_)

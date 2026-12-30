@@ -396,6 +396,18 @@ impl Ability {
         notes
     }
 
+    /// Whether its effect reads the card name noted for its source
+    /// ([`super::KeywordEffect::MayCastCopyWithNotedName`]), so that it must know the name even once
+    /// that source has left.
+    pub fn reads_noted_card(&self) -> bool {
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::Keyword(super::KeywordEffect::MayCastCopyWithNotedName)
+            )
+        })
+    }
+
     /// Whether this ability records or reads a linked player on its source.
     pub fn links_player(&self) -> bool {
         self.runs_effect(&|effect| {

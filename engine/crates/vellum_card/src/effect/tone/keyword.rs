@@ -31,6 +31,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::ReturnFaceDown(objects)
         | KeywordEffect::ReturnFaceDownUnder(objects, _)
         | KeywordEffect::ReturnFaceDownTappedAs(objects, ..)
+        | KeywordEffect::PutFaceDownWithNotedName { objects, .. }
         | KeywordEffect::ReturnConverted(objects)
         | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }
         | KeywordEffect::Unsuspect(objects)
@@ -133,6 +134,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::RollPlanarDie
         | KeywordEffect::GoadNamedHere
         | KeywordEffect::Cipher
+        | KeywordEffect::MayCastCopyWithNotedName
         | KeywordEffect::ExileAndGrantCombatCast { .. }
         | KeywordEffect::Paradigm
         | KeywordEffect::Myriad

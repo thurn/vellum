@@ -242,7 +242,10 @@ impl Effects {
             }
             Effect::ManifestDread(Players::You)
             | Effect::Wish { .. }
-            | Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(_)) => e.cards = 1,
+            | Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(_))
+            | Effect::Keyword(KeywordEffect::MayCastCopyWithNotedName) => {
+                e.cards = 1;
+            }
             Effect::Bring(bring) if brings_a_card(bring) => e.cards = 1,
             Effect::CreateTokens { .. }
             | Effect::CreateTokensBlocking(_)

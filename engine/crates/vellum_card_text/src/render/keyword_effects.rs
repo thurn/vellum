@@ -88,6 +88,13 @@ impl Ctx {
             KeywordEffect::ReturnFaceDownTappedAs(objects, under, way) => {
                 vec![self.returned_down_tapped(objects, under, way)]
             }
+            KeywordEffect::PutFaceDownWithNotedName { objects, way } => {
+                self.put_down_noting_name(objects, way)
+            }
+            KeywordEffect::MayCastCopyWithNotedName => vec![
+                "you may create a copy of the card with the noted name".to_owned(),
+                "you may cast the copy without paying its mana cost".to_owned(),
+            ],
             KeywordEffect::CloakShuffledTapped(objects) => {
                 let what = self.objects(objects);
                 vec![

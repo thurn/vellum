@@ -46,6 +46,7 @@ mod myriad;
 pub(crate) mod next_spell;
 mod next_time;
 mod note_mana;
+mod noted_card;
 mod opponent_top;
 mod pair;
 pub(crate) mod paradigm;
@@ -166,6 +167,10 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ReturnFaceDownTappedAs(objects, under, way) => {
             crate::actions::return_face_down::under_tapped(run, objects, under, way)
         }
+        KeywordEffect::PutFaceDownWithNotedName { objects, way } => {
+            noted_card::put_face_down(run, objects, way)
+        }
+        KeywordEffect::MayCastCopyWithNotedName => noted_card::may_cast_copy(run),
         KeywordEffect::ReturnFaceDownLand { cards, subtype } => {
             crate::actions::return_face_down::as_land(run, cards, subtype)
         }

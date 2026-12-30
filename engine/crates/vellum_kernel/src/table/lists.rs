@@ -8,8 +8,8 @@ use std::ops::RangeInclusive;
 use vellum_card::definition::Shape;
 use vellum_card::{
     CardDef, Colors, DeckEntry, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY,
-    FACE_DOWN_LAND_CARDS, FACE_DOWN_TYPED_CARDS, FACE_DOWN_TYPED_WAYS, FACE_DOWN_WARD_CARD,
-    FaceDownWay, FaceIx,
+    FACE_DOWN_LAND_CARDS, FACE_DOWN_SPEC_CARDS, FACE_DOWN_TYPED_CARDS, FACE_DOWN_TYPED_WAYS,
+    FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx,
 };
 
 use crate::command_zone::COMMANDERS;
@@ -381,6 +381,12 @@ pub(super) fn gather_extra(
         defs.push(&FACE_DOWN_ARTIFACT_5_5_CARD);
     }
     for (way, card) in FACE_DOWN_TYPED_WAYS.into_iter().zip(&FACE_DOWN_TYPED_CARDS) {
+        if defs.iter().any(|def| turns_face_down(def, way)) {
+            defs.push(card);
+        }
+    }
+    for (spec, card) in (vellum_card::FaceDownSpecIx::ALL.into_iter()).zip(&FACE_DOWN_SPEC_CARDS) {
+        let way = FaceDownWay::CreatureWithAbilities(spec);
         if defs.iter().any(|def| turns_face_down(def, way)) {
             defs.push(card);
         }

@@ -39,25 +39,7 @@ impl<L: Layout> State<L> {
             self.free_group()?
         };
         let before = self.carried_objects.len();
-        let added = cards.iter().try_for_each(|&card| {
-            let index = card.index();
-            let low = index.to_le_bytes()[0];
-            let high = L::Count::try_from_usize(index >> 8).ok_or_else(Full::here)?;
-            let exists = self.carried_objects.iter().any(|row| {
-                row.group == group
-                    && row.what == Cargo::Fact(Fact::PrintedCard(low))
-                    && row.entrant == high
-            });
-            if !exists {
-                self.carried_objects.push(CarriedObject {
-                    group,
-                    entrant: high,
-                    what: Cargo::Fact(Fact::PrintedCard(low)),
-                    ..CarriedObject::default()
-                })?;
-            }
-            Ok(())
-        });
+        let added = (cards.iter()).try_for_each(|&card| self.carry_printed_card(group, card));
         if added.is_err() {
             while self.carried_objects.len() > before {
                 self.carried_objects.pop();
@@ -66,6 +48,35 @@ impl<L: Layout> State<L> {
         added.map(|()| {
             info.subject = group;
             info
+        })
+    }
+
+    /// Has `group` hold the printed `card`, once however often it is added.
+    ///
+    /// # Errors
+    ///
+    /// If the carried-objects store has no room.
+    pub(crate) fn carry_printed_card(
+        &mut self,
+        group: L::Index,
+        card: L::Card,
+    ) -> Result<(), Full> {
+        let index = card.index();
+        let low = index.to_le_bytes()[0];
+        let high = L::Count::try_from_usize(index >> 8).ok_or_else(Full::here)?;
+        let exists = self.carried_objects.iter().any(|row| {
+            row.group == group
+                && row.what == Cargo::Fact(Fact::PrintedCard(low))
+                && row.entrant == high
+        });
+        if exists {
+            return Ok(());
+        }
+        self.carried_objects.push(CarriedObject {
+            group,
+            entrant: high,
+            what: Cargo::Fact(Fact::PrintedCard(low)),
+            ..CarriedObject::default()
         })
     }
 

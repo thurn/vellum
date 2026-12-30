@@ -464,6 +464,10 @@ pub struct ObjectRecord {
     /// subtype: "Artifact Creature — Cyberman", "Land — Forest". Both players are told.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_down_type: Option<String>,
+    /// The abilities of a face-down permanent that the effect which put it there listed, as rules
+    /// text with one paragraph for each. Both players are told. Its ward is `ward` instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face_down_rules: Option<String>,
     /// The name a copy's exception or an effect gives, which the title shows, not `name`'s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_name: Option<String>,

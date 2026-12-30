@@ -129,6 +129,43 @@ fn both_players_see_that_a_converted_creature_is_a_cyberman() {
     }
 }
 
+const MAGAR_PUTS_A_BOLT_DOWN: &Scenario =
+    &Scenario::new("Magar puts Lightning Bolt onto the battlefield face down")
+        .battlefield(
+            P0,
+            &[
+                names::MAGAR_OF_THE_MAGIC_STRINGS,
+                names::SWAMP,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .graveyard(P0, &[names::LIGHTNING_BOLT])
+        .hand(P0, &[names::ISLAND])
+        .actions(&[
+            ME.activates(names::MAGAR_OF_THE_MAGIC_STRINGS, 0),
+            Resolve,
+            // A decision at which each player's view is read.
+            ME.plays(names::ISLAND),
+        ]);
+
+/// Both players are told the abilities that the effect listed for the permanent.
+#[test]
+fn both_players_read_the_abilities_that_magar_lists() {
+    for o in seen_in(MAGAR_PUTS_A_BOLT_DOWN) {
+        assert_eq!(o.copy_pt, Some([3, 3]));
+        assert_eq!(
+            o.face_down_rules.as_deref(),
+            Some(
+                "Whenever this creature deals combat damage to a player, you may create a copy of \
+                 the card with the noted name. You may cast the copy without paying its mana \
+                 cost.\nIf this creature would leave the battlefield, exile it instead of putting \
+                 it anywhere else."
+            )
+        );
+    }
+}
+
 /// Player 1 attacks player 2 with one of its two face-down creatures, player 2 blocks with a
 /// face-down creature, and player 0 looks with Revealing Wind.
 const WIND_LOOKS_AT_A_COMBAT: &Scenario = &Scenario::new("Revealing Wind looks at a combat")

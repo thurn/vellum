@@ -218,6 +218,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
+            | Memo::NotedCardName(_)
             | Memo::EntryLifePaid(_)
             | Memo::NotedType(_)
             | Memo::NotedMana(_)

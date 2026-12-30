@@ -270,6 +270,7 @@ impl Builder<'_> {
         now.pt = next.pt;
         now.copy_pt = next.copy_pt;
         now.face_down_type.clone_from(&next.face_down_type);
+        now.face_down_rules.clone_from(&next.face_down_rules);
         now.copy_name.clone_from(&next.copy_name);
         self.emit(
             Act::Flip {

@@ -3,9 +3,11 @@
 use super::Face;
 use crate::ability::Ability;
 use crate::characteristics::{Subtype, Subtypes, Types};
+use crate::continuous::Replacement;
 use crate::cost::Cost;
-use crate::effect::FaceDownWay;
+use crate::effect::{Effect, FaceDownWay, KeywordEffect};
 use crate::mana::ManaCost;
+use crate::trigger::Trigger;
 use crate::words::SubtypeWords;
 
 /// What a face-down permanent is
@@ -113,9 +115,46 @@ pub static FACE_DOWN_TYPED: [Face; 2] = [
     face_down_typed(Types::CREATURE, Subtype::Horror),
 ];
 
+/// Which of [`FACE_DOWN_SPECS`] an effect lists for the cards it puts onto the battlefield face down
+/// ([`crate::FaceDownWay::CreatureWithAbilities`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct FaceDownSpecIx(u8);
+
+impl FaceDownSpecIx {
+    /// The 3/3 with "Whenever this creature deals combat damage to a player, you may create a copy
+    /// of the card with the noted name" and "If this creature would leave the battlefield, exile it".
+    pub const NOTED_NAME_3_3: FaceDownSpecIx = FaceDownSpecIx(0);
+
+    /// Every place, in the order of [`FACE_DOWN_SPECS`].
+    pub const ALL: [FaceDownSpecIx; 1] = [FaceDownSpecIx::NOTED_NAME_3_3];
+
+    /// The place in [`FACE_DOWN_SPECS`].
+    pub const fn index(self) -> usize {
+        self.0 as usize
+    }
+}
+
+/// What a card is that an effect put onto the battlefield face down as a creature with a size and
+/// abilities of its own, by [`FaceDownSpecIx`]. The effect lists those characteristics, and the
+/// rest are [`FACE_DOWN`]'s ([CR 708.2a]): no name, no subtypes and no mana cost, so it has no
+/// color. They are copiable values (see CR 707.2), so a face-up copy has the abilities too.
+///
+/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+pub static FACE_DOWN_SPECS: [Face; 1] = [Face {
+    types: Types::CREATURE,
+    power: Some(3),
+    toughness: Some(3),
+    abilities: &[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+            .effect(&Effect::Keyword(&KeywordEffect::MayCastCopyWithNotedName)),
+        Ability::replacing(&Replacement::THIS_LEAVES_EXILED),
+    ],
+    ..Face::EMPTY
+}];
+
 /// Whether `face` is what a face-down spell or permanent is, [`FACE_DOWN`],
-/// [`FACE_DOWN_WARD`], [`FACE_DOWN_ARTIFACT_5_5`], one of [`FACE_DOWN_LANDS`] or one of
-/// [`FACE_DOWN_TYPED`]: the face a spell cast face down has, which "face-down spells" asks of it ([CR 708.4]): "effects that care about
+/// [`FACE_DOWN_WARD`], [`FACE_DOWN_ARTIFACT_5_5`], one of [`FACE_DOWN_LANDS`], one of
+/// [`FACE_DOWN_TYPED`] or one of [`FACE_DOWN_SPECS`]: the face a spell cast face down has, which "face-down spells" asks of it ([CR 708.4]): "effects that care about
 /// the characteristics of a spell will see only the face-down spell’s characteristics".
 ///
 /// [CR 708.4]: https://yawgatog.com/resources/magic-rules/#R7084
@@ -125,5 +164,6 @@ pub fn is_face_down_face(face: &Face) -> bool {
         || std::ptr::eq(face, &raw const FACE_DOWN_ARTIFACT_5_5)
         || (FACE_DOWN_LANDS.iter())
             .chain(&FACE_DOWN_TYPED)
+            .chain(&FACE_DOWN_SPECS)
             .any(|down| std::ptr::eq(face, down))
 }

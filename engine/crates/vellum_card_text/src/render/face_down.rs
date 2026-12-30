@@ -59,7 +59,10 @@ impl Ctx {
                 let whose = self.possessive(player);
                 format!("{put} under {whose} control. {}", what_it_is(way, several))
             }
-            FaceDownWay::Manifest | FaceDownWay::Cloak | FaceDownWay::ArtifactCreature5_5 => {
+            FaceDownWay::Manifest
+            | FaceDownWay::Cloak
+            | FaceDownWay::ArtifactCreature5_5
+            | FaceDownWay::CreatureWithAbilities(_) => {
                 format!("{put}. {}", what_it_is(way, several))
             }
         }
@@ -108,6 +111,26 @@ impl Ctx {
             let mills = self.cards(player, ("mill", "mills"), count);
             format!("{mills}, then exiles their graveyard")
         })
+    }
+
+    /// "Note the name of [card] and put it onto the battlefield face down" with the sentence that
+    /// says what it is there, its abilities in quotation marks.
+    pub(super) fn put_down_noting_name(
+        &mut self,
+        objects: Objects,
+        way: FaceDownWay,
+    ) -> Vec<String> {
+        let what = self.objects(objects);
+        let put = format!("note the name of {what} and put it onto the battlefield face down");
+        let face = crate::FACE_DOWN_COPY.face(way.face());
+        let this = std::mem::replace(&mut self.this, super::THIS_CREATURE.to_owned());
+        let abilities: Vec<String> = (face.abilities.iter())
+            .map(|ability| self.quoted(ability))
+            .collect();
+        self.this = this;
+        // A quoted ability that another follows ends with no period of its own.
+        let with = abilities.join(" and ").replace(".\" and ", "\" and ");
+        vec![put, format!("{} with {with}", what_it_is(way, false))]
     }
 
     /// "Turn [permanents] face down" with the sentence that says what they are then.

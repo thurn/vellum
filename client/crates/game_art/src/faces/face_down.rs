@@ -23,7 +23,7 @@ const FACE_DOWN_COST: &str = "{3}";
 /// otherwise ([CR 708.2a](https://yawgatog.com/resources/magic-rules/#R7082a)).
 const ORDINARY: [i8; 2] = [2, 2];
 
-/// The face of a face-down card with this `ward`, card type and size, which prints the cost of casting it if it is a
+/// The face of a face-down card with this `ward` (or other listed abilities), card type and size, which prints the cost of casting it if it is a
 /// `way` to cast a card in the chooser.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct FaceDown {
@@ -80,6 +80,12 @@ impl<'a> Body<'a> {
             pt: Some(pt),
         })
     }
+}
+
+/// The rules text everyone may read on the face-down `object`: the abilities that an effect listed
+/// for it, or else its ward.
+fn rules(object: &ObjectView) -> Option<&str> {
+    (object.face_down_rules.as_deref()).or(object.ward.as_deref())
 }
 
 /// Whether `object` is a spell cast face down, which the table shows with the face of this module
@@ -154,7 +160,7 @@ impl FaceList {
     }
 
     pub(super) fn add_face_down_object(&mut self, object: &ObjectView, words: &Words) -> bool {
-        self.add_face_down(object.ward.as_deref(), false, Body::of(object), words)
+        self.add_face_down(rules(object), false, Body::of(object), words)
     }
 
     fn add_way(&mut self, kind: CastingName, words: &Words) -> bool {
@@ -227,7 +233,7 @@ impl FaceList {
     pub fn face_down(&self, object: &ObjectView) -> Option<FaceId> {
         (object.facing == Facing::Down)
             .then(|| {
-                let ward = |ward: Option<&str>| ward == object.ward.as_deref();
+                let ward = |ward: Option<&str>| ward == rules(object);
                 self.find_face_down(false, Body::of(object), ward)
             })
             .flatten()
