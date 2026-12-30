@@ -315,7 +315,9 @@ pub enum Memo<L: Layout = Small> {
     /// [`vellum_card::Objects::WasAttachedToThis`], and for an ability of this permanent that
     /// names what it is attached to ([`State::departed_host`]). Written only in a game with a
     /// card that reads it ([`crate::Capability::ReadsFormerAttachments`],
-    /// [`crate::Capability::ReadsDepartedHost`]), and removed at cleanup.
+    /// [`crate::Capability::ReadsDepartedHost`]), and removed at cleanup. An Aura put into a
+    /// graveyard because its host left keeps it there (see CR 400.7f), so an ability that
+    /// triggered on the host can find "Aura cards that were attached to it".
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h

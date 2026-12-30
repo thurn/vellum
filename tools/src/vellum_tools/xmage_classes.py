@@ -230,6 +230,20 @@ def returns_as_target(card: str) -> bool:
     )
 
 
+def returns_several_as_targets(card: str) -> bool:
+    """Whether XMage's class for `card` has its controller choose any of a counted number of
+    graveyard cards with `chooseTarget`, though the card targets none of them, as Cass, Hand of
+    Vengeance's does. The test player's choice ends by itself once it has taken them all, which it
+    does not where the class gives no count, as Storm Herald's."""
+    path = card_source(card, checkout())
+    if path is None:
+        return False
+    text = path.read_text(errors="replace")
+    return "controller.chooseTarget(" in text and bool(
+        re.search(r"new TargetCard\(\s*0,(?!\s*Integer)[^;]*?Zone\.GRAVEYARD", text)
+    )
+
+
 def sacrifices_up_to_one(card: str) -> bool:
     """Whether XMage's class for `card` says "you may sacrifice a permanent" with a choice of up
     to one permanent and no yes or no before it, as Tiger-Tribe Hunter's does."""

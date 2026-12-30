@@ -390,6 +390,23 @@ def test_a_bounce_lands_return_comes_from_the_target_queue(
     assert returns_as_target("Orzhov Basilica")
 
 
+def test_any_number_of_returned_cards_come_from_the_target_queue(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    source: Path = tmp_path / "Card.java"
+    monkeypatch.setattr(xmage_classes, "card_source", lambda _card, _root: source)
+
+    def returns(count: str) -> bool:
+        source.write_text(
+            f"TargetCard aura = new TargetCard(0, {count}, Zone.GRAVEYARD, filter);\n"
+            "controller.chooseTarget(Outcome.Benefit, auras, aura, source, game);"
+        )
+        return xmage_classes.returns_several_as_targets("Cass, Hand of Vengeance")
+
+    assert returns("auras.size()")
+    assert not returns("Integer.MAX_VALUE")
+
+
 def test_a_reveal_that_xmage_takes_by_itself_queues_no_pick(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

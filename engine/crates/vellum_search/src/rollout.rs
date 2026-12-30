@@ -28,6 +28,7 @@
 //!   on top of the library, else the one its deck list has most copies of left.
 
 mod anchor;
+mod attach;
 mod catalog;
 mod copied;
 mod costs;

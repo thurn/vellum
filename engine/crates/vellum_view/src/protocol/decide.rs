@@ -773,7 +773,8 @@ fn resolved_filter_what<L: Layout>(
         let ability = e.ability_in(t)?;
         let filter = ability.filter_at(ix)?;
         let words = obs.shown().entry_words(e);
-        if d.prompt.purpose == Purpose::Sacrifice {
+        // Permanents: "a creature", not "a creature card".
+        if matches!(d.prompt.purpose, Purpose::Sacrifice | Purpose::AttachTo) {
             render_cost_permanents(
                 vellum_card::Chosen {
                     zone: Zone::Battlefield,

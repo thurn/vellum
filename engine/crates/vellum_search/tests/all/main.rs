@@ -50,6 +50,7 @@ mod life_for_amount;
 mod long;
 mod lucca_pairings;
 mod main_two;
+mod may_attach;
 mod mcts;
 mod mill_costs;
 mod miniature;

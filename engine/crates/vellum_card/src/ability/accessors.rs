@@ -162,10 +162,18 @@ impl Ability {
     }
 
     /// Whether the condition, once true as the ability triggered, needs no second check as it
-    /// resolves: it is part of the trigger event ([`Ability::condition_at_trigger_only`]) or asks
-    /// only about that event ([`Condition::settled_by_event`]).
+    /// resolves: it is part of the trigger event ([`Ability::condition_at_trigger_only`]), asks
+    /// only about that event ([`Condition::settled_by_event`]), or asks what was attached to a
+    /// permanent as it left the battlefield ([`Condition::asks_what_was_attached`]).
     pub fn condition_settled_at_trigger(&self) -> bool {
-        self.condition_at_trigger_only() || self.condition.is_some_and(Condition::settled_by_event)
+        self.condition_at_trigger_only()
+            || self.condition.is_some_and(|condition| {
+                condition.settled_by_event()
+                    || condition.asks_what_was_attached()
+                        && (self.trigger()).is_some_and(|trigger| {
+                            trigger.events().all(crate::Trigger::is_departure)
+                        })
+            })
     }
 
     /// The rule it changes ([`Ability::rule_change`], [`Ability::starting`]).

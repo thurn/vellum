@@ -447,10 +447,10 @@ impl<L: Layout> crate::state::State<L> {
         !(self.memos.of(LinkKind::WasAttachedTo.kinds())).is_empty()
     }
 
-    /// The object the permanent in `slot` was last attached to as that object left the
+    /// The object the permanent or Aura card in `slot` was last attached to as that object left the
     /// battlefield ([`Memo::WasAttachedTo`]). With no such memo in the game, one AND.
     #[inline]
-    pub(crate) fn former_host(&self, slot: L::Slot) -> Option<Link<L>> {
+    pub fn former_host(&self, slot: L::Slot) -> Option<Link<L>> {
         (self.memos.of(LinkKind::WasAttachedTo.kinds()).iter())
             .rev()
             .filter(|e| e.slot == slot)

@@ -363,9 +363,12 @@ impl Ctx {
             }
             // "Create a ... token. When you do, ... attached to that token."
             Filter::OneOf(Objects::Carried) if self.says_that_token() => "that token".to_owned(),
-            Filter::OneOf(&objects @ (Objects::This | Objects::Target(_) | Objects::Carried)) => {
-                self.objects(objects)
-            }
+            Filter::OneOf(
+                &objects @ (Objects::This
+                | Objects::Target(_)
+                | Objects::Carried
+                | Objects::AttachedTo),
+            ) => self.objects(objects),
             _ => self
                 .noun(*host, Kind::Permanent)
                 .indefinite(Kind::Permanent),

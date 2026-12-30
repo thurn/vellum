@@ -243,7 +243,8 @@ macro_rules! with_first_capabilities {
             RecordsDamageSources = 196,
             /// A card reads [`vellum_card::Objects::WasAttachedToThis`] or what is attached to the
             /// permanent its ability triggered on ([`vellum_card::Filter::AttachedTo`]), so what is
-            /// attached to a permanent is remembered as it leaves the battlefield.
+            /// attached to a permanent is remembered as it leaves the battlefield, by an Aura in
+            /// the graveyard too.
             ReadsFormerAttachments = 161,
             /// A face has more than one restricted mana ability, as Steelswarm Operator does, so a
             /// payment picks the one whose restriction accepts it.

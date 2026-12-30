@@ -14,7 +14,7 @@ use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::choices::{
-    choose_a_player, hidden_pick, may_pick, pick, pick_options, pick_prepared,
+    choose_a_player, hidden_pick, may_pick, pick, pick_options, pick_or_end_about, pick_prepared,
 };
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
@@ -86,6 +86,11 @@ pub(super) fn about_instruction<L: Layout>(
         && let Some(attachment) = about.sole()
     {
         candidates = possible_hosts(run, attachment, candidates)?;
+        // A player who may decline isn't offered the host it already has: attaching it there does
+        // nothing (see CR 701.3b), as declining does.
+        if optional && let Some(host) = run.state().object(attachment).attached_to() {
+            candidates.remove(host);
+        }
     }
     // With nothing to choose, no one is asked who chooses, except for an optional hidden pick
     // whose candidates are filtered in a hidden zone (other players do not know whether any card
@@ -140,7 +145,9 @@ pub(super) fn about_instruction<L: Layout>(
     }
     let (game, resolution) = run.resolving();
     let chosen = resolution.described_by(described, |resolution| {
-        if !about.is_empty() {
+        if optional && !about.is_empty() {
+            pick_or_end_about(game, resolution, player, candidates, prompt, about)
+        } else if !about.is_empty() {
             let candidates = crate::engine::collapse(game.state, candidates);
             pick_prepared(game, resolution, player, candidates, prompt, about).map(Some)
         } else if optional {
@@ -185,8 +192,12 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         {
             *filter
         }
-        // "Choose a white Dragon."
-        Objects::All { filter, .. } if purpose == Purpose::ChooseOfColor => filter,
+        // "Choose a white Dragon." and "Attach Leonin Scimitar to a creature you control."
+        Objects::All { filter, .. }
+            if matches!(purpose, Purpose::ChooseOfColor | Purpose::AttachTo) =>
+        {
+            filter
+        }
         Objects::This
         | Objects::HostOfTarget(_)
         | Objects::OtherExiledWithThis

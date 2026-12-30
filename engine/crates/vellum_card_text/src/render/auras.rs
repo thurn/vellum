@@ -306,6 +306,83 @@ impl Ctx {
         )])
     }
 
+    /// "Return any number of Aura cards that were attached to it from your graveyard to the
+    /// battlefield attached to target creature, then attach any number of Equipment that were
+    /// attached to it to that creature". That a card offered could enchant the creature is left
+    /// out, since no other card could be put onto the battlefield attached to it.
+    pub(super) fn former_attachments_moved(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let any_number = |effect: &Effect| match *effect {
+            Effect::ChooseCards {
+                player: Players::You,
+                among,
+                count: Amount::Fixed(u8::MAX),
+                limit: PickLimit::UpTo,
+                ..
+            } => Some(among),
+            _ => None,
+        };
+        let [
+            cards,
+            Effect::PutOntoAttached {
+                put:
+                    PutOnto {
+                        objects: Objects::Those,
+                        under: None,
+                        tapped: false,
+                        linked: false,
+                        attacking: None,
+                        attacking_if: None,
+                        counters: [],
+                        changed: [],
+                        ..
+                    },
+                host: Filter::OneOf(host),
+            },
+            permanents,
+            Effect::Attach {
+                objects: Objects::Those,
+                to,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            filter:
+                Filter::All(
+                    &[
+                        returned,
+                        Filter::AttachedTo(Objects::TriggeredOn),
+                        Filter::CouldEnchant(could),
+                    ],
+                ),
+        } = any_number(cards)?
+        else {
+            return None;
+        };
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[moved, Filter::AttachedTo(Objects::TriggeredOn)]),
+        } = any_number(permanents)?
+        else {
+            return None;
+        };
+        if *host != to || could != to || !matches!(to, Objects::Target(_)) {
+            return None;
+        }
+        let (card, permanent) = (Kind::Card(None), Kind::Permanent);
+        let returned = self.noun(returned, card).plural(card);
+        let moved = self.noun(moved, permanent).plural(permanent);
+        let host = self.objects(*to);
+        Some(vec![format!(
+            "return any number of {returned} that were attached to it from your graveyard to the \
+             battlefield attached to {host}, then attach any number of {moved} that were attached \
+             to it to that creature"
+        )])
+    }
+
     /// An Aura's enchant ability, such as "Enchant creature card in a graveyard" or "Enchant
     /// creature put onto the battlefield with this Aura": what its spell ability targets, with
     /// no effect ([CR 303.4a](https://yawgatog.com/resources/magic-rules/#R3034a)): "An Aura

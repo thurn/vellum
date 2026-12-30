@@ -13402,3 +13402,12 @@ was not found and fixed in the same session. Newest first.
   card taken. Guard:
   `an_opponents_pick_from_hand_survives_a_deal_for_the_caster` in
   `vellum_rules_tests`.
+
+- "You may attach it to a creature you control" could not be declined:
+  `Armored Skyhunter` always attached the Equipment it put onto the battlefield.
+  `about_instruction` in `vellum_rules::interpret::choose` ignored the
+  `optional` flag of a choice that is about an object, as the host of an
+  Equipment is, and asked for a creature with no way to stop. It now asks a
+  choice that may end. Guard: the scenarios for `Armored Skyhunter` and
+  `Inventory Management` in `vellum_cards::library::former_attachments`, which
+  decline.

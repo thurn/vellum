@@ -419,6 +419,7 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
         or chooses_to_counter(cards, source)
         or chooses_to_exile(cards, source)
         or returns_as_target(source)
+        or xmage_classes.returns_several_as_targets(source)
         or exiles_as_target(source)
         or chooses_for_each_player(source)
         or any(i.get("pick_limit") == "MostOfEach" for i in cards.instructions(source))
@@ -653,6 +654,10 @@ def choice_command(
         or returns_as_target(source or "")
         or exiles_as_target(source or "")
         or searches_a_target_library(exporter, source or "")
+        or (
+            purpose == "choose"
+            and xmage_classes.returns_several_as_targets(source or "")
+        )
         or (purpose == "choose" and chooses_for_each_player(source or ""))
         or (purpose == "choose" and chooses_to_counter(exporter.cards, source or ""))
         or (purpose == "arrange" and picks_by_look_effect(exporter.cards, source or ""))

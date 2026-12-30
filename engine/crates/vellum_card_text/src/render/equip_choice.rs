@@ -2,10 +2,10 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use crate::Subtype;
 use crate::effect::{Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::trigger::Subject;
+use crate::{Subtype, Zone};
 
 impl Ctx {
     /// Whether `subject` is an Equipment, as "Whenever a nontoken Equipment you control
@@ -46,8 +46,9 @@ impl Ctx {
 
     /// "Attach an Equipment that was attached to Zack Fair to that creature", a pick and the
     /// attach of what it took; and "you may attach one of them to a Samurai you control", an
-    /// optional pick of what was carried, then a pick of its host for each one taken. `None`
-    /// for any other pair.
+    /// optional pick of what was carried, then a pick of its host for each one taken; and "you
+    /// may attach it to a creature you control", an optional host for the one a "for each" is on.
+    /// `None` for any other pair.
     pub(super) fn chosen_attach(&mut self, effect: &Effect, next: &Effect) -> Option<String> {
         let &Effect::Choose {
             among,
@@ -98,6 +99,21 @@ impl Ctx {
                 let kind = Kind::Permanent;
                 let host = self.noun(host, kind).indefinite(kind);
                 Some(format!("you may attach one of them to {host} you control"))
+            }
+            (
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                },
+                Effect::Attach {
+                    objects: objects @ Objects::Each,
+                    to: Objects::Those,
+                },
+            ) if optional => {
+                let kind = Kind::Permanent;
+                let attached = self.objects(objects);
+                let host = self.noun(filter, kind).indefinite(kind);
+                Some(format!("you may attach {attached} to {host}"))
             }
             _ => None,
         }

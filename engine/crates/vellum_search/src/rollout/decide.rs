@@ -395,6 +395,9 @@ impl RolloutPolicy {
             DecisionKind::ChooseUpTo if d.prompt.removes_all_counters() => {
                 p.remove_all_counters_each(d, pick)
             }
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::AttachTo => {
+                p.may_attach_to(d, pick)
+            }
             // A proliferate's end comes first, so the default would never proliferate.
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Proliferate => {
                 p.proliferate(d, pick)

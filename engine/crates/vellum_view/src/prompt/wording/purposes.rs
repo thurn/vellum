@@ -555,6 +555,10 @@ impl Holes<'_> {
                     }),
             )
             .declining(),
+            // "You may attach it to a creature you control" can be declined.
+            Purpose::AttachTo if self.optional => {
+                Said::picks(Msg::prompt_attach_to_unnamed()).declining()
+            }
             Purpose::AttachTo => Said::picks(Msg::prompt_attach_to_unnamed()),
             // Composed: "Choose a white Dragon." for each color in turn.
             Purpose::ChooseOfColor => Said::picks(

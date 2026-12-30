@@ -206,6 +206,7 @@ mod first_extra_draw;
 pub mod first_of_turn;
 pub mod first_time;
 pub mod forage;
+mod former_attachments;
 mod gained_keywords_and_replaced_types;
 pub mod gains_and_surcharges;
 pub mod gift_targets;

@@ -56,4 +56,19 @@ impl Condition {
                 )
         )
     }
+
+    /// Whether this asks only whether the object an ability triggered on was enchanted or
+    /// equipped. Once that object has left the battlefield the answer can't change, and what was
+    /// attached to it no longer is, so an ability that triggers on a departure doesn't ask again
+    /// as it resolves ([`crate::Ability::condition_settled_at_trigger`]).
+    pub fn asks_what_was_attached(&self) -> bool {
+        fn is_attachment(filter: &Filter) -> bool {
+            if let Filter::AnyOf(parts) = filter {
+                parts.iter().all(is_attachment)
+            } else {
+                matches!(filter, Filter::Enchanted { .. } | Filter::Equipped)
+            }
+        }
+        matches!(self, Condition::Is(Objects::TriggeredOn, filter) if is_attachment(filter))
+    }
 }

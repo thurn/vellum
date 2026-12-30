@@ -14459,5 +14459,17 @@
     "card": "Take the Bait",
     "scenario": "the goaded attacker attacks a player other than the one who goaded it",
     "gap": "XMage's test player keeps attacks by turn, not by combat. It still holds the creature's attack in the added combat when it gets priority in the first one, and fails that command there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Inventory Management",
+    "scenario": "Inventory Management moves an Equipment to the creature it isn't on",
+    "gap": "XMage first asks which of all the Auras and Equipment to attach, and only then for a creature for each. Vellum asks for a creature, or none, for one of them after another, and the exporter doesn't put those answers in XMage's order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Inventory Management",
+    "scenario": "Inventory Management offers an Aura no creature that it can't enchant",
+    "gap": "XMage first asks which of all the Auras and Equipment to attach, and only then for a creature for each. Vellum asks for a creature, or none, for one of them after another, and the exporter doesn't put those answers in XMage's order."
   }
 ]

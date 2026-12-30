@@ -49,6 +49,7 @@ pub(crate) use tapping::{
 
 mod bottomed;
 mod buried;
+mod former_host;
 mod prepared;
 use prepared::prepare_arrivals;
 mod face_down;
@@ -480,6 +481,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     let first = moves.as_slice().as_ptr();
     // The permanents the batch puts onto the battlefield, in the order they move.
     let mut arrived: L::Queue<L::Slot, N> = Default::default();
+    let follows_hosts = t.can(Capability::ReadsFormerAttachments);
     for each in moves.iter() {
         let &(slot, from, dest, entry, mult) = each;
         if auras && from == Zone::Graveyard {
@@ -490,10 +492,18 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         let cast_from = origin::cast_from(s, t, slot, from);
         let cast = from == Zone::Stack && origin::was_cast_by_controller(s, t, slot);
         let held = origin::held_as_cast(s, t, slot, from);
+        let host = if follows_hosts {
+            former_host::to_keep(s, moves.as_slice(), slot, from, dest)
+        } else {
+            None
+        };
         if keepers.contains(slot) {
             s.move_object_with_counters(sink, slot, dest, place_of(slot))?;
         } else {
             s.move_object(sink, slot, dest, place_of(slot))?;
+        }
+        if let Some(host) = host {
+            former_host::keep(s, slot, host)?;
         }
         if dest == Zone::Graveyard && buried::asks(t) {
             buried::note(s, t, slot, from)?;

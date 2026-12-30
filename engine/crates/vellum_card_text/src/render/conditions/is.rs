@@ -404,6 +404,18 @@ impl Ctx {
             let it = self.naming(objects, "it".to_owned());
             return format!("{it} was {}", crate::render::words::a_types(set));
         }
+        // "Whenever a creature you control dies, if it was enchanted or equipped".
+        if let (
+            Objects::TriggeredOn,
+            Filter::AnyOf([Filter::Enchanted { ours: false }, Filter::Equipped]),
+        ) = (objects, filter)
+            && (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Dies)
+        {
+            return format!(
+                "{} was enchanted or equipped",
+                self.naming(objects, "it".to_owned())
+            );
+        }
         // "When this dies, if it was a nonland creature", likewise.
         if let (Objects::TriggeredOn, Filter::All(parts)) = (objects, filter)
             && (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Dies)
