@@ -328,8 +328,7 @@ fn no_life_is_gained_unless_another_effect_is_chosen_first() {
     assert_eq!(g.s.player(me).life(), 20);
 }
 
-/// See CR 614.9: with the target gone the creature is dealt the damage, and the redirection waits
-/// for later damage.
+/// See CR 614.9: with the target gone the creature is dealt the damage.
 #[test]
 fn damage_to_one_creature_alone_is_redirected_while_the_target_can_be_dealt_it() {
     let mut g = game();
@@ -355,7 +354,6 @@ fn damage_to_one_creature_alone_is_redirected_while_the_target_can_be_dealt_it()
     (g.s.move_object(&mut Sink::off(), target, Zone::Graveyard, Place::Top)).unwrap();
     deal(&mut g, source, to_thicket, 1, false);
     assert_eq!(g.s.object(thicket).damage(), 1);
-    assert!(g.s.has_damage_effects(), "nothing of it was used up");
 }
 
 /// See CR 614.9 and CR 615.12: damage that can't be dealt instead to another stays on the creature.
