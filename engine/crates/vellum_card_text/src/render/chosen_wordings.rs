@@ -315,8 +315,9 @@ impl Ctx {
         ])
     }
 
-    /// "Each other creature you control becomes a copy of that creature", of "that creature"
-    /// chosen or targeted just before.
+    /// "Each other creature you control becomes a copy of that creature", of a creature an
+    /// earlier instruction chose. A target is not one: this sentence would leave out the
+    /// words that target it, as in "Choose target artifact you control".
     pub(super) fn each_other_becomes_copy(
         &mut self,
         objects: Objects,
@@ -333,7 +334,7 @@ impl Ctx {
         let Filter::Not(&Filter::OneOf(&chosen)) = *last else {
             return None;
         };
-        if chosen != of || duration != Duration::EndOfTurn {
+        if chosen != of || matches!(of, Objects::Target(_)) || duration != Duration::EndOfTurn {
             return None;
         }
         // "That creature" needs one already named: a target nothing has said yet is named
