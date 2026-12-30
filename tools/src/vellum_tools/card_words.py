@@ -350,6 +350,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"you may tap any number of untapped creatures you control. ~ gets +x/+x until end"
         r" of turn, where is the number of creature tapped thi way",
     ),
+    # "That many" after a roll is the result of the roll (Ancient Silver Dragon).
+    (r"\bdraw cards equal to the result\b", "draw that many cards"),
     # These two come first, so that the rewrites below read the result on both sides.
     # A card that goes back into its owner's library is shuffled there by its owner, or
     # just shuffled into it (Lembas, Dread).
