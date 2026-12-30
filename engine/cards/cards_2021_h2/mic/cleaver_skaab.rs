@@ -33,17 +33,18 @@ pub mod scenarios {
     const SKAAB: &str = Card::CleaverSkaab;
     const CORPSE: &str = Card::WalkingCorpse;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Cleaver Skaab makes two copies of the Zombie it sacrificed")
-            .battlefield(
-                P0,
-                &[SKAAB, CORPSE, Card::Island, Card::Island, Card::Island],
-            )
-            .actions(&[
-                ME.activates(SKAAB, 0),
-                Resolve,
-                ME.controls(CORPSE, 2),
-                ME.has(Zone::Graveyard, CORPSE, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Cleaver Skaab makes two copies of the Zombie it sacrificed")
+                .battlefield(
+                    P0,
+                    &[SKAAB, CORPSE, Card::Island, Card::Island, Card::Island],
+                )
+                .actions(&[
+                    ME.activates(SKAAB, 0),
+                    Resolve,
+                    ME.controls(CORPSE, 2),
+                    ME.has(Zone::Graveyard, CORPSE, 1),
+                ]),
+        ];
 }

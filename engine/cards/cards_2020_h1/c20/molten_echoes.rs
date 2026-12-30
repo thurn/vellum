@@ -46,40 +46,41 @@ pub mod scenarios {
     const ELF: &str = Card::LlanowarElves;
     const BEAR: &str = Card::GrizzlyBears;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Molten Echoes copies a creature of the chosen type until the end step")
-            .interaction(&[ELF])
-            .hand(P0, &[ECHOES, ELF, BEAR])
-            .battlefield(
-                P0,
-                &[
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                ],
-            )
-            .actions(&[
-                ME.casts(ECHOES),
-                Resolve,
-                ME.chooses_named("Elf"),
-                ME.casts(BEAR),
-                Resolve,
-                stack(0),
-                ME.casts(ELF),
-                Resolve,
-                Resolve,
-                ME.controls(ELF, 2),
-                ME.passes(),
-                ME.attacks_with(ELF),
-                advance_to(1, TurnStep::End),
-                Resolve,
-                ME.controls(ELF, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Molten Echoes copies a creature of the chosen type until the end step")
+                .interaction(&[ELF])
+                .hand(P0, &[ECHOES, ELF, BEAR])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(ECHOES),
+                    Resolve,
+                    ME.chooses_named("Elf"),
+                    ME.casts(BEAR),
+                    Resolve,
+                    stack(0),
+                    ME.casts(ELF),
+                    Resolve,
+                    Resolve,
+                    ME.controls(ELF, 2),
+                    ME.passes(),
+                    ME.attacks_with(ELF),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.controls(ELF, 1),
+                ]),
+        ];
 }

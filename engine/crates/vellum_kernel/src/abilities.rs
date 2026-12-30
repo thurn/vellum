@@ -524,7 +524,10 @@ impl<L: Layout> Abilities<'_, L> {
             {
                 let index = AbilityIx::new(self.index);
                 self.index += 1;
-                if !self.state.keeps_merged_ability(self.table, self.slot, ability) {
+                if !self
+                    .state
+                    .keeps_merged_ability(self.table, self.slot, ability)
+                {
                     continue;
                 }
                 if defines_pt(ability)

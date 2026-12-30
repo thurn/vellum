@@ -21,10 +21,7 @@ pub static CARD: CardDef = Printed::PhantomSteed
             .target(
                 &TargetSpec::one(
                     TargetKind::Permanent,
-                    Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Whose(&Players::You),
-                    ]),
+                    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
                 )
                 .other(),
             )
@@ -51,13 +48,7 @@ pub mod scenarios {
 
     const STEED: &str = Card::PhantomSteed;
     const BEAR: &str = Prop::Vanilla;
-    const ISLANDS: &[&str] = &[
-        Card::Island,
-        Card::Island,
-        Card::Island,
-        Card::Island,
-        BEAR,
-    ];
+    const ISLANDS: &[&str] = &[Card::Island, Card::Island, Card::Island, Card::Island, BEAR];
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Phantom Steed attacks beside a copy of the card it exiled")

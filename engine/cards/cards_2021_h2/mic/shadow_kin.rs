@@ -14,8 +14,8 @@ use crate::prelude::*;
 /// "At the beginning of your upkeep, each player mills three cards. You may exile a creature card
 /// from among the cards milled this way. If you do, this creature becomes a copy of that card,
 /// except it has this ability."
-const UPKEEP: Ability = Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
-    &sequence(&[
+const UPKEEP: Ability =
+    Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
         mill(Players::EachPlayer, 3),
         may_choose(
             you(),
@@ -27,8 +27,7 @@ const UPKEEP: Ability = Ability::triggered(&Trigger::step(TurnStep::Upkeep, Play
             if_you_do(),
             &become_copy_except(this(), those(), ExceptIx::new(0)),
         ),
-    ]),
-);
+    ]));
 
 pub static CARD: CardDef = Printed::ShadowKin
     .keywords(Keywords::FLASH)
