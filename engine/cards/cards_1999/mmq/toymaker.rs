@@ -37,20 +37,22 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The artifact becomes a creature as large as its mana value until end of turn")
-            .battlefield(P0, &[Card::Island, Card::Toymaker, Prop::Artifact])
-            .hand(P0, &[Card::Plains])
-            .actions(&[
-                ME.activates(Card::Toymaker, 0),
-                Resolve,
-                ME.has(Zone::Graveyard, Card::Plains, 1),
-                ME.creature(Prop::Artifact, true),
-                ME.pt(Prop::Artifact, 1, 1),
-                ME.passes(),
-                ME.done_attacking(),
-                advance_to(2, TurnStep::Upkeep),
-                ME.creature(Prop::Artifact, false),
-            ]),
+        Scenario::new(
+            "The artifact becomes a creature as large as its mana value until end of turn",
+        )
+        .battlefield(P0, &[Card::Island, Card::Toymaker, Prop::Artifact])
+        .hand(P0, &[Card::Plains])
+        .actions(&[
+            ME.activates(Card::Toymaker, 0),
+            Resolve,
+            ME.has(Zone::Graveyard, Card::Plains, 1),
+            ME.creature(Prop::Artifact, true),
+            ME.pt(Prop::Artifact, 1, 1),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::Upkeep),
+            ME.creature(Prop::Artifact, false),
+        ]),
         Scenario::new("An opponent's artifact with mana value 0 dies as a 0/0")
             .battlefield(P0, &[Card::Island, Card::Toymaker])
             .battlefield(P1, &[Card::LotusPetal])

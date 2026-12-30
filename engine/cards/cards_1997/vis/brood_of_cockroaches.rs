@@ -15,8 +15,9 @@ pub static CARD: CardDef = Printed::BroodOfCockroaches
             &const { Trigger::put_into_graveyard(Players::You, Some(Zone::Battlefield)) },
         )
         .effect(&delay_with(1, Objects::TriggeredOnIn(Zone::Graveyard))),
-        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
-            .effect(&sequence(&[lose_life(you(), 1), return_to_hand(carried_object())])),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next()).effect(
+            &sequence(&[lose_life(you(), 1), return_to_hand(carried_object())]),
+        ),
     ])
     .wordings(&[Wording::of(0)
         .says_you_at(&[0])
@@ -61,7 +62,10 @@ pub mod scenarios {
                 ME.life(20),
             ]),
         Scenario::new("A Brood that has left the graveyard stays gone, but the life is still lost")
-            .battlefield(P0, &[Card::Mountain, Card::TormodsCrypt, Card::BroodOfCockroaches])
+            .battlefield(
+                P0,
+                &[Card::Mountain, Card::TormodsCrypt, Card::BroodOfCockroaches],
+            )
             .hand(P0, &[Card::LightningBolt])
             .interaction(&[Card::LightningBolt, Card::TormodsCrypt])
             .actions(&[

@@ -67,7 +67,17 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Both creatures gain haste, one returns to hand and the other is sacrificed")
-            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .hand(P0, &[Card::CauldronDance, Prop::GreenCreature])
             .graveyard(P0, &[Prop::Vanilla])
             .actions(&[
@@ -86,24 +96,49 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Prop::Vanilla, 1),
                 ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
             ]),
-        Scenario::new("Declining the creature from hand keeps it, and the returned one still goes back")
-            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::Mountain, Card::Mountain])
-            .hand(P0, &[Card::CauldronDance, Prop::GreenCreature])
-            .graveyard(P0, &[Prop::Vanilla])
-            .actions(&[
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.casts(Card::CauldronDance),
-                Resolve,
-                ME.done_picking(),
-                ME.done_attacking(),
-                advance_to(1, TurnStep::End),
-                Resolve,
-                ME.has(Zone::Hand, Prop::Vanilla, 1),
-                ME.has(Zone::Hand, Prop::GreenCreature, 1),
-            ]),
+        Scenario::new(
+            "Declining the creature from hand keeps it, and the returned one still goes back",
+        )
+        .battlefield(
+            P0,
+            &[
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Mountain,
+                Card::Mountain,
+            ],
+        )
+        .hand(P0, &[Card::CauldronDance, Prop::GreenCreature])
+        .graveyard(P0, &[Prop::Vanilla])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.casts(Card::CauldronDance),
+            Resolve,
+            ME.done_picking(),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.has(Zone::Hand, Prop::Vanilla, 1),
+            ME.has(Zone::Hand, Prop::GreenCreature, 1),
+        ]),
         Scenario::new("An opponent who takes the creature from hand is the one who sacrifices it")
-            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::Mountain, Card::Mountain])
-            .battlefield(P1, &[Card::Island, Card::Island, Card::Island, Card::Island])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .battlefield(
+                P1,
+                &[Card::Island, Card::Island, Card::Island, Card::Island],
+            )
             .hand(P0, &[Card::CauldronDance, Prop::GreenCreature])
             .hand(P1, &[Card::RayOfCommand])
             .graveyard(P0, &[Prop::Vanilla])
@@ -126,7 +161,17 @@ pub mod scenarios {
                 THEM.controls(Prop::GreenCreature, 0),
             ]),
         Scenario::new("With no creature card in hand, only the returned one comes back")
-            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .hand(P0, &[Card::CauldronDance])
             .graveyard(P0, &[Prop::Vanilla])
             .actions(&[

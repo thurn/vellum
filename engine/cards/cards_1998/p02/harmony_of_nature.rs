@@ -34,7 +34,17 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Only the chosen untapped creatures are tapped and counted")
-            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest, Prop::Vanilla, Prop::GreenCreature, Prop::Flier])
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Prop::Vanilla,
+                    Prop::GreenCreature,
+                    Prop::Flier,
+                ],
+            )
             .battlefield(P1, &[Prop::Vanilla])
             .hand(P0, &[Card::HarmonyOfNature])
             .actions(&[
@@ -50,7 +60,10 @@ pub mod scenarios {
                 ME.life(28),
             ]),
         Scenario::new("Choosing no creature gains no life")
-            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest, Prop::Vanilla])
+            .battlefield(
+                P0,
+                &[Card::Forest, Card::Forest, Card::Forest, Prop::Vanilla],
+            )
             .hand(P0, &[Card::HarmonyOfNature])
             .actions(&[
                 ME.casts(Card::HarmonyOfNature),
