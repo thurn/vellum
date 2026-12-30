@@ -10,6 +10,7 @@ was not found and fixed in the same session. Newest first.
   offered removing none: the prompt for the number asked with a minimum of 0
   whatever the ability said. It now asks with the ability's least X. Guard: the
   scenario of Rasputin, the Oneiromancer that counts the numbers offered.
+
 - A Dragon cast with Jade Orb of Dragonkind's mana entered with its counter but
   without "hexproof until your next turn". The effect begins while the Dragon is
   still a spell, and `continuous::instruction` started a change on a triggering
