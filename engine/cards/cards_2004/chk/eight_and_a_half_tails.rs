@@ -5,7 +5,7 @@
 //! {1}{W}: Target permanent you control gains protection from white until end of turn.
 //! {1}: Target spell or permanent becomes white until end of turn.
 // End of the generated card header.
-// Provisional (unread 6421d77087a7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -57,6 +57,9 @@ pub mod scenarios {
                     ME.targets(Prop::Vanilla),
                     Resolve,
                     ME.colored(Zone::Stack, Prop::Vanilla, Colors::WHITE),
+                    // It stays white as the permanent the spell becomes.
+                    Resolve,
+                    ME.colored(Zone::Battlefield, Prop::Vanilla, Colors::WHITE),
                 ]),
         ];
 }
