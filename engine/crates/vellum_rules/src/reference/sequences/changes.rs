@@ -40,6 +40,20 @@ enum ReferenceReplacement {
     Type(u8),
     /// Every colored mana becomes this color, and colorless mana stays.
     Color(u8),
+    /// Mana of this color becomes colorless.
+    Fade(u8),
+}
+
+/// The kind that mana of each color ends as.
+pub(super) type OwnColors = [u8; 5];
+const UNCHANGED: OwnColors = [1, 2, 4, 8, 16];
+const NO_COLOR: u8 = 0b10_0000;
+
+/// The kinds that `kinds` are where mana of each color ends as `colors` says.
+pub(super) fn ending_as(colors: OwnColors, kinds: u8) -> u8 {
+    (colors.iter().enumerate())
+        .filter(|&(k, _)| kinds & (1 << k) != 0)
+        .fold(kinds & NO_COLOR, |all, (_, kind)| all | kind)
 }
 
 /// The kinds that `kinds` are once every color is `color`, one bit: colorless, the sixth kind, is
@@ -176,7 +190,13 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             {
                 replacements.push(ReferenceReplacement::Color(effect.chosen.0));
             }
+            ManaChange::ColorlessOf { color, .. }
+                if entry.affected.as_object() == Some(s.object_ref(slot)) =>
+            {
+                replacements.push(ReferenceReplacement::Fade(1 << color.index()));
+            }
             ManaChange::Adds { .. }
+            | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
             | ManaChange::AddsChosenColor { .. }
             | ManaChange::AddsWhenTappedForChosenColor { .. }
@@ -318,7 +338,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                     }
                 }
                 // Only a resolved effect makes it.
-                ManaChange::ChosenColorInstead { .. } => {}
+                ManaChange::ChosenColorInstead { .. } | ManaChange::ColorlessOf { .. } => {}
                 ManaChange::Multiplies { tapped, by } => {
                     let words = s.words_of(source_slot);
                     if tapped_controller == source_controller
@@ -549,11 +569,14 @@ fn product_terms<L: Layout>(
 }
 
 /// The types of mana that a tap making `amount` mana makes in place of its own through the live
-/// replacements, in any order; whether an order leaves it its own as they are; and the colors that
-/// other orders make all of its own colors (see CR 106.7).
-pub(super) fn replaced_kinds(changes: &ReferenceChanges, amount: usize) -> (u8, bool, u8) {
-    let mut open = vec![(None, 0, amount, changes.replacements.clone())];
-    let (mut kinds, mut own, mut recolored) = (0, false, 0);
+/// replacements, in any order; whether an order leaves it its own as they are; and what other orders
+/// make each of its own colors (see CR 106.7).
+pub(super) fn replaced_kinds(
+    changes: &ReferenceChanges,
+    amount: usize,
+) -> (u8, bool, Vec<OwnColors>) {
+    let mut open = vec![(None, UNCHANGED, amount, changes.replacements.clone())];
+    let (mut kinds, mut own, mut recolored) = (0, false, Vec::new());
     while let Some((made, color, total, unused)) = open.pop() {
         let mut applied = false;
         for (i, &effect) in unused.iter().enumerate() {
@@ -562,14 +585,25 @@ pub(super) fn replaced_kinds(changes: &ReferenceChanges, amount: usize) -> (u8, 
             }
             let next = match effect {
                 ReferenceReplacement::Replace(min, mana) if total >= usize::from(min) => {
-                    (Some(mana.colors), 0, usize::from(mana.amount))
+                    (Some(mana.colors), UNCHANGED, usize::from(mana.amount))
                 }
                 ReferenceReplacement::Replace(..) => continue,
-                ReferenceReplacement::Type(kinds) => (Some(kinds), 0, total),
+                ReferenceReplacement::Type(kinds) => (Some(kinds), UNCHANGED, total),
+                ReferenceReplacement::Fade(faded) => match made {
+                    Some(made) if made & faded == 0 => continue,
+                    Some(made) => (Some(made & !faded | NO_COLOR), UNCHANGED, total),
+                    None => {
+                        let fade = |kind| if kind == faded { NO_COLOR } else { kind };
+                        (None, color.map(fade), total)
+                    }
+                },
                 ReferenceReplacement::Color(new) => match made {
                     Some(made) if colors_of(made) == 0 => continue,
-                    Some(made) => (Some(colored_as(new, made)), 0, total),
-                    None => (None, new, total),
+                    Some(made) => (Some(colored_as(new, made)), UNCHANGED, total),
+                    None => {
+                        let recolor = |kind| if kind == NO_COLOR { kind } else { new };
+                        (None, color.map(recolor), total)
+                    }
                 },
                 ReferenceReplacement::Multiply(by) => (made, color, total * usize::from(by)),
             };
@@ -580,8 +614,10 @@ pub(super) fn replaced_kinds(changes: &ReferenceChanges, amount: usize) -> (u8, 
         }
         if !applied {
             kinds |= made.unwrap_or(0);
-            own |= made.is_none() && color == 0;
-            recolored |= color;
+            own |= made.is_none() && color == UNCHANGED;
+            if color != UNCHANGED {
+                recolored.push(color);
+            }
         }
     }
     (kinds, own, recolored)
@@ -619,6 +655,21 @@ pub(in crate::reference) fn changed_activation(
                 ReferenceReplacement::Type(kinds) => {
                     vec![(kinds, u8::try_from(total).ok()?, true)]
                 }
+                ReferenceReplacement::Fade(faded)
+                    if terms.iter().all(|&(kinds, ..)| kinds & faded == 0) =>
+                {
+                    continue;
+                }
+                ReferenceReplacement::Fade(faded) => (terms.iter())
+                    .map(|&(kinds, amount, uniform)| {
+                        let kinds = if kinds & faded == 0 {
+                            kinds
+                        } else {
+                            kinds & !faded | NO_COLOR
+                        };
+                        (kinds, amount, uniform)
+                    })
+                    .collect(),
                 // It applies to no mana that is all colorless.
                 ReferenceReplacement::Color(_)
                     if terms.iter().all(|&(kinds, ..)| colors_of(kinds) == 0) =>

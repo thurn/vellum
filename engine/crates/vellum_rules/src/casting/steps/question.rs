@@ -118,6 +118,7 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Reduced if settles_x(s, t, c) => super::super::x_from_cost::decision(s, t, c)?,
         CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
+        CastStep::SpendAnyType => super::super::one_spell::decision(s, c)?,
         CastStep::Gift => super::super::gift::decision(s, c)?,
         CastStep::AssistHelper => assist::helper_decision(s, t, c)?,
         CastStep::AssistPay(helper) => assist::pay_decision(s, t, c, helper)?,
@@ -364,6 +365,10 @@ pub(crate) fn perform<L: Layout>(
         CastStep::OpponentTarget(_) => unreachable!("answered as a target"),
         CastStep::ModeChooser => super::super::modal::by_opponent::choose(&mut c, option),
         CastStep::CostChoice => return super::super::cost_choice::perform(s, t, sink, c, option),
+        CastStep::SpendAnyType => {
+            super::super::one_spell::answer(s, t, &mut c, option);
+            return pay_total(s, t, sink, c);
+        }
         CastStep::Modes(_) | CastStep::OpponentMode(_) => {
             let picks = if let CastStep::Modes(picks) = c.step {
                 picks

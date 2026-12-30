@@ -688,6 +688,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::UntilYourNextTurn => " until your next turn".to_owned(),
         crate::continuous::Duration::UntilYourNextEndStep => " until your next end step".to_owned(),
         crate::continuous::Duration::UntilYourNextUpkeep => " until your next upkeep".to_owned(),
+        crate::continuous::Duration::UntilEndOfYourNextUpkeep => {
+            " until the end of your next upkeep".to_owned()
+        }
         crate::continuous::Duration::EndOfNextTurn => " this turn and next turn".to_owned(),
         crate::continuous::Duration::UntilTheirNextUntapStep(_) => {
             " until its controller's next untap step".to_owned()
@@ -735,6 +738,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         }
         crate::continuous::Duration::WhileAffectedHas(kind) => {
             format!(" {}", while_it_has(kind, "it"))
+        }
+        crate::continuous::Duration::WhileSourceTappedAnd(_) => {
+            format!(" {}", super::while_it_has::while_tapped_and_weaker(this))
         }
         crate::continuous::Duration::WhileAffectedMatches(filter) => {
             format!(" {}", super::while_it_has::while_it_is(filter, "it"))

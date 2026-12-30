@@ -31,7 +31,7 @@ pub use kinds::{EventKind, Impact, Listens, Reason, ReplacementKind, Replaces};
 pub use loss::LossCause;
 pub use matched::MatchedEvent;
 pub use sink::{
-    CountersAtOnce, EnteringCopy, ExiledBy, LinkedCopy, OwnEntry, PutBy, ReturnedLater,
+    AfterMoved, CountersAtOnce, EnteringCopy, ExiledBy, LinkedCopy, OwnEntry, PutBy, ReturnedLater,
     SavedScopes, Sink, Work,
 };
 

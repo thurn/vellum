@@ -578,6 +578,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
         matches!(
             rule.what,
             Governed::SpendAnyTypeToCast(_)
+                | Governed::SpendAnyTypeForOneSpell
                 | Governed::SpendAsAnyColorToCast(_)
                 | Governed::SpendAsAnyColorForAnything
                 | Governed::SpendOnlyAs { .. }

@@ -94,6 +94,7 @@ impl<L: Layout> State<L> {
                 }
                 Continuous::Copy(object, values) => self.take_copied_values(object, values)?,
                 Continuous::Mana(_)
+                | Continuous::ManaOf(..)
                 | Continuous::Rule(..)
                 | Continuous::RuleBy(..)
                 | Continuous::RuleWith(..)
@@ -128,6 +129,7 @@ impl<L: Layout> State<L> {
                 | Continuous::SpellCast(..)
                 | Continuous::SpellResolved(..)
                 | Continuous::CardAbility(..)
+                | Continuous::CardBarred(..)
                 | Continuous::CardJumpStart(..)
                 | Continuous::CardEscape(..)
                 | Continuous::CastOncePerType(..)

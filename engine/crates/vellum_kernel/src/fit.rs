@@ -661,6 +661,7 @@ impl<L: Layout> State<L> {
             | CastStep::ModeChooser
             | CastStep::OpponentMode(_)
             | CastStep::Reduced
+            | CastStep::SpendAnyType
             | CastStep::CostChoice
             | CastStep::GrantedReplicateLife
             | CastStep::AssistHelper

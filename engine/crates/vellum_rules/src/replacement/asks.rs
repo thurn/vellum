@@ -35,6 +35,7 @@ pub(crate) fn may_ask<L: Layout>(t: &GameTable) -> bool {
         || may_ask_in_any_run(t)
         || commanders_may_ask::<L>(t)
         || crate::combat::blocks::random_piles::possible(t)
+        || t.replaces_any().replaces(ReplacementKind::BeginStep)
 }
 
 /// Whether the game has commanders, any of which may be put into a hand or library during a
@@ -76,10 +77,14 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
 
 /// Whether day or night turning a permanent over may ask what it does as it transforms, as a
 /// turn begins or as an effect says it becomes night (see CR 702.145c): a game with daybound and
-/// with a card that acts as it transforms.
+/// with a card that acts as it transforms. Also a game in which a player may skip a step and a rule
+/// skips others: where the upkeep is skipped, the draw step is about to begin in the same run as the
+/// turn does, since nobody gets priority in between.
 #[inline]
 pub(crate) fn turn_start_may_ask(t: &GameTable) -> bool {
     t.can(Capability::DayNight) && t.can(Capability::ActsAsTransforms)
+        || t.replaces_any().replaces(ReplacementKind::BeginStep)
+            && !t.rules_of(crate::state::RuleKind::SkipStep).is_empty()
 }
 
 /// Whether the turn-based actions of the step that has just begun in `s` may meet a

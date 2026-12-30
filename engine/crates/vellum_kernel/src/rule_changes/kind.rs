@@ -162,6 +162,11 @@ pub enum RuleKind {
     /// The affected player may spend mana of any type to cast the spells accepted by the rule's
     /// filter.
     SpendAnyTypeToCast,
+    /// Mana of any type may pay the mana cost of one spell that the player casts, the one they
+    /// choose. Only a resolved effect makes it, and the spell ends it ([`State::use_up_rule`]).
+    ///
+    /// [`State::use_up_rule`]: crate::State::use_up_rule
+    SpendAnyTypeForOneSpell,
     /// The affected player may spend mana as though it were mana of any color to cast the spells
     /// accepted by the rule's filter.
     SpendAsAnyColorToCast,
@@ -698,6 +703,10 @@ pub enum RuleKind {
     /// 702.196b). Only a static ability makes it. Asked of each creature that could pay one, of its
     /// own abilities and those of what is attached to it.
     CantBeBeamedUp,
+    /// The permanent this is about can't have more than some number of counters of a kind (see CR
+    /// 704.5r). Only its own static ability makes it. Asked as counters are put on it, and by the
+    /// state-based actions.
+    CountersAtMost,
     /// The players this applies to may activate a loyalty ability of each planeswalker they control
     /// more times this turn (see CR 606.3). Each effect or permanent that makes one adds its number.
     /// Asked only of a planeswalker that had a loyalty ability activated this turn.

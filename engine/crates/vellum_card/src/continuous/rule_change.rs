@@ -287,6 +287,9 @@ pub enum Governed {
     Equip(EquipRule),
     /// "You can spend mana of any type to cast creature spells" ([rules](mana_docs#spendanytypetocast)).
     SpendAnyTypeToCast(Filter),
+    /// "For one spell this turn, you may spend mana as though it were mana of any type to pay that
+    /// spell's mana cost." [Rules](mana_docs#spendanytypeforonespell).
+    SpendAnyTypeForOneSpell,
     /// "You may spend mana as though it were mana of any color to cast Case spells"
     /// ([rules](mana_docs#spendasanycolortocast)).
     SpendAsAnyColorToCast(Filter),

@@ -57,6 +57,7 @@ impl Condition {
                 | Condition::FirstCountersOfKindThisTurn(..)
                 | Condition::ReceivedCounterThisTurn(_)
                 | Condition::PutCounterThisTurn(..)
+                | Condition::StartedTurnUntapped(_)
                 | Condition::OnBattlefield(_)
                 | Condition::StrictlyGreatestPower(_)
                 | Condition::Token(_)

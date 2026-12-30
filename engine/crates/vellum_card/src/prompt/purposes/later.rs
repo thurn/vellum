@@ -228,6 +228,14 @@ macro_rules! with_later_purposes {
             ///
             /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
             LandType = "land-type" => Catalog,
+            /// Whether to skip the step that would begin ([`crate::Replaced::BeginStep`]). The prompt's
+            /// count is the life that skipping it gains, and the question is about the permanent that
+            /// lets the player.
+            SkipStep = "skip-step" => YesNo,
+            /// Whether to use up an effect that lets mana of any type be spent on the mana cost of
+            /// one spell ([`crate::Governed::SpendAnyTypeForOneSpell`]), for the spell being cast,
+            /// which the question is about.
+            SpendAnyType = "spend-any-type" => YesNo,
         }
     };
 }

@@ -70,6 +70,9 @@ impl KeywordEffect {
                 objects: Some(cards),
                 ..Operands::NONE
             },
+            KeywordEffect::NextTime(NextTime::SkipUntaps { objects, .. }) => {
+                Operands::of_objects(objects)
+            }
             KeywordEffect::ShuffleIntoTop { card, count } => Operands {
                 objects: Some(card),
                 amount: Some(count),

@@ -68,6 +68,7 @@ impl Ctx {
             | Duration::UntilYourNextEndStep
             | Duration::UntilYourNextUpkeep
             | Duration::UntilNextEndStep
+            | Duration::UntilEndOfYourNextUpkeep
             | Duration::EndOfNextTurn
             | Duration::UntilTheirNextUntapStep(_)
             | Duration::UntilTheirNextTurn(_)
@@ -155,6 +156,7 @@ impl Ctx {
             | Duration::WhileAffectedTapped
             | Duration::WhileAnyCarriedExiled
             | Duration::WhilePlayerHas(_)
+            | Duration::WhileSourceTappedAnd(_)
             | Duration::WhileAffectedMatches(_)
             | Duration::WhileAttachedToIt(_)
             | Duration::WhileTapped(_) => (self.duration_prefix(duration), what, String::new()),

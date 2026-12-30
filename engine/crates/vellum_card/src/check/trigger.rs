@@ -809,11 +809,13 @@ pub(super) const fn granted(
                             | Duration::DuringTheirNextTurn
                             | Duration::WhileAffectedHas(_)
                             | Duration::WhileAffectedTapped
+                            | Duration::WhileSourceTappedAnd(_)
                             | Duration::WhileAffectedMatches(_)
                             | Duration::WhileAttachedToIt(_)
                             | crate::Duration::WhileTapped(_)
                             | Duration::UntilTurnedFaceDown
                             | Duration::WhileAnyCarriedExiled
+                            | Duration::UntilEndOfYourNextUpkeep
                             | Duration::EndOfNextTurn
                             | Duration::UntilTheirNextUntapStep(_)
                             | Duration::ThroughNextCombat(_)

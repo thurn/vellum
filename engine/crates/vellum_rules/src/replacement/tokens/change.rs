@@ -171,6 +171,8 @@ impl Change {
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Instead
+            | Rewrite::MaySkipStepForLife(_)
+            | Rewrite::ToHandRevealedUnplayable
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom
             | Rewrite::MayToLibraryTop

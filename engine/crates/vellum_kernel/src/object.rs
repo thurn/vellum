@@ -29,7 +29,7 @@ pub use grants::{GrantRef, GrantRow, GrantSource};
 
 /// A status an object keeps in its [`ObjectFlags`]. Each variant's value is its bit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(u8)]
+#[repr(u16)]
 pub enum Flag {
     /// see [CR 110.5](https://yawgatog.com/resources/magic-rules/#R1105): "A permanent's status is its
     /// physical state. There are four status categories, each of which has two possible values:
@@ -67,6 +67,12 @@ pub enum Flag {
     MergedTokenStatusDiffers = 1 << 5,
     /// Flipped, a status independent of which side of a card is face up (see CR 110.5).
     Flipped = 1 << 7,
+    /// The permanent was on the battlefield and untapped as the turn began (see CR 500.1),
+    /// [`crate::State::note_turn_start`].
+    BeganTurnUntapped = 1 << 11,
+    /// The permanent skips the untap after its controller's next one too
+    /// ([`crate::State::skip_untaps`]).
+    SkipsUntapAfterNext = 1 << 13,
 }
 
 impl Flag {
@@ -93,6 +99,8 @@ pub struct ObjectFlags(u16);
 const _: () = assert!(Flag::Flipped.bit() & ObjectFlags::PLAYER_MASK == 0);
 const _: () = assert!(ObjectFlags::PLAYER_MASK & ObjectFlags::DEATHTOUCH == 0);
 const _: () =
+    assert!(ObjectFlags::APART & (ObjectFlags::PLAYER_MASK | ObjectFlags::DEATHTOUCH) == 0);
+const _: () =
     assert!(Seat::MAX <= (ObjectFlags::PLAYER_MASK >> ObjectFlags::PLAYER_SHIFT) as usize);
 
 impl ObjectFlags {
@@ -103,6 +111,10 @@ impl ObjectFlags {
     const PLAYER_MASK: u16 = 0b111 << Self::PLAYER_SHIFT;
     // Deathtouch mark since the last SBA check (see CR 704.5h), kept in bit 12 for hashing.
     const DEATHTOUCH: u16 = 1 << 12;
+    /// The flags whose own bits the hash gives to something else.
+    const APART: u16 = Flag::MergedTokenStatusDiffers.bit()
+        | Flag::BeganTurnUntapped.bit()
+        | Flag::SkipsUntapAfterNext.bit();
 
     fn attached_player(self) -> Option<Seat> {
         let seat = (self.0 & Self::PLAYER_MASK) >> Self::PLAYER_SHIFT;
@@ -761,17 +773,18 @@ impl<L: Layout> std::hash::Hash for Object<L> {
         let (combat_bits, combat_slot) = combat.legacy();
         // Seats P0..=P2 stay in bits 5..=6 so existing state hashes are unchanged; seats
         // P3..=P5 use unused bits 14..=16.
-        let low =
-            u32::from(flags.0 & !(ObjectFlags::PLAYER_MASK | Flag::MergedTokenStatusDiffers.bit()));
-        // The legacy player and combat encodings use bits 5–6 and 8–19. Use bit 20
-        // for the merged permanent's token status while preserving older hashes.
-        let merged_token = u32::from(flags.has(Flag::MergedTokenStatusDiffers)) << 20;
+        let low = u32::from(flags.0 & !(ObjectFlags::PLAYER_MASK | ObjectFlags::APART));
+        // The legacy player and combat encodings use bits 5–6 and 8–19. Use the bits from 20
+        // for the flags of [`ObjectFlags::APART`] while preserving older hashes.
+        let apart = u32::from(flags.has(Flag::MergedTokenStatusDiffers)) << 20
+            | u32::from(flags.has(Flag::BeganTurnUntapped)) << 21
+            | u32::from(flags.has(Flag::SkipsUntapAfterNext)) << 22;
         let player = match flags.attached_player() {
             None => 0,
             Some(p) if p.get() < 3 => u32::from(p.get() + 1) << 5,
             Some(p) => u32::from(p.get() + 1) << 14,
         };
-        (low | player | combat_bits | merged_token).hash(h);
+        (low | player | combat_bits | apart).hash(h);
         damage.hash(h);
         counters.hash(h);
         attached_to.hash(h);

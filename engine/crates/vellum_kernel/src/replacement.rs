@@ -391,6 +391,7 @@ fn kinds(
                 Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..)
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::ToLibraryBottom
+                | Rewrite::ToHandRevealedUnplayable
                 | Rewrite::MayToLibraryTop,
             )
             | (Replaced::PutInto(_, Zone::Graveyard), Rewrite::RevealAndPutOnBottom)

@@ -167,6 +167,7 @@ impl Ctx {
             ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
             | ManaChange::ReplaceType { .. }
+            | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
             | ManaChange::Multiplies { .. } => self.replaced_mana_clause(change),
         }
@@ -227,6 +228,13 @@ impl Ctx {
                     .indefinite(Kind::Permanent);
                 format!(
                     "if a player taps {what} for mana, it produces colorless mana instead of any other type"
+                )
+            }
+            ManaChange::ColorlessOf { permanents, color } => {
+                let what = self.objects(permanents);
+                let color = super::words::mana_color(color);
+                format!(
+                    "if {what} is tapped for mana, it produces colorless mana instead of {color} mana"
                 )
             }
             ManaChange::ChosenColorInstead { tapped } => {

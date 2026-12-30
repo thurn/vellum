@@ -364,7 +364,8 @@ fn locked_apart<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
 /// permanents untap, but effects can keep one or more of a player's permanents from
 /// untapping." The mark is read in the untap step of whoever controls the permanent then,
 /// and this step clears it on each of them, tapped or not, so a permanent that was untapped
-/// already untaps normally the step after. The untap is not replaced, it does not happen, so
+/// already untaps normally the step after. One that an effect keeps tapped for two untap steps
+/// keeps the mark for the second ([`State::use_up_untap_skip`]). The untap is not replaced, it does not happen, so
 /// a stun counter on a marked permanent stays.
 ///
 /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
@@ -379,7 +380,7 @@ fn skip_marked_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Slot> {
     while i < s.battlefield().len() {
         let slot = s.battlefield()[i];
         if marked.contains(slot) && s.controller(slot) == active && s.permanent_at(slot).is_some() {
-            s.unmark(slot, ObjectMarks::SKIPS_NEXT_UNTAP);
+            s.use_up_untap_skip(slot);
             if s.object(slot).is_tapped() {
                 skipped.insert(slot);
             }

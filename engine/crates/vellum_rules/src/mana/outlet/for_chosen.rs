@@ -53,7 +53,7 @@ pub(super) fn add<L: Layout>(
             let own = match color {
                 Some(color) => Some(product.own_color(color)),
                 None if product.recolored != 0 && product.own_kinds(kinds).is_power_of_two() => {
-                    Some(ManaColor::ALL[lowest_kind(product.recolored)])
+                    Some(ManaColor::ALL[lowest_kind(product.own_kinds(kinds))])
                 }
                 None => None,
             };

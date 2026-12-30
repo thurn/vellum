@@ -489,7 +489,7 @@ pub(super) fn whole_cost_payable<L: Layout>(
                         .into(),
                 ),
         );
-    let mana = super::legal::permitted(s, t, player, slot, face_index, from, mana);
+    let mana = super::legal::permitted(s, t, player, slot, face_index, from, mana, None);
     let paying = mana.paying(t, paying);
     Ok(
         other.payable(s, t, mana.by_mana(s, t, player, || paying), exclude, paying)?

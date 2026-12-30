@@ -183,6 +183,9 @@ pub enum Continuous<L: Layout = Small> {
     /// A mana-changing effect applied to every player whenever a matching permanent is tapped
     /// for mana (see [CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b)).
     Mana(ManaEffect),
+    /// A mana-changing effect applied to every player whenever this one permanent is tapped for mana.
+    /// It ends as the permanent leaves.
+    ManaOf(Permanent<L>, ManaEffect),
     /// Changes a rule of the game for the first object about the second, as "target creature
     /// blocks this creature this combat if able" is a requirement of the blocker about one
     /// attacker. Both are named as they are when the effect begins, so the rule asks nothing
@@ -248,6 +251,9 @@ pub enum Continuous<L: Layout = Small> {
     NextTimeOf(Permanent<L>, OneTime),
     /// Gives a card in a graveyard jump-start until it moves or the duration ends (see CR 702.133a).
     CardJumpStart(ObjectRef<L>),
+    /// Nobody can play the card, which is in a hand, until it moves or the duration ends
+    /// ([`State::is_barred_from_play`]).
+    CardBarred(ObjectRef<L>),
     /// Gives a card in a graveyard the escape with this number among the game's keyed grants
     /// ([`vellum_card::KeyedGrants`]), until it moves or the duration ends (see CR 702.138a).
     CardEscape(ObjectRef<L>, u8),
@@ -416,6 +422,8 @@ pub enum Payload<L: Layout = Small> {
     /// "only those creatures can attack this turn" does ([`State::start_rule_among`]). `None` once
     /// there are none, which ends nothing.
     RuleAmong(RuleId, Option<LockedIn<L>>, Option<Permanent<L>>),
+    /// Keeps the affected card from being played ([`Continuous::CardBarred`]).
+    CardBarred,
 }
 
 /// A continuous effect from a resolved spell or ability

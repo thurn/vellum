@@ -45,6 +45,10 @@ pub(crate) enum Spends {
     /// colorless mana. It limits the permissions before it (see CR 101.2), and not the one after it, since
     /// colorless mana is of a type too.
     OnlyAs(ManaColor),
+    /// Mana of any type on the symbols of the spell's mana cost alone, as an effect that serves one
+    /// spell says ([`super::one_spell`]): these many by the place of their kind, and the hybrid ones
+    /// with `hybrid`. The symbols of its additional costs stay.
+    OwnAnyType { symbols: [u8; 6], hybrid: bool },
     /// Mana of any type, for `{C}` too.
     AnyType,
 }
@@ -68,6 +72,8 @@ impl Spends {
             Spends::AsPrinted
         } else if s.paid_with_any_type(object) {
             Spends::AnyType
+        } else if let Some(own) = super::one_spell::of_spell(s, t, object) {
+            own
         } else if let Some(color) = s.paid_only_as(object) {
             Spends::OnlyAs(color)
         } else if s.paid_with_any_color(object) {
@@ -185,11 +191,22 @@ impl Spends {
             Spends::AnyColor => CostChange::AnyColor,
             Spends::OnlyAs(color) => CostChange::OnlyAs(color),
             Spends::AnyType => CostChange::AnyType,
+            // Its caster has yet to choose it, as they pay.
+            Spends::OwnAnyType { .. } => CostChange::AnyTypeOnce { used: false },
         };
         if !s.has_cost_change(spell.into(), change) {
             s.start_effect(card, Continuous::Cost(spell, change), Duration::Indefinite)?;
         }
         Ok(())
+    }
+
+    /// This, or what an effect that serves one spell lets the caster spend, if that is more.
+    #[inline]
+    pub(super) fn or_once(self, once: Option<Spends>) -> Spends {
+        match once {
+            Some(once) if self < Spends::AnyColor => once,
+            Some(_) | None => self,
+        }
     }
 
     /// `cost`, a total cost, as a player pays it who may spend this. A cost whose Phyrexian
@@ -209,6 +226,10 @@ impl Spends {
         }
         match self {
             Spends::AnyType => cost.as_any_type(),
+            Spends::OwnAnyType { symbols, hybrid } => {
+                let (more, left) = cost.with_own_symbols_of_any_type(symbols, hybrid);
+                left.map_generic(|generic| generic.saturating_add(more))
+            }
             Spends::ColorAs { from, to } => {
                 rule_change::color_as::way_to_pay(s, t, player, cost, from, to, Paying::NOTHING)
             }
@@ -232,7 +253,11 @@ impl Spends {
     /// color, which hides them from the
     /// creatures and cards that pay for the spell too ([`super::for_objects`]).
     pub(super) fn hides_symbols(self) -> bool {
-        self.hides_only_colors() || matches!(self, Spends::AnyColor | Spends::AnyType)
+        self.hides_only_colors()
+            || matches!(
+                self,
+                Spends::AnyColor | Spends::AnyType | Spends::OwnAnyType { .. }
+            )
     }
 
     /// Whether [`Spends::on`] turns colored symbols into symbols of other colors alone, so that the
@@ -250,6 +275,9 @@ impl Spends {
             | Spends::SnowAnyColor
             | Spends::OnlyAs(_) => 0,
             Spends::AnyColor => cost.in_any_color().0,
+            Spends::OwnAnyType { symbols, hybrid } => {
+                cost.with_own_symbols_of_any_type(symbols, hybrid).0
+            }
             // {S} is no type of mana, so it still asks for mana of a snow source.
             Spends::AnyType => {
                 let snow = u64::from(cost.snow());
@@ -285,6 +313,9 @@ impl Spends {
             Spends::Colorless => return Ok(cost.paid_with_colorless()),
             Spends::OnlyAs(color) => return Ok(cost.paid_only_as(color)),
             Spends::AnyColor => cost.in_any_color(),
+            Spends::OwnAnyType { symbols, hybrid } => {
+                cost.with_own_symbols_of_any_type(symbols, hybrid)
+            }
             Spends::AnyType => (
                 self.hidden(cost),
                 L::Mana::from_printed(ManaCost::NONE.map_generic(|_| cost.generic))
@@ -344,7 +375,8 @@ fn in_force<L: Layout>(
 /// with mana of any type where a permanent that lets the card be cast from exile says so
 /// ([`exiled::permission_as`]), or as a rule change says of such spells ([`Spends::by_rule`]). A
 /// spell that objects may pay for keeps its symbols, which they read: `legal::permitted` then says
-/// what mana pays.
+/// what mana pays. `once` is what an effect that serves one spell would let them spend
+/// ([`super::one_spell::offered`]).
 #[inline]
 pub(super) fn as_paid<L: Layout>(
     s: &State<L>,
@@ -353,6 +385,7 @@ pub(super) fn as_paid<L: Layout>(
     slot: L::Slot,
     face: &Face,
     cost: ManaCost<u64>,
+    once: Option<Spends>,
 ) -> ManaCost<u64> {
     if !t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
         || cost.phyrexian() != 0
@@ -360,7 +393,7 @@ pub(super) fn as_paid<L: Layout>(
     {
         return cost;
     }
-    to_cast(s, t, player, slot, face).on(s, t, player, cost)
+    (to_cast(s, t, player, slot, face).or_once(once)).on(s, t, player, cost)
 }
 
 /// Whether creatures, artifacts or cards in a graveyard may pay for the spell of `face` that
@@ -406,13 +439,14 @@ pub(super) fn left_as_paid<L: Layout>(
     slot: L::Slot,
     face: &Face,
     cost: PaymentCost<L>,
+    once: Option<Spends>,
 ) -> PaymentCost<L> {
     if color_for_life::possible(t)
         && t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
         && cost.phyrexian() == 0
         && !objects_pay(s, t, player, slot, face)
     {
-        let spends = to_cast(s, t, player, slot, face);
+        let spends = to_cast(s, t, player, slot, face).or_once(once);
         (spends.on_payment(s, t, player, cost, || Paying::NOTHING)).unwrap_or(cost)
     } else {
         cost

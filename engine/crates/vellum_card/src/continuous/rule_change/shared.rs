@@ -25,6 +25,27 @@ pub static IGNORED: RuleChange = RuleChange {
 };
 
 impl RuleChange {
+    /// "[This permanent] can't have more than `limit` [kind] counters on it."
+    /// ([`super::PermanentRule::CountersAtMost`]) Rasputin Dreamweaver.
+    pub const fn counters_at_most(kind: crate::CounterKind, limit: u8) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::OfPermanents {
+                permanents: Objects::This,
+                rule: super::PermanentRule::CountersAtMost(kind, limit),
+            },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "For one spell this turn, you may spend mana as though it were mana of any type to pay that
+    /// spell's mana cost." ([`Governed::SpendAnyTypeForOneSpell`]) North Star.
+    pub const SPEND_ANY_TYPE_FOR_ONE_SPELL: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::SpendAnyTypeForOneSpell,
+        when: When::AsUsual,
+    };
+
     /// "You may pay [cost] to end this effect.", as [`crate::KeywordEffect::MayPayToEnd`] starts it
     /// ([`Governed::EndedFor`]).
     pub const fn ended_for(cost: ManaCost) -> RuleChange {

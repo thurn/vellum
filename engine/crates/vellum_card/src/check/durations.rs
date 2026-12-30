@@ -220,6 +220,32 @@ impl Scope<'_> {
             {
                 Err(Malformed::WhileAffectedHas)
             }
+            Some(Duration::WhileSourceTappedAnd(filter)) => {
+                let by_power = matches!(
+                    filter,
+                    Filter::Stat {
+                        stat: crate::Stat::Power,
+                        value: crate::StatValue::SourcePower,
+                        ..
+                    }
+                );
+                match effect {
+                    Effect::Modify {
+                        objects: objects @ Objects::Target(_),
+                        ..
+                    } if by_power => self.objects(objects),
+                    _ => Err(Malformed::NotYet(
+                        "`Duration::WhileSourceTappedAnd` but on an `Effect::Modify` of a target, comparing its power with `StatValue::SourcePower`",
+                    )),
+                }
+            }
+            Some(Duration::UntilEndOfYourNextUpkeep)
+                if !matches!(effect, Effect::Modify { .. }) =>
+            {
+                Err(Malformed::NotYet(
+                    "`Duration::UntilEndOfYourNextUpkeep` on another instruction than an `Effect::Modify`",
+                ))
+            }
             Some(Duration::WhileAffectedMatches(filter)) => {
                 let attached =
                     matches!(filter, Filter::Enchanted { ours: false } | Filter::Equipped);

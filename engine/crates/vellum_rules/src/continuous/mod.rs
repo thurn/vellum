@@ -594,6 +594,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         vellum_card::Duration::UntilYourNextTurn => Duration::until_your_next_turn(you),
         vellum_card::Duration::UntilYourNextEndStep => Duration::until_your_next_end_step(you),
         vellum_card::Duration::UntilYourNextUpkeep => Duration::until_your_next_upkeep(you),
+        // It waits for `you`'s next upkeep, which makes it end with that step.
+        vellum_card::Duration::UntilEndOfYourNextUpkeep => Duration::end_of_your_next_upkeep(you),
         vellum_card::Duration::UntilNextEndStep => Duration::UntilNextEndStep,
         // See CR 514.2: it waits for `you`'s next turn, which makes it "until end of turn".
         vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(you),
@@ -637,6 +639,9 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // "For as long as that creature is enchanted" (see CR 611.2b): the state-based checks, and
         // each move of an attachment, end it once the permanent no longer is.
         vellum_card::Duration::WhileAffectedMatches(_) => Duration::WhileMatches,
+        // "For as long as this creature remains tapped and that creature's power remains less than
+        // or equal to this creature's power" (see CR 611.2b): the source holds it.
+        vellum_card::Duration::WhileSourceTappedAnd(_) => Duration::WhileSourceTappedAndMatches,
         vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
         // "Until this card is cast from exile": the card in exile holds it ([`until_cast`]).
         vellum_card::Duration::UntilThisCardCastFromExile => Duration::UntilCastFromExile,

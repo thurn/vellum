@@ -44,6 +44,9 @@ pub(super) fn spending_words(what: Governed) -> String {
             "spending mana as though it were mana of any color to cast {}",
             spells(filter)
         ),
+        Governed::SpendAnyTypeForOneSpell => {
+            "spending mana of any type on the mana cost of one spell".to_owned()
+        }
         Governed::SpendAsAnyColorForAnything => {
             "spending mana as though it were mana of any color".to_owned()
         }

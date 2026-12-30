@@ -90,6 +90,17 @@ pub enum ManaChange {
     ///
     /// [CR 106.12b]: https://yawgatog.com/resources/magic-rules/#R10612b
     ChosenColorInstead { tapped: Filter },
+    /// "If target Plains is tapped for mana, it produces colorless mana instead of white mana."
+    /// ([CR 106.12b](https://yawgatog.com/resources/magic-rules/#R10612b)): the mana of `color` that a
+    /// tap of one of these permanents makes becomes as much colorless mana, whoever controls it, and
+    /// mana of other colors stays. Mana that a triggered mana ability adds is not changed. The
+    /// permanents are found as the effect begins and are its own from then on, whatever types they
+    /// have later ([CR 611.2c](https://yawgatog.com/resources/magic-rules/#R6112c)), and it ends for
+    /// one that leaves. Only an [`crate::Effect::ChangeMana`] takes it. Quarum Trench Gnomes.
+    ColorlessOf {
+        permanents: crate::Objects,
+        color: ManaColor,
+    },
     /// "Whenever [tapped] is tapped for mana, its controller may add an additional [added]. If that
     /// permanent is [the filter of `instead`], its controller may add an additional [the mana of
     /// `instead`] instead. Spend this mana only [spend]." It is a triggered mana ability
@@ -172,7 +183,8 @@ impl ManaChange {
             | ManaChange::MayAddRestricted { tapped: filter, .. }
             | ManaChange::AddsChosenColor { source: filter }
             | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => Some(filter),
-            ManaChange::Adds {
+            ManaChange::ColorlessOf { .. }
+            | ManaChange::Adds {
                 tapped: Tapped::AttachedTo,
                 ..
             } => None,
@@ -199,6 +211,7 @@ impl ManaChange {
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
             | ManaChange::ReplaceType { .. }
+            | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. } => false,
         }
     }
@@ -217,6 +230,7 @@ impl ManaChange {
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
             | ManaChange::ReplaceType { .. }
+            | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
             | ManaChange::MayAddRestricted { .. } => None,
         }
@@ -236,6 +250,7 @@ impl ManaChange {
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
             | ManaChange::ReplaceType { .. }
+            | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
             | ManaChange::MayAddRestricted { .. } => None,
         }
@@ -276,6 +291,7 @@ impl ManaChange {
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
             | ManaChange::ReplaceType { .. }
+            | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
             | ManaChange::MayAddRestricted { .. } => true,
         }

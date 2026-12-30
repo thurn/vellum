@@ -35,6 +35,7 @@ use crate::ids::Seat;
 use crate::interpret::Outcome as Instructed;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Event, ReplacementKind, Sink};
+use crate::replacement::steps::{self, Skipped};
 use crate::replacement::{self, turns};
 use crate::state::{Continuous, Duration, ObjectRef, PausedRun, State, TurnStep, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
@@ -221,6 +222,20 @@ pub fn begin_step<L: Layout>(
     sink: &mut Sink<L>,
     step: TurnStep,
 ) -> Result<(), Full> {
+    enter_step(s, t, sink, step, None)?;
+    step_actions(s, t, sink)
+}
+
+/// Begins `step`, up to its turn-based actions, once the effects that last until it have ended.
+/// `skipped` is a step before it that its player skipped, and what follows that is done first.
+#[inline]
+fn enter_step<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    step: TurnStep,
+    skipped: Option<Skipped<L>>,
+) -> Result<(), Full> {
     if step == TurnStep::End {
         // See CR 611.2a: an effect lasting "until your next end step" ends as that player's
         // next end step begins. One created during that end step or the cleanup step lasts
@@ -245,8 +260,15 @@ pub fn begin_step<L: Layout>(
     // See CR 611.2a: an effect lasting "until your next upkeep" ends as that player's next
     // upkeep begins, before what triggers then.
     if step == TurnStep::Upkeep && t.can(Capability::UntilYourNextUpkeep) {
-        let ended = Duration::until_your_next_upkeep(s.turn().active());
+        let active = s.turn().active();
+        let ended = Duration::until_your_next_upkeep(active);
         s.expire(ended);
+        // One "until the end of your next upkeep" has this step left. What the step's own abilities
+        // start waits for the next one.
+        s.shorten(
+            Duration::end_of_your_next_upkeep(active),
+            Duration::EndOfThisUpkeep,
+        );
         if !s.delayed().is_empty() {
             crate::stack::delayed_triggers::expire(s, t, ended);
         }
@@ -254,7 +276,10 @@ pub fn begin_step<L: Layout>(
     }
     let began = s.begin_step(step);
     event::settle(s, t, sink, began)?;
-    step_actions(s, t, sink)
+    if let Some(skipped) = skipped {
+        skipped.follow(s, t, sink)?;
+    }
+    Ok(())
 }
 
 /// Whether the starting player skips their first draw step ([CR 103.8a](https://yawgatog.com/resources/magic-rules/#R1038a), [CR 103.8c](https://yawgatog.com/resources/magic-rules/#R1038c); see [CR 100.1a](https://yawgatog.com/resources/magic-rules/#R1001a)).
@@ -354,8 +379,8 @@ pub fn end_step<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
-    if let Some(next) = next_step(s, t, sink)? {
-        begin_step(s, t, sink, next)
+    if end_step_before_actions(s, t, sink)? {
+        step_actions(s, t, sink)
     } else {
         begin_turn(s, t, sink)
     }
@@ -369,12 +394,59 @@ pub fn end_step_before_actions<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<bool, Full> {
-    let Some(next) = next_step(s, t, sink)? else {
+    let mut next = next_step(s, t, sink)?;
+    let mut skipped = None;
+    if t.replaces_any().replaces(ReplacementKind::BeginStep) {
+        while let Some(step) = next
+            // A player who skips the draw step of their first turn begins none (see CR 103.8a).
+            && !(step == TurnStep::Draw && skips_first_draw(s, t) && !s.has_turn_plan())
+            && let Some(following) = steps::ask(s, t, sink, step)?
+        {
+            skipped = Some(following);
+            next = step_after_skipped(s, t, sink, step)?;
+        }
+    }
+    let Some(next) = next else {
         return Ok(false);
     };
-    let began = s.begin_step(next);
-    event::settle(s, t, sink, began)?;
+    enter_step(s, t, sink, next, skipped)?;
     Ok(true)
+}
+
+/// The step that begins next once `skipped`, the one after the step that has ended, is skipped.
+#[cold]
+#[inline(never)]
+fn step_after_skipped<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    skipped: TurnStep,
+) -> Result<Option<TurnStep>, Full> {
+    if t.can(Capability::TurnStructure) {
+        return advance_plan(s, t, sink);
+    }
+    debug_assert_eq!(skipped, TurnStep::Draw, "no other step may be skipped");
+    Ok(Some(TurnStep::PrecombatMain))
+}
+
+/// Ends what lasts no longer than the upkeep step that is ending.
+#[inline]
+fn upkeep_ends<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<(), Full> {
+    // See CR 702.30a: echo asks whether a permanent came under its controller's control "since
+    // the beginning of your last upkeep", which stops being so as their upkeep ends.
+    if t.can(Capability::Echo) {
+        crate::keywords::echo::upkeep_ends(s);
+    }
+    if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
+        let active = s.turn().active();
+        s.clear_attacked_or_blocked_since_upkeep(active);
+    }
+    // See CR 611.2a: "until the end of your next upkeep".
+    if t.can(Capability::UntilYourNextUpkeep) {
+        s.expire(Duration::EndOfThisUpkeep);
+        layers::refresh(s, t, sink)?;
+    }
+    Ok(())
 }
 
 /// Ends the current step, returning the step that begins next, if any remain this turn.
@@ -392,14 +464,8 @@ fn next_step<L: Layout>(
         Keeps::default()
     };
     unspent::empty_pools(s, t, sink, keeps)?;
-    // See CR 702.30a: echo asks whether a permanent came under its controller's control "since
-    // the beginning of your last upkeep", which stops being so as their upkeep ends.
-    if t.can(Capability::Echo) && s.turn().step() == TurnStep::Upkeep {
-        crate::keywords::echo::upkeep_ends(s);
-    }
-    if t.can(Capability::AttackedOrBlockedSinceUpkeep) && s.turn().step() == TurnStep::Upkeep {
-        let active = s.turn().active();
-        s.clear_attacked_or_blocked_since_upkeep(active);
+    if s.turn().step() == TurnStep::Upkeep {
+        upkeep_ends(s, t, sink)?;
     }
     if t.can(Capability::TurnStructure) {
         let next = planned_next(s, t, sink)?;

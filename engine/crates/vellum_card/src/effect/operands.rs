@@ -130,6 +130,9 @@ impl Effect {
                 | crate::ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
                     Operands::NONE.filter(Some(filter))
                 }
+                crate::ManaChange::ColorlessOf { permanents, .. } => {
+                    Operands::of_objects(permanents)
+                }
                 crate::ManaChange::Adds {
                     tapped: crate::Tapped::AttachedTo,
                     ..
@@ -300,6 +303,7 @@ impl Effect {
                     None
                 },
                 filter: if let crate::Duration::WhileAffectedMatches(filter)
+                | crate::Duration::WhileSourceTappedAnd(filter)
                 | crate::Duration::UntilPlayerCasts(filter) = duration
                 {
                     Some(filter)

@@ -471,6 +471,7 @@ impl Ctx {
                 return super::paid::numeric_rule(rule.what, &who);
             }
             Governed::SpendAnyTypeToCast(_)
+            | Governed::SpendAnyTypeForOneSpell
             | Governed::SpendAsAnyColorForAnything
             | Governed::SpendOnlyAs { .. }
             | Governed::SpendColorAsColor { .. }

@@ -3,17 +3,22 @@
 //! you control would be put into a graveyard from the battlefield this turn, exile it instead. Return
 //! it to the battlefield under its owner's control at the beginning of the next end step."
 //!
+//! Also one whose own ability returns it to its owner's hand instead, where nobody can play it for a
+//! while ([`vellum_card::Rewrite::ToHandRevealedUnplayable`]).
+//!
 //! Implements: none. Finishes the moves its parent module replaces.
 
 use vellum_card::Rewrite;
-use vellum_kernel::event::ReturnedLater;
+use vellum_kernel::event::{AfterMoved, ReturnedLater};
 
 use super::{Destination, Then, lasting};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{AbilityRef, LastingReplacementAt, State, TriggeredAbility, Zone};
+use crate::state::{
+    AbilityRef, Continuous, Duration, LastingReplacementAt, State, TriggeredAbility, Zone,
+};
 use crate::table::GameTable;
 
 /// Whether `offered` has the exile of another effect of the same instruction and player as `at`, two
@@ -70,10 +75,27 @@ pub(super) fn note<L: Layout>(
         ability: TriggeredAbility::own(then),
         controller: at.player.into(),
     };
-    sink.returned_later.push(ReturnedLater { cards, returns });
+    let then = AfterMoved::Returns(returns);
+    sink.returned_later.push(ReturnedLater { cards, then });
 }
 
-/// Once the batch has moved, has the delayed ability of each permanent exiled this way wait for the
+/// Notes that the permanent in `slot` returns to its owner's hand instead of dying, before anything
+/// of the batch moves: nobody can play the cards that represent it for a while.
+#[cold]
+#[inline(never)]
+pub(super) fn note_barred<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+) {
+    let cards: Bitboard<L::Slot> = crate::stack::trigger::cards_of(s, slot).collect();
+    let then = AfterMoved::Barred(s.definition(slot).record(t).0);
+    sink.returned_later.push(ReturnedLater { cards, then });
+}
+
+/// Once the batch has moved, keeps each card that returned to a hand from being played until its
+/// owner's next turn (see CR 611.2a), and has the delayed ability of each permanent exiled this way wait for the
 /// next end step (see [CR 603.7b]): "A delayed triggered ability will trigger only once", so each has
 /// its own. One that is exiled as an end step begins waits for the end step after it.
 ///
@@ -81,7 +103,24 @@ pub(super) fn note<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn finish<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) -> Result<(), Full> {
-    for ReturnedLater { cards, returns } in std::mem::take(&mut sink.returned_later) {
+    for ReturnedLater { cards, then } in std::mem::take(&mut sink.returned_later) {
+        let returns = match then {
+            AfterMoved::Returns(returns) => returns,
+            AfterMoved::Barred(source) => {
+                let held = cards.filter(|slot| s.object(slot).zone() == Zone::Hand);
+                for slot in held.sorted(|slot| slot) {
+                    let Some(owner) = s.object(slot).owner() else {
+                        continue;
+                    };
+                    s.start_effect(
+                        source,
+                        Continuous::CardBarred(s.object_ref(slot)),
+                        Duration::until_your_next_turn(owner),
+                    )?;
+                }
+                continue;
+            }
+        };
         let exiled = cards.filter(|slot| s.object(slot).zone() == Zone::Exile);
         if !exiled.is_empty() {
             s.delay_trigger(sink, returns, L::Count::default(), exiled, None)?;

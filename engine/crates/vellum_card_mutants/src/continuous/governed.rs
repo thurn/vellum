@@ -381,6 +381,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::MorphCost(_)
         | G::Ignored
         | G::EndedFor(_)
+        | G::SpendAnyTypeForOneSpell
         | G::SpendAsAnyColorForAnything
         | G::CantCauseDiscardOrSacrifice
         | G::CantCauseSacrifice

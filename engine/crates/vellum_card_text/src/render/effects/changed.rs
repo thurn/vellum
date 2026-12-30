@@ -80,6 +80,10 @@ impl Ctx {
             return vec![self.modify_while_it_has(objects, modifications, kind)];
         }
         let text = self.modify_lasting(objects, modifications, duration);
+        if matches!(duration, Duration::WhileSourceTappedAnd(_)) {
+            let lasts = crate::render::while_it_has::while_tapped_and_weaker(&self.this);
+            return vec![format!("{text} {lasts}")];
+        }
         if let Duration::WhileAffectedMatches(filter) = duration {
             let who = self.affected_again(objects);
             let lasts = crate::render::while_it_has::while_it_is(filter, &who);

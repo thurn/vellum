@@ -286,6 +286,7 @@ impl Ability {
                 | Replaced::RadiationLoss
                 | Replaced::ThisTransforms
                 | Replaced::ThisTurnedFaceUp
+                | Replaced::BeginStep(_)
                 | Replaced::BeginTurn
                 | Replaced::ThisUntapsInUntapStep
                 | Replaced::DamageToThis
@@ -438,6 +439,8 @@ impl Ability {
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
+                | Rewrite::MaySkipStepForLife(_)
+                | Rewrite::ToHandRevealedUnplayable
                 | Rewrite::MayInstead
                 | Rewrite::ToLibraryBottom
                 | Rewrite::MayToLibraryTop

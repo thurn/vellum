@@ -212,6 +212,20 @@ pub(super) fn mana_changes(
                 push(name, ManaChange::ChosenColorInstead { tapped });
             }
         }
+        ManaChange::ColorlessOf { permanents, color } => {
+            let other = if color == ManaColor::White {
+                ManaColor::Blue
+            } else {
+                ManaColor::White
+            };
+            push(
+                format!("instead of {other:?} mana"),
+                ManaChange::ColorlessOf {
+                    permanents,
+                    color: other,
+                },
+            );
+        }
         ManaChange::ReplaceType { tapped, to } => {
             push(
                 "one mana, however much it was".to_owned(),

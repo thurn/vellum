@@ -203,6 +203,42 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
 }
 
 impl<N, S: SymbolCount> ManaCost<N, S> {
+    /// How many mana the symbols take that are among `own`, those of the spell's mana cost by the
+    /// place of their kind, and the cost without them: what a player pays who may spend mana of any
+    /// type on "that spell's mana cost" and not on its additional costs, once the first is added to
+    /// the generic part. The hybrid symbols are of the mana cost with `hybrid`. {S} asks for a source and no type, so it stays (see
+    /// [CR 107.4h](https://yawgatog.com/resources/magic-rules/#R1074h)).
+    #[must_use]
+    pub fn with_own_symbols_of_any_type(self, own: [u8; 6], hybrid: bool) -> (u64, ManaCost<N, S>) {
+        let before = self.payment_symbols_of();
+        let mut symbols = self.symbols;
+        for (left, own) in symbols.iter_mut().zip(own) {
+            let taken = (*left).min(S::from(own));
+            *left -= taken;
+        }
+        let left = ManaCost {
+            generic: self.generic,
+            symbols,
+            x: self.x,
+            hybrid: if hybrid {
+                S::Hybrid::default().with_snow(self.hybrid.snow())
+            } else {
+                self.hybrid
+            },
+        };
+        (before - left.payment_symbols_of(), left)
+    }
+
+    /// [`ManaCost::payment_symbols`] of a cost that is read again.
+    fn payment_symbols_of(&self) -> u64 {
+        S::total_symbols(ManaCost {
+            generic: (),
+            symbols: self.symbols,
+            x: self.x,
+            hybrid: self.hybrid,
+        })
+    }
+
     /// Changes the representation of the generic part, keeping the printed symbols.
     #[inline]
     pub fn map_generic<M>(self, convert: impl FnOnce(N) -> M) -> ManaCost<M, S> {

@@ -773,6 +773,7 @@ impl Condition {
             | Condition::ReceivedCounterThisTurn(objects)
             | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
+            | Condition::StartedTurnUntapped(objects)
             | Condition::OnBattlefield(objects)
             | Condition::StrictlyGreatestPower(objects)
             | Condition::Cast(objects)

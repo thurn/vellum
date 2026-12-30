@@ -123,6 +123,13 @@ impl<L: Layout> Scene<'_, L> {
             Condition::AnyWasControlledBy(names, players) => {
                 self.any_was_controlled_by(names, players)
             }
+            Condition::StartedTurnUntapped(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty()
+                    && objects.all(|slot| {
+                        self.s.object(slot).on_battlefield() && self.s.began_turn_untapped(slot)
+                    })
+            }
             // "If it's on the battlefield": of the ability's source, still the object it was
             // (see CR 400.7).
             Condition::OnBattlefield(names) => {

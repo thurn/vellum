@@ -88,7 +88,17 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
         pays_as_is(ForObjects::as_printed(cost))
             || (t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) && {
                 let own = cost.paying_life(0);
-                let permitted = permitted(s, t, now.player, slot, face_index, From::Priority, own);
+                let once = now.once.get();
+                let permitted = permitted(
+                    s,
+                    t,
+                    now.player,
+                    slot,
+                    face_index,
+                    From::Priority,
+                    own,
+                    once,
+                );
                 (permitted.by_mana(s, t, now.player, || paying) != own || permitted.is_noted())
                     && pays_as_is(permitted)
             })
@@ -195,7 +205,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
         let paying = paying
             .owing(paying.owes().saturating_add(life))
             .or_colorless(t, &cost);
-        let cost = any_mana::left_as_paid(s, t, player, slot, face, cost);
+        let cost = any_mana::left_as_paid(s, t, player, slot, face, cost, now.once.get());
         let pays = if no_mana {
             pays_without_spending_mana(
                 s, t, now, slot, face_index, face, costs, cost, increase, false, x,

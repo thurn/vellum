@@ -20,6 +20,10 @@ impl Ctx {
                 let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
                 format!("{who} can spend mana of any type to cast {spells}")
             }
+            Governed::SpendAnyTypeForOneSpell => format!(
+                "for one spell this turn, {who} may spend mana as though it were mana of any type \
+                 to pay that spell's mana cost"
+            ),
             Governed::SpendAsAnyColorForAnything => {
                 format!("{who} may spend mana as though it were mana of any color")
             }

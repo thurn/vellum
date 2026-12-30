@@ -1,6 +1,6 @@
 //! State-based actions (architecture §8.4).
 //!
-//! Implements: CR 104.2a, CR 104.3a, CR 104.4a, CR 704.3, CR 704.8, CR 704.5a, CR 704.5b, CR 704.5c, CR 704.5d, CR 704.5e, CR 704.5f, CR 704.5g, CR 704.5h, CR 704.5i, CR 704.5j, CR 704.5m, CR 704.5q, CR 704.5s, CR 704.6c
+//! Implements: CR 104.2a, CR 104.3a, CR 104.4a, CR 704.3, CR 704.8, CR 704.5a, CR 704.5b, CR 704.5c, CR 704.5d, CR 704.5e, CR 704.5f, CR 704.5g, CR 704.5h, CR 704.5i, CR 704.5j, CR 704.5m, CR 704.5q, CR 704.5r, CR 704.5s, CR 704.6c
 
 mod attachments;
 mod by_power;
@@ -32,7 +32,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Table};
 use crate::replacement;
 use crate::replacement::event::{self, Entry, Event, LossCause, Reason, Sink};
-use crate::state::{Derived, Object, Pending, State, Zone};
+use crate::state::{Derived, Object, Pending, RuleKind, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::Regeneration;
 
@@ -107,6 +107,8 @@ fn check_with<L: Layout>(
     // follows the moves removes the survivors' pairs.
     let annihilated =
         !moves && t.can(Capability::CounterAnnihilation) && counters::annihilate(s, t, sink)?;
+    let trimmed =
+        !moves && !t.rules_of(RuleKind::CountersAtMost).is_empty() && counters::trim(s, t, sink)?;
     if !moves && extra.loose.is_empty() && !legends {
         // See CR 704.5x and 704.5y: a battle's controller is asked for its new protector after
         // the other actions, as the legend rule asks. The next check finds the next battle.
@@ -126,7 +128,7 @@ fn check_with<L: Layout>(
         s.reset_state_based_checks();
         // See CR 309.6: a finished dungeon leaves the game once nothing else happens.
         let completed = before.dungeons && crate::game::dungeon::complete_finished(s, t)?;
-        return Ok(before.acted || completed || annihilated);
+        return Ok(before.acted || completed || annihilated || trimmed);
     }
     perform(s, t, sink, graveyard, tokens, extra, legends, chosen, None)
 }

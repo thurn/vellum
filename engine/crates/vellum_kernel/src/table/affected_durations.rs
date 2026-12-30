@@ -34,6 +34,7 @@ pub(super) fn noted(duration: Duration, changes_control: bool) -> Capabilities {
                     | vellum_card::Duration::WhileTapped(_)
                     | Duration::WhileAffectedHas(_)
                     | Duration::WhileAffectedMatches(_)
+                    | Duration::WhileSourceTappedAnd(_)
             ),
         Capability::StaticControl,
     ) | Capabilities::when(
@@ -67,7 +68,9 @@ fn kept_by(def: &CardDef) -> Vec<Keeps> {
                 };
                 let keeps = if let Duration::WhileAffectedHas(kind) = duration {
                     Keeps::Counter(*kind)
-                } else if let Duration::WhileAffectedMatches(filter) = duration {
+                } else if let Duration::WhileAffectedMatches(filter)
+                | Duration::WhileSourceTappedAnd(filter) = duration
+                {
                     Keeps::Filter(filter)
                 } else if let Duration::UntilPlayerCasts(Filter::Types(types)) = duration {
                     // The definition check refuses any other filter.

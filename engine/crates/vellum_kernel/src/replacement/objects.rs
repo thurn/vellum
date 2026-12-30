@@ -39,6 +39,9 @@ pub(super) fn with_objects(
         (Replaced::ThisUntapsInUntapStep, Rewrite::RemoveCounterToUntap(_)) => {
             mask = mask | ReplacementKind::Untap;
         }
+        (Replaced::BeginStep(vellum_card::TurnStep::Draw), Rewrite::MaySkipStepForLife(1..)) => {
+            mask = mask | ReplacementKind::BeginStep;
+        }
         (Replaced::BeginTurn, Rewrite::MaySkipTurnToUntap) => {
             mask = mask | ReplacementKind::BeginTurn;
         }
@@ -265,6 +268,7 @@ pub(super) fn with_objects(
             | Replaced::DestroyedMatching(_)
             | Replaced::NextEnter(_)
             | Replaced::BeginTurn
+            | Replaced::BeginStep(_)
             | Replaced::BeginExtraTurn(_)
             | Replaced::ThisUntapsInUntapStep
             | Replaced::Damage(_)
@@ -352,6 +356,8 @@ pub(super) fn with_objects(
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Instead
+            | Rewrite::MaySkipStepForLife(_)
+            | Rewrite::ToHandRevealedUnplayable
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom
             | Rewrite::MayToLibraryTop

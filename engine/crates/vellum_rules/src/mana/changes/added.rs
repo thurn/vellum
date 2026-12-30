@@ -35,7 +35,9 @@ impl<L: Layout> ActiveChange<L> {
         let names = s.names_of(t, slot);
         let words = match self.matcher {
             TapMatcher::Filter(_, words) | TapMatcher::NamedAsExiled(_, words, _) => words,
-            TapMatcher::AttachedTo(_) => self.source.map_or(Words::NONE, |from| s.words_of(from)),
+            TapMatcher::AttachedTo(_) | TapMatcher::One(_) => {
+                self.source.map_or(Words::NONE, |from| s.words_of(from))
+            }
         };
         (s.battlefield().iter())
             .filter(|&&other| {
@@ -221,6 +223,7 @@ pub(in crate::mana) fn additions<L: Layout>(
                 | ManaChange::ReplaceIfAtLeast { .. }
                 | ManaChange::ReplaceWithChosen { .. }
                 | ManaChange::ReplaceType { .. }
+                | ManaChange::ColorlessOf { .. }
                 | ManaChange::ChosenColorInstead { .. }
                 | ManaChange::MayAddRestricted { .. } => return None,
             };

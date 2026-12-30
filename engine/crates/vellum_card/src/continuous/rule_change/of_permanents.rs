@@ -56,6 +56,13 @@ pub enum PermanentRule {
     /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     CantGetAnyCounters,
+    /// "Rasputin can't have more than seven dream counters on it.": all but that many counters of the
+    /// kind are removed from the permanent as a state-based action ([CR 704.5r]), and counters put
+    /// on it stop at the limit. Only a static ability says it, of its own permanent
+    /// ([`crate::RuleChange::counters_at_most`]). Rasputin Dreamweaver.
+    ///
+    /// [CR 704.5r]: https://yawgatog.com/resources/magic-rules/#R7045r
+    CountersAtMost(CounterKind, u8),
     /// "Lethal damage dealt to creatures you control is determined by their power rather than their
     /// toughness.": wherever the rules compare damage with a creature's toughness, they compare it
     /// with its power: as state-based actions destroy it ([CR 704.5g]), as trample assigns lethal
@@ -144,6 +151,7 @@ impl PermanentRule {
             PermanentRule::CantGetCounters(of) => of == kind,
             PermanentRule::CantGetAnyCounters => true,
             PermanentRule::ActivateAsThoughHasty
+            | PermanentRule::CountersAtMost(..)
             | PermanentRule::AttackedByAtMost(_)
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
@@ -172,6 +180,10 @@ impl PermanentRule {
             }
             PermanentRule::CantGetCounters(kind) => format!(
                 "with permanents that can't have {} counters put on them",
+                kind.name()
+            ),
+            PermanentRule::CountersAtMost(kind, limit) => format!(
+                "with permanents that can't have more than {limit} {} counters on them",
                 kind.name()
             ),
             PermanentRule::CantGetAnyCounters => {

@@ -57,6 +57,7 @@ impl<L: Layout> Payload<L> {
             | Payload::EntersWithBy(_)
             | Payload::DamageSource(_)
             | Payload::CardAbility(_)
+            | Payload::CardBarred
             | Payload::CardJumpStart
             | Payload::CardEscape(_)
             | Payload::CastOncePerType(..)
@@ -150,6 +151,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::TurnFact(fact) => Payload::TurnFact(fact.relayout()),
             Payload::CardAbility(grant) => Payload::CardAbility(grant),
             Payload::CardJumpStart => Payload::CardJumpStart,
+            Payload::CardBarred => Payload::CardBarred,
             Payload::CardEscape(n) => Payload::CardEscape(n),
             Payload::Lingering(what) => Payload::Lingering(what),
             Payload::CastOncePerType(source, used) => Payload::CastOncePerType(

@@ -74,7 +74,8 @@ pub struct StackEntry<L: Layout = Small> {
     /// The mana spent on an activated ability's X, where its effect reads it ([`spent`]).
     pub spent: L::Spent,
     pub batch: L::Batch,
-    /// The modes of a modal triggered ability (see CR 700.2b; [`State::entry_modes`]).
+    /// The modes of a modal triggered ability (see CR 700.2b; [`State::entry_modes`]), and whether an
+    /// ability's source has untapped since ([`TriggerModes::source_untapped`]).
     pub modes: TriggerModes,
 }
 
@@ -97,7 +98,7 @@ impl<L: Layout> std::hash::Hash for StackEntry<L> {
             self.spent.hash(h);
         }
         self.batch.hash_if_batched(h);
-        if !self.modes.is_empty() {
+        if self.modes != TriggerModes::default() {
             self.modes.hash(h);
         }
     }
@@ -310,6 +311,20 @@ impl<L: Layout> State<L> {
     #[inline(always)]
     pub fn put_on_stack(&mut self, sink: &mut Sink<L>, entry: StackEntry<L>) -> Result<(), Full> {
         self.put_on_stack_with_words(sink, entry, None)
+    }
+
+    /// Notes on each ability of the permanent in `slot` that is on the stack that its source became
+    /// untapped ([`TriggerModes::source_untapped`]). One activated later is not noted, whatever the
+    /// source did before.
+    #[cold]
+    #[inline(never)]
+    pub fn note_source_untapped(&mut self, slot: L::Slot) {
+        let source = self.object_ref(slot);
+        for entry in self.stack.as_mut_slice() {
+            if entry.source() == Some(source) {
+                entry.modes = entry.modes.with_source_untapped();
+            }
+        }
     }
 
     /// Puts an entry on the stack with its word map already captured, if provided.

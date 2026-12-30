@@ -184,6 +184,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::OneTime(_)
                 | Payload::DamageSource(_)
                 | Payload::CardAbility(_)
+                | Payload::CardBarred
                 | Payload::CardJumpStart
                 | Payload::CardEscape(_)
                 | Payload::Lingering(_)

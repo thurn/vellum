@@ -118,6 +118,7 @@ impl Ctx {
             Duration::UntilYourNextTurn => "until your next turn, ".to_owned(),
             Duration::UntilYourNextEndStep => "until your next end step, ".to_owned(),
             Duration::UntilYourNextUpkeep => "until your next upkeep, ".to_owned(),
+            Duration::UntilEndOfYourNextUpkeep => "until the end of your next upkeep, ".to_owned(),
             Duration::EndOfNextTurn => "this turn and next turn, ".to_owned(),
             Duration::UntilTheirNextUntapStep(_) => {
                 "until its controller's next untap step, ".to_owned()
@@ -150,6 +151,12 @@ impl Ctx {
             }
             Duration::WhileAffectedHas(kind) => {
                 format!("{}, ", super::words::while_it_has(kind, "it"))
+            }
+            Duration::WhileSourceTappedAnd(_) => {
+                format!(
+                    "{}, ",
+                    super::while_it_has::while_tapped_and_weaker(&self.this)
+                )
             }
             Duration::WhileAffectedMatches(filter) => {
                 format!("{}, ", super::while_it_has::while_it_is(filter, "it"))

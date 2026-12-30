@@ -1,4 +1,5 @@
-//! The state-based action that removes +1/+1 and -1/-1 counters in pairs (see CR 704.5q).
+//! The state-based actions that remove +1/+1 and -1/-1 counters in pairs (see CR 704.5q) and
+//! counters beyond the most a permanent can have (see CR 704.5r).
 //!
 //! Implements: none. The state-based actions module declares the rule.
 
@@ -7,6 +8,7 @@ use crate::layout::Layout;
 use crate::replacement::event::{self, Sink};
 use crate::state::{CounterKind, State, Zone};
 use crate::table::GameTable;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// Removes +1/+1 and -1/-1 counters in pairs ([CR 704.5q]): "If a permanent has both a +1/+1
 /// counter and a -1/-1 counter on it, N +1/+1 and N -1/-1 counters are removed from it, where N
@@ -50,6 +52,38 @@ pub(super) fn annihilate<L: Layout>(
             let e = s.remove_counters(object, kind, pairs, layered);
             event::settle(s, t, sink, e)?;
         }
+        removed = true;
+    }
+    Ok(removed)
+}
+
+/// Removes the counters beyond the most that a permanent can have ([CR 704.5r]): "If a permanent
+/// with an ability that says it can't have more than N counters of a certain kind on it has more than
+/// N counters of that kind on it, all but N of those counters are removed from it." Like
+/// [`annihilate`], it waits for a check that moves no permanent. Returns whether any were removed.
+///
+/// [CR 704.5r]: https://yawgatog.com/resources/magic-rules/#R7045r
+#[cold]
+#[inline(never)]
+pub(super) fn trim<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<bool, Full> {
+    let mut removed = false;
+    for (slot, kind, limit) in crate::continuous::rule_change::counter_limits(s, t) {
+        let has = s.counters_of(slot, kind).to_u64();
+        let Some(more) = has.checked_sub(u64::from(limit)).filter(|&more| more > 0) else {
+            continue;
+        };
+        let more = L::Count::try_from_u64(more).ok_or(Full::here())?;
+        let Some(object) = s.current(s.object_ref(slot)) else {
+            continue;
+        };
+        crate::zones::counters::note_removed(s, t, slot, kind, more)?;
+        let layered = s.layers_read_counters(t, slot, kind);
+        let e = s.remove_counters(object, kind, more, layered);
+        event::settle(s, t, sink, e)?;
         removed = true;
     }
     Ok(removed)

@@ -5,6 +5,15 @@ use super::{Replaced, Replacement, Rewrite};
 use crate::effect::Players;
 
 impl Replacement {
+    /// "If you would begin your draw step, you may skip that step instead. If you do, you gain
+    /// [life] life." ([`Rewrite::MaySkipStepForLife`]) Fasting.
+    pub const fn may_skip_draw_step(life: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::BeginStep(crate::TurnStep::Draw),
+            rewrite: Rewrite::MaySkipStepForLife(life),
+        }
+    }
+
     /// "If [players] would begin an extra turn, that player skips that turn instead"
     /// ([CR 614.10]): "An effect that causes a player to skip an event, step, phase, or turn is a
     /// replacement effect." It is asked as each extra turn would begin, so a turn already waiting

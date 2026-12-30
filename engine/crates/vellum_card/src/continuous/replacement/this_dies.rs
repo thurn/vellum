@@ -32,6 +32,15 @@ impl Replacement {
         rewrite: Rewrite::ToLibraryBottom,
     };
 
+    /// "If this creature would die, return it to its owner's hand instead. Until that player's next
+    /// turn, that player plays with that card revealed in their hand and can't play it."
+    /// ([CR 614.6](https://yawgatog.com/resources/magic-rules/#R6146),
+    /// [`Rewrite::ToHandRevealedUnplayable`]) Firestorm Phoenix.
+    pub const THIS_DIES_TO_HAND_UNPLAYABLE: Replacement = Replacement {
+        replaces: Replaced::ThisDies,
+        rewrite: Rewrite::ToHandRevealedUnplayable,
+    };
+
     /// "If this permanent would be put into a graveyard, you may put it on top of its owner's
     /// library instead" ([CR 614.1a], [CR 614.6]): "If an event is replaced, it never happens." So
     /// it does not die. A permanent is on the battlefield, so this replaces no other move into a

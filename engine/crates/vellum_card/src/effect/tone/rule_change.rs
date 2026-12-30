@@ -220,6 +220,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::SpendColorAsAnyColor(..)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendAnyTypeForOneSpell
         | Governed::SpendAsAnyColorForAnything
         | Governed::SpendOnlyAs { .. }
         | Governed::SpendColorAsColor { .. }

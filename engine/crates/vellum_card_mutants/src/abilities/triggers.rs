@@ -100,6 +100,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::UntilTheirNextTurn(_)
         | Duration::WhileMonarch(_)
         | Duration::DuringTheirNextTurn
+        | Duration::UntilEndOfYourNextUpkeep
         | Duration::EndOfNextTurn
         | Duration::UntilTheirNextUntapStep(_)
         | Duration::ThroughNextCombat(_)
@@ -113,6 +114,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::UntilThisCardCastFromExile
         | Duration::WhileAffectedHas(_)
         | Duration::WhileAffectedTapped
+        | Duration::WhileSourceTappedAnd(_)
         | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
         | vellum_card::Duration::WhileTapped(_)

@@ -264,6 +264,7 @@ impl Scope<'_> {
             Condition::EnteredThisTurn(objects)
             | Condition::WasCastWith(objects, _)
             | Condition::OnBattlefield(objects)
+            | Condition::StartedTurnUntapped(objects)
             | Condition::Token(objects)
             | Condition::Cast(objects)
             | Condition::CastFrom(objects, _)

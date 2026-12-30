@@ -152,6 +152,11 @@ impl RolloutPolicy {
                         object.zone() == vellum_engine::Zone::Exile && object.owner() == Some(p.me)
                     }),
                     Purpose::Fight => p.fight_worth(d),
+                    // The card of the draw step is worth more than the life for skipping it.
+                    Purpose::SkipStep => false,
+                    // Asked only of a spell that can be paid for without the effect, which waits
+                    // for one that can't.
+                    Purpose::SpendAnyType => false,
                     Purpose::MayExchangeLife => d.prompt.most > d.prompt.count,
                     // Revealing draws a card only after a wrong guess.
                     Purpose::MayRevealHand => d.prompt.most == 1,

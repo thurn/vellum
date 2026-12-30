@@ -559,6 +559,7 @@ impl RuleKind {
                 | Governed::SpendColorAsAnyColor(..)
                 | Governed::Equip(_)
                 | Governed::SpendAnyTypeToCast(_)
+                | Governed::SpendAnyTypeForOneSpell
                 | Governed::SpendAsAnyColorForAnything
                 | Governed::SpendOnlyAs { .. }
                 | Governed::SpendColorAsColor { .. }

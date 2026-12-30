@@ -109,6 +109,10 @@ fn add_with_cause<L: Layout>(
             modular: by.modular,
         },
     )?;
+    let amount = within_limit(game, slot, kind, amount);
+    if amount.is_zero() {
+        return Ok(());
+    }
     if kind == CounterKind::Lore {
         return add_lore(game, object, amount, by);
     }
@@ -159,6 +163,10 @@ fn place<L: Layout>(
             modular: by.modular,
         },
     )?;
+    let amount = within_limit(game, slot, kind, amount);
+    if amount.is_zero() {
+        return Ok(None);
+    }
     if kind == CounterKind::Lore {
         add_lore(game, object, amount, by)?;
         return Ok(None);
@@ -171,6 +179,24 @@ fn place<L: Layout>(
             .add_action_counters(object, kind, amount, layered, action)?
     };
     Ok(Some(by.put(e)))
+}
+
+/// As many of `amount` counters of `kind` as may be put on the permanent in `slot`: one that "can't
+/// have more than seven" gets those that bring it to seven ([`rule_change::counter_limit`]).
+#[inline]
+fn within_limit<L: Layout>(
+    game: &Game<'_, L>,
+    slot: L::Slot,
+    kind: CounterKind,
+    amount: L::Count,
+) -> L::Count {
+    let Some(limit) = rule_change::counter_limit(game.state, game.table, slot, kind) else {
+        return amount;
+    };
+    let has = game.state.counters_of(slot, kind).to_u64();
+    let room = u64::from(limit).saturating_sub(has);
+    // Less than `amount` fits wherever that does.
+    L::Count::try_from_u64(room).map_or(amount, |room| amount.min(room))
 }
 
 /// Lore placement also matches any chapter thresholds it crosses (see CR 715.2b).

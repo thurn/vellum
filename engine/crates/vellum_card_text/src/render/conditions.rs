@@ -213,6 +213,9 @@ impl Ctx {
                 self.put_counter(who, what, kind, true)
             }
             Condition::ReceivedCounterThisTurn(what) => self.received_counter(what, true),
+            Condition::StartedTurnUntapped(objects) => {
+                format!("{} started the turn untapped", self.objects(objects))
+            }
             Condition::EnteredThisTurn(objects) => {
                 format!("{} entered this turn", self.objects(objects))
             }

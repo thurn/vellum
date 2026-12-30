@@ -553,6 +553,16 @@ impl Ctx {
             (Replaced::ThisDies, Rewrite::ToLibraryBottom) => vec![format!(
                 "if {this} would die, put it on the bottom of its owner's library instead"
             )],
+            (Replaced::ThisDies, Rewrite::ToHandRevealedUnplayable) => vec![format!(
+                "if {this} would die, return it to its owner's hand instead. Until that player's \
+                 next turn, that player plays with that card revealed in their hand and can't \
+                 play it"
+            )],
+            (Replaced::BeginStep(step), Rewrite::MaySkipStepForLife(life)) => vec![format!(
+                "if you would begin your {} step, you may skip that step instead. If you do, you gain \
+                 {life} life",
+                super::words::step_name(step)
+            )],
             (Replaced::ThisDies, Rewrite::MayToLibraryTop) => vec![format!(
                 "if {this} would be put into a graveyard, you may put it on top of its owner's \
                  library instead"
@@ -650,6 +660,7 @@ impl Ctx {
                 | Replaced::Destroyed(_)
                 | Replaced::DestroyedMatching(_)
                 | Replaced::NextEnter(_)
+                | Replaced::BeginStep(_)
                 | Replaced::BeginTurn
                 | Replaced::BeginExtraTurn(_)
                 | Replaced::ThisUntapsInUntapStep
@@ -696,6 +707,8 @@ impl Ctx {
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
+                | Rewrite::MaySkipStepForLife(_)
+                | Rewrite::ToHandRevealedUnplayable
                 | Rewrite::MayInstead
                 | Rewrite::ToLibraryBottom
                 | Rewrite::MayToLibraryTop

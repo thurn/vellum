@@ -241,6 +241,9 @@ pub struct Permanent {
     /// Doesn't untap during its controller's next untap step.
     #[serde(default, skip_serializing_if = "is_default")]
     pub skips_next_untap: bool,
+    /// Whether it skips the untap after that one too.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub skips_untap_after_next: bool,
     /// The seat of the player who exerted it, until that player's next untap step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exerted_by: Option<u8>,
@@ -463,7 +466,8 @@ impl Checkpoint {
             // The checkpoint already includes the result of this untap step. The step
             // consumes the mark, leaving the next turn's untap alone (see CR 502.3).
             if b.skips_next_untap || (b.tapped && b.controller == self.active) {
-                s.mark(slot, ObjectMarks::SKIPS_NEXT_UNTAP).map_err(full)?;
+                s.skip_untaps(slot, if b.skips_untap_after_next { 2 } else { 1 })
+                    .map_err(full)?;
             }
             if let Some(seat) = b.exerted_by {
                 let seat = Seat::try_new(seat).ok_or_else(|| format!("no seat {seat}"))?;
@@ -801,6 +805,7 @@ fn permanent<L: Layout>(
         solved: s.is_solved(slot),
         monstrous: s.is_monstrous(slot),
         skips_next_untap: s.marks(slot).contains(ObjectMarks::SKIPS_NEXT_UNTAP),
+        skips_untap_after_next: s.skips_untap_after_next(slot),
         exerted_by: s.marks(slot).exerter().map(Seat::get),
         known: if face.ix().is_face_down() {
             knowers(s, slot)

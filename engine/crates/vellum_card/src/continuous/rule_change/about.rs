@@ -494,6 +494,7 @@ impl Governed {
             | Governed::CountedAsNamedBySpell { .. }
             | Governed::CantTargetWhenCasting(_)
             | Governed::SpendAsAnyColorToCast(_)
+            | Governed::SpendAnyTypeForOneSpell
             | Governed::SpendAsAnyColorForAnything
             | Governed::SpendOnlyAs { .. }
             | Governed::SpendColorAsColor { .. }

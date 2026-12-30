@@ -55,6 +55,9 @@ pub(super) fn instruction<L: Layout>(
             }
             Ok(outcome)
         }
+        NextTime::SkipUntaps { objects, steps } => {
+            crate::actions::tap::skip_next_untap_instruction(run, objects, steps)
+        }
         NextTime::SkipUntapOf { objects, player } => {
             let mut left = run.permanents(objects);
             let named = run.scene().players(player);

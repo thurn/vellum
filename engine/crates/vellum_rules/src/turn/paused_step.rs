@@ -45,6 +45,10 @@ pub(crate) fn end_step<L: Layout>(
     x: &mut Scratch<L>,
     a: &mut dyn Answers<L>,
 ) -> Result<(), Full> {
+    // The next step may be skipped as it would begin (see CR 614.10), which is asked before it does.
+    if crate::replacement::steps::may_ask(s, t) {
+        return run_pausing(s, t, x, a, PausedRun::TurnStart).map(|_| ());
+    }
     if turn::end_step_before_actions(s, t, &mut x.events)? {
         if causes_events(s.turn().step(), t) && crate::replacement::step_may_ask(s, t, &x.events) {
             step_actions(s, t, x, a)?;
@@ -286,6 +290,10 @@ fn run<L: Layout>(
     let mut acted = true;
     let done = match which {
         PausedRun::ReplacingLoss => crate::sba::check(s, t, sink).map(|did| acted = did),
+        // A turn begins once a cleanup step has ended, or as the game does.
+        PausedRun::TurnStart if s.turn().step() != TurnStep::Cleanup && s.turn().number() != 0 => {
+            turn::end_step(s, t, sink)
+        }
         PausedRun::TurnStart => turn::replay_turn_replacements(s, t, sink),
         PausedRun::Returning => event::return_waiting(s, t, sink),
         PausedRun::StepActions if s.turn().number() == 0 => {

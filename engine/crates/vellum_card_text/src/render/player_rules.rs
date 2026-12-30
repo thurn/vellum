@@ -445,6 +445,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::UntilYourNextTurn) => format!("until your next turn, {clause}"),
         Some(Duration::UntilYourNextEndStep) => format!("until your next end step, {clause}"),
         Some(Duration::UntilYourNextUpkeep) => format!("until your next upkeep, {clause}"),
+        Some(Duration::UntilEndOfYourNextUpkeep) => {
+            format!("until the end of your next upkeep, {clause}")
+        }
         Some(Duration::EndOfNextTurn) => format!("this turn and next turn, {clause}"),
         Some(Duration::UntilTheirNextUntapStep(_)) => {
             format!("until its controller's next untap step, {clause}")
@@ -485,6 +488,12 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         }
         Some(Duration::WhileAffectedHas(kind)) => {
             format!("{}, {clause}", super::words::while_it_has(kind, "it"))
+        }
+        Some(Duration::WhileSourceTappedAnd(_)) => {
+            format!(
+                "{}, {clause}",
+                super::while_it_has::while_tapped_and_weaker("this permanent")
+            )
         }
         Some(Duration::WhileAffectedMatches(filter)) => {
             format!(

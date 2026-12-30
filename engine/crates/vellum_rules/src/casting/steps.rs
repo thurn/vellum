@@ -133,6 +133,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::ModeChooser
         | CastStep::OpponentMode(_)
         | CastStep::Reduced
+        | CastStep::SpendAnyType
         | CastStep::CostChoice
         | CastStep::AssistHelper
         | CastStep::AssistPay(_)
@@ -225,6 +226,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::ModeChooser
             | CastStep::OpponentMode(_)
             | CastStep::Reduced
+            | CastStep::SpendAnyType
             | CastStep::CostChoice
             | CastStep::AssistHelper
             | CastStep::AssistPay(_)
@@ -376,6 +378,9 @@ pub(super) fn pay_total<L: Layout>(
     sink: &mut Sink<L>,
     mut c: Casting<L>,
 ) -> Result<(), Full> {
+    if super::one_spell::asks(s, t, &mut c)? {
+        return Ok(());
+    }
     if t.can(Capability::Phyrexian)
         && (super::life_for_less::asks(s, t, &mut c)? || super::color_for_life::asks(s, t, &mut c)?)
     {

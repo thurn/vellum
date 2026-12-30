@@ -89,6 +89,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::ReceivedCounterThisTurn(_)
         | Condition::PutCounterThisTurn(..)
+        | Condition::StartedTurnUntapped(_)
         | Condition::OnBattlefield(_)
         | Condition::StrictlyGreatestPower(_)
         | Condition::Cast(_)

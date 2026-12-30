@@ -29,7 +29,9 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
         {
             ToneAcc::One(TargetTone::Harmful)
         }
-        NextTime::ReturnAsYouUntap(objects) if is_target_obj(objects, target) => {
+        NextTime::ReturnAsYouUntap(objects) | NextTime::SkipUntaps { objects, .. }
+            if is_target_obj(objects, target) =>
+        {
             ToneAcc::One(TargetTone::Harmful)
         }
         NextTime::AdaptAsBare(objects) if is_target_obj(objects, target) => {
@@ -45,6 +47,7 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
         | NextTime::KeepAllTapped(..)
         | NextTime::TapAndSkipUntapOf { .. }
         | NextTime::SkipUntapOf { .. }
+        | NextTime::SkipUntaps { .. }
         | NextTime::LoseGame { .. } => ToneAcc::None,
     }
 }

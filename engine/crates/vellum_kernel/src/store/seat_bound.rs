@@ -40,11 +40,14 @@ pub enum SeatBoundKind {
     /// turn begins it becomes [`Duration::EndOfThisTurnsCombat`](super::Duration)
     /// (`State::shorten`).
     NextTurnsCombat,
+    /// "Until the end of your next upkeep", before that step has begun: as that player's next upkeep
+    /// begins it becomes [`Duration::EndOfThisUpkeep`](super::Duration) (`State::shorten`).
+    EndOfNextUpkeep,
 }
 
 impl SeatBoundKind {
     /// Every kind, in order.
-    const ALL: [SeatBoundKind; 10] = [
+    const ALL: [SeatBoundKind; 11] = [
         SeatBoundKind::NextTurn,
         SeatBoundKind::NextEndStep,
         SeatBoundKind::YouControlSource,
@@ -55,6 +58,7 @@ impl SeatBoundKind {
         SeatBoundKind::Monarch,
         SeatBoundKind::NextUntapStep,
         SeatBoundKind::NextTurnsCombat,
+        SeatBoundKind::EndOfNextUpkeep,
     ];
 }
 
@@ -128,6 +132,12 @@ pub enum SeatBound {
     NextTurnsCombatP3,
     NextTurnsCombatP4,
     NextTurnsCombatP5,
+    EndOfNextUpkeepP0,
+    EndOfNextUpkeepP1,
+    EndOfNextUpkeepP2,
+    EndOfNextUpkeepP3,
+    EndOfNextUpkeepP4,
+    EndOfNextUpkeepP5,
 }
 
 impl SeatBound {
@@ -193,6 +203,12 @@ impl SeatBound {
         SeatBound::NextTurnsCombatP3,
         SeatBound::NextTurnsCombatP4,
         SeatBound::NextTurnsCombatP5,
+        SeatBound::EndOfNextUpkeepP0,
+        SeatBound::EndOfNextUpkeepP1,
+        SeatBound::EndOfNextUpkeepP2,
+        SeatBound::EndOfNextUpkeepP3,
+        SeatBound::EndOfNextUpkeepP4,
+        SeatBound::EndOfNextUpkeepP5,
     ];
 
     /// The duration of `kind` that names `seat`.
@@ -299,6 +315,8 @@ mod tests {
             Duration::UntilPlayerCasts,
             Duration::WhileTopOfLibrary,
             Duration::EndOfThisTurnsCombat,
+            Duration::EndOfThisUpkeep,
+            Duration::WhileSourceTappedAndMatches,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

@@ -107,6 +107,7 @@ impl RuleKind {
                 | RuleKind::PreventDamageBy
                 | RuleKind::SkipStep
                 | RuleKind::SpendAsAnyColor
+                | RuleKind::SpendAnyTypeForOneSpell
                 | RuleKind::SpendAnyTypeToCast
                 | RuleKind::SpendAsAnyColorToCast
                 | RuleKind::SpendAsAnyColorForAnything

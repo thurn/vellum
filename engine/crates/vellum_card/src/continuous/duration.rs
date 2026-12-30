@@ -204,6 +204,17 @@ pub enum Duration {
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileAffectedMatches(&'static Filter),
+    /// "For as long as this creature remains tapped and that creature's power remains less than or
+    /// equal to this creature's power": it lasts while the effect's source stays tapped and the
+    /// permanent it affects passes this filter, which compares with the source's power
+    /// ([`crate::StatValue::SourcePower`]). The first moment either is false ends it for good
+    /// ([CR 611.2b]), and it never starts if the source untapped after the ability was put on the
+    /// stack or the filter fails as the ability resolves. Who controls the source doesn't matter,
+    /// and a permanent that is no creature has power 0. Only an [`crate::Effect::Modify`] of a
+    /// target takes it, and one card names one such filter. Old Man of the Sea.
+    ///
+    /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+    WhileSourceTappedAnd(&'static Filter),
     /// "Until this creature is turned face down" ([CR 611.2a]), of the copy effect a permanent
     /// takes as it enters or is turned face up. It ends as the permanent is turned face down.
     /// Only the two copy replacements take it
@@ -250,6 +261,15 @@ pub enum Duration {
     ///
     /// [CR 500.6]: https://yawgatog.com/resources/magic-rules/#R5006
     UntilYourNextUpkeep,
+    /// "Until the end of your next upkeep": it ends as the next upkeep step of the ability's
+    /// controller ends ([CR 611.2a]), and not as that step begins as
+    /// [`Duration::UntilYourNextUpkeep`] does. One created during that player's upkeep lasts
+    /// through their next one, so an ability that triggers each upkeep renews it before it ends.
+    /// An upkeep that is skipped doesn't end it. Only an [`crate::Effect::Modify`] takes it.
+    /// Halfdane.
+    ///
+    /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
+    UntilEndOfYourNextUpkeep,
     /// "This turn and next turn": it ends in the cleanup step of the next turn, whoever takes it,
     /// as "this turn" effects end then ([CR 514.2]): "all damage marked on permanents (including
     /// phased-out permanents) is removed and all “until end of turn” and “this turn” effects end."

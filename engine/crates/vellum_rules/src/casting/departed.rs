@@ -123,6 +123,7 @@ fn refresh_question<L: Layout>(
         | CastStep::ModeChooser
         | CastStep::OpponentMode(_)
         | CastStep::Reduced
+        | CastStep::SpendAnyType
         | CastStep::CostChoice
         | CastStep::Gift => {
             if !(c.triggered() || cast_payable(s, t)) || !choices_left(s, t, entry, c) {

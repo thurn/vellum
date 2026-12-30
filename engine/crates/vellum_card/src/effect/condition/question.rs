@@ -733,6 +733,10 @@ pub enum Condition {
     /// "If you had no cards in hand at the beginning of this turn": each of the players had an empty
     /// hand as the turn began, before its first step ([CR 500.1](https://yawgatog.com/resources/magic-rules/#R5001)). Mindstorm Crown.
     HadNoCardsInHandAtTurnStart(Players),
+    /// "If Rasputin started the turn untapped" ([CR 110.5](https://yawgatog.com/resources/magic-rules/#R1105)): each of the objects was on the
+    /// battlefield and untapped as this turn began, before anything untapped in its first step. One
+    /// that entered or phased in since didn't start the turn. Rasputin Dreamweaver.
+    StartedTurnUntapped(Objects),
     /// "If you were the monarch as the turn began" ([CR 726.1](https://yawgatog.com/resources/magic-rules/#R7261)): there is such a player, and
     /// each held the designation as this turn began, before its first step, whoever has been the
     /// monarch since. Knights of the Black Rose.
