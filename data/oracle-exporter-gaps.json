@@ -79,6 +79,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Composer of Spring",
+    "scenario": "generated 7: cast a matching spell on the battlefield",
+    "gap": "XMage asks whether to put a card from hand and then which one through its conditional effect, and the exported test leaves the card in hand. Vellum and Forge play the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Conclave Sledge-Captain",
     "scenario": "Three backups on one creature give it three damage triggers",
     "gap": "The exporter answers XMage's trigger-order choice by card, and XMage lists the three identical backup triggers under one text, so the scripted choice count does not match and the game stops."

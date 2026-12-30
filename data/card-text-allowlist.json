@@ -21560,5 +21560,49 @@
     "missing": [],
     "extra": [],
     "order": "deal, activate, activate -> deal, activate"
+  },
+  "Cartographer's Hawk": {
+    "reason": "wording",
+    "note": "The renderer says the land comparison as a condition of the damaged player that is read as the combat damage is dealt, which is when the trigger event is matched.",
+    "missing": [],
+    "extra": [
+      "while"
+    ]
+  },
+  "Court of Garenbrig": {
+    "reason": "wording",
+    "note": "Each target must receive a counter, so any number of targets for two counters is up to two targets.",
+    "missing": [
+      "2",
+      "up"
+    ],
+    "extra": [
+      "any"
+    ]
+  },
+  "Extract from Darkness": {
+    "reason": "wording",
+    "note": "You choose a creature card in a graveyard as the spell resolves and return it under your control, which is putting it onto the battlefield.",
+    "missing": [
+      "battlefield",
+      "you"
+    ],
+    "extra": []
+  },
+  "Fell Beast of Mordor": {
+    "reason": "wording",
+    "note": "The renderer names the number of +1/+1 counters in place of X; both amounts are that same number.",
+    "missing": [],
+    "extra": [
+      "+1/+1"
+    ]
+  },
+  "Legolas Greenleaf": {
+    "reason": "wording",
+    "note": "The renderer prints the card name where Oracle text uses the short name Legolas.",
+    "missing": [
+      "legola"
+    ],
+    "extra": []
   }
 }
