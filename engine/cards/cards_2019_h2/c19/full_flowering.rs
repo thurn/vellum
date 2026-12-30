@@ -19,18 +19,19 @@ pub mod scenarios {
 
     const CARD_NAME: &str = Card::FullFlowering;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Full Flowering with X of 2 makes two copies of a Saproling",
-    )
-    .interaction(&[Card::Sprout])
-    .hand(P0, &[Card::Sprout, CARD_NAME])
-    .battlefield(P0, &[Card::Forest; 6])
-    .actions(&[
-        ME.casts(Card::Sprout),
-        Resolve,
-        ME.casts(CARD_NAME),
-        ME.x(2),
-        Resolve,
-        ME.controls("Saproling Token", 3),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Full Flowering with X of 2 makes two copies of a Saproling")
+                .interaction(&[Card::Sprout])
+                .hand(P0, &[Card::Sprout, CARD_NAME])
+                .battlefield(P0, &[Card::Forest; 6])
+                .actions(&[
+                    ME.casts(Card::Sprout),
+                    Resolve,
+                    ME.casts(CARD_NAME),
+                    ME.x(2),
+                    Resolve,
+                    ME.controls("Saproling Token", 3),
+                ]),
+        ];
 }

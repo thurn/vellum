@@ -14,21 +14,21 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::BoneyardMycodrax
     .abilities(&[
         Ability::static_ability(&LayerSpec {
-        affected: Objects::This,
-        condition: None,
-        modifications: &[pt_are(
-            &Amount::Count(&Objects::Other(&cards_in(
-                Zone::Graveyard,
-                &Players::You,
-                Filter::Types(Types::CREATURE),
-            ))),
-            &Amount::Count(&Objects::Other(&cards_in(
-                Zone::Graveyard,
-                &Players::You,
-                Filter::Types(Types::CREATURE),
-            ))),
-        )],
-    }),
+            affected: Objects::This,
+            condition: None,
+            modifications: &[pt_are(
+                &Amount::Count(&Objects::Other(&cards_in(
+                    Zone::Graveyard,
+                    &Players::You,
+                    Filter::Types(Types::CREATURE),
+                ))),
+                &Amount::Count(&Objects::Other(&cards_in(
+                    Zone::Graveyard,
+                    &Players::You,
+                    Filter::Types(Types::CREATURE),
+                ))),
+            )],
+        }),
         Ability::scavenge(mana("{4}{B}")),
     ])
     .card();
