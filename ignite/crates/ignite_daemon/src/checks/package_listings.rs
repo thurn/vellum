@@ -632,8 +632,8 @@ impl Checks {
         for check in names.iter().filter(|check| check.family() == name) {
             let (_, path) = check.as_str().split_once(':')?;
             let (member, path) = path.split_once("::")?;
-            let (first, case) = path.split_once("::")?;
-            if member != package || case.is_empty() {
+            let (first, _) = path.split_once("::")?;
+            if member != package {
                 return None;
             }
             // `first` names an integration test, a module of the library, or both: the two
