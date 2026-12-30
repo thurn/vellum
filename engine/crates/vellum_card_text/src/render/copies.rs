@@ -20,6 +20,7 @@ mod groups;
 mod other_abilities;
 mod place;
 mod spells;
+mod whole;
 pub(in crate::render) use conditional::with_type_counters;
 use conditional::{given_supertypes, joined, subtype_and_card_types, tapped_attacking_before};
 
@@ -259,94 +260,6 @@ impl Ctx {
         };
         let each = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
         Some((each, "that permanent"))
-    }
-
-    /// The exceptions said as one description of the token, where they make one: "it's a 5/5
-    /// black Demon", with power, toughness, colors and creature type in one.
-    fn whole_exception(&mut self, changes: &[CopyChange], count: Amount) -> Option<String> {
-        match changes {
-            [
-                CopyChange::WithoutSupertypes(set),
-                CopyChange::StartingLoyalty(n),
-            ] if *set == crate::Supertypes::LEGENDARY && count == Amount::Fixed(1) => {
-                Some(format!("not legendary and its starting loyalty is {n}"))
-            }
-            // "Except it's a 0/2 Thopter artifact creature with flying in addition to its
-            // other types".
-            [
-                CopyChange::PowerToughness(p, t),
-                CopyChange::AddSubtype(subtype),
-                CopyChange::AddCardTypes(types),
-                CopyChange::AddKeywords(keywords),
-            ] if count == Amount::Fixed(1) => {
-                let types = super::words::a_types(*types);
-                let types = types.split_once(' ').map_or("", |(_, types)| types);
-                let what = with_article(&format!("{p}/{t} {} {types}", subtype.name()));
-                let keywords = super::words::list(&super::words::keywords(*keywords), "and");
-                Some(format!(
-                    "{what} with {keywords} in addition to its other types"
-                ))
-            }
-            // "Except it's a 3/3 Golem artifact creature in addition to its other types".
-            [
-                CopyChange::PowerToughness(p, t),
-                CopyChange::AddSubtype(subtype),
-                CopyChange::AddCardTypes(types),
-            ] if count == Amount::Fixed(1) => {
-                let types = super::words::a_types(*types);
-                let types = types.split_once(' ').map_or("", |(_, types)| types);
-                let what = with_article(&format!("{p}/{t} {} {types}", subtype.name()));
-                Some(format!("{what} in addition to its other types"))
-            }
-            [
-                CopyChange::PowerToughness(p, t),
-                CopyChange::Colors(colors),
-                CopyChange::CreatureType(subtype),
-            ] if count == Amount::Fixed(1) => {
-                let colors = super::words::color_words(colors.read(&self.words));
-                Some(with_article(&format!(
-                    "{p}/{t} {colors} {}",
-                    subtype.name()
-                )))
-            }
-            // "Except it's a Food artifact with "...," and it loses all other card types", with a
-            // comma in place of the quoted sentence's period.
-            [
-                CopyChange::SetCardTypes(types),
-                CopyChange::CreatureType(subtype),
-                CopyChange::Has(ix),
-            ] if count == Amount::Fixed(1) => {
-                let types = super::words::types(*types).join(" ");
-                let kind = with_article(&format!("{} {types}", subtype.name()));
-                let this = std::mem::replace(&mut self.this, "this token".to_owned());
-                let granted = self.granted(*ix).replace(".\"", ",\"");
-                self.this = this;
-                Some(format!(
-                    "{kind} with {granted} and it loses all other card types"
-                ))
-            }
-            // "Except it's a 1/1 red Balloon creature in addition to its other colors and
-            // types", then what it has.
-            [
-                CopyChange::PowerToughness(p, t),
-                CopyChange::AddColors(colors),
-                CopyChange::AddSubtype(subtype),
-                rest @ ..,
-            ] if count == Amount::Fixed(1) => {
-                let colors = super::words::color_words(colors.read(&self.words));
-                let what = with_article(&format!("{p}/{t} {colors} {}", subtype.name()));
-                let mut has = String::new();
-                for &change in rest {
-                    has.push_str(" and ");
-                    has.push_str(&self.copy_change(change, false));
-                }
-                Some(format!(
-                    "{what} creature in addition to its other colors and types{has}"
-                ))
-            }
-            _ if count == Amount::Fixed(1) => self.creature_instead(changes),
-            _ => None,
-        }
     }
 
     /// One change a copy exception makes, as "except" says it: "it's 7/7", "it's an Illusion
