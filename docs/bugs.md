@@ -47,6 +47,7 @@ was not found and fixed in the same session. Newest first.
   restriction can ask for. Writing the same restriction for "at least two other
   creatures" found it. Guard: the tests in `combat/stacks/company.rs` of
   `vellum_rules_tests`.
+
 - With a creature mutated over a permanent that gives spells a triggered ability
   as they are cast, casting such a spell stopped the game with an index out of
   range. `visit` in `stack/trigger/exile_grants.rs` read the ability from the
@@ -13551,6 +13552,7 @@ was not found and fixed in the same session. Newest first.
   defending player, through `defenders::removed_defender`. Guard: the scenarios
   `an_attacker_whose_planeswalker_left_can_be_blocked` in
   `vellum_rules_tests::combat`.
+
 - A card in exile that its player could play for its cost for as long as it
   stayed there, and also cast without paying its mana cost as "a spell from
   among" some cards, was offered for its cost alone. The rules read one
