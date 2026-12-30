@@ -175,6 +175,7 @@ adventurous-eater-have-a-bite/have-a-bite-cannot-be-cast-without-a-creature-to-t
 adventurous-eater-have-a-bite/have-a-bite-does-not-resolve-after-losing-its-only-target
 adventurous-eater-have-a-bite/have-a-bite-remains-on-the-stack-when-adventurous-eater-leaves
 adventurous-eater-have-a-bite/have-a-bite-remains-on-the-stack-when-adventurous-eater-leaves-1
+adventurous-eater-have-a-bite/have-a-bite-waits-in-exile-for-its-controller
 adventurous-eater-have-a-bite/in-the-graveyard-adventurous-eater-is-not-a-sorcery-card
 adventurous-eater-have-a-bite/losing-all-abilities-does-not-unprepare-adventurous-eater
 adventurous-eater-have-a-bite/preparing-adventurous-eater-again-leaves-just-one-have-a-bite
