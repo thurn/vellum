@@ -86,7 +86,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         | KeywordEffect::Exploit
         | KeywordEffect::LookAgainForLife { .. }
         // Its instructions have neighbours of their own.
-        | KeywordEffect::NextTime(NextTime::LoseGame { .. }) => {}
+        | KeywordEffect::NextTime(NextTime::LoseGame { .. })
+        // It already does nothing.
+        | KeywordEffect::RollPlanarDie => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
         KeywordEffect::Champion { filter } => champion(*filter, add),
         KeywordEffect::WishUnrevealed { filter, to } => {
@@ -187,8 +189,6 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 Effect::NOTHING,
             );
         }
-        // It already does nothing.
-        KeywordEffect::RollPlanarDie => {}
         KeywordEffect::Haunt => add(Kind::Keyword, "no haunt".to_owned(), Effect::NOTHING),
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
         KeywordEffect::PhaseIn(_) => add(
