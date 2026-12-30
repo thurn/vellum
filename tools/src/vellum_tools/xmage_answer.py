@@ -393,7 +393,12 @@ def queue_answer(
             if card is None
             else java_string(p.object_name(card))
         )
-        exporter.emit(f"setChoice({who}, {name});")
+        asks = xmage_classes.uses(source or "", "player.chooseUse(")
+        if asks:
+            # The Wedding of River Song asks yes or no before it asks which card.
+            exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
+        if card is not None or not asks:
+            exporter.emit(f"setChoice({who}, {name});")
         return
     if (
         kind == "ChooseUpTo"

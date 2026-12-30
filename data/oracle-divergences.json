@@ -20687,5 +20687,34 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Parting of the Ways",
+    "scenario": [
+      "The Parting of the Ways destroys one artifact of each opponent"
+    ],
+    "reason": [
+      "Chapter III's DestroyTargetEffect keeps the default ",
+      "FirstTargetPointer, which reads only the first of the targets that ",
+      "ForEachPlayerTargetsAdjuster adds, one for each opponent, so with ",
+      "several opponents only the first one's artifact is destroyed. An ",
+      "EachTargetPointer would read them all."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/t/ThePartingOfTheWays.java#ThePartingOfTheWays"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]
