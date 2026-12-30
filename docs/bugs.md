@@ -56,7 +56,6 @@ was not found and fixed in the same session. Newest first.
   matcher of the trigger looked for the land where it was, and it had already
   left. It now reads the land as it last was. Guard:
   `a_land_that_left_is_read_as_it_last_was` in `vellum_rules_tests`.
-
 - A permanent defined to enter with one counter for each cast of its
   controller's commander passed the card check, but entered with none unless the
   game also had a card that pays with objects: the interpreter counted only the
