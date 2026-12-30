@@ -30,29 +30,30 @@ pub mod scenarios {
 
     const SPELL: &str = Card::DreamCache;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Two cards go together to the bottom of the library")
-            .battlefield(P0, &[Card::Island; 3])
-            .hand(P0, &[SPELL, Card::Swamp, Card::Mountain])
-            .library(P0, &[Card::Island; 4])
-            .actions(&[
-                ME.casts(SPELL),
-                Resolve,
-                ME.chooses_form(1),
-                ME.chooses(DecisionKind::ChooseObject, Card::Swamp),
-                ME.chooses(DecisionKind::ChooseObject, Card::Mountain),
-                // The two cards go on the bottom in the order their owner picks.
-                ME.chooses(DecisionKind::ChooseObject, Card::Swamp),
-                ME.has(Zone::Hand, Card::Island, 3),
-                ME.has_cards(Zone::Hand, 3),
-                ME.has_cards(Zone::Library, 3),
-                ME.has(Zone::Library, Card::Swamp, 1),
-                ME.has(Zone::Library, Card::Mountain, 1),
-                ME.has(Zone::Hand, Card::Swamp, 0),
-                // The next draw takes the Island that stayed above the two cards.
-                advance_to(3, TurnStep::PrecombatMain),
-                ME.has(Zone::Hand, Card::Swamp, 0),
-                ME.has(Zone::Hand, Card::Mountain, 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Two cards go together to the bottom of the library")
+                .battlefield(P0, &[Card::Island; 3])
+                .hand(P0, &[SPELL, Card::Swamp, Card::Mountain])
+                .library(P0, &[Card::Island; 4])
+                .actions(&[
+                    ME.casts(SPELL),
+                    Resolve,
+                    ME.chooses_form(1),
+                    ME.chooses(DecisionKind::ChooseObject, Card::Swamp),
+                    ME.chooses(DecisionKind::ChooseObject, Card::Mountain),
+                    // The two cards go on the bottom in the order their owner picks.
+                    ME.chooses(DecisionKind::ChooseObject, Card::Swamp),
+                    ME.has(Zone::Hand, Card::Island, 3),
+                    ME.has_cards(Zone::Hand, 3),
+                    ME.has_cards(Zone::Library, 3),
+                    ME.has(Zone::Library, Card::Swamp, 1),
+                    ME.has(Zone::Library, Card::Mountain, 1),
+                    ME.has(Zone::Hand, Card::Swamp, 0),
+                    // The next draw takes the Island that stayed above the two cards.
+                    advance_to(3, TurnStep::PrecombatMain),
+                    ME.has(Zone::Hand, Card::Swamp, 0),
+                    ME.has(Zone::Hand, Card::Mountain, 0),
+                ]),
+        ];
 }

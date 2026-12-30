@@ -13,7 +13,11 @@ pub static CARD: CardDef = Printed::DeathOrGlory
     .abilities(&[Ability::spell().effect(&sequence(&[
         choose_value(you(), ChosenKind::Opponent),
         Effect::Choice(ChoiceEffect::SeparateObjects {
-            objects: cards_in(Zone::Graveyard, &Players::You, Filter::Types(Types::CREATURE)),
+            objects: cards_in(
+                Zone::Graveyard,
+                &Players::You,
+                Filter::Types(Types::CREATURE),
+            ),
             separator: Players::You,
             chooser: Players::Chosen,
             chosen_zone: Zone::Exile,

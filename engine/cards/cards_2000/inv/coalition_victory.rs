@@ -18,7 +18,10 @@ const EVERY_LAND_TYPE_AND_COLOR: Condition = Condition::All(&[
         Amount::Fixed(5),
     ),
     Condition::Compare(
-        Amount::Distinct(Quality::Color, &permanents(Filter::All(&[creature(), yours()]))),
+        Amount::Distinct(
+            Quality::Color,
+            &permanents(Filter::All(&[creature(), yours()])),
+        ),
         Comparison::AtLeast,
         Amount::Fixed(5),
     ),

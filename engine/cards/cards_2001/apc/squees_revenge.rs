@@ -41,17 +41,18 @@ pub mod scenarios {
 
     const SPELL: &str = Card::SqueesRevenge;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Choosing zero flips no coin and draws no card")
-            .battlefield(P0, &[Card::Island, Card::Mountain, Card::Mountain])
-            .hand(P0, &[SPELL])
-            .library(P0, &[Card::Island; 3])
-            .actions(&[
-                ME.casts(SPELL),
-                Resolve,
-                ME.chooses_number(0),
-                ME.has_cards(Zone::Hand, 0),
-                ME.has_cards(Zone::Library, 3),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Choosing zero flips no coin and draws no card")
+                .battlefield(P0, &[Card::Island, Card::Mountain, Card::Mountain])
+                .hand(P0, &[SPELL])
+                .library(P0, &[Card::Island; 3])
+                .actions(&[
+                    ME.casts(SPELL),
+                    Resolve,
+                    ME.chooses_number(0),
+                    ME.has_cards(Zone::Hand, 0),
+                    ME.has_cards(Zone::Library, 3),
+                ]),
+        ];
 }

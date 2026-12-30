@@ -25,5 +25,8 @@ pub static CARD: CardDef = Printed::Besmirch
         ]))])
     .wordings(&[Wording::of(0)
         .joined(&[Join::And, Join::Stop, Join::And])
-        .refers(&[(0, Reference::It), (1, Reference::That(ReferenceNoun::Creature))])])
+        .refers(&[
+            (0, Reference::It),
+            (1, Reference::That(ReferenceNoun::Creature)),
+        ])])
     .card();
