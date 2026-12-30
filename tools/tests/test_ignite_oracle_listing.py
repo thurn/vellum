@@ -1061,8 +1061,22 @@ def test_a_played_batch_reads_each_card_record_once(
     entries: list[dict[str, object]] = json.loads(FIXTURE.read_text())
     entries.append(dict(entries[0], name="one Vellum fails", failure="boom"))
     fake = Fake(tmp_path, monkeypatch, entries)
-    cards = set(scenario_names.named_cards(entries))
-    write_store(fake.repo, {name: "Flying" for name in cards})
+    cards: set[str] = set(scenario_names.named_cards(entries))
+    card_store.write(
+        fake.repo / "data" / "card-store.tsv",
+        [
+            card_store.line(
+                "card",
+                name,
+                {
+                    "name": name,
+                    "scryfall_id": name,
+                    "faces": [{"name": name, "type_line": "Creature"}],
+                },
+            )
+            for name in cards
+        ],
+    )
     monkeypatch.setattr(card_store, "STORE", fake.repo / "data" / "card-store.tsv")
     monkeypatch.setattr(adapter.oracles, "checkout", lambda _: tmp_path)
     read_values: Callable[[card_store.Store, str], tuple[bytes, ...]] = (
