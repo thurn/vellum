@@ -378,7 +378,7 @@ fn an_ability_is_copied_for_each_other_permanent_and_player() {
     g.main(me);
     let ping = Opt::Activate {
         slot: pinger,
-        ability: crate::facade::AbilityRef::Own(vellum_card::AbilityIx::new(0)),
+        ability: vellum_card::ObjectAbility::own(0),
     };
     g.pick(ping);
     g.pick(Opt::Player(them));
