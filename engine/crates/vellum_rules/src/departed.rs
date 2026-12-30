@@ -66,7 +66,6 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::InCombatWith(side, vellum_card::Objects::This) => {
             s.in_combat_with_x(row.object(), side, x)
         }
-        // Kept only of what a cost sacrificed (`casting::parts::record_paid`).
         Filter::Modified => row.was_modified(),
         // The chosen number plus one, or zero for none, is X here too. See CR 208.3: a creature
         // alone had power and toughness on the battlefield.

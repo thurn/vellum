@@ -379,7 +379,7 @@ macro_rules! with_first_capabilities {
             /// ([`vellum_card::CostPart::PaidCardManaCost`]), which the same reader works out.
             GivesCardAbilities = 199,
             /// A card asks whether a permanent is or was modified ([`vellum_card::Filter::Modified`]),
-            /// so what a cost sacrifices keeps whether it was ([`crate::state::LastKnown::was_modified`]).
+            /// so a permanent that leaves keeps whether it was ([`crate::state::LastKnown::was_modified`]).
             ReadsModified = 201,
             /// An ability chooses a mode or a card name "that hasn't been chosen"
             /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]), so a permanent that leaves while one of

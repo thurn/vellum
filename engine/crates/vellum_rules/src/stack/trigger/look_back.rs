@@ -59,6 +59,7 @@ pub(crate) fn match_look_back<L: Layout>(
                 Capability::RemembersModes,
                 Capability::ExploresAfterLeaving,
                 Capability::ReadsChosen,
+                Capability::ReadsModified,
             ])
             .union(kept::MARKED_SOURCES)
         },

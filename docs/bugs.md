@@ -13742,3 +13742,10 @@ was not found and fixed in the same session. Newest first.
   ability that triggers only on its own source. Guard: the scenarios of
   `Gunner Conscript` and `Dawn Evangel`, and
   `a_departure_settles_what_was_attached` in `vellum_card`.
+- Ian the Reckless, destroyed with its attack trigger on the stack, dealt no
+  damage and offered no "may". "If it's modified" is asked again at resolution,
+  and only a sacrificed cost recorded whether a departed permanent was modified.
+  Every permanent that leaves in a game that asks now records it
+  (`keep_modified`), and the departed-source condition reads it. Guard:
+  `a_modified_creature_that_left_still_deals_its_last_power` in `vellum_cards`'
+  `departed_modified` tests.

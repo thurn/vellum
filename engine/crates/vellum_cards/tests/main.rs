@@ -10,6 +10,7 @@ mod commander_returned;
 mod copied_cards;
 mod damage_watch;
 mod departed_chooser;
+mod departed_modified;
 mod dump;
 mod entering_visibility;
 mod exhaust;
