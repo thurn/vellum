@@ -289,6 +289,13 @@ impl Scope<'_> {
             | Filter::Owned(players)
             | Filter::ProtectedBy(players)
             | Filter::AttachedToPlayer(players) => self.players(players),
+            // "Creatures attacking the last chosen player have menace.": the layers read the player
+            // that the permanent with the ability chose.
+            Filter::AttackingPlayer(players @ Players::Chosen)
+                if matches!(self.ability.kind(), crate::AbilityKind::Static) =>
+            {
+                self.players(players)
+            }
             Filter::AttackingPlayer(players) => both(attacked(players), self.players(players)),
             Filter::AttackingPlayerOrPlaneswalkers(Players::EachOpponent | Players::EachPlayer) => {
                 if matches!(self.ability.kind(), crate::AbilityKind::Static) {

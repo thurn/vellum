@@ -61,6 +61,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::MustAttackYouOrPlaneswalkers => {
             "who must attack a player or their planeswalkers each combat if able".to_owned()
         }
+        Governed::AtLeastOneAttacker => {
+            "who must attack with at least one creature each combat if able".to_owned()
+        }
         Governed::AllAttackIfAnyDoes => {
             "whose creatures all attack if able once one attacks".to_owned()
         }

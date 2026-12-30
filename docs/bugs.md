@@ -23,11 +23,22 @@ was not found and fixed in the same session. Newest first.
   answered no for every `ChoiceEffect`, so nothing expected the question. It now
   names the two draw offers. No guard: a new `ChoiceEffect` that draws must
   still be added there by hand, because its match has one arm for them all.
+
 - The game table refused Hall of Gemstone, so no game with it could start. The
   table lists by hand the changes to mana that a resolving effect may make, and
   the new `ManaChange::ChosenColorInstead` was missing from the list. Guard: the
   play step of `just set check`, which builds a table with every card that a
   change touches.
+
+- "Must attack with at least one creature each combat if able" (Seeker of
+  Slaanesh) could force a player to pay to attack. With room for one attacker
+  against one opponent, and a cost to attack the other, two creatures that can't
+  attack alone had a legal attack only if one of them was paid for, and
+  declaring no attacker was refused (CR 508.1d). Each creature was asked alone
+  whether it could attack for free. The solver now completes the declaration
+  with free attacks only, and so does the enumerating reference. Guard:
+  `nobody_has_to_pay_for_the_company_of_a_free_attacker` in
+  `vellum_rules_tests`' `any_attacker` tests.
 
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either

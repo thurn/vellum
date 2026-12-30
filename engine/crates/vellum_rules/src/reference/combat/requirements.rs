@@ -127,7 +127,7 @@ pub(super) fn aimed_requirements<L: Layout>(
             let players = t.rule(id).players;
             if matches!(
                 players,
-                Players::ThatPlayer | Players::You | Players::Chosen
+                Players::ThatPlayer | Players::You | Players::Chosen | Players::Target(_)
             ) {
                 matches!(effect.payload, Payload::RuleBy(_, seat) if seat as usize == player.index())
             } else if players == Players::EachOpponent {
@@ -342,4 +342,21 @@ pub(super) fn all_attack_if_any_does<L: Layout>(s: &State<L>, t: &GameTable) -> 
         }
     }
     count
+}
+
+/// Whether an ability of an opponent's permanent says that the active player must attack with at
+/// least one creature.
+pub(super) fn one_attacker_demanded<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    let active = s.turn().active();
+    s.battlefield().iter().any(|&maker| {
+        s.controller(maker) != active
+            && s.abilities(t, maker).any(|(index, ability)| {
+                ability.kind() == AbilityKind::Static
+                    && ability.rule().is_some_and(|rule| {
+                        matches!(rule.what, Governed::AtLeastOneAttacker)
+                            && rule.players == Players::EachOpponent
+                    })
+                    && crate::interpret::static_condition_holds(s, t, maker, index, ability)
+            })
+    })
 }

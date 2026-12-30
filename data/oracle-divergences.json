@@ -20687,5 +20687,60 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ravener",
+    "scenario": [
+      "Ravener asks nothing of a creature told to attack its own controller"
+    ],
+    "reason": [
+      "The creature's controller is not a player it can attack, so the ",
+      "requirement to attack that player asks nothing. XMage marks the ",
+      "creature as one that must attack before it looks at the named ",
+      "defender, and with no such defender it makes the creature attack any ",
+      "other."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/combat/Combat.java#checkAttackRequirements"
+    ],
+    "cr": [
+      "CR 508.1d (https://yawgatog.com/resources/magic-rules/#R5081d): \"The ",
+      "active player checks each creature they control to see whether it's ",
+      "affected by any requirements (effects that say a creature attacks if ",
+      "able, or that it attacks if some condition is met). If the number of ",
+      "requirements that are being obeyed is fewer than the maximum possible ",
+      "number of requirements that could be obeyed without disobeying any ",
+      "restrictions, the declaration of attackers is illegal. If a creature ",
+      "can't attack unless a player pays a cost, that player is not required ",
+      "to pay that cost, even if attacking with that creature would increase ",
+      "the number of requirements being obeyed. If a requirement that says a ",
+      "creature attacks if able during a certain turn refers to a turn with ",
+      "multiple combat phases, the creature attacks if able during each ",
+      "declare attackers step in that turn.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Triarch Stalker",
+    "scenario": [
+      "creatures attacking the chosen player's planeswalker don't get menace"
+    ],
+    "reason": [
+      "A creature attacks a player, a planeswalker or a battle, and one ",
+      "attacking the chosen player's planeswalker isn't attacking that ",
+      "player. XMage compares the defending player, who is the planeswalker's ",
+      "controller, so it gives that creature menace."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/t/TriarchStalker.java#TriarchStalkerPredicate"
+    ],
+    "cr": [
+      "CR 508.1b (https://yawgatog.com/resources/magic-rules/#R5081b): \"If ",
+      "the defending player controls any planeswalkers, is the protector of ",
+      "any battles, or the game allows the active player to attack multiple ",
+      "other players, the active player announces which player, planeswalker, ",
+      "or battle each of the chosen creatures is attacking.\""
+    ]
   }
 ]

@@ -30,6 +30,12 @@ pub(super) fn obeyed<L: Layout>(
     let own = |of: &[usize]| of.iter().sum::<usize>();
     // One entry for each permanent that says it, with its controller.
     let hosts: Vec<Seat> = makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers)
+        .filter(|&(_, id, _)| {
+            matches!(
+                t.rule(id).what,
+                vellum_card::Governed::MustAttackYouOrPlaneswalkers
+            )
+        })
         .map(|(_, _, you)| you)
         .filter(|&you| s.defending_players().contains(you))
         .collect();

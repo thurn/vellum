@@ -29,6 +29,7 @@ use vellum_card::FaceIx;
 use vellum_kernel::Number as _;
 use vellum_kernel::format::Format;
 
+mod any_attacker;
 mod attack_chooser;
 mod attacked_permanent;
 mod barred;
@@ -220,6 +221,7 @@ static CARDS: CardTable = CardTable::new(&[
     &myriad::kept::KEEPER,
     &myriad::kept::FEEDER,
     &myriad::kept::ALTAR,
+    &any_attacker::MUSTER,
     &one_attacker::TROVE,
     &one_attacker::NARROWS,
     &reselected::TACTICIAN,

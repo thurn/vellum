@@ -549,6 +549,18 @@ def test_squad_and_printed_enters_triggers_are_selected_by_ability_number() -> N
     )
 
 
+def test_the_draw_of_ravenous_is_not_taken_for_a_written_trigger() -> None:
+    draw = ability(0, "Triggered", does("Draw"), trigger="Enters")
+    written = ability(1, "Triggered", does("ChangeRule"), trigger="Enters")
+    oracle = "Ravenous (Reminder.)\nWhen this creature enters, target creature attacks."
+    cards = Cards({"Gadget": card(draw, written)}, {"Gadget": oracle})
+    assert trigger_selector(cards, "Gadget", 0) == ("Ravenous", True)
+    assert trigger_selector(cards, "Gadget", 1) == (
+        "When this creature enters, target",
+        False,
+    )
+
+
 def test_enlist_and_a_printed_attack_trigger_are_selected_by_ability_number() -> None:
     enlist = ability(0, "Triggered", does("Modify"), trigger="Reflexive")
     written = ability(1, "Triggered", does("Draw"), trigger="Attacks")

@@ -107,8 +107,12 @@ pub(super) fn passes<L: Layout>(
         Filter::AttackingPlayer(players) => {
             // "Creatures attacking enchanted player" (see CR 303.4b): the Aura is the permanent
             // with the ability, and attaching it to another player makes the results stale.
+            // "Creatures attacking the last chosen player" (see CR 607.2d) reads the choice in the
+            // same way, and a new choice makes the results stale.
             let x = if matches!(players, vellum_card::Players::Enchanted) {
                 (by.at).map_or(0, |at| filter::enchanted_as_x(s, s.battlefield()[at]))
+            } else if matches!(players, vellum_card::Players::Chosen) {
+                chosen_by(s, by).map_or(0, |player| u32::from(player.get()) + 1)
             } else {
                 0
             };

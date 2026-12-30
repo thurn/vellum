@@ -66,6 +66,12 @@ fn obeyed<L: Layout>(
     more: &dyn Fn(L::Slot) -> usize,
 ) -> Option<usize> {
     let hosts: Vec<Seat> = makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers)
+        .filter(|&(_, id, _)| {
+            matches!(
+                t.rule(id).what,
+                vellum_card::Governed::MustAttackYouOrPlaneswalkers
+            )
+        })
         .map(|(_, _, you)| you)
         .filter(|&you| s.defending_players().contains(you))
         .collect();
@@ -119,6 +125,34 @@ fn obeyed<L: Layout>(
     (ways.into_iter())
         .map(|(_, met, value)| value + hosts.iter().filter(|&&host| met.contains(host)).count())
         .max()
+}
+
+/// Whether each of `added` can attack something for free, with room for them all together.
+pub(super) fn fits_unpaid<L: Layout>(s: &State<L>, t: &GameTable, added: &[L::Slot]) -> bool {
+    fn send<L: Layout>(
+        s: &State<L>,
+        t: &GameTable,
+        added: &[L::Slot],
+        places: &mut [Place<L>],
+    ) -> bool {
+        let Some((&slot, rest)) = added.split_first() else {
+            return true;
+        };
+        (0..places.len()).any(|at| {
+            if places[at].room == Some(0)
+                || barred(s, t, slot, &places[at])
+                || !attacks_for_free(s, t, slot, places[at].target).is_ok_and(|free| free)
+            {
+                return false;
+            }
+            let room = places[at].room;
+            places[at].room = room.map(|room| room - 1);
+            let fits = send(s, t, rest, places);
+            places[at].room = room;
+            fits
+        })
+    }
+    send(s, t, added, &mut places(s, t))
 }
 
 /// Each defending player, planeswalker and battle that can be attacked.

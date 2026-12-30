@@ -464,6 +464,9 @@ pub enum Governed {
     /// Each affected player must attack the source's controller or a planeswalker they control with
     /// at least one creature each combat if able. [Rules](combat_docs#mustattackyouorplaneswalkers).
     MustAttackYouOrPlaneswalkers,
+    /// The affected player must attack with at least one creature if able.
+    /// [Rules](combat_docs#atleastoneattacker).
+    AtLeastOneAttacker,
     /// If one creature attacks, all do if able. [Rules](combat_docs#allattackifanydoes).
     AllAttackIfAnyDoes,
     /// If one of these attacks, all of them do if able. [Rules](combat_docs#allattackifanymatchingdoes).

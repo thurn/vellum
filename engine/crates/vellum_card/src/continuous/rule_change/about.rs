@@ -439,6 +439,7 @@ impl Governed {
             | Governed::GetAnyCounters
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::AtLeastOneAttacker
             | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
             | Governed::AllAttackIfAnyMatchingDoes(_)

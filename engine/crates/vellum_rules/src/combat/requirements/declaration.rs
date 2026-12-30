@@ -12,6 +12,7 @@ use super::attack_scores::Chosen;
 use super::board::{AttackBoard, AttackPick};
 use super::company::{can_be_completed, list_tokens, most_company};
 use super::hosts::{self, Host, Hosts, Joining};
+use super::one_attacker;
 use super::places::free_places;
 use super::solitary::{Solitary, may_join, only_attacks_alone};
 use super::together::{self, Scene};
@@ -43,6 +44,8 @@ pub(super) struct Declaration<'a, L: Layout> {
     pub(super) has_requirement: bool,
     /// Whether some requirement counts only once some creature attacks.
     pub(super) conditional: bool,
+    /// Whether the player still has to declare some attacker ([`one_attacker`]).
+    pub(super) must_attack: bool,
 }
 
 /// What the player may do next in a declaration.
@@ -75,6 +78,16 @@ impl<S: SlotId> Parts<S> {
         Ok(together
             .max(self.solitary.best(s, t, None, costs)?)
             .unwrap_or(0))
+    }
+
+    /// Whether some completion with an attacker costs nothing ([`one_attacker::completes`]).
+    fn attack_unpaid<L: Layout<Slot = S>>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        costs: Option<&AttackCosts<L>>,
+    ) -> Result<bool, Full> {
+        one_attacker::completes(s, t, &self.board, &self.hosts, &self.solitary, costs)
     }
 }
 
@@ -179,6 +192,7 @@ impl<L: Layout> Declaration<'_, L> {
             unmet: hosts::unmet(&start, t, declared),
             has_requirement: true,
             conditional: self.conditional,
+            must_attack: false,
         };
         let weight =
             |hosts: &[Host]| -> u32 { (hosts.iter()).map(|host| u32::from(host.permanents)).sum() };
@@ -312,7 +326,8 @@ impl<L: Layout> Declaration<'_, L> {
                         &measured.hosts,
                         &measured.solitary,
                         costs,
-                    )?));
+                    )?))
+            && !(self.must_attack && measured.attack_unpaid(s, t, costs)?);
         let Parts {
             board,
             solitary,

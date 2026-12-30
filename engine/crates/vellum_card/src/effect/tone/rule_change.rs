@@ -291,6 +291,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::LookAtExiledWithThis
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
+        | Governed::AtLeastOneAttacker
         | Governed::AllAttackIfAnyDoes
         | Governed::AllAttackIfAnyMatchingDoes(_)
         | Governed::AttacksIfOthersAttack(_)

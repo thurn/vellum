@@ -238,7 +238,9 @@ pub(super) fn extreme_life_choices(def: &CardDef) -> usize {
 /// enchants ([`enchanted_as_x`]): [`Filter::AttackingPlayer`] and [`Filter::Whose`] in the set of
 /// permanents a static ability affects, which the layers read, [`Filter::Whose`] of what "enters
 /// tapped" and of the creatures that attack or block if able, and [`Filter::Owned`] of the cards
-/// put on the bottom of a library instead ([`Rewrite::RevealAndPutOnBottom`]).
+/// put on the bottom of a library instead ([`Rewrite::RevealAndPutOnBottom`]). A filter of the
+/// creatures attacking the player that the permanent chose is counted with them where the layers
+/// read it.
 pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
     let mut found = 0;
     for ability in def.faces.iter().flat_map(|face| face.abilities) {
@@ -251,7 +253,7 @@ pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
                 found += usize::from(matches!(
                     node,
                     Node::Filter(
-                        Filter::AttackingPlayer(Players::Enchanted)
+                        Filter::AttackingPlayer(Players::Enchanted | Players::Chosen)
                             | Filter::Whose(Players::Enchanted)
                     )
                 ));

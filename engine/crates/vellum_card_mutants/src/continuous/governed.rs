@@ -354,6 +354,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::ProtectTokensFromOwnTriggers
         | G::IgnoreOpponentHexproof
         | G::MustAttackYouOrPlaneswalkers
+        | G::AtLeastOneAttacker
         | G::AllAttackIfAnyDoes
         | G::AttacksIfOthersAttack(_)
         | G::BeAttackedWithPlaneswalkers

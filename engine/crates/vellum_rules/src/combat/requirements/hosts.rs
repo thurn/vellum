@@ -43,6 +43,7 @@ use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, Queue};
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
+use vellum_card::Governed;
 use vellum_kernel::filter::is_for;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -82,7 +83,11 @@ fn unmet_in_force<L: Layout>(
     let active = s.turn().active();
     let mut hosts: Vec<Host> = Vec::new();
     for (_, id, you) in makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers) {
-        if !s.defending_players().contains(you) || !is_for(&t.rule(id).players, active, you) {
+        let rule = t.rule(id);
+        if !matches!(rule.what, Governed::MustAttackYouOrPlaneswalkers)
+            || !s.defending_players().contains(you)
+            || !is_for(&rule.players, active, you)
+        {
             continue;
         }
         if let Some(host) = hosts.iter_mut().find(|host| host.player == you) {

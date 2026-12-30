@@ -473,6 +473,7 @@ impl RuleKind {
                 | Governed::BlocksByRandomPiles
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
+                | Governed::AtLeastOneAttacker
                 | Governed::AllAttackIfAnyDoes
                 | Governed::AllAttackIfAnyMatchingDoes(_)
                 | Governed::AttacksIfOthersAttack(_)

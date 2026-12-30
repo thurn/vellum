@@ -336,7 +336,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // others. Of the creatures an effect names as it resolves, never of a static ability's
         // ([`super::number`]), and of players read for the creature's owner. "You" is the player who
         // controls the effect ("Target creature an opponent controls attacks you this turn if
-        // able."), whom the effect keeps as it keeps "that player" and a chosen one.
+        // able."), whom the effect keeps as it keeps "that player", a target and a chosen one.
         Governed::AttacksPlayerIfAble(_)
             if matches!(
                 rule.players,
@@ -345,6 +345,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
                     | Players::EachPlayer
                     | Players::ThatPlayer
                     | Players::Chosen
+                    | Players::Target(_)
             ) =>
         {
             Ok(RuleKind::MustAttack)
@@ -390,7 +391,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             for_controller(rule, RuleKind::AttacksOthers)
         }
         // Of the declaration of each opponent as a whole, read of the permanents that say it.
-        what @ (Governed::MustAttackYouOrPlaneswalkers | Governed::AllAttackIfAnyDoes) => {
+        what @ (Governed::MustAttackYouOrPlaneswalkers
+        | Governed::AtLeastOneAttacker
+        | Governed::AllAttackIfAnyDoes) => {
             if matches!(rule.players, Players::EachOpponent) {
                 Ok(if let Governed::AllAttackIfAnyDoes = what {
                     RuleKind::AllAttackIfAnyDoes

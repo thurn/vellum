@@ -312,6 +312,7 @@ fn enumerate_attacks<L: Layout>(
         Some((paid, required_free))
     };
 
+    let one_attacker = requirements::one_attacker_demanded(s, t);
     let maximal_of = |asked: &[bool]| -> Option<Vec<u8>> {
         // The most requirements a declaration can obey with no creature required to pay (see
         // CR 508.1d), and each declaration that can be paid for with how many it obeys.
@@ -361,9 +362,16 @@ fn enumerate_attacks<L: Layout>(
                 more(asked, c)
             });
             let Some(obeyed) = counted else { continue };
+            // Any attacker obeys the requirement to attack with one, but nobody has to pay for that.
+            let some_attacker = usize::from(one_attacker && !chosen.is_empty());
             if set_off(&chosen) == asked {
-                legal.push((u8::try_from(mask).expect("at most 6 creatures"), obeyed));
+                let mask = u8::try_from(mask).expect("at most 6 creatures");
+                legal.push((mask, obeyed + some_attacker));
             }
+            let unpaid = some_attacker == 0
+                || !(added.iter()).any(|&slot| parts::owes(s, t, slot))
+                    && crowded::fits_unpaid(s, t, added);
+            let obeyed = obeyed + if unpaid { some_attacker } else { 0 };
             if required_free || crowded {
                 best = best.max(Some(obeyed));
                 // Every creature required at all has these requirements, which no attack at all obeys.

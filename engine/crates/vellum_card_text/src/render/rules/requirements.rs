@@ -632,3 +632,9 @@ pub(super) fn must_attack_you(who: &str) -> String {
          combat if able"
     )
 }
+
+/// "Each opponent must attack with at least one creature each combat if able"
+/// ([`Governed::AtLeastOneAttacker`]).
+pub(super) fn must_attack_with_one(who: &str) -> String {
+    format!("{who} must attack with at least one creature each combat if able")
+}

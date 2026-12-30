@@ -78,6 +78,7 @@ mod chosen_blocks;
 mod chosen_color_mana;
 mod chosen_copies_and_fights;
 mod chosen_counters_and_x_sacrifices;
+mod chosen_defenders;
 pub mod chosen_on_return;
 mod chosen_player_and_target_power;
 mod cipher;
