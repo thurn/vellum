@@ -22,6 +22,7 @@ mod attack_directions;
 mod attack_history;
 mod attack_parts_and_all_blockers;
 mod attack_permissions;
+mod attacked_and_counters_among;
 mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;

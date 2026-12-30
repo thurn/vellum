@@ -1,6 +1,12 @@
 [
   {
     "oracle": "xmage",
+    "card": "Agent Frank Horrigan",
+    "scenario": "Agent Frank Horrigan put onto the battlefield attacking is not indestructible",
+    "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Aminatou's Augury",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage uses choose(cardsToCast, TargetCard(Zone.EXILED)) to put a land from among the exiled cards onto the battlefield, and the exporter does not supply that target choice, so the land stays in exile."

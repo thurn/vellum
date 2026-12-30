@@ -31,6 +31,7 @@ use crate::relayout::{Relayout, bits, number, per_player};
 use crate::rule_changes::RuleId;
 use crate::seating::Seating as _;
 use crate::state::{State, Zone};
+use crate::static_ability::Inputs;
 use crate::store::{Duration, Ended, Store};
 use crate::table::{Capability, GameTable};
 
@@ -333,7 +334,7 @@ impl<L: Layout> Store<L> for Trackers<L> {
     }
 
     /// Ends what is tracked of the permanent in `slot`, as it leaves the battlefield. The
-    /// state has nothing to settle: the slot was no key, and the layers read no tracker.
+    /// state has nothing to settle: the slot was no key, and the move marks the layer results stale.
     #[inline]
     fn forget(&mut self, slot: L::Slot) -> Ended {
         for set in &mut self.sets {
@@ -550,11 +551,17 @@ impl<L: Layout> State<L> {
     /// Notes `tracker` of `permanent`, for the rest of the turn or until it leaves the
     /// battlefield: the rules call it as the thing happens. In a game no card of which reads
     /// the tracker it writes nothing, at the cost of one AND. No event: it is part of what
-    /// the rules were doing, and the layers read no tracker.
+    /// the rules were doing. An attack marks the layer results stale while a static ability on the
+    /// battlefield asks which permanents attacked this turn ([`Inputs::TURN`]).
     #[inline]
     pub fn track(&mut self, t: &GameTable, tracker: Tracker, permanent: Permanent<L>) {
         if t.can(tracker.capability()) {
             self.trackers.set(tracker, permanent.slot(), true);
+            if matches!(tracker, Tracker::AttackedThisTurn)
+                && self.layer_inputs.contains(Inputs::TURN)
+            {
+                self.flags.derived_dirty = true;
+            }
         }
     }
 

@@ -232,3 +232,45 @@ fn counters_on_two_targets_and_what_they_mark_are_spoken_of_one_at_a_time() {
          types."
     );
 }
+
+#[test]
+fn counters_are_among_permanents_only_where_the_card_says_among() {
+    const COUNT: &Amount =
+        &Amount::Counters(permanents(Filter::Whose(&Players::You)), CounterKind::Quest);
+    static RAISED: crate::LayerSpec = crate::LayerSpec {
+        affected: Objects::AttachedTo,
+        condition: None,
+        modifications: &[Modification::pt_by(COUNT, COUNT, crate::PtSigns::Plus)],
+    };
+    let ability = Ability::static_ability(&RAISED);
+    let among = "+1/+1 for each quest counter among permanents you control.";
+    assert!(!render_ability(&ability).contains("among"));
+    let said = render_worded(&ability, Wording::of(0).says_among());
+    assert!(said.ends_with(among), "{said}");
+}
+
+#[test]
+fn others_of_either_subtype_are_said_one_at_a_time_where_the_card_says_each() {
+    use crate::prelude::Subtype;
+
+    static OTHERS: Objects = permanents(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::You),
+        Filter::AnyOf(&[
+            Filter::Subtype(Subtype::Zombie),
+            Filter::Subtype(Subtype::Mutant),
+        ]),
+    ]));
+    static RAISED: crate::LayerSpec = crate::LayerSpec {
+        affected: Objects::Other(&OTHERS),
+        condition: None,
+        modifications: &[Modification::ModifyPt(1, 1)],
+    };
+    let ability = Ability::static_ability(&RAISED);
+    assert!(render_ability(&ability).starts_with("Other "));
+    let said = render_worded(&ability, Wording::of(0).says_each());
+    assert!(
+        said.starts_with("Each other creature you control that's a Zombie or a Mutant gets +1/+1"),
+        "{said}"
+    );
+}

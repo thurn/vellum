@@ -99,6 +99,7 @@ mod tests {
         static ATTACKING: Objects = permanents(Filter::Attacking);
         static BLOCKING: Objects = permanents(Filter::Blocking);
         static COUNTERED: Objects = permanents(Filter::WithCounter(None));
+        static ATTACKED: Objects = permanents(Filter::AttackedThisTurn);
         static STRONG: Objects = permanents(Filter::Stat {
             stat: Stat::Power,
             cmp: Comparison::AtLeast,
@@ -114,6 +115,7 @@ mod tests {
             (&ATTACKING, Inputs::ATTACKERS),
             (&BLOCKING, Inputs::BLOCKS),
             (&COUNTERED, Inputs::ANY_COUNTERS),
+            (&ATTACKED, Inputs::TURN),
         ] {
             let spec = on(hosts);
             assert_eq!(applied(&spec), Ok(()), "{spec:?}");

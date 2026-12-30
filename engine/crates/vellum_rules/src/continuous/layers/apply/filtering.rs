@@ -64,6 +64,9 @@ pub(super) fn passes<L: Layout>(
         Filter::ColorCount(n) => d.colors.0.count_ones() == u32::from(n),
         // Noted as the permanent entered, and forgotten as the next turn begins.
         Filter::EnteredThisTurn => s.tracked(Tracker::EnteredThisTurn, s.battlefield()[i]),
+        // Noted as the attack was declared, and forgotten as the next turn begins or the permanent
+        // leaves. One put onto the battlefield attacking was never declared (see CR 508.4).
+        Filter::AttackedThisTurn => s.tracked(Tracker::AttackedThisTurn, s.battlefield()[i]),
         Filter::PutCounterOnThisTurn | Filter::PutPlusOneCounterOnThisTurn => {
             s.was_given_counter(t, s.battlefield()[i], filter, by.you)
         }
@@ -283,7 +286,6 @@ pub(super) fn passes<L: Layout>(
         | Filter::AttachedToPlayer(_)
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
-        | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep => {
             unreachable!("the card table refuses a filter the layers cannot read")
         }
