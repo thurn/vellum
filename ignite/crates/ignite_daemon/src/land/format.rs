@@ -102,6 +102,14 @@ impl Formatted {
             .collect()
     }
 
+    /// `reply`, the refusal of a landing, with what `formatted` says added.
+    pub(super) fn refusal(formatted: Option<&Self>, reply: Reply) -> Box<Reply> {
+        Box::new(match formatted {
+            Some(done) => done.onto(reply),
+            None => reply,
+        })
+    }
+
     /// `reply` with the `format` line and warnings added, for a landing that ends early: the
     /// format commit stays on the tree's branch, and the agent needs to know it is there.
     pub fn onto(&self, mut reply: Reply) -> Reply {
@@ -209,7 +217,8 @@ impl Formatter for MachineFormat {
                 return done;
             }
             Err(error) => {
-                done.failed.push(("fixing lints".to_owned(), error.to_string()));
+                done.failed
+                    .push(("fixing lints".to_owned(), error.to_string()));
                 return done;
             }
         }
@@ -513,7 +522,11 @@ mod tests {
     fn a_lint_fix_commits_its_edits_to_the_changed_files_and_undoes_the_others() {
         let repo = repository("lint-fix");
         // Stands for a fix of a whole package: it rewrites a file the change does not touch.
-        fs::write(repo.join("fix.sh"), "echo fixed > notes.md\necho fixed > \"$1\"\n").unwrap();
+        fs::write(
+            repo.join("fix.sh"),
+            "echo fixed > notes.md\necho fixed > \"$1\"\n",
+        )
+        .unwrap();
         git(&repo, &["add", "-A"]);
         git(&repo, &["commit", "--quiet", "-m", "the fix"]);
         let format = MachineFormat {

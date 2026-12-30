@@ -23,10 +23,7 @@ pub fn tracked_changes(tree: &Path, message: &str) -> Result<Option<Commit>> {
 
 /// The tracked files of `tree` that differ from its `HEAD`, relative to the checkout's root.
 pub fn uncommitted(tree: &Path) -> Result<Vec<String>> {
-    let out = cmd::run(
-        tree,
-        ["diff", "--name-only", "--no-renames", "-z", "HEAD"],
-    )?;
+    let out = cmd::run(tree, ["diff", "--name-only", "--no-renames", "-z", "HEAD"])?;
     Ok(out
         .split('\0')
         .filter(|path| !path.is_empty())
