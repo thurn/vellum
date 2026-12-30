@@ -13,14 +13,14 @@ was not found and fixed in the same session. Newest first.
   list to the events that count a trigger once per token. Guard:
   `each_attacking_token_gets_one_counter_from_its_attack` and
   `each_tapped_token_gets_one_counter` in `vellum_rules_tests`.
+
 - The Vecna token made by The Book of Vile Darkness had none of the exiled
   cards' triggered abilities, so Eye of Vecna drew no card. The exiled cards
   remembered that the Book's ability exiled them, and a token handed those cards
   then asked for what its own card had exiled, which was nothing. The token's
   card is now noted on them too. No type tells "exiled by this card" from
   "handed to this card". Guard:
-  `vecna_has_the_triggered_abilities_of_the_exiled_cards`. Broken by
-  c64619be7f.
+  `vecna_has_the_triggered_abilities_of_the_exiled_cards`. Broken by c64619be7f.
 
 - With several identical tokens sharing one slot, "whenever another creature you
   control enters, put a +1/+1 counter on that creature" gave every token one
