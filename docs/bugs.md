@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   at random already did. Review found it while The Nipton Lottery was written.
   Guard: the test `a_random_pick_counts_each_token_of_a_stack` in
   `vellum_kernel`.
+
 - Disharmony could not be cast in a turn's second combat phase, though it may be
   cast "during combat before blockers are declared" in each. Its definition
   joined "during combat" to `TurnPoint::BeforeStep`, which is over for the turn
@@ -127,6 +128,7 @@ was not found and fixed in the same session. Newest first.
   counts one for each player whenever the spec takes one for each. Guard: the
   test `a_poisoned_opponent_leaves_while_the_cards_are_chosen` in
   `vellum_rules_tests`.
+
 - A creature that prevents damage and removes that many counters from itself
   triggered "when one or more counters are removed this way" even while an
   effect said that its counters can't be removed. `change_each` in
@@ -13476,8 +13478,9 @@ was not found and fixed in the same session. Newest first.
   controller's turn" in
   `engine/crates/vellum_cards/src/library/attack_in_life.rs`.
 
-- An attacker whose planeswalker or battle had left combat could not be
-  blocked: `can_block` returned false for `AttackTarget::Removed` and
+- An attacker whose planeswalker or battle had left combat could not be blocked:
+  `can_block` returned false for `AttackTarget::Removed` and
+
 - An attacker whose planeswalker or battle had left combat could not be blocked:
   `can_block` returned false for `AttackTarget::Removed` and
   `AttackTarget::RemovedPlaneswalker`, although CR 506.4c says it "may be

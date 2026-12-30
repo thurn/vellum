@@ -31,4 +31,3 @@ pub static CARD: CardDef = Printed::MegatonsFate
     ]))])
     .card()
     .creating(&[&TREASURE]);
-

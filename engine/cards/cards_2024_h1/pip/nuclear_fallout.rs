@@ -24,4 +24,3 @@ pub static CARD: CardDef = Printed::NuclearFallout
         },
     ]))])
     .card();
-

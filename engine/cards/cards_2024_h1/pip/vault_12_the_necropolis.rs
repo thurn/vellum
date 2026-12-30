@@ -37,4 +37,3 @@ pub static CARD: CardDef = Printed::Vault12TheNecropolis
     ])
     .card()
     .creating(&[&ZOMBIE_MUTANT]);
-

@@ -28,4 +28,3 @@ pub static CARD: CardDef = Printed::NightkinAmbusher
         )),
     ])
     .card();
-

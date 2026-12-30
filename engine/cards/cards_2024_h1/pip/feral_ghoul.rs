@@ -18,14 +18,12 @@ const TRIGGER_0: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::FeralGhoul
     .keywords(Keywords::MENACE)
-    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&add_counters(
-        this(),
-        CounterKind::PlusOne,
-        1,
-    )), Ability::triggered(&Trigger::DIES).effect(&Effect::AddPlayerCounters {
-        player: Players::EachOpponent,
-        kind: CounterKind::Rad,
-        count: Amount::Power(Objects::This),
-    })])
+    .abilities(&[
+        Ability::triggered(&TRIGGER_0).effect(&add_counters(this(), CounterKind::PlusOne, 1)),
+        Ability::triggered(&Trigger::DIES).effect(&Effect::AddPlayerCounters {
+            player: Players::EachOpponent,
+            kind: CounterKind::Rad,
+            count: Amount::Power(Objects::This),
+        }),
+    ])
     .card();
-
