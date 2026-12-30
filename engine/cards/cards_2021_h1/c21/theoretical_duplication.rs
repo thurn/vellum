@@ -52,7 +52,6 @@ pub mod scenarios {
                 THEM.casts(Card::GrizzlyBears),
                 ME.casts(Card::TheoreticalDuplication),
                 Resolve,
-                Resolve,
                 stack(1),
                 THEM.casts(Card::Murder),
                 Resolve,
