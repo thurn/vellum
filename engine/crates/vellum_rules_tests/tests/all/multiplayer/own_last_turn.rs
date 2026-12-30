@@ -443,7 +443,10 @@ fn each_player_returning_their_own_counts_for_each_of_them() {
         let bears = [Seat::P0, Seat::P1].map(|seat| g.put(seat, "Test Bear", Zone::Graveyard));
         g.activate_in(active, Seat::P1, toolbox, ability);
         let attackable = g.attackable(attacker);
-        assert_eq!(attackable, expected, "ability {ability} in {active:?}'s turn");
+        assert_eq!(
+            attackable, expected,
+            "ability {ability} in {active:?}'s turn"
+        );
         for bear in bears {
             assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
         }
