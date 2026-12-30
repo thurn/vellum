@@ -171,9 +171,21 @@ impl Ctx {
             &format!("{name} counter"),
             &format!("{name} counters"),
         );
-        let among = self.objects(objects);
-        let among = among.strip_prefix("all ").unwrap_or(&among);
-        let rest = format!("{counters} among any number of {among}");
+        // "Among it and any number of commanders": the source is one of the recipients
+        // whether or not it is chosen with the others.
+        let rest = if let crate::Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter: Filter::AnyOf([source, others]),
+        } = objects
+            && *source == Filter::OneOf(&crate::Objects::This)
+        {
+            let others = self.noun(*others, Kind::Permanent).plural(Kind::Permanent);
+            format!("{counters} among it and any number of {others}")
+        } else {
+            let among = self.objects(objects);
+            let among = among.strip_prefix("all ").unwrap_or(&among);
+            format!("{counters} among any number of {among}")
+        };
         vec![
             self.clause(crate::Players::You, ("distribute", "distributes"), |_| {
                 rest.clone()

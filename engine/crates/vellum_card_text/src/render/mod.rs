@@ -66,6 +66,7 @@ mod champion;
 mod chapter_passages;
 mod chosen;
 mod chosen_put;
+mod chosen_wordings;
 mod clauses;
 mod collected;
 mod combat_passages;

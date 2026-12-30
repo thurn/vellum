@@ -30,6 +30,9 @@ impl Ctx {
         {
             return said;
         }
+        if let Some(said) = self.targeted_lands_become_creatures(objects, modifications, duration) {
+            return said;
+        }
         if let Some((text, still_land)) = self.animate(objects, modifications) {
             // After a quoted ability, a duration would read as part of the quotation.
             if duration == Duration::EndOfTurn && still_land && text.ends_with('"') {
