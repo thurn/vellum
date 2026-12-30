@@ -183,6 +183,7 @@ impl Ctx {
                 | CopyChange::CreatureType(_)
                 | CopyChange::OnlySubtype(_)
                 | CopyChange::Has(_)
+                | CopyChange::WithoutSoulbond
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
                 | CopyChange::IfNotCreature(_)
@@ -315,6 +316,9 @@ impl Ctx {
         let possessive = if plural { "their" } else { "its" };
         match change {
             CopyChange::PowerToughness(p, t) => format!("{is} {p}/{t}"),
+            CopyChange::WithoutSoulbond => {
+                if plural { "they lose soulbond" } else { "it loses soulbond" }.to_owned()
+            }
             CopyChange::SourcePowerToughness => format!(
                 "{possessive} power and toughness are equal to {}'s power and toughness",
                 self.this
@@ -507,6 +511,7 @@ impl Ctx {
                     | CopyChange::CreatureType(_)
                     | CopyChange::OnlySubtype(_)
                     | CopyChange::Has(_)
+                    | CopyChange::WithoutSoulbond
                     | CopyChange::WithoutManaCost
                     | CopyChange::IfCreature { .. }
                     | CopyChange::IfNotCreature(_)

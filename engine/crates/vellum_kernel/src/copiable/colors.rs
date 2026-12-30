@@ -86,6 +86,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::CreatureType(_)
                 | CopyChange::OnlySubtype(_)
                 | CopyChange::Has(_)
+                | CopyChange::WithoutSoulbond
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
                 | CopyChange::IfNotCreature(_)

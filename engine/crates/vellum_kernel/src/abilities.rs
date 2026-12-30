@@ -225,7 +225,7 @@ impl<L: Layout> State<L> {
             .merged_faces_with_pt_omission(t)
             .nth(usize::from(place))?;
         let a = t.def(card).face(face).abilities.get(index.index())?;
-        if (omits_pt && defines_pt(a)) || !self.keeps_merged_ability(slot, a) {
+        if (omits_pt && defines_pt(a)) || !self.keeps_merged_ability(t, slot, a) {
             return None;
         }
         Some((card, face, index, a))
@@ -244,10 +244,13 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether the merged permanent in `slot`, which has not lost every ability, still has `a`, an
-    /// ability of a card under it.
+    /// ability of a card under it. A copy that lost soulbond has that of no card under it either.
     #[cold]
     #[inline(never)]
-    fn keeps_merged_ability(&self, slot: L::Slot, a: &Ability) -> bool {
+    fn keeps_merged_ability(&self, t: &GameTable, slot: L::Slot, a: &Ability) -> bool {
+        if (a.is_soulbond() || a.is_soulbond_other()) && self.copiable(slot).loses_soulbond(t) {
+            return false;
+        }
         !self.lost_beyond_mana(slot) || crate::filter::is_mana_ability(a)
     }
 
@@ -521,7 +524,7 @@ impl<L: Layout> Abilities<'_, L> {
             {
                 let index = AbilityIx::new(self.index);
                 self.index += 1;
-                if !self.state.keeps_merged_ability(self.slot, ability) {
+                if !self.state.keeps_merged_ability(self.table, self.slot, ability) {
                     continue;
                 }
                 if defines_pt(ability)

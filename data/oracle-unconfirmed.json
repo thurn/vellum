@@ -4012,5 +4012,49 @@
       "a card; this rule only applies to an 'if' that immediately follows a ",
       "trigger condition.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Breathkeeper Seraph",
+    "scenario": "Breathkeeper Seraph itself returns, and you may decline",
+    "kind": "unproven",
+    "reason": [
+      "XMage asks 'you may' as the dies ability resolves; Vellum asks as the ",
+      "upkeep delayed ability resolves, so the answer is scripted at a ",
+      "different time."
+    ],
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Breathkeeper Seraph",
+    "scenario": "Breathkeeper Seraph's partner returns at your next upkeep",
+    "kind": "unproven",
+    "reason": [
+      "XMage asks 'you may' as the dies ability resolves; Vellum asks as the ",
+      "upkeep delayed ability resolves, so the answer is scripted at a ",
+      "different time."
+    ],
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
   }
 ]

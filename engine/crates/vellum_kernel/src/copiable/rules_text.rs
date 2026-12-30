@@ -59,6 +59,7 @@ fn is_text<C: crate::ids::CardId>(addition: Addition<C>, t: &GameTable) -> bool 
             matches!(
                 change,
                 CopyChange::Has(_)
+                    | CopyChange::WithoutSoulbond
                     | CopyChange::AddKeywords(_)
                     | CopyChange::PowerToughness(..)
                     | CopyChange::SourcePowerToughness

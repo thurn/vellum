@@ -236,9 +236,10 @@ fn collect_non_battlefield_and_moved<L: Layout>(
     count: L::Count,
     copy: CopyCollector<'_, L>,
 ) -> Result<(), Full> {
-    // "The exiled card", which the ability's cost took and which has left exile since, as it last
-    // was there (see CR 608.2h).
-    if matches!(of, Objects::Paid(CostAction::Exile))
+    // "The exiled card", which the ability's cost took and which has left exile since, or "the
+    // sacrificed creature", which left the battlefield as the cost was paid, as it last was there
+    // (see CR 608.2h).
+    if matches!(of, Objects::Paid(CostAction::Exile | CostAction::Sacrifice))
         && let Some(paid) = run.scene().paid_object()
         && !run.state().is_current(paid)
         && let Some(what) = run.state().last_known(paid).map(|row| row.copiable)
@@ -251,6 +252,7 @@ fn collect_non_battlefield_and_moved<L: Layout>(
     if matches!(
         of,
         Objects::Those
+            | Objects::Matching(&Objects::Those, _)
             | Objects::ExiledWithThis
             | Objects::LastExiledCreatureWithThis
             | Objects::Paid(CostAction::Exile)
