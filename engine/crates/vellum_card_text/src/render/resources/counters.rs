@@ -106,15 +106,17 @@ impl Ctx {
         // your control this turn."
         let rest = match counters.split_once(" for each ") {
             Some((one, each))
-                if matches!(count, Amount::Tally(..) | Amount::DestroyedThisWay | Amount::CountersPutThisWay)
-                    || on
-                        && matches!(
-                            count,
-                            Amount::Count(_)
-                                | Amount::PlayersWho(..)
-                                | Amount::Votes(_)
-                                | Amount::Times(_, Amount::Votes(_))
-                        ) =>
+                if matches!(
+                    count,
+                    Amount::Tally(..) | Amount::DestroyedThisWay | Amount::CountersPutThisWay
+                ) || on
+                    && matches!(
+                        count,
+                        Amount::Count(_)
+                            | Amount::PlayersWho(..)
+                            | Amount::Votes(_)
+                            | Amount::Times(_, Amount::Votes(_))
+                    ) =>
             {
                 format!("{one} {on_what} for each {each}")
             }

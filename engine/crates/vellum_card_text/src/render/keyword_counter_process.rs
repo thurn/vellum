@@ -52,9 +52,16 @@ impl Ctx {
 /// put a [kind] counter on a creature you control of your choice".
 fn step_kind(step: &Effect) -> Option<CounterKind> {
     let Effect::If {
-        condition:
-            Condition::Compare(Amount::Count(cards), Comparison::AtLeast, Amount::Fixed(1)),
-        then: &Effect::Sequence([Effect::Choose { optional: false, .. }, put]),
+        condition: Condition::Compare(Amount::Count(cards), Comparison::AtLeast, Amount::Fixed(1)),
+        then:
+            &Effect::Sequence(
+                [
+                    Effect::Choose {
+                        optional: false, ..
+                    },
+                    put,
+                ],
+            ),
         otherwise: None,
     } = *step
     else {
@@ -82,9 +89,11 @@ fn step_kind(step: &Effect) -> Option<CounterKind> {
         [Filter::Types(Types::CREATURE), Filter::Keywords(had)] => {
             *had == ability && ability != Keywords::HEXPROOF
         }
-        [Filter::Types(Types::CREATURE), Filter::Keywords(had), Filter::Not(_)] => {
-            *had == ability && ability == Keywords::HEXPROOF
-        }
+        [
+            Filter::Types(Types::CREATURE),
+            Filter::Keywords(had),
+            Filter::Not(_),
+        ] => *had == ability && ability == Keywords::HEXPROOF,
         _ => false,
     };
     narrowed.then_some(kind)
