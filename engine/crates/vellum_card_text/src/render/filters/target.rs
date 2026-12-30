@@ -274,6 +274,8 @@ impl Ctx {
             } else {
                 format!("{named} {who} controls")
             }
+        } else if spec.controlled_by_opponent_of_target.is_some() {
+            format!("{named} their opponents control")
         } else if let Some(of) = spec.attached_to_target {
             format!("{named} attached to that {}", self.host_noun(of))
         } else if spec.shares_card_type_with.is_some() || spec.shares_card_type_with_that {

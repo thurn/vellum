@@ -211,6 +211,13 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 17] {
                 ..*spec
             },
         )),
+        spec.controlled_by_opponent_of_target.is_some().then_some((
+            "controlled by anyone",
+            TargetSpec {
+                controlled_by_opponent_of_target: None,
+                ..*spec
+            },
+        )),
         spec.at_most_target.is_some().then_some((
             "compared with no other target",
             TargetSpec {

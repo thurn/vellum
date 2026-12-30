@@ -232,6 +232,9 @@ pub(crate) fn keyword<L: Layout>(
             attackers,
             optional,
         } => reselect_attack::instruction(run, attackers, optional),
+        KeywordEffect::MoveAttackers { attackers, player } => {
+            reselect_attack::move_to(run, attackers, player)
+        }
         KeywordEffect::MoveAllCounters { from, to } => {
             Ok(crate::zones::counters::moved::all(run, from, to)?)
         }

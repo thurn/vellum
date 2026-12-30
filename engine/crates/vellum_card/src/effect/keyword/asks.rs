@@ -53,6 +53,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::ReselectAttackTarget { .. }
+            | KeywordEffect::MoveAttackers { .. }
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::CopyEachAndOfferCast(_)
             // Whether to pay for another look, and the order of the cards.

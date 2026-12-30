@@ -190,6 +190,11 @@ impl Ctx {
                 attackers,
                 optional,
             } => vec![self.reselects(attackers, optional)],
+            KeywordEffect::MoveAttackers { attackers, player } => vec![format!(
+                "{} are now attacking {}",
+                self.objects(attackers),
+                self.players(player)
+            )],
             KeywordEffect::MoveBlocker { blocker } => {
                 vec![format!(
                     "remove {} from combat. Creatures it was blocking that hadn't become blocked \

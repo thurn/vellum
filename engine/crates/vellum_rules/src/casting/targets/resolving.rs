@@ -68,6 +68,10 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         && spec
             .controlled_by_target
             .is_none_or(|of| restricted::controlled_as_chosen(s, entry, of, r.slot))
+        // "Their opponents control" (see CR 608.2b).
+        && spec
+            .controlled_by_opponent_of_target
+            .is_none_or(|of| restricted::opposing_chosen(s, entry, of, r.slot))
         // "That shares a card type with it" (see CR 608.2b).
         && spec
             .shares_card_type_with

@@ -36,6 +36,7 @@ pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
         || !matches!(spec.per, PerPlayer::No)
         || spec.owned_by_target.is_some()
         || spec.attached_to_target.is_some()
+        || spec.controlled_by_opponent_of_target.is_some()
         || spec.follows().is_some()
 }
 
@@ -65,6 +66,18 @@ pub(super) fn attached_to_chosen<L: Layout>(
     object: L::Slot,
 ) -> bool {
     chosen_object(s, entry, of).is_some_and(|host| s.object(object).attached_to() == Some(host))
+}
+
+/// Whether an opponent of the player chosen for the spec `of` controls the permanent `object`
+/// ([`TargetSpec::controlled_by_opponent_of_target`]). True where nothing says who that was.
+pub(super) fn opposing_chosen<L: Layout>(
+    s: &State<L>,
+    entry: &StackEntry<L>,
+    of: u8,
+    object: L::Slot,
+) -> bool {
+    chosen_controller(s, entry, of)
+        .is_none_or(|player| s.opponents_of(player).contains(s.controller(object)))
 }
 
 /// "That player" of the spec `of` of `entry`: the player chosen for it, or the controller of
@@ -373,6 +386,19 @@ pub(super) fn narrow_host<L: Layout>(
                     .filter(|player| controls_all(s, others, player, needed));
             }
         }
+        // A new player must still be an opponent of the controller of each permanent chosen
+        // as one "their opponents control" (see CR 115.7d).
+        if spec.controlled_by_opponent_of_target.map(usize::from) == Some(ix.index()) {
+            for (_, target) in placed(entry.targets.as_slice()) {
+                let object = target.as_object().filter(|&o| s.is_current(o));
+                if let Some(object) = object.filter(|_| target.spec().index() == i) {
+                    let theirs = s.controller(object.slot);
+                    set.players = set
+                        .players
+                        .filter(|player| s.opponents_of(player).contains(theirs));
+                }
+            }
+        }
         if spec.attached_to_target.map(usize::from) != Some(ix.index())
             || !placed(entry.targets.as_slice()).any(|(_, target)| target.spec().index() == i)
         {
@@ -553,6 +579,11 @@ pub(super) fn narrow<L: Layout>(
             .objects
             .filter(|slot| controlled_as_chosen(s, entry, of, slot));
     }
+    if let Some(of) = spec.controlled_by_opponent_of_target {
+        set.objects = set
+            .objects
+            .filter(|slot| opposing_chosen(s, entry, of, slot));
+    }
     if let Some(of) = spec.shares_card_type_with {
         set.objects = set
             .objects
@@ -685,6 +716,12 @@ pub(crate) fn may_keep<L: Layout>(
             .as_object()
             .filter(|&object| s.is_current(object))
             .is_none_or(|object| controlled_as_chosen(s, entry, of, object.slot));
+    }
+    if let Some(of) = spec.controlled_by_opponent_of_target {
+        return kept
+            .as_object()
+            .filter(|&object| s.is_current(object))
+            .is_none_or(|object| opposing_chosen(s, entry, of, object.slot));
     }
     if let Some(of) = spec.shares_card_type_with {
         return kept

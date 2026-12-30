@@ -589,6 +589,18 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add(Kind::EffectObjects, name, of(attackers));
             }
         }
+        KeywordEffect::MoveAttackers { attackers, player } => {
+            add(
+                Kind::SequenceStep,
+                "omit moving the attackers".to_owned(),
+                Effect::NOTHING,
+            );
+            let of =
+                |attackers| Effect::Keyword(leak(KeywordEffect::MoveAttackers { attackers, player }));
+            for (name, attackers) in objects_in(attackers, &of) {
+                add(Kind::EffectObjects, name, of(attackers));
+            }
+        }
         KeywordEffect::MoveBlocker { blocker } => {
             add(
                 Kind::EffectObjects,
