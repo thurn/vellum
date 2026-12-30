@@ -1,3 +1,12 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Attempted Murder {X}{B}{B}
+//! Sorcery
+//!
+//! Choose target creature. Roll X six-sided dice. For each even result, put two -1/-1 counters on
+//! that creature. For each odd result, create a 1/2 blue Bird creature token with flying named
+//! Storm Crow.
+// End of the generated card header.
+
 use crate::prelude::*;
 
 static STORM_CROW: CardDef = unprinted_token(

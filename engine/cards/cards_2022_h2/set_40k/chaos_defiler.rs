@@ -1,3 +1,12 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Chaos Defiler {3}{B}{R}
+//! Artifact Creature — Demon Construct, 5/4
+//!
+//! Trample
+//! Battle Cannon — When this creature enters or dies, for each opponent, choose a nonland permanent
+//! that player controls. Destroy one of them chosen at random.
+// End of the generated card header.
+
 use crate::prelude::*;
 
 /// "When this creature enters or dies".

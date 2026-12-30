@@ -1,3 +1,12 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Mutalith Vortex Beast {4}{U}{R}
+//! Creature — Mutant Beast, 6/6
+//!
+//! Trample
+//! Warp Vortex — When this creature enters, flip a coin for each opponent you have. For each flip
+//! you win, draw a card. For each flip you lose, this creature deals 3 damage to that player.
+// End of the generated card header.
+
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MutalithVortexBeast
