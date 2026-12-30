@@ -40,6 +40,7 @@ impl Ctx {
             | Amount::OfEach(amount)
             | Amount::NotedOnSpell(amount) => self.amount(*amount),
             Amount::ThatMany if let Some(result) = self.result => result.to_owned(),
+            Amount::ThatMany if let Some(counted) = self.counted => counted.number().to_owned(),
             Amount::ThatMany => self
                 .paid_this_way
                 .clone()

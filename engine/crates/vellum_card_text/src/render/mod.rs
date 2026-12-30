@@ -78,6 +78,7 @@ mod condition_last;
 mod conditions;
 mod constrained_returns;
 mod context;
+mod counted_this_way;
 mod copies;
 mod copies_of_targets;
 mod costs;
@@ -400,6 +401,8 @@ struct Ctx {
     /// What the instruction before did to the cards it acted on, when a condition after it
     /// may say "[a card] was [done] this way" of them: "milled".
     done_this_way: Option<&'static str>,
+    /// What "that many" counts after a reveal from a hand: the cards revealed this way.
+    counted: Option<counted_this_way::Counted>,
     /// Whether the condition being said asks what an object that has moved was.
     asked_as_it_was: bool,
     /// Whether the last mill was another player's, so that a graveyard it filled is "their".
