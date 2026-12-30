@@ -635,6 +635,41 @@ fn game_finished_omits_missing_fields_and_reports_outcomes() {
 }
 
 #[test]
+fn game_finished_reports_the_result_for_a_winner_in_any_seat_of_a_pod() {
+    let data = data_dir("game-finished-pod");
+    let settings = logs_on();
+    let mut hooks = Hooks::start(data.0.clone(), Some(&settings), unreachable());
+
+    let mut expected = Vec::new();
+    for reason in [LossReason::Life, LossReason::Concede] {
+        for seat in 0..4 {
+            hooks.game_over(
+                SessionId(u32::from(seat) + 1),
+                &OutcomeView::Win {
+                    winner: Side::new(seat),
+                    reason,
+                    by: None,
+                },
+                9,
+                None,
+                0,
+            );
+            expected.push(match (reason, seat) {
+                (LossReason::Concede, _) => "concession",
+                (_, 0) => "win",
+                _ => "loss",
+            });
+        }
+    }
+
+    let results: Vec<_> = events_named(&hooks, "game_finished")
+        .iter()
+        .map(|event| event["result"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(results, expected);
+}
+
+#[test]
 fn match_and_game_events_are_not_sent_when_switches_are_off() {
     let data = data_dir("match-off");
     let mut hooks = Hooks::start(data.0.clone(), Some(&Settings::default()), unreachable());
