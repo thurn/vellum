@@ -62,7 +62,9 @@ pub mod scenarios {
                 ME.casts(Card::CourtOfVantress),
                 Resolve,
                 Resolve,
-                advance_to(3, TurnStep::Upkeep),
+                advance_to(2, TurnStep::End),
+                THEM.passes(),
+                ME.passes(),
                 ME.target_count(1),
                 ME.targets(Card::SolRing),
                 Resolve,
@@ -75,14 +77,18 @@ pub mod scenarios {
             .battlefield(P0, &[Card::CourtOfVantress])
             .battlefield(P1, &[Card::SolRing, Card::GloriousAnthem])
             .actions(&[
-                advance_to(3, TurnStep::Upkeep),
+                advance_to(2, TurnStep::End),
+                THEM.passes(),
+                ME.passes(),
                 ME.target_count(1),
                 ME.targets(Card::SolRing),
                 Resolve,
                 ME.yes(),
                 ME.controls(Card::SolRing, 1),
                 ME.controls(Card::CourtOfVantress, 0),
-                advance_to(5, TurnStep::Upkeep),
+                advance_to(4, TurnStep::End),
+                THEM.passes(),
+                ME.passes(),
                 ME.target_count(1),
                 ME.targets(Card::GloriousAnthem),
                 Resolve,
@@ -96,7 +102,9 @@ pub mod scenarios {
             .battlefield(P0, &[Card::CourtOfVantress, Card::Plains, Card::Plains])
             .battlefield(P1, &[Card::SolRing])
             .actions(&[
-                advance_to(3, TurnStep::Upkeep),
+                advance_to(2, TurnStep::End),
+                THEM.passes(),
+                ME.passes(),
                 ME.target_count(1),
                 ME.targets(Card::SolRing),
                 ME.casts(Card::Disenchant),

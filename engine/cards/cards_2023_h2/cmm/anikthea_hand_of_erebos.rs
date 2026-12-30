@@ -85,7 +85,6 @@ pub mod scenarios {
                 ME.casts(Card::AniktheaHandOfErebos),
                 Resolve,
                 ME.target_count(1),
-                ME.targets(Card::GloriousAnthem),
                 Resolve,
                 ME.has(Zone::Exile, Card::GloriousAnthem, 1),
                 ME.token_pt(Card::GloriousAnthem, 4, 4),
