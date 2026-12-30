@@ -35,7 +35,7 @@ use std::fmt;
 #[path = "inputs_metadata.rs"]
 mod metadata;
 use metadata::MetadataDependency;
-pub use metadata::TestTargets;
+pub use metadata::{LIBRARY, TestTargets};
 
 use crate::manifest::{InputPattern, Manifest};
 #[path = "inputs_lock.rs"]
@@ -100,7 +100,7 @@ pub struct CrateGraph {
     pub untested: BTreeSet<String>,
     /// Integration test names and source paths by package directory, where the binary
     /// of a nextest check can be determined from its name alone.
-    pub integration_tests: BTreeMap<String, TestTargets>,
+    pub test_binaries: BTreeMap<String, TestTargets>,
 }
 
 /// A pattern that names nothing that exists.

@@ -5,7 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::{CrateGraph, InputError, Package, cfg, input_error, is_within, outermost, relative};
 
-/// Cargo integration test names and their crate roots relative to the checkout.
+/// The name in [`TestTargets`] of a package's library unit-test binary.
+pub const LIBRARY: &str = "";
+
+/// Cargo test binaries, by integration test name or [`LIBRARY`], and their crate roots relative
+/// to the checkout.
 pub type TestTargets = BTreeMap<String, String>;
 
 #[derive(Deserialize)]
@@ -111,8 +115,8 @@ impl CrateGraph {
             if !package.targets.is_empty() && package.targets.iter().all(|t| !t.test) {
                 self.untested.insert(package.name.clone());
             }
-            if let Some(tests) = package.integration_tests(checkout) {
-                self.integration_tests.insert(dir.clone(), tests);
+            if let Some(tests) = package.test_binaries(checkout) {
+                self.test_binaries.insert(dir.clone(), tests);
             }
             self.packages.push(Package {
                 name: package.name.clone(),
@@ -129,25 +133,34 @@ impl CrateGraph {
 }
 
 impl MetadataPackage {
-    /// A library test named `foo::case` and the integration test `case` in `foo`
-    /// have the same nextest check name. Only infer targets for packages whose
-    /// test binaries are all integration tests. Cargo may skip a feature-gated
-    /// target under `--tests` but reject it when explicitly requested.
-    fn integration_tests(&self, checkout: &str) -> Option<TestTargets> {
+    /// The package's test binaries by integration target name, and the library's unit-test
+    /// binary under [`LIBRARY`]. A target behind `required-features` has an empty source: Cargo
+    /// skips it under `--tests` when the feature is off but refuses to build it when named.
+    /// `None` when the package has tested binaries or examples, whose tests no name here covers.
+    fn test_binaries(&self, checkout: &str) -> Option<TestTargets> {
+        const LIBRARIES: [&str; 6] = ["lib", "rlib", "dylib", "cdylib", "staticlib", "proc-macro"];
         let mut tests = TestTargets::new();
         for target in self.targets.iter().filter(|t| t.test) {
-            if target.kind != ["test"]
-                || !target.required_features.is_empty()
-                || target.name.is_empty()
-                || !target
+            let library = target.kind.iter().all(|k| LIBRARIES.contains(&k.as_str()));
+            let name = if library {
+                LIBRARY
+            } else if target.kind == ["test"]
+                && !target.name.is_empty()
+                && target
                     .name
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
             {
+                &target.name
+            } else {
                 return None;
-            }
-            let source = relative(&target.src_path, checkout).ok()?;
-            if tests.insert(target.name.clone(), source).is_some() {
+            };
+            let source = if target.required_features.is_empty() {
+                relative(&target.src_path, checkout).ok()?
+            } else {
+                String::new()
+            };
+            if tests.insert(name.to_owned(), source).is_some() {
                 return None;
             }
         }
@@ -163,6 +176,6 @@ impl CrateGraph {
         if matches.next().is_some() {
             return None;
         }
-        self.integration_tests.get(&package.dir)
+        self.test_binaries.get(&package.dir)
     }
 }

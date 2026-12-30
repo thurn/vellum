@@ -60,7 +60,7 @@ impl Verb for TestVerb {
         let mut run = CheckRun::default();
         let started = Stopwatch::start(ctx);
         let measurement = crate::steps::timing::measure();
-        let (checks, tree) = match self.tree(ctx, req) {
+        let (checks, mut tree) = match self.tree(ctx, req) {
             Ok(opened) => opened,
             Err(reply) => return reply,
         };
@@ -86,6 +86,7 @@ impl Verb for TestVerb {
         {
             return explain(reply, &hints);
         }
+        checks.select_focused_tests(&mut tree, &words);
         let finding = Stopwatch::start(ctx);
         let mut found = match test_families(&checks, ctx, &tree, &words, all_matches, &mut run) {
             Ok(found) => found,
