@@ -78,6 +78,17 @@ static DEVICE: CardDef = CardDef {
                     rest: PutTo::Hand { reveal: false },
                 },
             }),
+            // "Search your library for up to two land cards, reveal those cards, put one onto
+            // the battlefield tapped and the other into your hand, then shuffle."
+            Ability::activated(Cost::NONE).effect(&Effect::Search {
+                player: Players::You,
+                filter: Filter::Types(Types::LAND),
+                count: Amount::Fixed(2),
+                found: Found::Split {
+                    first: PutTo::Battlefield { tapped: true },
+                    rest: PutTo::Hand { reveal: true },
+                },
+            }),
         ],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -300,6 +311,27 @@ fn a_split_search_puts_the_chosen_land_onto_the_battlefield_tapped_and_the_other
     assert!(game.s.object(dual).is_tapped());
     assert_eq!(hand(&game).sole(), Some(land));
     assert!(!battlefield(&game).contains(land));
+}
+
+#[test]
+fn a_split_search_that_reveals_shows_every_card_found_before_dividing_them() {
+    let (mut game, device, _) = game();
+    let dual = game.on_top(game.me, DUAL.name);
+    activate(&mut game, device, 4);
+    game.pick(Opt::Object(dual));
+    let land = pick_any_object(&mut game);
+    assert_eq!(game.current().prompt.purpose, Purpose::Choose);
+    let shown: Vec<Slot> = game
+        .x
+        .events
+        .drain()
+        .filter_map(|event| match event {
+            Event::Reveal { slot, .. } => Some(slot),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(shown.len(), 2);
+    assert!(shown.contains(&dual) && shown.contains(&land));
 }
 
 #[test]

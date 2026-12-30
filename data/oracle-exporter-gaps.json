@@ -15795,5 +15795,11 @@
     "card": "Tayam, Luminous Enigma",
     "scenario": "Tayam pays with counters of two kinds from two creatures",
     "gap": "Vellum has one way to pay and asks nothing, so the script names no counters, and the Forge harness takes the first ones it finds, which leaves Grizzly Bears its two +1/+1 counters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nine-Fingers Keene",
+    "scenario": "generated 2: target the source with removal on the battlefield",
+    "gap": "The script queues no answer for XMage's question whether to pay the ward cost of 9 life. Vellum has the opponent pay it and Sink into Stupor resolve, and XMage is left with nothing to resolve after the ward trigger. Forge plays the scenario."
   }
 ]

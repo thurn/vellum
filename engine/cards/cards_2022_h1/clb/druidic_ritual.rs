@@ -54,16 +54,26 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Card::Island, 1),
                 ME.has_cards(Zone::Library, 1),
             ]),
-        cast("declining to mill still returns up to one of each from the graveyard")
+        cast("cards already in the graveyard may be returned without milling")
             .graveyard(P0, &[Prop::Vanilla, Card::Island])
             .library(P0, &[Card::Swamp; 3])
             .actions(&[
                 ME.casts(RITUAL),
                 Resolve,
                 ME.no(),
-                ME.done_picking(),
-                ME.has_cards(Zone::Hand, 0),
+                ME.picks_up_to(Prop::Vanilla),
+                ME.picks_up_to(Card::Island),
+                ME.has(Zone::Hand, Prop::Vanilla, 1),
+                ME.has(Zone::Hand, Card::Island, 1),
                 ME.has_cards(Zone::Library, 3),
+            ]),
+        cast("with two cards in library nothing can be milled")
+            .library(P0, &[Card::Swamp; 2])
+            .actions(&[
+                ME.casts(RITUAL),
+                Resolve,
+                ME.has_cards(Zone::Library, 2),
+                ME.has_cards(Zone::Hand, 0),
             ]),
     ];
 }

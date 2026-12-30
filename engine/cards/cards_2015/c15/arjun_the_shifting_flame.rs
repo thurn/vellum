@@ -48,7 +48,7 @@ pub mod scenarios {
                 ME.picks(Card::Island),
                 ME.picks(Card::Mountain),
                 ME.has_cards(Zone::Hand, 3),
-                ME.has_cards(Zone::Library, 1),
+                ME.library_top(&[Card::Swamp]),
                 ME.has(Zone::Hand, Card::Forest, 1),
             ]),
         cast_with_hand("Arjun's other order leaves another card on the bottom").actions(&[
@@ -57,7 +57,7 @@ pub mod scenarios {
             ME.picks(Card::Swamp),
             ME.picks(Card::Mountain),
             ME.has_cards(Zone::Hand, 3),
-            ME.has_cards(Zone::Library, 1),
+            ME.library_top(&[Card::Island]),
         ]),
         Scenario::new("Arjun with an empty hand and library moves and draws nothing")
             .battlefield(P0, &[ARJUN, Card::Plains])

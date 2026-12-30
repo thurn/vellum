@@ -88,6 +88,9 @@ pub mod scenarios {
                 Resolve,
                 ME.yes(),
                 ME.tapped(Prop::Vanilla, 1),
+                advance_to(1, TurnStep::PostcombatMain),
+                Player(P2).life(15),
+                THEM.life(20),
             ]),
     ];
 }

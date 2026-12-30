@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A search that reveals its cards and divides them, as Cultivate's, revealed only
+  the card going to the hand, and did so after the other had entered the
+  battlefield. A search that found one card revealed none. The destination that
+  says "revealed" belonged to the second group alone, and no type makes a reveal
+  of every card found part of the split. Guard: the test
+  `a_split_search_that_reveals_shows_every_card_found_before_dividing_them`.
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
   701.50c). No type can require an instruction over several permanents to ask
