@@ -9,7 +9,7 @@
 //! Implements: CR 107.3f
 
 use vellum_card::{
-    Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Filter, Measure, Removed,
+    Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure, Removed,
 };
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -30,7 +30,6 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana;
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
-use crate::state::Zone;
 use vellum_card::prompt::Place;
 
 mod any_mana;
