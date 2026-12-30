@@ -58,9 +58,6 @@ impl Ctx {
             return vec![format!("{who} may play {count} additional lands this turn")];
         }
         let mut clauses = self.effect(body);
-        if made_every_few(body, stop) {
-            return clauses;
-        }
         // "Repeat this process once", or "then repeat this process X more times": the passes
         // after the first, of the count of them all.
         let again = match stop {
@@ -97,7 +94,7 @@ impl Ctx {
             )];
         }
         // "For each five counters removed this way, take an extra turn after this one."
-        if let Some(said) = self.repeat_per_counters_removed(stop, &clauses) {
+        if let Some(said) = self.repeat_per_counters(body, stop, &clauses) {
             return said;
         }
         if let Stop::Times(times) = stop {
@@ -157,7 +154,16 @@ impl Ctx {
         clauses
     }
 
-    fn repeat_per_counters_removed(&self, stop: Stop, clauses: &[String]) -> Option<Vec<String>> {
+    /// The wording of a pass made once for every few counters, removed or put.
+    fn repeat_per_counters(
+        &self,
+        body: &Effect,
+        stop: Stop,
+        clauses: &[String],
+    ) -> Option<Vec<String>> {
+        if made_every_few(body, stop) {
+            return Some(clauses.to_vec());
+        }
         let Stop::Times(&Amount::DividedBy {
             of: &Amount::CountersPaid,
             by,
