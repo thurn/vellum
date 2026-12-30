@@ -59,7 +59,9 @@ impl Ctx {
             ) => Some(first.replacen(" enters with ", " escapes with ", 1)),
             // "If X is 2 or less, it enters tapped", after the sentence that names the creature.
             (
-                Rewrite::EntersWithCounters(..) | Rewrite::EntersWithCountersAnd(..),
+                Rewrite::EntersWithCounters(..)
+                | Rewrite::EntersWithCountersAnd(..)
+                | Rewrite::EntersWithCountersAndAbility(..),
                 crate::Condition::Paid(_),
             )
             | (Rewrite::EntersTapped, crate::Condition::Compare(crate::Amount::X, ..)) => {

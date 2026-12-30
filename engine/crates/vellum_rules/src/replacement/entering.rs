@@ -206,7 +206,19 @@ pub(super) fn entering<L: Layout>(
         {
             continue;
         }
-        match replacement.rewrite {
+        // What it enters with beside its counters, which are counted below as if they were alone.
+        let rewrite = match replacement.rewrite {
+            Rewrite::EntersWithCountersAnd(kind, n, keywords) => {
+                entry.otherwise = entry.otherwise.union(keywords);
+                Rewrite::EntersWithCounters(kind, n)
+            }
+            Rewrite::EntersWithCountersAndAbility(kind, n, _) => {
+                entry.is_modified_by(replacement)?;
+                Rewrite::EntersWithCounters(kind, n)
+            }
+            rewrite => rewrite,
+        };
+        match rewrite {
             Rewrite::EntersTapped => entry.tapped = true,
             Rewrite::NoteLifeTotal => entry.noted_life = Some(s.player(controller).life()),
             Rewrite::PayLifeAsEnters => {
@@ -269,10 +281,6 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => {
                 entry.enters_with(kind, n.into())?;
             }
-            Rewrite::EntersWithCountersAnd(kind, &Amount::Fixed(n), keywords) => {
-                entry.enters_with(kind, n.into())?;
-                entry.otherwise = entry.otherwise.union(keywords);
-            }
             // Like sunburst, count the colors spent on the entering spell (see CR 702.44a:
             // "for each color of mana spent to cast it"). The ability specifies the counter kind.
             Rewrite::EntersWithCounters(kind, Amount::ColorsSpent) => {
@@ -295,6 +303,7 @@ pub(super) fn entering<L: Layout>(
             ) => {
                 entry.enters_with(kind, as_enters::multiple::<L>(amount, s.number_for_spell(slot))?)?;
             }
+            // "The mana value of the returned creature", "the discarded card's mana value".
             Rewrite::EntersWithCounters(kind, Amount::ManaValue(Objects::Paid(_))) => {
                 entry.enters_with(kind, entry.returned)?;
             }
@@ -404,8 +413,10 @@ pub(super) fn entering<L: Layout>(
             Rewrite::ChooseByOpponent(kind) => {
                 choose::by_opponent(s, t, sink, slot, controller, kind)?;
             }
-            Rewrite::ChooseNamesWithOpponent { ref among } => {
-                choose::names_with_opponent(s, t, sink, slot, controller, among)?;
+            Rewrite::ChooseNamesWithOpponent { .. } => {
+                if let Rewrite::ChooseNamesWithOpponent { ref among } = replacement.rewrite {
+                    choose::names_with_opponent(s, t, sink, slot, controller, among)?;
+                }
             }
             Rewrite::ChooseRandomNumber { min, max } => {
                 let n = crate::chance::random_number(s, sink, controller, min, max)?;
@@ -562,12 +573,14 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::GainNoLife
             | Rewrite::GainThatMuchLife
             | Rewrite::OneThenChangeRule
+            // Read as the counters alone, above.
+            | Rewrite::EntersWithCountersAnd(..)
+            | Rewrite::EntersWithCountersAndAbility(..)
             // What other permanents enter with: [`others`] reads it.
             | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EnterModified(_)
-            | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::OrderPlanarTopTwo => continue,

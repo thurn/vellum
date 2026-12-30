@@ -58,6 +58,8 @@ pub(super) fn replacement_capabilities(
         || matches!(
             replacement.rewrite,
             Rewrite::EntersWithCounters(_, vellum_card::Amount::ManaSpent(_))
+                | Rewrite::EntersWithCountersAnd(_, vellum_card::Amount::ManaSpent(_), _)
+                | Rewrite::EntersWithCountersAndAbility(_, vellum_card::Amount::ManaSpent(_), _)
         )
     {
         found |= Capability::ManaSpentOnAnySpell.bit() | Capability::EntersReadingManaSpent.bit();

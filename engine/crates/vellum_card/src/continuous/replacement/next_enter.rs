@@ -7,6 +7,7 @@ use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::index::GrantIx;
 
 impl Replacement {
     /// "If [objects] would enter and it wasn't cast, put it into [instead] instead": "If a
@@ -225,6 +226,23 @@ impl Replacement {
         Replacement {
             replaces: Replaced::ThisEnters,
             rewrite: Rewrite::EntersWithCountersAnd(kind, n, keywords),
+        }
+    }
+
+    /// "It enters with that many counters on it and with this ability"
+    /// ([`Rewrite::EntersWithCountersAndAbility`]): the ability at `grant` of the face's
+    /// [`crate::Face::grants`], counting from 0 as [`crate::Modification::grant`] does. An effect
+    /// that begins as it enters gives it, so an effect that later removes all abilities removes it,
+    /// and it is not one of the copiable values. Anavolver's "with a +1/+1 counter on it and with
+    /// "Pay 3 life: Regenerate this creature.""
+    pub const fn enters_with_counters_and_ability(
+        kind: CounterKind,
+        n: &'static Amount,
+        grant: u8,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::ThisEnters,
+            rewrite: Rewrite::EntersWithCountersAndAbility(kind, n, GrantIx::new(grant)),
         }
     }
 }

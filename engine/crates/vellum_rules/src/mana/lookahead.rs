@@ -359,6 +359,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EnterModified(_)
             | Rewrite::EntersWithCountersAnd(..)
+            | Rewrite::EntersWithCountersAndAbility(..)
             | Rewrite::Instead
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom
