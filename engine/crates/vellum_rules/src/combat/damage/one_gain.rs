@@ -9,6 +9,7 @@ use super::{Gathered, Recipient, dealt, dealt_gaining};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
@@ -193,7 +194,7 @@ impl<L: Layout> OneGain<L> {
     ) -> Result<(L::Count, Recipient<L>), Full> {
         let mut dealers = Dealers::ONE;
         let (dealt, to) = if let Some(gathered) = &mut self.gathered {
-            gathered.add(game, source, to, amount, tokens, true)?
+            gathered.add(game, source, to, amount, tokens, Preventable::Yes)?
         } else if tokens > 1 {
             let together = self.prevented.as_deref_mut();
             let (gained, by) = super::dealt_stacked::<L, false>(
@@ -204,7 +205,7 @@ impl<L: Layout> OneGain<L> {
             self.keep_lifelink(lifelink, dealt)?;
             (dealt, to)
         } else if self.keeps {
-            self.deal_keeping(game, source, to, amount, true)?
+            self.deal_keeping(game, source, to, amount, Preventable::Yes)?
         } else {
             let together = self.prevented.as_deref_mut();
             let (dealt, to, _) = dealt(game, source, to, amount, false, false, together)?;
@@ -216,7 +217,8 @@ impl<L: Layout> OneGain<L> {
         Ok((dealt, to))
     }
 
-    /// [`OneGain::deal`] of damage that can't be prevented ([`Effect::DealDamageUnpreventable`]).
+    /// [`OneGain::deal`] of damage that can't be prevented ([`Effect::DealDamageUnpreventable`]),
+    /// or one that can't be if a creature would be dealt it.
     /// Its lifelink is always kept for [`OneGain::gain`].
     ///
     /// [`Effect::DealDamageUnpreventable`]: vellum_card::Effect::DealDamageUnpreventable
@@ -228,11 +230,12 @@ impl<L: Layout> OneGain<L> {
         source: ObjectRef<L>,
         to: Recipient<L>,
         amount: L::Count,
+        preventable: Preventable,
     ) -> Result<(L::Count, Recipient<L>), Full> {
         let (dealt, to) = if let Some(gathered) = &mut self.gathered {
-            gathered.add(game, source, to, amount, 1, false)?
+            gathered.add(game, source, to, amount, 1, preventable)?
         } else {
-            self.deal_keeping(game, source, to, amount, false)?
+            self.deal_keeping(game, source, to, amount, preventable)?
         };
         if self.totals {
             self.add_total(source, to, dealt, Dealers::ONE)?;
@@ -273,7 +276,7 @@ impl<L: Layout> OneGain<L> {
         source: ObjectRef<L>,
         to: Recipient<L>,
         amount: L::Count,
-        preventable: bool,
+        preventable: Preventable,
     ) -> Result<(L::Count, Recipient<L>), Full> {
         let together = self.prevented.as_deref_mut();
         let (dealt, to, _, lifelink) = dealt_gaining::<L, false>(

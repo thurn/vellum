@@ -23333,5 +23333,24 @@
       "spells from being cast; rather, they cause regeneration shields to not ",
       "be applied.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Suppress",
+    "scenario": "generated 1: cast from hand",
+    "reason": [
+      "The caster targets themself. XMage returns the cards at the target's ",
+      "next end step, which is the end step of the turn Suppress resolves in. ",
+      "The card says the end step of that player's next turn, so the cards ",
+      "stay exiled until then."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/Suppress.java#SuppressEffect",
+    "cr": [
+      "CR 603.7a (https://yawgatog.com/resources/magic-rules/#R6037a): ",
+      "\"Delayed triggered abilities are created during the resolution of ",
+      "spells or abilities, as the result of a replacement effect being ",
+      "applied, or as a result of a static ability that allows a player to ",
+      "take an action.\""
+    ]
   }
 ]

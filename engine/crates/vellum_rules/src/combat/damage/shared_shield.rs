@@ -14,6 +14,7 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use crate::continuous::layers;
 use crate::fixed::Full;
+use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::layout::Layout;
 use crate::replacement::event::Recipient;
@@ -34,7 +35,7 @@ type Deal<'a, L> = dyn FnMut(&mut Game<'_, L>, Recipient<L>) -> Result<(), Full>
 #[inline]
 pub(super) fn deal_each<L: Layout>(
     game: &mut Game<'_, L>,
-    (source, preventable): (ObjectRef<L>, bool),
+    (source, preventable): (ObjectRef<L>, Preventable),
     to: Recipient<L>,
     deal: &mut Deal<'_, L>,
 ) -> Result<(), Full> {
@@ -48,7 +49,7 @@ pub(super) fn deal_each<L: Layout>(
 #[inline(never)]
 fn split_while_shared<L: Layout>(
     game: &mut Game<'_, L>,
-    (source, preventable): (ObjectRef<L>, bool),
+    (source, preventable): (ObjectRef<L>, Preventable),
     to: Recipient<L>,
     deal: &mut Deal<'_, L>,
 ) -> Result<(), Full> {
@@ -63,7 +64,7 @@ fn split_while_shared<L: Layout>(
         && ((game.state()).shares_a_shield(
             game.state().controller(stack.slot),
             source,
-            preventable,
+            preventable.of(game.state(), game.table(), to),
         ) || apart)
     {
         let one = split_one(game.state, game.sink, stack.slot)?;

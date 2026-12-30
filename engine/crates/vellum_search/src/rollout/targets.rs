@@ -57,6 +57,12 @@ impl<L: Layout> Policy<'_, L> {
                         | Recipients::Both(_, Objects::Target(spec)),
                     amount: Amount::Fixed(damage),
                 }
+                | Effect::DealDamageUnstoppable {
+                    to:
+                        Recipients::Permanents(Objects::Target(spec))
+                        | Recipients::Both(_, Objects::Target(spec)),
+                    amount: Amount::Fixed(damage),
+                }
                 | Effect::DealDamageUnpreventable {
                     to:
                         Recipients::Permanents(Objects::Target(spec))

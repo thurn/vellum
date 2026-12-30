@@ -124,6 +124,7 @@ impl Effect {
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
+            | Effect::DealDamageUnstoppable { .. }
             | Effect::Delay { .. }
             | Effect::Destroy { .. }
             | Effect::Dig { .. }

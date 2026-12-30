@@ -402,6 +402,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::DealDamageUnpreventable { to, amount } => {
                 damage::split::unpreventable(self, to, amount)?
             }
+            Effect::DealDamageUnstoppable { to, amount } => {
+                damage::split::unstoppable(self, to, amount)?
+            }
             Effect::DealDamageExcess { to, amount } => {
                 damage::split::excess_to_controller(self, Objects::This, to, amount)?
             }

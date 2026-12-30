@@ -548,7 +548,8 @@ impl Effect {
             Effect::Wish { filter } => Operands::of_players(&Players::You).filter(Some(filter)),
             Effect::DealDamage { to, amount }
             | Effect::DealDamageExcess { to, amount }
-            | Effect::DealDamageUnpreventable { to, amount } => to.operands().amount(amount),
+            | Effect::DealDamageUnpreventable { to, amount }
+            | Effect::DealDamageUnstoppable { to, amount } => to.operands().amount(amount),
             Effect::RemoveAllCountersFrom(from) => from.operands(),
             Effect::PreventDamage { to, from, prevention: p, .. } => p.operands(to).filter(*from),
             Effect::UntapUpTo {

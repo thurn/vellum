@@ -17,6 +17,7 @@ use crate::combat::damage;
 use crate::combat::damage::excess::Excess;
 use crate::combat::damage::{Gathered, OneGain};
 use crate::fixed::Full;
+use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::game::life;
 use crate::interpret::{Outcome, Run};
@@ -172,7 +173,7 @@ fn fight_slots<L: Layout>(
         let to = Recipient::Permanent(to);
         let mut total = SourceTotal::new(source);
         if let Some(gathered) = &mut gathered {
-            let (dealt, to) = gathered.add(game, source, to, amount, 1, true)?;
+            let (dealt, to) = gathered.add(game, source, to, amount, 1, Preventable::Yes)?;
             gathered.note_total(&mut total, to, dealt)?;
             return Ok((to, dealt, total));
         }
@@ -408,14 +409,14 @@ fn deal_each_to_itself<L: Layout>(
         let game = run.game();
         let (dealt, to) = if let Some(gathered) = &mut gathered {
             // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
-            let (dealt, to) = gathered.add(game, source, itself, n, 1, true)?;
+            let (dealt, to) = gathered.add(game, source, itself, n, 1, Preventable::Yes)?;
             gathered.note_total(&mut of_source, to, dealt)?;
             (dealt, to)
         } else {
             at_once.before(game.state, game.table, source, itself);
             let together = prevented.as_mut();
             let (dealt, to, _, lifelink) = damage::dealt_gaining::<L, false>(
-                game, source, itself, n, false, true, false, together,
+                game, source, itself, n, false, Preventable::Yes, false, together,
             )?;
             let game = run.game();
             at_once.add(game.state, game.table, source, to, dealt)?;
@@ -572,7 +573,7 @@ fn deal_from_each<L: Layout>(
         let tokens = sources_of(game.state, from, source.into());
         // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
         if let Some(gathered) = &mut gathered {
-            let (dealt, to) = gathered.add(game, source.into(), to, n, tokens, true)?;
+            let (dealt, to) = gathered.add(game, source.into(), to, n, tokens, Preventable::Yes)?;
             damage::note_player::<L>(&mut to_players, dealt, to);
             total = total.checked_add(dealt).ok_or_else(Full::here)?;
             let mut of_source = SourceTotal::new(source.into());

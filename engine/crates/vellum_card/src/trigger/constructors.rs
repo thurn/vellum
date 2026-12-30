@@ -701,6 +701,21 @@ impl Trigger {
         )
     }
 
+    /// "Whenever this creature blocks or becomes blocked by one or more matching creatures",
+    /// once for them all ([CR 603.2c]). Amphibious Kavu.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn blocks_or_becomes_blocked_by_one_or_more_of(
+        subject: Subject,
+        by: &'static Filter,
+    ) -> Trigger {
+        Trigger::of(
+            TriggerEvent::BlocksOrBecomesBlocked { by: Some(by) },
+            subject,
+        )
+        .batched()
+    }
+
     /// "Whenever [subject] blocks or becomes blocked by one or more creatures", once for them all
     /// ([`TriggerEvent::BlocksOrBecomesBlockedOnce`]), as on Godsend.
     pub const fn blocks_or_becomes_blocked_by_one_or_more(subject: Subject) -> Trigger {

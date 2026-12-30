@@ -156,6 +156,7 @@ impl Ctx {
                 | TriggerEvent::Leaves
                 | TriggerEvent::Enters
                 | TriggerEvent::Blocks { .. }
+                | TriggerEvent::BecomesBlocked { .. }
         ) && trigger.until == Some(Duration::EndOfTurn)
         {
             " this turn"

@@ -12,6 +12,7 @@ use super::stacks;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
@@ -111,7 +112,7 @@ pub(crate) fn dealt<L: Layout>(
     shielded: bool,
     together: Option<&mut Prevented<L>>,
 ) -> Result<(L::Count, Recipient<L>, bool), Full> {
-    dealt_gaining::<L, true>(game, source, to, amount, combat, true, shielded, together)
+    dealt_gaining::<L, true>(game, source, to, amount, combat, Preventable::Yes, shielded, together)
         .map(|(amount, to, shielded, _)| (amount, to, shielded))
 }
 
@@ -128,7 +129,7 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
     to: Recipient<L>,
     amount: L::Count,
     combat: bool,
-    preventable: bool,
+    preventable: Preventable,
     shielded: bool,
     together: Option<&mut Prevented<L>>,
 ) -> Result<Gained<L>, Full> {
@@ -136,8 +137,8 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
         return Ok((L::Count::ZERO, to, shielded, None));
     }
     let mut together = together;
-    if !combat && preventable {
-        shared_shield::deal_each(game, (source, true), to, &mut |game, one| {
+    if !combat && preventable.of(game.state(), game.table(), to) {
+        shared_shield::deal_each(game, (source, Preventable::Yes), to, &mut |game, one| {
             let together = together.as_deref_mut();
             dealt(game, source, one, amount, false, false, together).map(|_| ())
         })?;
@@ -193,7 +194,7 @@ pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
     together: Option<&mut Prevented<L>>,
 ) -> Result<(Gained<L>, Dealers<L>), Full> {
     let replaced = replaced_stacked(
-        game, source, to, per_token, mult, combat, true, shielded, together,
+        game, source, to, per_token, mult, combat, Preventable::Yes, shielded, together,
     )?;
     if replaced.amount.is_zero() {
         let none = (L::Count::ZERO, replaced.to, replaced.shielded, None);
@@ -223,14 +224,14 @@ fn replaced_stacked<L: Layout>(
     per_token: L::Count,
     mult: u64,
     combat: bool,
-    preventable: bool,
+    preventable: Preventable,
     shielded: bool,
     together: Option<&mut Prevented<L>>,
 ) -> Result<replacement::Damage<L>, Full> {
     // A redirection of the next damage counts that of every token too.
     let whole = game.state().has_prevention_shields()
         || (mult > 1 && game.state().has_damage_effects())
-        || replacement::puts_counters(game.state(), game.table(), to, combat, preventable);
+        || replacement::puts_counters(game.state(), game.table(), to, combat, preventable.of(game.state(), game.table(), to));
     let proposal = replacement::Damage {
         source,
         to,

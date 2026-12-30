@@ -356,6 +356,7 @@ impl<L: Layout> Prevented<L> {
 
     /// All the damage `to` anything that one shield prevents at one time counts once (see CR 120.4,
     /// CR 615.5). A second shield from the same card has its own timestamp.
+    #[allow(clippy::too_many_lines, reason = "one arm for each kind of shield")]
     pub(super) fn prevented_by(
         &mut self,
         game: &Game<'_, L>,
@@ -430,6 +431,25 @@ impl<L: Layout> Prevented<L> {
             }
             // A player who has left the game gains nothing.
             ShieldFilter::Follows(ShieldFollow::GainLifeBy(you)) if s.players().contains(you) => {
+                return self.shield_gain(you, Then::GainLife, amount);
+            }
+            // "Whenever damage from a black or red source is prevented this way, you gain that
+            // much life": the source's colors are read now (see CR 615.5).
+            ShieldFilter::Source(chosen)
+                if let Some(you) = shield.player.filter(|&you| s.players().contains(you))
+                    && super::shields::gains_for::<L>(game.table, shield.source, chosen)
+                        .is_some_and(|colors| {
+                            let of_color = vellum_card::Filter::Colors(colors);
+                            super::accepts_source(
+                                s,
+                                game.table,
+                                of_color,
+                                source,
+                                you,
+                                &vellum_card::Words::NONE,
+                            )
+                        }) =>
+            {
                 return self.shield_gain(you, Then::GainLife, amount);
             }
             ShieldFilter::Any

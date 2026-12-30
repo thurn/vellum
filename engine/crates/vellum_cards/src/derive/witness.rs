@@ -587,6 +587,7 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         }
         Effect::DealDamage { .. }
         | Effect::DealDamageUnpreventable { .. }
+        | Effect::DealDamageUnstoppable { .. }
         | Effect::DamageTargetAndCreatures { .. }
         | Effect::DealDamageToPlayerOrPlaneswalker { .. } => {
             out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]);

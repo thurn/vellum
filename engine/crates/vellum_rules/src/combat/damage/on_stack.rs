@@ -12,6 +12,7 @@ use super::shared_shield::ASKED_APART;
 use super::{Recipient, source_abilities};
 use crate::combat::stacks;
 use crate::fixed::Full;
+use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::layout::Layout;
 use crate::replacement::Damage;
@@ -154,7 +155,7 @@ pub(super) fn combat_shares<L: Layout>(
             amount: total,
             dealers: Dealers::of(mult, per_token.to_u64()),
             combat: true,
-            preventable: true,
+            preventable: Preventable::Yes,
             shielded: false,
         };
         if let Recipient::Permanent(stack) = to

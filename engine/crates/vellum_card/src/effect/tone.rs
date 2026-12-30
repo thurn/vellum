@@ -104,7 +104,8 @@ impl Effect {
             } => tone_if(is_target_obj(objects, target), TargetTone::Beneficial),
             Effect::DealDamage { to, .. }
             | Effect::DealDamageExcess { to, .. }
-            | Effect::DealDamageUnpreventable { to, .. } => {
+            | Effect::DealDamageUnpreventable { to, .. }
+            | Effect::DealDamageUnstoppable { to, .. } => {
                 tone_if(is_target_recipient(to, target), TargetTone::Harmful)
             }
             Effect::DealDamageToPlayerOrPlaneswalker { player, .. } => tone_if(

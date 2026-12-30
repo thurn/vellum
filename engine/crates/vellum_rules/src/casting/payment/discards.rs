@@ -222,6 +222,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }
+        | Effect::DealDamageUnstoppable { .. }
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }

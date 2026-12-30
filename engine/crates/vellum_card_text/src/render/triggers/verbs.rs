@@ -1,7 +1,7 @@
 //! The verb phrase of an object's trigger event: "enters", "dies", "attacks", "deals combat
 //! damage to a player".
 
-use super::{Ctx, damage, objects};
+use super::{Ctx, Kind, damage, objects};
 use crate::Duration;
 use crate::effect::Players;
 use crate::render::filters::{self, need_not_be_creature};
@@ -164,9 +164,27 @@ impl Ctx {
             TriggerEvent::BecomesBlocked { by: None } if trigger.batched => {
                 "become blocked".to_owned()
             }
-            TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),
+            TriggerEvent::BecomesBlocked { by } => {
+                let blocked = self.blocked_by("becomes blocked", by);
+                if trigger.chosen_type {
+                    format!("{blocked} of that color")
+                } else {
+                    blocked
+                }
+            }
             TriggerEvent::BecomesBlockedByAtLeast(n) => {
                 format!("becomes blocked by {} or more creatures", number(n))
+            }
+            TriggerEvent::BlocksOrBecomesBlocked { by: Some(by) } if trigger.batched => {
+                let creatures = (self.noun(*by, Kind::Permanent)).phrase_joined(
+                    Kind::Permanent,
+                    true,
+                    "and/or",
+                );
+                format!(
+                    "blocks or becomes blocked by one or more {creatures}{}",
+                    this_combat(trigger)
+                )
             }
             TriggerEvent::BlocksOrBecomesBlocked { by } => {
                 let blocked = self.blocked_by("blocks or becomes blocked", by);

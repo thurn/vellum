@@ -5,12 +5,12 @@
 
 use vellum_card::effect::build::{
     creature as a_creature, gain_life, redirect_next_combat_damage_by_this,
-    redirect_next_event_from_chosen_source, redirect_next_event_to_any_target, you,
+    redirect_next_event_from_chosen_source, redirect_next_event_to_any_target, redirect_next_event_to_this, you,
 };
 use vellum_card::prelude::card;
 use vellum_card::{
     Ability, Amount, CardDef, Cost, CounterKind, DamageMatch, Effect, Face, Filter, ManaCost,
-    ObjectAbility, Objects, Players, Recipients, Replacement, TargetSpec, Types, Zone as CardZone,
+    ObjectAbility, Objects, Players, Recipients, Replacement, SpecIx, TargetSpec, Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -134,11 +134,37 @@ static GAIN: CardDef = card(
         .abilities(&[Ability::spell().effect(&gain_life(you(), 3))])],
 );
 
+/// "{0}: The next time damage would be dealt to this creature this turn, that damage is dealt to
+/// any target instead."
+static THICKET: CardDef = card(
+    "Test Thicket",
+    &[FREE
+        .types(Types::CREATURE)
+        .power_toughness(2, 9)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::any_target())
+            .effect(&redirect_next_event_to_this())])],
+);
+/// "Deals 3 damage to any target. If this would deal damage to a creature, that damage can't be
+/// prevented or dealt instead to another permanent or player."
+static BURST: CardDef = card(
+    "Test Burst",
+    &[FREE.types(Types::SORCERY).abilities(&[Ability::spell()
+        .target(&TargetSpec::any_target())
+        .effect(&Effect::DealDamageUnstoppable {
+            to: Recipients::target(SpecIx::new(0)),
+            amount: Amount::Fixed(3),
+        })])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &PLAIN, &MIRROR, &BEACON, &CLUMSY, &QUAKE, &BUBBLE, &VORTEX, &DOUBLER, &REMEDY, &GAIN,
+    &LAND, &PLAIN, &MIRROR, &BEACON, &CLUMSY, &QUAKE, &BUBBLE, &VORTEX, &DOUBLER, &REMEDY, &GAIN, &THICKET,
+    &BURST,
 ]);
 const DECK: &Decklist = &[
-    (29, LAND.name),
+    (27, LAND.name),
+    (1, THICKET.name),
+    (1, BURST.name),
     (3, PLAIN.name),
     (1, MIRROR.name),
     (1, BEACON.name),
@@ -300,4 +326,52 @@ fn no_life_is_gained_unless_another_effect_is_chosen_first() {
     assert_eq!(g.current().kind, DecisionKind::ChooseObject);
     g.pick(Opt::Object(vortex));
     assert_eq!(g.s.player(me).life(), 20);
+}
+
+/// See CR 614.9: with the target gone the creature is dealt the damage.
+#[test]
+fn damage_to_one_creature_alone_is_redirected_while_the_target_can_be_dealt_it() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let thicket = g.give(me, THICKET.name, Zone::Battlefield);
+    let target = g.give(them, PLAIN.name, Zone::Battlefield);
+    let source = g.give(them, PLAIN.name, Zone::Battlefield);
+    activates(&mut g, thicket);
+    g.pick(Opt::Object(target));
+    g.pass_both();
+    let to_thicket = Recipient::Permanent(g.s.object_ref(thicket));
+    deal(&mut g, source, Recipient::Player(me), 2, false);
+    deal(&mut g, source, to_thicket, 3, false);
+    assert_eq!(g.s.player(me).life(), 18);
+    assert_eq!(
+        (g.s.object(thicket).damage(), g.s.object(target).damage()),
+        (0, 3)
+    );
+
+    activates(&mut g, thicket);
+    g.pick(Opt::Object(target));
+    g.pass_both();
+    (g.s.move_object(&mut Sink::off(), target, Zone::Graveyard, Place::Top)).unwrap();
+    deal(&mut g, source, to_thicket, 1, false);
+    assert_eq!(g.s.object(thicket).damage(), 1);
+}
+
+/// See CR 614.9 and CR 615.12: damage that can't be dealt instead to another stays on the creature.
+#[test]
+fn unstoppable_damage_to_a_creature_is_not_redirected() {
+    let mut g = game();
+    let me = g.me;
+    let mirror = g.give(me, MIRROR.name, Zone::Battlefield);
+    let target = g.give(g.them, PLAIN.name, Zone::Battlefield);
+    activates(&mut g, mirror);
+    g.pick(Opt::Object(target));
+    g.pass_both();
+    let burst = g.give(me, BURST.name, Zone::Hand);
+    g.pick(cast(burst));
+    g.pick(Opt::Object(mirror));
+    g.pass_both();
+    assert_eq!(
+        (g.s.object(mirror).damage(), g.s.object(target).damage()),
+        (3, 0)
+    );
 }

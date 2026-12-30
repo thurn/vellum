@@ -4,17 +4,16 @@
 
 use super::FilterOf;
 use crate::card::Effect;
-use vellum_card::Filter;
 
-/// The filter `read` finds in the first prevention instruction of `effect` that has one.
+/// What `read` finds in the first prevention instruction of `effect` that has one.
 #[expect(
     clippy::too_many_lines,
     reason = "the exhaustive match classifies each effect instruction"
 )]
-pub(super) fn prevention_filter(
+pub(super) fn prevention_filter<T>(
     effect: &'static Effect,
-    read: FilterOf,
-) -> Option<&'static Filter> {
+    read: FilterOf<T>,
+) -> Option<T> {
     let find = |effect| prevention_filter(effect, read);
     match *effect {
         Effect::PreventDamage {
@@ -182,6 +181,7 @@ pub(super) fn prevention_filter(
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }
+        | Effect::DealDamageUnstoppable { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
         | Effect::LoseLifeUnlessEach { .. }

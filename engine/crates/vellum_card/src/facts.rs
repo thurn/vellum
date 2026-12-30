@@ -258,6 +258,7 @@ impl Effect {
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
+            | Effect::DealDamageUnstoppable { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
@@ -630,7 +631,8 @@ impl Effect {
         if self.only_adds_mana() {
             changed |= Quantities::MANA;
         }
-        if let Effect::DealDamage { to, .. } | Effect::DealDamageUnpreventable { to, .. } = self
+        if let Effect::DealDamage { to, .. } | Effect::DealDamageUnpreventable { to, .. }
+            | Effect::DealDamageUnstoppable { to, .. } = self
             && may_be_opponent(to)
         {
             changed |= Quantities::OPPONENT_LIFE;

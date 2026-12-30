@@ -18,6 +18,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
+use crate::replacement::Preventable;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::Damage;
 use crate::replacement::damage::{most_prevented_of_source, prevents_of_source};
@@ -57,7 +58,7 @@ pub(super) fn chosen<L: Layout>(
                 amount: a.amount,
                 dealers: Dealers::ONE,
                 combat: true,
-                preventable: true,
+                preventable: Preventable::Yes,
                 shielded: false,
             };
             if let Some((by, n)) = most_prevented_of_source(s, t, &damage)? {

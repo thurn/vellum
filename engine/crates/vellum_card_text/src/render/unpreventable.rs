@@ -31,6 +31,18 @@ impl Ctx {
         clauses
     }
 
+    /// "Lava Burst deals X damage to any target. If Lava Burst would deal damage to a creature,
+    /// that damage can't be prevented or dealt instead to another permanent or player."
+    pub(super) fn deal_unstoppable_damage(&mut self, to: Recipients, amount: Amount) -> Vec<String> {
+        let mut clauses = self.deal_damage(to, amount);
+        let this = self.this.clone();
+        clauses.push(format!(
+            "if {this} would deal damage to a creature, that damage can't be prevented or dealt \
+             instead to another permanent or player"
+        ));
+        clauses
+    }
+
     /// Damage that a condition makes unpreventable, where a later ability of the face keeps the
     /// spell from being countered under the same condition: that ability's paragraph says both,
     /// so the instruction here is only the damage.

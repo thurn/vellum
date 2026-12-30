@@ -616,7 +616,8 @@ fn named<L: Layout>(
 
 /// Whether `object`, which a trigger "of that type" ([`vellum_card::Trigger::of_the_chosen_type`])
 /// saw, has the type numbered `number`: the creature type of a spell, as it is on the stack once
-/// it is cast, or the planeswalker type of the permanent whose ability was activated. A changeling
+/// it is cast, the color of a creature that blocked, or the planeswalker type of the permanent
+/// whose ability was activated. A changeling
 /// has every creature type, one that no card of the game names included.
 #[cold]
 #[inline(never)]
@@ -629,6 +630,8 @@ fn of_type<L: Layout>(
 ) -> bool {
     let kind = if matches!(event, TriggerEvent::Casts) {
         ChosenKind::CreatureType
+    } else if matches!(event, TriggerEvent::BecomesBlocked { .. }) {
+        ChosenKind::Color
     } else {
         ChosenKind::PlaneswalkerType
     };

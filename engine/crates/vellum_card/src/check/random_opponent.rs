@@ -22,6 +22,9 @@ pub(super) const fn unread(effect: &Effect) -> bool {
         Effect::DealDamageUnpreventable {
             to: Recipients::RandomOpponent,
             ..
+        } | Effect::DealDamageUnstoppable {
+            to: Recipients::RandomOpponent,
+            ..
         } | Effect::DealDamageExcess {
             to: Recipients::RandomOpponent,
             ..

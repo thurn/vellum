@@ -10,6 +10,7 @@ use super::{Bitboard, OneGain, Outcome, Recipient, Run, excess, note_hit, note_p
 use crate::PlayerSet;
 use crate::continuous::layers;
 use crate::fixed::Full;
+use crate::replacement::Preventable;
 use crate::layout::{Layout, Queue};
 use crate::state::ObjectRef;
 
@@ -37,7 +38,7 @@ pub(crate) fn instruction<L: Layout>(
     from: Objects,
     amounts: &'static [(Recipients, Amount)],
 ) -> Result<Outcome<L>, Full> {
-    each_amount(run, from, amounts, true)
+    each_amount(run, from, amounts, Preventable::Yes)
 }
 
 /// [`Effect::DamageTargetAndCreatures`](vellum_card::Effect::DamageTargetAndCreatures): deals
@@ -80,7 +81,7 @@ pub(crate) fn target_and_creatures<L: Layout>(
             add::<L>(&mut hits, Recipient::Permanent(permanent.into()), others)?;
         }
     }
-    deal(run, source, &hits, Bitboard::EMPTY, true)
+    deal(run, source, &hits, Bitboard::EMPTY, Preventable::Yes)
 }
 
 /// [`Effect::DealDamageUnpreventable`](vellum_card::Effect::DealDamageUnpreventable): "it deals 10
@@ -100,7 +101,24 @@ pub(crate) fn unpreventable<L: Layout>(
     amount: Amount,
 ) -> Result<Outcome<L>, Full> {
     let lost = run.sum_life_lost();
-    let dealt = each_amount(run, Objects::This, &[(to, amount)], false)?;
+    let dealt = each_amount(run, Objects::This, &[(to, amount)], Preventable::No)?;
+    run.match_life_lost(lost)?;
+    Ok(dealt)
+}
+
+/// [`Effect::DealDamageUnstoppable`](vellum_card::Effect::DealDamageUnstoppable): "If [this]
+/// would deal damage to a creature, that damage can't be prevented or dealt instead to another
+/// permanent or player" (see CR 614.9, see CR 615.12).
+#[cold]
+#[inline(never)]
+pub(crate) fn unstoppable<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Recipients,
+    amount: Amount,
+) -> Result<Outcome<L>, Full> {
+    let lost = run.sum_life_lost();
+    let amounts = [(to, amount)];
+    let dealt = each_amount(run, Objects::This, &amounts, Preventable::UnlessCreature)?;
     run.match_life_lost(lost)?;
     Ok(dealt)
 }
@@ -110,7 +128,7 @@ fn each_amount<L: Layout>(
     run: &mut Run<'_, '_, L>,
     from: Objects,
     amounts: &[(Recipients, Amount)],
-    preventable: bool,
+    preventable: Preventable,
 ) -> Result<Outcome<L>, Full> {
     let source = if from == Objects::This {
         run.resolution().needed_source()
@@ -148,7 +166,7 @@ fn deal<L: Layout>(
     source: ObjectRef<L>,
     hits: &Hits<L>,
     mut damaged: Bitboard<L::Slot>,
-    preventable: bool,
+    preventable: Preventable,
 ) -> Result<Outcome<L>, Full> {
     let (mut dealt, mut to_players) = (0_u32, PlayerSet::NOBODY);
     let mut gain = OneGain::new(run.game());
@@ -156,10 +174,10 @@ fn deal<L: Layout>(
     for &(to, amount) in hits.as_slice().iter().flatten() {
         let game = run.game();
         let lethal = gain.lethal(&excess, game, source, to);
-        let (damage, dealt_to) = if preventable {
+        let (damage, dealt_to) = if preventable == Preventable::Yes {
             gain.deal(game, source, to, amount)?
         } else {
-            gain.deal_unpreventable(game, source, to, amount)?
+            gain.deal_unpreventable(game, source, to, amount, preventable)?
         };
         excess.note(lethal, damage, dealt_to)?;
         note_hit::<L>(&mut damaged, damage, dealt_to);
@@ -256,7 +274,7 @@ fn split_excess<L: Layout>(
             }
         }
     }
-    let dealt = deal(run, source, &hits, Bitboard::EMPTY, true)?;
+    let dealt = deal(run, source, &hits, Bitboard::EMPTY, Preventable::Yes)?;
     run.match_life_lost(lost)?;
     Ok((dealt, any_excess))
 }

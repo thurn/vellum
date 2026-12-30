@@ -37,7 +37,15 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
             amount: Amount::Divided { .. },
             ..
         }
+        | Effect::DealDamageUnstoppable {
+            amount: Amount::Divided { .. },
+            ..
+        }
         | Effect::DealDamageUnpreventable {
+            to: Recipients::AttackedBy(_),
+            ..
+        }
+        | Effect::DealDamageUnstoppable {
             to: Recipients::AttackedBy(_),
             ..
         } => Err(Malformed::NotYet(
@@ -271,6 +279,13 @@ const fn all_then(effect: &Effect) -> Checked {
     if matches!(
         effect,
         Effect::PreventDamage {
+            to: Recipients::Players(Players::You),
+            prevention: Prevention::AllThen(Follow::GainLifeFromColors(_)),
+            from: Some(Filter::Any),
+            side: PreventSide::To,
+            then: None,
+            ..
+        } | Effect::PreventDamage {
             to: Recipients::Permanents(Objects::Target(_)),
             prevention: Prevention::AllThen(Follow::Counters(_) | Follow::CountersOfDamage(_)),
             from: None,
