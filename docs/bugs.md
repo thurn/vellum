@@ -10,6 +10,7 @@ was not found and fixed in the same session. Newest first.
   a copy of it" asked its yes-or-no question with no target chosen, when either
   answer did nothing. The may step now looks for the copied object before it
   asks. Guard: the "asks nothing" scenario of Court of Vantress.
+
 - A creature that Balduvian Warlord had block again triggered no "whenever this
   creature blocks" ability, although CR 509.3a says that a creature which
   becomes a blocker by an effect does. `block_undeclared` treated it as a
@@ -19,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   and remembers the block. Guard:
   `a_creature_an_effect_has_block_blocks_and_obeys_menace` in
   `vellum_rules_tests`' `reassigned` tests.
+
 - In a game of three or more, once a player left during their own turn, a
   creature that became tapped after that was not remembered as having become
   tapped that turn. `State::has_met` was asked for the active player, but
@@ -58,6 +60,7 @@ was not found and fixed in the same session. Newest first.
   `Chandra's Defeat` put it outside the branch that discards; both are fixed.
   Guard: the `Kickoff Celebrations`, learn and `Hag Hedge-Mage` scenarios of
   `EFFECT_DISCARD_TO_TOP`.
+
 - Three unpaired copies of a token with "whenever this creature or a creature
   it's paired with is dealt damage" would have triggered nine times rather than
   three when all were dealt damage at once. Alike tokens share one slot in the
@@ -14050,10 +14053,9 @@ was not found and fixed in the same session. Newest first.
   `Filter::SameNameAs` of the ability's source, although no check refused such a
   trigger. It now compares the two names as the event happens. Guard: the
   scenarios of Pirated Copy, in one of which an opponent's creature draws a
-  card.
-  `Duration` variant the number 22 in `Duration::variant`. Each variant has its
-  own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
-  arms with one number.
+  card. `Duration` variant the number 22 in `Duration::variant`. Each variant
+  has its own number again. Guard: Clippy's `match_same_arms` lint, which
+  refuses two arms with one number.
 
 - A spell with "Replicate—Tap an untapped Dalek you control" offered one payment
   too many when a Dalek also had to be tapped for the spell's mana. A cast
