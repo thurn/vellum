@@ -8,6 +8,7 @@
 //! As long as this creature is attacking, it gets +X/+0, where X is the number of lands defending
 //! player controls.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
