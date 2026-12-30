@@ -428,6 +428,7 @@ pub struct CacheGate {
     pub declared: Mutex<Vec<&'static str>>,
     /// Families whose gate lists only the files the change edits.
     pub edited_only: Mutex<Vec<&'static str>>,
+    pub package_families: Mutex<Vec<&'static str>>,
     /// Run at the next `run_family`, before it runs.
     pub on_family: Mutex<Option<Hook>>,
     /// Checks that fail in a tree where a file holds the given text: check, path, text.
@@ -572,7 +573,12 @@ impl LandGate for CacheGate {
                 && !own.iter().any(|regression| regression.check == *check)
         };
         let mut known = excused.clone();
-        known.extend(others.into_iter().map(|open| (open.check, open.ticket)));
+        known.extend(
+            others
+                .into_iter()
+                .filter(|open| !self.package_check(&open.check))
+                .map(|open| (open.check, open.ticket)),
+        );
         let incomplete_families: HashSet<String> = judged
             .iter()
             .filter(|family| self.family_incomplete(ctx, &tree.path, family))
@@ -635,6 +641,13 @@ impl LandGate for CacheGate {
         reads: Option<&ReadPaths>,
     ) -> CheckRun {
         self.verify_held_run(ctx, tree, checks, retire_families, reads)
+    }
+
+    fn package_check(&self, check: &CheckName) -> bool {
+        self.package_families
+            .lock()
+            .unwrap()
+            .contains(&check.family())
     }
 
     fn edits(&self, check: &CheckName, _changed: &ChangedPaths) -> bool {

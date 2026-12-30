@@ -232,7 +232,10 @@ pub(super) fn scored_record(
         family_startup: reply.map_or(NO_STARTUP, family_startup),
         needs: declared.needs.clone(),
         group: None,
-        regression,
+        // An edited package can acquire a second diagnostic while its first
+        // regression is open. Only landing_view may excuse it after comparison.
+        regression: regression
+            .filter(|_| own || landing.is_none() || !declared.gate_edited_packages),
         held: false,
         last_result: record.and_then(|r| r.last_result),
     })

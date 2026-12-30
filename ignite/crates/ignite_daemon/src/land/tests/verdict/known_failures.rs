@@ -171,3 +171,32 @@ fn replay_failure_skips_stale_base_comparison_when_open_regression_arrives_at_ne
         "only the initial replay before the regression existed; zero base-comparison runs"
     );
 }
+
+/// The package was red when the gate began. Staging can fix it before
+/// the replay without closing the ticket that holds several regressions.
+#[test]
+fn an_open_package_regression_cannot_excuse_a_new_warning_on_replay() {
+    for fixed in [true, false] {
+        let world = broken_with_db();
+        world.gate.package_families.lock().unwrap().push("unit");
+        world.git.land_other(&[("b.txt", "broken")]);
+        open_regression(&world, &world.git.tip_now());
+        world
+            .gate
+            .broken_by
+            .lock()
+            .unwrap()
+            .push(("unit:both", "a.txt", "mine"));
+        world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+        if fixed {
+            world.git.land_other(&[("b.txt", "fixed")]);
+        } else {
+            world.git.land_other(&[("c.txt", "later")]);
+        }
+
+        let reply = world.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+        assert!(world.git.pushes().is_empty());
+        assert!(runs(&world) > 0);
+    }
+}

@@ -279,3 +279,23 @@ fn a_run_stopped_by_timeouts_fails_the_slow_tests_and_says_why_the_others_did_no
     assert_eq!(tests.len(), 2, "only the timed-out test runs again");
     assert!(tests.iter().all(|spec| spec.env.contains(&limit)));
 }
+
+#[test]
+fn a_landing_needs_the_diagnostics_of_a_cached_package_failure() {
+    let manifest = MANIFEST.replace(
+        "[family.unit]",
+        "[family.unit]\nalways = true\ngate_edited_packages = true",
+    );
+    let world = world(&manifest, &[], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() =
+        format!("{{\"check\": \"unit:a\"}}\n{NEXTEST_LISTING}\n");
+    hub_failure(&world, "unit:a", "m-1");
+    let mut land = options(false);
+    land.class = Class::Land;
+    let tree = TreeId::new("tree-01").unwrap();
+    let check = [name("unit:a")];
+    let first = world.checks.run(&world.ctx, &tree, &check, &land);
+    assert_eq!((first.ran, first.from_cache), (1, 0));
+    let next = world.checks.run(&world.ctx, &tree, &check, &land);
+    assert_eq!((next.ran, next.from_cache), (0, 1));
+}

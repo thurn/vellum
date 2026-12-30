@@ -215,6 +215,23 @@ impl Landing {
                 return Ok(gated);
             }
             let verdicts = compared.verdicts;
+            if (pass.onto_tip || !pass.replays)
+                && let Some(base) = verdicts.iter().find(|v| {
+                    let message = gated
+                        .run
+                        .failures
+                        .iter()
+                        .find(|f| f.check == v.check)
+                        .and_then(|f| f.message.as_deref());
+                    v.different_diagnostics(self.gate.as_ref(), message)
+                })
+            {
+                gated.base = Some(format!(
+                    "{} reports different diagnostics on staging",
+                    base.check
+                ));
+                return Ok(gated);
+            }
             let own = own_failing_at_base(pass, &failed, &verdicts);
             if !own.is_empty() {
                 let Some(ticket) = &pass.options.ticket else {
@@ -269,6 +286,7 @@ impl Landing {
                             // that fails.
                             older = true;
                         } else if all_fail
+                            && !confirmed.iter().any(|v| self.gate.package_check(&v.check))
                             && Self::set_aside(ctx, pass, &confirmed, &mut gated, took, excused)
                         {
                             continue;

@@ -435,6 +435,9 @@ pub trait LandGate: Send + Sync {
         let _ = check;
         Vec::new()
     }
+    /// Each failure of an edited package reports all of its diagnostics.
+    fn package_check(&self, check: &CheckName) -> bool;
+
     /// Whether `changed`, the files a change edits, hold the file of `check` itself.
     fn edits(&self, check: &CheckName, changed: &ChangedPaths) -> bool {
         crate::checks::edited(check, changed)
@@ -716,5 +719,21 @@ impl LandTrees for MachineTrees {
     fn withdraw_protected(&self, ticket: &TicketId) -> Result<()> {
         let config = self.trees.config();
         push::delete(&config.repo, &config.remote, &protected_ref(ticket))
+    }
+}
+
+impl CheckVerdict {
+    /// A fleet verdict confirms the base inputs only. Before reporting a package
+    /// failure as shared, compare the diagnostics on the two trees locally.
+    pub(super) fn different_diagnostics(
+        &self,
+        gate: &dyn LandGate,
+        candidate: Option<&str>,
+    ) -> bool {
+        self.outcome == Outcome::Fail
+            && gate.package_check(&self.check)
+            && (self.output.is_empty()
+                || self.output == crate::cache::FAILED_BEFORE
+                || candidate != Some(self.output.as_str()))
     }
 }

@@ -137,7 +137,10 @@ impl CacheGate {
                 check: key.check.clone(),
                 outcome: Outcome::Fail,
                 at: Some(format!("{}/src/a.rs:3", path.display())),
-                message: Some("left: 1 right: 2".to_owned()),
+                message: Some(
+                    self.diagnostics(ctx, path, &key.check)
+                        .unwrap_or_else(|| "left: 1 right: 2".to_owned()),
+                ),
                 output: None,
                 reason: None,
             });

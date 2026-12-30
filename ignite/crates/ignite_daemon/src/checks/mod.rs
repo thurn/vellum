@@ -651,6 +651,14 @@ impl Checks {
         )
     }
 
+    pub(crate) fn package_check(&self, check: &CheckName) -> bool {
+        self.settings
+            .manifest
+            .families
+            .get(check.family())
+            .is_some_and(|d| d.family.gate_edited_packages)
+    }
+
     fn lookup_keyed(&self, keyed: &[&Keyed], options: &RunOptions) -> Vec<Option<CachedResult>> {
         if options.rerun {
             return vec![None; keyed.len()];
@@ -666,7 +674,13 @@ impl Checks {
             .iter()
             .map(|k| {
                 if k.reads.may_hit() {
-                    found.next().flatten()
+                    // A cached failure has only a placeholder message. A landing
+                    // needs the package's diagnostics on both sides of the comparison.
+                    found.next().flatten().filter(|hit| {
+                        options.class != Class::Land
+                            || hit.outcome != Outcome::Fail
+                            || !self.package_check(&k.key.check)
+                    })
                 } else {
                     None
                 }
