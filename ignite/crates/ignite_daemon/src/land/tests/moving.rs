@@ -519,3 +519,103 @@ fn a_gate_that_passed_before_the_conflict_does_not_vouch_for_the_newest_tip() {
     assert_refused_for_the_break(&world);
     assert_eq!(*world.gate.passes.lock().unwrap(), [&WHOLE_GATE[..]]);
 }
+
+/// A landing by verdict that meets two failed builds on two tips. The library does not build on
+/// its first base. The next tip repairs that and breaks the client, which refuses the landing.
+fn refused_by_a_second_broken_build() -> World {
+    let mut world = super::verdict::in_verdict_mode(super::world_with_checks(vec![
+        ("lint:style", vec!["a.txt"]),
+        ("format:tree", vec!["a.txt", "f.txt"]),
+        ("unit:rules", vec!["a.txt", "b.txt"]),
+        ("library:build", vec!["c.txt"]),
+        ("client:build", vec!["d.txt"]),
+    ]));
+    let db = ignite_store::local::open_in_memory().unwrap();
+    Arc::get_mut(&mut world.landing).unwrap().emergency_db = Some(Arc::new(Mutex::new(db)));
+    let builds = ["unit", "library", "client"];
+    world.gate.builds.lock().unwrap().extend(builds);
+    world.gate.unbuildable_with.lock().unwrap().extend([
+        ("library:build", vec![("c.txt", "broken")]),
+        ("client:build", vec![("d.txt", "broken")]),
+    ]);
+    world.git.land_other(&[("c.txt", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world
+        .git
+        .land_other(&[("c.txt", "fixed"), ("d.txt", "broken")]);
+
+    let refused = world.land_as("tree-01", "local_a");
+
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    assert!(world.git.pushes().is_empty());
+    world
+}
+
+/// The families each gate judged. A family that a gate answers from the cache is listed here
+/// too, because the gate still had to list its checks.
+fn judged(world: &World) -> Vec<Vec<String>> {
+    let gates = world.gate.judged.lock().unwrap();
+    gates.iter().map(|(_, families)| families.clone()).collect()
+}
+
+/// The third gate keeps the passes of the first across both moves of the tip. It judges the
+/// client, which has not built yet, and the formatting, whose input the second move changed.
+#[test]
+fn a_second_tip_after_failed_builds_judges_only_the_failed_and_the_changed_families() {
+    let world = refused_by_a_second_broken_build();
+    world
+        .git
+        .land_other(&[("d.txt", "fixed"), ("f.txt", "changed")]);
+    let tip = world.git.tip_now();
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let gates = judged(&world);
+    assert_eq!(
+        gates,
+        [
+            vec!["lint", "format", "unit", "library", "client"],
+            vec!["library", "client"],
+            vec!["format", "client"],
+        ]
+    );
+    // Three whole gates would judge 15.
+    assert_eq!(gates.concat().len(), 9);
+    let pushes = world.git.pushes();
+    assert_eq!(pushes.len(), 1);
+    assert_eq!(world.git.parent_of(&pushes[0].1), Some(tip));
+}
+
+#[test]
+fn a_changed_dependency_that_now_fails_refuses_the_landing_on_the_second_tip() {
+    let world = refused_by_a_second_broken_build();
+    // The landed edit and the change each work alone and fail together.
+    let both = ("format:tree", vec![("a.txt", "mine"), ("f.txt", "changed")]);
+    world.gate.unbuildable_with.lock().unwrap().push(both);
+    world
+        .git
+        .land_other(&[("d.txt", "fixed"), ("f.txt", "changed")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert_eq!(judged(&world)[2], ["format", "client"]);
+    assert_eq!(reply.json.unwrap()["failures"][0]["check"], "format:tree");
+    assert!(world.git.pushes().is_empty());
+}
+
+/// The landing runs the build that failed last before anything else, so no third gate starts.
+#[test]
+fn a_build_that_still_fails_on_the_second_tip_refuses_the_landing() {
+    let world = refused_by_a_second_broken_build();
+    world.git.land_other(&[("z.txt", "unrelated")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert_eq!(judged(&world).len(), 2, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["failures"][0]["check"], "client:build");
+    assert!(world.git.pushes().is_empty());
+    assert!(world.hub.hub.stored_verdicts().is_empty());
+}
