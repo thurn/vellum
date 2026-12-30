@@ -78,6 +78,20 @@ impl Ability {
         matches!(self.of_kind, OfKind::Keyword(ActivatedKeyword::Crew))
     }
 
+    /// Whether this triggers as its own Vehicle becomes crewed ([`crate::Trigger::BECOMES_CREWED`]),
+    /// and at no other event.
+    pub const fn is_on_becoming_crewed(&self) -> bool {
+        matches!(
+            self.trigger(),
+            Some(crate::Trigger {
+                event: crate::TriggerEvent::Acts(acts),
+                alternative: None,
+                subject: crate::Subject::This,
+                ..
+            }) if acts.is_only(crate::Act::BecomesCrewed)
+        )
+    }
+
     /// The N of a saddle ability ([`Ability::saddle`]).
     pub fn saddle_value(&self) -> Option<u8> {
         if !matches!(self.of_kind, OfKind::Keyword(ActivatedKeyword::Saddle)) {

@@ -667,7 +667,9 @@ impl Ability {
     /// permanent becomes the target of a spell or ability an opponent controls, counter that
     /// spell or ability unless that player pays [cost].”" The ability holds the cost, which its
     /// effect ([`StackEffect::Ward`]) reads as it resolves: mana (Kappa Cannoneer's "Ward
-    /// {4}"), life (Sire of Seven Deaths' "Ward—Pay 7 life."), the discard of a card, the
+    /// {4}"), generic mana for an amount counted then ("ward {X}, where X is the number of
+    /// experience counters you have", [`CostPart::GenericFor`]), life (Sire of Seven Deaths'
+    /// "Ward—Pay 7 life."), the discard of a card, the
     /// sacrifice of one or more permanents, mana and life together, or waterbending (The Unagi of
     /// Kyoshi Island's "Ward—Waterbend {4}."). The definition check
     /// refuses any other cost ([`crate::check::Malformed::WardCost`]).

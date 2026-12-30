@@ -24,9 +24,11 @@ pub(in crate::check) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
             [CostPart::Life(n)] => *n > 0,
             // "Ward—Discard a card or pay {2}."
             [CostPart::OneOf(_)] => cost.discard_or_mana().is_some(),
-            // "Ward—Pay life equal to Raubahn's power", or a discard.
+            // "Ward—Pay life equal to Raubahn's power", "ward {X}, where X is the number of
+            // experience counters you have", or a discard.
             [
                 CostPart::LifeFor(_)
+                | CostPart::GenericFor(_)
                 | CostPart::DiscardAtRandom(1..)
                 | CostPart::Chosen(
                     CostAction::Discard,

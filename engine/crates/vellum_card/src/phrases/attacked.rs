@@ -30,6 +30,19 @@ pub const OPPONENTS_ATTACKING_THAT_PLAYER: Players = Players::Who(
 pub const OPPONENTS_BEING_ATTACKED: Amount =
     Amount::PlayersWho(Players::EachOpponent, &IS_BEING_ATTACKED);
 
+/// "For each opponent you're attacking": [`OPPONENTS_BEING_ATTACKED`] on your own turn, and none on
+/// another player's ([CR 508.6]): "A player is “attacking [a player]” if the first player controls a
+/// creature that is attacking the second player." Only the active player's creatures attack (see
+/// CR 508.1a), and a creature that another player gains control of is removed from combat (see CR
+/// 506.4). So an opponent whom a third player attacks is not counted. Astral Confrontation.
+///
+/// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+pub const OPPONENTS_YOU_ARE_ATTACKING: Amount = Amount::If {
+    condition: &Condition::TurnOf(Players::You),
+    then: &OPPONENTS_BEING_ATTACKED,
+    otherwise: &Amount::Fixed(0),
+};
+
 /// "For each player being attacked": [`OPPONENTS_BEING_ATTACKED`], of every player. Apothecary
 /// White.
 pub const PLAYERS_BEING_ATTACKED: Amount =

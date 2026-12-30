@@ -22,6 +22,8 @@ pub enum EntersTrigger {
     /// Entered from the zone, or was cast from it ([`TriggerEvent::EntersFromOrCastFrom`]).
     EntersFromOrCastFrom(Zone),
     EntersUntapped,
+    /// Entered, and is no land just played ([`TriggerEvent::EntersUnplayed`]).
+    EntersUnplayed,
     /// Entered, carrying its counters of the kind ([`TriggerEvent::EntersCounting`]).
     EntersCounting(CounterKind),
     /// Entered attacking ([`TriggerEvent::EntersAttacking`]).
@@ -454,6 +456,7 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::Enters => Self::Enters(EntersTrigger::Enters),
             TriggerEvent::EntersUntapped => Self::Enters(EntersTrigger::EntersUntapped),
+            TriggerEvent::EntersUnplayed => Self::Enters(EntersTrigger::EntersUnplayed),
             TriggerEvent::EntersCounting(kind) => Self::Enters(EntersTrigger::EntersCounting(kind)),
             TriggerEvent::EntersAttacking => Self::Enters(EntersTrigger::EntersAttacking),
             TriggerEvent::EntersAttached(host) => Self::Enters(EntersTrigger::EntersAttached(host)),

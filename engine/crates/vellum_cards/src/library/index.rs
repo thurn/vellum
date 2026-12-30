@@ -273,6 +273,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     nth_cast::BY_CARD,
     first_time::BY_CARD,
     forage::BY_CARD,
+    forced_and_unplayed::BY_CARD,
     attack_permissions::BY_CARD,
     casting_permits::BY_CARD,
     graveyard_mana::BY_CARD,

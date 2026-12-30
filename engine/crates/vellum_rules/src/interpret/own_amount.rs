@@ -135,6 +135,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
+        | Amount::CrewPaymentCount
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
@@ -308,6 +309,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AttackingAlone(_)
         | Condition::FoughtAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::HadToAttackThisCombat(_)
         | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)

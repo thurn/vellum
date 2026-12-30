@@ -92,6 +92,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Without "untapped", a permanent that enters tapped triggers it too. A Room that enters
         // unlocks no door of its own unless it was cast.
         Event::EntersUntapped
+        // Played or not.
+        | Event::EntersUnplayed
         // Attacking or not.
         | Event::EntersAttacking
         // As the attachment enters, attached or not.

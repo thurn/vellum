@@ -237,6 +237,7 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -373,6 +374,7 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -536,6 +538,7 @@ impl Ctx {
                         | Amount::Divided { .. }
                         | Amount::DividedEvenly { .. }
                         | Amount::PlayersAttacked
+                        | Amount::CrewPaymentCount
                         | Amount::UnspentMana(_)
                         | Amount::UnspentManaOf(..)
                         | Amount::ExcessDamage(_)

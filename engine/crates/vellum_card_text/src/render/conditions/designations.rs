@@ -47,6 +47,13 @@ impl Ctx {
         )
     }
 
+    /// "That creature had to attack this combat", or with `did` false, "didn't have to attack".
+    pub(super) fn had_to_attack(&mut self, objects: Objects, did: bool) -> String {
+        let what = self.condition_subject(objects);
+        let had = if did { "had" } else { "didn't have" };
+        format!("{what} {had} to attack this combat")
+    }
+
     /// "It attacked a battle this turn", or with `did` false, "it didn't attack a battle this turn".
     pub(super) fn attacked_battle(&mut self, objects: Objects, did: bool) -> String {
         let what = self.condition_subject(objects);

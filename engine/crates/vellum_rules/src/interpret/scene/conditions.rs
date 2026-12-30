@@ -245,6 +245,16 @@ impl<L: Layout> Scene<'_, L> {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.declared_this_combat(slot))
             }
+            // Asked of the creature that triggered the ability by its reference, which its note
+            // names still once it has left (see CR 608.2h).
+            Condition::HadToAttackThisCombat(Objects::TriggeredOn) => {
+                (self.subject.info.object).is_some_and(|object| self.s.had_to_attack(object))
+            }
+            Condition::HadToAttackThisCombat(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty()
+                    && objects.all(|slot| self.s.had_to_attack(self.s.object_ref(slot)))
+            }
             Condition::AttackedAlongside(names, others) => self.attacked_alongside(names, others),
             Condition::AttackedBattleThisTurn(names) => {
                 let objects = self.objects(names);

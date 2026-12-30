@@ -311,6 +311,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
         Node::Amount(Amount::PlayersLost) => Capability::PlayersLost.bit(),
         Node::Amount(Amount::PlayersAttacked) => Capability::CountsPlayersAttacked.bit(),
+        Node::Amount(Amount::CrewPaymentCount) => Capability::CountsCrewPayment.bit(),
+        Node::Condition(Condition::HadToAttackThisCombat(_)) => {
+            Capability::ReadsForcedAttacks.bit()
+        }
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent)
         | Node::Filter(Filter::SharesColorWithActivationMana) => Capability::ColorsSpent.bit(),
         // What was spent on a spell countered in response is kept as it leaves (see CR 608.2h).

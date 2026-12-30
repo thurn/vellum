@@ -61,6 +61,7 @@ impl Scope<'_> {
             amount,
             Amount::Carried
                 | Amount::PlayersAttacked
+                | Amount::CrewPaymentCount
                 | Amount::ManaValue(Objects::Carried)
                 | Amount::Power(Objects::Carried)
         ) {

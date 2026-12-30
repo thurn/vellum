@@ -451,6 +451,14 @@ with_first_capabilities! {
     /// A card counts the players attacked this combat ([`Amount::PlayersAttacked`]), so a trigger
     /// on one creature's attack records how many there are where its ability asks.
     CountsPlayersAttacked = 382,
+    /// A card counts the creatures tapped to pay for one crew ability ([`Amount::CrewPaymentCount`]),
+    /// so the ability keeps their number where it would keep X, and its Vehicle's trigger on becoming
+    /// crewed records it.
+    CountsCrewPayment = 431,
+    /// A card asks whether a creature had to attack
+    /// ([`vellum_card::Condition::HadToAttackThisCombat`]), so each attacker with a requirement to
+    /// attack records [`crate::effects::damage_sources::TurnFact::HadToAttack`].
+    ReadsForcedAttacks = 432,
     /// A permanent's power is the greatest mana value it noted this turn
     /// ([`Amount::GreatestExiledThisTurn`]), so each card put into exile is noted for it
     /// ([`crate::State::note_exiled_mana_value`]).

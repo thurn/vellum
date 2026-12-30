@@ -138,6 +138,9 @@ impl Ctx {
             Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
                 self.activation_colors(comparison, right)
             }
+            Condition::Compare(Amount::CrewPaymentCount, comparison, right) => {
+                self.crewed_by(comparison, right)
+            }
             Condition::Compare(
                 Amount::Power(objects),
                 Comparison::AtMost,
@@ -274,6 +277,7 @@ impl Ctx {
             Condition::AttackedOrBlockedThisCombat(objects) => {
                 self.combat_declaration(objects, true)
             }
+            Condition::HadToAttackThisCombat(objects) => self.had_to_attack(objects, true),
             Condition::AttackedAlongside(what, n) => self.attacked_alongside(what, n, true),
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, true),
             Condition::DealtCombatDamageToCreatureThisTurn(objects) => {

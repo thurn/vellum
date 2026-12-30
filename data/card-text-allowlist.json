@@ -22419,5 +22419,49 @@
       "plu",
       "unless"
     ]
+  },
+  "Commander Liara Portyr": {
+    "reason": "wording",
+    "note": "The renderer counts {1} less for each player being attacked where the card says {X}, and says that the exiled cards may be cast this turn. Both count the players once, as the ability resolves.",
+    "missing": [
+      "among",
+      "end",
+      "exiled",
+      "until",
+      "{x}"
+    ],
+    "extra": [
+      "{1}"
+    ]
+  },
+  "Ellyn Harbreeze, Busybody": {
+    "reason": "wording",
+    "note": "\"One of those cards\" and \"one of them\" are both the cards looked at.",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "1"
+    ]
+  },
+  "Minthara, Merciless Soul": {
+    "reason": "wording",
+    "note": "A permanent that left the battlefield under your control is a permanent you controlled that left it.",
+    "missing": [
+      "controlled"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Moonshae Pixie // Pixie Dust": {
+    "reason": "wording",
+    "note": "A card for each such opponent is as many cards as there are such opponents.",
+    "missing": [
+      "were"
+    ],
+    "extra": [
+      "was"
+    ]
   }
 }

@@ -87,6 +87,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)

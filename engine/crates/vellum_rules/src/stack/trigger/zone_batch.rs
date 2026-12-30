@@ -257,7 +257,9 @@ pub(crate) fn names_the_batch(ability: &Ability) -> bool {
 /// onto the battlefield, after all of them are there, so an ability among them sees the others
 /// and itself. It fires once if any matches (see [CR 603.2c]): "An ability triggers only once
 /// each time its trigger event occurs." `arrived` gives each permanent and the zone it came
-/// from, which "if one or more of them entered from exile or was cast from exile" reads.
+/// from, which "if one or more of them entered from exile or was cast from exile" reads, and
+/// `played` says that they are the one land a player just played, which "enter without being
+/// played" leaves out (see CR 305.4).
 ///
 /// An ability whose effect names them carries all of them ([`State::carry_entrants`]), or, with
 /// such an "if", those that came from the zone. One that asks what was spent to cast them keeps the
@@ -270,9 +272,10 @@ pub(crate) fn match_batched_entering<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     arrived: &(impl Iterator<Item = (L::Slot, Zone)> + Clone),
+    played: bool,
 ) -> Result<(), Full> {
     visit_kind(s, t, EventKind::Enters, &mut |s, trigger, of, words| {
-        if !trigger.is_batched_entry() {
+        if !trigger.is_batched_entry() || played && trigger.event == TriggerEvent::EntersUnplayed {
             return Ok(());
         }
         let origin = if let TriggerEvent::EntersFromOrCastFrom(zone) = trigger.event {

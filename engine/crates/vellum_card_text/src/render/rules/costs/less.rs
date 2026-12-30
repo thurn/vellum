@@ -96,6 +96,9 @@ impl Ctx {
                 "{{1}} less to {action} for each counter on {}",
                 self.objects(*objects)
             ),
+            _ if amount == crate::phrases::OPPONENTS_YOU_ARE_ATTACKING => {
+                format!("{{1}} less to {action} for each opponent you're attacking")
+            }
             // "This ability costs {3} less to activate if you attacked with a Spacecraft this
             // turn.": a printed number under a condition, and nothing without it.
             Amount::PlayerCounters(Players::You, kind) => format!(
@@ -152,6 +155,7 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)

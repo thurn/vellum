@@ -58,7 +58,8 @@ impl Amount {
             | Amount::ExcessDamage(_)
             | Amount::OfEach(_)
             | Amount::AsCast(_)
-            | Amount::PlayersAttacked => true,
+            | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount => true,
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::AbilitiesAmong(_, objects)

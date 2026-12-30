@@ -327,6 +327,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
+        | Amount::CrewPaymentCount
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)

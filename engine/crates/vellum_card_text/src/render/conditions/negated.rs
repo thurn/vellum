@@ -130,6 +130,7 @@ impl Ctx {
             Condition::AttackedOrBlockedThisCombat(objects) => {
                 self.combat_declaration(objects, false)
             }
+            Condition::HadToAttackThisCombat(objects) => self.had_to_attack(objects, false),
             Condition::AttackedAlongside(what, n) => self.attacked_alongside(what, n, false),
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, false),
             Condition::DealtCombatDamageToCreatureThisTurn(objects) => {

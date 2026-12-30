@@ -165,11 +165,13 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
             CostPart::RETURN_THIS | CostPart::This(CostAction::PutCounters(..))
         ) && a.zones() == ZoneSet::BATTLEFIELD
     };
-    // Ward's and recover's effects ask for life equal to an amount, and ward's for its discard.
+    // Ward's and recover's effects ask for life equal to an amount, and ward's for its discard and
+    // for generic mana for an amount.
     let paid_by_effect = |part: &&CostPart| {
         matches!(part, CostPart::LifeFor(_) | CostPart::DiscardAtRandom(_))
             && (a.ward_cost().is_some() || a.is_recover())
-            || matches!(part, CostPart::GetPoison(_)) && a.ward_cost().is_some()
+            || matches!(part, CostPart::GetPoison(_) | CostPart::GenericFor(_))
+                && a.ward_cost().is_some()
     };
     if let Some(part) = cost.parts().iter().find(|part| {
         !(supports(part, CostContext::Activation)

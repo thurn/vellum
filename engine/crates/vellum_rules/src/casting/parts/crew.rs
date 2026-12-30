@@ -155,6 +155,7 @@ pub fn may_tap_more<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
                 Capability::ReadsCrewedBy,
                 Capability::ReadsCrewerKinds,
                 Capability::ReadsMountedBy,
+                Capability::CountsCrewPayment,
             ])
         },
     )

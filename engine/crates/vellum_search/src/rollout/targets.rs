@@ -3,8 +3,8 @@
 
 use crate::bounded::Quantity as _;
 use vellum_engine::card::{
-    Ability, CardDef, Castings, CostAction, CostPart, Face, FaceAbility, Keywords, ObjectAbility,
-    Players, TargetKind, TargetSpec, Types,
+    Ability, Amount, CardDef, Castings, CostAction, CostPart, Face, FaceAbility, Keywords,
+    ObjectAbility, Players, TargetKind, TargetSpec, Types,
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::state::StackEntry;
@@ -516,6 +516,12 @@ impl<L: Layout> Policy<'_, L> {
                     // Its own power, the only amount a ward cost is printed with.
                     [CostPart::LifeFor(_)] => {
                         life - s.power(self.t, slot).quantity_i64().max(0) > 5
+                    }
+                    // "Ward {X}, where X is the number of experience counters you have", of the
+                    // permanent's controller.
+                    [CostPart::GenericFor(Amount::PlayerCounters(Players::You, kind))] => {
+                        let theirs = s.player_counters_of(self.obs.controller(slot), *kind);
+                        theirs.quantity_i64() <= i64::try_from(sources).unwrap_or(i64::MAX)
                     }
                     [CostPart::Chosen(CostAction::Discard, _)] => hand > 0,
                     [

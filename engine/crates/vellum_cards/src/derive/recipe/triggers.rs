@@ -257,6 +257,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::AbilityTargetingOnly
         | TriggerEvent::EntersFrom(_)
         | TriggerEvent::EntersFromOrCastFrom(_)
+        | TriggerEvent::EntersUnplayed
         // Every one is of "this", which the first arm takes.
         | TriggerEvent::EntersCounting(_)
         | TriggerEvent::CastsFrom(_) | TriggerEvent::CastUsingTeamwork

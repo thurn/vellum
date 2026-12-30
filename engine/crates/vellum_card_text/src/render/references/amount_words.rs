@@ -256,6 +256,7 @@ impl Ctx {
                 )
             }
             Amount::PlayersAttacked => "the number of players you attacked this combat".to_owned(),
+            Amount::CrewPaymentCount => "the number of creatures that crewed it".to_owned(),
             Amount::Times(2, amount) => format!("twice {}", self.amount(*amount)),
             Amount::Times(n, amount) => format!("{n} times {}", self.amount(*amount)),
             // The number leads what a cost took: "2 plus the sacrificed permanent's mana value".

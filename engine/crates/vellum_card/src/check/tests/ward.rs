@@ -1,10 +1,11 @@
 //! Ward takes only the costs its effect can ask for as it resolves.
 
+use crate::CounterKind;
 use crate::ability::Ability;
 use crate::check::Malformed;
 use crate::cost::{Cost, CostPart};
 use crate::definition::{CardDef, Face, Shape};
-use crate::effect::{Effect, StackEffect};
+use crate::effect::{Amount, Effect, Players, StackEffect};
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 use crate::trigger::Trigger;
@@ -26,6 +27,12 @@ const DISCARD_OR_PAY: CostPart = CostPart::OneOf(&[
     Cost::mana(ManaCost::generic(2)),
 ]);
 
+/// "Ward {X}, where X is the number of experience counters you have."
+const EXPERIENCE: CostPart = CostPart::GenericFor(&Amount::PlayerCounters(
+    Players::You,
+    CounterKind::Experience,
+));
+
 #[test]
 fn ward_takes_mana_life_both_a_discard_or_sacrifices() {
     let allowed = [
@@ -36,6 +43,7 @@ fn ward_takes_mana_life_both_a_discard_or_sacrifices() {
         Cost::part(&const { CostPart::sacrifice(Filter::Any) }),
         Cost::part(&const { CostPart::sacrifice_n(Filter::Any, 2) }),
         Cost::part(&CostPart::GetPoison(5)),
+        Cost::part(&EXPERIENCE),
         Cost::part(&DISCARD_OR_PAY),
     ];
     for cost in allowed {

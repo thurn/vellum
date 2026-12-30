@@ -44,6 +44,10 @@ impl Ctx {
                 objects::enters_from_or_cast_from(zone, trigger.batched, named)
             }
             TriggerEvent::EntersUntapped => "enters untapped".to_owned(),
+            TriggerEvent::EntersUnplayed if trigger.batched => {
+                "enter without being played".to_owned()
+            }
+            TriggerEvent::EntersUnplayed => "enters without being played".to_owned(),
             TriggerEvent::EntersCounting(kind) => filters::enters_counting(kind),
             TriggerEvent::EntersAttacking => "enters attacking".to_owned(),
             TriggerEvent::Dies

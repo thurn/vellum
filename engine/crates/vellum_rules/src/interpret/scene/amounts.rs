@@ -9,19 +9,17 @@ use vellum_card::{Amount, Colors, CostAction, Objects, Players};
 use vellum_kernel::Number;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
-use crate::PlayerSet;
-use crate::bitboard::Bitboard;
 use crate::fixed::Full;
-use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityRef, PendingTrigger, State};
+use crate::state::State;
 
-use super::{Known, Scene};
+use super::Scene;
 
 mod aggregate;
 mod departed;
 mod divided;
 mod piles;
+mod players;
 mod stationed;
 mod symbols;
 mod tally;
@@ -58,166 +56,6 @@ impl<L: Layout> Scene<'_, L> {
             return crate::casting::spent_pays(cost, spent);
         }
         true
-    }
-    /// The objects the instruction before acted on that `player` controlled as it did.
-    fn those_under(&self, player: Seat) -> Bitboard<L::Slot> {
-        self.registers.controlled[player.index()] & self.registers.outcome.objects
-    }
-
-    /// The players who controlled what the instruction before acted on, as it did: of a
-    /// sacrifice, those who sacrificed a permanent ([`vellum_card::Players::SacrificedThisWay`]).
-    /// A token it sacrificed is still in a graveyard then (see CR 704.5d).
-    #[cold]
-    #[inline(never)]
-    pub(super) fn controllers_of_those(&self) -> PlayerSet {
-        let mut who = PlayerSet::NOBODY;
-        for player in self.s.players().in_seat_order() {
-            if !self.those_under(player).is_empty() {
-                who.insert(player);
-            }
-        }
-        who
-    }
-
-    /// The objects the instruction before acted on that any of `players` controlled as it did
-    /// ([`vellum_card::Objects::ExceptThoseOf`]).
-    pub(super) fn those_controlled_by(&self, players: Players) -> Bitboard<L::Slot> {
-        (self.players(players).in_seat_order()).fold(Bitboard::EMPTY, |all, player| {
-            all | self.those_under(player)
-        })
-    }
-
-    /// Count of objects from `Those` controlled by `players` as the instruction set out (CR 608.2h).
-    fn those_of(&self, players: Players) -> i64 {
-        let theirs = |player| self.those_under(player);
-        self.players(players)
-            .in_seat_order()
-            .fold(0i64, |acc, player| {
-                let count = i64::try_from(self.s.count_objects(theirs(player))).unwrap_or(i64::MAX);
-                acc.saturating_add(count)
-            })
-    }
-
-    /// The mana spent to cast the object in `slot`, in a game with a card that reads it of
-    /// any spell, and otherwise 0.
-    pub(super) fn kept_mana_spent(&self, slot: L::Slot) -> u32 {
-        if self.t.can(crate::table::Capability::ManaSpentOnAnySpell) {
-            self.s.mana_spent(slot)
-        } else {
-            0
-        }
-    }
-
-    /// The total of `of` over the objects `objects` names, the targets the effect has moved
-    /// among them (CR 608.2h).
-    pub(super) fn total(
-        &self,
-        objects: Objects,
-        of: impl Fn(&Self, L::Slot) -> i64,
-        known: impl Fn(&Known<L>) -> i64,
-    ) -> i64 {
-        debug_assert!(
-            !matches!(objects, Objects::Paid(_)) || !self.paid_gone(),
-            "an amount of what a cost took reads its last known row once it is gone (CR 608.2h)"
-        );
-        let slots = self.objects(objects);
-        // See CR 201.5: "Text that refers to the object it's on by name means just that particular
-        // object". An ability reading its own source reads one token, even when the slot represents
-        // a stack. A per-token instruction reading each token in turn also reads just one.
-        let one =
-            objects == Objects::This || (self.registers.each_is_one && objects == Objects::Each);
-        let here: i64 = if self.s.has_stacks() && !one {
-            slots.fold(0i64, |acc, slot| {
-                let mult = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
-                acc.saturating_add(of(self, slot).saturating_mul(mult))
-            })
-        } else {
-            slots.sum(|slot| of(self, slot))
-        };
-        here.saturating_add(self.moved(objects).map(known).sum::<i64>())
-    }
-
-    /// The value of `amount` read with `player` in the place of "you" ([`Amount::Most`]):
-    /// against this scene, as that player's.
-    fn value_for(&self, player: Seat, amount: Amount) -> Result<i64, Full> {
-        self.as_player(player, |theirs| theirs.value(amount))
-    }
-
-    /// The greatest or least (`pick`) value of `amount` among `players`, each read in the
-    /// place of "you" ([`Amount::Most`], [`Amount::Fewest`]). Zero with no such player.
-    fn extreme(
-        &self,
-        players: Players,
-        amount: Amount,
-        pick: fn(i64, i64) -> i64,
-    ) -> Result<i64, Full> {
-        let mut named = self.players(players);
-        // What happened to those who have left still counts (see CR 800.4i).
-        if let Amount::Tally(..) = amount {
-            named = self.s.with_departed_actors(players, named);
-        }
-        let mut each = named.in_seat_order();
-        let Some(first) = each.next() else {
-            return Ok(0);
-        };
-        each.try_fold(self.value_for(first, amount)?, |best, player| {
-            Ok(pick(best, self.value_for(player, amount)?))
-        })
-    }
-
-    /// What `read` makes of this scene with `player` in the place of "you".
-    pub(super) fn as_player<R>(&self, player: Seat, read: impl FnOnce(&Scene<'_, L>) -> R) -> R {
-        let subject = PendingTrigger {
-            of: AbilityRef {
-                controller: player.into(),
-                ..self.subject.of
-            },
-            ..*self.subject
-        };
-        let theirs = Scene {
-            s: self.s,
-            t: self.t,
-            subject: &subject,
-            costs: self.costs,
-            x: self.x,
-            targets: self.targets,
-            registers: self.registers,
-            words: self.words,
-            direct_words: self.direct_words,
-        };
-        read(&theirs)
-    }
-
-    /// How many of `players` have at least `by` more of `amount` than you do.
-    #[cold]
-    #[inline(never)]
-    fn players_with_more(&self, players: Players, by: u8, amount: Amount) -> Result<i64, Full> {
-        let enough = self.value(amount)?.saturating_add(by.into());
-        let mut more = 0;
-        for player in self.players(players).in_seat_order() {
-            if self.value_for(player, amount)? >= enough {
-                more += 1;
-            }
-        }
-        Ok(more)
-    }
-
-    /// Those of `players` for whom `condition` holds, read with each as "you": "each player who
-    /// doesn't have max speed" ([`vellum_card::Recipients::PlayersWho`]).
-    #[cold]
-    #[inline(never)]
-    pub(crate) fn players_who(
-        &self,
-        players: Players,
-        condition: &vellum_card::Condition,
-    ) -> Result<PlayerSet, Full> {
-        let mut who = PlayerSet::NOBODY;
-        for player in self.players(players).in_seat_order() {
-            if self.as_player(player, |theirs| theirs.try_holds(condition))? {
-                who.insert(player);
-            }
-        }
-        Ok(who)
     }
 
     /// The value of X: the one a player chose as this resolution had them pay a cost with {X} in
@@ -284,6 +122,7 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::GreatestMovedManaValue
@@ -713,22 +552,6 @@ impl<L: Layout> Scene<'_, L> {
                 n => n,
             },
         })
-    }
-
-    /// Whether the ability's cost took an object that has since left its zone (see CR 400.7).
-    pub(crate) fn paid_gone(&self) -> bool {
-        self.paid_object()
-            .is_some_and(|paid| !self.s.is_current(paid))
-    }
-
-    /// What `read` says of the object the ability's cost took as it last existed, from the row
-    /// kept as it left (CR 608.2h), or zero with no row.
-    #[cold]
-    #[inline(never)]
-    fn departed_paid(&self, read: impl Fn(&vellum_kernel::state::LastKnown<L>) -> i64) -> i64 {
-        self.paid_object()
-            .and_then(|object| self.s.last_known(object))
-            .map_or(0, read)
     }
 
     /// The value of an [`Amount::If`]: its `then` while its condition holds, else its
