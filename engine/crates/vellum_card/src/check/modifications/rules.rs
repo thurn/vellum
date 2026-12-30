@@ -207,6 +207,24 @@ impl Scope<'_> {
                 Err(Malformed::Rules)
             };
         }
+        // So is a part added to each spell for its mana symbols, which a static ability says.
+        if let Governed::SpellCosts {
+            spells,
+            change: SpellCost::PartPerSymbol(part, _),
+            nth,
+        } = rule.what
+        {
+            return if nth.is_none()
+                && matches!(spells, Filter::Any)
+                && matches!(self.ability.kind(), crate::AbilityKind::Static)
+                && !self.ability.zones().contains(Zone::Stack)
+                && part.adds_to_abilities().is_some()
+            {
+                self.cost_to_attack(part)
+            } else {
+                Err(Malformed::Rules)
+            };
+        }
         // Strive's increase is a spell's own: its static ability works only on the stack.
         if let Governed::SpellCosts {
             spells,

@@ -43,6 +43,7 @@ pub(super) fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe
                 | SpellCost::MoreBy(_)
                 | SpellCost::MoreOffTurn(_)
                 | SpellCost::PerExtraTarget(_)
+                | SpellCost::PartPerSymbol(..)
                 | SpellCost::Life(_)
                 | SpellCost::LessPerTarget(_)
                 | SpellCost::LessPerCreatureTarget(_)

@@ -39,7 +39,8 @@
 //! activation has `part` in its cost too ([CR 601.2f]): "The total cost is the mana cost or
 //! alternative cost ..., plus all additional costs and cost increases, and minus all cost
 //! reductions." `cost` says which abilities, whoever controls the sources, with no number of its
-//! own. The player who activates the ability pays with permanents of theirs, once for each
+//! own. With [`crate::AbilityCost::for_each_symbol`] the part is added once for each mana symbol of a
+//! color in the activation cost, for sources in every zone. The player who activates the ability pays with permanents of theirs, once for each
 //! permanent that says it, after the mana, so that a land may make mana first. An ability whose
 //! controller can't pay is not activated. Made with [`RuleChange::ability_costs_also`]. Brutal
 //! Suppression.
@@ -165,6 +166,19 @@
 //! later change matters. It is read off the face being cast, never a rule in force: made with
 //! [`RuleChange::spell_x_at_most`] on a static ability that works on the stack.
 //!
+//! # `SpellXIs`
+//!
+//! "X is the number of [cards] in an opponent's graveyard as you cast this spell", said by a spell
+//! of the X in its own cost. The text defines X, so the player doesn't choose it ([CR 107.3c]): "If
+//! a spell or activated ability has an {X}, [-X], or X in its cost and/or its text, and the value of
+//! X is defined by the text of that spell or ability, then that's the value of X while that spell or
+//! ability is on the stack." The amount is read as X would be announced, and later changes don't
+//! matter. X is still that number when the spell is cast without paying its mana cost. Where the
+//! amount names "an opponent" ([`crate::Players::ChosenForCost`]), the caster picks which, and each
+//! different number is one value to announce. Made with [`RuleChange::spell_x_is`] on a static
+//! ability that works on the stack. Spoils of War.
+//!
+//! [CR 107.3c]: https://yawgatog.com/resources/magic-rules/#R1073c
 //! [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
 //! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
 //! [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056

@@ -1,11 +1,13 @@
-//! Paying what another permanent adds to the cost of an activated ability
+//! Paying what another permanent adds to the cost of an activated ability or a spell
 //! ([`crate::continuous::ability_cost_part`]): "Activated abilities of nontoken Rebels cost an
 //! additional 'Sacrifice a land' to activate."
 //!
 //! Implements: none. Pays a part of the total cost that `casting` declares (CR 601.2f, CR 601.2h).
 //!
 //! The parts are counted as the activation begins, and the casting keeps their number
-//! ([`Casting::added_parts`]), so a permanent that leaves while the mana is paid changes nothing. They
+//! ([`Casting::added_parts`]), so a permanent that leaves while the mana is paid changes nothing. A
+//! spell's are counted as its total cost is found, and the spell remembers their number
+//! ([`State::parts_added_to_spell`]). They
 //! are paid after the mana, since a land may be tapped for that mana first (see CR 601.2g), and before
 //! the parts that take the ability's own permanents. The player picks the permanents one at a time and
 //! all of them are sacrificed together. The questions are asked while the action runs
@@ -14,9 +16,9 @@
 use vellum_kernel::reference::Permanent;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Chosen, CostAction, CostPart, Measure, Prompt, Words};
+use crate::card::{Ability, Castings, Chosen, CostAction, CostPart, Face, Measure, Prompt, Words};
 use crate::combat::attack_parts::matched;
-use crate::continuous::ability_cost_part::{added, of_any, possible};
+use crate::continuous::ability_cost_part::{added, added_to_spell, of_any, of_any_spell, possible};
 use crate::decision::{Decision, DecisionKind};
 use crate::engine::collapse;
 use crate::fixed::Full;
@@ -26,10 +28,11 @@ use crate::replacement::answer;
 use crate::replacement::event::Sink;
 use crate::state::{Casting, StackEntry, State, Zone};
 use crate::table::GameTable;
+use vellum_kernel::UnsignedNumber as _;
 
 use super::parts;
 
-/// What an activation owes beside its own cost, and the permanents that its own cost takes.
+/// What an activation or a cast owes beside its own cost, and the permanents that its own cost takes.
 #[derive(Clone)]
 pub(crate) struct Owed<L: Layout> {
     player: Seat,
@@ -38,8 +41,10 @@ pub(crate) struct Owed<L: Layout> {
     source_leaves: bool,
     /// What may pay each permanent owed.
     added: Vec<&'static Chosen>,
-    /// The parts of the ability's own cost that take other permanents off the battlefield.
+    /// The parts of the ability's or spell's own cost that take other permanents off the battlefield.
     own: Vec<(CostAction, &'static Chosen)>,
+    /// The X announced for a spell, which a part of its own cost may take permanents for.
+    x: u64,
 }
 
 impl<L: Layout> Owed<L> {
@@ -124,7 +129,78 @@ impl<L: Layout> Owed<L> {
                 || cost.does(CostAction::Bottom),
             added: owed,
             own: own.collect(),
+            x: 0,
         }))
+    }
+
+    /// What casting the card in `slot` as `face` with the options `costs` owes `player` beside its
+    /// own cost, or `None` for nothing. Once the total cost of the spell is locked in, it is as many
+    /// permanents as were counted then ([`lock_in`]).
+    #[inline]
+    pub(super) fn of_spell(
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+        face: &'static Face,
+        costs: Castings,
+    ) -> Option<Box<Self>> {
+        if possible(t) {
+            Self::found_for_spell(s, t, player, slot, face, costs)
+        } else {
+            None
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn found_for_spell(
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+        face: &'static Face,
+        costs: Castings,
+    ) -> Option<Box<Self>> {
+        let mut added = added_to_spell(s, t, player, face);
+        let locked = s.parts_added_to_spell(slot);
+        if locked > 0 {
+            let more = added.last().copied().or_else(|| of_any_spell(t))?;
+            added.resize(locked.into(), more);
+        }
+        if added.is_empty() {
+            return None;
+        }
+        let own = super::splice::cost_parts(s, t, slot, face, costs)
+            .filter_map(|part| {
+                if let CostPart::Chosen(
+                    action @ (CostAction::Sacrifice | CostAction::Exile | CostAction::ReturnToHand),
+                    chosen,
+                ) = part
+                    && chosen.zone == Zone::Battlefield
+                {
+                    Some((*action, chosen))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        Some(Box::new(Self {
+            player,
+            source: slot,
+            source_leaves: false,
+            added,
+            own,
+            x: s.stack()
+                .last()
+                .filter(|entry| entry.spell().is_some_and(|spell| spell.slot == slot))
+                .map_or(0, |entry| entry.x.to_u64()),
+        }))
+    }
+
+    /// The same with `x` as the X announced for the spell.
+    pub(super) fn with_x(&self, x: u64) -> Box<Self> {
+        Box::new(Self { x, ..self.clone() })
     }
 
     /// How many permanents are owed.
@@ -182,12 +258,16 @@ impl<L: Layout> Owed<L> {
         let mut rows: Vec<_> = left.map(|(&able, _)| able).collect();
         for (action, chosen) in &self.own {
             let least = if let Measure::Count(n) | Measure::AtLeast(n) = chosen.measure {
-                n
+                usize::from(n)
+            } else if chosen.measure == Measure::ExactlyX {
+                usize::try_from(self.x).unwrap_or(usize::MAX)
             } else {
                 0
             };
+            // More than the permanents there are is as unpayable as one more.
+            let least = least.min(s.battlefield().len() + 1);
             let able = self.able(s, t, *action, chosen);
-            rows.extend(std::iter::repeat_n(able, least.into()));
+            rows.extend(std::iter::repeat_n(able, least));
         }
         let permanents: Vec<L::Slot> = (s.battlefield().iter())
             .flat_map(|&slot| {
@@ -260,6 +340,86 @@ fn sacrifice<L: Layout>(
         owed.player,
         objects,
     )
+}
+
+/// The casting `c`, an activation of `ability` of the object in `source`, with what other permanents
+/// add once the cost asks for the mana cost of `card`, whose symbols are then symbols of the
+/// activation cost.
+pub(super) fn with_paid_card<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    source: L::Slot,
+    ability: &Ability,
+    card: L::Slot,
+) -> Casting<L> {
+    let mut c = *c;
+    if possible(t) {
+        let asking = ability.with_paid_card_mana(super::own_mana_cost::of_card(s, t, card));
+        let owed = Owed::of(s, t, c.player, source, &asking);
+        c.set_added_parts(owed.map_or(0, |owed| owed.count()));
+    }
+    c
+}
+
+/// Has the spell on top of the stack remember how many permanents are added to its cost, as its total
+/// cost is locked in (see [CR 601.2f]): "If effects would change the total cost after this time, they
+/// have no effect."
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[inline]
+pub(super) fn lock_in<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    if possible(t) {
+        lock_in_spell(s, t)
+    } else {
+        Ok(())
+    }
+}
+
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn lock_in_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    let entry = super::steps::top(s);
+    let Some(spell) = entry.spell() else {
+        return Ok(());
+    };
+    let face = t.def(entry.card()).face(entry.face());
+    let owed = Owed::of_spell(s, t, entry.controller(), spell.slot, face, entry.costs());
+    match owed {
+        Some(owed) if s.parts_added_to_spell(spell.slot) == 0 => {
+            s.lock_added_parts(spell.slot, owed.count())
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Pays what is added to the cost of the spell on top of the stack, once its mana is paid.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+pub(super) fn pay_for_spell<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let entry = super::steps::top(s);
+    let Some(spell) = entry.spell() else {
+        return Ok(());
+    };
+    let face = t.def(entry.card()).face(entry.face());
+    let owed = Owed::of_spell(s, t, entry.controller(), spell.slot, face, entry.costs());
+    let Some(owed) = owed else {
+        return Ok(());
+    };
+    let picked = owed.pick(s, t, sink)?;
+    sacrifice(s, t, sink, &owed, &picked)
 }
 
 /// Pays what is added to the cost of the ability on top of the stack, once its mana is paid.

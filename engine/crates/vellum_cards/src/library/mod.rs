@@ -130,6 +130,7 @@ mod costs_that_take_many;
 mod counted_attack_bans;
 pub mod counted_casts_and_face_up_exiles;
 pub mod counted_counter_costs;
+mod counted_prices;
 pub mod counted_reductions;
 mod counted_targets_and_counters;
 mod counted_this_turn;

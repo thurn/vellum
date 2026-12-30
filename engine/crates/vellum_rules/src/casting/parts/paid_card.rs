@@ -25,6 +25,7 @@ use crate::state::{CastStep, Casting, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::move_all_by;
 
+use super::super::added_part;
 use super::super::costs::{Payability, lock_reduction, total_cost};
 use super::super::outlets::simulate;
 use super::super::own_mana_cost;
@@ -116,6 +117,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         if let StackItem::Activated { paid, .. } = &mut entry.item {
             *paid = Some(s.object_ref(card));
         }
+        let trying = added_part::with_paid_card(s, t, &trying, source.slot, ability, card);
         let after = exiled_first(s, t, c.player, card)?;
         let s = after.as_ref().unwrap_or(s);
         let cost = total_cost(s, t, &entry, &trying)?;
@@ -149,6 +151,10 @@ pub(in crate::casting) fn choose<L: Layout>(
         unreachable!("a card to exile for the cost");
     };
     s.record_paid_object(s.object_ref(card));
+    let entry = top(s);
+    if let (Some(ability), Some(source)) = (entry.ability_in(t), entry.source()) {
+        *c = added_part::with_paid_card(s, t, c, source.slot, ability, card);
+    }
     c.step = phyrexian::after_x(s, t, top(s), c.free());
     // The mana is known only now, so what reduces it is found again (see CR 601.2f).
     lock_reduction(s, t, c)?;

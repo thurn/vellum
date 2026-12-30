@@ -37,7 +37,8 @@ impl<L: Layout> State<L> {
     /// How many times this turn the object in `slot` used `ability`, one it has now: 0 or 1, or 2
     /// for a boast ability that an effect let its creature activate again
     /// ([`vellum_card::PermanentRule::BoastTwice`]), or up to 2 or 3 for one that may be activated so
-    /// often each turn ([`Limit::TwiceEachTurn`], [`Limit::ThriceEachTurn`]).
+    /// often each turn ([`Limit::TwiceEachTurn`], [`Limit::ThriceEachTurn`]), or as many as an amount
+    /// allowed ([`Limit::EachTurnUpToAmount`]).
     #[cold]
     #[inline(never)]
     pub fn uses_this_turn(&self, t: &GameTable, slot: L::Slot, ability: ObjectAbility) -> u64 {
@@ -106,9 +107,10 @@ impl<L: Layout> State<L> {
             return Ok(());
         }
         // A second boast, as an effect may allow, has memos of its own ([`State::uses_this_turn`]),
-        // and so has each further use of an ability that allows two or three.
+        // and so has each further use of an ability that allows more than one.
         debug_assert!(
             once || limit == Limit::Boast
+                || matches!(limit, Limit::EachTurnUpToAmount)
                 || (matches!(limit, Limit::TwiceEachTurn | Limit::ThriceEachTurn)
                     && self.uses_left_this_turn(t, slot, limit, ability) > Some(0))
                 || !self.used_this_turn(t, slot, ability)

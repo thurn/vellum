@@ -13,7 +13,9 @@ pub(super) fn limit_neighbour(
 ) {
     if matches!(
         ability.limit(),
-        vellum_card::Limit::TwiceEachTurn | vellum_card::Limit::ThriceEachTurn
+        vellum_card::Limit::TwiceEachTurn
+            | vellum_card::Limit::ThriceEachTurn
+            | vellum_card::Limit::EachTurnUpToAmount
     ) {
         let once = ability.once_instead_of_several();
         let kind = if ability.kind() == AbilityKind::Triggered {

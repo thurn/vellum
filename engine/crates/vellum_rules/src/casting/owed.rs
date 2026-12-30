@@ -277,7 +277,8 @@ pub(super) fn beside_cast<L: Layout>(
             && super::life_for_mana::may_replace_mana(t)
             && super::legal::face_costs_life(s, t, player, slot, face))
     {
-        face.cost.mana_value()
+        let settled = super::costs::defined_x::settled(s, t, player, slot, face);
+        settled.as_ref().unwrap_or(face).cost.mana_value()
     } else {
         0
     };

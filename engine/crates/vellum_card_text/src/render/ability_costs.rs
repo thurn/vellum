@@ -83,6 +83,7 @@ impl Ctx {
             | CostedAbilities::FirstEachTurn
             | CostedAbilities::FirstTargetingOwnCreature
             | CostedAbilities::FreeCycling
+            | CostedAbilities::WithSymbols(_)
             | CostedAbilities::FirstPowerUpFree => None,
             CostedAbilities::Equip => Some("equip abilities"),
             CostedAbilities::Exhaust => Some("exhaust abilities"),

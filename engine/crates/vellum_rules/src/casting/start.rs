@@ -290,12 +290,17 @@ fn offer_spell<L: Layout>(
     if let Some(below) = below {
         // See CR 702.85a: "if the resulting spell’s mana value is less than this spell’s mana
         // value." Each option names the face that would be on the stack. See CR 107.3b: "the
-        // only legal choice for X is 0" when casting without paying its mana cost.
+        // only legal choice for X is 0" when casting without paying its mana cost, unless the text
+        // of the spell defines X (see CR 107.3c).
         options.retain(|option| {
             if let Opt::Cast { slot, face, .. } = *option {
                 game.state.card_def(game.table, slot).is_some_and(|def| {
-                    i64::try_from(def.face(face).cost.mana_value_with_x(0)).unwrap_or(i64::MAX)
-                        < below
+                    let face = def.face(face);
+                    let settled = super::costs::defined_x::settled(
+                        game.state, game.table, player, slot, face,
+                    );
+                    let cost = settled.as_ref().unwrap_or(face).cost;
+                    i64::try_from(cost.mana_value_with_x(0)).unwrap_or(i64::MAX) < below
                 })
             } else {
                 // Playing a land casts no spell, so no mana value limits it (see CR 701.18b).

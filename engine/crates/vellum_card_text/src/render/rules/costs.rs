@@ -256,6 +256,14 @@ impl Ctx {
                     noun.singular(Kind::Spell)
                 )
             }
+            SpellCost::PartPerSymbol(part, color) => {
+                let part =
+                    super::super::words::capitalized(&self.cost_part(*part).unwrap_or_default());
+                let color = crate::naming::mana_color(color);
+                format!(
+                    "{plural} cost an additional \"{part}\" to cast for each {color} mana symbol in their mana costs"
+                )
+            }
             SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
             SpellCost::Life(n) => format!("{plural} cost an additional {n} life to cast"),
             SpellCost::LessPerTarget(n) => {
@@ -435,7 +443,9 @@ impl Ctx {
                 format!("{one} {}", less_per_same_name(whose))
             }
             SpellCost::AtLeast(n) => format!("{one} at least {} mana to cast", number(n)),
-            SpellCost::PerExtraTarget(_) | SpellCost::LessIfTargetController { .. } => {
+            SpellCost::PerExtraTarget(_)
+            | SpellCost::PartPerSymbol(..)
+            | SpellCost::LessIfTargetController { .. } => {
                 unreachable!("the load check keeps it on the spell")
             }
             SpellCost::Life(n) => format!("{one} an additional {n} life to cast"),
@@ -746,6 +756,7 @@ impl Ctx {
                 let n = number(n);
                 format!("this spell costs at least {n} mana to cast")
             }
+            SpellCost::PartPerSymbol(..) => unreachable!("the load check keeps it off the stack"),
             SpellCost::PerExtraTarget(cost) => format!(
                 "this spell costs {} more to cast for each target beyond the first",
                 super::super::words::mana_text(*cost)

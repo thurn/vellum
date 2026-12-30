@@ -777,6 +777,7 @@ pub(super) const fn and_only_once(limit: crate::ability::Limit) -> &'static str 
         | Limit::FirstTimeEachTurn
         | Limit::TwiceEachTurn
         | Limit::ThriceEachTurn
+        | Limit::EachTurnUpToAmount
         | Limit::DoOnceEachTurn => "",
     }
 }

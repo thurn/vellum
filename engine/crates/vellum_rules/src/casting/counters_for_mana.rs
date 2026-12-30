@@ -34,6 +34,7 @@ use super::steps::top;
 pub(super) fn chosen<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     slot: L::Slot,
     face: FaceIx,
     terms: Option<CastTerms>,
@@ -43,7 +44,19 @@ pub(super) fn chosen<L: Layout>(
     }
     let kind = terms?.counters_for_mana_value?;
     let face = s.copiable(slot).turned(t, face).face(t);
-    Some((kind, face.cost.mana_value()))
+    Some((kind, mana_value(s, t, player, slot, face)))
+}
+
+/// The mana value of the spell of `face`, with X as 0 unless its text says what X is.
+fn mana_value<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> u8 {
+    super::costs::defined_x::settled(s, t, player, slot, face)
+        .map_or(face.cost.mana_value(), |face| face.cost.mana_value())
 }
 
 /// Notes on `spell`, just put on the stack, the counters it is cast for.
@@ -106,7 +119,8 @@ pub(super) fn affordable<L: Layout>(
         return true;
     };
     let face = s.copiable(slot).turned(t, face).face(t);
-    fits(s, t, player, face, costs, (kind, face.cost.mana_value()))
+    let count = mana_value(s, t, player, slot, face);
+    fits(s, t, player, face, costs, (kind, count))
 }
 
 /// Pays the counters of the spell being cast, if it is cast for some.

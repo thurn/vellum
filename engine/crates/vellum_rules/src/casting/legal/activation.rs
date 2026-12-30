@@ -395,6 +395,11 @@ fn limit_allows<L: Layout>(
         limit @ (Limit::TwiceEachTurn | Limit::ThriceEachTurn) => {
             s.uses_left_this_turn(t, slot, limit, ability) != Some(0)
         }
+        // The number is compared at each activation, so a smaller one afterwards undoes nothing.
+        Limit::EachTurnUpToAmount => a.limit_amount().is_some_and(|amount| {
+            crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)
+                .is_ok_and(|most| s.uses_this_turn(t, slot, ability) < u64::from(most))
+        }),
         // See CR 702.142a: "Activate only if this creature attacked this turn and only once
         // each turn." Only a creature declared as an attacker attacked (see CR 508.4), which
         // the tracker notes. Or an effect lets the creature boast twice this turn.

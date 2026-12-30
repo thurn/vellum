@@ -154,7 +154,7 @@ impl Ctx {
             (None, Limit::Once) => text.push_str(" Activate only once."),
             (None, _) => {}
         }
-        text.push_str(super::paid::no_more_than(ability.limit()));
+        self.no_more_times(ability, text);
         if !reduced_first {
             self.reduction_sentence(ability, text);
         }
@@ -213,12 +213,25 @@ impl Ctx {
         if once {
             text.push_str(" Activate only once each turn.");
         }
-        text.push_str(super::paid::no_more_than(ability.limit()));
+        self.no_more_times(ability, text);
         if ability.timing() == Timing::Sorcery {
             text.push_str(" Activate only as a sorcery.");
         }
         if ability.timing() == Timing::AsInstant {
             text.push_str(" Activate only as an instant.");
+        }
+    }
+
+    /// " Activate no more than twice each turn." or " Activate no more times each turn than [amount]."
+    fn no_more_times(&mut self, ability: &Ability, text: &mut String) {
+        use std::fmt::Write as _;
+        text.push_str(super::paid::no_more_than(ability.limit()));
+        if let Some(amount) = ability.limit_amount() {
+            let _ = write!(
+                text,
+                " Activate no more times each turn than {}.",
+                self.amount(*amount)
+            );
         }
     }
 
@@ -239,6 +252,7 @@ impl Ctx {
             | Limit::FirstTimeEachTurn
             | Limit::TwiceEachTurn
             | Limit::ThriceEachTurn
+            | Limit::EachTurnUpToAmount
             | Limit::DoOnceEachTurn
             | Limit::Once => return,
         };

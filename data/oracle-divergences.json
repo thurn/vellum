@@ -21957,5 +21957,58 @@
       "are linked. The second ability refers only to a cost paid as a result ",
       "of the first ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Spoils of War",
+    "scenario": [
+      "Spoils of War cast with Bolas's Citadel costs life for its X too"
+    ],
+    "reason": [
+      "Forge writes the mana value of the card in the library, where X is 0, ",
+      "into the life to pay before the spell's text gives X a value, so the ",
+      "player pays 1 life for a spell of mana value 4."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/staticability/",
+      "StaticAbilityContinuous.java#applyContinuousAbility"
+    ],
+    "cr": [
+      "CR 107.3c (https://yawgatog.com/resources/magic-rules/#R1073c): \"If a ",
+      "spell or activated ability has an {X}, [-X], or X in its cost and/or ",
+      "its text, and the value of X is defined by the text of that spell or ",
+      "ability, then that's the value of X while that spell or ability is on ",
+      "the stack. The controller of that spell or ability doesn't get to ",
+      "choose the value. Note that the value of X may change while that spell ",
+      "or ability is on the stack.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Spoils of War",
+    "scenario": [
+      "cascade doesn't cast Spoils of War whose X makes the mana value too ",
+      "great"
+    ],
+    "reason": [
+      "Forge compares the mana value of the exiled card, where X is 0, with ",
+      "that of the cascade spell, and casts a spell whose defined X then ",
+      "makes its mana value as great."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/PlayEffect.java",
+      "#resolve"
+    ],
+    "cr": [
+      "CR 702.85a (https://yawgatog.com/resources/magic-rules/#R70285a): ",
+      "\"Cascade is a triggered ability that functions only while the spell ",
+      "with cascade is on the stack. 'Cascade' means 'When you cast this ",
+      "spell, exile cards from the top of your library until you exile a ",
+      "nonland card whose mana value is less than this spell's mana value. ",
+      "You may cast that card without paying its mana cost if the resulting ",
+      "spell's mana value is less than this spell's mana value. Then put all ",
+      "cards exiled this way that weren't cast on the bottom of your library ",
+      "in a random order.'\""
+    ]
   }
 ]

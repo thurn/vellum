@@ -224,6 +224,7 @@ impl<L: Layout> State<L> {
                 | Memo::GrantedReplicate(..)
                 | Memo::GrantedReplicateCost(..)
                 | Memo::GrantedReplicateLife(_)
+                | Memo::AddedParts(_)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)
                 | Memo::FirstEntryLastTurn(..)

@@ -304,6 +304,14 @@ fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
             | Capability::ActivationSacrifice.bit()
             | Capability::ManaReplacementOrder.bit();
     }
+    // A spell may owe permanents too, and the mana abilities that pay for it must leave them.
+    if let Governed::SpellCosts {
+        change: vellum_card::SpellCost::PartPerSymbol(..),
+        ..
+    } = rule.what
+    {
+        found |= Capability::UsesPermanentToCast.bit() | Capability::ManaReplacementOrder.bit();
+    }
     // So does one that takes more life.
     if matches!(rule.what, Governed::ManaAbilitiesCostLife { .. }) {
         found |= Capability::ActivationTax.bit()

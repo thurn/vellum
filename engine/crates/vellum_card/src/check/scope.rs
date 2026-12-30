@@ -78,6 +78,10 @@ impl Scope<'_> {
             .condition(condition),
             None => Ok(()),
         };
+        let condition = match self.ability.limit_amount() {
+            Some(amount) => both(condition, self.amount(amount)),
+            None => condition,
+        };
         let layer = match self.ability.layer() {
             Some(layer) => both(
                 super::elsewhere::layer(self.ability, self.face, layer),

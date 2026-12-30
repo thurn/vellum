@@ -153,7 +153,7 @@ pub(crate) fn begin_activate<L: Layout>(
         s.announce_x(L::Count::try_from_u64(life.into()).ok_or(Full::here())?);
     }
     if let Some(owed) = Owed::of(s, t, player, slot, a) {
-        c.add_parts(owed.count());
+        c.set_added_parts(owed.count());
     }
     if let Some(spending) = lent_spending {
         c.lend_spending(spending);

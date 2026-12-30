@@ -16,6 +16,7 @@ use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::PaymentCost;
 
 use super::activation_payment::{self, ActivationPayment};
+use super::added_part::Owed;
 use super::convoke;
 use super::costs::{From, spent_by_entry, total_cost};
 use super::delve;
@@ -50,6 +51,8 @@ pub(super) struct PermanentCost<L: Layout> {
     x_objects: u64,
     /// The announced number of nonmana squad payments whose objects a mana ability must leave.
     squad_times: u64,
+    /// What other permanents add to the cost of the spell ([`super::added_part`]), if anything.
+    added: Option<Box<Owed<L>>>,
 }
 
 impl<L: Layout> PermanentCost<L> {
@@ -62,13 +65,15 @@ impl<L: Layout> PermanentCost<L> {
         costs: Castings,
         choice: Option<u8>,
     ) -> Option<Self> {
-        if splice::no_cost_parts(s, t, slot, face, costs) {
+        let added = Owed::of_spell(s, t, player, slot, face, costs);
+        if added.is_none() && splice::no_cost_parts(s, t, slot, face, costs) {
             return None;
         }
         let chosen = choice.and_then(|index| {
             super::cost_choice::among(face.additional_cost).get(usize::from(index))
         });
-        let shares = splice::cost_parts(s, t, slot, face, costs).any(CostPart::requires_permanent)
+        let shares = added.is_some()
+            || splice::cost_parts(s, t, slot, face, costs).any(CostPart::requires_permanent)
             || (t.can(Capability::CardOutlet) && takes_cards(s, t, slot, face, costs))
             || takes_from_hand(s, t, slot, face, costs);
         shares.then_some(Self {
@@ -79,6 +84,7 @@ impl<L: Layout> PermanentCost<L> {
             chosen,
             x_objects: parts::half_up::counted(s, t, player, slot, face, costs).unwrap_or(0),
             squad_times: 0,
+            added,
         })
     }
 
@@ -120,6 +126,7 @@ impl<L: Layout> PermanentCost<L> {
                     chosen: None,
                     x_objects: 0,
                     squad_times: 0,
+                    added: None,
                 })
             })
             .map(|other| other.with_x(entry))
@@ -149,7 +156,11 @@ impl<L: Layout> PermanentCost<L> {
         } else {
             0
         };
-        Self { x_objects, ..*self }
+        Self {
+            x_objects,
+            added: (self.added.as_ref()).map(|added| added.with_x(entry.x.to_u64())),
+            ..*self
+        }
     }
 
     pub(super) fn payable(
@@ -173,7 +184,8 @@ impl<L: Layout> PermanentCost<L> {
     /// Whether the spell can be paid for with its delve, convoke or improvise beside a part that taps
     /// a number of permanents, which are kept for it ([`parts::kept`]): the player pays the mana
     /// `mana` with other objects, and with mana that neither those kept nor any in `exclude` make. A
-    /// player with an outlet, which could take one of those kept, is not offered it.
+    /// player with an outlet, which could take one of those kept, is not offered it. So is a spell
+    /// that other permanents add a sacrifice to, whatever parts of its own it has.
     #[cold]
     #[inline(never)]
     fn payable_with_objects(
@@ -186,7 +198,8 @@ impl<L: Layout> PermanentCost<L> {
         paying: Paying<L>,
     ) -> Result<bool, Full> {
         let (player, slot, face, costs) = (self.player, self.slot, self.face, self.costs);
-        if parts::kept::reserved(s, t, player, slot, face, costs).is_empty()
+        if (self.added.is_none()
+            && parts::kept::reserved(s, t, player, slot, face, costs).is_empty())
             || outlets::offered(s, t, player)
             || !self.rest_is_payable(s, t)?
         {
@@ -274,6 +287,7 @@ impl<L: Layout> PermanentCost<L> {
                 || parts::x_payable(s, t, player, slot, face, costs, self.x_objects)?)
             && (self.squad_times == 0
                 || parts::squad::payable(s, t, player, slot, face, costs, self.squad_times)?)
+            && self.added.as_ref().is_none_or(|added| added.payable(s, t))
             && self.chosen.is_none_or(|cost| {
                 parts::alternative_payable(s, t, player, slot, face, costs, cost)
             }))
@@ -310,6 +324,7 @@ impl<L: Layout> PermanentCost<L> {
         // A mana ability may remove counters that this cost takes, so a plan that sacrifices
         // nothing is checked too.
         if self.takes_counters(s, t)
+            || self.added.as_ref().is_some_and(|added| !added.survives_taps())
             || takes_from_hand(s, t, self.slot, self.face, self.costs)
             || (t.can(Capability::HandMana) && shares_escalate(t, self.face, self.costs))
             || (self.squad_times > 0
@@ -451,6 +466,7 @@ pub(super) fn whole_cost_payable<L: Layout>(
             chosen: None,
             x_objects: 0,
             squad_times: 0,
+            added: None,
         })
     });
     let Some(other) = other.map(|other| other.with_squad(counters)) else {

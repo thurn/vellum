@@ -18,6 +18,11 @@ use super::{
     of_combat, of_cost, of_permanents, of_targeting,
 };
 
+/// Whether what a part added to a cost takes can be found with no resolving effect to read.
+fn is_plain_sacrifice(chosen: &vellum_card::Chosen) -> bool {
+    !chosen.filter.needs_a_resolution() && !chosen.filter.reads_source_power()
+}
+
 impl RuleKind {
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -87,6 +92,20 @@ impl RuleKind {
                 if matches!(rule.players, Players::ThatPlayer | Players::Enchanted) =>
             {
                 of_cost(rule.what, spells)
+            }
+            // A part added to each spell is found as one added to each ability is.
+            (
+                Governed::SpellCosts {
+                    spells,
+                    change: SpellCost::PartPerSymbol(part, _),
+                    nth: None,
+                },
+                When::AsUsual,
+            ) => {
+                if !part.adds_to_abilities().is_some_and(is_plain_sacrifice) {
+                    return Err(Unchecked::Rule);
+                }
+                of_spells(spells, for_players(RuleKind::AbilityCostPart))
             }
             (
                 Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. },
@@ -333,9 +352,7 @@ impl RuleKind {
                 of_ability_cost(cost, when).and_then(for_players)
             }
             (Governed::AbilityCostPart { cost, part }, When::AsUsual)
-                if part.adds_to_abilities().is_some_and(|chosen| {
-                    !chosen.filter.needs_a_resolution() && !chosen.filter.reads_source_power()
-                }) =>
+                if part.adds_to_abilities().is_some_and(is_plain_sacrifice) =>
             {
                 of_ability_cost(cost, When::AsUsual)?;
                 for_players(RuleKind::AbilityCostPart)
@@ -659,6 +676,7 @@ impl RuleKind {
                 | Governed::PlayFromExileOnceEachTurn { .. }
                 | Governed::PlayFromYourExile { .. }
                 | Governed::SpellXAtMost(_)
+                | Governed::SpellXIs(_)
                 | Governed::CountedAsNamedBySpell { .. }
                 | Governed::CantTargetWhenCasting(_)
                 | Governed::GainControl(_),

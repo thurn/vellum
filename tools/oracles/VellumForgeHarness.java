@@ -3538,7 +3538,9 @@ public final class VellumForgeHarness {
             if (replicate != null) {
                 pendingReplicate = replicate.get("n").getAsInt();
             }
-            if (!scriptedModes(player, sa)) {
+            // Forge counts nothing in the opponent's graveyard before the spell is on the stack, so its
+            // targets are chosen there.
+            if (!scriptedModes(player, sa) && !announcesOpponent(sa)) {
                 chooseTargets(player, sa, divided);
             }
         }
@@ -3548,6 +3550,20 @@ public final class VellumForgeHarness {
          * stack is a new one, which has to be given it.
          */
         String announcedType;
+
+        /** The opponent settled for the ability or spell about to be played, for the same reason. */
+        Player announcedOpponent;
+
+        /** Gives the card on the stack the announced opponent, and then chooses the spell's targets. */
+        void chooseTargetsForOpponent(Player player, SpellAbility spell) {
+            spell.getHostCard().setChosenPlayer(announcedOpponent);
+            chooseTargets(player, spell);
+        }
+
+        /** Whether an opponent is chosen as the spell `sa` is cast, as "X is the number of cards in an opponent's graveyard" has. */
+        static boolean announcesOpponent(SpellAbility sa) {
+            return sa.isSpell() && "Opponent".equals(sa.getParam("AnnounceType"));
+        }
 
         /** Whether a creature type is chosen as `sa` is cast, for its targets or for its cost. */
         static boolean announcesCreatureType(SpellAbility sa) {
@@ -3573,8 +3589,8 @@ public final class VellumForgeHarness {
             if (scripted == null && opponents.size() != 1) {
                 throw new StepFailed("no opponent chosen for " + sa);
             }
-            sa.getHostCard().setChosenPlayer(scripted == null
-                    ? opponents.get(0) : (Player) resolvePick(scripted, opponents));
+            announcedOpponent = scripted == null ? opponents.get(0) : (Player) resolvePick(scripted, opponents);
+            sa.getHostCard().setChosenPlayer(announcedOpponent);
         }
 
         /**
@@ -4749,6 +4765,8 @@ public final class VellumForgeHarness {
                                 : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell)
                                 : Run.announcesCreatureType(sa)
                                         ? spell -> spell.getHostCard().setChosenType(run.announcedType)
+                                : Run.announcesOpponent(sa)
+                                        ? spell -> run.chooseTargetsForOpponent(player, spell)
                                 : Run.paysPrintedCostAsScripted(sa) ? Run::withoutPrintedCost : null);
                 if (played && run.exilePayment != null && !run.exilePayment.exile().isEmpty()) {
                     throw new StepFailed("unused exile picks for " + sa);
@@ -4763,12 +4781,12 @@ public final class VellumForgeHarness {
                 if (played && run.sacrificePayment != null && !run.sacrificePayment.isEmpty() && foraged.size() == 1) {
                     run.resolvePick(run.sacrificePayment.poll(), foraged);
                 }
-                // So is a sacrifice that another permanent adds to the cost of an ability, as "Activated
-                // abilities of nontoken Rebels cost an additional 'Sacrifice a land'" does. The AI's
+                // So is a sacrifice that another permanent adds to the cost of an ability or a spell, as
+                // "Activated abilities of nontoken Rebels cost an additional 'Sacrifice a land'" does. The AI's
                 // picks must then be those the script names.
                 List<Card> sacrificed = new ArrayList<>();
                 sa.getPaidList("Sacrificed").forEach(sacrificed::add);
-                if (played && sa.isActivatedAbility() && run.sacrificePayment != null
+                if (played && run.sacrificePayment != null
                         && run.sacrificePayment.size() == sacrificed.size()) {
                     while (!run.sacrificePayment.isEmpty()) {
                         sacrificed.remove(run.resolvePick(run.sacrificePayment.poll(), sacrificed));

@@ -105,6 +105,7 @@ pub(super) fn count_of<L: Layout>(
         | SpellCost::LessColoredMana(_)
         | SpellCost::MoreColoredMana(_)
         | SpellCost::PerExtraTarget(_)
+        | SpellCost::PartPerSymbol(..)
         | SpellCost::Life(_)
         | SpellCost::LessPerTarget(_)
         | SpellCost::LessPerCreatureTarget(_)

@@ -317,6 +317,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_)
+            | Memo::AddedParts(_)
             | Memo::Prepared(_)
             | Memo::PhasesInTapped
             | Memo::PartOf(_) => None,

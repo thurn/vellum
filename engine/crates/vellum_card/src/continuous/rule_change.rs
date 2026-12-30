@@ -698,6 +698,8 @@ pub enum Governed {
     TriggerWard(Objects),
     /// "X can't be greater than [amount]", of a spell's own X. [Rules](cost_docs#spellxatmost).
     SpellXAtMost(&'static Amount),
+    /// "X is [amount] as you cast this spell." [Rules](cost_docs#spellxis).
+    SpellXIs(&'static Amount),
     /// What this spell can't target as it is cast. [Rules](opponent_docs#canttargetwhencasting).
     CantTargetWhenCasting(Filter),
     /// "It can't phase in for as long as you control this.", "Permanents can't phase in." (CR 502.1).

@@ -2,9 +2,10 @@
 
 use super::{Governed, RuleChange, When};
 use crate::characteristics::Types;
+use crate::cost::CostPart;
 use crate::effect::{Amount, Condition, Objects, Players};
 use crate::filter::Filter;
-use crate::mana::ManaCost;
+use crate::mana::{ManaColor, ManaCost};
 
 /// How a [`Governed::SpellCosts`] changes a spell's total cost ([CR 601.2f]).
 ///
@@ -226,6 +227,15 @@ pub enum SpellCost {
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     LessPerSameNameInGraveyard { whose: Players },
+    /// "Cost an additional [part] to cast for each [color] mana symbol in their mana costs": an
+    /// additional cost ([CR 118.8]), the part once for each symbol of the color in the mana cost of
+    /// the spell. A hybrid symbol with a half of the color, or a Phyrexian symbol of it, is one,
+    /// whatever is paid for it. The mana cost counts also where it isn't paid, and generic mana or
+    /// another additional cost never does. The part is a number of permanents to sacrifice, and
+    /// [`Filter::Any`] accepts the spells. Drought.
+    ///
+    /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
+    PartPerSymbol(&'static CostPart, ManaColor),
 }
 
 impl SpellCost {
@@ -303,6 +313,7 @@ impl SpellCost {
             | SpellCost::LessPerCreatureTarget(_)
             | SpellCost::MorePerTarget(_)
             | SpellCost::LessIfTargetController { .. }
+            | SpellCost::PartPerSymbol(..)
             | SpellCost::LessPerSameNameInGraveyard { .. } => true,
         }
     }
@@ -349,6 +360,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
             format!("paying less mana for {spells}")
         }
         SpellCost::MoreColoredMana(_) => format!("paying more mana for {spells}"),
+        SpellCost::PartPerSymbol(_, color) => {
+            format!("paying one more cost for {spells} for each {color:?} mana symbol")
+        }
         SpellCost::AtLeast(n) => format!("paying at least {n} for {spells}"),
         SpellCost::PerExtraTarget(_) => format!("paying more for {spells} for each extra target"),
         SpellCost::Life(n) => format!("paying {n} more life for {spells}"),

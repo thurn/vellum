@@ -47,6 +47,9 @@ pub(in crate::ability) enum OfKind {
     /// Activated abilities: only mana of the color chosen for the permanent may be spent to
     /// activate it ([`Ability::spend_only_mana_of_chosen_color`]).
     SpendOnlyChosenColor,
+    /// Activated abilities: the number of activations each turn that
+    /// [`crate::Limit::EachTurnUpToAmount`] allows ([`Ability::activate_no_more_times_than`]).
+    ActivationLimit(&'static Amount),
     /// Static abilities: permission to cast this card from the named zone.
     CastSelfFrom(Zone),
     /// Static abilities of a land card: "you may play this card from [zone]"

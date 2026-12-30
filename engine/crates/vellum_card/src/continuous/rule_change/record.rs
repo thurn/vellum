@@ -37,6 +37,17 @@ impl RuleChange {
         }
     }
 
+    /// "X is [amount] as you cast this spell." ([`Governed::SpellXIs`]), attached to the spell
+    /// with `Ability::rule_change(&RULE).on_the_stack()`. "An opponent" in the amount is
+    /// [`Players::ChosenForCost`].
+    pub const fn spell_x_is(amount: &'static crate::effect::Amount) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::SpellXIs(amount),
+            when: When::AsUsual,
+        }
+    }
+
     /// "You can't choose [a permanent `refused` accepts] as this spell's target as you cast it."
     /// ([`Governed::CantTargetWhenCasting`]), attached to the spell with
     /// `Ability::rule_change(&RULE).on_the_stack()`. Enthralling Hold refuses an untapped creature.

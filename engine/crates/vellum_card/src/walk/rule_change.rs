@@ -88,6 +88,8 @@ impl crate::RuleChange {
             Governed::AttackCostWithPlaneswalkersBy(amount)
             | Governed::AttackCostAnywhereBy(amount)
             | Governed::BlockCostBy(amount)
+            | Governed::SpellXAtMost(amount)
+            | Governed::SpellXIs(amount)
             | Governed::MaximumHandSize(
                 crate::HandSize::SevenMinus(amount) | crate::HandSize::SetTo(amount),
             ) => amount.walk(visit),
@@ -267,7 +269,6 @@ impl crate::RuleChange {
                 objects.walk(visit);
             }
             Governed::AttackLimitAgainst(players, _) | Governed::AttackDespiteDefenderAgainst(players) => players.walk(visit),
-            Governed::SpellXAtMost(max) => max.walk(visit),
             Governed::AttackPlayersOrPlaneswalkers(objects, players)
             | Governed::UntapDuringUntapStepOf { objects, players } => {
                 objects.walk(visit);

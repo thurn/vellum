@@ -315,9 +315,9 @@ impl<L: Layout> Casting<L> {
     }
 
     /// Keeps that so many permanents are added to the activation's cost ([`Casting::added_parts`]).
-    pub fn add_parts(&mut self, count: u8) {
+    pub fn set_added_parts(&mut self, count: u8) {
         debug_assert!(matches!(self.kind, CastKind::Activation));
-        self.paid_colors |= u16::from(count);
+        self.paid_colors = self.paid_colors & 0xff00 | u16::from(count);
     }
 
     /// The same bit as [`Casting::pays_nothing`], which only an activation uses.

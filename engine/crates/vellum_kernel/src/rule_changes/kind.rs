@@ -837,9 +837,9 @@ pub enum RuleKind {
     /// for each of them ([`vellum_card::Governed::BlockCostAgainst`], see CR 509.1d). Only a static
     /// ability makes it. Asked of the permanents that say it as blockers are declared.
     BlockCostAgainst,
-    /// The activated abilities of some permanents have one more part in their cost, permanents that
-    /// are sacrificed (see CR 601.2f). Only a static ability makes it. Asked of the permanents that
-    /// say it as an ability is offered and as its activation begins.
+    /// The activated abilities of some permanents, or some spells, have one more part in their cost,
+    /// permanents that are sacrificed (see CR 601.2f). Only a static ability makes it. Asked of the permanents that
+    /// say it as an ability or spell is offered and as its cost is found.
     AbilityCostPart,
     /// Triggered abilities the player this applies to controls can't cause them to sacrifice or
     /// exile creature tokens they control (see CR 101.2). Only a static ability makes it. Asked as

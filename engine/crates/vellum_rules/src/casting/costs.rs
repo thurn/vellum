@@ -27,6 +27,7 @@ use super::steps::top;
 use super::targets::source_of;
 
 mod activations;
+pub(super) mod defined_x;
 mod exiled;
 mod foretell;
 mod modes;
