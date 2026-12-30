@@ -2,8 +2,8 @@
 //! can be paid.
 
 use vellum_card::{
-    Ability, Amount, Behavior, CardDef, CastingOption, Condition, Effect, Face, FaceIx, Filter,
-    ManaColor, ManaCost, Node, PaidAmount, Types, Zone,
+    Ability, Amount, Behavior, CardDef, CastingOption, Condition, CostAction, CostPart, Effect,
+    Face, FaceIx, Filter, ManaColor, ManaCost, Node, PaidAmount, Types, Zone,
 };
 
 use super::{LANDS, Place, without};
@@ -132,8 +132,10 @@ fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
     without(&lands, def.name)
 }
 
-/// Give scripts distinct names for the lands a spell can sacrifice after paying its X.
-/// A tapped land and an untapped one of the same name can lead to different positions.
+/// Give scripts distinct names for the lands a spell can sacrifice after paying its mana: as its
+/// effect, after paying its X, or as a cost paid beside the mana cost, as entwine's. A tapped land
+/// and an untapped one of the same name can lead to different positions, and a script can't say
+/// which of them it picks.
 fn distinguish_sacrificable_lands(def: &CardDef, lands: &mut [&'static str]) {
     let sacrifices = def
         .faces
@@ -151,7 +153,27 @@ fn distinguish_sacrificable_lands(def: &CardDef, lands: &mut [&'static str]) {
                 )
             }))
         });
-    if sacrifices {
+    let paid_beside_mana = def
+        .faces
+        .iter()
+        .flat_map(|face| face.casting)
+        .filter(|option| {
+            matches!(
+                option,
+                CastingOption::Entwine { .. }
+                    | CastingOption::Additional { .. }
+                    | CastingOption::AdditionalForFlash { .. }
+            )
+        })
+        .flat_map(|option| option.parts())
+        .any(|part| {
+            matches!(
+                part,
+                CostPart::Chosen(CostAction::Sacrifice, chosen)
+                    if chosen.filter == Filter::Types(Types::LAND)
+            )
+        });
+    if sacrifices || paid_beside_mana {
         distinguish_lands(lands);
     }
 }
