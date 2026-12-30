@@ -220,7 +220,7 @@ pub(super) fn removed_defender<L: Layout>(s: &State<L>, target: AttackTarget<L>)
             let all = s.defending_players();
             (all.count() == 1).then(|| all.in_seat_order().next())?
         }
-        _ => None,
+        AttackTarget::Player(_) | AttackTarget::Planeswalker(_) | AttackTarget::Battle(_) => None,
     }
 }
 
