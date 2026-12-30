@@ -17,6 +17,7 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         for_an_object: false,
         in_saved_count: false,
         vote_options: 0,
+        voted_for: crate::effect::VotedFor::Nothing,
         part: super::Part::Whole,
         granted: false,
         source: Source::of_ability(has_source),

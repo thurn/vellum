@@ -5,7 +5,7 @@
 
 use vellum_card::{ChosenKind, Effect, Filter, Objects, Players, Prompt, Purpose, Types, Zone};
 use vellum_kernel::chosen::ChosenValue;
-use vellum_kernel::decision::{Decision, DecisionKind, Opt};
+use vellum_kernel::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use vellum_kernel::event::Event;
 
 use super::vote;
@@ -37,12 +37,71 @@ pub(super) fn player_vote<L: Layout>(
     opponent: &'static Effect,
     you: &'static Effect,
 ) -> Result<Outcome<L>, Stop> {
+    let ballot = votes_for_players(run, false)?;
+    vote::finish_ballot(run, &ballot)?;
+    let received = |player: Seat| {
+        let voted = vote::VoteChoice::Player(player);
+        (ballot.votes.iter())
+            .filter(|vote| vote.choice == voted)
+            .count()
+    };
+    let opponents: Vec<(Seat, usize)> = (run.in_turn_order(Players::EachOpponent))
+        .map(|player| (player, received(player)))
+        .collect();
+    let own = received(run.you());
+    let outer_ballot = run.registers.ballot.replace(Box::new(ballot));
+    run.registers.outcome = Outcome::NOTHING;
+    let outer = run.registers.that_player;
+    let done: Result<(), Stop> = (|| {
+        for (player, votes) in opponents {
+            for _ in 0..votes {
+                run.registers.that_player = Some(player);
+                run.carry_out(opponent)?;
+            }
+        }
+        run.registers.that_player = outer;
+        for _ in 0..own {
+            run.carry_out(you)?;
+        }
+        Ok(())
+    })();
+    run.registers.that_player = outer;
+    run.registers.ballot = outer_ballot;
+    done?;
+    Ok(run.registers.outcome)
+}
+
+/// Has each player secretly vote for any player, themselves included, reveals all votes together and
+/// carries out `then`, which reads them ([`vellum_card::Amount::VotesReceived`],
+/// [`vellum_card::NumberRank::NoVotes`]). They vote as in [`player_vote`]. The outcome is that of
+/// `then`.
+#[cold]
+#[inline(never)]
+pub(super) fn vote_for_players<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    then: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let ballot = votes_for_players(run, true)?;
+    vote::carry_out_after(run, ballot, then)
+}
+
+/// Collects the secret votes of [`player_vote`] and [`vote_for_players`] and then reveals them
+/// together. A player may vote for themselves only where `own` says so.
+fn votes_for_players<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    own: bool,
+) -> Result<vote::Ballot<L>, Stop> {
     let everyone = run.state().players();
     let ballots = vote::secret_votes(run)?;
     let mut cast: Vec<(Seat, Seat)> = Vec::with_capacity(ballots.len());
     for one in ballots {
         let voter = one.voter;
-        let among = (ChosenKind::Player, everyone.without(voter));
+        let others = if own {
+            everyone
+        } else {
+            everyone.without(voter)
+        };
+        let among = (ChosenKind::Player, others);
         let Some((asked, again)) = one.asks(run)? else {
             continue;
         };
@@ -68,37 +127,14 @@ pub(super) fn player_vote<L: Layout>(
         let value = ChosenValue::Player(voted_for);
         run.game().sink.note(Event::ValueChosen { player, value });
     }
-    let ballot = vote::Ballot::from_votes(
+    Ok(vote::Ballot::from_votes(
         cast.iter()
             .map(|&(voter, voted_for)| vote::VoteRecord {
                 voter,
                 choice: vote::VoteChoice::Player(voted_for),
             })
             .collect(),
-    );
-    vote::finish_ballot(run, &ballot)?;
-    let outer_ballot = run.registers.ballot.replace(Box::new(ballot));
-    let received = |player: Seat| cast.iter().filter(|&&(_, voted)| voted == player).count();
-    run.registers.outcome = Outcome::NOTHING;
-    let outer = run.registers.that_player;
-    let opponents: Vec<Seat> = run.in_turn_order(Players::EachOpponent).collect();
-    let done: Result<(), Stop> = (|| {
-        for player in opponents {
-            for _ in 0..received(player) {
-                run.registers.that_player = Some(player);
-                run.carry_out(opponent)?;
-            }
-        }
-        run.registers.that_player = outer;
-        for _ in 0..received(run.you()) {
-            run.carry_out(you)?;
-        }
-        Ok(())
-    })();
-    run.registers.that_player = outer;
-    run.registers.ballot = outer_ballot;
-    done?;
-    Ok(run.registers.outcome)
+    ))
 }
 
 /// Asks `voter` for an additional vote for one of the players `among` names, or to decline it,
@@ -258,13 +294,7 @@ pub(super) fn selections<L: Layout>(
         Filter::Any
     };
     let choosers: Vec<Seat> = run.in_turn_order(choosers).collect();
-    let game = run.game();
-    let stacks = candidates.filter(|slot| game.state.multiplicity(slot) > 1);
-    for &slot in game.state.in_game_order(game.table, stacks)?.iter() {
-        for _ in 1..choosers.len() {
-            candidates.insert(tokens::stack::split_one(game.state, game.sink, slot)?);
-        }
-    }
+    candidates = told_apart(run, candidates, choosers.len())?;
     let mut chosen: Vec<L::Slot> = Vec::with_capacity(choosers.len());
     for player in choosers {
         let (game, resolution) = run.resolving();
@@ -273,8 +303,36 @@ pub(super) fn selections<L: Layout>(
         let answer = resolution.described_by(named, |resolution| resolution.answer(game, &d))?;
         chosen.extend(d.candidates.object(answer));
     }
+    let revealed = reveal_permanents(run, chosen)?.into_iter().collect();
+    Ok(Outcome::acted_on(run.state(), revealed))
+}
+
+/// `candidates`, with a stack of identical tokens among them split into one token for each of
+/// `choices` and the rest of the stack, so that secret choices may be for different tokens of it. It
+/// is split before anyone chooses, so it tells nothing of a choice.
+fn told_apart<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    mut candidates: Bitboard<L::Slot>,
+    choices: usize,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let game = run.game();
+    let stacks = candidates.filter(|slot| game.state.multiplicity(slot) > 1);
+    for &slot in game.state.in_game_order(game.table, stacks)?.iter() {
+        for _ in 1..choices {
+            candidates.insert(tokens::stack::split_one(game.state, game.sink, slot)?);
+        }
+    }
+    Ok(candidates)
+}
+
+/// Reveals the permanents `chosen` in secret, in that order, and gives the one that each choice was
+/// for. One token of a stack is split from it, the same one for every choice of that stack.
+fn reveal_permanents<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    chosen: Vec<L::Slot>,
+) -> Result<Vec<L::Slot>, Stop> {
     let source_controller = run.resolution().entry.controller();
-    let mut revealed = Bitboard::EMPTY;
+    let mut revealed = Vec::with_capacity(chosen.len());
     let mut taken: Vec<(L::Slot, L::Slot)> = Vec::with_capacity(chosen.len());
     for slot in chosen {
         let game = run.game();
@@ -285,7 +343,7 @@ pub(super) fn selections<L: Layout>(
             taken.push((slot, one));
             one
         };
-        revealed.insert(one);
+        revealed.push(one);
         let object = game.state.object_ref(one);
         let controller = game.state.controller(one);
         game.sink.note(Event::PermanentAffected {
@@ -295,7 +353,77 @@ pub(super) fn selections<L: Layout>(
             impact: None,
         });
     }
-    Ok(Outcome::acted_on(run.state(), revealed))
+    Ok(revealed)
+}
+
+/// Has each player secretly vote for one of the creatures `among` describes, in turn order starting
+/// with the ability's controller, reveals all votes together (see [CR 701.38a] at
+/// [`super::vote::instruction`]) and carries out `then`, which reads them
+/// ([`vellum_card::Amount::VotesReceived`]). `among` is read for the controller, whoever votes. Only
+/// an additional vote may be declined. Identical tokens are told apart as in [`selections`].
+///
+/// `then` starts from an outcome of every creature with a vote, each once. With no such creature
+/// nobody votes and no vote is finished, and `then` is carried out with none. The outcome is that
+/// of `then`.
+///
+/// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+#[cold]
+#[inline(never)]
+pub(super) fn vote_for_creatures<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Filter,
+    then: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let candidates = run.scene().objects(Objects::All {
+        zone: Zone::Battlefield,
+        filter: among,
+    });
+    if candidates.is_empty() {
+        run.registers.outcome = Outcome::NOTHING;
+        return vote::carry_out_with(run, None, then);
+    }
+    let ballots = vote::secret_votes(run)?;
+    let candidates = told_apart(run, candidates, ballots.len())?;
+    let mut voters: Vec<Seat> = Vec::with_capacity(ballots.len());
+    let mut chosen: Vec<L::Slot> = Vec::with_capacity(ballots.len());
+    for one in ballots {
+        let Some((asked, again)) = one.asks(run)? else {
+            continue;
+        };
+        let (game, resolution) = run.resolving();
+        let prompt = one.prompt(Purpose::Choose);
+        let d = if again {
+            let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+            list.push(Opt::Done)?;
+            Candidates::<L>::extend_options(&mut list, candidates, |out, slot| {
+                out.push(Opt::Object(slot))
+            })?;
+            Decision::options(asked, DecisionKind::ChooseUpTo, list, prompt)
+        } else {
+            Decision::objects(asked, DecisionKind::ChooseObject, candidates, prompt)
+        };
+        let answer = resolution.described_by(among, |resolution| resolution.answer(game, &d))?;
+        let voted = match d.candidates.option(answer) {
+            Some(Opt::Object(slot)) => Some(slot),
+            _ => d.candidates.object(answer),
+        };
+        if let Some(slot) = voted {
+            voters.push(one.voter);
+            chosen.push(slot);
+        }
+    }
+    let revealed = reveal_permanents(run, chosen)?;
+    let votes = voters
+        .into_iter()
+        .zip(&revealed)
+        .map(|(voter, &slot)| vote::VoteRecord {
+            voter,
+            choice: vote::VoteChoice::Object(run.state().object_ref(slot)),
+        })
+        .collect();
+    let voted = revealed.into_iter().collect();
+    run.registers.outcome = Outcome::acted_on(run.state(), voted);
+    vote::carry_out_after(run, vote::Ballot::from_votes(votes), then)
 }
 
 /// Has each player secretly vote for up to one creature on the battlefield, in turn order

@@ -288,6 +288,8 @@ impl Ability {
                         ChoiceEffect::SecretVote { .. }
                             | ChoiceEffect::SecretCreatureVote
                             | ChoiceEffect::SecretPlayerVote { .. }
+                            | ChoiceEffect::SecretVoteForPlayers { .. }
+                            | ChoiceEffect::SecretVoteForCreatures { .. }
                     )
                 )
             })

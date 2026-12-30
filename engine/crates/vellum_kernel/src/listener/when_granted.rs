@@ -211,6 +211,12 @@ fn rule_of_its_own(ability: &Ability) -> bool {
                         // can't attack, or that it can't attack unless some condition is met".
                         | RuleKind::CantAttack
                 ) || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)
+                    // "This creature can't attack its owner.": whom a creature can't attack is
+                    // read of its own abilities too (see CR 508.1c).
+                    || matches!(
+                        rule.what,
+                        Governed::AttackItsOwner(_) | Governed::AttackItsOwnerOrPlaneswalkers(_)
+                    )
             })
     });
     of_this && ability.layer().is_none() && ability.replacement().is_none()

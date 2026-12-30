@@ -7,6 +7,16 @@
 use super::{ChoiceEffect, Effect, Objects, Players};
 use crate::Filter;
 
+/// What received the votes of the ballot that an instruction follows, which
+/// [`crate::Amount::VotesReceived`] counts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum VotedFor {
+    /// It follows no ballot whose votes an amount counts for each recipient.
+    Nothing,
+    Players,
+    Creatures,
+}
+
 impl ChoiceEffect {
     /// The most options a [`ChoiceEffect::Vote`] has: a resolution keeps a tally for each.
     pub const MOST_VOTE_OPTIONS: usize = 4;
@@ -26,7 +36,8 @@ impl ChoiceEffect {
     }
 
     /// Whether players secretly vote ([`ChoiceEffect::SecretVote`],
-    /// [`ChoiceEffect::SecretCreatureVote`], [`ChoiceEffect::SecretPlayerVote`]) or secretly
+    /// [`ChoiceEffect::SecretCreatureVote`], [`ChoiceEffect::SecretPlayerVote`],
+    /// [`ChoiceEffect::SecretVoteForPlayers`], [`ChoiceEffect::SecretVoteForCreatures`]) or secretly
     /// choose one of two words ([`ChoiceEffect::SecretBinary`]), one of a few numbers
     /// ([`ChoiceEffect::SecretNumbers`]) or a permanent ([`ChoiceEffect::SecretSelections`]), so no other player learns any answer until all are
     /// revealed together.
@@ -37,6 +48,8 @@ impl ChoiceEffect {
             ChoiceEffect::SecretVote { .. }
                 | ChoiceEffect::SecretCreatureVote
                 | ChoiceEffect::SecretPlayerVote { .. }
+                | ChoiceEffect::SecretVoteForPlayers { .. }
+                | ChoiceEffect::SecretVoteForCreatures { .. }
                 | ChoiceEffect::SecretBinary { .. }
                 | ChoiceEffect::SecretNumbers { .. }
                 | ChoiceEffect::SecretSelections { .. }
@@ -44,13 +57,16 @@ impl ChoiceEffect {
     }
 
     /// The one instruction done once the players have voted ([`ChoiceEffect::Vote`],
-    /// [`ChoiceEffect::SecretVote`], [`ChoiceEffect::VoteForCards`]) or paid
+    /// [`ChoiceEffect::SecretVote`], [`ChoiceEffect::VoteForCards`],
+    /// [`ChoiceEffect::SecretVoteForPlayers`], [`ChoiceEffect::SecretVoteForCreatures`]) or paid
     /// ([`ChoiceEffect::JoinMana`]), or for each vote ([`ChoiceEffect::ForEachVote`]).
     #[must_use]
     pub const fn after_votes(&self) -> Option<&'static Effect> {
         if let ChoiceEffect::Vote { then, .. }
         | ChoiceEffect::SecretVote { then, .. }
         | ChoiceEffect::VoteForCards { then, .. }
+        | ChoiceEffect::SecretVoteForPlayers { then }
+        | ChoiceEffect::SecretVoteForCreatures { then, .. }
         | ChoiceEffect::ForEachVote { then, .. }
         | ChoiceEffect::JoinMana { then } = *self
         {
@@ -96,12 +112,15 @@ impl Effect {
     }
 
     /// "For each [option] vote, [then]" ([`ChoiceEffect::ForEachVote`]), in what a vote's `then`
-    /// does: once for each vote for the option at `option`, in the order the votes were cast.
+    /// does: once for each vote for the option at `option`, in turn order of the voters from the
+    /// active player ([CR 101.4]). The outcome is that of all of them together, so an instruction
+    /// after it reads every object chosen this way, each once, as [`Objects::Those`].
     /// [`Players::ThatPlayer`] in it is that vote's voter, so a player with several votes for the
     /// option ([CR 701.38d]) is named once for each. An amount that only needs how many there were
     /// reads [`crate::Amount::Votes`]. The definition check allows it only within such a vote.
-    /// Expropriate.
+    /// Expropriate, Elrond of the White Council.
     ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     /// [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
     pub const fn for_each_vote(option: u8, then: &'static Effect) -> Effect {
         Effect::Choice(ChoiceEffect::ForEachVote { option, then })
@@ -157,6 +176,35 @@ impl Effect {
     /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
     pub const fn secret_player_vote(opponent: &'static Effect, you: &'static Effect) -> Effect {
         Effect::Choice(ChoiceEffect::SecretPlayerVote { opponent, you })
+    }
+
+    /// "Each player secretly votes for a player, then those votes are revealed", then `then` with the
+    /// votes ([`ChoiceEffect::SecretVoteForPlayers`]): each player in turn order, starting with the
+    /// ability's controller, votes for any player, themselves included ([CR 701.38a]), and no one
+    /// learns a vote until all are cast. Nobody may abstain. `then` reads how many votes
+    /// [`Players::ThatPlayer`] received as [`crate::Amount::VotesReceived`], and names "each player
+    /// who received no votes" as [`crate::NumberRank::NoVotes`]. It is the first instruction of its
+    /// ability. Círdan the Shipwright.
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    pub const fn secret_vote_for_players(then: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::SecretVoteForPlayers { then })
+    }
+
+    /// "Each player secretly votes for a [creature `among` describes], then those votes are
+    /// revealed", then `then` with the votes ([`ChoiceEffect::SecretVoteForCreatures`]): each player
+    /// in turn order, starting with the ability's controller, votes for one of the creatures on the
+    /// battlefield ([CR 701.38a]), and no one learns a vote until all are cast. `among` is read for
+    /// the controller, whoever votes, so "a creature you don't control" may be the voter's own.
+    /// Nobody may abstain, and nobody votes where there is no such creature.
+    ///
+    /// `then` reads "each creature with one or more votes" as [`Objects::Those`], and how many votes
+    /// [`Objects::Each`] of them received as [`crate::Amount::VotesReceived`]. It is the first
+    /// instruction of its ability. Trap the Trespassers.
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    pub const fn secret_vote_for_creatures(among: Filter, then: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::SecretVoteForCreatures { among, then })
     }
 
     /// "Each opponent secretly chooses [one of `options`], then the choices are revealed. If each
@@ -252,6 +300,16 @@ impl Effect {
             options,
             effects,
         })
+    }
+
+    /// What receives the votes that the body of this instruction may count
+    /// ([`crate::Amount::VotesReceived`]).
+    pub(crate) const fn votes_for(&self) -> VotedFor {
+        match self {
+            Effect::Choice(ChoiceEffect::SecretVoteForPlayers { .. }) => VotedFor::Players,
+            Effect::Choice(ChoiceEffect::SecretVoteForCreatures { .. }) => VotedFor::Creatures,
+            _ => VotedFor::Nothing,
+        }
     }
 
     /// How many options this instruction has the players vote among, if it is a vote.

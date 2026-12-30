@@ -466,6 +466,7 @@ pub mod seasons;
 mod seats_and_choices;
 mod second_draws_and_other_deaths;
 pub mod second_halves;
+mod secret_council;
 mod secrets_and_piles;
 pub mod sectors;
 mod seen_and_stolen;

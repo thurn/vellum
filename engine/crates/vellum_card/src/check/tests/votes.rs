@@ -44,6 +44,49 @@ fn an_ability_has_one_vote_among_two_to_four_options() {
     assert!(checked(&TWO_VOTES).is_err());
 }
 
+/// The votes a player received are read for one player at a time after a vote for players, and those a
+/// creature received for one creature at a time after a vote for creatures.
+#[test]
+fn only_a_vote_for_players_or_creatures_counts_what_each_received() {
+    static EACH: Effect = Effect::ForEachPlayer {
+        players: Players::EachPlayer,
+        starting_with_you: false,
+        effect: &Effect::GainLife {
+            player: Players::ThatPlayer,
+            amount: Amount::VotesReceived,
+        },
+    };
+    static ALONE: Effect = Effect::GainLife {
+        player: Players::You,
+        amount: Amount::VotesReceived,
+    };
+    static UNVOTED: Effect = draw(Players::WithNumber(crate::NumberRank::NoVotes), 1);
+    static STUNS: Effect = Effect::ForEachObject {
+        objects: Objects::Those,
+        effect: &Effect::AddCounters {
+            objects: Objects::Each,
+            kind: CounterKind::Stun,
+            count: Amount::VotesReceived,
+        },
+    };
+    const CREATURE: Filter = Filter::Types(Types::CREATURE);
+    let with = |effect: Effect| {
+        let effect: &'static Effect = Box::leak(Box::new(effect));
+        checked(Box::leak(Box::new([Ability::spell().effect(effect)])))
+    };
+    assert_eq!(with(Effect::secret_vote_for_players(&EACH)), Ok(()));
+    assert_eq!(with(Effect::secret_vote_for_players(&UNVOTED)), Ok(()));
+    assert_eq!(
+        with(Effect::secret_vote_for_creatures(CREATURE, &STUNS)),
+        Ok(())
+    );
+    assert!(with(Effect::secret_vote_for_players(&ALONE)).is_err());
+    assert!(with(Effect::secret_vote_for_creatures(CREATURE, &EACH)).is_err());
+    assert!(with(Effect::secret_vote_for_creatures(CREATURE, &UNVOTED)).is_err());
+    assert!(with(EACH).is_err());
+    assert!(with(UNVOTED).is_err());
+}
+
 /// "Each opponent who voted for a choice you voted for" is read from the ballot that an ability on
 /// "whenever players finish voting" triggered on, so no other ability names those players, alone or
 /// beside you. That trigger is about every voter, so it has no one "that player".

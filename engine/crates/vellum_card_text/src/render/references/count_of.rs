@@ -159,6 +159,11 @@ impl Ctx {
                 format!("{one} for each {kind}{whose} sacrificed this way")
             }
             // "A card for each past vote".
+            // "A card for each vote they received".
+            Amount::VotesReceived => {
+                let one = super::super::words::with_article(singular);
+                format!("{one} for each vote they received")
+            }
             Amount::Votes(option) => {
                 let one = super::super::words::with_article(singular);
                 format!("{one} for each {}", self.vote_for(option))

@@ -821,6 +821,11 @@ pub enum Amount {
     /// "For each past vote": how many votes the option at this place got in the vote whose
     /// instructions are being carried out ([`crate::ChoiceEffect::Vote`]). Legal only there.
     Votes(u8),
+    /// "That many", "for each vote they received": how many votes went to [`crate::Players::ThatPlayer`]
+    /// in a vote for players, or to [`crate::Objects::Each`] in a vote for objects. Legal only in what
+    /// follows a [`crate::ChoiceEffect::SecretVoteForPlayers`], for a player at a time, or a
+    /// [`crate::ChoiceEffect::SecretVoteForCreatures`], for a creature at a time.
+    VotesReceived,
     /// "That player's life total as this turn began"
     /// ([CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)), summed over the players:
     /// recorded before the untap step, only in a game with a card that reads it, and still there

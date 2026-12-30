@@ -52,6 +52,9 @@ pub enum NumberRank {
     /// doesn't": those with this answer to the last [`ChoiceEffect::CollectOptions`] of the
     /// resolution, for the rest of it. Nobody before one.
     Chose(u8),
+    /// "Each player who received no votes", in what follows a
+    /// [`ChoiceEffect::SecretVoteForPlayers`].
+    NoVotes,
 }
 
 /// The parts of a [`ChoiceEffect::RevealUntilCapped`].

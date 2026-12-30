@@ -218,8 +218,13 @@ pub(super) fn redraw_secret_votes<L: Layout>(
         purpose == Purpose::OneOf
     } else if matches!(choice, ChoiceEffect::SecretVote { .. }) {
         purpose == Purpose::Vote
-    } else if matches!(choice, ChoiceEffect::SecretPlayerVote { .. }) {
+    } else if matches!(
+        choice,
+        ChoiceEffect::SecretPlayerVote { .. } | ChoiceEffect::SecretVoteForPlayers { .. }
+    ) {
         purpose == Purpose::ChoosePlayer
+    } else if matches!(choice, ChoiceEffect::SecretVoteForCreatures { .. }) {
+        purpose == Purpose::Choose
     } else if matches!(choice, ChoiceEffect::SecretSelections { .. }) {
         purpose == Purpose::Choose && question.kind == crate::decision::DecisionKind::ChooseObject
     } else {
@@ -228,7 +233,13 @@ pub(super) fn redraw_secret_votes<L: Layout>(
     if !asks_it {
         return;
     }
-    let offered = question.len() as u64;
+    let mut offered = question.len() as u64;
+    if matches!(choice, ChoiceEffect::SecretVoteForCreatures { .. })
+        && question.kind == crate::decision::DecisionKind::ChooseUpTo
+    {
+        // An additional vote may be declined too, which is no creature.
+        offered -= 1;
+    }
     // How many answers before the first vote are public.
     let (public, answers) = if votes_in_secret(choice)
         && let Some(chooser) = s.chooser_of_votes(t)
@@ -323,12 +334,16 @@ fn secret_answers<L: Layout>(
     let voters: Vec<Seat> = s
         .players_in_turn_order_from(controller, s.players())
         .collect();
-    // A vote for a word or a player offers those, and declining any vote but the first. A vote for
-    // up to one creature offers the same answers each time.
+    // A vote for a word, a player or one creature offers those, and declining any vote but the first.
+    // A vote for up to one creature offers the same answers each time.
     let named = if let ChoiceEffect::SecretVote { options, .. } = choice {
         Some(options.len() as u64)
     } else if matches!(choice, ChoiceEffect::SecretPlayerVote { .. }) {
         Some(voters.len() as u64 - 1)
+    } else if matches!(choice, ChoiceEffect::SecretVoteForPlayers { .. }) {
+        Some(voters.len() as u64)
+    } else if matches!(choice, ChoiceEffect::SecretVoteForCreatures { .. }) {
+        Some(offered)
     } else {
         None
     };

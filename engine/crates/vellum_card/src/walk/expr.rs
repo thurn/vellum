@@ -409,6 +409,7 @@ impl Amount {
             | Amount::NontokensExiledThisWay
             | Amount::GreatestMovedManaValue
             | Amount::Votes(_)
+            | Amount::VotesReceived
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
             | Amount::Carried

@@ -90,6 +90,7 @@ mod transformed_attached;
 mod traversal;
 mod turn_deed;
 mod vote;
+pub(crate) use vote::VotedFor;
 
 pub use amount::{Amount, DividedTotal, Quality};
 mod fraction;

@@ -81,6 +81,8 @@ pub(super) fn prevention_filter(
             vellum_card::ChoiceEffect::Vote { then: effect, .. }
             | vellum_card::ChoiceEffect::SecretVote { then: effect, .. }
             | vellum_card::ChoiceEffect::VoteForCards { then: effect, .. }
+            | vellum_card::ChoiceEffect::SecretVoteForPlayers { then: effect }
+            | vellum_card::ChoiceEffect::SecretVoteForCreatures { then: effect, .. }
             | vellum_card::ChoiceEffect::ForEachVote { then: effect, .. }
             | vellum_card::ChoiceEffect::JoinMana { then: effect },
         )

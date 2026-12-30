@@ -29,7 +29,8 @@ def answered(
     source: str | None = None,
 ) -> bool:
     """Queue the answer to a prompt for `purpose`, if it is one of these."""
-    from .xmage_java import dungeon_choice, java_string  # It imports this module.
+    from .xmage_choices import choose_player  # These import this module.
+    from .xmage_java import dungeon_choice, java_string
 
     what = pick["pick"]
     if purpose in ("dungeon", "room") and what == "Named":
@@ -71,6 +72,18 @@ def answered(
         )
         exporter.emit(f"addTarget({who}, {named});")
         return True
+    if (
+        purpose in ("choose", "choose-player")
+        and position.kind == "ChooseUpTo"
+        and source
+        and xmage_classes.votes_for_one(source)
+    ):
+        # An additional vote for a player or an object: XMage asks whether to use it, and then
+        # asks for the vote itself. The caller queues the name of an object.
+        exporter.emit(f"setChoice({who}, {'false' if what == 'Done' else 'true'});")
+        if what == "Player":
+            choose_player(exporter, who, pick["player"])
+        return what != "Card"
     if purpose == "one-of" and what == "Number":
         n = cast(int, pick["n"])
         offer = position.offer

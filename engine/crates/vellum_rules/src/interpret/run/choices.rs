@@ -405,6 +405,10 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::VoteForCards { among, then } => vote::for_cards(run, among, then),
         ChoiceEffect::SecretCreatureVote => secret::creature_vote(run),
         ChoiceEffect::SecretPlayerVote { opponent, you } => secret::player_vote(run, opponent, you),
+        ChoiceEffect::SecretVoteForPlayers { then } => secret::vote_for_players(run, then),
+        ChoiceEffect::SecretVoteForCreatures { among, then } => {
+            secret::vote_for_creatures(run, among, then)
+        }
         ChoiceEffect::SecretBinary {
             options,
             unanimous,

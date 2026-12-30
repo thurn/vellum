@@ -110,6 +110,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
+        | Amount::VotesReceived
         | Amount::DestroyedThisWay
         | Amount::ManaValueDestroyed
         | Amount::Carried

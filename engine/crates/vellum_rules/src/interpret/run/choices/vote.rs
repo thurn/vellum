@@ -210,9 +210,10 @@ pub(super) fn instruction<L: Layout>(
 }
 
 /// "For each [option] vote, [then]" ([`ChoiceEffect::ForEachVote`]), as [`instruction`] carries out
-/// what follows its vote: `then` once for each vote for the option at `option`, in the order they
-/// were cast, with its voter as "that player". One player's several votes for the option are each a
-/// vote ([CR 701.38d]). The outcome is that of the last.
+/// what follows its vote: `then` once for each vote for the option at `option`, with its voter as
+/// "that player", in turn order of the voters from the active player (see CR 101.4). One player's
+/// several votes for the option are each a vote ([CR 701.38d]). The outcome is that of all of them
+/// together, so an object that `then` acted on twice is in it once.
 ///
 /// [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
 #[cold]
@@ -223,17 +224,47 @@ pub(super) fn for_each<L: Layout>(
     then: &'static Effect,
 ) -> Result<Outcome<L>, Stop> {
     let ballot = run.registers.ballot.as_deref();
-    let voters: Vec<Seat> = (ballot.into_iter().flat_map(|ballot| &ballot.votes))
-        .filter(|vote| vote.choice == VoteChoice::Option(option))
-        .map(|vote| vote.voter)
-        .collect();
-    run.registers.outcome = Outcome::NOTHING;
+    let mut voters: Vec<Seat> = Vec::new();
+    for player in run.in_turn_order(Players::EachPlayer) {
+        let cast = (ballot.into_iter().flat_map(|ballot| &ballot.votes))
+            .filter(|vote| vote.voter == player && vote.choice == VoteChoice::Option(option));
+        voters.extend(cast.map(|vote| vote.voter));
+    }
+    let mut together = Outcome::NOTHING;
     let outer = run.registers.that_player;
-    let done = voters.into_iter().try_for_each(|voter| {
+    let done: Result<(), Stop> = voters.into_iter().try_for_each(|voter| {
         run.registers.that_player = Some(voter);
-        run.carry_out(then)
+        run.registers.outcome = Outcome::NOTHING;
+        run.carry_out(then)?;
+        together = together.with(run.registers.outcome)?;
+        Ok(())
     });
     run.registers.that_player = outer;
+    done?;
+    Ok(together)
+}
+
+/// Finishes `ballot` ([`finish_ballot`]) and then carries out `then`, whose instructions and those
+/// within them read it. The outcome is that of `then`.
+pub(super) fn carry_out_after<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    ballot: Ballot<L>,
+    then: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    finish_ballot(run, &ballot)?;
+    carry_out_with(run, Some(ballot), then)
+}
+
+/// Carries out `then` with `ballot`, or with none where nobody could vote. A vote inside another
+/// puts the outer ballot back.
+pub(super) fn carry_out_with<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    ballot: Option<Ballot<L>>,
+    then: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let outer = std::mem::replace(&mut run.registers.ballot, ballot.map(Box::new));
+    let done = run.carry_out(then);
+    run.registers.ballot = outer;
     done?;
     Ok(run.registers.outcome)
 }
@@ -480,11 +511,7 @@ pub(super) fn for_cards<L: Layout>(
     });
     if candidates.is_empty() {
         run.registers.outcome = Outcome::NOTHING;
-        let outer = run.registers.ballot.take();
-        let done = run.carry_out(then);
-        run.registers.ballot = outer;
-        done?;
-        return Ok(run.registers.outcome);
+        return carry_out_with(run, None, then);
     }
     let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
     let mut recorded: Vec<VoteRecord<L>> = Vec::new();
@@ -524,11 +551,5 @@ pub(super) fn for_cards<L: Layout>(
             });
         }
     }
-    let ballot = Ballot::from_votes(recorded);
-    finish_ballot(run, &ballot)?;
-    let outer = run.registers.ballot.replace(Box::new(ballot));
-    let done = run.carry_out(then);
-    run.registers.ballot = outer;
-    done?;
-    Ok(run.registers.outcome)
+    carry_out_after(run, Ballot::from_votes(recorded), then)
 }

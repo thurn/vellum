@@ -173,6 +173,46 @@ def test_what_a_villainous_option_acts_on_is_queued_as_a_target(
     ]
 
 
+def test_an_additional_vote_for_a_player_or_creature_is_first_accepted_or_declined(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        xmage_rooms.xmage_classes,
+        "uses",
+        lambda _card, name: name == "extends VoteHandler<",
+    )
+    lines: list[str] = []
+    exporter: Any = SimpleNamespace(
+        emit=lines.append, player=lambda seat: f"player{'ABC'[seat]}"
+    )
+    first: Any = SimpleNamespace(offer=None, kind="ChooseObject")
+    more: Any = SimpleNamespace(offer=None, kind="ChooseUpTo")
+    card: card_facts.Json = {"pick": "Card", "card": "Hill Giant"}
+    player: card_facts.Json = {"pick": "Player", "player": 1}
+    done: card_facts.Json = {"pick": "Done"}
+    source = "Trap the Trespassers"
+    said = {
+        # The name of the creature is left to the caller.
+        "choose": ["setChoice(playerA, true);"],
+        "choose-player": [
+            "setChoice(playerA, true);",
+            'setChoice(playerA, "PlayerB");',
+        ],
+    }
+    for purpose, pick in (("choose", card), ("choose-player", player)):
+        assert not xmage_rooms.answered(
+            exporter, "playerA", pick, first, purpose, source
+        )
+        assert lines == []
+        handled = xmage_rooms.answered(exporter, "playerA", pick, more, purpose, source)
+        assert handled == (purpose == "choose-player")
+        assert lines == said[purpose]
+        lines.clear()
+        assert xmage_rooms.answered(exporter, "playerA", done, more, purpose, source)
+        assert lines == ["setChoice(playerA, false);"]
+        lines.clear()
+
+
 def test_a_choice_among_three_effects_is_not_exported() -> None:
     with pytest.raises(card_facts.Unsupported):
         queued("one-of", {"pick": "Number", "n": 0}, {"count": 3})

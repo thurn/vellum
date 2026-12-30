@@ -259,6 +259,7 @@ const fn check_abilities(
             for_an_object: false,
             in_saved_count: false,
             vote_options: 0,
+            voted_for: crate::effect::VotedFor::Nothing,
             part: Part::Whole,
             granted,
             source: if abilities[i].room_of().is_none() {
@@ -485,6 +486,8 @@ struct Scope<'a> {
     in_saved_count: bool,
     /// Within what a [`crate::ChoiceEffect::Vote`] does with its votes, how many options it has.
     vote_options: usize,
+    /// Within what a secret vote for players or creatures does with its votes, which it is.
+    voted_for: crate::effect::VotedFor,
     part: Part,
     /// Whether it is one of the abilities the face grants ([`Face::grants`]).
     granted: bool,

@@ -71,6 +71,7 @@ impl Scope<'_> {
                 for_an_object: false,
                 in_saved_count: false,
                 vote_options: 0,
+                voted_for: crate::effect::VotedFor::Nothing,
                 part: super::Part::Condition,
                 ..self
             }
@@ -454,6 +455,15 @@ impl Scope<'_> {
                 ..self
             }
             .effect(body),
+            Branches::Within(body)
+                if !matches!(effect.votes_for(), crate::effect::VotedFor::Nothing) =>
+            {
+                Scope {
+                    voted_for: effect.votes_for(),
+                    ..self
+                }
+                .effect(body)
+            }
             Branches::May(effect) | Branches::Within(effect) => self.effect(effect),
             Branches::Unless(body, cost) => {
                 let checked = if let Some((_, chosen)) = cost.sacrifice_or_life() {

@@ -47,8 +47,8 @@ impl<L: Layout> Run<'_, '_, L> {
     /// object they control or on multiple objects controlled by the same player, the player who
     /// controls the resolving spell or ability chooses the relative order of those actions." Where the
     /// effect that the controller of each carries out is only to create tokens, every token enters in one event
-    /// ([`Run::tokens_for_each`]). Where the effect creates copies separately, use game order so
-    /// slot numbering cannot change their entry order. Where the effect is only a search that
+    /// ([`Run::tokens_for_each`]). Where the effect creates copies or taps permanents one after
+    /// another, use game order so slot numbering cannot change the order of those events. Where the effect is only a search that
     /// leaves what it finds in the library ([`Found::KeepWithoutShuffle`]), [`Objects::Those`]
     /// includes what the turns before found, which the search doesn't find again.
     ///
@@ -126,8 +126,8 @@ impl<L: Layout> Run<'_, '_, L> {
         let keeps_found = keeps_found(effect);
         // Each target in `Objects::Target` names a single permanent, never a whole token stack.
         let one_per_target = matches!(objects, Objects::Target(_));
-        let copy_order = self.copy_order(left, effect)?;
-        let mut copies = copy_order
+        let game_order = self.game_order(left, effect)?;
+        let mut ordered = game_order
             .as_ref()
             .map_or(&[][..], |order| order.as_slice());
         while let Some(first) = left.min(|slot| slot) {
@@ -141,7 +141,7 @@ impl<L: Layout> Run<'_, '_, L> {
             {
                 self.next_of_yours(left)?
             } else {
-                copies.first().copied().unwrap_or(first)
+                ordered.first().copied().unwrap_or(first)
             };
             let each = if (split || one_per_target)
                 && self.state().has_stacks()
@@ -164,11 +164,11 @@ impl<L: Layout> Run<'_, '_, L> {
                 left.remove(object);
                 object
             };
-            // A split can leave more copies to make from this stack.
-            if let [slot, rest @ ..] = copies
+            // A split can leave more of this stack to act on.
+            if let [slot, rest @ ..] = ordered
                 && !left.contains(*slot)
             {
-                copies = rest;
+                ordered = rest;
             }
             self.registers.each = Some(each);
             self.registers.outcome = before;
@@ -186,13 +186,21 @@ impl<L: Layout> Run<'_, '_, L> {
         Ok(())
     }
 
-    /// Snapshot game order before any copy enters and changes the battlefield.
-    fn copy_order(
+    /// The game order of `objects`, read before any copy enters and changes the battlefield.
+    fn game_order(
         &self,
         objects: Bitboard<L::Slot>,
         effect: &Effect,
     ) -> Result<Option<L::Queue<L::Slot, 128>>, crate::fixed::Full> {
-        if matches!(effect, Effect::CreateCopies { .. }) && objects.several() {
+        let one_by_one = |effect: &Effect| {
+            matches!(
+                effect,
+                Effect::CreateCopies { .. } | Effect::Tap(Objects::Each)
+            )
+        };
+        let orders = one_by_one(effect)
+            || matches!(effect, Effect::Sequence(steps) if steps.iter().any(one_by_one));
+        if orders && objects.several() {
             self.in_game_order(objects).map(Some)
         } else {
             Ok(None)

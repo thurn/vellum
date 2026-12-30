@@ -98,16 +98,66 @@ static AMBUSH: CardDef = card(
             ]))])],
 );
 
+/// "{0}: Each player secretly votes for a player, then those votes are revealed. Each player gains 1
+/// life for each vote they received. Each player who received no votes loses 5 life."
+static POLL: CardDef = card(
+    "Test Poll",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::secret_vote_for_players(&sequence(&[
+                for_each_player(
+                    each_player(),
+                    &Effect::GainLife {
+                        player: Players::ThatPlayer,
+                        amount: Amount::VotesReceived,
+                    },
+                ),
+                lose_life(Players::WithNumber(NumberRank::NoVotes), 5),
+            ]))),
+        ])],
+);
+
+/// "{0}: Each player secretly votes for a creature you don't control, then those votes are revealed.
+/// Destroy each creature with two or more votes."
+static HUNT: CardDef = card(
+    "Test Hunt",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::secret_vote_for_creatures(
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Not(&Filter::Whose(&Players::You)),
+                ]),
+                &Effect::ForEachObject {
+                    objects: Objects::Those,
+                    effect: &if_then(
+                        Condition::Compare(
+                            Amount::VotesReceived,
+                            Comparison::AtLeast,
+                            Amount::Fixed(2),
+                        ),
+                        &destroy(Objects::Each),
+                    ),
+                },
+            )),
+        ])],
+);
+
 /// A 1/1 creature.
 static BEAR: CardDef = card(
     "Test Bear",
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(1, 1)],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &BALLOT, &STANDOFF, &SPEAKER, &LOCK, &AMBUSH, &BEAR]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &BALLOT, &STANDOFF, &SPEAKER, &LOCK, &AMBUSH, &BEAR, &POLL, &HUNT,
+]);
 const DECK: &Decklist = &[
-    (46, LAND.name),
+    (42, LAND.name),
+    (2, POLL.name),
+    (2, HUNT.name),
     (2, BALLOT.name),
     (2, STANDOFF.name),
     (2, SPEAKER.name),
@@ -461,6 +511,114 @@ fn a_secret_choice_among_few_creatures_or_identical_tokens() {
         for place in places {
             let d = g.decide();
             assert_eq!(d.len(), 2, "one token, or one of the rest: {d:?}");
+            g.choose(place);
+        }
+        assert_eq!(g.bears_of(Seat::P2), left, "{places:?}");
+    }
+}
+
+/// CR 701.38a: each player may vote for themselves too, and nobody learns a vote before the last. The
+/// additional vote may be declined.
+#[test]
+fn votes_for_any_player_stay_secret_and_count_for_each_player() {
+    let seats = [Seat::P0, Seat::P1, Seat::P2];
+    let mut g = Table::asking(POLL.name);
+    for (place, vote) in [Seat::P1, Seat::P1, Seat::P0].into_iter().enumerate() {
+        let d = g.decide();
+        assert_eq!(
+            (d.prompt.purpose, d.player),
+            (Purpose::ChoosePlayer, seats[place])
+        );
+        assert_eq!(d.len(), 3, "each player, the voter too: {d:?}");
+        for viewer in seats {
+            for (earlier, seen) in g.dealt_answers(viewer).into_iter().enumerate() {
+                let known = if seats[earlier] == viewer { 1 } else { 3 };
+                assert_eq!(seen.len(), known, "vote {earlier} as {viewer:?} at {place}");
+            }
+        }
+        assert_eq!(g.revealed(), []);
+        g.pick(Opt::Player(vote));
+    }
+    assert_eq!(g.revealed(), seats);
+    assert_eq!(g.life(), [21, 22, 15]);
+
+    let mut g = Table::asking_with(POLL.name, &[Seat::P0]);
+    g.pick(Opt::Player(Seat::P0));
+    assert_eq!(g.decide().len(), 4, "three players, or none");
+    g.pick(Opt::Done);
+    let seen = g.dealt_answers(Seat::P1);
+    assert_eq!(seen.iter().map(BTreeSet::len).collect::<Vec<_>>(), [3, 4]);
+    g.pick(Opt::Player(Seat::P0));
+    g.pick(Opt::Player(Seat::P0));
+    assert_eq!(g.life(), [23, 15, 15]);
+}
+
+/// CR 701.38a: everyone votes among the creatures that the controller doesn't control, each must vote,
+/// and nobody learns a vote before the last. An additional vote may be declined.
+#[test]
+fn votes_for_a_creature_stay_secret_and_count_for_each_creature() {
+    let arranged = |speakers: &[Seat]| {
+        Table::asking_among(Seat::P0, HUNT.name, speakers, |t, s| {
+            bears(t, s, Seat::P0, 1);
+            bears(t, s, Seat::P1, 1);
+            bears(t, s, Seat::P2, 1);
+        })
+    };
+    let mut g = arranged(&[]);
+    for (voter, place) in [(Seat::P0, 0), (Seat::P1, 1), (Seat::P2, 1)] {
+        let d = g.decide();
+        assert_eq!(
+            (d.prompt.purpose, d.player, d.kind),
+            (Purpose::Choose, voter, DecisionKind::ChooseObject)
+        );
+        assert_eq!(d.len(), 2, "neither P0's creature nor a pass: {d:?}");
+        for viewer in [Seat::P0, Seat::P1, Seat::P2] {
+            for (earlier, seen) in g.dealt_answers(viewer).into_iter().enumerate() {
+                let known = if earlier == usize::from(viewer.get()) {
+                    1
+                } else {
+                    2
+                };
+                assert_eq!(seen.len(), known, "vote {earlier} as {viewer:?}");
+            }
+        }
+        g.choose(place);
+    }
+    let left = [Seat::P0, Seat::P1, Seat::P2].map(|player| g.bears_of(player));
+    assert_eq!(left.iter().sum::<u64>(), 2);
+    assert_eq!(left[0], 1);
+
+    let mut g = arranged(&[Seat::P0]);
+    g.choose(0);
+    assert_eq!(g.decide().kind, DecisionKind::ChooseUpTo);
+    let seen = g.dealt_answers(Seat::P1);
+    assert_eq!(seen.iter().map(BTreeSet::len).collect::<Vec<_>>(), [2]);
+    g.pick(Opt::Done);
+    let seen = g.dealt_answers(Seat::P1);
+    assert_eq!(seen.iter().map(BTreeSet::len).collect::<Vec<_>>(), [2, 3]);
+    g.choose(1);
+    g.choose(0);
+    let left = [Seat::P0, Seat::P1, Seat::P2].map(|player| g.bears_of(player));
+    assert_eq!(left.iter().sum::<u64>(), 2);
+}
+
+/// A lone creature gets every vote without asking, and with none nobody votes. Of identical tokens,
+/// which the state keeps as one stack, players may vote for the same one or for different ones.
+#[test]
+fn votes_among_few_creatures_or_identical_tokens() {
+    for n in [0, 1] {
+        let mut g = Table::asking_among(Seat::P0, HUNT.name, &[], |t, s| {
+            bears(t, s, Seat::P2, n);
+        });
+        assert_eq!(g.decide().kind, DecisionKind::Priority);
+        assert_eq!(g.bears_of(Seat::P2), 0);
+    }
+    for (places, left) in [([0, 1, 2], 5), ([0, 0, 1], 4), ([2, 2, 2], 4)] {
+        let mut g = Table::asking_among(Seat::P0, HUNT.name, &[], |t, s| {
+            crate::mana_stacks::token_stack(t, s, Seat::P2, &BEAR, 5);
+        });
+        for place in places {
+            assert_eq!(g.decide().len(), 3, "two tokens, or one of the rest");
             g.choose(place);
         }
         assert_eq!(g.bears_of(Seat::P2), left, "{places:?}");

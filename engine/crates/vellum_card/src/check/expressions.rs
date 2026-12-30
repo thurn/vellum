@@ -237,6 +237,18 @@ impl Scope<'_> {
             Amount::Votes(_) => Err(Malformed::NotYet(
                 "Amount::Votes of no option of a vote that the instruction is part of",
             )),
+            Amount::VotesReceived
+                if match self.voted_for {
+                    crate::effect::VotedFor::Players => self.for_a_player,
+                    crate::effect::VotedFor::Creatures => self.for_an_object,
+                    crate::effect::VotedFor::Nothing => false,
+                } =>
+            {
+                Ok(())
+            }
+            Amount::VotesReceived => Err(Malformed::NotYet(
+                "Amount::VotesReceived of no one player or creature that a vote was for",
+            )),
             // What `Effect::WithSavedCount` found, which its body reads.
             Amount::GreatestMovedManaValue => match self.ability.trigger() {
                 Some(trigger) if trigger.is_batched_graveyard_departure() => Ok(()),
