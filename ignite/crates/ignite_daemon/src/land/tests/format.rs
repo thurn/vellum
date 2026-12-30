@@ -237,7 +237,9 @@ fn a_lint_that_no_fix_changes_refuses_and_is_named() {
 fn a_compile_error_is_refused_after_one_attempt_to_fix_it_and_is_named() {
     let said = "error[E0308]: mismatched types";
     // The fix changes the file, and the check still fails on it.
-    let (world, format) = linted_world(Some("lint"), said);
+    let (world, format) = linted_world(Some("still lint"), said);
+    let broken = ("unit:a", "a.txt", "still lint");
+    world.gate.broken_by.lock().unwrap().push(broken);
 
     let reply = world.land_as("tree-01", "local_a");
 
