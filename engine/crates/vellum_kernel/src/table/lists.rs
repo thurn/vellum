@@ -7,8 +7,8 @@ use std::ops::RangeInclusive;
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    CardDef, Colors, DeckEntry, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_ARTIFACT_SUBTYPES,
-    FACE_DOWN_COPY, FACE_DOWN_LAND_CARDS, FACE_DOWN_TYPED_ARTIFACT_CARDS, FACE_DOWN_WARD_CARD,
+    CardDef, Colors, DeckEntry, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY,
+    FACE_DOWN_LAND_CARDS, FACE_DOWN_TYPED_CARDS, FACE_DOWN_TYPED_WAYS, FACE_DOWN_WARD_CARD,
     FaceDownWay, FaceIx,
 };
 
@@ -380,11 +380,7 @@ pub(super) fn gather_extra(
     if (defs.iter()).any(|def| turns_face_down(def, FaceDownWay::ArtifactCreature5_5)) {
         defs.push(&FACE_DOWN_ARTIFACT_5_5_CARD);
     }
-    for (subtype, card) in FACE_DOWN_ARTIFACT_SUBTYPES
-        .into_iter()
-        .zip(&FACE_DOWN_TYPED_ARTIFACT_CARDS)
-    {
-        let way = FaceDownWay::TypedArtifactCreature(subtype);
+    for (way, card) in FACE_DOWN_TYPED_WAYS.into_iter().zip(&FACE_DOWN_TYPED_CARDS) {
         if defs.iter().any(|def| turns_face_down(def, way)) {
             defs.push(card);
         }

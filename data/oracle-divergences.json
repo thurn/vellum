@@ -22165,5 +22165,28 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Illithid Harvester",
+    "scenario": [
+      "A creature that Illithid Harvester turned down is no Horror once it ",
+      "turns up"
+    ],
+    "reason": [
+      "XMage gives the Horror subtype with a separate effect that lasts while ",
+      "the creature is on the battlefield, so a creature turned face up is ",
+      "still a Horror."
+    ],
+    "code": "Mage.Sets/src/mage/cards/i/IllithidHarvester.java#apply",
+    "cr": [
+      "CR 708.8 (https://yawgatog.com/resources/magic-rules/#R7088): \"As a ",
+      "face-down permanent is turned face up, its copiable values revert to ",
+      "its normal copiable values. Any effects that have been applied to the ",
+      "face-down permanent still apply to the face-up permanent. Any ",
+      "abilities relating to the permanent entering the battlefield don't ",
+      "trigger and don't have any effect, because the permanent has already ",
+      "entered the battlefield.\""
+    ]
   }
 ]

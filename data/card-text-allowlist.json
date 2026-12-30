@@ -23203,5 +23203,27 @@
       "choice"
     ],
     "extra": []
+  },
+  "Lae'zel's Acrobatics": {
+    "reason": "wording",
+    "note": "\"Cards exiled this way\" are the nontoken creatures the spell exiled, which are \"those cards\", and exiling the cards just returned is exiling them \"again\".",
+    "missing": [
+      "again"
+    ],
+    "extra": [
+      "battlefield",
+      "card",
+      "exiled"
+    ]
+  },
+  "Wild Magic Surge": {
+    "reason": "wording",
+    "note": "\"That player\" is the opponent who controlled the destroyed permanent, its controller.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
   }
 }

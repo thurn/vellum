@@ -472,12 +472,13 @@ fn a_token_names_its_creator_after_checkpoint_recovery() {
 }
 
 /// A copy of a face-down permanent has no name, and what it is depends on how the original was put
-/// face down: a 2/2, a 2/2 with ward, a 5/5 artifact or a Cyberman artifact. A game that holds all
-/// four definitions
-/// restores each copy as itself.
+/// face down: a 2/2, a 2/2 with ward, a 5/5 artifact, a Cyberman artifact or a Horror. A game that
+/// holds all five definitions restores each copy as itself.
 #[test]
 fn copies_of_differently_face_down_permanents_survive_checkpoint_recovery() {
-    use vellum_cards::names::{CYBERSHIP, ISLAND, RANSOM_NOTE, TEZZERET_CRUEL_MACHINIST};
+    use vellum_cards::names::{
+        CYBERSHIP, ILLITHID_HARVESTER, ISLAND, RANSOM_NOTE, TEZZERET_CRUEL_MACHINIST,
+    };
     use vellum_engine::card::FaceIx;
     use vellum_engine::profile::Profile;
     use vellum_engine::{Format, GameTable, Small, State};
@@ -487,7 +488,8 @@ fn copies_of_differently_face_down_permanents_survive_checkpoint_recovery() {
             (1, TEZZERET_CRUEL_MACHINIST),
             (1, RANSOM_NOTE),
             (1, CYBERSHIP),
-            (7, ISLAND),
+            (1, ILLITHID_HARVESTER),
+            (6, ISLAND),
         ],
         &[(10, ISLAND)],
     ];
@@ -496,7 +498,8 @@ fn copies_of_differently_face_down_permanents_survive_checkpoint_recovery() {
         table.face_down_copy::<Small>(),
         table.face_down_ward::<Small>(),
         table.face_down_artifact::<Small>(),
-        table.face_down_typed_artifact::<Small>(0),
+        table.face_down_typed::<Small>(0),
+        table.face_down_typed::<Small>(1),
     ];
     let mut initial = State::<Small>::deal(&table, 5, Profile::EXACT).unwrap();
     initial.board().begin_before_turn(3, Seat::P0);

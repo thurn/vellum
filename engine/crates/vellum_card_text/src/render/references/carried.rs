@@ -20,6 +20,7 @@ impl Ctx {
             return Some("both creatures".to_owned());
         }
         self.and_each_other_sharing_a_color(one, other)
+            .or_else(|| self.and_all_other_namesakes(one, other))
     }
 
     /// "That artifact or creature": what the triggering spell targets

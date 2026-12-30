@@ -55,7 +55,7 @@ impl Ctx {
         let put = format!("{said} onto the battlefield face down");
         match way {
             // Cards that may be other players' say whose the permanents are.
-            FaceDownWay::TypedArtifactCreature(_) => {
+            FaceDownWay::TypedArtifactCreature(_) | FaceDownWay::TypedCreature(_) => {
                 let whose = self.possessive(player);
                 format!("{put} under {whose} control. {}", what_it_is(way, several))
             }
@@ -140,7 +140,7 @@ impl Ctx {
 fn what_it_is(way: FaceDownWay, several: bool) -> String {
     let face = crate::FACE_DOWN_COPY.face(way.face());
     let mut words = super::words::types(face.types);
-    if let FaceDownWay::TypedArtifactCreature(subtype) = way {
+    if let FaceDownWay::TypedArtifactCreature(subtype) | FaceDownWay::TypedCreature(subtype) = way {
         words.insert(0, subtype.name().to_owned());
     }
     let what = words.join(" ");

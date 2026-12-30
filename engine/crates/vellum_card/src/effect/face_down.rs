@@ -43,9 +43,13 @@ pub enum FaceDownWay {
     /// Cybership: "They're 2/2 Cyberman artifact creatures." The effect lists these
     /// characteristics (see CR 708.2a), so they are what a copy of the permanent copies. Cards put
     /// onto the battlefield this way enter together, and none is manifested, so none can be
-    /// turned face up for its mana cost. The subtype is one of
-    /// [`crate::FACE_DOWN_ARTIFACT_SUBTYPES`].
+    /// turned face up for its mana cost. The way is one that [`crate::FACE_DOWN_TYPED_WAYS`] lists.
     TypedArtifactCreature(Subtype),
+    /// A nameless colorless 2/2 creature of this subtype with no abilities, which is no artifact,
+    /// as on Illithid Harvester: "They're 2/2 Horror creatures." It is otherwise
+    /// [`FaceDownWay::TypedArtifactCreature`]. The way is one that
+    /// [`crate::FACE_DOWN_TYPED_WAYS`] lists.
+    TypedCreature(Subtype),
 }
 
 impl FaceDownWay {
@@ -56,12 +60,14 @@ impl FaceDownWay {
             FaceDownWay::Cloak => crate::FaceIx::DOWN_WARD,
             FaceDownWay::ArtifactCreature5_5 => crate::FaceIx::DOWN_ARTIFACT_5_5,
             FaceDownWay::TypedArtifactCreature(subtype) => crate::FaceIx::down_artifact(subtype)
-                .expect("a subtype that `FACE_DOWN_ARTIFACT_SUBTYPES` lists"),
+                .expect("a way that `FACE_DOWN_TYPED_WAYS` lists"),
+            FaceDownWay::TypedCreature(subtype) => crate::FaceIx::down_creature(subtype)
+                .expect("a way that `FACE_DOWN_TYPED_WAYS` lists"),
         }
     }
 
     /// What the definition check asks of it: a subtype needs a face of its own
-    /// ([`crate::FACE_DOWN_ARTIFACT_SUBTYPES`]), without which [`FaceDownWay::face`] has none.
+    /// ([`crate::FACE_DOWN_TYPED_WAYS`]), without which [`FaceDownWay::face`] has none.
     pub(crate) const fn check(self) -> Result<(), crate::Malformed> {
         match self {
             FaceDownWay::TypedArtifactCreature(subtype)
@@ -71,10 +77,18 @@ impl FaceDownWay {
                     "a face-down artifact creature of a type that has no face-down face",
                 ))
             }
+            FaceDownWay::TypedCreature(subtype)
+                if crate::FaceIx::down_creature(subtype).is_none() =>
+            {
+                Err(crate::Malformed::NotYet(
+                    "a face-down creature of a type that has no face-down face",
+                ))
+            }
             FaceDownWay::Manifest
             | FaceDownWay::Cloak
             | FaceDownWay::ArtifactCreature5_5
-            | FaceDownWay::TypedArtifactCreature(_) => Ok(()),
+            | FaceDownWay::TypedArtifactCreature(_)
+            | FaceDownWay::TypedCreature(_) => Ok(()),
         }
     }
 
@@ -83,7 +97,9 @@ impl FaceDownWay {
     pub const fn enter_together(self) -> bool {
         matches!(
             self,
-            FaceDownWay::ArtifactCreature5_5 | FaceDownWay::TypedArtifactCreature(_)
+            FaceDownWay::ArtifactCreature5_5
+                | FaceDownWay::TypedArtifactCreature(_)
+                | FaceDownWay::TypedCreature(_)
         )
     }
 
@@ -94,7 +110,8 @@ impl FaceDownWay {
             FaceDownWay::Manifest => FaceDownWay::Cloak,
             FaceDownWay::Cloak
             | FaceDownWay::ArtifactCreature5_5
-            | FaceDownWay::TypedArtifactCreature(_) => FaceDownWay::Manifest,
+            | FaceDownWay::TypedArtifactCreature(_)
+            | FaceDownWay::TypedCreature(_) => FaceDownWay::Manifest,
         }
     }
 
@@ -104,9 +121,9 @@ impl FaceDownWay {
         match self {
             FaceDownWay::Manifest => ("manifest", "manifests"),
             FaceDownWay::Cloak => ("cloak", "cloaks"),
-            FaceDownWay::ArtifactCreature5_5 | FaceDownWay::TypedArtifactCreature(_) => {
-                ("put", "puts")
-            }
+            FaceDownWay::ArtifactCreature5_5
+            | FaceDownWay::TypedArtifactCreature(_)
+            | FaceDownWay::TypedCreature(_) => ("put", "puts"),
         }
     }
 }

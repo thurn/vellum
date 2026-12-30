@@ -1,18 +1,19 @@
 //! Face-down permanents that an effect lists other characteristics for, as "They're 2/2 Cyberman
-//! artifact creatures" does. A permanent is turned face down where it is, and cards are put onto
+//! artifact creatures" and "They're 2/2 Horror creatures" do. A permanent is turned face down where it is, and cards are put onto
 //! the battlefield face down from a library, from graveyards and from exile. None of them is
 //! manifested, so only a card with morph or disguise can be turned face up (see [CR 708.2a]).
 //!
 //! [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
 
-use vellum_card::{Colors, Subtype, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, P2, Scenario};
+use vellum_card::{Colors, CounterKind, FaceIx, Subtype, TurnStep, Zone};
+use vellum_scenario::{Action, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
 const CONVERSION: &str = names::CYBER_CONVERSION;
 const CYBERSHIP: &str = names::CYBERSHIP;
+const HARVESTER: &str = names::ILLITHID_HARVESTER;
 const HEAVEN: &str = names::DEATH_IN_HEAVEN;
 const CONTROLLER: &str = names::THE_CYBER_CONTROLLER;
 /// Creates two Soldier tokens.
@@ -90,6 +91,113 @@ pub const TURNED_IN_PLACE: &[Scenario] = &[
             ME.face_down(PHANTOM, 0),
             ME.pt(PHANTOM, 4, 3),
             ME.has_subtype(PHANTOM, Subtype::Cyberman, false),
+        ]),
+];
+
+/// Illithid Harvester: "When this creature enters, turn any number of target tapped nontoken creatures
+/// face down. They're 2/2 Horror creatures."
+pub const TURNED_INTO_HORRORS: &[Scenario] = &[
+    Scenario::new("Illithid Harvester turns both players' tapped creatures into colorless Horrors")
+        .battlefield(P0, &[ISLAND; 5])
+        .permanents(
+            P0,
+            &[Permanent::new(BEARS)
+                .tapped()
+                .counters(CounterKind::PlusOne, 1)],
+        )
+        .permanents(P1, &[Permanent::new(VANILLA).tapped()])
+        .hand(P0, &[HARVESTER])
+        .actions(&[
+            ME.casts(HARVESTER),
+            Resolve,
+            ME.target_count(2),
+            // The other tapped creature is then the only one left to target.
+            ME.targets(BEARS),
+            Resolve,
+            // It keeps its counter and stays tapped (see CR 708.2b): only its face changed.
+            ME.face_down(BEARS, 1),
+            ME.pt(BEARS, 3, 3),
+            ME.tapped(BEARS, 1),
+            ME.has_subtype(BEARS, Subtype::Horror, true),
+            ME.has_subtype(BEARS, Subtype::Bear, false),
+            ME.colored(Zone::Battlefield, BEARS, Colors::NONE),
+            THEM.face_down(VANILLA, 1),
+            THEM.pt(VANILLA, 2, 2),
+            THEM.has_subtype(VANILLA, Subtype::Horror, true),
+            ME.pt(HARVESTER, 4, 4),
+        ]),
+    // CR 712.13: "Double-faced permanents can’t be turned face down."
+    Scenario::new("Illithid Harvester leaves a tapped double-faced creature face up")
+        .interaction(&[DELVER])
+        .battlefield(P0, &[ISLAND; 5])
+        .permanents(P1, &[Permanent::new(DELVER).tapped()])
+        .hand(P0, &[HARVESTER])
+        .actions(&[
+            ME.casts(HARVESTER),
+            Resolve,
+            ME.target_count(1),
+            Resolve,
+            THEM.face_down(DELVER, 0),
+            THEM.pt(DELVER, 1, 1),
+            THEM.has_subtype(DELVER, Subtype::Horror, false),
+        ]),
+    // CR 708.2b: "A face-down permanent can’t be turned face down."
+    Scenario::new("Illithid Harvester leaves a creature that was face down already a plain 2/2")
+        .battlefield(P0, &[ISLAND; 5])
+        .permanents(P1, &[Permanent::new(VANILLA).manifested().tapped()])
+        .hand(P0, &[HARVESTER])
+        .actions(&[
+            ME.casts(HARVESTER),
+            Resolve,
+            ME.target_count(1),
+            Resolve,
+            THEM.face_down(VANILLA, 1),
+            THEM.has_subtype(VANILLA, Subtype::Horror, false),
+        ]),
+    Scenario::new("A creature that Illithid Harvester turned down is no Horror once it turns up")
+        .interaction(&[PHANTOM])
+        .battlefield(
+            P0,
+            &[
+                ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .permanents(P0, &[Permanent::new(PHANTOM).tapped()])
+        .hand(P0, &[HARVESTER])
+        .actions(&[
+            ME.casts(HARVESTER),
+            Resolve,
+            ME.target_count(1),
+            Resolve,
+            ME.has_subtype(PHANTOM, Subtype::Horror, true),
+            Action::TurnFaceUp {
+                player: P0,
+                card: PHANTOM,
+            },
+            ME.face_down(PHANTOM, 0),
+            ME.pt(PHANTOM, 4, 3),
+            ME.has_subtype(PHANTOM, Subtype::Horror, false),
+        ]),
+    Scenario::new("Plant Tadpoles taps the creatures that Illithid Harvester then turns face down")
+        .battlefield(P0, &[ISLAND; 9])
+        .battlefield(P1, &[VANILLA, BEARS])
+        .hand(P0, &[HARVESTER])
+        .actions(&[
+            ME.casts_face(HARVESTER, FaceIx::BACK),
+            ME.x(2),
+            ME.targets(VANILLA),
+            Resolve,
+            THEM.tapped(VANILLA, 1),
+            THEM.tapped(BEARS, 1),
+            ME.has(Zone::Exile, HARVESTER, 1),
+            ME.casts(HARVESTER),
+            Resolve,
+            ME.target_count(2),
+            ME.targets(VANILLA),
+            Resolve,
+            THEM.face_down(VANILLA, 1),
+            THEM.face_down(BEARS, 1),
+            THEM.tapped(BEARS, 1),
         ]),
 ];
 
@@ -221,6 +329,7 @@ pub const EXILED_WITH_IT: &[Scenario] = &[
 /// ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CONVERSION, TURNED_IN_PLACE),
+    (HARVESTER, TURNED_INTO_HORRORS),
     (CYBERSHIP, FROM_A_LIBRARY),
     (CONTROLLER, MILLED),
     (HEAVEN, EXILED_WITH_IT),

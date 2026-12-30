@@ -98,10 +98,10 @@ pub use decision::DecisionKind;
 pub use deck_entry::{DeckEntry, marked_entry};
 pub use definition::{
     BESTOW_ENCHANT, CardDef, Door, FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_ARTIFACT_5_5_CARD,
-    FACE_DOWN_ARTIFACT_SUBTYPES, FACE_DOWN_COPY, FACE_DOWN_LAND_CARDS, FACE_DOWN_LANDS,
-    FACE_DOWN_TYPED_ARTIFACT_CARDS, FACE_DOWN_TYPED_ARTIFACTS, FACE_DOWN_WARD, FACE_DOWN_WARD_CARD,
-    Face, FaceAbility, FaceIx, FlavorWord, Join, ObjectAbility, Reference, ReferenceNoun, SetCode,
-    WordPlace, Wording, card, card_with_shape, is_face_down_face,
+    FACE_DOWN_COPY, FACE_DOWN_LAND_CARDS, FACE_DOWN_LANDS, FACE_DOWN_TYPED, FACE_DOWN_TYPED_CARDS,
+    FACE_DOWN_TYPED_WAYS, FACE_DOWN_WARD, FACE_DOWN_WARD_CARD, Face, FaceAbility, FaceIx,
+    FlavorWord, Join, ObjectAbility, Reference, ReferenceNoun, SetCode, WordPlace, Wording, card,
+    card_with_shape, is_face_down_face,
 };
 pub use effect::AnteEffect;
 pub use effect::BlockingTokens;

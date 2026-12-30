@@ -18,8 +18,8 @@ pub use bestow::BESTOW_ENCHANT;
 pub use face::{Face, FaceUse};
 pub use face_ability::{FaceAbility, ObjectAbility};
 pub use face_down::{
-    FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_ARTIFACT_SUBTYPES, FACE_DOWN_LANDS,
-    FACE_DOWN_TYPED_ARTIFACTS, FACE_DOWN_WARD, is_face_down_face,
+    FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_LANDS, FACE_DOWN_TYPED, FACE_DOWN_TYPED_WAYS,
+    FACE_DOWN_WARD, is_face_down_face,
 };
 pub use flavor_word::{FlavorWord, WordPlace};
 pub use room::{Door, Halves, doors, halves, room};
@@ -285,8 +285,8 @@ fn face_down(face: FaceIx) -> &'static Face {
         &FACE_DOWN_ARTIFACT_5_5
     } else if let Some(index) = face.down_land_index() {
         &FACE_DOWN_LANDS[index]
-    } else if let Some(index) = face.down_artifact_index() {
-        &FACE_DOWN_TYPED_ARTIFACTS[index]
+    } else if let Some(index) = face.down_typed_index() {
+        &FACE_DOWN_TYPED[index]
     } else {
         &FACE_DOWN
     }
@@ -349,11 +349,14 @@ impl FaceIx {
     pub const DOWN_FOREST: FaceIx = FaceIx(u8::MAX - 7);
 
     /// Face down as a 2/2 Cyberman artifact creature, the first of
-    /// [`FACE_DOWN_TYPED_ARTIFACTS`] ([`crate::FaceDownWay::TypedArtifactCreature`]).
+    /// [`FACE_DOWN_TYPED`] ([`crate::FaceDownWay::TypedArtifactCreature`]).
     pub const DOWN_CYBERMAN: FaceIx = FaceIx(u8::MAX - 8);
+    /// Face down as a 2/2 Horror creature, the second of [`FACE_DOWN_TYPED`]
+    /// ([`crate::FaceDownWay::TypedCreature`]).
+    pub const DOWN_HORROR: FaceIx = FaceIx(u8::MAX - 9);
 
     /// The face of a face-down 2/2 artifact creature of type `subtype`, if
-    /// [`FACE_DOWN_ARTIFACT_SUBTYPES`] lists it.
+    /// [`FACE_DOWN_TYPED_WAYS`] lists that way.
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "only the creature types that some card lists have a face-down face"
@@ -365,11 +368,25 @@ impl FaceIx {
         }
     }
 
-    /// The index into [`FACE_DOWN_TYPED_ARTIFACTS`] and [`FACE_DOWN_TYPED_ARTIFACT_CARDS`], if
-    /// this is the face of a face-down artifact creature with a creature type.
-    pub const fn down_artifact_index(self) -> Option<usize> {
+    /// The face of a face-down 2/2 creature of type `subtype` that is no artifact, if
+    /// [`FACE_DOWN_TYPED_WAYS`] lists that way.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only the creature types that some card lists have a face-down face"
+    )]
+    pub const fn down_creature(subtype: crate::Subtype) -> Option<FaceIx> {
+        match subtype {
+            crate::Subtype::Horror => Some(FaceIx::DOWN_HORROR),
+            _ => None,
+        }
+    }
+
+    /// The index into [`FACE_DOWN_TYPED`] and [`FACE_DOWN_TYPED_CARDS`], if
+    /// this is the face of a face-down creature with a creature type.
+    pub const fn down_typed_index(self) -> Option<usize> {
         match self {
             FaceIx::DOWN_CYBERMAN => Some(0),
+            FaceIx::DOWN_HORROR => Some(1),
             _ => None,
         }
     }
@@ -409,11 +426,11 @@ impl FaceIx {
     }
 
     /// Whether this is a face-down face: [`FaceIx::DOWN`], [`FaceIx::DOWN_WARD`],
-    /// [`FaceIx::DOWN_ARTIFACT_5_5`], a face-down basic land or a face-down artifact creature
-    /// with a creature type.
+    /// [`FaceIx::DOWN_ARTIFACT_5_5`], a face-down basic land or a face-down creature with a
+    /// creature type, the last of which has the lowest index.
     #[inline]
     pub const fn is_face_down(self) -> bool {
-        self.0 >= FaceIx::DOWN_CYBERMAN.0
+        self.0 >= FaceIx::DOWN_HORROR.0
     }
 
     /// The index in [`CardDef::faces`], as wire formats write it.
@@ -461,15 +478,23 @@ pub static FACE_DOWN_ARTIFACT_5_5_CARD: CardDef = CardDef {
     tokens: &[],
 };
 
-/// The cards that hold [`FACE_DOWN_TYPED_ARTIFACTS`], in the same order: what a copy or
+/// The cards that hold [`FACE_DOWN_TYPED`], in the same order: what a copy or
 /// last-known-information record of such a permanent uses, as [`FACE_DOWN_COPY`] is for a 2/2. A
 /// game's table holds one only when a card of the game makes cards that.
-pub static FACE_DOWN_TYPED_ARTIFACT_CARDS: [CardDef; 1] = [CardDef {
-    name: "",
-    shape: Shape::Single,
-    faces: std::slice::from_ref(&FACE_DOWN_TYPED_ARTIFACTS[0]),
-    tokens: &[],
-}];
+pub static FACE_DOWN_TYPED_CARDS: [CardDef; 2] = [
+    CardDef {
+        name: "",
+        shape: Shape::Single,
+        faces: std::slice::from_ref(&FACE_DOWN_TYPED[0]),
+        tokens: &[],
+    },
+    CardDef {
+        name: "",
+        shape: Shape::Single,
+        faces: std::slice::from_ref(&FACE_DOWN_TYPED[1]),
+        tokens: &[],
+    },
+];
 
 /// The cards that hold [`FACE_DOWN_LANDS`], in [`crate::BasicLandTypes::SUBTYPES`] order: what a
 /// copy or last-known-information record of a face-down basic land uses, as [`FACE_DOWN_COPY`] is
