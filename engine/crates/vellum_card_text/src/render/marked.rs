@@ -13,6 +13,12 @@ impl Ctx {
         self.wording.is_some_and(|wording| wording.names_each())
     }
 
+    /// Whether the card says [`Wording::says_losses_last`](crate::Wording).
+    pub(super) fn says_losses_last(&self) -> bool {
+        self.wording
+            .is_some_and(|wording| wording.names_losses_last())
+    }
+
     /// Whether the card says [`Wording::says_others_together`](crate::Wording).
     pub(super) fn says_others_together(&self) -> bool {
         self.wording
