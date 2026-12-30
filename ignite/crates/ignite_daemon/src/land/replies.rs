@@ -283,9 +283,13 @@ pub(super) fn conflict(ctx: &Context, tip: &Commit, files: &[String]) -> Stop {
     lines.push(line(
         "next",
         format!(
-            "git rebase {}, resolve them, git rebase --continue, then try again",
+            "git rebase {}, resolve them, git rebase --continue, then ignite land at once",
             ignite_core::refname::tracking_name(&repository.remote, &repository.staging)
         ),
+    ));
+    lines.push(line(
+        "",
+        "run no tests or lint first (the gate does); if you rewrote logic, run only its test",
     ));
     let mut reply = stop(Exit::Conflict, &lines);
     reply.json = Some(json!({ "text": reply.text, REBASE_CONFLICT: files }));

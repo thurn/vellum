@@ -5690,5 +5690,10 @@
     "label": "The merge driver for the JSON data lists merges two changes that edit or remove different entries, instead of stopping the landing's rebase. 12 of the 34 rebase conflict replies on multivac from December 27 to 29, 2026 named `data/oracle-exporter-gaps.json`; two replayed ones, where each side had only removed different entries, now merge.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The reply to a landing refused for a rebase conflict, and the guide on refused landings, tell the worker to run `ignite land` straight after resolving, without builds, tests or lint of its own, unless it rewrote logic. Landings with a conflict had averaged 31.8 minutes against 10.5 for landings never refused.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
