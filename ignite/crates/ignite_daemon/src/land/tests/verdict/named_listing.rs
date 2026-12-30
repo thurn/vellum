@@ -35,11 +35,8 @@ fn machine() -> (World, Arc<ignite_core::fakes::FakeBuilds>) {
     let mut world = in_verdict_mode(world());
     world.hub.verdicts_unread.store(true, Ordering::SeqCst);
     let mine = [("src/a.py", "mine"), ("notes.md", "mine")];
-    let (ctx, checks, _, _, builds) = crate::checks::tests::tip_test_world(
-        MANIFEST,
-        &["src/a.py", "notes.md"],
-        NAMES,
-    );
+    let (ctx, checks, _, _, builds) =
+        crate::checks::tests::tip_test_world(MANIFEST, &["src/a.py", "notes.md"], NAMES);
     world.ctx.launcher = ctx.launcher;
     world.ctx.builds = builds.clone();
     std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
@@ -65,18 +62,12 @@ fn machine() -> (World, Arc<ignite_core::fakes::FakeBuilds>) {
 #[test]
 fn a_family_listed_by_name_is_carried_past_a_conflict_it_cannot_read() {
     let (world, builds) = machine();
-    world
-        .git
-        .push_refused
-        .store(true, Ordering::SeqCst);
+    world.git.push_refused.store(true, Ordering::SeqCst);
     let refused = world.land_as("tree-01", "local_a");
     assert_ne!(refused.exit, Exit::Success, "{}", refused.text);
     let built = builds.requests().len();
     assert_ne!(built, 0, "{}", refused.text);
-    world
-        .git
-        .push_refused
-        .store(false, Ordering::SeqCst);
+    world.git.push_refused.store(false, Ordering::SeqCst);
     world
         .git
         .land_other(&[("data/core.json", "theirs"), ("notes.md", "theirs")]);

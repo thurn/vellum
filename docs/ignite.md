@@ -2986,16 +2986,16 @@ The fields:
   so a later edit to any of them runs it again. The listing is never stored as
   the family's list of checks. The machine that made it keeps it to say which
   files the family can read, so that a landing on a machine with no other
-  listing can carry the family over after a conflict in a file it cannot read.
-  A change
-  that deletes a file of `digest_inputs`, a release train's repair and tip
-  verification run `list`: the first needs to know which checks read the file,
-  and the others store results for later changes to `digest_inputs` alone. The
-  family must not set `digest_changes_run_in_gate`, `own_inputs_run_in_gate`,
-  `gate_list_paths` or `rule_inputs`, which choose checks by what `list` prints.
-  Vellum's `card-scenarios` family uses it: until 2026-12-24 each pass of a
-  landing that edited the engine generated the scenarios of all 11,000 cards to
-  list them, which took about two minutes in a cloud container.
+  listing can carry the family over after a conflict in a file it cannot read. A
+  change that deletes a file of `digest_inputs`, a release train's repair and
+  tip verification run `list`: the first needs to know which checks read the
+  file, and the others store results for later changes to `digest_inputs` alone.
+  The family must not set `digest_changes_run_in_gate`,
+  `own_inputs_run_in_gate`, `gate_list_paths` or `rule_inputs`, which choose
+  checks by what `list` prints. Vellum's `card-scenarios` family uses it: until
+  2026-12-24 each pass of a landing that edited the engine generated the
+  scenarios of all 11,000 cards to list them, which took about two minutes in a
+  cloud container.
 - `check_inputs` names every input a `jsonl` family's checks may print of their
   own, each exactly as a list line writes it. A landing whose tree has no kept
   listing of the family then judges it by these and its declared inputs, as it

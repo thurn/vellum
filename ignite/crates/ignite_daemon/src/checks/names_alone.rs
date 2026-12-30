@@ -36,8 +36,7 @@ impl Checks {
     /// the family cannot read judged it again and built its program (270 to 955 CPU-seconds).
     pub(super) fn keep_for_reach(&self, family: &str, kept: &Kept) {
         if let Ok(text) = serde_json::to_string(kept) {
-            self.cache
-                .store_unkept_listing(&reach_name(family), &text);
+            self.cache.store_unkept_listing(&reach_name(family), &text);
         }
     }
 
