@@ -16,7 +16,9 @@ The driver starts from git's text merge and changes only two things:
   edits, or that both edited differently, is a conflict.
   Everything outside the enum is still merged by git as text.
 - A variant that theirs added with a number that another variant has takes the number after the
-  highest one, including the numbers in the two files that start the destination's list.
+  highest one, including the numbers in the two files that start the destination's list. Once
+  that number does not fit in the destination's set of capabilities, it takes the highest free
+  number that does.
 
 Ours is the commit that is already on the branch being rebased onto, in `git rebase` and in
 `git merge-tree <onto> <commit>` alike, so a variant that has landed keeps its number. In a
@@ -46,6 +48,9 @@ PREFIX_FILES: tuple[str, ...] = (
     "engine/crates/vellum_kernel/src/table/capability/kinds.rs",
     "engine/crates/vellum_kernel/src/table/capability/more_kinds.rs",
 )
+# The file whose `WORDS` says how many 64-bit words a set of capabilities has.
+SET_FILE: str = "engine/crates/vellum_kernel/src/table/capability/set.rs"
+WORDS: re.Pattern[str] = re.compile(r"^const WORDS: u32 = (\d+);$", re.MULTILINE)
 
 # The line that opens the list, its variants, and the line that closes it. A branch from before
 # the list was split still has the whole enum in this file.
@@ -168,9 +173,36 @@ def prefix_numbers(revision: str) -> list[int]:
     return [int(match[3]) for match in VARIANT.finditer(done.stdout)]
 
 
-def renumber(body: str, added: set[str], prefix: list[int]) -> str:
-    """The enum's body with each variant of `added` whose number is taken given the number
-    after the highest one."""
+def number_limit(revision: str) -> int:
+    """The limit that the destination's capability numbers are below."""
+    done = subprocess.run(
+        ["git", "show", f"{revision}:{SET_FILE}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    found = WORDS.search(done.stdout)
+    if done.returncode != 0 or found is None:
+        raise Conflict(f"cannot read `WORDS` from {revision}:{SET_FILE}")
+    return int(found[1]) * 64
+
+
+def free_number(taken: Counter[int], limit: int) -> int:
+    """The number after the highest one, or the highest free one once that does not fit."""
+    after = max(taken) + 1
+    if after < limit:
+        return after
+    free = set(range(limit)) - taken.keys()
+    if not free:
+        raise Conflict(
+            f"every capability number below {limit} is taken: raise `WORDS` in {SET_FILE}"
+        )
+    return max(free)
+
+
+def renumber(body: str, added: set[str], prefix: list[int], limit: int) -> str:
+    """The enum's body with each variant of `added` whose number is taken given a free one
+    below `limit`."""
     numbers = {
         name: int(VARIANT.findall(v)[0][2]) for name, v in variants(body).items()
     }
@@ -179,7 +211,7 @@ def renumber(body: str, added: set[str], prefix: list[int]) -> str:
     for name in numbers:
         if name in added and taken[numbers[name]] > 1:
             taken[numbers[name]] -= 1
-            numbers[name] = max(taken) + 1
+            numbers[name] = free_number(taken, limit)
             taken[numbers[name]] += 1
     twice = [name for name, number in numbers.items() if taken[number] > 1]
     if twice:
@@ -206,7 +238,8 @@ def merge(base: Path, ours: Path, theirs: Path, shown: str, revision: str) -> st
         head, _, tail = split(text)
     known = variants(old[1]).keys() | variants(mine[1]).keys()
     added = variants(other[1]).keys() - known
-    return head + renumber(body, added, prefix_numbers(revision)) + tail
+    numbers = prefix_numbers(revision)
+    return head + renumber(body, added, numbers, number_limit(revision)) + tail
 
 
 def main(argv: list[str]) -> int:
