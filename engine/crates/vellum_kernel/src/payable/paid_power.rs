@@ -7,7 +7,7 @@
 use super::paid_object::names_only_how_many;
 use vellum_card::{
     Ability, AbilityKind, Amount, Chosen, Condition, CostAction, CostPart, Face, Filter, Measure,
-    Node, Objects, StatValue,
+    Node, Objects, Quality, StatValue,
 };
 
 /// How many times `a` reads how many objects a cost took.
@@ -146,7 +146,9 @@ fn reads_x(a: &Ability) -> bool {
 /// cost has only mana with no {X}, {T} and {Q} beside them.
 ///
 /// It keeps each card that a cost exiles by its mana symbols too ([`Measure::ManaSymbols`]), in
-/// the same group, and then any reference may name them.
+/// the same group, and then any reference may name them. And it keeps the permanents that a cost
+/// sacrificed up to a number of ([`Measure::UpTo`]), where every reference counts the card types
+/// among them.
 pub(super) fn keeps_each_paid(a: &Ability) -> bool {
     let cost = a.cost();
     let exiled_chosen = cost.exiles_chosen();
@@ -168,12 +170,16 @@ pub(super) fn keeps_each_paid(a: &Ability) -> bool {
             node,
             Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::Paid(
                 CostAction::Tap
-            )))
+            ))) | Node::Amount(Amount::Distinct(
+                Quality::CardType,
+                Objects::Paid(CostAction::Sacrifice)
+            ))
         ));
     });
     let exiled_for_cost =
         exiled_chosen && *action == CostAction::Exile && reads_exiled_for_cost && references == 0;
-    if !exiled && !exiled_for_cost && *action != CostAction::Tap {
+    let sacrificed = cost.sacrifices_up_to() && *action == CostAction::Sacrifice;
+    if !exiled && !exiled_for_cost && !sacrificed && *action != CostAction::Tap {
         return false;
     }
     debug_assert!(!exiled || matches!(chosen.measure, Measure::ManaSymbols(..)));

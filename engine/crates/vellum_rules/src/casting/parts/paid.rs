@@ -208,6 +208,20 @@ pub(in crate::casting) fn record_paid<L: Layout>(
     action: CostAction,
     chosen: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
+    // "Sacrifice up to three permanents": each is kept as it last was on the battlefield (see
+    // CR 608.2h), one as much as several.
+    if action == CostAction::Sacrifice
+        && (super::top(s).ability_in(t))
+            .is_some_and(|ability| ability.cost().sacrifices_up_to() && ability.reads_each_paid())
+    {
+        crate::continuous::layers::refresh(s, t, sink)?;
+        let mut permanents = s.permanents_in(chosen);
+        while let Some(permanent) = s.next_permanent(&mut permanents) {
+            s.record_last_known(permanent)?;
+        }
+        s.record_paid_group(chosen)?;
+        return Ok(());
+    }
     let Some(slot) = chosen.sole() else {
         if (super::top(s).ability_in(t)).is_some_and(|ability| {
             ability.reads_each_paid()

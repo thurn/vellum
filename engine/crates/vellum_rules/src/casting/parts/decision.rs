@@ -342,6 +342,22 @@ pub(in crate::casting) fn decision<L: Layout>(
                 )
             }
         }
+        // "Sacrifice up to three permanents": the player may end at any pick, and `left` more
+        // may be picked.
+        Measure::UpTo(_) if action == CostAction::Sacrifice => {
+            let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
+            options.push(Opt::Done)?;
+            Candidates::<L>::extend_options(
+                &mut options,
+                choices(s, t, entry, c)?,
+                |out, slot| out.push(Opt::Object(slot)),
+            )?;
+            (
+                DecisionKind::ChooseUpTo,
+                Candidates::Options(options),
+                prompt.most(u16::from(left)),
+            )
+        }
         // "Remove three counters from an artifact or creature you control": one pick, and the count.
         Measure::ExactlyX if action == CostAction::RemoveCountersFromOne => (
             DecisionKind::ChooseObject,

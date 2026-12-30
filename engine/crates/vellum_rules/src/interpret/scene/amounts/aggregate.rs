@@ -4,7 +4,8 @@
 //! Implements: CR 105.5, CR 305.6
 
 use vellum_card::{
-    BasicLandTypes, Colors, Filter, Keywords, Objects, Players, Quality, Stat, Types, Zone,
+    BasicLandTypes, Colors, CostAction, Filter, Keywords, Objects, Players, Quality, Stat, Types,
+    Zone,
 };
 use vellum_kernel::Number as _;
 
@@ -229,6 +230,14 @@ impl<L: Layout> Scene<'_, L> {
                 .counts_card_types_of_the_batch()
         {
             return self.subject.info.amount.to_i64();
+        }
+        // The permanents a cost sacrificed have left, so each has the card types it last had (see
+        // CR 608.2h), a token's included (see CR 110.1).
+        if quality == Quality::CardType && objects == Objects::Paid(CostAction::Sacrifice) {
+            let types = (self.s.each_carried(self.subject.info))
+                .filter_map(|paid| self.s.last_known(paid))
+                .fold(Types::NONE, |types, row| types.union(row.derived.types));
+            return types.0.count_ones().into();
         }
         let slots = self.objects(objects);
         match quality {

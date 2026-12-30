@@ -744,6 +744,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::DifferentNames(_)
             | Measure::SameName(_)
             | Measure::EachOf(_)
+            | Measure::UpTo(_)
             | Measure::All
             | Measure::HalfUp,
         ) => Purpose::Sacrifice,

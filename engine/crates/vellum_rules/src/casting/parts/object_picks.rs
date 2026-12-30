@@ -116,6 +116,13 @@ pub(super) fn pay_with_object<L: Layout>(
             });
             return pay_at_least(s, t, sink, c, picked);
         }
+        Measure::UpTo(_) if action == CostAction::Sacrifice => {
+            let picked = object.or(match option {
+                Some(Opt::Object(slot)) => Some(slot),
+                _ => None,
+            });
+            return pay_up_to(s, t, sink, c, picked);
+        }
         Measure::TargetsManaValue => {
             unreachable!("read as evidence of the X the spell keeps")
         }
@@ -262,6 +269,42 @@ fn pay_at_least<L: Layout>(
         return pay(s, t, sink, c, paying.part + 1);
     }
     take_all(s, t, sink, &c, paying.part, what, paying.chosen)?;
+    pay(s, t, sink, c, paying.part + 1)
+}
+
+/// Applies an answer to a part that sacrifices up to a number of permanents, "Sacrifice up to
+/// three permanents" ([`Measure::UpTo`]): `picked` joins those chosen, and with no pick, the
+/// number reached or nothing left to pick, all of them, perhaps none, pay the part at once
+/// ([CR 601.2h]): "The player pays the total cost." Each is kept for the effect with its last
+/// known information ([`record_paid`]).
+///
+/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+#[cold]
+#[inline(never)]
+fn pay_up_to<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+    picked: Option<L::Slot>,
+) -> Result<(), Full> {
+    let (action, chosen) = part_being_paid(s, t, top(s), &c);
+    let mut paying = step(&c);
+    if let Some(slot) = picked {
+        let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+        paying.chosen.insert(slot);
+        paying.left = paying.left.saturating_sub(1);
+        c.step = CastStep::Objects(paying);
+        if paying.left > 0 && !choices(s, t, top(s), &c)?.is_empty() {
+            s.ask(Pending::Casting(c));
+            return Ok(());
+        }
+    }
+    record_paid(s, t, sink, action, paying.chosen)?;
+    if (top(s).object()).is_some_and(|source| paying.chosen.contains(source.slot)) {
+        super::source::keep_watched_source(s, t, sink)?;
+    }
+    pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
     pay(s, t, sink, c, paying.part + 1)
 }
 

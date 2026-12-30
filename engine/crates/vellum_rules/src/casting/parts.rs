@@ -648,6 +648,21 @@ pub(super) fn pay<L: Layout>(
             {
                 object_picks::take_every(s, t, sink, &c, index, (action, chosen))?;
             }
+            // "Sacrifice up to three permanents", asked where there is one to sacrifice.
+            CostPart::Chosen(
+                action @ CostAction::Sacrifice,
+                ref chosen @ Chosen {
+                    measure: Measure::UpTo(n),
+                    ..
+                },
+            ) => {
+                if top(s).object().is_some_and(|source| {
+                    !candidates(s, t, c.player, source.slot, action, chosen).is_empty()
+                }) {
+                    ask_for_objects(s, c, index, n);
+                    return Ok(());
+                }
+            }
             CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => match chosen.measure {
                 // A zero count needs no objects. Generic substitutions are paid with mana
                 // after the other parts ([`pay_substitutes`]). Harmonize's tap of up to one
