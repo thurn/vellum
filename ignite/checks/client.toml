@@ -2475,12 +2475,11 @@ inputs = [
 # The gate holds `worst_frame_instructions` and `total_instructions` and checks scaling between
 # `stress-255` and `stress-1024` (tools/src/vellum_tools/client/counts.py). Callgrind counts every
 # board in one run. Each verifier uses its own Linux guest profile and takes the `bench-vm`
-# resource. The run builds in the guest and reads the recordings pack from the `client` product.
-# On macOS and Windows it runs in a Linux guest (Lima or WSL) and each verifier's limits are
-# calibrated per verifier. A Linux host counts on itself with no guest, as the engine count gate
-# does: cygnus has its own profile in `frame-calibration.json`, measured on the host with its
-# Ubuntu 24.04 tools. Linux is deferred like cygnus's other Linux families. The count depends on
-# the guest's tool versions and calibration, so each verifier's system keeps its own result.
+# resource. The run builds in the guest and reads the recordings pack prepared by the recorder.
+# On macOS and Windows it runs in a Linux guest (Lima or WSL), with limits calibrated for each
+# verifier. Cygnus spent 86 CPU minutes in a day on a sweep that reported zero results across
+# eight attempts in late December 2026. Its native profile in `frame-calibration.json` is still
+# available through `just client gate --counts`.
 [family.client-frame-counts]
 stage = "nightly"
 cpu_minutes = 45.0
@@ -2492,8 +2491,8 @@ kind = "regression"
 # check cost about 22,650 billion instructions a run, failed 77 of 221 runs, caught no product
 # regression in the 30 days to 2026-12-09 and was switched off as flaky.
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = ["macos", "windows"]
+defer_platforms = ["windows"]
 machine_relative = true
 # Dispatch ignores this list while the stage is "after-master" (see `counts` in rest.toml).
 # Only a machine with a calibrated guest runs these checks, and tip verification runs them for

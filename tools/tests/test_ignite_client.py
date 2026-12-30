@@ -523,15 +523,20 @@ def test_client_build_products_and_windows_suites_hash_embedded_audio() -> None:
         assert audio.issubset(suites[f"{client_windows.TEST_FAMILY}:{crate}"]), crate
 
 
-def test_cygnus_counts_client_frames_natively_with_its_own_profile() -> None:
-    family = cast(dict[str, list[str]], manifest()["family"]["client-frame-counts"])
-    assert "linux" in family["platforms"] and "linux" in family["defer_platforms"]
+def test_frame_counts_sweep_keeps_guest_coverage() -> None:
+    name = "client-frame-counts"
+    family = cast(dict[str, list[str]], manifest()["family"][name])
+    assert family["platforms"] == ["macos", "windows"]
+    assert family["defer_platforms"] == ["windows"]
     machines = cast(
         dict[str, dict[str, list[str]]],
         tomllib.loads((paths.REPO / "ignite.toml").read_text())["machine"],
     )
-    assert "client-frame-counts" in machines["cygnus"]["families"]
-    assert "client-frame-counts" in machines["cygnus"]["tip_families"]
+    assert name not in machines["cygnus"]["families"]
+    assert name not in machines["cygnus"]["tip_families"]
+
+
+def test_cygnus_keeps_its_native_frame_count_profile() -> None:
     profiles = cast(
         dict[str, dict[str, dict[str, dict[str, str]]]],
         json.loads((paths.REPO / "data/client/frame-calibration.json").read_text())[

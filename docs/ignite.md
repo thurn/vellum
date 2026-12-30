@@ -11846,9 +11846,9 @@ Cygnus runs every family whose `platforms` are `"any"` or name `linux`: the
 engine, client, Python, Ignite and oracle families, and the count gate, which it
 runs natively against the calibration it made in WSL, as a sharer with the same
 package versions, and the Android build. The native frame families run with
-cygnus's own calibration in `data/client/frame-calibration.json`, and
-`client-frame-counts` counts on the host under Callgrind against its own
-profile, and the iOS Simulator build remains on macOS. The retired browser
+cygnus's own calibration in `data/client/frame-calibration.json`. To measure
+frame instructions on Cygnus, run `just client gate --counts`. The iOS
+Simulator build remains on macOS. The retired browser
 families `ui-test`, `ui-smoke`, `shots`, `motion`, `ui-counts`, and
 `b3d-web-drift` stay excluded in case one returns.
 

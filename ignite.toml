@@ -886,7 +886,6 @@ outside_reclaim.count-gate = { family = "counts", home = "targets/count-gate", l
 # verification, and the cloud is not offered a regression ticket of a family it skips.
 skips.client-platform-test = "its Linux results are deferred, and five of its tests that the fleet passed failed at the staging tip in a container, which runs as root on llvmpipe"
 skips.client-interface-frame-limits = "its Linux results are deferred, and building the client for it was OOM-killed in a 15 GB container"
-skips.client-frame-counts = "its Linux results are deferred, and building the client for it was OOM-killed in a 15 GB container"
 skips.client-startup-counts = "its Linux results are deferred, and a container has no calibrated vellum3d-bench guest or room to build the client"
 skips.client-frame-trend = "its Linux results are deferred, and building the client for it was OOM-killed in a 15 GB container"
 skips.native-android = "its Linux results are deferred, and a container has no Android SDK or NDK, whose `just mobile-setup` download is several GB"
@@ -1408,8 +1407,8 @@ oracle = 1
 # build ran on 1.4 cores on average and tip commands waited up to 1,500 s behind agent work.
 #
 # `landing_trees` gives cygnus 4 landing trees in place of the 2 its 12 physical cores give.
-# Tip rounds, landings and nine daily native sweeps (`client-startup-counts`,
-# `client-frame-counts`, `client-interface-nightly`, `client-corpus`, `counts` and the
+# Tip rounds, landings and daily native sweeps (`client-startup-counts`,
+# `client-interface-nightly`, `client-corpus`, `counts` and the
 # `client-windows-*` families) share them. On 2026-12-17 most of those sweeps were more than
 # a day overdue, and their attempts reported "no spare tree for platform checks" while a tip
 # round and a landing held both trees. The trees have room: cygnus has 800 GB of tree space and
@@ -1428,14 +1427,14 @@ families = [
   "counts", "allocations", "card-text", "card-scenarios", "script", "script-fixtures", "scale", "iroh", "fuzz", "exhaust",
   "oracle", "oracle-generated", "oracle-nightly", "recording-references",
   "client-clippy", "client-validation", "client-test", "client-test-sweeps", "client-platform-test", "client-interface", "client-autoplay", "client-autoplay-explore", "client-completion", "client-corpus", "client-corpus-coverage",
-  "client-gate", "client-interface-nightly", "client-interface-frame-limits", "client-frame-trend", "client-frame-counts",
+  "client-gate", "client-interface-nightly", "client-interface-frame-limits", "client-frame-trend",
   "client-startup-counts", "client-recording-pack", "client-windows-build", "client-windows-test", "client-windows-smoke",
   "client-windows-package", "client-windows-swap",
 ]
 tip_families = [
   "counts", "ignite", "ignite-platform", "ignite-integration", "ignite-clippy",
   "client-clippy", "client-platform-test",
-  "client-gate", "client-interface-frame-limits", "client-frame-trend", "client-frame-counts",
+  "client-gate", "client-interface-frame-limits", "client-frame-trend",
   "client-startup-counts", "client-windows-build", "client-windows-test", "client-windows-smoke",
   "client-windows-package", "client-windows-swap",
 ]

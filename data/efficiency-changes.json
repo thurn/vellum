@@ -5895,5 +5895,10 @@
     "label": "An `ignite test` that names tests of one Rust package as `family:package::target::name` builds only the test binaries that can hold them: the named integration target (`--test`), the library's unit tests (`--lib`), or both. It used to link every test binary of the package after each edit: `vellum_session_tests` has four that build by default and a named integration test now builds one.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Cygnus stops scheduling `client-frame-counts` after eight sweeps returned zero verdicts and the sweep consumed 86 CPU minutes in its last day. macOS still runs the sweep, and Linux frame instruction counts are available through `just client gate --counts`.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

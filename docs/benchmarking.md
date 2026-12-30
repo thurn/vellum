@@ -292,9 +292,10 @@ that will run the measurement and validates its own limits. Use `Profile.digest`
 in the machine-relative Ignite listing and to scope the trend. Runtime or
 profile errors give setup or incomplete results.
 
-To qualify a new verifier, run
-`ignite test --rerun counts:* client-frame-counts:*` on it. Record the verifier,
-checkout revision, and selected guest profiles. A cached pass from another
+To qualify a new verifier, run `ignite test --rerun counts:*` on it. For frame
+counts, run `ignite test --rerun client-frame-counts:*` on macOS or Windows,
+or `just client gate --counts` on Linux. Record the verifier, checkout revision,
+and selected runtime profiles. A cached pass from another
 verifier or calibration cannot establish the new baseline. See
 [qualifying cygnus's checks](ignite.md#qualifying-cygnuss-checks).
 
