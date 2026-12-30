@@ -6772,15 +6772,12 @@
   },
   "Blood on the Snow": {
     "reason": "wording",
-    "note": "The renderer repeats the return inside each mode, which does it once whichever mode is chosen, and says the card returns under its owner's control, which is the caster for a card in their own graveyard.",
+    "note": "The renderer states the return in both modes, so it mentions {S} twice. \"Less than or equal to the amount of {S} spent\" means \"X or less\" with X equal to that amount.",
     "missing": [
-      "battlefield",
       "less"
     ],
     "extra": [
-      "control",
       "most",
-      "owner",
       "{s}"
     ]
   },
@@ -13733,10 +13730,9 @@
   },
   "Michiko Konda, Truth Seeker": {
     "reason": "wording",
-    "note": "The renderer calls the opponent's damage source a permanent and \"that player\" its controller; the filter matches any source that player controls, including a spell.",
+    "note": "Both \"its controller\" and \"that player\" refer to the opponent who controlled the source when it dealt damage to you.",
     "missing": [
-      "player",
-      "source"
+      "player"
     ],
     "extra": [
       "controller"
