@@ -163,10 +163,12 @@ fn update(
         ));
     }
     let mut waiters: Vec<LeaseWaiter> = waiters.into_iter().filter(|w| !caller(w)).collect();
-    let was_turn = held && current.as_ref().is_some_and(|c| c.payload["turn"] == true);
-    if wants_turn(op) && !was_turn && order(lost, false, recheck_s, 0).2 == SHORT {
-        pass_over(&mut waiters, lost);
-    }
+    pass_over(
+        op,
+        current.as_ref().filter(|_| held),
+        recheck_s,
+        &mut waiters,
+    );
     let next = Lease {
         name: name.to_owned(),
         holder: holder.clone(),
@@ -320,9 +322,25 @@ fn sort(waiters: &mut [LeaseWaiter]) {
     waiters.sort_by_key(|w| std::cmp::Reverse(place(w)));
 }
 
-/// Notes that a short turn of a landing that lost `lost` passes goes ahead of the waiters that
-/// would otherwise have come before it: those that want a longer turn and lost as many.
-fn pass_over(waiters: &mut [LeaseWaiter], lost: u32) {
+/// Notes whom `op` passes when it begins a short turn, unless `held`, the caller's own lease, is
+/// a turn already: the waiters that would otherwise have come before it, which want a longer turn
+/// and have lost as many passes.
+fn pass_over(
+    op: &LeaseOp,
+    held: Option<&Lease>,
+    recheck_s: Option<f64>,
+    waiters: &mut [LeaseWaiter],
+) {
+    let LeaseOp::Acquire {
+        lost: Some(lost), ..
+    } = *op
+    else {
+        return;
+    };
+    let turn = held.is_some_and(|lease| lease.payload["turn"] == true);
+    if !wants_turn(op) || turn || order(lost, false, recheck_s, 0).2 != SHORT {
+        return;
+    }
     for waiter in waiters.iter_mut() {
         if !waiter.pushes && place(waiter).2 == 0 && waiter.lost >= lost {
             waiter.passed += 1;
