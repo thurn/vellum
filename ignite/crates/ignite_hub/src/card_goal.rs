@@ -3,7 +3,7 @@
 //!
 //! The command may ask a service on the internet, so no page waits for it: a thread runs it when
 //! the hub starts and then on its schedule, and the page shows what it last printed. When a run
-//! fails, the earlier numbers stay beside the error.
+//! fails, the earlier number stays beside the error.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -24,20 +24,16 @@ const LOOK: Duration = Duration::from_secs(60);
 const RETRY_S: f64 = 3600.0;
 
 /// What the command prints.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub struct Counted {
-    /// The cards in the goal.
-    pub count: i64,
-    /// The implemented cards that the goal leaves out.
-    #[serde(default)]
-    pub outside: i64,
+#[derive(Deserialize)]
+struct Counted {
+    count: i64,
 }
 
 /// What is known of the goal.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Known {
-    /// The last numbers printed, and when.
-    pub counted: Option<(Timestamp, Counted)>,
+    /// The last number printed.
+    pub count: Option<i64>,
     /// Why the last run failed, if it did.
     pub error: Option<String>,
     tried: Option<Timestamp>,
@@ -62,11 +58,6 @@ impl CardGoal {
             goal,
             known: Mutex::default(),
         }
-    }
-
-    /// The sentence that says which cards the goal counts.
-    pub fn note(&self) -> &str {
-        &self.goal.note
     }
 
     pub fn known(&self) -> Known {
@@ -96,17 +87,18 @@ impl CardGoal {
         let mut known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
         known.tried = Some(now);
         match counted {
-            Ok(counted) => {
-                known.counted = Some((now, counted));
+            Ok(count) => {
+                known.count = Some(count);
                 known.error = None;
             }
             Err(error) => known.error = Some(error.to_string()),
         }
     }
 
-    fn count(&self) -> Result<Counted> {
+    fn count(&self) -> Result<i64> {
         let tip = ignite_git::refs::cached_tip(&self.repo, &self.remote, &self.staging)?;
-        run(&self.repo, "cards.goal", &self.goal.command, &tip)
+        let counted: Counted = run(&self.repo, "cards.goal", &self.goal.command, &tip)?;
+        Ok(counted.count)
     }
 
     /// Keeps the goal current on a thread of its own, which ends once the goal is dropped.

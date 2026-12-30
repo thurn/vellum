@@ -8580,15 +8580,13 @@ files that answer depends on. The hub runs the command at the first view and
 again when one of those files changes. If it fails, the page shows the count of
 files and the error.
 
-Beside the count, the page shows how many cards there are to implement and how
-many are left. `[cards.goal]` names the command that counts them, the hours
-between two runs and a sentence that says which cards the goal includes. The
-command prints `{"count": N, "outside": M}`, where M is how many implemented
-cards the goal leaves out, so that they don't make it look closer. The answer
-depends on released cards and not on `staging`, so the hub runs the command in
-the background when it starts and then on that schedule, and no page waits for
-it. If a run fails, the page keeps the last number, shows the error and tries
-again within an hour.
+Beside the count, the page shows how many cards there are to implement, as in
+`31,612 / 32,662`. `[cards.goal]` names the command that counts them, which
+prints `{"count": N}`, and the hours between two runs. The answer depends on
+released cards and not on `staging`, so the hub runs the command in the
+background when it starts and then on that schedule, and no page waits for it.
+If a run fails, the page keeps the last number, shows the error and tries again
+within an hour.
 
 Below the chart, the page lists the sets that are complete at each bar, the most
 recently completed first, with the date and a link to the epic. `[cards.sets]`

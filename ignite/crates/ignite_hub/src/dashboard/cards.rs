@@ -200,57 +200,24 @@ fn content(
             }
         })
         .collect();
-    let (of, progress) = goal.map_or_else(Default::default, |goal| goal_text(goal, history));
-    let gained = history.total() - points[0].cards;
-    format!(
-        "<div class=\"c-cards-head\"><div class=\"c-eff-headline\">\
-         <span class=\"c-eff-value\">{}</span>{of}\
-         <span class=\"c-eff-change\">{} in the last {}</span></div>{}</div>{progress}{}{}",
-        number(history.total()),
-        signed(gained),
-        range.label,
-        control(root, range),
-        chart(&points, range),
-        table(&points, range),
-    )
-}
-
-/// The goal beside the number of implemented cards, and the paragraph under them that says how
-/// many cards are left and what the goal counts.
-fn goal_text(goal: &CardGoal, history: &History) -> (String, String) {
-    let known = goal.known();
+    let known = goal.map_or_else(Default::default, CardGoal::known);
     let error = known.error.map_or_else(String::new, |error| {
         format!(
             "<p class=\"c-eff-stale\">The goal could not be counted: {}</p>",
             esc(&error)
         )
     });
-    let Some((at, counted)) = known.counted else {
-        let waiting = "<p class=\"c-eff-change\">The goal is being counted.</p>";
-        let text = if error.is_empty() {
-            waiting.to_owned()
-        } else {
-            error
-        };
-        return (String::new(), text);
-    };
-    let left = (counted.count - (history.total() - counted.outside)).max(0);
-    let outside = match counted.outside {
-        0 => String::new(),
-        1 => " 1 implemented card is outside the goal.".to_owned(),
-        many => format!(" {} implemented cards are outside the goal.", number(many)),
-    };
-    let of = format!(
-        "<span class=\"c-eff-change\">of {}</span>",
-        number(counted.count)
-    );
-    let progress = format!(
-        "<p class=\"c-eff-change\">{} left to implement.{outside} {} Counted {}.</p>{error}",
-        number(left),
-        esc(goal.note()),
-        moment(at),
-    );
-    (of, progress)
+    let goal = known
+        .count
+        .map_or_else(String::new, |count| format!(" / {}", number(count)));
+    format!(
+        "<div class=\"c-cards-head\"><div class=\"c-eff-headline\">\
+         <span class=\"c-eff-value\">{}{goal}</span></div>{}</div>{error}{}{}",
+        number(history.total()),
+        control(root, range),
+        chart(&points, range),
+        table(&points, range),
+    )
 }
 
 /// The segmented control that switches the range.

@@ -144,15 +144,9 @@ fn each_range_shows_the_counts_that_the_history_of_staging_gives() {
 
     let conn = hub::open_in_memory().unwrap();
     let files = repo.files();
-    for (range, change) in [
-        ("6h", "−1 in the last 6 hours"),
-        ("24h", "−1 in the last 24 hours"),
-        ("7d", "+2 in the last 7 days"),
-        ("30d", "+2 in the last 30 days"),
-    ] {
+    for range in ["6h", "24h", "7d", "30d"] {
         let page = page(&conn, Some(&files), Some(range));
         assert!(page.contains("<span class=\"c-eff-value\">4</span>"));
-        assert!(page.contains(change), "{range}: {page}");
         assert!(page.contains(&format!("?range={range}\" aria-current=\"true\"")));
     }
     let hours = page(&conn, Some(&files), Some("6h"));
@@ -165,7 +159,7 @@ fn each_range_shows_the_counts_that_the_history_of_staging_gives() {
         page(&conn, Some(&files), Some("nonsense")),
         page(&conn, Some(&files), None)
     );
-    assert!(page(&conn, Some(&files), None).contains("in the last 7 days"));
+    assert!(page(&conn, Some(&files), None).contains("?range=7d\" aria-current=\"true\""));
 }
 
 #[test]
@@ -175,10 +169,10 @@ fn a_landing_after_the_first_view_is_counted_by_the_next() {
     repo.land("2026-12-05T12:00:00Z");
     let conn = hub::open_in_memory().unwrap();
     let files = repo.files();
-    assert!(page(&conn, Some(&files), None).contains("+1 in the last 7 days"));
+    assert!(page(&conn, Some(&files), None).contains("c-eff-value\">1<"));
     repo.add("new/lea/b.rs");
     repo.land("2026-12-06T11:00:00Z");
-    assert!(page(&conn, Some(&files), None).contains("+2 in the last 7 days"));
+    assert!(page(&conn, Some(&files), None).contains("c-eff-value\">2<"));
 }
 
 #[test]
@@ -213,7 +207,6 @@ fn cards_without_a_file_are_added_as_the_command_counts_them() {
         week.contains("<span class=\"c-eff-value\">31</span>"),
         "{week}"
     );
-    assert!(week.contains("+20 in the last 7 days"));
     assert!(week.contains("Sun Nov 29 4:00 AM: 11 cards"));
 
     // The command runs again once a file it depends on changes.
@@ -298,7 +291,7 @@ fn the_goal_is_counted_on_its_schedule_and_outlives_a_failed_run() {
     let repo = Repo::new("goal");
     repo.add("new/lea/a.rs");
     repo.add("new/lea/b.rs");
-    fs::write(repo.0.join("goal.json"), r#"{"count": 1200, "outside": 1}"#).unwrap();
+    fs::write(repo.0.join("goal.json"), r#"{"count": 1200}"#).unwrap();
     repo.land("2026-12-05T12:00:00Z");
     // `git show` stands in for the repository's script.
     let command = ["git", "show", "{tip}:goal.json"];
@@ -307,7 +300,6 @@ fn the_goal_is_counted_on_its_schedule_and_outlives_a_failed_run() {
         Some(Goal {
             command: command.iter().map(|word| (*word).to_owned()).collect(),
             every_hours: 24,
-            note: "Every printed card.".to_owned(),
         }),
     );
     let conn = hub::open_in_memory().unwrap();
@@ -317,35 +309,27 @@ fn the_goal_is_counted_on_its_schedule_and_outlives_a_failed_run() {
         files.goal().unwrap().refresh(at);
         show()
     };
-    assert!(show().contains("The goal is being counted."));
+    assert!(show().contains(">2</span></div>"));
 
     let first = after(0.0);
-    assert!(
-        first.contains(">2</span><span class=\"c-eff-change\">of 1,200<"),
-        "{first}"
-    );
-    assert!(first.contains(
-        "1,199 left to implement. 1 implemented card is outside the goal. \
-         Every printed card. Counted Sun Dec 6 4:00 AM."
-    ));
+    assert!(first.contains(">2 / 1,200</span></div>"), "{first}");
 
     // New cards are released, and count once the next run is due.
     fs::write(repo.0.join("goal.json"), r#"{"count": 1300}"#).unwrap();
     repo.land("2026-12-06T11:00:00Z");
-    assert!(after(23.0).contains("of 1,200<"));
+    assert!(after(23.0).contains("/ 1,200<"));
     let next = after(24.0);
-    assert!(next.contains("of 1,300<"), "{next}");
-    assert!(next.contains("1,298 left to implement. Every"), "{next}");
+    assert!(next.contains("/ 1,300<"), "{next}");
 
     // A failed run leaves the last number, says why, and is tried again within an hour.
     fs::remove_file(repo.0.join("goal.json")).unwrap();
     repo.land("2026-12-06T11:30:00Z");
     let failed = after(48.0);
-    assert!(failed.contains("of 1,300<"), "{failed}");
+    assert!(failed.contains("/ 1,300<"), "{failed}");
     assert!(failed.contains("The goal could not be counted"), "{failed}");
     fs::write(repo.0.join("goal.json"), r#"{"count": 1400}"#).unwrap();
     repo.land("2026-12-06T11:45:00Z");
     let again = after(49.0);
-    assert!(again.contains("of 1,400<"), "{again}");
+    assert!(again.contains("/ 1,400<"), "{again}");
     assert!(!again.contains("could not be counted"), "{again}");
 }

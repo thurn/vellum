@@ -51,14 +51,10 @@ pub struct Bar {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Goal {
     /// Run from the repository's root with `{tip}` replaced by the commit at `staging`'s tip.
-    /// It prints `{"count": <cards>, "outside": <cards>}`: the cards in the goal, and the
-    /// implemented cards that the page counts although the goal leaves them out.
+    /// It prints `{"count": <cards>}`.
     pub command: Vec<String>,
     /// The hours between two runs. A run that fails is tried again after an hour at most.
     pub every_hours: u32,
-    /// A sentence that says which cards the goal counts.
-    #[serde(default)]
-    pub note: String,
 }
 
 /// How the Cards page learns how many implemented cards have no file.
