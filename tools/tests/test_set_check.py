@@ -323,6 +323,12 @@ def test_mark_names_the_source_failures_of_changed_files_only(
     version = citations.Version("today", "url")
     monkeypatch.setattr(citations, "pinned", lambda root: version)
     monkeypatch.setattr(citations, "step_rules", lambda v, fetch: ({}, ""))
+    long_python = "tools/src/vellum_tools/changed.py"
+    old_python = "tools/src/vellum_tools/untouched.py"
+    exempt_test = "tools/tests/test_long.py"
+    for rel in (long_python, old_python, exempt_test):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("#\n" * (file_length.REFUSED + 2))
     paths_changed: dict[str, str | None] = {}
     monkeypatch.setattr(git_changes, "changed_paths", lambda r, b: paths_changed)
 
@@ -342,6 +348,14 @@ def test_mark_names_the_source_failures_of_changed_files_only(
     assert "move a part of it to another file" in printed
     assert f"{changed}:1: CR 999.9: no such rule" in printed
     assert "untouched.rs" not in printed
+
+    paths_changed.update({long_python: None, exempt_test: None})
+    code, printed, words = run()
+    finding = f"{long_python}: {file_length.REFUSED + 2} lines"
+    built = printed.index(f"pass  {KEPT}")
+    assert code == 1
+    assert finding in printed[:built] and finding in printed[built:]
+    assert "untouched.py" not in printed and "test_long.py" not in printed
 
 
 def test_mark_checks_rule_ownership_only_when_an_input_changes(

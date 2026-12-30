@@ -6040,5 +6040,10 @@
     "label": "A module replay reads the setup its roles share once per invocation. In a four-role replay, reads of the root Cargo.toml fell from 5 to 1, and `cargo metadata` for rules dependency reviews started once instead of twice.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just set check --mark` names a changed file that is too long, Python as well as Rust, before it builds, so a set worker splits it before starting the landing gate.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

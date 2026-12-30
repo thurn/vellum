@@ -1,10 +1,38 @@
 """The source findings that `just set check --mark` reports: what the `source` checks would refuse
-in the Rust files this change touches, so that a card's author learns of it before landing.
+in the files this change touches, so that a card's author learns of it before landing.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from pathlib import Path
+
 from . import citations, file_length, git_changes, paths, rule_ownership
+
+
+def _too_long(root: Path, changed_paths: Iterable[str]) -> list[str]:
+    sources = [
+        rel
+        for rel in changed_paths
+        if Path(rel).suffix in file_length.SUFFIXES and (root / rel).is_file()
+    ]
+    if not (
+        sources
+        and (found := file_length.check(root, file_length.ALLOWLIST, only=sources))
+    ):
+        return []
+    header = "`source:file-length` will refuse the landing. Split each file:"
+    return ["", header, *(f"  {line}" for line in found)]
+
+
+def long_files(base: str) -> list[str]:
+    """The file-length findings alone, which cost little enough to report before the build.
+    Empty when git fails: `problems` reports that."""
+    try:
+        changed_paths = git_changes.changed_paths(paths.REPO, base)
+    except git_changes.GitFailed:
+        return []
+    return _too_long(paths.REPO, changed_paths)
 
 
 def problems(base: str) -> list[str]:
@@ -17,10 +45,7 @@ def problems(base: str) -> list[str]:
     rust = [
         rel for rel in changed_paths if rel.endswith(".rs") and (root / rel).is_file()
     ]
-    out: list[str] = []
-    if rust and (long := file_length.check(root, file_length.ALLOWLIST, only=rust)):
-        out += ["", "`source:file-length` will refuse the landing. Split each file:"]
-        out += [f"  {line}" for line in long]
+    out = _too_long(root, changed_paths)
     cited = [rel for rel in rust if citations.cites(rel)]
     ownership = rule_ownership.inputs_changed(changed_paths)
     if not (cited or ownership):
