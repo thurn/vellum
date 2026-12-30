@@ -3122,6 +3122,20 @@
       "where": ["controls 1 Gut, True Soul Zealot", "they control 0 Clan Crafter", "controls 0 Leonin Scimitar"]
     },
     {
+      "name": "choice-friend-or-foe",
+      "board": "choice-friend-or-foe",
+      "until": "first chooseNumber decision for seat 0",
+      "where": ["resolving Virtus's Maneuver"],
+      "clicks": [
+        "press option 0",
+        "press option 1",
+        "press option 1",
+        "press option 0",
+        "press option 1",
+        "press option 1"
+      ]
+    },
+    {
       "name": "commander-pod-3",
       "board": "commander-pod-3",
       "until": "first priority decision for seat 0 from turn 7",
