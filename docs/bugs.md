@@ -17,10 +17,12 @@ was not found and fixed in the same session. Newest first.
   counters. Only a source's characteristics were read as it last existed, not
   its counters. Guard: the scenario of Denry Klin killed with its trigger on the
   stack.
+
 - A counter moved onto one of a stack of like tokens (the layout that keeps
   identical tokens together) went onto every token of the stack. The new moves
   named the stack and did not take one token off it. They now do. No guard yet:
   the scenario layouts do not keep these tokens stacked.
+
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and
