@@ -114,7 +114,7 @@ def check(
     ref = base or os.environ.get("IGNITE_BASE")
     if not ref:
         raise ValueError("IGNITE_BASE names no landing base")
-    listed = changes is not None
+    listed: bool = changes is not None
     if changes is None:
         base = rule_files.git(
             root, "rev-parse", "--verify", f"{ref}^{{commit}}"
