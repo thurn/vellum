@@ -7885,6 +7885,17 @@ sentinel-of-the-nameless-city/a-tapped-map-cannot-be-activated
 sentinel-of-the-nameless-city/enters-and-attacks-for-two-maps
 sentinel-of-the-nameless-city/sentinel-sacrifices-its-map-to-explore-and-leaves-a-nonland-on-top
 sentinel-of-the-nameless-city/sentinel-sacrifices-its-map-to-explore-and-leaves-a-nonland-on-top-0
+serpents-soul-jar/ability-1
+serpents-soul-jar/an-elf-that-dies-after-the-jars-ability-resolves-may-be-cast
+serpents-soul-jar/bounced
+serpents-soul-jar/each-activation-of-the-jar-lets-one-more-creature-spell-be-cast
+serpents-soul-jar/each-activation-of-the-jar-lets-one-more-creature-spell-be-cast-next-turn
+serpents-soul-jar/each-activation-of-the-jar-lets-one-more-creature-spell-be-cast-pass
+serpents-soul-jar/stops-main
+serpents-soul-jar/stops-their-end
+serpents-soul-jar/the-jar-casts-no-spell-that-is-not-a-creature-spell
+serpents-soul-jar/the-jar-casts-no-spell-that-is-not-a-creature-spell-next-turn
+serpents-soul-jar/the-jar-casts-no-spell-that-is-not-a-creature-spell-pass
 shadow-blockers
 shadowspear/a-permanent-entering-with-indestructible-after-shadowspear-resolves-keeps-it
 shadowspear/ability-1
