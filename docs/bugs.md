@@ -36,21 +36,26 @@ was not found and fixed in the same session. Newest first.
   offered is payable" because no card matched. Nothing tied the announced X to
   the card. `Ability::x_from_cost` now covers that cost, and the card load check
   refuses such a cost without it (`Malformed::XFromCost`).
-- The choice of one creature for each power told the player how many powers there
-  were in all at every pick, not how many picks were left. The number was counted
-  once, before the lone creatures were taken. It is now counted at each pick.
-  Guard: none; the engine tests read the offered creatures, and nothing compares
-  a prompt's count with the picks that follow it.
+
 - The choice of one creature for each power told the player how many powers
   there were in all at every pick, not how many picks were left. The number was
   counted once, before the lone creatures were taken. It is now counted at each
   pick. Guard: none; the engine tests read the offered creatures, and nothing
   compares a prompt's count with the picks that follow it.
-- A player attacked by a creature with menace and by another creature with a rule
-  about its blockers could not block the first with two tokens of one stack: no
-  block was offered. The search for legal blocks counted a stack of like tokens
-  as one creature unless a creature that can't block alone was in the game. It
-  now counts each token whenever an attacker needs several blockers. Guard:
+
+- The choice of one creature for each power told the player how many powers
+  there were in all at every pick, not how many picks were left. The number was
+  counted once, before the lone creatures were taken. It is now counted at each
+  pick. Guard: none; the engine tests read the offered creatures, and nothing
+  compares a prompt's count with the picks that follow it.
+
+- A player attacked by a creature with menace and by another creature with a
+  rule about its blockers could not block the first with two tokens of one
+  stack: no block was offered. The search for legal blocks counted a stack of
+  like tokens as one creature unless a creature that can't block alone was in
+  the game. It now counts each token whenever an attacker needs several
+  blockers. Guard:
+
 - A player attacked by a creature with menace and by another creature with a
   rule about its blockers could not block the first with two tokens of one
   stack: no block was offered. The search for legal blocks counted a stack of
@@ -58,6 +63,7 @@ was not found and fixed in the same session. Newest first.
   the game. It now counts each token whenever an attacker needs several
   blockers. Guard:
   `tokens_of_a_stack_are_the_several_blockers_an_attacker_asks_for`.
+
 - "This artifact's owner draws a card" did nothing when the artifact left the
   battlefield with its ability on the stack: `Players::OwnerOf(Objects::This)`
   named nobody once the source was gone. Guard: the test
@@ -91,6 +97,7 @@ was not found and fixed in the same session. Newest first.
   remembers who held each card. Guard: the debug assertion in
   `arrange_in_place`, and the test
   `a_player_orders_the_hand_they_put_into_the_shared_library`.
+
 - Swapping seats could remove a mana payment question after casting Capashen
   Standard with Orzhov Basilica. The payment planner broke ties between source
   classes by their per-game definition indices, which changed with deck order.
@@ -134,8 +141,6 @@ was not found and fixed in the same session. Newest first.
   exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
   Acolyte with counters on creatures of both players.
 
-
-
 - A land sacrificed for its own mana did not count as tapped for mana: a player
   who used Crystal Vein's second ability took no damage from Manabarbs. The
   matcher of the trigger looked for the land where it was, and it had already
@@ -173,9 +178,10 @@ was not found and fixed in the same session. Newest first.
   its place is open. Guard: the tests of public matches in `search_zones` in
   `vellum_rules_tests`.
 
-- Dragonfire Blade offered to equip a Bird when the player could afford it
-  only if the discount counted the colors of every Bird in its token stack.
-  A proposed target now contributes the characteristics of one token (see CR
+- Dragonfire Blade offered to equip a Bird when the player could afford it only
+  if the discount counted the colors of every Bird in its token stack. A
+  proposed target now contributes the characteristics of one token (see CR
+
 - Dragonfire Blade offered to equip a Bird when the player could afford it only
   if the discount counted the colors of every Bird in its token stack. A
   proposed target now contributes the characteristics of one token (see CR
