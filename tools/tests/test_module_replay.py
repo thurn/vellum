@@ -36,7 +36,9 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
         '[workspace]\nmembers = ["engine/crates/*", "modules/demo/rules"]\n'
         'resolver = "3"\n'
     )
-    crate(tmp_path, "engine/crates/vellum_workspace_hack", "vellum_workspace_hack", "", "")
+    crate(
+        tmp_path, "engine/crates/vellum_workspace_hack", "vellum_workspace_hack", "", ""
+    )
     crate(
         tmp_path,
         "engine/crates/vellum_module",
@@ -63,7 +65,9 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
         '{"legacy_built_in":[],"core":[],"main_menu":[],"on_by_default":[],'
         '"switched_off":[]}'
     )
-    modules.commands.run_cargo(["cargo", "generate-lockfile", "--offline"], tmp_path, dict(os.environ))
+    modules.commands.run_cargo(
+        ["cargo", "generate-lockfile", "--offline"], tmp_path, dict(os.environ)
+    )
 
     def commit(message: str) -> str:
         modules.git(tmp_path, "add", ".")
@@ -89,7 +93,9 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
     # The landed file is in a crate that the check reads, so the replay runs it again.
     assert f"crate:{listed[role].package}" in listed[role].inputs
     lock = modules.graph.lock_packages(manifest.table(tmp_path / "Cargo.lock"))
-    assert "vellum_module" in {k[0] for k in modules.closure(lock, listed[role].package)}
+    assert "vellum_module" in {
+        k[0] for k in modules.closure(lock, listed[role].package)
+    }
     after = modules.run(tmp_path, role)
     assert after.outcome == "fail", after.message
     assert "Clippy failed" in after.message
