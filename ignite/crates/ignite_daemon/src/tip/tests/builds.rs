@@ -138,7 +138,9 @@ fn overlapping_train_listings_build_both_programs_once() {
     use ignite_core::protocol::Class;
     use ignite_core::traits::{BuildFor, BuildResult, Builds, Reserve};
 
-    use crate::build::tests::programs_tests::{tool_contents_for_check, train_programs, write_tool};
+    use crate::build::tests::programs_tests::{
+        tool_contents_for_check, train_programs, write_tool,
+    };
     use crate::steps::{Kind, Steps, Work};
 
     let steps = Steps::new(Arc::new(ignite_core::time::SystemClock));
