@@ -31,7 +31,7 @@ pub use crate::pending::{
 };
 pub use crate::player::{ManaPool, MulliganStatus, Player};
 pub use crate::stack::{
-    AS_PRINTED, AbilityController, AbilityRef, AbilityTarget, DelayedTrigger, ManaAmounts,
+    AS_PRINTED, AbilityController, AbilityRef, AbilityTarget, DelayedTrigger, Entrant, ManaAmounts,
     PendingTrigger, READ_NOW, Shares, Spent, SpentMana, StackEntry, StackItem, TARGETS, Target,
     TargetPlace, TargetPlaces, TriggerInfo, TriggerModes, TriggeredAbility, VotesBeside, placed,
 };

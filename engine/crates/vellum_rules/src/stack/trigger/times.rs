@@ -121,8 +121,8 @@ fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
 }
 
 /// Notes on the ability `of`, which `trigger` had trigger on `e`, that a permanent entering
-/// caused that, if one did, for "whenever a permanent entering causes a triggered ability to
-/// trigger" to read as the ability is put on the stack. A land played enters too, but "whenever a
+/// caused that, if one did, and whether it was the ability's own source, for "whenever a permanent
+/// entering causes a triggered ability to trigger" to read as the ability is put on the stack. A land played enters too, but "whenever a
 /// player plays a land" is caused by the playing. One test in a game with no such card.
 #[inline]
 pub(super) fn note_entering<L: Layout>(
@@ -132,10 +132,11 @@ pub(super) fn note_entering<L: Layout>(
     e: &MatchedEvent<L>,
 ) {
     if t.can(Capability::AbilityTriggers)
-        && matches!(e, MatchedEvent::Enters { .. })
+        && let MatchedEvent::Enters { object, .. } = *e
         && trigger.event != TriggerEvent::PlaysLand
     {
-        of.controller.note_entering();
+        let entrant = super::caused::entrant(trigger, of.source, object);
+        of.controller.note_entering(entrant);
     }
 }
 

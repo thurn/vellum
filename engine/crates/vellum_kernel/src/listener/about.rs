@@ -83,6 +83,8 @@ pub(super) fn watched(
         | ClassifiedTrigger::Damage(DamageTrigger::Source { to: Toward::Each, .. })
         // The permanents phasing out together, any player's.
         | ClassifiedTrigger::PhasesOut
+        // The permanent whose own ability triggered as it entered, any player's.
+        | ClassifiedTrigger::Enters(EntersTrigger::OwnAbilityTriggers)
         | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::AttacksBattle)
         | ClassifiedTrigger::LastCounterRemoved(_)

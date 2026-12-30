@@ -114,6 +114,7 @@ mod converge_triggers;
 mod copied_again;
 mod copied_counters;
 mod copied_from_exile;
+pub mod copied_permanents;
 pub mod copies;
 mod copies_for_each;
 mod copies_of_all_controlled;

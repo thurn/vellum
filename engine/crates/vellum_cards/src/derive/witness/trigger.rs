@@ -19,6 +19,7 @@ mod bystander;
 mod contrasts;
 mod events;
 mod leads;
+mod own_entry;
 pub(in crate::derive) use leads::{cycle_cards, descend_before_end_step};
 mod subjects;
 
@@ -224,6 +225,9 @@ fn event_origins(def: &'static CardDef, place: Place, face: &Face, out: &mut Vec
                     out.push(opening);
                 }
             }
+            TriggerEvent::AbilityTriggers {
+                cause: vellum_card::Cause::OwnEntry,
+            } => own_entry::openings(def, place, out),
             TriggerEvent::Casts
                 if ability.condition_at_trigger_only()
                     && matches!(

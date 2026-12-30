@@ -22935,5 +22935,13 @@
     "extra": [
       "card"
     ]
+  },
+  "Nalfeshnee": {
+    "reason": "wording",
+    "note": "The renderer calls the copy just made \"it\" and a permanent card, and only a permanent spell is one.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
   }
 }

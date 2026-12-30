@@ -320,7 +320,9 @@ pub(crate) fn match_batched_entering<L: Layout>(
         let mut info = TriggerInfo::new(Some(object), controller, L::Count::ZERO);
         let mut of = of;
         if t.can(Capability::AbilityTriggers) {
-            of.controller.note_entering();
+            let own = of.source.filter(|source| all.contains(source.slot));
+            let entrant = super::caused::entrant(trigger, of.source, own.unwrap_or(object));
+            of.controller.note_entering(entrant);
         }
         let a = ability(t, &of);
         if t.can(Capability::EntersReadingManaSpent) && a.reads_mana_spent_on_entrants() {

@@ -40,6 +40,16 @@ was not found and fixed in the same session. Newest first.
   Victory Chimes's scenario "its controller activates it to pay for a spell",
   and the check in `replacement::answer` that a choice has a candidate.
 
+- Aboleth Spawn copied nothing if the entering creature's ability was countered
+  first, copied nothing for a creature that died before its ability was put on
+  the stack, and gave a stack of identical tokens a copy for each other token
+  that entered. The trigger recorded no source for the ability it copies, the
+  kernel kept no last known information for the creature, and the entry was
+  compared with the token stack rather than with one token of it. The missing
+  source also affected Firebender Ascension's trigger. Guard: the Spawn's
+  scenarios in `engine/crates/vellum_cards/src/library/causes_and_batches.rs`,
+  and `each_token_of_a_stack_causes_its_own_ability_once` in
+  `vellum_rules_tests`.
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the

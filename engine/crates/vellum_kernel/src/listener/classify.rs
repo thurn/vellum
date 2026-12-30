@@ -7,7 +7,7 @@
 //! Implements: none. Groups trigger events by listener kind.
 
 use vellum_card::{
-    Ability, CounterKind, Dealing, DealtTo, Declared, Exact, Filter, ManaEvent, PlayKind,
+    Ability, Cause, CounterKind, Dealing, DealtTo, Declared, Exact, Filter, ManaEvent, PlayKind,
     TriggerEvent, TurnStep, Zone, ZoneSet,
 };
 
@@ -37,6 +37,9 @@ pub enum EntersTrigger {
     /// ([`TriggerEvent::AbilityTriggers`]): matched as that ability is put on the stack, and
     /// never against the entry itself.
     AbilityTriggers,
+    /// "[A creature] entering causes a triggered ability of that creature to trigger"
+    /// ([`vellum_card::Cause::OwnEntry`]): matched as [`EntersTrigger::AbilityTriggers`] is.
+    OwnAbilityTriggers,
     /// Entered attached to a permanent the filter accepts ([`TriggerEvent::EntersAttached`]).
     EntersAttached(&'static Filter),
     /// "Enters transformed": with its back face up ([`TriggerEvent::EntersTransformed`]).
@@ -204,12 +207,11 @@ impl ClassifiedTrigger {
             TriggerEvent::Blocks { what: Some(what) } => {
                 Self::Blocked(BlockedTrigger::Blocks { what })
             }
-            TriggerEvent::AbilityTriggers {
-                cause: vellum_card::Cause::Attacking,
-            } => Self::Attack(AttackTrigger::AbilityTriggers),
-            TriggerEvent::AbilityTriggers {
-                cause: vellum_card::Cause::Entering,
-            } => Self::Enters(EntersTrigger::AbilityTriggers),
+            TriggerEvent::AbilityTriggers { cause } => match cause {
+                Cause::Attacking => Self::Attack(AttackTrigger::AbilityTriggers),
+                Cause::Entering => Self::Enters(EntersTrigger::AbilityTriggers),
+                Cause::OwnEntry => Self::Enters(EntersTrigger::OwnAbilityTriggers),
+            },
             TriggerEvent::PlayerAttacks(declared) => {
                 Self::Attack(AttackTrigger::PlayerAttacks(declared))
             }

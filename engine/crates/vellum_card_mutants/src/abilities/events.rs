@@ -110,7 +110,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::PhasesIn
         // The entry itself, whether or not any ability triggers on it.
         | Event::AbilityTriggers {
-            cause: vellum_card::Cause::Entering,
+            cause: vellum_card::Cause::Entering | vellum_card::Cause::OwnEntry,
         } => Event::Enters,
         // Entering too, or only transforming.
         Event::EntersOrTransformsInto => Event::Transforms,

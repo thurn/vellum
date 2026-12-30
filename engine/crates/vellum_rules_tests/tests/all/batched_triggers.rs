@@ -65,6 +65,7 @@ mod events_apart;
 mod exact_damage;
 mod exact_to_each;
 mod exchanges;
+mod own_entries;
 mod totals;
 mod uneven_damage;
 mod zone_changes;

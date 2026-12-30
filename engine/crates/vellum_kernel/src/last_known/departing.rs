@@ -32,6 +32,7 @@ const DEPARTING_SOURCES: Capabilities = Capabilities::any_of([
     Capability::NotesForSource,
     Capability::CopiesToEnter,
     Capability::ReadsDepartedCosts,
+    Capability::AbilityTriggers,
 ]);
 
 impl<L: Layout> State<L> {
@@ -41,7 +42,7 @@ impl<L: Layout> State<L> {
     /// ([`State::record_target_source`]) in a game with hexproof, what a card a cost chose
     /// was ([`State::record_paid_card`]), all of a permanent that a "one or more permanents enter"
     /// ability carries, the controller and colors of an ability's source in a game that asks whose
-    /// sources dealt damage ([`State::record_waiting_source`]), and, in a game that asks, all of a
+    /// sources dealt damage or whose ability triggered ([`State::record_waiting_source`]), and, in a game that asks, all of a
     /// permanent that entered this turn, which its tracker forgets as it leaves, or in a game whose
     /// damage triggers or prevention shields ask what a source is. The waiting abilities of a
     /// permanent with notes carry its last life total or creature types
@@ -103,6 +104,9 @@ impl<L: Layout> State<L> {
                         Capability::NoncombatDamageByColor,
                         Capability::CountsCreatureDealers,
                         Capability::ReadsDepartedCosts,
+                        // "A creature entering ... causes a triggered ability of that creature
+                        // to trigger", though it may be gone as the ability is put on the stack.
+                        Capability::AbilityTriggers,
                     ])
                 },
             ) || (t.can(Capability::PlayerAttachments)

@@ -15,6 +15,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     abilities_asked_for::BY_CARD,
     ability_copies::BY_CARD,
     bare_spell_mana::BY_CARD,
+    copied_permanents::BY_CARD,
     unattach_from_source::BY_CARD,
     borrowed_loyalty::BY_CARD,
     loyalty_copies::BY_CARD,

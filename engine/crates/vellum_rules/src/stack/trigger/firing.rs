@@ -7,8 +7,8 @@ use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{
-    ability, attack, attacked, batches, blocked, counters, damage, fires, limits, permanents,
-    queue, spell_targets, times, within_limit,
+    ability, attack, attacked, batches, blocked, caused, counters, damage, fires, limits,
+    permanents, queue, spell_targets, times, within_limit,
 };
 use crate::card::{Trigger, TriggerEvent, Words};
 use crate::combat::damage::excess_this_turn;
@@ -195,7 +195,7 @@ pub(super) fn fire_matched<L: Layout>(
                 }
                 let merge_alike = !crate::stack::batch::ability_mutates_self(a);
                 for _ in 0..rounds {
-                    s.queue_trigger_coalescing(pending, merge_alike)?;
+                    caused::queue_batch(s, t, trigger, pending, merge_alike)?;
                 }
             } else {
                 let mut times = token_each.unwrap_or_else(|| u64::from(times(s, t, trigger, e)));
