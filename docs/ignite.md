@@ -4849,6 +4849,24 @@ running. Ten landings from 2026-12-08 to 2026-12-09 once ran about 81 T
 instructions of gate after the commit they conflicted with had landed, because
 the conflict was found only at the rebase after the gate.
 
+`staging` and the worker go on while a gate runs, so both answers are confirmed
+twice. The landing ends the gate only for the tip that the remote names at that
+moment. When the gate's commands have ended, it replays the change onto the
+newest tip again. If that tip neither conflicts with the change nor holds it, for
+example because the conflicting commit was reverted, the landing rebases onto it
+and runs the whole gate there. If the worker has moved the ticket's branch
+meanwhile, the reply names the files in which the new commits conflict, or says
+that the branch moved, and nothing lands. A replay that fails is tried again at
+the next read of the tip.
+
+Two other pieces of work are watched in the same way: the checks that refused
+the ticket's last landing, which run before the gate, and the comparison with
+`staging` of a check that failed on a replay. Of the 67 landings refused for a
+conflict from 6:30 PM to 8:33 PM Pacific on December 29, 2026, the three that
+were in a gate and whose conflicting commit has a recorded push time ended 42 to
+48 seconds after that push. All 67 together ran at most 37 minutes of builds and checks after the
+conflicting commit was made.
+
 A landing runs in a verb process of its own, and the daemon runs its builds. The
 daemon is not told when the landing ends its own gate, so the verb process stops
 waiting for a build as soon as its gate is stopped, and the daemon then ends the

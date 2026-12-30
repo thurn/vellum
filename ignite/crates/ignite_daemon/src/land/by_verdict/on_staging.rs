@@ -12,10 +12,8 @@ use super::super::env::{CheckVerdict, LandGate};
 use super::super::evidence::Passes;
 use super::super::possibly_fixed::Doubted;
 use super::super::publish::is_cloud;
-use super::recheck::{
-    Checked, Recheck, ReplayRegressions, already_fails, build_failed, does_not_compile,
-    file_regressions,
-};
+use super::lines::{already_fails, does_not_compile};
+use super::recheck::{Checked, Recheck, ReplayRegressions, build_failed, file_regressions};
 use super::turn::Turns;
 use super::{Landing, Rebased, Stop, short};
 use crate::checks::{Excused, RunOptions};

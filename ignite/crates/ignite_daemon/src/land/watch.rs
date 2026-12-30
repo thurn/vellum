@@ -24,7 +24,17 @@
 //!
 //! A replay that still holds changes or fails keeps the gate running, unless the new tip commits
 //! another gate policy, which the landing may not push under (see [`super::frozen`]). A tip
-//! already replayed onto is not replayed or read again.
+//! already replayed onto is not replayed or read again, and a replay that failed is tried again
+//! at the next read.
+//!
+//! The first two results are confirmed twice, because `staging` and the worker go on while the
+//! gate runs. The watcher ends the gate only for the tip that the remote names now, not for this
+//! checkout's last fetch. Once the gate's commands have ended, [`Landing::confirmed`] replays the
+//! change onto the newest tip again. When neither result holds there any more, for example after
+//! a revert, the landing rebases onto that tip and gates in full instead of answering.
+//!
+//! [`while_unsettled`] watches the comparison of a failed replay check with `staging` in the same
+//! way. It may build `staging` for many minutes, and nothing watched it before.
 //!
 //! Every [`FROZEN_EVERY`] reads (once a minute) the watcher also asks whether an emergency
 //! declared since the landing began refuses it, and ends the gate the same way when one does
@@ -37,12 +47,16 @@ use std::thread;
 use std::time::Duration;
 
 use ignite_core::ids::Commit;
+use ignite_core::protocol::client::Exit;
 use ignite_core::traits::Rebase;
 
-use super::Stop;
+use super::base::{MovedTip, without_failed_families};
 use super::frozen::policy_changed;
 use super::replies::{conflict, nothing_to_land};
-use crate::server::Context;
+use super::staging_tip::Stage;
+use super::{Landing, Stop, line, short, stop};
+use crate::checks::GateRun;
+use crate::server::{Context, error_reply};
 use crate::steps::{self, Activity};
 
 /// How often the gate's watcher reads the tip. Reading the fetched tip is cheap, and a replay
@@ -137,11 +151,22 @@ pub(super) fn unless_settled<T>(
     frozen: Frozen<'_>,
     gate: impl FnOnce() -> T,
 ) -> Result<T, (Settled, T)> {
-    let Some(activity) = steps::current() else {
-        return Ok(gate());
-    };
     // A restart into a new build waits for the gate to end before it stops the landing.
-    let gate_mark = activity.enter_gate();
+    let _gate = steps::current().map(|activity| activity.enter_gate());
+    while_unsettled(ctx, source, tip, frozen, gate)
+}
+
+/// [`unless_settled`] for work of a landing that is not its gate: a restart does not wait for it.
+pub(super) fn while_unsettled<T>(
+    ctx: &Context,
+    source: &Replay,
+    tip: &Commit,
+    frozen: Frozen<'_>,
+    work: impl FnOnce() -> T,
+) -> Result<T, (Settled, T)> {
+    let Some(activity) = steps::current() else {
+        return Ok(work());
+    };
     let found = Mutex::new(None);
     let (done, ended) = mpsc::channel::<()>();
     let (watched, slot) = (&*activity, &found);
@@ -156,11 +181,10 @@ pub(super) fn unless_settled<T>(
             };
             eyes.watch(tip.clone(), &ended);
         });
-        let result = gate();
+        let result = work();
         drop(done);
         result
     });
-    drop(gate_mark);
     let found = found
         .into_inner()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -168,6 +192,75 @@ pub(super) fn unless_settled<T>(
     match found {
         Some(settled) if activity.withdraw_own_stop() => Err((settled, result)),
         _ => Ok(result),
+    }
+}
+
+impl Landing {
+    /// Judges `settled`, which ended work on the commit of `source`, again on the newest tip of
+    /// `staging`. `Err` is the landing's reply. `Ok` is that tip when the change neither
+    /// conflicts with it nor is on it, so the landing must go on.
+    ///
+    /// A worker may have committed or rebased meanwhile. Files that only the older commit
+    /// conflicts in would mislead the worker, so the reply is then about the branch as it is.
+    pub(super) fn confirmed(
+        &self,
+        ctx: &Context,
+        source: &Replay,
+        settled: Settled,
+    ) -> Result<Commit, Stop> {
+        if matches!(settled, Settled::PolicyChanged | Settled::Frozen(_)) {
+            return Err(settled.reply(ctx));
+        }
+        let io = |error| Box::new(error_reply(&error));
+        let tip = Self::staging_tip(ctx, Stage::Confirming)?;
+        // `HEAD` is detached while a worker rebases, and while a landing's only tree has a
+        // replay checked out. The branch has not moved in either case.
+        let on_branch = self.trees.branch(&source.repo).map_err(io)?.is_some();
+        let head = self.trees.head(&source.repo).map_err(io)?;
+        if on_branch && head != source.head {
+            let replay = ctx.git.replay(&source.repo, &head, &tip).map_err(io)?;
+            if let Rebase::Conflict { files } = replay {
+                return Err(conflict(ctx, &tip, &files));
+            }
+            let moved = format!(
+                "the branch moved from {} to {} during its landing",
+                short(&source.head),
+                short(&head)
+            );
+            let next = "run ignite land again, which gates the new commits";
+            let lines = [line("conflict", moved), line("next", next)];
+            return Err(stop(Exit::Conflict, &lines));
+        }
+        let settled = match source.onto(ctx, &tip).map_err(io)? {
+            Rebase::Clean { onto, head, .. } if head == onto => Settled::Holds,
+            Rebase::Clean { .. } => return Ok(tip),
+            Rebase::Conflict { files } => Settled::Conflicts { tip, files },
+        };
+        Err(settled.reply(ctx))
+    }
+
+    /// What a gate that [`unless_settled`] `ended` for `settled` comes to: the landing's reply,
+    /// or, when [`Landing::confirmed`] finds that the reason is gone, a gate for the caller to
+    /// run again on the newest tip with the families that this one finished.
+    pub(super) fn ended_gate(
+        &self,
+        ctx: &Context,
+        source: &Replay,
+        settled: Settled,
+        ended: Result<GateRun, MovedTip>,
+    ) -> Result<Result<GateRun, MovedTip>, Stop> {
+        let tip = self.confirmed(ctx, source, settled)?;
+        let partial = match ended {
+            // It passed before the stop reached it, and the push replays it onto the tip anyway.
+            Ok(gated) if gated.run.passed() => return Ok(Ok(gated)),
+            Ok(gated) => Box::new(without_failed_families(gated, &[])),
+            Err(moved) => moved.partial,
+        };
+        Ok(Err(MovedTip {
+            tip,
+            partial,
+            cause: "after an earlier tip had ended the gate, and this change can land on it",
+        }))
     }
 }
 
@@ -208,40 +301,52 @@ impl Watcher<'_> {
                 );
                 return;
             }
-            let now = if reads % fetch_every == 0 {
-                ctx.git.tip(staging)
-            } else {
-                ctx.git.known_tip(staging)
-            };
-            let Ok(now) = now else {
+            let Some((settled, why)) = self.look(&mut seen, reads % fetch_every == 0) else {
                 continue;
             };
-            if now == seen {
-                continue;
-            }
-            seen = now;
-            let (settled, why) = match self.source.onto(ctx, &seen) {
-                Ok(Rebase::Clean { onto, head, .. }) if head == onto => {
-                    (Settled::Holds, "already holds this change")
-                }
-                Ok(Rebase::Conflict { files }) => (
-                    Settled::Conflicts {
-                        tip: seen.clone(),
-                        files,
-                    },
-                    "conflicts with this change",
-                ),
-                Ok(Rebase::Clean { .. }) | Err(_)
-                    if crate::manifests::candidate_policy_changed(ctx) =>
-                {
-                    (Settled::PolicyChanged, "changes the gate policy")
-                }
-                Ok(Rebase::Clean { .. }) | Err(_) => continue,
-            };
-            let step = format!("ending the gate: {staging} {} {why}", super::short(&seen));
+            let step = format!("ending the gate: {staging} {} {why}", short(&seen));
             self.settle(settled, &step);
             return;
         }
+    }
+
+    /// What the tip settles, and why, when it is no longer `seen`, which then names it. With
+    /// `fetch` the tip comes from the remote, otherwise from this checkout's last fetch.
+    fn look(&self, seen: &mut Commit, fetch: bool) -> Option<(Settled, &'static str)> {
+        let ctx = self.ctx;
+        let staging = &ctx.config.repository.staging;
+        let now = if fetch {
+            ctx.git.tip(staging)
+        } else {
+            ctx.git.known_tip(staging)
+        };
+        let now = now.ok().filter(|now| now != seen)?;
+        let replay = self.source.onto(ctx, &now);
+        let found = match &replay {
+            Ok(Rebase::Clean { onto, head, .. }) if head == onto => {
+                Some((Settled::Holds, "already holds this change"))
+            }
+            Ok(Rebase::Conflict { files }) => Some((
+                Settled::Conflicts {
+                    tip: now.clone(),
+                    files: files.clone(),
+                },
+                "conflicts with this change",
+            )),
+            Ok(Rebase::Clean { .. }) | Err(_) => None,
+        };
+        // `staging` may have moved on since the last fetch.
+        if found.is_some() && !fetch {
+            return self.look(seen, true);
+        }
+        // A replay that failed is tried again at the next read.
+        if replay.is_ok() {
+            *seen = now;
+        }
+        found.or_else(|| {
+            crate::manifests::candidate_policy_changed(ctx)
+                .then_some((Settled::PolicyChanged, "changes the gate policy"))
+        })
     }
 
     /// Stops the gate's commands for `settled`, unless someone else stopped them first.

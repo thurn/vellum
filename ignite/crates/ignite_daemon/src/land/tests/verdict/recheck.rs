@@ -19,7 +19,7 @@ use crate::land::possibly_fixed::Doubted;
 use crate::tip::{CheckTipWork, TipWork};
 
 const OTHER_EDIT: &str = "top\nseparator\nextra bottom\nbottom\n";
-const BOTH_EDITS: &str = "top\nextra top\nseparator\nextra bottom\nbottom\n";
+pub(super) const BOTH_EDITS: &str = "top\nextra top\nseparator\nextra bottom\nbottom\n";
 
 fn recheck_world(check: &str) -> World {
     let mut world = in_verdict_mode(world());
@@ -36,7 +36,7 @@ fn hold_one_edit(world: &World) {
     );
 }
 
-fn overlapping_replay(check: &str) -> World {
+pub(super) fn overlapping_replay(check: &str) -> World {
     let world = recheck_world(check);
     world
         .git

@@ -62,9 +62,12 @@ use crate::steps;
 /// Returned by [`Landing::gate_pass`] when `staging` advanced and touched an input of a check
 /// that failed at `pass.rebased.onto`. `partial` keeps every unaffected passing family from the
 /// gate run so the next pass carries them over instead of restarting from scratch.
+/// [`Landing::ended_gate`] returns it too, for a gate ended for a tip that `staging` has left.
 pub(super) struct MovedTip {
     pub tip: Commit,
     pub partial: Box<GateRun>,
+    /// When `staging` moved and why that ends the gate, after "staging moved to <tip>".
+    pub cause: &'static str,
 }
 
 /// What one pass of a landing gates, and where.
@@ -273,6 +276,8 @@ impl Landing {
                             return Err(MovedTip {
                                 tip: current,
                                 partial: Box::new(without_failed_families(gated, &failed)),
+                                cause: "while the gate's failures were compared at the tip, \
+                                        and touched their inputs",
                             });
                         }
                     }

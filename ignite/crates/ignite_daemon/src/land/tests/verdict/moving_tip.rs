@@ -9,9 +9,11 @@ use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::BaselineResolution;
 use ignite_core::protocol::tickets::Operation;
 
+use super::super::fakes::edits;
 use super::super::ticket_titled;
 use super::super::watch::in_activity;
 use super::older_base::incomplete_at_base;
+use super::recheck::{BOTH_EDITS, overlapping_replay};
 use super::{World, in_verdict_mode, world};
 
 /// What `b.txt` holds after each landing of another machine. `unit:both` fails with each one.
@@ -619,5 +621,67 @@ fn a_turn_is_kept_when_the_replay_already_passed_what_fails_on_staging() {
     assert_eq!(reply.json.unwrap()["passes"], 4);
     assert_eq!(world.hub.turns_taken(), 2);
     assert_eq!(world.hub.baseline_reports.lock().unwrap().len(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// Has the tip move to a commit that conflicts with `t.1` in `c.txt` during run `nth` of the
+/// replay's checks, which stays open until the landing ends it. With `goes_away` the next commit
+/// no longer conflicts.
+fn conflicts_during_run(world: &World, nth: u32, goes_away: bool) {
+    let (git, count) = (world.git.clone(), AtomicU32::new(0));
+    world.gate.during_recheck(move || {
+        if count.fetch_add(1, Ordering::SeqCst) != nth {
+            return;
+        }
+        let conflict = (
+            "/ignite-test-trees/tree-01".into(),
+            vec!["c.txt".to_owned()],
+        );
+        git.repo.lock().unwrap().conflicts.extend([conflict]);
+        git.land_other(&[("c.txt", "theirs")]);
+        let activity = crate::steps::current().expect("the landing's activity");
+        assert!(activity.wait_stop_requested(std::time::Duration::from_secs(120)));
+        if goes_away {
+            git.land_other(&[("c.txt", "reverted")]);
+            let mut repo = git.repo.lock().unwrap();
+            repo.conflicts.clear();
+            // The merge driver merges `a.txt` in the next replay too.
+            repo.replay_merges
+                .push_back(edits(&[("a.txt", BOTH_EDITS)]));
+        }
+    });
+}
+
+/// A check that failed on the replay is compared with `staging`, which may build it for many
+/// minutes. That comparison went on after the change could no longer land.
+#[test]
+fn a_tip_that_conflicts_ends_the_comparison_of_a_failed_replay_check() {
+    let world = overlapping_replay("unit:a");
+    let broken = ("unit:a", "a.txt", BOTH_EDITS);
+    world.gate.broken_by.lock().unwrap().push(broken);
+    conflicts_during_run(&world, 1, false);
+
+    let (activity, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    assert!(reply.text.contains("c.txt"), "{}", reply.text);
+    assert!(!activity.stop_requested());
+    // The check ran on the replay, and not on `staging`.
+    let runs = world.gate.checks_runs.lock().unwrap().clone();
+    assert_eq!(runs.iter().filter(|(_, ran)| !ran.is_empty()).count(), 1);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn a_replay_check_ended_for_a_conflict_that_is_gone_runs_on_the_newest_tip_before_the_push() {
+    let world = overlapping_replay("unit:a");
+    conflicts_during_run(&world, 0, true);
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("unit:a passed on"), "{}", reply.text);
+    let runs = world.gate.checks_runs.lock().unwrap().clone();
+    assert_eq!(runs.last().unwrap().1, ["unit:a"]);
     assert_eq!(world.git.pushes().len(), 1);
 }

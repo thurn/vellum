@@ -391,9 +391,9 @@ impl Landing {
                         self.gate_pass(ctx, &pass, &mut excused, Some(&seed))
                     },
                 )
-                .map_err(|(settled, ended)| {
+                .or_else(|(settled, ended)| {
                     note(&ended, &excused);
-                    settled.reply(ctx)
+                    self.ended_gate(ctx, &source, settled, ended)
                 })?,
             };
             if !matches!(&result, Ok(gated) if gated.run.passed()) {
@@ -410,12 +410,9 @@ impl Landing {
                         Err(MovedTip {
                             tip: current_tip,
                             partial,
+                            cause,
                         }) => {
-                            let why = format!(
-                                "{staging} moved to {} while the gate's failures were compared \
-                                 at the tip, and touched their inputs",
-                                short(&current_tip)
-                            );
+                            let why = format!("{staging} moved to {} {cause}", short(&current_tip));
                             tip = current_tip;
                             (*partial, why)
                         }

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde_json::json;
 
-use ignite_core::ids::{CheckName, Commit, TicketId};
+use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::ResultKey;
@@ -19,8 +19,10 @@ use super::super::possibly_fixed::Doubted;
 use super::super::publish::is_cloud;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
+use super::super::watch;
 use super::held;
 use super::in_tree::{Ran, TREE_WAIT_S};
+use super::lines::{already_fails, does_not_compile};
 use super::on_staging::{MovedTipCheck, OnStaging};
 pub(super) use super::planned::Recheck;
 use super::turn::Turns;
@@ -420,19 +422,30 @@ impl Landing {
                     inputs: &inputs,
                 }),
             };
-            self.compare_once(ctx, &question, |left, settled| {
-                let holder = format!("{holder}:replay");
-                let Some(ran) =
-                    self.run_at_base(ctx, &holder, &candidate.onto, left, options, settled)?
-                else {
-                    return Ok(super::super::comparison::RunOutcome::Settled);
-                };
-                // With checks left over, the landing may wait for the one that compares them,
-                // which may itself wait for a tree. So this one is freed now.
-                compared_in = (left.len() == uncompared.len()).then_some(ran.tree);
-                turns.note_on_staging(ran.seconds);
-                Ok(super::super::comparison::RunOutcome::Ran(ran.verdicts))
-            })
+            // A landing that conflicts by now gains nothing from a build of `staging`.
+            let compare = || {
+                self.compare_once(ctx, &question, |left, settled| {
+                    let holder = format!("{holder}:replay");
+                    let Some(ran) =
+                        self.run_at_base(ctx, &holder, &candidate.onto, left, options, settled)?
+                    else {
+                        return Ok(super::super::comparison::RunOutcome::Settled);
+                    };
+                    // With checks left over, the landing may wait for the one that compares them,
+                    // which may itself wait for a tree. So this one is freed now.
+                    compared_in = (left.len() == uncompared.len()).then_some(ran.tree);
+                    turns.note_on_staging(ran.seconds);
+                    Ok(super::super::comparison::RunOutcome::Ran(ran.verdicts))
+                })
+            };
+            let onto = &candidate.onto;
+            match watch::while_unsettled(ctx, recheck.source, onto, &|| None, compare) {
+                Ok(compared) => compared,
+                Err((settled, _)) => {
+                    let tip = self.confirmed(ctx, recheck.source, settled)?;
+                    return Ok(Checked::Moved(tip));
+                }
+            }
         };
         if steps::stop_requested() {
             return Err(stopped());
@@ -572,23 +585,6 @@ pub(super) fn file_regressions<'a>(
         Err(ConfirmError::Moved(tip)) => Ok(Err(tip)),
         Err(ConfirmError::TipError(error)) => Err(Box::new(error_reply(&error))),
     }
-}
-
-/// The reply line of a check whose failure on `staging` has a ticket of its own.
-pub(super) fn already_fails(check: &CheckName, ticket: &TicketId) -> (String, String) {
-    line(
-        "known",
-        format!("{check} already fails on staging ({ticket})"),
-    )
-}
-
-/// The reply line of a check that does not compile at the staging commit `onto`. The tip round
-/// that finds it reverts the landing that broke it, so this landing is not held back meanwhile.
-pub(super) fn does_not_compile(check: &CheckName, onto: &Commit) -> (String, String) {
-    line(
-        "known",
-        format!("{check} does not compile on staging {} either", short(onto)),
-    )
 }
 
 #[allow(clippy::too_many_arguments)]

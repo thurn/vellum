@@ -46,6 +46,8 @@ pub struct TestGit {
     pub push_lands_then_fails: AtomicBool,
     /// How many of the next reads of the integration branch's tip fail.
     pub unread_tips: AtomicU32,
+    /// How many of the next replays fail.
+    pub failed_replays: AtomicU32,
     /// Makes every push answer that the tip moved, whatever the tip is.
     pub push_always_rejected: AtomicBool,
     /// Makes every push fail as a hook or a protected branch would refuse it.
@@ -338,6 +340,10 @@ impl Git for TestGit {
     }
 
     fn replay(&self, _repo: &Path, head: &Commit, tip: &Commit) -> Result<Rebase> {
+        let (left, order) = (&self.failed_replays, Ordering::SeqCst);
+        if (left.try_update(order, order, |n| n.checked_sub(1))).is_ok() {
+            return Err(Error::Unreachable("git was cut off".to_owned()));
+        }
         Ok(self.repo.lock().unwrap().replay(head, tip))
     }
 

@@ -5820,5 +5820,10 @@
     "label": "Preparing oracle inputs serializes each scenario once for both engines' cache keys, not once per engine, and skips accent folding for card names that are already ASCII. On one cold listing page of 727 scenarios, serializations fell from 1,454 to 727 and Python calls from 29.5 to about 23.5 million, saving about 0.4 s of 5 s of export on one core.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing ends two more kinds of work once `staging` conflicts with it: the comparison with `staging` of a check that failed on a replay, and, in exact-tip mode, the checks that run before the gate because they refused the last landing. A replay onto the new tip that fails is tried again, so its conflict is no longer missed. A conflict that is gone when the gate has ended no longer refuses the landing.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

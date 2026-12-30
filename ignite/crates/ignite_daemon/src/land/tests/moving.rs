@@ -1,12 +1,19 @@
 //! A pool worker's landing that the hub moves to a faster machine stops before it gates, and
 //! one the hub keeps lands as before.
 
+use std::path::Path;
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
-use ignite_core::protocol::client::Exit;
+use ignite_core::config::LandMode;
+use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::landing_move::MoveTarget;
 
-use super::{Landing, Records, world};
+use super::fakes::TestGit;
+use super::recheck::{refused_then_edited, world_with_db};
+use super::watch::in_activity;
+use super::{Landing, Records, World, world};
 
 fn jarvis() -> MoveTarget {
     MoveTarget {
@@ -243,4 +250,145 @@ fn a_change_that_still_fails_on_the_newer_base_is_not_published() {
     assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
     assert_eq!(reply.json.unwrap()["failures"][0]["check"], "unit:a");
     assert!(world.git.pushes().is_empty());
+}
+
+/// Lands an edit of `a.txt` to `mine` in `mode`. While the gate waits to run its first check,
+/// another machine lands `theirs`, which conflicts with it. Once the landing has ended the gate
+/// for that, `then` runs, before the landing looks at `staging` again.
+fn conflicts_during_the_gate(
+    mode: LandMode,
+    then: impl FnOnce(&TestGit) + Send + 'static,
+) -> (World, Reply) {
+    let mut world = world();
+    world.ctx.config.land.mode = mode;
+    world.git.repo.lock().unwrap().overlaps_conflict = true;
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let git = world.git.clone();
+    world.queue_hook(move || {
+        // The first replay onto the new tip fails, and the landing must try it again.
+        git.failed_replays.store(1, Ordering::SeqCst);
+        git.land_other(&[("a.txt", "theirs")]);
+        wait_until_ended();
+        then(&git);
+    });
+    let (activity, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+    // The landing withdraws its own stop, so the server keeps its reply.
+    assert!(!activity.stop_requested());
+    assert_eq!(world.hub.holder("staging"), None);
+    (world, reply)
+}
+
+/// Holds a check open until the landing ends it. Only a hang ends the wait otherwise.
+fn wait_until_ended() {
+    let activity = crate::steps::current().expect("the landing's activity");
+    assert!(activity.wait_stop_requested(Duration::from_secs(120)));
+}
+
+/// The four checks of [`world`], as a gate that nothing ended runs them.
+const WHOLE_GATE: [&str; 4] = ["unit:a", "unit:b", "unit:both", "unit:c"];
+
+const MODES: [LandMode; 2] = [LandMode::Strict, LandMode::Verdict];
+
+#[test]
+fn a_tip_that_conflicts_during_the_gate_saves_its_checks_and_names_the_conflict() {
+    for mode in MODES {
+        let (world, reply) = conflicts_during_the_gate(mode, |_| {});
+
+        assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+        assert!(
+            reply.text.contains("conflicts in 1 files"),
+            "{}",
+            reply.text
+        );
+        assert!(reply.text.contains("a.txt"), "{}", reply.text);
+        // None of the four checks ran.
+        assert_eq!(*world.gate.passes.lock().unwrap(), [[""; 0]]);
+        assert!(world.git.pushes().is_empty());
+    }
+}
+
+/// `staging` can take back the commit that conflicts while the ended gate winds down.
+#[test]
+fn a_conflict_that_is_gone_when_the_gate_has_ended_lands_after_a_whole_gate_on_the_new_tip() {
+    for mode in MODES {
+        let (world, reply) =
+            conflicts_during_the_gate(mode, |git| git.land_other(&[("a.txt", "a")]));
+
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        let passes = world.gate.passes.lock().unwrap().clone();
+        assert_eq!(passes, [&[][..], &WHOLE_GATE[..]]);
+        let pushes = world.git.pushes();
+        assert_eq!(pushes.len(), 1);
+        // It is on the revert, and the gate ran on that very commit.
+        let repo = world.git.repo.lock().unwrap();
+        let [.., reverted, landed] = &repo.history[..] else {
+            panic!("nothing landed")
+        };
+        assert_eq!((landed, &repo.parent[landed]), (&pushes[0].1, reverted));
+    }
+}
+
+#[test]
+fn a_conflict_that_moved_to_another_file_is_named_as_the_newest_tip_has_it() {
+    for mode in MODES {
+        let (world, reply) = conflicts_during_the_gate(mode, |git| {
+            // The worker commits meanwhile, and the new commit conflicts in `c.txt` only.
+            let tree = Path::new("/ignite-test-trees/tree-01");
+            git.commit_on(tree, &[("a.txt", "theirs"), ("c.txt", "mine")]);
+            git.land_other(&[("c.txt", "theirs")]);
+        });
+
+        assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+        assert!(reply.text.contains("c.txt"), "{}", reply.text);
+        assert!(!reply.text.contains("a.txt"), "{}", reply.text);
+        assert!(world.git.pushes().is_empty());
+    }
+}
+
+#[test]
+fn a_branch_whose_worker_resolved_the_conflict_during_the_gate_is_not_told_of_it() {
+    for mode in MODES {
+        let (world, reply) = conflicts_during_the_gate(mode, |git| {
+            let tree = Path::new("/ignite-test-trees/tree-01");
+            git.commit_on(tree, &[("a.txt", "theirs"), ("c.txt", "mine")]);
+        });
+
+        assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+        assert!(
+            reply.text.contains("the branch moved from"),
+            "{}",
+            reply.text
+        );
+        assert!(!reply.text.contains("a.txt"), "{}", reply.text);
+        // Nothing gated the new commit, so it does not land.
+        assert!(world.git.pushes().is_empty());
+    }
+}
+
+/// The checks that refused the last landing run before the gate. In an exact-tip landing they
+/// ran to their end although the change could no longer land.
+#[test]
+fn a_tip_that_conflicts_ends_the_checks_that_run_before_the_gate() {
+    for mode in MODES {
+        let (world, _db) = world_with_db(mode);
+        refused_then_edited(&world, "fixed");
+        world.git.repo.lock().unwrap().overlaps_conflict = true;
+        let git = world.git.clone();
+        world.gate.during_recheck(move || {
+            git.land_other(&[("a.txt", "theirs")]);
+            wait_until_ended();
+        });
+
+        let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+        assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+        assert!(reply.text.contains("a.txt"), "{}", reply.text);
+        // The gate that followed them ran no check.
+        assert!(
+            world.gate.passes.lock().unwrap()[1..]
+                .iter()
+                .all(Vec::is_empty)
+        );
+        assert!(world.git.pushes().is_empty());
+    }
 }

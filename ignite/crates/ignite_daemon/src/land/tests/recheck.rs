@@ -14,7 +14,7 @@ use super::{Landing, Records, World, world};
 /// The world's landing with a daemon database, where the failures of a refused gate are kept,
 /// and `unit:a` failing wherever `a.txt` holds "broken" or "still broken". The hub knows of no
 /// open regression.
-fn world_with_db(mode: LandMode) -> (World, Arc<Mutex<rusqlite::Connection>>) {
+pub(super) fn world_with_db(mode: LandMode) -> (World, Arc<Mutex<rusqlite::Connection>>) {
     let mut world = world();
     world.ctx.config.land.mode = mode;
     let db = Arc::new(Mutex::new(ignite_store::local::open_in_memory().unwrap()));
@@ -38,7 +38,7 @@ fn world_with_db(mode: LandMode) -> (World, Arc<Mutex<rusqlite::Connection>>) {
 }
 
 /// Lands `t.1`, which its gate refuses for `unit:a`, then commits `text` into `a.txt`.
-fn refused_then_edited(world: &World, text: &str) {
+pub(super) fn refused_then_edited(world: &World, text: &str) {
     let refused = world.land_as("tree-01", "local_a");
     assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
     assert!(
