@@ -347,8 +347,9 @@ pub(super) fn combined<L: Layout>(
         // X is the ability's source as `super::object_as_x` writes it.
         Filter::CrewedOrSaddledThisThisTurn => s.mounted(slot, x),
         Filter::CrewedThisThisTurn => s.crewed(slot, x),
+        // A target's reader passes what the source is attached to as X for "equipped creature".
         // Only a resolution names another object, and its interpreter reads that itself.
-        Filter::InCombatWith(side, Objects::This) => {
+        Filter::InCombatWith(side, Objects::This | Objects::AttachedTo) => {
             s.in_combat_with_x(s.object_ref(slot), side, x)
         }
         Filter::InCombatWith(..)

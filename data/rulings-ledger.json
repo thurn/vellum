@@ -13424,6 +13424,22 @@
       ]
     }
   ],
+  "Plasma Caster": [
+    {
+      "published_at": "2024-03-08",
+      "hash": "ef932964e360",
+      "scenario": [
+        "the ability still resolves after Shatter destroys the Caster"
+      ]
+    },
+    {
+      "published_at": "2024-03-08",
+      "hash": "5df539d78a2a",
+      "scenario": [
+        "the ability does nothing once the equipped creature has died"
+      ]
+    }
+  ],
   "Plateau": [
     {
       "published_at": "2008-10-01",

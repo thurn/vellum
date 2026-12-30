@@ -208,6 +208,18 @@
       "1"
     ]
   },
+  "Plasma Caster": {
+    "reason": "wording",
+    "note": "\"The chosen creature\" is the target, which the renderer names again, and \"otherwise\" after winning a coin flip is \"if you lose the flip\".",
+    "missing": [
+      "chosen",
+      "otherwise"
+    ],
+    "extra": [
+      "lose"
+    ],
+    "order": "exile, deal -> exile, lose, deal"
+  },
   "Rite of the Moth": {
     "reason": "wording",
     "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",
