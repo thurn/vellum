@@ -44,6 +44,7 @@ pub mod scenarios {
         // Each of the three draws is replaced on its own: the creature goes to the graveyard and
         // the two lands are drawn.
         Scenario::new("Enduring Renewal replaces each draw")
+            .interaction(&[Card::AncestralRecall])
             .battlefield(P0, &[Card::EnduringRenewal, Card::Island])
             .hand(P0, &[Card::AncestralRecall])
             .library(
