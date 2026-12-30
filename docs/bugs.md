@@ -27,11 +27,26 @@ was not found and fixed in the same session. Newest first.
   now says `CopyChange::OnlySubtype`. Guard: the card's scenario copying a
   crewed Vehicle. No check reads rulings against definitions.
 
+- Sacrificing a fetch land changed a saved Lucca benchmark position when the
+  deck included Consign to Memory. Its color restriction applies only to spells,
+  but the engine kept the land's color for its activated ability. The engine now
+  checks whether the ability's source has a restriction of its own. The original
+  state hash in `corpus_never_changes` guards that position.
+  [`a068deaf28`](https://github.com/thurn/vellum/commit/a068deaf28c704a22dff81e17fdae5e7141d0547)
+
+- Diseased Vermin dealt no upkeep damage if it left the battlefield in response.
+  The target check forgot which players the creature had damaged. The source's
+  last known information now includes those players. The generated scenarios
+  compare resolution with and without the source.
+  [`a068deaf28`](https://github.com/thurn/vellum/commit/a068deaf28c704a22dff81e17fdae5e7141d0547)
+
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved
-  for one that was never chosen. It now also looks for the target's last known
-  copy before it skips the question (see CR 608.2h). Guard: the copy scenario of
-  Absorb Identity, which the two prompt checks also play.
+  for one that was never chosen. It now offers the choice if the moved target's
+  copiable values were saved (see CR 608.2h). Both prompt checks play the copy
+  scenario of Absorb Identity.
+  [`b0adbb6a56`](https://github.com/thurn/vellum/commit/b0adbb6a565db5ee3613e6080eded9821e218a74)
+  [`a068deaf28`](https://github.com/thurn/vellum/commit/a068deaf28c704a22dff81e17fdae5e7141d0547)
 
 - A permission to play exiled cards with mana of any color could pay for a spell
   that it did not allow. `Spends::from_exile` in `vellum_rules` asked what the
