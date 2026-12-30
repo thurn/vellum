@@ -234,8 +234,8 @@ pub(super) fn read(
         graph.packages.append(&mut workspace.packages);
         graph.left_out.append(&mut workspace.left_out);
         graph
-            .integration_tests
-            .append(&mut workspace.integration_tests);
+            .test_binaries
+            .append(&mut workspace.test_binaries);
     }
     Ok(graph)
 }
