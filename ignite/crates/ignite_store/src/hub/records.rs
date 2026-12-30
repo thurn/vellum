@@ -334,6 +334,7 @@ mod tests {
             refusal: Some(ignite_core::protocol::hub::LandRefusal {
                 checks: vec!["unit:a".into()],
                 fails_at_base: Vec::new(),
+                conflicts: Vec::new(),
             }),
             disk: Some(ignite_core::protocol::hub::DiskObservation::Progress {
                 min_free_bytes: Some(17_000_000_000),

@@ -213,6 +213,7 @@ fn refused_for(gated: &GateRun) -> LandRefusal {
     LandRefusal {
         checks,
         fails_at_base: at_base.map(ToString::to_string).collect(),
+        conflicts: Vec::new(),
     }
 }
 
@@ -222,7 +223,7 @@ pub(super) fn refused_by(lines: &[(String, String)], checks: &[CheckName]) -> St
     let mut reply = stop(Exit::CheckFailed, lines);
     let refusal = LandRefusal {
         checks: checks.iter().map(ToString::to_string).collect(),
-        fails_at_base: Vec::new(),
+        ..LandRefusal::default()
     };
     reply.json = Some(json!({ "text": reply.text, REFUSED_FOR: refusal }));
     reply
@@ -292,7 +293,7 @@ pub(super) fn conflict(ctx: &Context, tip: &Commit, files: &[String]) -> Stop {
 }
 
 /// The key of the conflicting files in the JSON of a landing's reply to a rebase conflict.
-const REBASE_CONFLICT: &str = "rebase_conflict";
+pub(super) const REBASE_CONFLICT: &str = "rebase_conflict";
 
 /// Whether `reply` is that of [`conflict`].
 pub(super) fn is_conflict(reply: &Reply) -> bool {

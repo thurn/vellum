@@ -12373,7 +12373,8 @@ to the hub as they are made:
   change too), `conflict`, `moved-tip`, `stopped`, `cut-off`, `emergency`,
   `unreachable` or `other`. Its `refusal` names up to ten failed checks
   (`checks`) and which of them also fail at the base (`fails_at_base`). A build
-  that failed is listed by its product. A landing whose process died is reported
+  that failed is listed by its product. That of a `conflict` names up to ten of
+  the files the rebase conflicted in (`conflicts`). A landing whose process died is reported
   as `cut-off` by the ticket's next landing on the same machine, so one with no
   later landing there leaves no record.
 - The hub's `metrics` table records gate timing under the source `gate-timing`.

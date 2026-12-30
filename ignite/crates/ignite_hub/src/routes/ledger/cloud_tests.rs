@@ -196,6 +196,7 @@ fn refusal(reason: &str, at: f64, checks: &[&str], fails_at_base: &[&str]) -> Re
         refusal: Some(LandRefusal {
             checks: names(checks),
             fails_at_base: names(fails_at_base),
+            conflicts: Vec::new(),
         }),
         ..record("m-1", "T1", LAND_REFUSAL, reason, at)
     }

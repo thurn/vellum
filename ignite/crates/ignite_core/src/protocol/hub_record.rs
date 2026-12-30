@@ -112,7 +112,7 @@ impl Record {
 /// landing's commands have records of their own.
 pub const LAND_REFUSAL: &str = "land-refusal";
 
-/// The checks that refused a landing.
+/// What refused a landing: the failed checks, or the files its rebase conflicted in.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LandRefusal {
     /// Up to [`LandRefusal::MOST`] failed checks. A product that did not build is listed by its
@@ -122,10 +122,13 @@ pub struct LandRefusal {
     /// Those of `checks` that also fail at the landing's base, without its change.
     #[serde(default)]
     pub fails_at_base: Vec<String>,
+    /// Up to [`LandRefusal::MOST`] files that the landing's rebase conflicted in.
+    #[serde(default)]
+    pub conflicts: Vec<String>,
 }
 
 impl LandRefusal {
-    /// The most checks a record names.
+    /// The most checks, and the most conflicted files, a record names.
     pub const MOST: usize = 10;
 }
 

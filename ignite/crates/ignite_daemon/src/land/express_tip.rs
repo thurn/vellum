@@ -55,7 +55,7 @@ impl Landing {
         let failed = failed_tests(express, output);
         let mut refusal = LandRefusal {
             checks: failed.iter().map(ToString::to_string).collect(),
-            fails_at_base: Vec::new(),
+            ..LandRefusal::default()
         };
         // The command failed before its tests ran, or runs none.
         if failed.is_empty() {

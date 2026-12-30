@@ -129,6 +129,8 @@ fn a_conflict_and_a_tip_that_keeps_moving_name_their_reason() {
     let refused = resumed::run(&world, landing(&handles).as_str());
     assert_eq!(refused.exit, Exit::Conflict, "{}", refused.text);
     assert_eq!(sent(&world), [reason("conflict", &[])]);
+    let conflicted = refusals(&world.hub.hub)[0].refusal.clone().unwrap();
+    assert_eq!(conflicted.conflicts, ["a.txt"]);
 
     let (world, handles) = recording();
     for n in 0..super::super::MAX_PASSES {

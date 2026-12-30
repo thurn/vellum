@@ -17,7 +17,7 @@ use ignite_core::time::Timestamp;
 use ignite_store::local::handles;
 
 use super::Records;
-use crate::land::replies::{REFUSED_FOR, TIP_MOVED, is_conflict};
+use crate::land::replies::{REBASE_CONFLICT, REFUSED_FOR, TIP_MOVED, is_conflict};
 use crate::server::Context;
 use crate::steps;
 
@@ -85,8 +85,8 @@ impl Reason {
     }
 }
 
-/// The checks that `reply` was refused for: those it lists for the record, or else the failures
-/// it reports.
+/// What `reply` was refused for: the checks it lists for the record, or else the failures it
+/// reports and the files its rebase conflicted in.
 fn checks_of(reply: &Reply) -> LandRefusal {
     let Some(json) = &reply.json else {
         return LandRefusal::default();
@@ -96,19 +96,24 @@ fn checks_of(reply: &Reply) -> LandRefusal {
     }
     let failures = json["failures"].as_array().into_iter().flatten();
     let named = failures.filter_map(|failure| failure["check"].as_str());
+    let conflicted = json[REBASE_CONFLICT].as_array().into_iter().flatten();
+    let files = conflicted.filter_map(|file| file.as_str());
     LandRefusal {
         checks: named.map(str::to_owned).collect(),
-        fails_at_base: Vec::new(),
+        conflicts: files.map(str::to_owned).collect(),
+        ..LandRefusal::default()
     }
 }
 
-/// `refusal` with at most [`LandRefusal::MOST`] checks, and of those that fail at the base only
-/// the ones it still names.
+/// `refusal` with at most [`LandRefusal::MOST`] checks and conflicted files, and of the checks
+/// that fail at the base only the ones it still names.
 fn shortened(mut refusal: LandRefusal) -> LandRefusal {
     refusal.checks.truncate(LandRefusal::MOST);
+    refusal.conflicts.truncate(LandRefusal::MOST);
     let LandRefusal {
         checks,
         fails_at_base,
+        ..
     } = &mut refusal;
     fails_at_base.retain(|check| checks.contains(check));
     refusal
@@ -233,11 +238,20 @@ mod tests {
     }
 
     #[test]
+    fn a_record_without_conflicted_files_still_parses() {
+        let older = r#"{"checks":["unit:a"],"fails_at_base":[]}"#;
+        let parsed: LandRefusal = serde_json::from_str(older).unwrap();
+        assert_eq!(parsed.checks, ["unit:a"]);
+        assert!(parsed.conflicts.is_empty());
+    }
+
+    #[test]
     fn a_record_names_ten_checks_at_most() {
         let checks: Vec<String> = (0..12).map(|n| format!("unit:{n}")).collect();
         let short = shortened(LandRefusal {
             fails_at_base: vec![checks[1].clone(), checks[11].clone()],
             checks,
+            ..LandRefusal::default()
         });
         assert_eq!(short.checks.len(), 10);
         assert_eq!(short.fails_at_base, ["unit:1"]);
