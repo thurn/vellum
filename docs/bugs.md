@@ -10,12 +10,14 @@ was not found and fixed in the same session. Newest first.
   offered removing none: the prompt for the number asked with a minimum of 0
   whatever the ability said. It now asks with the ability's least X. Guard: the
   scenario of Rasputin, the Oneiromancer that counts the numbers offered.
-- Yasharn, Implacable Earth stopped a player from sacrificing a nonland permanent
-  to ignore Damping Engine, though taking a special action is neither casting a
-  spell nor activating an ability (CR 116.1). The game pays for that action as
-  it pays for an activation, so the ban on sacrifices "to cast spells or
-  activate abilities" applied to it. It no longer does. Guard: the scenario of
-  Damping Engine with Yasharn on the battlefield.
+
+- Yasharn, Implacable Earth stopped a player from sacrificing a nonland
+  permanent to ignore Damping Engine, though taking a special action is neither
+  casting a spell nor activating an ability (CR 116.1). The game pays for that
+  action as it pays for an activation, so the ban on sacrifices "to cast spells
+  or activate abilities" applied to it. It no longer does. Guard: the scenario
+  of Damping Engine with Yasharn on the battlefield.
+
 - Yasharn, Implacable Earth stopped a player from sacrificing a nonland
   permanent to ignore Damping Engine, though taking a special action is neither
   casting a spell nor activating an ability (CR 116.1). The game pays for that
