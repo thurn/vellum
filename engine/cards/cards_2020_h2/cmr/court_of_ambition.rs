@@ -74,7 +74,7 @@ pub mod scenarios {
     }
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("TMP stops")
+        Scenario::new("The opposing monarch's Court asks you to discard two cards or lose 6 life")
             .at(2, P1, TurnStep::PrecombatMain)
             .hand(P1, &[COURT])
             .battlefield(P1, &[Card::Swamp; 4])
@@ -88,7 +88,15 @@ pub mod scenarios {
                 advance_to(2, TurnStep::End),
                 Resolve,
                 advance_to(4, TurnStep::Upkeep),
+                stack(1),
             ]),
+        Scenario::new("An opposing Court asks you to discard a card or lose 3 life")
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P1, &[COURT])
+            .hand(P0, &[FIRST, SECOND])
+            .library(P0, &[Card::Island; 4])
+            .library(P1, &[Card::Swamp; 4])
+            .actions(&[advance_to(4, TurnStep::Upkeep), stack(1)]),
         monarch("The monarch's opponent discards two cards and keeps their life")
             .hand(P1, &[FIRST, SECOND])
             .actions(&[
