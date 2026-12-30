@@ -18,6 +18,7 @@ fn shown(view: &PlayerView) -> impl PartialEq + '_ {
         match_view,
         status,
         waiting_for,
+        vote_for,
         handling,
         pending_attackers,
         turn,
@@ -36,7 +37,7 @@ fn shown(view: &PlayerView) -> impl PartialEq + '_ {
         script: _,
     } = view;
     (
-        (status, waiting_for),
+        (status, waiting_for, vote_for),
         handling,
         pending_attackers,
         (turn, day_night),

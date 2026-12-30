@@ -2674,6 +2674,11 @@ recordings do not show them.
   for each vote, with "Your opponent's vote" below the title, or "Opponent 2's
   vote" with several opponents, and a player with an additional vote is asked
   "Vote again?" with "Take Action" and "Decline".
+- **A vote cast by another player.** The voter’s portrait lights up while
+  another player chooses their vote. The chooser sees whose vote it is under the
+  title. Everyone else sees who is choosing whose vote, with no voting controls.
+  The chosen word appears over the voter’s portrait. The chooser carries a Votes
+  badge while the effect lasts. The badge describes the effect on inspection.
 - **A werewolf transforming at upkeep.** The upkeep trigger and the
   transformation use the usual trigger and transform animations. The table omits
   the previous turn’s spell count.

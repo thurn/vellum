@@ -162,3 +162,90 @@ fn an_additional_vote_for_a_player_can_be_declined() {
     visit_with_layout(&CARDS, &VERDICT, &mut votes).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(votes.0, [false, true, false, false]);
 }
+
+/// The open prompt names the voter, and the same question is public without its controls.
+#[derive(Default)]
+struct DelegatedVotes(usize);
+
+impl DecisionVisitor for DelegatedVotes {
+    fn decision<L: Layout>(&mut self, t: &GameTable, s: &State<L>, d: &Decision<L>) {
+        let Some(voter) = d.prompt.votes_for() else {
+            return;
+        };
+        let voter = vellum_engine::Seat::new(voter);
+        let id = DecisionId {
+            session: SessionId(1),
+            seq: 1,
+        };
+        let mut scratch = Scratch::new();
+        let resolving = s.stack().last();
+        let chooser_view = player_view(
+            t,
+            observe(s, t, &mut scratch, d.decider),
+            Moment::Deciding(id, d, resolving),
+            StopsSetting::SMART,
+            &[],
+        );
+        let held = Held::opening(&chooser_view, s, t, Some(d)).unwrap();
+        assert_eq!(chooser_view.vote_for, Some(Side::OPPONENT));
+        assert_eq!(held.view().about_player, chooser_view.vote_for);
+        assert_eq!(english(&held.view().subtitle), "Your opponent's vote");
+        assert_eq!(held.view().buttons.len(), 2);
+        assert!(
+            chooser_view
+                .players
+                .at(Side::YOU)
+                .designations
+                .contains(&vellum_session::protocol::PlayerDesignation::ChoosesVotes,)
+        );
+        assert!(held.view().buttons.iter().all(|button| button.enabled));
+
+        let voter_view = player_view(
+            t,
+            observe(s, t, &mut scratch, voter),
+            Moment::WaitingForHuman {
+                decision: Some(d),
+                resolving,
+            },
+            StopsSetting::SMART,
+            &[],
+        );
+        assert_eq!(voter_view.waiting_for, Some(Side::OPPONENT));
+        assert_eq!(voter_view.vote_for, Some(Side::YOU));
+        assert!(Held::opening(&voter_view, s, t, Some(d)).is_none());
+        self.0 += 1;
+    }
+}
+
+#[test]
+fn a_delegated_vote_names_the_voter_from_both_seats() {
+    const ILLUSION: &str = names::ILLUSION_OF_CHOICE;
+    const PUNISHMENT: &str = names::CAPITAL_PUNISHMENT;
+    const SCENARIO: Scenario = Scenario::new("The caster chooses for the other voter")
+        .interaction(&[ILLUSION, PUNISHMENT])
+        .hand(P0, &[ILLUSION, PUNISHMENT])
+        .library(P0, &[names::ISLAND])
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .actions(&[
+            Player(P0).casts(ILLUSION),
+            Resolve,
+            Player(P0).casts(PUNISHMENT),
+            Resolve,
+            Player(P0).chooses_number(0),
+            Player(P0).chooses_number(1),
+        ]);
+    let mut votes = DelegatedVotes::default();
+    visit_with_layout(&CARDS, &SCENARIO, &mut votes).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(votes.0, 1);
+}

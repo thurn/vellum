@@ -5301,6 +5301,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A vote cast by another player",
+      "rule": "The voter’s portrait lights up while another player chooses their vote. The chooser sees whose vote it is under the title. Everyone else sees who is choosing whose vote, with no voting controls. The chosen word appears over the voter’s portrait. The chooser carries a Votes badge while the effect lasts. The badge describes the effect on inspection."
+    },
+    {
+      "kind": "not-seen",
       "name": "A werewolf transforming at upkeep",
       "rule": "The upkeep trigger and the transformation use the usual trigger and transform animations. The table omits the previous turn’s spell count."
     },

@@ -184,8 +184,9 @@ pub fn player_view_after<L: Layout>(
         piles(&mut objects, [&shared.library, &shared.graveyard, &[]]);
     }
     let payer = companion_payer(moment);
+    let vote_chooser = obs.shown().chooser_of_votes(t);
     let mut player_state = |p: Seat| {
-        let state = player_state(t, obs, p, payer == Some(p));
+        let state = player_state(t, obs, p, payer == Some(p), vote_chooser == Some(p));
         // The command zone is a public zone (CR 400.2): "Graveyard, battlefield, stack, exile,
         // ante, and command are public zones." Its cards are objects of every view, in the
         // order of the player's `command` list, which the script table keeps too.
@@ -250,6 +251,7 @@ pub fn player_view_after<L: Layout>(
         settlement: settlement(t, obs),
         status: status_view(t, obs, moment, stops),
         waiting_for: waiting.map(|d| side(obs, d.decider)),
+        vote_for: voter_in_view(obs, moment, waiting),
         handling: waiting.and_then(|d| super::handling::card_handling(obs, d)),
         shared,
         pending_attackers: pending_attackers(moment),
@@ -274,6 +276,21 @@ pub fn player_view_after<L: Layout>(
         undone: false,
         script: None,
     }
+}
+
+/// Whose vote the open decision asks a different player to choose.
+fn voter_in_view<L: Layout>(
+    obs: Observation<'_, L>,
+    moment: Moment<'_, L>,
+    waiting: Option<&Decision<L>>,
+) -> Option<Side> {
+    let decision = match moment {
+        Moment::Deciding(_, decision, _) => Some(decision),
+        _ => waiting,
+    };
+    decision
+        .and_then(|decision| decision.prompt.votes_for())
+        .map(|seat| side(obs, Seat::new(seat)))
 }
 
 fn add_battlefield_objects<L: Layout>(

@@ -46,6 +46,9 @@ pub struct PlayerView {
     /// need not be the active player or the one who last held priority.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waiting_for: Option<Side>,
+    /// Whose vote is being chosen, where a different player answers the question.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vote_for: Option<Side>,
     /// Public scope of the opponent's card handling while their decision is open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handling: Option<CardHandling>,

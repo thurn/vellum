@@ -83,6 +83,8 @@ pub enum PlayerDesignation {
     CantGainLife,
     /// The player has protection from each of their opponents.
     ProtectionFromOpponents,
+    /// A rule change lets this player choose how each player votes.
+    ChoosesVotes,
 }
 
 impl PlayerDesignation {
@@ -97,6 +99,7 @@ impl PlayerDesignation {
             Self::EnduringStory => "Enduring Story",
             Self::CantGainLife => "Can't gain life",
             Self::ProtectionFromOpponents => "Protection from Opponents",
+            Self::ChoosesVotes => "Chooses votes",
         }
     }
 
@@ -125,7 +128,8 @@ impl PlayerDesignation {
             | Self::Initiative
             | Self::CitysBlessing
             | Self::EnduringStory
-            | Self::CantGainLife => None,
+            | Self::CantGainLife
+            | Self::ChoosesVotes => None,
         }
     }
 }

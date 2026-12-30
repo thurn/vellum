@@ -624,6 +624,12 @@ impl Holes<'_> {
                 super::purposes::counter_name(count),
                 what.unwrap_or_default(),
             )),
+            Purpose::Sacrifice
+                if most > 1
+                    && let Some(what) = what =>
+            {
+                Said::picks(Msg::prompt_sacrifice_remaining(what, most))
+            }
             Purpose::Sacrifice => Said::picks(named(
                 what,
                 |what| Msg::prompt_sacrifice_title(what),
