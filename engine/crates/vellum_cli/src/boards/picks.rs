@@ -2,12 +2,12 @@
 
 use vellum_card_names::names::{
     ACT_OF_TREASON, AUGUR_OF_AUTUMN, COUNTERSPELL, DAMN, DARK_MATTER_MANIPULATOR, DARK_RITUAL,
-    DAUTHI_VOIDWALKER, DEMONIC_TUTOR, DOOMSDAY, DURESS, FLUX_CHANNELER, FOREST, GET_LOST,
-    GRIZZLY_BEARS, INVADE_THE_CITY, ISLAND, KABIRA_OUTRIDER, LLANOWAR_ELVES, MANA_DRAIN,
-    MIND_TWIST, MISHRAS_BAUBLE, MOTHER_OF_RUNES, MOUNTAIN, NARSET_PARTER_OF_VEILS,
-    NIGHTSHADE_ASSASSIN, OUST, PLAINS, RAISE_THE_ALARM, REPRIEVE, SEASON_OF_LOSS,
-    SEASON_OF_THE_BURROW, SNAPCASTER_MAGE, STAR_WHALE, STOCK_UP, SWAMP, THOUGHTSEIZE,
-    THUNDERTRAP_TRAINER, WIBBLY_WOBBLY_TIMEY_WIMEY,
+    DARKSTEEL_COLOSSUS, DAUTHI_VOIDWALKER, DEMONIC_TUTOR, DOOMSDAY, DURESS, FLUX_CHANNELER, FOREST,
+    GET_LOST, GRIZZLY_BEARS, HILL_GIANT, INVADE_THE_CITY, ISLAND, KABIRA_OUTRIDER, LLANOWAR_ELVES,
+    MANA_DRAIN, MIND_TWIST, MISHRAS_BAUBLE, MOTHER_OF_RUNES, MOUNTAIN, NARSET_PARTER_OF_VEILS,
+    NIGHTSHADE_ASSASSIN, OUST, PHYREXIAN_DREADNOUGHT, PLAINS, RAISE_THE_ALARM, REPRIEVE,
+    SEASON_OF_LOSS, SEASON_OF_THE_BURROW, SNAPCASTER_MAGE, STAR_WHALE, STOCK_UP, SWAMP,
+    THOUGHTSEIZE, THUNDERTRAP_TRAINER, WIBBLY_WOBBLY_TIMEY_WIMEY, YOKED_OX,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -264,5 +264,28 @@ pub(super) const PICKS: &[Scenario] = &[
             Action::cast(P0, MIND_TWIST),
             Action::answer(P0, DecisionKind::X, Pick::Number { n: 3 }),
             Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        ]),
+    // The Dreadnought asks for 12 power: itself, or the Colossus with any of the others.
+    Scenario::new("sacrifice-by-power")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[PHYREXIAN_DREADNOUGHT, COUNTERSPELL])
+        .battlefield(
+            P0,
+            &[
+                DARKSTEEL_COLOSSUS,
+                HILL_GIANT,
+                GRIZZLY_BEARS,
+                YOKED_OX,
+                ISLAND,
+                ISLAND,
+            ],
+        )
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, PHYREXIAN_DREADNOUGHT),
+            Action::Resolve,
+            Action::Resolve,
         ]),
 ];

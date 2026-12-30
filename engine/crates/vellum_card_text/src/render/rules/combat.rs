@@ -301,6 +301,17 @@ impl Ctx {
                 },
                 mana_text(cost)
             ),
+            Governed::BlockCostBy(&amount) => {
+                let x = if amount == Amount::X {
+                    String::new()
+                } else {
+                    format!(", where X is {}", self.amount(amount))
+                };
+                format!(
+                    "creatures can't block unless their controller pays {{X}} for each blocking \
+                     creature they control{x}"
+                )
+            }
             Governed::CombatCostOn(objects, cost) => format!(
                 "{} can't attack or block unless {} {}",
                 self.objects(objects),

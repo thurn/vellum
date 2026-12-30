@@ -48,6 +48,7 @@ mod protected_kind;
 mod reselected;
 mod sectors;
 mod taunted;
+mod taxed_blocks;
 mod toll;
 
 type Slot = <Large as crate::facade::Layout>::Slot;
@@ -199,6 +200,8 @@ static CARDS: CardTable = CardTable::new(&[
     &crowded::FLUNKY,
     &crowded::HERMIT,
     &chooser::CHIEF,
+    &taxed_blocks::TAXER,
+    &taxed_blocks::LURE,
     &chooser::USHER,
     &chooser::FAINT,
     &chooser::WARDEN,
@@ -267,6 +270,8 @@ const DECK: &Decklist = &[
     (2, "Test Isle"),
     (1, "Test Exile"),
     (1, "Test Chief"),
+    (1, "Test Taxer"),
+    (1, "Test Bait"),
     (1, "Test Usher"),
     (1, "Test Faint"),
     (2, "Test Warden"),

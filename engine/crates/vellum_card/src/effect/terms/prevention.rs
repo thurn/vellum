@@ -3,6 +3,7 @@
 use crate::counter::CounterKind;
 use crate::effect::operands::Operands;
 use crate::effect::{Amount, Objects, Recipients};
+use crate::filter::Filter;
 
 /// How much damage a prevention shield prevents
 /// ([`crate::Effect::PreventDamage`]).
@@ -18,6 +19,12 @@ pub enum Prevention {
     /// after the prevention and with no use of the stack (see CR 615.5)
     /// ([`crate::effect::build::prevent_next_to_you_and_damage_controller`]).
     NextTimeDealtBack,
+    /// "Prevent that damage. If the source matches, this spell deals that much damage to the source's
+    /// controller": [`Prevention::NextTimeDealtBack`] of damage to you or to the spell's one target.
+    /// The filter is read of the source as it would deal the damage, and damage from any other
+    /// source is prevented with nothing dealt back
+    /// ([`crate::effect::build::prevent_next_to_target_and_damage_controller_if`]). Honorable Passage.
+    NextTimeDealtBackIf(&'static Filter),
     /// "The next time [a creature] would deal combat damage to one or more players this combat,
     /// prevent that damage": as [`Prevention::NextTime`], but the shield ends with the combat
     /// phase and not with the turn (see CR 500.5a).
@@ -99,6 +106,10 @@ impl Prevention {
     pub(in crate::effect) const fn operands<'a>(&'a self, to: &'a Recipients) -> Operands<'a> {
         match self {
             Prevention::NextAmount(amount) => to.operands().amount(amount),
+            Prevention::NextTimeDealtBackIf(source) => Operands {
+                also: Some(source),
+                ..to.operands()
+            },
             Prevention::AllFrom(source) | Prevention::NextFrom(_, source) => Operands {
                 to: Some(source),
                 ..to.operands()

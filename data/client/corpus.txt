@@ -7703,6 +7703,7 @@ rubinia-soulsinger/untapped-gives-the-creature-back-pass
 rubinia-soulsinger/untapped-in-response-steals-nothing
 sacred-cat/s-embalm-makes-a-white-11-zombie-cat-for-w
 sacred-cat/s-embalm-makes-a-white-11-zombie-cat-for-w-bounced-0
+sacrifice-by-power
 saddle
 saga-chapter-one
 saga-chapter-three

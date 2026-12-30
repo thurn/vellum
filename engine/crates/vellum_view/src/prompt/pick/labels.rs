@@ -11,6 +11,11 @@ impl Objects {
         if let Some((total, limit)) = self.limit.power(&self.picked) {
             return Msg::prompt_submit_total(total, limit);
         }
+        // As the Submit of a crew payment counts the power picked (`RwKoGGUmw2k 23:09.0`).
+        if let Some((power, _)) = self.limit.least_power(&self.picked) {
+            let power = usize::try_from(power.max(0)).unwrap_or(usize::MAX);
+            return counted(&self.confirm, power, self.most);
+        }
         if let Some((total, need)) = self.limit.total(&self.picked) {
             return Msg::prompt_submit_total(total, need);
         }

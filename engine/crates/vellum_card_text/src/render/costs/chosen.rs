@@ -115,7 +115,14 @@ impl Ctx {
             }
         }
         if let Measure::TotalPower(n) = chosen.measure {
-            return Some(self.total_power(verb, &noun.plural(kind), chosen.other, n));
+            let nouns = noun.plural(kind);
+            // Only what is tapped has to be untapped first.
+            let nouns = if action == CostAction::Tap {
+                format!("untapped {nouns}")
+            } else {
+                nouns
+            };
+            return Some(self.total_power(verb, &nouns, chosen.other, n));
         }
         let things = (self.one_for_each_kind(chosen, kind))
             .or_else(|| Self::chosen_nouns(chosen, &noun, kind))?;

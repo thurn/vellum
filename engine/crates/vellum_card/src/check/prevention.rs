@@ -1,6 +1,7 @@
 //! "When damage is prevented this way" ([`Effect::PreventDamage`]'s `then`) and "for each color"
 //! ([`Effect::ForEachColor`]): the shape each instruction needs.
 
+mod dealt_back;
 mod sources;
 mod targets;
 
@@ -111,9 +112,9 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             ..
         } if to.are_everything() => next_to_anything(effect),
         Effect::PreventDamage {
-            prevention: Prevention::NextTimeDealtBack,
+            prevention: Prevention::NextTimeDealtBack | Prevention::NextTimeDealtBackIf(_),
             ..
-        } => dealt_back(scope.ability, effect),
+        } => dealt_back::check(scope.ability, effect),
         Effect::PreventDamage {
             prevention: Prevention::AllFromOthersToYouAndYours,
             ..
@@ -208,30 +209,6 @@ const fn for_each_color(body: &Effect) -> Checked {
         Ok(())
     } else {
         Err(Malformed::ForEachColor)
-    }
-}
-
-/// [`Prevention::NextTimeDealtBack`] is an instruction of a spell, which deals the damage, and shields
-/// its controller from any one source. The shield keeps no filter for the source to pass again.
-const fn dealt_back(ability: &crate::Ability, effect: &Effect) -> Checked {
-    if matches!(ability.kind(), crate::AbilityKind::Spell)
-        && matches!(
-            effect,
-            Effect::PreventDamage {
-                to: Recipients::Players(Players::You),
-                prevention: Prevention::NextTimeDealtBack,
-                from: Some(Filter::Any),
-                side: PreventSide::To,
-                combat_only: false,
-                then: None,
-            }
-        )
-    {
-        Ok(())
-    } else {
-        Err(Malformed::NotYet(
-            "`Prevention::NextTimeDealtBack` except on a spell that protects you from any one source",
-        ))
     }
 }
 

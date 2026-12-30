@@ -75,6 +75,19 @@ was not found and fixed in the same session. Newest first.
   `combat_damage_to_a_stack_is_offered_for_each_token_hit` in
   `vellum_rules_tests` checks the offers and counts the surviving tokens.
 
+- A player dealt combat damage was not asked which of two prevention shields to
+  use up first when one of them, such as Deflecting Palm's, deals the prevented
+  damage back: the engine took the older one. Combat damage only stops for a
+  question that the game's cards announce beforehand
+
+- A player dealt combat damage was not asked which of two prevention shields to
+  use up first when one of them, such as Deflecting Palm's, deals the prevented
+  damage back: the engine took the older one. Combat damage only stops for a
+  question that the game's cards announce beforehand
+  (`Capability::GrantsDamageReplacement`), and shields that deal damage back
+  announced none. Guard: the test
+  `shields_of_two_players_on_one_target_are_a_choice` in `vellum_rules_tests`.
+
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped
   creature's power") compared the power with the player's seat number, so a

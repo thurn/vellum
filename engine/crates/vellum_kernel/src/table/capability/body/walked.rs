@@ -148,7 +148,10 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             // The shield ends as the combat phase does.
             walked.set(walked.get() | Capability::BoundDurations.bit());
         } else if let Effect::PreventDamage {
-            prevention: vellum_card::Prevention::AllThen(_),
+            prevention:
+                vellum_card::Prevention::AllThen(_)
+                | vellum_card::Prevention::NextTimeDealtBack
+                | vellum_card::Prevention::NextTimeDealtBackIf(_),
             ..
         } = instruction
         {

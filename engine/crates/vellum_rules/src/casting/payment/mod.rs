@@ -471,6 +471,13 @@ fn offer_unless<L: Layout>(
                 ),
             ],
         ) if cost.mana.is_zero() && *n > 0 => unless_sacrifices(run, player, *filter, *n)?,
+        // "Unless you sacrifice any number of creatures with total power 12 or greater".
+        (Some(player), [CostPart::Chosen(CostAction::Sacrifice, chosen)])
+            if cost.mana.is_zero() && matches!(chosen.measure, Measure::TotalPower(_)) =>
+        {
+            let about = unless_about(run, effect);
+            optional::may_give_up(run, player, CostAction::Sacrifice, chosen, about)?.did
+        }
         // "Unless you tap an untapped permanent you control".
         (Some(player), [CostPart::Chosen(CostAction::Tap, chosen)]) if cost.mana.is_zero() => {
             optional::may_tap(run, player, chosen)?.did

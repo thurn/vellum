@@ -234,6 +234,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::AttackCostPart { .. }
         | Governed::AttackOrBlockCostPart(_)
         | Governed::BlockCost(_)
+        | Governed::BlockCostBy(_)
         | Governed::BlockCostAgainst { .. }
         | Governed::CombatCostOn(_, _)
         | Governed::AttackCostOn(_, _)

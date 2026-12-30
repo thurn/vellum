@@ -472,8 +472,9 @@ pub(crate) fn attack_cost_of<L: Layout>(
 /// those creatures." says: the sum over every permanent that makes such a change now, whoever
 /// controls it, so two of them cost {2} a creature (see [CR 509.1d]): "If any of the chosen
 /// creatures require paying costs to block, the defending player determines the total cost to
-/// block." Zero, after one test, in a game whose cards have no combat rule. [`Full`] if the sum
-/// has more of a symbol than a cost holds.
+/// block." The amounts of resolved effects add up with those ([`Governed::BlockCostBy`]). Zero,
+/// after one test, in a game whose cards have no combat rule. [`Full`] if the sum has more of a
+/// symbol than a cost holds.
 ///
 /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
 #[inline]
@@ -486,12 +487,20 @@ pub(crate) fn block_cost<L: Layout>(
     if in_force.is_empty() {
         return Ok(ManaCost::NONE);
     }
-    cost_of_makers(s, t, in_force, |_, _, what| {
+    let made = cost_of_makers(s, t, in_force, |_, _, what| {
         let Governed::BlockCost(cost) = what else {
-            unreachable!("a rule change of the kind that makes blocking cost mana");
+            unreachable!("a rule change of the kind that permanents make blocking cost mana with");
         };
         Ok(cost)
-    })
+    })?;
+    if s.started_rules_for(player).common(in_force).is_empty() {
+        return Ok(made);
+    }
+    // Each resolved effect adds the amount it began with (see CR 608.2h).
+    s.started_rules_each(player, in_force)
+        .try_fold(made, |sum, (_, each)| {
+            add_checked(sum, times::<u8>(ManaCost::generic(1), each.into())?)
+        })
 }
 
 /// Whether some card of the game makes attacking or blocking cost mana on specific creatures
@@ -595,6 +604,17 @@ fn any_combat_cost_on_player<L: Layout>(s: &State<L>, t: &GameTable, player: Sea
             && derived.types.contains(vellum_card::Types::CREATURE)
             && combat_cost_on(s, t, slot).map_or(true, |cost| !cost.is_zero())
     })
+}
+
+/// Whether creatures "can't block unless their controller pays" something, be it nothing: a resolved
+/// effect whose X was 0 costs no mana ([`block_cost`]), and still no player has to pay to block (see
+/// CR 118.5). So no requirement makes a creature of `player` block.
+#[inline]
+pub(crate) fn blocking_is_paid_for<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let in_force = combat_rules_for(s, t, player).common(t.rules_of(RuleKind::BlockCost));
+    !in_force.is_empty()
+        && (!s.started_rules_for(player).common(in_force).is_empty()
+            || block_cost(s, t, player).map_or(true, |cost| !cost.is_zero()))
 }
 
 /// The sum, over each permanent that makes one of `in_force` now, of what `cost` says that rule

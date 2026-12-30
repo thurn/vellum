@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, cast
 from . import xmage_classes
 from .card_facts import Json
 from .xmage_java import java_string
-from .xmage_take import chooses_to_exile, exiles_as_target
+from .xmage_choice_kinds import chooses_to_exile, exiles_as_target
 
 if TYPE_CHECKING:
     from .xmage import Exporter

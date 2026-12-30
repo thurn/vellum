@@ -428,6 +428,15 @@
 //! attacks in. Made with [`When::AsUsual`] for "you" by a static ability about [`Objects::This`] or
 //! [`Objects::AttachedTo`]. Brainwash.
 //!
+//! # `BlockCostBy`
+//!
+//! "This turn, creatures can't block unless their controller pays {X} for each blocking creature they
+//! control": [`Governed::BlockCost`] of that much generic mana, which only a resolved spell or ability
+//! says, for each player. The amount is read once, as the effect begins (see CR 608.2h), and an effect
+//! that began with 0 asks for no mana, though no requirement makes a creature block then either, as
+//! nobody has to pay a cost to block (see CR 509.1c). The amounts of several effects add up, and the
+//! cost is for creatures that arrive later too. War Cadence.
+//!
 //! # `CombatCostOn`
 //!
 //! "[Objects] can't attack or block unless its controller pays [cost]": a cost paid once for

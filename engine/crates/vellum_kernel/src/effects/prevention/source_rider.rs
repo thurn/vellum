@@ -245,8 +245,62 @@ impl<L: Layout> ReflectRider<L> {
 /// The spell that made a shield and the source of damage chosen for it ([`super::ShieldFilter::DealsBack`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ReturnRider<L: Layout = Small> {
-    pub spell: ObjectRef<L>,
+    objects: Packed<L, 2>,
+    /// The player who cast the spell, whose damage it is. Nothing else of a resolved spell says so
+    /// for as long as the shield waits.
+    pub you: Seat,
+    /// The face whose spell made the shield, and the words the spell is read through.
+    face: FaceIx,
+    pub(super) words: u8,
+}
+
+impl<L: Layout> ReturnRider<L> {
+    /// `written` is where the shield is written, which the spell of its face says.
+    pub fn new(
+        spell: ObjectRef<L>,
+        you: Seat,
+        source: ObjectRef<L>,
+        written: super::FilterAt,
+    ) -> Self {
+        Self {
+            objects: Packed::new([spell, source]),
+            you,
+            face: written.face,
+            words: written.words,
+        }
+    }
+
+    /// The spell that made the shield and deals the damage.
+    pub fn spell(self) -> ObjectRef<L> {
+        self.objects.at(0)
+    }
+
     /// The source as it was chosen, or the permanent it became if chosen as a permanent spell
     /// ([`crate::state::State::carry_spell_shields`]).
-    pub source: ObjectRef<L>,
+    pub fn source(self) -> ObjectRef<L> {
+        self.objects.at(1)
+    }
+
+    /// Where the filter of the sources whose damage is dealt back is written, if the spell has one
+    /// ([`vellum_card::Prevention::NextTimeDealtBackIf`]).
+    pub fn at(self) -> super::FilterAt {
+        super::FilterAt {
+            face: self.face,
+            ability: None,
+            words: self.words,
+        }
+    }
+
+    pub(super) fn with_source(self, source: ObjectRef<L>) -> Self {
+        Self::new(self.spell(), self.you, source, self.at())
+    }
+
+    pub(super) fn relayout<M: Layout>(self) -> ReturnRider<M> {
+        ReturnRider {
+            objects: self.objects.relayout(),
+            you: self.you,
+            face: self.face,
+            words: self.words,
+        }
+    }
 }

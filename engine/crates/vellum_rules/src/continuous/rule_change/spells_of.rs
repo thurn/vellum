@@ -199,6 +199,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackOrBlockCostPart(_)
         | Governed::BlockCost(_)
         | Governed::BlockCostAgainst { .. }
+        | Governed::BlockCostBy(_)
         | Governed::CombatCostOn(_, _)
         | Governed::AttackCostOn(_, _)
         | Governed::CombatCostOnBy(..)

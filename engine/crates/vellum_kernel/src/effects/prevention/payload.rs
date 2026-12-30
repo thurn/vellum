@@ -19,6 +19,7 @@ impl<L: Layout> Payload<L> {
             Payload::Replacing(effect) | Payload::ReplacingAbout(effect, ..) => effect.words,
             Payload::Prevent(shield) => match shield.filter {
                 ShieldFilter::Reflects(rider) => rider.words,
+                ShieldFilter::DealsBack(rider) => rider.words,
                 ShieldFilter::Source(chosen) | ShieldFilter::OtherPermanents(chosen) => {
                     chosen.filter().words
                 }
@@ -34,7 +35,6 @@ impl<L: Layout> Payload<L> {
                 | ShieldFilter::Linked(_)
                 | ShieldFilter::DealsTo(_)
                 | ShieldFilter::DealsToPlayer(_)
-                | ShieldFilter::DealsBack(_)
                 | ShieldFilter::SourceDealsTo(_)
                 | ShieldFilter::SourceDealsToPlayer(_)
                 | ShieldFilter::ByObject(_)

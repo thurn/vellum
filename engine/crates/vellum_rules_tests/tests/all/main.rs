@@ -190,6 +190,7 @@ mod damage_totals;
 mod damaged_by_host;
 mod dash;
 mod day_night;
+mod dealt_back_if;
 mod dealt_damage;
 mod decayed_enlist;
 mod defender_of_damage;

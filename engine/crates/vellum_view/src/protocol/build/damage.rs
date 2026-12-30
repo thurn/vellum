@@ -24,7 +24,7 @@ pub(super) fn waiting<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Vec<
                     ShieldFilter::SourceOfColors(source, _) => source,
                     ShieldFilter::SourceDealsTo(rider) => rider.source(),
                     ShieldFilter::SourceDealsToPlayer(rider) => rider.source(),
-                    ShieldFilter::DealsBack(rider) => rider.source,
+                    ShieldFilter::DealsBack(rider) => rider.source(),
                     _ => continue,
                 };
                 let (source, by) = public_source(t, obs, from);

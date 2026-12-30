@@ -737,6 +737,11 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             })
             .collect(),
         G::BlockCostAgainst { .. } | G::AttackCostOn(..) => super::priced::neighbours(what),
+        // A cost of one mana, whatever X is.
+        G::BlockCostBy(_) => vec![(
+            "block cost 1".to_owned(),
+            G::BlockCostBy(leak(vellum_card::Amount::Fixed(1))),
+        )],
         G::CombatCostOn(objects, cost) => costs::unsigned(cost.generic)
             .map(|generic| {
                 (

@@ -33,9 +33,9 @@ from vellum_tools.xmage_take import (
     automatic_take,
     exiles_one_looked_at,
     queue_discard,
-    returns_as_target,
     take_leading_permanent,
 )
+from vellum_tools.xmage_choice_kinds import returns_as_target
 from vellum_tools.payment_trace import payment_position
 from vellum_tools.xmage_costs import unasked_x, without_cost_taps
 from vellum_tools.xmage_java import (

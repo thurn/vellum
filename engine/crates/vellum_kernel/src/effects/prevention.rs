@@ -104,7 +104,8 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// Damage from the source a player chose, and the spell that made the shield deals as much to
     /// that source's controller right after the shield prevents some: "If damage is prevented this
     /// way, [this] deals that much damage to that source's controller" (see CR 615.5). The source was
-    /// chosen among all of them, so there is no filter for it to pass again.
+    /// chosen among all of them, so there is no filter for it to pass again before its damage is
+    /// prevented. The spell may deal damage back for some sources alone ([`ReturnRider::at`]).
     DealsBack(ReturnRider<L>),
     /// Damage from the source a player chose, and the spell that made the shield deals as much to
     /// its target right after the shield prevents some: "Prevent the next 3 damage that a source of
@@ -171,7 +172,7 @@ impl<L: Layout> ShieldFilter<L> {
         match self {
             Self::Linked(link) | Self::DealsTo(link) => Some((link.spell(), Some(link.target()))),
             Self::DealsToPlayer(rider) => Some((rider.spell, None)),
-            Self::DealsBack(rider) => Some((rider.spell, None)),
+            Self::DealsBack(rider) => Some((rider.spell(), None)),
             Self::Reflects(rider) => Some((rider.spell, None)),
             Self::SourceDealsTo(rider) => Some((rider.spell(), Some(rider.target()))),
             Self::SourceDealsToPlayer(rider) => Some((rider.spell(), None)),
@@ -224,16 +225,7 @@ impl<L: Layout> ShieldFilter<L> {
                 face: rider.face,
                 ability: rider.ability,
             }),
-            ShieldFilter::DealsBack(rider) => ShieldFilter::DealsBack(ReturnRider {
-                spell: ObjectRef {
-                    slot: slot(rider.spell.slot),
-                    incarnation: rider.spell.incarnation,
-                },
-                source: ObjectRef {
-                    slot: slot(rider.source.slot),
-                    incarnation: rider.source.incarnation,
-                },
-            }),
+            ShieldFilter::DealsBack(rider) => ShieldFilter::DealsBack(rider.relayout()),
             ShieldFilter::SourceDealsTo(rider) => ShieldFilter::SourceDealsTo(rider.relayout()),
             ShieldFilter::SourceDealsToPlayer(rider) => {
                 ShieldFilter::SourceDealsToPlayer(rider.relayout())
@@ -497,7 +489,12 @@ impl<L: Layout> State<L> {
                     continue;
                 }
                 ShieldFilter::SourceOfColors(object, _) => object,
-                ShieldFilter::DealsBack(rider) => &mut rider.source,
+                ShieldFilter::DealsBack(rider) => {
+                    if rider.source() == spell {
+                        *rider = rider.with_source(permanent);
+                    }
+                    continue;
+                }
                 ShieldFilter::ByObject(rider) => {
                     if rider.target() == spell {
                         *rider = rider.with_target(permanent);
@@ -732,7 +729,7 @@ impl<L: Layout> ContinuousEffect<L> {
             }
             ShieldFilter::ByObject(rider) => Some(rider.target()),
             ShieldFilter::SourceDealsToPlayer(rider) => Some(rider.source()),
-            ShieldFilter::DealsBack(rider) => Some(rider.source),
+            ShieldFilter::DealsBack(rider) => Some(rider.source()),
             ShieldFilter::SourceDealsTo(rider) => Some(rider.source()),
             ShieldFilter::Any
             | ShieldFilter::Permanents(_)

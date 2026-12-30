@@ -11,6 +11,6 @@ impl Ctx {
         } else {
             String::new()
         };
-        format!("{verb} any number of untapped {nouns}{other} with total power {n} or greater")
+        format!("{verb} any number of {nouns}{other} with total power {n} or greater")
     }
 }

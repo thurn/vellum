@@ -16,7 +16,8 @@ from vellum_tools.trigger_facts import (
 from vellum_tools.xmage_java import trigger_order_choice
 from vellum_tools.xmage_cast_choices import cast_answers
 from vellum_tools import xmage_classes, xmage_costs
-from vellum_tools.xmage_take import choose_as_targets, hidden_pick_directly
+from vellum_tools.xmage_take import hidden_pick_directly
+from vellum_tools.xmage_choice_kinds import choose_as_targets
 
 TAP: Json = {"action": "Tap", "of": "This"}
 SACRIFICE: Json = {"action": "Sacrifice", "of": "This"}

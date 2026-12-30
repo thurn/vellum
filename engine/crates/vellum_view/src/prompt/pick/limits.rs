@@ -62,6 +62,8 @@ pub(super) enum Limit {
     /// other picks to tap are all taken or none.
     AnyNumber,
     Power(i64, Vec<(Subject, i64)>),
+    /// The total power the picks need at least, and the power of each creature.
+    LeastPower(i64, Vec<Valued>),
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
     /// Each card's names: every card picked shares one with those picked before it.
     OneName(Vec<(ObjectId, [Option<&'static str>; 2])>),
@@ -85,13 +87,21 @@ pub(super) enum Limit {
     Total(i64, Vec<Valued>),
 }
 
-/// A permanent that may pay a cost of an exact total mana value.
+/// A permanent that may pay a cost of an exact total mana value, or of a total power.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Valued {
     on: ObjectId,
     value: i64,
     /// How many tokens it stands for: how often it may be picked.
     count: usize,
+}
+
+impl Valued {
+    /// What `picked` come to together, each counted as often as it is picked.
+    fn sum(values: &[Valued], picked: &[Subject]) -> i64 {
+        let value = |on: &Subject| values.iter().find(|has| card(has.on) == *on);
+        (picked.iter().filter_map(value)).fold(0_i64, |sum, has| sum.saturating_add(has.value))
+    }
 }
 
 /// How often `on` is among `picked`.
@@ -160,6 +170,16 @@ impl Limit {
                 i64::from(d.prompt.count),
                 cards
                     .map(|(id, slot)| (card(id), s.power(table.t, slot).to_i64()))
+                    .collect(),
+            ),
+            Purpose::SacrificeByPower => Self::LeastPower(
+                i64::from(d.prompt.count),
+                cards
+                    .map(|(id, slot)| Valued {
+                        on: id,
+                        value: s.power(table.t, slot).to_i64(),
+                        count: usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX),
+                    })
                     .collect(),
             ),
             // The engine splits one token from its stack per pick (see CR 701.4a).
@@ -310,7 +330,7 @@ impl Limit {
             Self::Kinds(kinds) => {
                 (kinds.iter()).fold(0, |all, &(_, _, count)| all.saturating_add(count))
             }
-            Self::Total(_, values) => {
+            Self::LeastPower(_, values) | Self::Total(_, values) => {
                 (values.iter()).fold(0, |all, has| all.saturating_add(has.count))
             }
         }
@@ -325,6 +345,10 @@ impl Limit {
                     && times(picked, has.on) < has.count
                     && !self.misses_total(picked, has.on)
             });
+        }
+        if let Self::LeastPower(_, values) = self {
+            return (values.iter())
+                .any(|has| card(has.on) == on && times(picked, has.on) < has.count);
         }
         if let Self::Kinds(kinds) = self {
             return (kinds.iter()).any(|&(id, mask, count)| {
@@ -422,15 +446,20 @@ impl Limit {
         ))
     }
 
+    /// The total power of `picked`, and the least that they must have.
+    pub(super) fn least_power(&self, picked: &[Subject]) -> Option<(i64, i64)> {
+        let Self::LeastPower(need, values) = self else {
+            return None;
+        };
+        Some((Valued::sum(values, picked), *need))
+    }
+
     /// The mana value `picked` come to, and the one they must come to.
     pub(super) fn total(&self, picked: &[Subject]) -> Option<(i64, i64)> {
         let Self::Total(need, values) = self else {
             return None;
         };
-        let value = |on: &Subject| values.iter().find(|has| card(has.on) == *on);
-        let have =
-            (picked.iter().filter_map(value)).fold(0_i64, |sum, has| sum.saturating_add(has.value));
-        Some((have, *need))
+        Some((Valued::sum(values, picked), *need))
     }
 
     /// Whether `picked` pay a cost of an exact total, which takes one object or more.
@@ -635,6 +664,20 @@ mod tests {
         assert!(!limit.again(&[on, on], on));
         assert_eq!(limit.makes_total(&[on, on]), Some(true));
         assert_eq!(limit.picks(&[on]), 3);
+    }
+
+    /// "Any number of creatures with total power 12 or greater": a stack counts once for each of its
+    /// tokens picked, and a negative power is taken off.
+    #[test]
+    fn a_total_power_counts_each_pick() {
+        let limit = Limit::LeastPower(12, vec![has(1, 5, 3), has(2, -2, 1)]);
+        let (on, weak) = (card(ObjectId(1)), card(ObjectId(2)));
+        assert_eq!(limit.picks(&[on, weak]), 4);
+        assert!(limit.again(&[on, on], on));
+        assert!(!limit.again(&[on, on, on], on));
+        assert_eq!(limit.least_power(&[]), Some((0, 12)));
+        assert_eq!(limit.least_power(&[on, on, on, weak]), Some((13, 12)));
+        assert_eq!(limit.power(&[on]), None);
     }
 
     /// "A Dinosaur, a Merfolk, a Pirate, and a Vampire", with two Dinosaurs and a stack of three

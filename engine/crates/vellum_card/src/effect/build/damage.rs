@@ -243,6 +243,23 @@ pub const fn prevent_next_to_you_and_damage_controller() -> Effect {
     }
 }
 
+/// "The next time a source of your choice would deal damage to any target this turn, prevent that
+/// damage. If damage from a [`source`] source is prevented this way, [this spell] deals that much
+/// damage to the source's controller", as Honorable Passage says of a red source: as
+/// [`prevent_next_to_you_and_damage_controller`], for the spell's one target, a player or a permanent
+/// ([`Prevention::NextTimeDealtBackIf`]). The source is asked about `source` as it would deal the
+/// damage, not as it is chosen.
+pub const fn prevent_next_to_target_and_damage_controller_if(source: &'static Filter) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::target(SpecIx::new(0)),
+        prevention: Prevention::NextTimeDealtBackIf(source),
+        from: Some(&Filter::Any),
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// "The next time a source of your choice would deal damage to you this turn, prevent that
 /// damage. You gain life equal to the damage prevented this way." `then` is the place on the
 /// face of the ability written

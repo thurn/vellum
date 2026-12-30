@@ -710,6 +710,7 @@ impl Ctx {
             | Governed::AttackOrBlockCostPart(_)
             | Governed::BlockCost(_)
             | Governed::BlockCostAgainst { .. }
+            | Governed::BlockCostBy(_)
             | Governed::CombatCostOn(_, _)
             | Governed::AttackCostOn(_, _)
             | Governed::CombatCostOnBy(..)

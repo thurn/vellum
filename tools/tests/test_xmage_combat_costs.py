@@ -7,6 +7,7 @@ from vellum_tools.xmage_combat_costs import (
     attached_combat_costs,
     attack_costs,
     block_costs,
+    block_costs_this_turn,
     costs_against,
     granted_combat_costs,
     lasting_attack_costs,
@@ -206,3 +207,24 @@ def test_blocking_costs_for_each_such_permanent_of_an_opponent() -> None:
     assert costs_against(oracle, players, actions, 1) == 2
     assert costs_against(oracle, players, actions, 0) == 2
     assert costs_against(oracle, players, [], 1) == 1
+
+
+def test_a_block_cost_of_an_activated_x_lasts_for_the_turn_and_asks_nothing_for_0() -> (
+    None
+):
+    said = {
+        "War Cadence": "{X}{R}: This turn, creatures can't block unless their controller "
+        "pays {X} for each blocking creature they control."
+    }
+
+    def activated(x: int) -> list[Json]:
+        return [
+            {"action": "Activate", "player": 0, "card": "War Cadence"},
+            {"action": "Answer", "kind": "X", "pick": {"pick": "Number", "n": x}},
+        ]
+
+    actions = [*activated(1), *activated(0), *activated(2), *activated(1)]
+    turns = [1, 1, 2, 2, 2, 2, 2, 2]
+    assert block_costs_this_turn(said, actions, turns, 2) == 2
+    assert block_costs_this_turn(said, actions, turns, 1) == 1
+    assert block_costs_this_turn({}, actions, turns, 2) == 0

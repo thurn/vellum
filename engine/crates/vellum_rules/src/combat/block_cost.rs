@@ -34,7 +34,7 @@ use crate::casting::color_for_life::{self, special};
 use crate::combat::attack_cost::{can_pay_outright, pay_life};
 use crate::continuous::combat_rules::block_tolls::{self, BlockPrice};
 use crate::continuous::combat_rules::{
-    block_cost, blocking_cost_on, blocking_cost_on_possible, combat_rules_for, times,
+    block_cost, blocking_cost_on, blocking_cost_on_possible, blocking_is_paid_for, times,
 };
 use crate::continuous::layers;
 use crate::continuous::rule_change::as_paid;
@@ -46,16 +46,16 @@ use crate::mana::{self, Funds};
 use crate::objects::face_down;
 use crate::profile::Payment;
 use crate::replacement::event::Sink;
-use crate::state::{ColorForLife, Pending, RuleKind, State};
+use crate::state::{ColorForLife, Pending, State};
 use crate::table::GameTable;
 
 /// Whether blocking costs `player` something now. The rule applies to every player while a
 /// permanent that could make it is on the battlefield, so its condition is read here: "as long as
-/// this creature is attacking". A cost too large for this layout to count is one.
+/// this creature is attacking". A cost too large for this layout to count is one, and so is one of no
+/// mana that a resolved effect makes.
 #[inline]
 pub(super) fn in_force<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    !(combat_rules_for(s, t, player).common(t.rules_of(RuleKind::BlockCost))).is_empty()
-        && block_cost(s, t, player).map_or(true, |cost| !cost.is_zero())
+    blocking_is_paid_for(s, t, player)
 }
 
 /// Whether some cost to block, of every creature, of one creature or of some attackers, may apply to

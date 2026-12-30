@@ -23,8 +23,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{
-    FilterAt, LinkedRider, ObjectRef, PlayerRider, RuleKind, ShieldAt, ShieldFilter, ShieldFollow,
-    ShieldScope, State, Zone, ZoneKey,
+    FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider, RuleKind, ShieldAt, ShieldFilter,
+    ShieldFollow, ShieldScope, State, Zone, ZoneKey,
 };
 use crate::table::GameTable;
 
@@ -86,7 +86,7 @@ pub(super) fn applies<L: Layout>(
                 )
         }
         ShieldFilter::FromObject(source) => p.source == source,
-        ShieldFilter::DealsBack(rider) => p.source == rider.source,
+        ShieldFilter::DealsBack(rider) => p.source == rider.source(),
         ShieldFilter::ByObject(rider) => p.source == rider.target(),
         ShieldFilter::SourceDealsTo(rider) => p.source == rider.source(),
         ShieldFilter::SourceDealsToPlayer(rider) => p.source == rider.source(),
@@ -340,6 +340,33 @@ pub(super) fn other_than<L: Layout>(
     prevention_filter(body_of(t, card, link.face, ability)?, |to, _, _| {
         but_one(*to).map(|(base, _)| base)
     })
+}
+
+/// The player whom the spell that made a shield of `card` deals as much damage as the shield prevents:
+/// whoever controls the source as it would deal its damage. Nobody where the spell asks something of
+/// the source that it is not by then ([`Prevention::NextTimeDealtBackIf`]).
+pub(super) fn dealt_back_to<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    card: L::Card,
+    rider: ReturnRider<L>,
+) -> Option<Seat> {
+    let read: FilterOf = |_, _, prevention| {
+        if let Prevention::NextTimeDealtBackIf(filter) = prevention {
+            Some(filter)
+        } else {
+            None
+        }
+    };
+    let (source, at) = (rider.source(), rider.at());
+    if let Some(filter) = filter_at::<L>(t, card, at, read) {
+        // The card check asks for a filter that no player's point of view changes.
+        let words = s.words_by(None, at.words);
+        if !accepts_source(s, t, *filter, source, s.turn().active(), &words) {
+            return None;
+        }
+    }
+    super::source_controller(s, source)
 }
 
 /// The filter of a shield of the card `card`, which `read` finds in the prevention

@@ -41,6 +41,7 @@ pub use forage::forage_objects;
 pub(in crate::casting) mod one_of;
 mod processing;
 mod sacrificing;
+pub(super) use sacrificing::may_give_up;
 mod times;
 pub(crate) use times::may_give_up_times;
 

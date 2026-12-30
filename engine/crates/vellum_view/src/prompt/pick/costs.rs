@@ -24,6 +24,7 @@ pub(super) fn waits_for_button(purpose: Purpose, cancellable: bool) -> bool {
                 | Purpose::Process
                 | Purpose::Delve
                 | Purpose::KeepByType
+                | Purpose::SacrificeByPower
         )
 }
 

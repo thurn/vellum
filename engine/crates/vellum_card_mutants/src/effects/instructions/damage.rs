@@ -120,6 +120,21 @@ pub(super) fn preventing(
         Prevention::AllThen(_) => vec![("prevented alone".to_owned(), Prevention::All)],
         // Nothing is dealt back.
         Prevention::NextTimeDealtBack => vec![("prevented alone".to_owned(), Prevention::NextTime)],
+        // Nothing is dealt back, or it is whatever the source is, or for other sources.
+        Prevention::NextTimeDealtBackIf(source) => [
+            ("prevented alone".to_owned(), Prevention::NextTime),
+            (
+                "dealt back by any source".to_owned(),
+                Prevention::NextTimeDealtBack,
+            ),
+        ]
+        .into_iter()
+        .chain(
+            filters_matching(*source, Scope::Battlefield, &|_| true)
+                .into_iter()
+                .map(|(name, source)| (name, Prevention::NextTimeDealtBackIf(leak(source)))),
+        )
+        .collect(),
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],
         // More or less of it, and damage from any source.
         Prevention::NextFrom(n, source) => {

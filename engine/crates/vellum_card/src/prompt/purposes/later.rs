@@ -196,6 +196,11 @@ macro_rules! with_later_purposes {
             /// Whether to vote an additional time, where another player chooses how each player
             /// votes ([`crate::Governed::ChooseVotes`]) and so is asked for the vote itself.
             MayVoteAgain = "may-vote-again" => YesNo,
+            /// Creatures to sacrifice for an optional payment an effect offers as it resolves
+            /// (CR 118.12), any number with total power [`Prompt::count`] or greater, or none. One
+            /// pick at a time. The end is offered first of all, which declines, and once they have
+            /// the power.
+            SacrificeByPower = "sacrifice-by-power" => Pick,
         }
     };
 }

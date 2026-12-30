@@ -466,6 +466,9 @@ impl Holes<'_> {
                 ),
                 ..Said::picks(Msg::prompt_search_up_to_one()).declining()
             },
+            Purpose::SacrificeByPower => {
+                Said::picks(Msg::prompt_sacrifice_by_power(i64::from(count))).declining()
+            }
             Purpose::KeepByPower => Said::picks(Msg::prompt_keep_power(i64::from(count))),
             Purpose::KeepUpTo => Said::picks(Msg::prompt_keep_up_to(i64::from(count))),
             Purpose::KeepExactly => Said::picks(Msg::prompt_keep_exactly(i64::from(count))),

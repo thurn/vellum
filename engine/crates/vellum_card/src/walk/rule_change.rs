@@ -83,6 +83,7 @@ impl crate::RuleChange {
             Governed::AttackLifeCost { defended, .. } => defended.walk(visit),
             Governed::AttackCostWithPlaneswalkersBy(amount)
             | Governed::AttackCostAnywhereBy(amount)
+            | Governed::BlockCostBy(amount)
             | Governed::MaximumHandSize(
                 crate::HandSize::SevenMinus(amount) | crate::HandSize::SetTo(amount),
             ) => amount.walk(visit),

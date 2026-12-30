@@ -24,18 +24,23 @@ pub(super) fn repeats_an_earlier<L: Layout>(
     let Key::Shield(timestamp) = candidate.key else {
         return false;
     };
-    // Who gains by the shield: none for damage dealt back.
+    // Who gains by the shield, or whose spell deals the damage back, and for that the words the spell
+    // is read through, which may name another color.
     let shields = || {
         s.shields_for(subject(p.to), p.source, p.combat)
             .filter_map(|shield| {
-                let you = match shield.shield.filter {
-                    ShieldFilter::DealsBack(rider) if rider.source == p.source => None,
-                    ShieldFilter::Reflects(_) => shield.player,
-                    ShieldFilter::ByObject(rider) if rider.target() == p.source => shield.player,
-                    ShieldFilter::Then(rider) => Some(rider.you),
+                let (you, words) = match shield.shield.filter {
+                    ShieldFilter::DealsBack(rider) if rider.source() == p.source => {
+                        (Some(rider.you), Some(rider.at().words))
+                    }
+                    ShieldFilter::Reflects(_) => (shield.player, None),
+                    ShieldFilter::ByObject(rider) if rider.target() == p.source => {
+                        (shield.player, None)
+                    }
+                    ShieldFilter::Then(rider) => (Some(rider.you), None),
                     _ => return None,
                 };
-                Some((shield.timestamp, (shield.source, you)))
+                Some((shield.timestamp, (shield.source, you, words)))
             })
     };
     let this = shields().find(|&(began, _)| began == timestamp);

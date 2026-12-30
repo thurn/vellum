@@ -395,6 +395,9 @@ pub enum Governed {
         attackers: &'static Filter,
         cost: &'static CostPart,
     },
+    /// "Creatures can't block unless their controller pays that much for each blocking creature they
+    /// control", in generic mana. [Rules](combat_docs#blockcostby).
+    BlockCostBy(&'static Amount),
     /// "[Objects] can't attack or block unless its controller pays [cost]". [Rules](combat_docs#combatcoston).
     CombatCostOn(Objects, ManaCost),
     /// "These can't attack unless their controller pays this cost." [Rules](combat_docs#attackcoston).
