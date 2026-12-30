@@ -5,8 +5,8 @@ use vellum_engine::event::{Event, Reason};
 use vellum_engine::ids::SlotId;
 use vellum_engine::state::{CastStep, Pending};
 use vellum_engine::{
-    Bitboard, Decision, DecisionKind, GameTable, Layout, Scratch, Seat, State, Zone, ZoneKey, paused_events,
-    view,
+    Bitboard, Decision, DecisionKind, GameTable, Layout, Scratch, Seat, State, Zone, ZoneKey,
+    paused_events, view,
 };
 use vellum_scenario::prelude::TurnStep;
 
@@ -76,8 +76,7 @@ impl YesNoQuestion {
         // player has answered, so the question can't be folded into it.
         // A paused resolution is replayed from its start, so the cards it mills are not yet in
         // the graveyard of `state`: its events name them.
-        let mut graveyard: Bitboard<L::Slot> =
-            state.graveyard(d.player).iter().copied().collect();
+        let mut graveyard: Bitboard<L::Slot> = state.graveyard(d.player).iter().copied().collect();
         for tagged in paused_events(state, table, scratch) {
             if let Event::ZoneChange {
                 object,

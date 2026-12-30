@@ -23,7 +23,15 @@ const FIRES: Scenario = Scenario::new("two Quenchable Fires")
     .battlefield(
         P0,
         &[
-            MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, VOLCANIC_ISLAND,
+            MOUNTAIN,
+            MOUNTAIN,
+            MOUNTAIN,
+            MOUNTAIN,
+            MOUNTAIN,
+            MOUNTAIN,
+            MOUNTAIN,
+            MOUNTAIN,
+            VOLCANIC_ISLAND,
         ],
     )
     .permanents(
