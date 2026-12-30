@@ -27,6 +27,5 @@ pub static CARD: CardDef = Printed::PathOfTheGhosthunter
         create_tokens_arriving(you(), &SPIRIT, Amount::X, Arrival::NONE),
         WILL,
     ]))])
-    .flavor_words(&[FlavorWord::last(0, "Will of the Planeswalkers")])
     .card()
     .creating(&[&SPIRIT]);

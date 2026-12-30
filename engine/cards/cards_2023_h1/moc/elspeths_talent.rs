@@ -17,7 +17,7 @@ static SOLDIER: CardDef = Token::SoldierToken.card();
 /// "Whenever you activate a loyalty ability of enchanted planeswalker".
 static LOYALTY: Trigger = Trigger::of(
     TriggerEvent::Acts(Acts::of(Act::ActivatesLoyalty)),
-    Subject::AttachedTo,
+    Subject::A(Filter::OneOf(&Objects::AttachedTo)),
 )
 .whose(Players::You);
 

@@ -582,6 +582,18 @@ def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) ->
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
 
 
+def test_a_two_word_vote_tie_and_a_planeswalk_without_a_deck_read_alike() -> None:
+    oracle = (
+        "Draw a card.\nWill of the Planeswalkers — If planeswalk gets more votes, "
+        "planeswalk. If chaos gets more votes or the vote is tied, chaos ensues."
+    )
+    rendered = (
+        "Draw a card. If planeswalk gets more votes, you may planeswalk. "
+        "Otherwise, chaos ensues."
+    )
+    assert card_words.spoken(oracle.replace("\n", " ")) == card_words.spoken(rendered)
+
+
 @pytest.mark.parametrize(
     ("oracle", "rendered"),
     [

@@ -425,6 +425,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # Otherwise, [X].". A spell's paragraphs are one, so the ability word is mid-text. Both
     # rewrites are tied to void, so no other "otherwise" is read away.
     (r"\. ?void ?— ?", ". "),
+    # Likewise "Will of the Planeswalkers" on the second paragraph of a spell.
+    (r"\. ?will of the planeswalkers ?— ?", ". "),
+    # A vote between two words goes to the second exactly when the first does not get more votes.
+    (r"\bif \w+ gets more votes or the vote is tied,", "otherwise,"),
+    # No format has a planar deck, so planeswalking does nothing whether or not it is offered.
+    (r"(\bplaneswalk gets more votes, )you may planeswalk\b", r"\1planeswalk"),
     # Likewise delirium on a spell's second paragraph. An ability word has no rules meaning.
     (r"\. ?delirium ?— ?", ". "),
     # And descend, which a spell's later sentence may begin with.

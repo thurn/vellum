@@ -37,6 +37,4 @@ pub static CARD: CardDef = Printed::SidarJabariOfZhalfir
             ))
             .effect(&return_to_battlefield(target())),
     ])
-    .flavor_words(&[FlavorWord::new(0, "Eminence")])
-    .wordings(&[Wording::of(0).short_name(), Wording::of(1).short_name()])
     .card();

@@ -25,5 +25,4 @@ pub static CARD: CardDef = Printed::PathOfTheEnigma
         draw(target_player(), 4),
         WILL,
     ]))])
-    .flavor_words(&[FlavorWord::last(0, "Will of the Planeswalkers")])
     .card();

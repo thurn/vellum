@@ -40,5 +40,4 @@ pub static CARD: CardDef = Printed::PathOfTheSchemer
         }),
         WILL,
     ]))])
-    .flavor_words(&[FlavorWord::last(0, "Will of the Planeswalkers")])
     .card();

@@ -34,5 +34,4 @@ pub static CARD: CardDef = Printed::PathOfTheAnimist
         },
         WILL,
     ]))])
-    .flavor_words(&[FlavorWord::last(0, "Will of the Planeswalkers")])
     .card();
