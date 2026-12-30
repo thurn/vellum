@@ -251,7 +251,9 @@ fn shares_all<L: Layout>(
 /// `chosen` has, one type at a time.
 ///
 /// A changeling has every creature type, numbered by the game or not (see CR 702.73a), so two
-/// of them share one even in a game whose cards name none.
+/// of them share one even in a game whose cards name none. A type that no card names, given by
+/// an effect, may differ between two objects, so its group is the changelings and the one object
+/// that has it.
 fn each_group<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -259,8 +261,26 @@ fn each_group<L: Layout>(
     chosen: &[GameSubtypes],
     mut found: impl FnMut(Bitboard<L::Slot>),
 ) {
-    if chosen.iter().all(|types| types.every_creature_type()) {
-        found(objects.filter(|slot| creature_types(s, t, slot).every_creature_type()));
+    let mut others = chosen.iter().filter(|types| !types.every_creature_type());
+    let every = || objects.filter(|slot| creature_types(s, t, slot).every_creature_type());
+    match others.next() {
+        None => {
+            let every = every();
+            found(every);
+            if !every.is_empty() {
+                let unnamed = objects.filter(|slot| {
+                    let types = creature_types(s, t, slot);
+                    types.unnamed_creature_type() && !types.every_creature_type()
+                });
+                for slot in unnamed.sorted(|slot| slot) {
+                    let mut group = every;
+                    group.insert(slot);
+                    found(group);
+                }
+            }
+        }
+        Some(first) if first.unnamed_creature_type() && others.next().is_none() => found(every()),
+        Some(_) => {}
     }
     for (n, _) in t.subtypes().creature_types() {
         if chosen.iter().all(|types| types.has_creature_type(n)) {
@@ -293,7 +313,12 @@ pub(super) fn types_of<L: Layout>(
 
 /// Whether one creature type is in every set of `types`.
 pub(in crate::casting) fn one_in_all(t: &GameTable, types: &[GameSubtypes]) -> bool {
-    types.iter().all(|types| types.every_creature_type())
+    // Changelings share a type no card names with one other object, not with two (see
+    // CR 702.73a).
+    let mut others = types.iter().filter(|types| !types.every_creature_type());
+    others
+        .next()
+        .is_none_or(|first| first.unnamed_creature_type() && others.next().is_none())
         || (t.subtypes().creature_types())
             .any(|(n, _)| types.iter().all(|types| types.has_creature_type(n)))
 }

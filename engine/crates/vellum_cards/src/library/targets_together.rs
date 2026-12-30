@@ -34,6 +34,8 @@ const BURST: &str = names::BURST_OF_ENERGY;
 const THIEF: &str = names::DARING_THIEF;
 const SEAT: &str = names::SEAT_OF_THE_SYNOD;
 const PARADISE: &str = names::ORNITHOPTER_OF_PARADISE;
+/// "{1}: Choose a creature type other than Wall. Target creature becomes that type."
+const SELECTION: &str = names::UNNATURAL_SELECTION;
 
 /// "Two target creatures you control that share a creature type can't be blocked this turn."
 const SHARING: &[Scenario] = &[
@@ -100,6 +102,76 @@ const SHARING: &[Scenario] = &[
             ME.done_attacking(),
             advance_to(1, TurnStep::EndOfCombat),
             THEM.life(14),
+        ]),
+    // Unnatural Selection gives each of two creatures a type no card of the game names. The two
+    // may be different types, so only the changeling goes with either.
+    Scenario::new("A changeling shares a creature type that no card of the game names")
+        .interaction(&[SELECTION, COLOSSUS])
+        .battlefield(
+            P0,
+            &[
+                TUNNEL,
+                SELECTION,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                BEARS,
+                WATCHWOLF,
+                COLOSSUS,
+            ],
+        )
+        .battlefield(P1, &[WATCHWOLF])
+        .actions(&[
+            ME.activates(SELECTION, 0),
+            ME.targets(BEARS),
+            Resolve,
+            ME.chooses_named("Another creature type"),
+            ME.activates(SELECTION, 0),
+            ME.targets(WATCHWOLF),
+            Resolve,
+            ME.chooses_named("Another creature type"),
+            ME.activates(TUNNEL, 2),
+            ME.deciding(DecisionKind::Target, 3),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            ME.attacks_with(COLOSSUS),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(14),
+        ]),
+    Scenario::new("Two creatures that each have a type no card names share none")
+        .interaction(&[SELECTION])
+        .battlefield(
+            P0,
+            &[
+                TUNNEL,
+                SELECTION,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                BEARS,
+                WATCHWOLF,
+            ],
+        )
+        .actions(&[
+            ME.activates(SELECTION, 0),
+            ME.targets(BEARS),
+            Resolve,
+            ME.chooses_named("Another creature type"),
+            ME.activates(SELECTION, 0),
+            ME.targets(WATCHWOLF),
+            Resolve,
+            ME.chooses_named("Another creature type"),
+            ME.can_activate(TUNNEL, false),
         ]),
     // The ruling on Secret Tunnel: the other "still can't be blocked this turn as long as it
     // has a creature type that the other card had as it left the battlefield."

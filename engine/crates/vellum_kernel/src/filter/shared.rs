@@ -116,12 +116,20 @@ pub(super) fn share_creature_type<L: Layout>(
 }
 
 /// Whether two sets of subtypes have a creature type in common (see CR 205.3m).
+///
+/// A set with every creature type has also the ones no card of the game names (see CR 702.73a),
+/// so it shares one with a set given such a type. Two sets each given one may have different
+/// ones, so they share none.
 pub fn subtypes_share_creature_type(
     t: &GameTable,
     mine: crate::subtypes::GameSubtypes,
     theirs: crate::subtypes::GameSubtypes,
 ) -> bool {
-    (mine.every_creature_type() && theirs.every_creature_type())
+    let covers = |all: crate::subtypes::GameSubtypes, other: crate::subtypes::GameSubtypes| {
+        all.every_creature_type() && (other.every_creature_type() || other.unnamed_creature_type())
+    };
+    covers(mine, theirs)
+        || covers(theirs, mine)
         || t.subtypes()
             .creature_types()
             .any(|(n, _)| mine.has_creature_type(n) && theirs.has_creature_type(n))

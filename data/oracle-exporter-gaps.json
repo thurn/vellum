@@ -163,6 +163,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Coat of Arms",
+    "scenario": "Coat of Arms counts a changeling for a creature type that no card names",
+    "gap": "The harness stands Kithkin in for every creature type no card of the game names, so two creatures given such types share one there, where Vellum's two may have different types."
+  },
+  {
+    "oracle": "forge",
     "card": "Collision of Realms",
     "scenario": "generated 1: cast from hand",
     "gap": "The card puts whichever creature its shuffled library shows first onto the battlefield. Forge shuffles from its own random source, which the exporter cannot set, so it reveals another creature."
@@ -1301,6 +1307,18 @@
     "card": "Scapegoat",
     "scenario": "generated 2: cast from hand with filter partners",
     "gap": "The only target is the creature sacrificed for the additional cost. Forge's AI (forge-ai), which casts for the harness, will not put the spell on the stack with that target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Secret Tunnel",
+    "scenario": "Two creatures that each have a type no card names share none",
+    "gap": "The harness stands Kithkin in for every creature type no card of the game names, so two creatures given such types share one there, where Vellum's two may have different types."
+  },
+  {
+    "oracle": "forge",
+    "card": "Secret Tunnel",
+    "scenario": "Two creatures that each have a type no card names share none",
+    "gap": "The harness stands Kithkin in for every creature type no card of the game names, so two creatures given such types share one there, where Vellum's two may have different types."
   },
   {
     "oracle": "xmage",

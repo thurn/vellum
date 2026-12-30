@@ -14969,3 +14969,11 @@ was not found and fixed in the same session. Newest first.
   adjacent. The first copy in graveyard order is now offered. Guard: the
   generated scenarios of Herald of the Forgotten in `vellum_cards`, which are
   replayed under every slot order.
+
+- A creature given a type that no card of the game names (choose "Another
+  creature type" with Unnatural Selection) shared no creature type with a
+  changeling, so Secret Tunnel would not pair them and Coat of Arms counted
+  neither for the other. The comparisons of two sets of creature types looked
+  only at the types the game numbers and at the "every creature type" bit, not
+  at the bit for an unnamed type. Guard: scenarios for Secret Tunnel, Coat of
+  Arms and White Lotus Tile in `vellum_cards`, one for each kind of comparison.
