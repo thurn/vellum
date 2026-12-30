@@ -4,6 +4,7 @@
 //! up is the whole test.
 
 use vellum_cards::{CARDS, names};
+use vellum_engine::stacks::TokenMerge;
 use vellum_engine::state::CounterKind;
 use vellum_engine::{
     Choice, DecisionKind, Large, Opt, Replay, Scratch, Step, TurnStep, Zone, apply, large, next,
@@ -21,9 +22,19 @@ fn an_equip_discount_reads_one_token_from_a_stack() {
         .battlefield(P0, &[names::DRAGONFIRE_BLADE, names::PLAINS, names::PLAINS])
         .permanents(P0, &[Permanent::token("Bird Token"); 4]);
     let (t, mut state) = position_in::<Large>(&CARDS, &BOARD).unwrap();
-    state.coalesce_token_stacks(|_, _| true);
-    assert!(state.has_stacks());
     let mut scratch = Scratch::new();
+    // Reaching priority derives the battlefield placed by the scenario.
+    assert!(matches!(
+        large::next(&mut state, &t, &mut scratch, &mut Replay),
+        Step::Decide(d) if d.kind == DecisionKind::Priority
+    ));
+    state.coalesce_tokens(|_, _| TokenMerge::AnyTimestamp);
+    assert!(
+        state
+            .battlefield()
+            .iter()
+            .any(|&slot| state.multiplicity(slot) == 4)
+    );
     let Step::Decide(priority) = large::next(&mut state, &t, &mut scratch, &mut Replay) else {
         panic!("expected priority");
     };
