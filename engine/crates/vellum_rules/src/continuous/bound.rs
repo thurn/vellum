@@ -238,10 +238,12 @@ pub(super) fn named_holder<L: Layout>(
     run: &mut Run<'_, '_, L>,
     duration: vellum_card::Duration,
 ) -> Option<Permanent<L>> {
-    let (objects, tapped) = match duration {
-        vellum_card::Duration::WhileAttachedToIt(objects) => (objects, false),
-        vellum_card::Duration::WhileTapped(objects) => (objects, true),
-        _ => return None,
+    let (objects, tapped) = if let vellum_card::Duration::WhileAttachedToIt(objects) = duration {
+        (objects, false)
+    } else if let vellum_card::Duration::WhileTapped(objects) = duration {
+        (objects, true)
+    } else {
+        return None;
     };
     let slot = run.permanents(*objects).slots().sole()?;
     if tapped && !run.state().object(slot).is_tapped() {
