@@ -7,7 +7,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import pytest
 
@@ -83,7 +83,7 @@ class Machines:
         self.repo.mkdir()
         git(self.repo, "init", "-q")
         self.counted: list[str] = []
-        real = subprocess.run
+        real: Callable[..., Any] = subprocess.run
 
         def run(command: list[str], **kwargs: Any) -> Any:
             if command[0] == "ignite":

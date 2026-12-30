@@ -2687,6 +2687,8 @@ inputs = [
   "tools/src/vellum_tools/client/**",
   "tools/src/vellum_tools/bench.py",
   "tools/src/vellum_tools/count_build.py",
+  "tools/src/vellum_tools/count_publish.py",
+  "tools/src/vellum_tools/oracle_pack.py",
   "tools/src/vellum_tools/vm_lock.py",
   "tools/src/vellum_tools/vm_host.py",
   "tools/src/vellum_tools/source_mirror.py",

@@ -19,7 +19,7 @@ import sys
 import time
 import tomllib
 from contextlib import ExitStack
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import (
@@ -169,9 +169,7 @@ def measured_commit(root: Path) -> str | None:
     return git("rev-parse", "--verify", "HEAD") or None
 
 
-def count_key(
-    commit: str, setup: CalibratedGate, runtime: dict[str, str] | None = None
-) -> str:
+def count_key(commit: str, setup: CalibratedGate) -> str:
     """Name a stored count by the complete source trees sent to the verifier.
 
     Staging can advance without changing any streamed input. A worker based on that revision
@@ -192,7 +190,7 @@ def count_key(
     )
     parts = (
         source,
-        setup.runtime if runtime is None else runtime,
+        setup.runtime,
         setup.profile.digest,
         parallel_gate_body(setup.rollout, jobs=1),
         TRACKED,
@@ -505,7 +503,8 @@ def measure(
         return code, out, False
 
     key = count_key(commit, setup)
-    shared = count_key(commit, setup, count_publish.shared_runtime(setup.runtime))
+    tools = count_publish.shared_runtime(setup.runtime)
+    shared = count_key(commit, replace(setup, runtime=tools))
     folder = paths.cache_root() / "champion-counts"
     folder.mkdir(exist_ok=True)
     result = folder / f"{key}.out"
