@@ -1,0 +1,104 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Portal Manipulator {2}{W/U}{W/U}
+//! Creature — Human Wizard, 3/2
+//!
+//! Flash
+//! When this creature enters during the declare attackers step, choose target player and any number
+//! of target attacking creatures their opponents control. Those creatures are now attacking that
+//! player.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+/// "Any number of target attacking creatures their opponents control": the player is the first
+/// target.
+const ATTACKERS: TargetSpec = TargetSpec::permanent(Filter::All(&[creature(), Filter::Attacking]))
+    .any_number()
+    .controlled_by_opponent_of_target(0);
+
+pub static CARD: CardDef = Printed::PortalManipulator
+    .keywords(Keywords::FLASH)
+    .abilities(&[Ability::triggered(&Trigger::ENTERS)
+        .triggers_while(&during(None, TurnPoint::Step(TurnStep::DeclareAttackers)))
+        .targeting(&[TargetSpec::player(), ATTACKERS])
+        .effect(&Effect::Keyword(&KeywordEffect::MoveAttackers {
+            attackers: nth_target(1),
+            player: target_player(),
+        }))])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const PORTAL: &str = Card::PortalManipulator;
+    const LANDS: [&str; 4] = [Card::Island, Card::Island, Card::Plains, Card::Plains];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("attackers are moved from you to the third player")
+            .seats(3)
+            .at(2, P1, TurnStep::BeginningOfCombat)
+            .hand(P0, &[PORTAL])
+            .battlefield(P0, &LANDS)
+            .battlefield(P1, &[Prop::Vanilla, Prop::Flier])
+            .actions(&[
+                THEM.attacks_with(Prop::Vanilla),
+                THEM.answers(DecisionKind::AttackTarget, Pick::Player { player: P0 }),
+                THEM.attacks_with(Prop::Flier),
+                THEM.answers(DecisionKind::AttackTarget, Pick::Player { player: P0 }),
+                THEM.passes(),
+                Player(P2).passes(),
+                ME.casts(PORTAL),
+                Resolve,
+                ME.targets_player(P2),
+                ME.targets(Prop::Vanilla),
+                ME.targets(Prop::Flier),
+                Resolve,
+                advance_to(2, TurnStep::PostcombatMain),
+                ME.life(20),
+                Player(P2).life(16),
+            ]),
+        Scenario::new("an attacker of your planeswalker is moved to you")
+            .at(2, P1, TurnStep::BeginningOfCombat)
+            .hand(P0, &[PORTAL])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Plains,
+                    Card::Plains,
+                    Prop::Planeswalker,
+                ],
+            )
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                THEM.attacks_with(Prop::Vanilla),
+                THEM.chooses(DecisionKind::AttackTarget, Prop::Planeswalker),
+                THEM.passes(),
+                ME.casts(PORTAL),
+                Resolve,
+                ME.targets_player(P0),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                advance_to(2, TurnStep::PostcombatMain),
+                ME.life(18),
+                ME.controls(Prop::Planeswalker, 1),
+            ]),
+        Scenario::new("choosing the attacking player leaves no creature of an opponent to target")
+            .at(2, P1, TurnStep::BeginningOfCombat)
+            .hand(P0, &[PORTAL])
+            .battlefield(P0, &LANDS)
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                THEM.attacks_with(Prop::Vanilla),
+                THEM.passes(),
+                ME.casts(PORTAL),
+                Resolve,
+                ME.targets_player(P1),
+                Resolve,
+                advance_to(2, TurnStep::PostcombatMain),
+                ME.life(18),
+            ]),
+    ];
+}

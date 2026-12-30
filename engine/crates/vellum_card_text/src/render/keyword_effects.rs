@@ -193,7 +193,7 @@ impl Ctx {
             KeywordEffect::MoveAttackers { attackers, player } => vec![format!(
                 "{} are now attacking {}",
                 self.objects(attackers),
-                self.players(player)
+                self.player(player)
             )],
             KeywordEffect::MoveBlocker { blocker } => {
                 vec![format!(
