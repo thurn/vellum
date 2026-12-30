@@ -19,6 +19,7 @@ use crate::replacement::event::{self, Entry, Sink};
 use crate::state::{Derived, Duration, State, Zone};
 use crate::table::GameTable;
 use crate::zone::Place;
+use crate::zones::kept_counters;
 
 /// The characteristics the object in `slot` would have on the battlefield if it entered as
 /// `entry` says, with any chosen copy, its own static abilities, and every continuous effect
@@ -78,7 +79,9 @@ fn with_entered<L: Layout>(
             .expect("an entry from a shared zone names its controller");
         copy.claim(slot, player);
     }
-    copy.move_object(&mut sink, slot, Zone::Battlefield, Place::Top)?;
+    // Counters that stay on the card as it enters are on the permanent already (see CR 614.12).
+    let to = Zone::Battlefield;
+    kept_counters::move_object(&mut copy, t, &mut sink, slot, to, Place::Top)?;
     if let Some(values) = copied {
         entry.face = values.record(t).1;
     }

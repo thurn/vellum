@@ -18169,5 +18169,39 @@
       "double-faced card onto the battlefield transformed or converted, that ",
       "card stays in its current zone.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Me, the Immortal",
+    "scenario": "Counters stay on Me, the Immortal in exile",
+    "reason": [
+      "XMage gives a card outside the battlefield its printed power and ",
+      "toughness, and does not add the +1/+1 counters that stayed on it."
+    ],
+    "code": "Mage/src/main/java/mage/MageObjectImpl.java#getPower",
+    "cr": [
+      "CR 122.1a (https://yawgatog.com/resources/magic-rules/#R1221a): \"A ",
+      "+X/+Y counter on a creature or on a creature card in a zone other than ",
+      "the battlefield, where X and Y are numbers, adds X to that object's ",
+      "power and Y to that object's toughness. Similarly, -X/-Y counters ",
+      "subtract from power and toughness. See rule 613.4c.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Me, the Immortal",
+    "scenario": "A copy of Me, the Immortal keeps its counters only as it dies",
+    "reason": [
+      "XMage gives a card outside the battlefield its printed power and ",
+      "toughness, and does not add the +1/+1 counters that stayed on it."
+    ],
+    "code": "Mage/src/main/java/mage/MageObjectImpl.java#getPower",
+    "cr": [
+      "CR 122.1a (https://yawgatog.com/resources/magic-rules/#R1221a): \"A ",
+      "+X/+Y counter on a creature or on a creature card in a zone other than ",
+      "the battlefield, where X and Y are numbers, adds X to that object's ",
+      "power and Y to that object's toughness. Similarly, -X/-Y counters ",
+      "subtract from power and toughness. See rule 613.4c.\""
+    ]
   }
 ]

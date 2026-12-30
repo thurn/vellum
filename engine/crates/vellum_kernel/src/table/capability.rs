@@ -387,4 +387,8 @@ with_first_capabilities! {
     /// ([`vellum_card::GraveArrival::Milled`]), so milling records the cards that reach a graveyard
     /// ([`crate::Memo::MilledThisTurn`]).
     ReadsMilledGraveyard = 366,
+    /// The counters on some card stay on it as it changes zones
+    /// ([`vellum_card::Ability::retain_counters_except`]), so each move looks for that ability, and
+    /// the counters on a card off the battlefield are read with its characteristics.
+    KeepsCounters = 372,
 }

@@ -185,6 +185,26 @@ impl Replacement {
         })
     }
 
+    /// "You may have this enter as a copy of a [card the filter accepts] in exile": may enter as a
+    /// copy of a matching exiled card, whoever owns it and whatever exiled it. The rules are those of
+    /// [`Replacement::enter_as_copy`], and the cards are the ones in exile before the permanent
+    /// enters. It takes the card's copiable values, which counters are no part of ([CR 707.2]):
+    /// "Other effects (including type-changing and text-changing effects), status, counters, and
+    /// stickers are not copied." The Master, Formed Anew.
+    ///
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    pub const fn copy_from_exile(filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterAsCopy {
+            of: filter,
+            zone: Zone::Exile,
+            tapped: false,
+            except: None,
+            when_you_do: None,
+            duration: Duration::Indefinite,
+            type_counters: &[],
+        })
+    }
+
     /// "As this enters, you may have it become a copy of any [permanent the filter accepts] on
     /// the battlefield until [the duration ends], except [the exception at `except`]". The rules
     /// are those of [`Replacement::enter_as_copy`]: it is the copy as it enters, so "any

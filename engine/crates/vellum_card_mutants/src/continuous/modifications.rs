@@ -530,7 +530,7 @@ pub(super) fn copy_rewrites(
     if tapped {
         push("untapped", build(zone, false, except, when_you_do));
     }
-    if zone == Zone::Graveyard {
+    if zone != Zone::Battlefield {
         push(
             "a permanent",
             build(Zone::Battlefield, tapped, except, when_you_do),

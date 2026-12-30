@@ -26,7 +26,9 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::{self, discarded};
 use crate::state::{Memo, State, Zone};
 use crate::table::{Capability, GameTable};
-use crate::{fixed::Full, ids::Seat, stack::trigger, zone::Place, zones::piles};
+use crate::{
+    fixed::Full, ids::Seat, stack::trigger, zone::Place, zones::kept_counters, zones::piles,
+};
 
 mod entry_counters;
 mod leaving;
@@ -450,6 +452,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         None => crate::PlayerSet::NOBODY,
         Some(shuffled) => shuffled::reveal(s, sink, shuffled, moves.as_slice()),
     };
+    // The objects whose counters go with them, read while the layer results still stand.
+    let keepers = kept_counters::keepers(s, t, moves.iter().map(|each| (each.0, each.2)));
     // Revolt, void, morbid, descend and the counts of sacrifices and discards read pre-move controllers and types
     // before any tally write marks `derived_dirty` for a static ability that reads a tally in
     // layers. One AND and four
@@ -486,7 +490,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         let cast_from = origin::cast_from(s, t, slot, from);
         let cast = from == Zone::Stack && origin::was_cast_by_controller(s, t, slot);
         let held = origin::held_as_cast(s, t, slot, from);
-        s.move_object(sink, slot, dest, place_of(slot))?;
+        if keepers.contains(slot) {
+            s.move_object_with_counters(sink, slot, dest, place_of(slot))?;
+        } else {
+            s.move_object(sink, slot, dest, place_of(slot))?;
+        }
         if dest == Zone::Graveyard && buried::asks(t) {
             buried::note(s, t, slot, from)?;
         }
@@ -530,7 +538,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     }
     if let Some(parts) = &parts {
         let place = bottomed.map_or(place, |_| Place::Bottom);
-        crate::zones::command::parted(s, sink, parts.as_slice(), place)?;
+        crate::zones::command::parted(s, t, sink, parts.as_slice(), place)?;
     }
     for arranged in arranged.into_iter().flatten() {
         topped::settle(s, sink, arranged)?;

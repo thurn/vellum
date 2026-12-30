@@ -13,6 +13,7 @@ pub mod counters;
 pub mod drawing;
 pub mod emblems;
 mod face_down;
+pub(crate) mod kept_counters;
 pub mod library;
 pub mod outside;
 pub(crate) mod piles;

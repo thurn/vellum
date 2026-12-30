@@ -121,6 +121,9 @@ impl Ctx {
         if let Some(text) = self.hand_action(ability) {
             return text;
         }
+        if let Some(text) = self.kept_counters(ability) {
+            return text;
+        }
         if let Some(room) = ability.room_of() {
             return self.room(room, ability);
         }

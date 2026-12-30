@@ -18,6 +18,7 @@ mod conditional;
 mod gained;
 mod groups;
 mod other_abilities;
+mod place;
 mod spells;
 pub(in crate::render) use conditional::with_type_counters;
 use conditional::{given_supertypes, subtype_and_card_types, tapped_attacking_before};
@@ -553,16 +554,7 @@ impl Ctx {
         duration: Duration,
     ) -> String {
         let this = self.this.clone();
-        let (kind, place) = if zone == Zone::Graveyard {
-            let card = if of.says_put_there() {
-                Kind::Card(Some(zone))
-            } else {
-                Kind::Card(None)
-            };
-            (card, "in a graveyard")
-        } else {
-            (Kind::Permanent, "on the battlefield")
-        };
+        let (kind, place) = place::copied_in(of, zone);
         let mut noun = self.noun(of, kind);
         let plain = noun.singular(kind);
         let changes = except
@@ -582,7 +574,12 @@ impl Ctx {
             noun.before_with(place.to_owned());
             let put_there =
                 put_there(of, false).map_or_else(String::new, |said| format!(" {said}"));
-            format!("any {}{put_there}", noun.singular(kind))
+            let named = format!("{}{put_there}", noun.singular(kind));
+            if zone == Zone::Exile {
+                with_article(&named)
+            } else {
+                format!("any {named}")
+            }
         };
         let how = if tapped { " tapped" } else { "" };
         let clause = if duration == Duration::Indefinite {

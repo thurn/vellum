@@ -61,7 +61,8 @@ pub(super) fn leaving_hand<L: Layout>(
 ) -> Result<Box<State<L>>, Full> {
     let mut after = Box::new(s.clone());
     let mut sink = crate::replacement::event::Sink::off();
-    after.move_object(&mut sink, slot, Zone::Stack, crate::zone::Place::Top)?;
+    let (to, place) = (Zone::Stack, crate::zone::Place::Top);
+    crate::zones::kept_counters::move_object(&mut after, t, &mut sink, slot, to, place)?;
     crate::continuous::layers::refresh(&mut after, t, &mut sink)?;
     Ok(after)
 }

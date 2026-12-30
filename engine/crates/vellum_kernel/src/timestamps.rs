@@ -29,6 +29,14 @@ impl<L: Layout> State<L> {
         timestamp
     }
 
+    /// Makes sure that the next `n` timestamps are given without numbering the live ones again
+    /// ([`State::take_timestamp`]).
+    pub(crate) fn leave_timestamps(&mut self, n: u16) {
+        if self.zones.next_timestamp >= u16::MAX - n {
+            self.renumber_timestamps();
+        }
+    }
+
     /// Gives the permanents of `order`, which took their timestamps together, those same
     /// timestamps again in the order listed: the earliest to the first. So the rules order
     /// permanents that entered the battlefield together ([CR 613.7m]): "If two or more objects

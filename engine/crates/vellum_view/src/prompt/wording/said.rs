@@ -376,12 +376,14 @@ impl Holes<'_> {
                     Msg::prompt_choose_title(one)
                 })
             },
-            Purpose::EnterAsCopy if matches!(zone, Some(Zone::Graveyard)) => Said::picks(named(
-                what,
-                |what| Msg::prompt_enter_as_copy_card(what),
-                Msg::prompt_enter_as_copy_title(),
-            ))
-            .declining(),
+            Purpose::EnterAsCopy if matches!(zone, Some(Zone::Graveyard | Zone::Exile)) => {
+                Said::picks(named(
+                    what,
+                    |what| Msg::prompt_enter_as_copy_card(what),
+                    Msg::prompt_enter_as_copy_title(),
+                ))
+                .declining()
+            }
             Purpose::EnterAsCopy => Said::picks(Msg::prompt_enter_as_copy_title()).declining(),
             // The stack shows only the ability that returns the Aura, so the title names it.
             Purpose::Enchant => Said::picks(

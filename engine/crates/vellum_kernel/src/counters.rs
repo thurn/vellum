@@ -20,6 +20,7 @@
 //!
 //! Implements: CR 122.2
 
+mod kept;
 mod known;
 pub use known::{Attachments, KnownCounts};
 
