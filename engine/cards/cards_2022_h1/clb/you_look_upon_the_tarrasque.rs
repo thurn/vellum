@@ -79,7 +79,6 @@ pub mod scenarios {
                 ME.targets(Prop::Vanilla),
                 Resolve,
                 ME.passes(),
-                THEM.passes(),
                 ME.attacks_with(Prop::Vanilla),
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.has(Zone::Graveyard, Card::WindDrake, 1),
