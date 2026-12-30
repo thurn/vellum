@@ -44,32 +44,61 @@ pub(super) fn restored(
     mut products: Option<Vec<Product>>,
     short: Option<&Shortfall>,
 ) -> Option<Vec<Product>> {
-    if let (Some(items), Some(short)) = (&mut products, short)
-        && let Ok(Some(config)) = crate::manifests::read_config(checkout)
-        && let Ok(Some(manifest)) = crate::manifests::in_tree(checkout, &config.repository.checks)
-    {
-        for item in items {
-            if let Some(product) = manifest.products.get(&item.name) {
-                item.apply_shortfall(&product.outputs, short);
-            }
-        }
+    if let (Some(items), Some(short)) = (&mut products, short) {
+        let gone: Vec<&str> = short.left_out.iter().map(|(dir, _)| dir.as_str()).collect();
+        mark_missing(
+            checkout,
+            items,
+            &gone,
+            ("left out", "for lack of disk space"),
+        );
     }
     products
 }
 
+/// Records that cleanup deleted `dir` after the restore, so that [`rebuild_reason`] can say
+/// why a product the pack brought compiles again. A product that already lost all its
+/// outputs keeps the first reason.
+pub(in crate::trees) fn discarded(checkout: &Path, dir: &str) {
+    let file = record_file(checkout).with_extension("cloud-pack-products");
+    let Some((revision, mut products)) = fs::read(&file)
+        .ok()
+        .and_then(|data| serde_json::from_slice::<(String, Vec<Product>)>(&data).ok())
+    else {
+        return;
+    };
+    mark_missing(
+        checkout,
+        &mut products,
+        &[dir],
+        ("discarded", "to free disk space"),
+    );
+    if let Ok(data) = serde_json::to_vec(&(revision, products)) {
+        let _ = fs::write(file, data);
+    }
+}
+
+/// Marks each product whose declared outputs lie in a folder of `gone`.
+fn mark_missing(checkout: &Path, items: &mut [Product], gone: &[&str], why: (&str, &str)) {
+    if let Ok(Some(config)) = crate::manifests::read_config(checkout)
+        && let Ok(Some(manifest)) = crate::manifests::in_tree(checkout, &config.repository.checks)
+    {
+        for item in items {
+            if let Some(product) = manifest.products.get(&item.name) {
+                item.lose(&product.outputs, gone, why);
+            }
+        }
+    }
+}
+
 impl Product {
-    fn apply_shortfall(&mut self, outputs: &[String], short: &Shortfall) {
+    fn lose(&mut self, outputs: &[String], gone: &[&str], (how, why): (&str, &str)) {
         if self.state == "omitted" {
             return;
         }
         let missing: Vec<_> = outputs
             .iter()
-            .filter(|path| {
-                short
-                    .left_out
-                    .iter()
-                    .any(|(dir, _)| Path::new(path).starts_with(dir))
-            })
+            .filter(|path| gone.iter().any(|dir| Path::new(path).starts_with(dir)))
             .cloned()
             .collect();
         if missing.is_empty() {
@@ -84,11 +113,7 @@ impl Product {
         if !self.reason.is_empty() {
             self.reason.push_str(", ");
         }
-        let _ = write!(
-            self.reason,
-            "left out {} for lack of disk space",
-            missing.join(", ")
-        );
+        let _ = write!(self.reason, "{how} {} {why}", missing.join(", "));
     }
 }
 

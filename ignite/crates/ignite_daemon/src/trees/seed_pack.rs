@@ -61,6 +61,7 @@ use serde::Deserialize;
 #[path = "seed_products.rs"]
 mod products;
 pub use products::Product;
+pub(super) use products::discarded;
 pub(crate) use products::rebuild_reason;
 
 use super::Trees;
