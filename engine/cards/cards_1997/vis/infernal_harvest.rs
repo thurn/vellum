@@ -27,41 +27,40 @@ pub mod scenarios {
     const BEAR: &str = Prop::GreenCreature;
     const FLIER: &str = Prop::Flier;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("returning two Swamps deals one damage to each of two creatures")
-                .battlefield(P0, &[Card::Swamp; 4])
-                .hand(P0, &[HARVEST])
-                .battlefield(P1, &[BEAR, FLIER])
-                .actions(&[
-                    ME.casts(HARVEST),
-                    ME.x(2),
-                    ME.target_count(2),
-                    ME.targets(BEAR),
-                    ME.picks(Card::Swamp),
-                    ME.picks(Card::Swamp),
-                    Resolve,
-                    ME.has(Zone::Graveyard, HARVEST, 1),
-                    ME.has(Zone::Hand, Card::Swamp, 2),
-                    THEM.controls(BEAR, 1),
-                ]),
-            // Fling reads what its cost sacrificed, so this game keeps what costs take.
-            Scenario::new("X stays 2 in a game that keeps what costs take")
-                .battlefield(P0, &[Card::Swamp; 4])
-                .hand(P0, &[HARVEST])
-                .battlefield(P1, &[BEAR, FLIER])
-                .hand(P1, &[Card::Fling])
-                .interaction(&[Card::Fling])
-                .actions(&[
-                    ME.casts(HARVEST),
-                    ME.x(2),
-                    ME.target_count(1),
-                    ME.targets(BEAR),
-                    ME.picks(Card::Swamp),
-                    ME.picks(Card::Swamp),
-                    Resolve,
-                    ME.has(Zone::Hand, Card::Swamp, 2),
-                    THEM.has(Zone::Graveyard, BEAR, 1),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("returning two Swamps deals one damage to each of two creatures")
+            .battlefield(P0, &[Card::Swamp; 4])
+            .hand(P0, &[HARVEST])
+            .battlefield(P1, &[BEAR, FLIER])
+            .actions(&[
+                ME.casts(HARVEST),
+                ME.x(2),
+                ME.target_count(2),
+                ME.targets(BEAR),
+                ME.picks(Card::Swamp),
+                ME.picks(Card::Swamp),
+                Resolve,
+                ME.has(Zone::Graveyard, HARVEST, 1),
+                ME.has(Zone::Hand, Card::Swamp, 2),
+                THEM.controls(BEAR, 1),
+            ]),
+        // Fling reads what its cost sacrificed, so this game keeps what costs take.
+        Scenario::new("X stays 2 in a game that keeps what costs take")
+            .battlefield(P0, &[Card::Swamp; 4])
+            .hand(P0, &[HARVEST])
+            .battlefield(P1, &[BEAR, FLIER])
+            .hand(P1, &[Card::Fling])
+            .interaction(&[Card::Fling])
+            .actions(&[
+                ME.casts(HARVEST),
+                ME.x(2),
+                ME.target_count(1),
+                ME.targets(BEAR),
+                ME.picks(Card::Swamp),
+                ME.picks(Card::Swamp),
+                Resolve,
+                ME.has(Zone::Hand, Card::Swamp, 2),
+                THEM.has(Zone::Graveyard, BEAR, 1),
+            ]),
+    ];
 }
