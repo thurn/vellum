@@ -21,6 +21,7 @@ was not found and fixed in the same session. Newest first.
   card where it is. Review found it before the card landed. Guard: the scenario
   "a land made basic in the library is no nonbasic land to Cornered Market" in
   `vellum_cards::library::unchosen_and_basic`.
+
 - A Clone that Desertion put onto the battlefield was not asked what to copy.
   The resolution is only asked choices when an instruction says it may put a
   permanent onto the battlefield, and a catch-all arm said no instruction about
