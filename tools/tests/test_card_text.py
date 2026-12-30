@@ -209,6 +209,10 @@ def compared(oracle: str, rendered: str) -> Diff:
             "When enchanted Forest dies, if Bear is a card you own, you may return Bear "
             "to its owner's hand.",
         ),
+        (
+            "Return target card with mana value less than or equal to its power.",
+            "Return target card with mana value X or less, where X is its power.",
+        ),
     ],
 )
 def test_the_same_words_pass_except_for_a_card_that_needs_its_exact_text(
