@@ -188,6 +188,7 @@ impl Ctx {
                 | PaidAmount::CountersPaid
                 | PaidAmount::TotalPowerPaid
                 | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpentOnX(_)
                 | PaidAmount::ColorSpent(..)
                 | PaidAmount::TimesKickedOf(_)
                 | PaidAmount::TimesPaid(_)

@@ -27,6 +27,7 @@ impl Amount {
             | Amount::Paid(
                 PaidAmount::CountersPaid
                 | PaidAmount::TotalPowerPaid
+                | PaidAmount::ColorSpentOnX(_)
                 | PaidAmount::ColorsSpent
                 | PaidAmount::ActivationColorsSpent
                 | PaidAmount::ActivationManaFrom(_)

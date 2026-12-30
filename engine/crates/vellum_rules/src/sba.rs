@@ -168,6 +168,7 @@ fn before_state_actions<L: Layout>(
         if s.end_unbound() | s.end_without_counters(t) | s.end_untapped() {
             layers::refresh(s, t, sink)?;
         }
+        crate::stack::delayed_triggers::end_unbound(s, t);
         // Read of the characteristics that those endings left.
         crate::continuous::bound::settle_unmatched(s, t, sink)?;
     }

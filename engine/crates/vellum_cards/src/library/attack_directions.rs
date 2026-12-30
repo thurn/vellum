@@ -31,6 +31,8 @@ const GROUND: &str = props::VANILLA.card;
 const FLIER: &str = props::FLIER.card;
 const WALKER: &str = props::PLANESWALKER.card;
 
+const BARRIER: &str = names::MYSTIC_BARRIER;
+
 const LEFT: Pick = Pick::Number { n: 0 };
 const RIGHT: Pick = Pick::Number { n: 1 };
 
@@ -152,6 +154,93 @@ const NEAREST: &[Scenario] = &[
             advance_to(1, TurnStep::PostcombatMain),
             Player(P1).life(20),
             Player(P2).life(18),
+        ]),
+];
+
+/// Three players, each with a creature that can't block, and the first of them with lands to cast
+/// Mystic Barrier.
+const WALLED: Scenario = Scenario::setup()
+    .seats(3)
+    .library(P0, &[PLAINS; 4])
+    .library(P1, &[PLAINS; 4])
+    .library(P2, &[PLAINS; 4])
+    .battlefield(P0, &[GROUND, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS])
+    .permanents(P1, &[Permanent::new(GROUND).tapped()]);
+
+/// The direction chosen last for a permanent limits every player's attacks, from that player's own
+/// seat, and nothing is limited before the first choice.
+const BARRED: &[Scenario] = &[
+    WALLED
+        .titled("Mystic Barrier's left sends each player's creature at the next player")
+        .hand(P0, &[BARRIER])
+        .actions(&[
+            ME.casts(BARRIER),
+            Resolve,
+            Resolve,
+            ME.chooses_named("Left"),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            // One player is left to attack, so the creature is asked nothing more.
+            ME.attacks_with(GROUND),
+            advance_to(1, TurnStep::PostcombatMain),
+            Player(P1).life(18),
+            Player(P2).life(20),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            Player(P1).passes(),
+            Player(P1).attacks_with(GROUND),
+            advance_to(2, TurnStep::PostcombatMain),
+            Player(P0).life(20),
+            Player(P2).life(18),
+        ]),
+    WALLED
+        .titled("Mystic Barrier's right sends a creature at the player before its controller")
+        .hand(P0, &[BARRIER])
+        .actions(&[
+            ME.casts(BARRIER),
+            Resolve,
+            Resolve,
+            ME.chooses_named("Right"),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GROUND),
+            advance_to(1, TurnStep::PostcombatMain),
+            Player(P1).life(20),
+            Player(P2).life(18),
+        ]),
+    WALLED
+        .titled("Mystic Barrier limits nothing before its first choice")
+        .battlefield(P0, &[GROUND, BARRIER])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GROUND),
+            attacks(ME, Player(P2)),
+            advance_to(1, TurnStep::PostcombatMain),
+            Player(P2).life(18),
+        ]),
+    WALLED
+        .titled("two Mystic Barriers with different directions let nobody attack")
+        .battlefield(
+            P0,
+            &[
+                GROUND, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+                PLAINS,
+            ],
+        )
+        .hand(P0, &[BARRIER, BARRIER])
+        .actions(&[
+            ME.casts(BARRIER),
+            Resolve,
+            Resolve,
+            ME.chooses_named("Left"),
+            ME.casts(BARRIER),
+            Resolve,
+            Resolve,
+            ME.chooses_named("Right"),
+            // Nothing can attack, so no attackers are asked for.
+            advance_to(1, TurnStep::PostcombatMain),
+            Player(P1).life(20),
+            Player(P2).life(20),
         ]),
 ];
 
@@ -466,6 +555,7 @@ const PLAYERS_ATTACK: &[Scenario] = &[
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TEYO, NEAREST),
+    (BARRIER, BARRED),
     (OATHKEEPER, WALKER_TAX),
     (SUIT, LENDING),
     (GRASP, GRASPED),

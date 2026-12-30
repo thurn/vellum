@@ -179,8 +179,18 @@ pub(super) fn x_options_with<L: Layout>(
         let c = &c;
         // The targets that an ability may choose with this X may lower its cost.
         let less = aimed::reduction_to_come(s, t, c.player, entry, c.spec, &[], x);
-        let Ok(cost) = total_cost_raised(s, t, &probe, c, 0, raise.mana) else {
-            return Ok(false);
+        let cost = match total_cost_raised(s, t, &probe, c, 0, raise.mana) {
+            Ok(cost) => cost,
+            // A small layout has no room for so many hybrid symbols, which stand for an X that mana
+            // of two colors may pay for. A large one does, so this X may still be payable there.
+            Err(full)
+                if std::mem::size_of::<L::Count>() == 1
+                    && t.can(Capability::SpendOnlyOnX)
+                    && spell.is_some_and(|(face, ..)| face.x_colors().is_some()) =>
+            {
+                return Err(full);
+            }
+            Err(_) => return Ok(false),
         };
         let cost = target_costs::raised(cost, -i64::from(less));
         if payability.covers(s, t, c, &probe, cost)? {

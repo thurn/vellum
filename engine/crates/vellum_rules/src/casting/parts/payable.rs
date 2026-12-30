@@ -134,6 +134,7 @@ fn spell_parts_payable<L: Layout>(
             // The total mana already includes this amount (see CR 601.2f).
             | CostPart::ManaForOthersInGraveyard(_)
             // The total mana says it for the X announced later ([`super::costs`]).
+            | CostPart::SpendOnlyOnXColors(_)
             | CostPart::SpendOnlyOnX(_)
             // X may be 0; the X offered later stops at the hand ([`x_objects_fit`]).
             | CostPart::DiscardAtRandomX

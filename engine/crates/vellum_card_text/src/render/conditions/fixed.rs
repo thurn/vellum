@@ -406,6 +406,7 @@ impl Ctx {
             | Amount::Paid(
                 PaidAmount::TotalPowerPaid
                 | PaidAmount::CrewPaymentCount
+                | PaidAmount::ColorSpentOnX(_)
                 | PaidAmount::ColorSpent(..)
                 | PaidAmount::ManaSpent(_)
                 | PaidAmount::ManaSpentFrom { .. }

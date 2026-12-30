@@ -57,7 +57,9 @@ fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
                 })
                 .sum();
             // Enough of the only kind that may pay for X to announce a nonzero X.
-            let x = if face.x_mana() == Some(color) {
+            let x = if face.x_mana() == Some(color)
+                || (face.x_colors()).is_some_and(|colors| colors.0 & 1 << color.index() != 0)
+            {
                 u16::from(face.cost.x)
             } else {
                 0

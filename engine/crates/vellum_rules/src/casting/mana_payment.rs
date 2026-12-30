@@ -506,6 +506,31 @@ pub(super) fn plans<L: Layout>(
     cost: &mut PaymentCost<L>,
     greedy: bool,
 ) -> Result<Plans<L>, Full> {
+    if !super::costs::counts(t, top(s)) {
+        return plans_permitted(s, t, sink, c, cost, greedy);
+    }
+    let ways = super::costs::most_counted_first(t, top(s), *cost);
+    let last = ways.len() - 1;
+    for (place, mut way) in ways.into_iter().enumerate() {
+        let plans = plans_permitted(s, t, sink, c, &mut way, greedy)?;
+        if place == last || !plans.is_empty() {
+            *cost = way;
+            return Ok(plans);
+        }
+    }
+    unreachable!("the cost itself is the last way to pay it")
+}
+
+/// [`plans`] for one way to pay for X.
+#[inline]
+fn plans_permitted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    cost: &mut PaymentCost<L>,
+    greedy: bool,
+) -> Result<Plans<L>, Full> {
     if t.rules_of(RuleKind::SpendAsAnyColorForAnything).is_empty() {
         return plans_as(s, t, sink, c, cost, greedy);
     }

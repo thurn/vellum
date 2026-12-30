@@ -12,6 +12,10 @@ pub enum SeatDirection {
     Left,
     /// "Right": the opponent whose turn comes last.
     Right,
+    /// “Each player may attack only the nearest opponent in the last chosen direction and
+    /// planeswalkers controlled by that opponent”: the last [`crate::ChosenKind::Direction`] of the
+    /// permanent whose static ability it is. Before its first choice the ability limits nothing.
+    Chosen,
 }
 
 impl SeatDirection {
@@ -20,6 +24,16 @@ impl SeatDirection {
         match self {
             SeatDirection::Left => "left",
             SeatDirection::Right => "right",
+            SeatDirection::Chosen => "last chosen direction",
+        }
+    }
+
+    /// Where the nearest opponent is said to be: "to the left", "in the last chosen direction".
+    pub const fn way(self) -> &'static str {
+        match self {
+            SeatDirection::Left => "to the left",
+            SeatDirection::Right => "to the right",
+            SeatDirection::Chosen => "in the last chosen direction",
         }
     }
 }

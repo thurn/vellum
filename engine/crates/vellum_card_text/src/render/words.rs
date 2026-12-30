@@ -16,6 +16,15 @@ pub(super) fn x_spending_restriction(color: ManaColor) -> String {
     format!("Spend only {} mana on X.", mana_color(color))
 }
 
+/// "Spend only black and/or red mana on X.": [`x_spending_restriction`] of two colors.
+pub(super) fn x_spending_colors(colors: crate::Colors) -> String {
+    let names: Vec<&str> = (ManaColor::ALL.into_iter().take(5))
+        .filter(|color| colors.0 & (1 << color.index()) != 0)
+        .map(mana_color)
+        .collect();
+    format!("Spend only {} mana on X.", names.join(" and/or "))
+}
+
 /// The name of a zone each player has one of: "library", "hand"
 /// ([CR 400.1](https://yawgatog.com/resources/magic-rules/#R4001)).
 pub(super) fn zone_name(zone: Zone) -> &'static str {

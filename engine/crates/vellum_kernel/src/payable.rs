@@ -318,6 +318,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::GetPoison(_)
+        | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::RollDie(_)

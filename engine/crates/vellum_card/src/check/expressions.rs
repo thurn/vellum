@@ -60,6 +60,15 @@ impl Scope<'_> {
             {
                 Ok(())
             }
+            // Only a payment for a spell's own {X} is counted, for the spell as it resolves.
+            Amount::Paid(PaidAmount::ColorSpentOnX(_))
+                if !self.casting() && matches!(self.ability.kind(), crate::AbilityKind::Spell) =>
+            {
+                Ok(())
+            }
+            Amount::Paid(PaidAmount::ColorSpentOnX(_)) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::ColorSpentOnX) outside a spell's own ability",
+            )),
             Amount::Paid(PaidAmount::ColorSpent(..)) => Err(Malformed::NotYet(
                 "Amount::Paid(PaidAmount::ColorSpent) outside the object's own entering",
             )),

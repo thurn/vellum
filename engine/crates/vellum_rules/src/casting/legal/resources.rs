@@ -67,6 +67,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::GetPoison(_)
         | CostPart::DiscardAtRandom(_) | CostPart::DiscardAtRandomX | CostPart::RollDie(_)
         // `granter_payable` says whether it is there.
+        | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)
@@ -203,6 +204,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)
         | CostPart::BeholdMany { .. }
+        | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

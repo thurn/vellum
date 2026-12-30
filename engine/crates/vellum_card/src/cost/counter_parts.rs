@@ -249,6 +249,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
             | CostPart::RollDie(_)
+            | CostPart::SpendOnlyOnXColors(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)

@@ -198,6 +198,12 @@ impl Ctx {
                 super::super::words::symbol(color),
                 self.objects(objects)
             ),
+            Amount::Paid(PaidAmount::ColorSpentOnX(color)) => {
+                format!(
+                    "the amount of {} spent on X",
+                    super::super::words::symbol(color)
+                )
+            }
             Amount::Paid(PaidAmount::ManaSpentFrom { objects, from }) => {
                 self.mana_from(objects, from)
             }

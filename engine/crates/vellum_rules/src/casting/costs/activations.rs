@@ -5,6 +5,7 @@
 //!
 //! Implements: none. It finds the changes that the parent module's total cost counts.
 
+use vellum_card::mana::{Hybrid, HybridCounts as _};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::{Ability, Cost, ManaCost};
@@ -417,17 +418,25 @@ pub(super) fn restrict_x<N: vellum_card::mana::SymbolCount>(
     x: u64,
     reduction: u64,
 ) -> Result<(), Full> {
-    let Some(color) = printed.spend_only_on_x() else {
+    let color = printed.spend_only_on_x();
+    let colors = printed.spend_only_on_x_colors();
+    if color.is_none() && colors.is_none() {
         return Ok(());
-    };
+    }
     let announced = x.saturating_mul(printed.mana.x.into());
     let needed = announced.saturating_sub(reduction).min(cost.generic.into());
-    let symbols = &mut cost.symbols[color.index()];
-    let total = (*symbols)
-        .into()
-        .checked_add(needed)
-        .ok_or_else(Full::here)?;
-    *symbols = N::try_from(total).map_err(|_| Full::here())?;
+    if let Some(color) = color {
+        let symbols = &mut cost.symbols[color.index()];
+        let total = (*symbols)
+            .into()
+            .checked_add(needed)
+            .ok_or_else(Full::here)?;
+        *symbols = N::try_from(total).map_err(|_| Full::here())?;
+    } else if let Some(pair) = colors.and_then(|colors| Hybrid::pair(colors.0)) {
+        // Mana of either color pays for each, as it does for a hybrid symbol of the two.
+        let total = cost.hybrid.count(pair).saturating_add(needed);
+        cost.hybrid = (cost.hybrid.try_with_count(pair, total)).ok_or_else(Full::here)?;
+    }
     cost.generic -= N::try_from(needed).map_err(|_| Full::here())?;
     Ok(())
 }

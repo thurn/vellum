@@ -50,6 +50,13 @@ impl Trigger {
             )
             .next();
 
+    /// "When this creature leaves the battlefield or becomes untapped", of the source of the ability
+    /// that says it: a delayed trigger that fires once (see CR 603.7b), whoever controls the source by
+    /// then. Giant Oyster.
+    pub const NEXT_UNTAPPED_OR_LEFT: Trigger = Trigger::BECOMES_UNTAPPED
+        .also(&const { Trigger::LEAVES.next() })
+        .next();
+
     /// Whether it is a delayed trigger that waits, once, for its own source to become untapped or
     /// to change control ([`Trigger::NEXT_UNTAPPED_OR_LOST`]).
     pub const fn waits_on_its_source(&self) -> bool {

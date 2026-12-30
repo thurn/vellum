@@ -308,6 +308,7 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::Behold(_)
             | CostPart::BeholdAndExile(_)
             | CostPart::BeholdMany { .. }
+            | CostPart::SpendOnlyOnXColors(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)

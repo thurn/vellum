@@ -293,6 +293,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
         ChosenKind::NonbasicLandType => "a nonbasic land type".to_owned(),
         ChosenKind::CardType => "a card type".to_owned(),
         ChosenKind::Parity => "odd or even".to_owned(),
+        ChosenKind::Direction => "left or right".to_owned(),
         // The face's own words are listed instead ([`anchors`]).
         ChosenKind::Anchor => "an anchor word".to_owned(),
         ChosenKind::WordOfEach => "a word for each player".to_owned(),
@@ -333,6 +334,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         }
         ChosenKind::Word => "with the chosen word",
         ChosenKind::Parity => "with mana value of the chosen quality",
+        ChosenKind::Direction => "in the chosen direction",
         ChosenKind::Anchor | ChosenKind::WordOfEach => "of the chosen word",
         ChosenKind::Number { .. } => "of the chosen number",
         ChosenKind::Keywords => "with the chosen abilities",
@@ -363,6 +365,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         ChosenKind::Word | ChosenKind::Anchor | ChosenKind::WordOfEach => ("word", "words"),
         ChosenKind::Player | ChosenKind::Opponent | ChosenKind::TwoPlayers => ("player", "players"),
         ChosenKind::Parity => ("quality", "qualities"),
+        ChosenKind::Direction => ("direction", "directions"),
         ChosenKind::Number { .. } => ("number", "numbers"),
         ChosenKind::Keywords => ("ability", "abilities"),
     };

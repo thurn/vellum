@@ -62,6 +62,7 @@ pub(super) fn other_parts_payable<L: Layout>(
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)
         | CostPart::BeholdMany { .. }
+        | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)
@@ -134,6 +135,7 @@ pub(super) fn pay_other_parts<L: Layout>(
             | CostPart::Behold(_)
             | CostPart::BeholdAndExile(_)
             | CostPart::BeholdMany { .. }
+            | CostPart::SpendOnlyOnXColors(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)

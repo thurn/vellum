@@ -130,6 +130,29 @@ impl crate::Face {
     pub fn x_mana(&self) -> Option<crate::ManaColor> {
         Cost::of(self.cost, self.additional_cost).spend_only_on_x()
     }
+
+    /// The two colors whose mana alone may pay for the {X} of its mana cost
+    /// ([`CostPart::SpendOnlyOnXColors`]).
+    pub fn x_colors(&self) -> Option<crate::Colors> {
+        Cost::of(self.cost, self.additional_cost).spend_only_on_x_colors()
+    }
+
+    /// The color whose mana spent on X its spell ability counts
+    /// ([`crate::PaidAmount::ColorSpentOnX`]).
+    pub fn color_counted_on_x(&self) -> Option<crate::ManaColor> {
+        let mut counted = None;
+        for ability in self.abilities {
+            ability.walk(&mut |node| {
+                if let crate::Node::Amount(crate::Amount::Paid(crate::PaidAmount::ColorSpentOnX(
+                    color,
+                ))) = node
+                {
+                    counted = Some(*color);
+                }
+            });
+        }
+        counted
+    }
 }
 
 impl Cost {
@@ -139,6 +162,18 @@ impl Cost {
             for part in self.parts {
                 if let CostPart::SpendOnlyOnX(color) = part {
                     return Some(*color);
+                }
+            }
+        }
+        None
+    }
+
+    /// The two colors of mana that alone may pay for the {X} symbols in this cost.
+    pub fn spend_only_on_x_colors(&self) -> Option<crate::Colors> {
+        if self.has_x_symbol() && self.kinds & kinds::OTHER != 0 {
+            for part in self.parts {
+                if let CostPart::SpendOnlyOnXColors(colors) = part {
+                    return Some(*colors);
                 }
             }
         }

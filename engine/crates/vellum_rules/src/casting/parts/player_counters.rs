@@ -162,6 +162,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::DiscardAtRandom(_)
         | CostPart::DiscardAtRandomX
         | CostPart::RollDie(_)
+        | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

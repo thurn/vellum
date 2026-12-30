@@ -123,6 +123,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
             | PaidAmount::SnowManaSpent
             | PaidAmount::UpkeepManaSpent(_)
             | PaidAmount::ManaSpentOnEntrants
+            | PaidAmount::ColorSpentOnX(_)
             | PaidAmount::ColorSpent(..)
             | PaidAmount::ManaSpent(_),
         )

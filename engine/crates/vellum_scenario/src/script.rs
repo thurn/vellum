@@ -239,6 +239,7 @@ pub(crate) fn value_name<L: Layout>(
         ChosenValue::NonbasicLandType(n) => vellum_engine::chosen::nonbasic_land_type(n)?.name(),
         ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1,
         ChosenValue::Parity(n) => PARITIES[usize::from(n)],
+        ChosenValue::Direction(n) => vellum_engine::chosen::DIRECTIONS[usize::from(n)],
         ChosenValue::Anchor(n) => t.anchor(n)?.word(),
         ChosenValue::CreatureType(Some(n)) => t
             .subtypes()

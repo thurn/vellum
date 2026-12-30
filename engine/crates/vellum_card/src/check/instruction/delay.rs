@@ -2,6 +2,7 @@
 
 use super::super::trigger::{self as trigger_checks, counts_damage};
 use super::{Checked, Malformed, Scope};
+use crate::ability::AbilityKind;
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::ids::Zone;
 
@@ -64,7 +65,10 @@ impl Scope<'_> {
                                 && object.is_some()
                                 && trigger_checks::carries_until(trigger))
                             || (matches!(object, Some(Objects::Those))
-                                && trigger_checks::while_exiled(trigger)))
+                                && trigger_checks::while_exiled(trigger))
+                            || (object.is_some()
+                                && matches!(self.ability.kind(), AbilityKind::Activated | AbilityKind::Triggered)
+                                && trigger_checks::while_source(trigger)))
                         && !matches!(trigger.event, crate::TriggerEvent::Reflexive)
                 }
                 None => false,

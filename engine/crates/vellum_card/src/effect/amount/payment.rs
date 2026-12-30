@@ -151,6 +151,13 @@ pub enum PaidAmount {
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     ColorSpent(Objects, crate::ManaColor),
+    /// “The amount of that color of mana spent on X”, by the resolving spell, whose {X} only mana of
+    /// two colors may pay for ([`crate::CostPart::SpendOnlyOnXColors`]). Mana spent on the rest of the
+    /// cost doesn't count, and of mana that could have paid for either part, as much as can counts
+    /// for X. A copy of the spell reads 0 ([CR 707.10]). Soul Burn.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    ColorSpentOnX(crate::ManaColor),
     /// "For each {B} or {R} spent this way": how much mana of any of these colors was spent to
     /// pay the permanent's cumulative upkeep, carried on a [`crate::TriggerEvent::CumulativeUpkeepPaid`]
     /// trigger. Balduvian Fallen.
