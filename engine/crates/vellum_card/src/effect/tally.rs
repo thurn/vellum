@@ -465,6 +465,14 @@ pub enum Tally {
     ///
     /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
     CreatedMatching(&'static Filter),
+    /// "Lands this player tapped for mana this turn" ([CR 106.12]): "To 'tap [a permanent] for
+    /// mana' is to activate a mana ability of that permanent that includes the {T} symbol in its
+    /// activation cost." Each activation counts, also one that adds no mana, and a land untapped and
+    /// tapped again counts twice, whatever became of the land. Desolation's "each player who tapped a land
+    /// for mana this turn", which also counts what was tapped before it entered.
+    ///
+    /// [CR 106.12]: https://yawgatog.com/resources/magic-rules/#R10612
+    LandsTappedForMana,
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.

@@ -322,6 +322,7 @@ impl Scope<'_> {
                     | StatValue::XPlus(_)
                     | StatValue::SourcePower
                     | StatValue::OwnPower
+                    | StatValue::OwnCounters(_)
                     | StatValue::BasePower
                     | StatValue::ControllerGraveyardCount
                     | StatValue::Amount(_)),
@@ -374,9 +375,9 @@ impl Scope<'_> {
             | Filter::SharesCreatureTypeWith(other)
             | Filter::SharesColorWith(other)
             | Filter::SharesLandTypeWith(other) => self.compared_names(other),
-            Filter::EquippedWith(inner) | Filter::ControllerHasAtMost(_, inner) => {
-                self.attached_equipment(inner)
-            }
+            Filter::EquippedWith(inner)
+            | Filter::ControllerControls(inner)
+            | Filter::ControllerHasAtMost(_, inner) => self.attached_equipment(inner),
             Filter::DealtDamageByMatchingThisTurn(Filter::OneOf(
                 crate::effect::Objects::AttachedTo,
             )) => Err(Malformed::NotYet(
@@ -450,6 +451,7 @@ impl Scope<'_> {
             | Filter::HasDealtCombatDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn

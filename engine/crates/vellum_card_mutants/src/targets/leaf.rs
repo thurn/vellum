@@ -65,6 +65,7 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::Modified | Filter::Equipped | Filter::Multicolored | Filter::ColorCount(_) => {
             modified::swaps(filter)
         }
+        Filter::AttackedYouThisTurn => modified::any_attack(),
         // Damage dealt to it by anything, and not by this creature alone.
         Filter::DealtDamageByThisThisTurn | Filter::DealtNoncombatDamageThisTurn => {
             modified::any_damage()

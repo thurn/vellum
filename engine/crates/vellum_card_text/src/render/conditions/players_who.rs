@@ -271,6 +271,19 @@ impl Ctx {
         if condition == Condition::All(&[]) {
             return (one, many);
         }
+        // "Each player who sacrificed a Plains this way".
+        if let Condition::Compare(
+            Amount::SacrificedMatching(&Filter::All([what @ .., Filter::Whose(Players::You)])),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ) = condition
+            && let [what] = what
+        {
+            let kind = Kind::Permanent;
+            let what = self.noun(*what, kind).indefinite(kind);
+            let who = format!("who sacrificed {what} this way");
+            return (format!("{one} {who}"), format!("{many} {who}"));
+        }
         if let Some((has, have)) = set_phrase(condition) {
             return (format!("{one} {has}"), format!("{many} {have}"));
         }

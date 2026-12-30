@@ -44,6 +44,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         Filter::Tapped => true,
         Filter::Not(filter)
         | Filter::EquippedWith(filter)
+        | Filter::ControllerControls(filter)
         | Filter::ControllerHasAtMost(_, filter) => mentions_tapped(*filter),
         Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_tapped),
         Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -87,6 +88,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -213,6 +215,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::AttackingPlayer(_) => true,
         Filter::Not(filter)
         | Filter::EquippedWith(filter)
+        | Filter::ControllerControls(filter)
         | Filter::ControllerHasAtMost(_, filter) => mentions_attacking(*filter),
         Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_attacking),
         Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -252,6 +255,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -411,6 +415,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Suspended => true,
         Filter::Not(filter)
         | Filter::EquippedWith(filter)
+        | Filter::ControllerControls(filter)
         | Filter::ControllerHasAtMost(_, filter) => mentions_counter(*filter),
         Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_counter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -455,6 +460,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn

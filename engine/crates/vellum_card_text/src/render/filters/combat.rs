@@ -68,6 +68,7 @@ pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
         }
         Filter::PutIntoGraveyardThisCombat => "that was put into a graveyard this combat",
         Filter::DealtCombatDamageToYouThisTurn => "that dealt combat damage to you this turn",
+        Filter::AttackedYouThisTurn => "that attacked you this turn",
         Filter::DealtDamageToYouThisTurn => "that dealt damage to you this turn",
         _ => return,
     };

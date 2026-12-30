@@ -99,6 +99,13 @@ pub enum StatValue {
     ///
     /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
     OwnPower,
+    /// "The number of these counters on it" ([CR 122.1]), as in Corrosion's "with mana value less than
+    /// or equal to the number of rust counters on it". The object the filter tests answers it, so its
+    /// reader passes no number for it, and an object with mana value 0 and no such counter passes
+    /// that one. Last known information does not answer it.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    OwnCounters(crate::CounterKind),
     /// "the number of cards in its controller's graveyard": evaluated per candidate object from
     /// the card count in that object's controller's graveyard (rechecked on resolution, see
     /// [CR 608.2b]). The object the filter tests answers it, so its reader passes no number for
@@ -239,6 +246,7 @@ impl Filter {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
@@ -306,6 +314,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
@@ -360,6 +369,7 @@ impl Filter {
                 value:
                     StatValue::Number(_)
                     | StatValue::OwnPower
+                    | StatValue::OwnCounters(_)
                     | StatValue::BasePower
                     | StatValue::ControllerGraveyardCount
                     | StatValue::Odd
@@ -654,6 +664,7 @@ impl Filter {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
@@ -707,6 +718,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)

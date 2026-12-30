@@ -148,6 +148,7 @@ pub(crate) fn printed(
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -283,6 +284,7 @@ pub(crate) fn printed(
         Filter::Stat { .. }
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
+        | Filter::ControllerControls(_)
         | Filter::GreatestOfController(..) | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)

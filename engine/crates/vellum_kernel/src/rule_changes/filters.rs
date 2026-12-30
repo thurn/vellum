@@ -151,6 +151,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -174,6 +175,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::InZone(_) => true,
         Filter::Not(filter)
         | Filter::EquippedWith(filter)
+        | Filter::ControllerControls(filter)
         | Filter::ControllerHasAtMost(_, filter) => of_a_permanent(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| of_a_permanent(filter))
@@ -245,6 +247,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::DiscardedByYouThisTurn
         | Filter::GraveArrival(_)
@@ -257,6 +260,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::SharesColorWithLibraryTop => true,
         Filter::Not(filter)
         | Filter::EquippedWith(filter)
+        | Filter::ControllerControls(filter)
         | Filter::ControllerHasAtMost(_, filter) => reads_block_rule_source(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().copied().any(reads_block_rule_source)

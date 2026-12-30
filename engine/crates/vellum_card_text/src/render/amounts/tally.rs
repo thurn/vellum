@@ -177,6 +177,9 @@ impl Ctx {
                     with_article(subtype.name())
                 )
             }
+            Tally::LandsTappedForMana => {
+                format!("the number of lands {who} tapped for mana {when}")
+            }
             Tally::CardsCycled => format!("the number of cards {who} cycled {when}"),
             Tally::GuessesAndPiles => format!(
                 "the number of spells and abilities that caused one or more players to guess or \

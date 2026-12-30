@@ -288,6 +288,7 @@ impl Evaluate for Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
@@ -327,6 +328,7 @@ impl Evaluate for Filter {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
@@ -418,6 +420,8 @@ pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i
         StatValue::XPlus(n) => i64::from(x) + i64::from(n),
         StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => i64::from(x),
         StatValue::Odd | StatValue::Even => unreachable!("`parity_holds` reads these"),
+        // Read of an object by its printed characteristics alone, which has no counters.
+        StatValue::OwnCounters(_) => 0,
         StatValue::ControllerGraveyardCount => unreachable!("only a target's filter reads it"),
     }
 }

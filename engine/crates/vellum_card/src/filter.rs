@@ -51,6 +51,13 @@ pub enum Filter {
     Tapped,
     /// Was declared as an attacker this turn (see CR 508.4).
     AttackedThisTurn,
+    /// "That attacked you this turn": declared as an attacker against the player who reads it
+    /// ([CR 508.6]), also in an earlier combat, whoever controls it now. An attack on a planeswalker
+    /// that player controls doesn't count, and a creature that left and came back has not attacked.
+    /// Jabari's Influence.
+    ///
+    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    AttackedYouThisTurn,
     /// Was declared as a blocker this turn, even if it has left combat since (see CR 509.1g).
     BlockedThisTurn,
     /// "That could have attacked this turn", the opposite of "creatures that couldn't attack": its
@@ -164,6 +171,12 @@ pub enum Filter {
     /// Controlled by a player who controls that many or fewer matching permanents.
     /// [Rules](identity_docs#controllerhasatmost).
     ControllerHasAtMost(u8, &'static Filter),
+    /// "Its controller controls a matching permanent": Seasinger's "creature whose controller
+    /// controls an Island". It is read as a target is chosen and again as the ability resolves
+    /// ([CR 608.2b]). An object off the battlefield passes nothing.
+    ///
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    ControllerControls(&'static Filter),
     /// Shares a creature type with a matching permanent, or with either commander in any
     /// zone for [`Filter::YOUR_COMMANDER_CARD`]. Creatures and kindreds share creature types
     /// (see CR 205.3m). One is enough and a changeling has all. The layers don't read it.

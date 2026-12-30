@@ -47,6 +47,9 @@ pub enum Met {
     Attacked(&'static Filter),
     /// It entered the battlefield under the player's control ([`Filter::EnteredUnderYouThisTurn`]).
     EnteredUnder,
+    /// It was declared as an attacker that attacks the player ([`Filter::AttackedYouThisTurn`]), and
+    /// not a planeswalker or a battle.
+    AttackedPlayer,
     /// The player put a counter on it, also as it entered ([`Filter::PutCounterOnThisTurn`]).
     PutCounterOn,
     /// The player put a +1/+1 counter on it, also as it entered
@@ -88,6 +91,8 @@ impl Met {
             Met::DealtCombatDamage(sources)
         } else if filter == Filter::EnteredUnderYouThisTurn {
             Met::EnteredUnder
+        } else if filter == Filter::AttackedYouThisTurn {
+            Met::AttackedPlayer
         } else if filter == Filter::PutCounterOnThisTurn {
             Met::PutCounterOn
         } else if filter == Filter::PutPlusOneCounterOnThisTurn {

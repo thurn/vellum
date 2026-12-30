@@ -12,7 +12,8 @@ impl Filter {
     pub const YOUR_COMMANDER_CARD: Self = Self::All(&[Self::Commander, Self::Owned(&Players::You)]);
 
     /// "Target opponent whose turn it is", for a player target. The condition is read
-    /// from the perspective of each candidate opponent.
+    /// from the perspective of each candidate opponent. Among the filters of a permanent target,
+    /// it is "target creature that player controls" (Delirium): only what that opponent controls.
     pub const ACTIVE_OPPONENT: Self = Self::Whose(&Players::Who(
         &Players::EachOpponent,
         &crate::Condition::TurnOf(Players::You),

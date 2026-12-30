@@ -179,6 +179,11 @@ pub(super) fn passes<L: Layout>(
                 || attached(s, t, i, Subtype::Aura, Some(d.controller))
         }
         Filter::Equipped => attached(s, t, i, Subtype::Equipment, None),
+        Filter::ControllerControls(accepted) => {
+            let controller = s.rows()[i].controller;
+            (0..s.battlefield().len())
+                .any(|j| s.rows()[j].controller == controller && passes(s, t, *accepted, j, by))
+        }
         Filter::ControllerHasAtMost(most, counted) => {
             controller_has_at_most(s, t, (most, *counted), i, by)
         }
@@ -308,6 +313,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -481,6 +487,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
@@ -633,7 +640,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,
         Filter::EquippedWith(accepted) => Characteristics::SUBTYPES.union(filter_reads(*accepted)),
         // Whose permanents are counted, and which of them.
-        Filter::ControllerHasAtMost(_, counted) => {
+        Filter::ControllerControls(counted) | Filter::ControllerHasAtMost(_, counted) => {
             Characteristics::CONTROLLER.union(filter_reads(*counted))
         }
         // What it is attached to is no result of a layer, but what that permanent is may be.

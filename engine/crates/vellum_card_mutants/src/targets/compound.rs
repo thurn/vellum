@@ -102,6 +102,7 @@ pub(super) fn not_parts(
                 | Filter::HasDealtCombatDamage
                 | Filter::DealtDamageAsSourceThisTurn
                 | Filter::DealtCombatDamageToYouThisTurn
+                | Filter::AttackedYouThisTurn
                 | Filter::DealtDamageToYouThisTurn
                 | Filter::EnteredSinceYourLastTurnEnded
                 | Filter::EnteredUnderYouThisTurn

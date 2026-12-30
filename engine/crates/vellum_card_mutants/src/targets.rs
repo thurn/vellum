@@ -428,6 +428,7 @@ fn parts_with(
         Filter::Targets { what, only } => targets_filter_parts(what, only, scope, rebuild, valid),
         Filter::SharesNameWithAnother(other) => shared_names::parts(other, rebuild, valid),
         Filter::EquippedWith(equipment) => modified::equipment_parts(equipment, rebuild, valid),
+        Filter::ControllerControls(f) => modified::controlled_parts(f, rebuild, valid),
         Filter::ControllerHasAtMost(n, f) => modified::counted_parts(n, f, rebuild, valid),
         Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }

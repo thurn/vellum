@@ -51,7 +51,7 @@ pub(super) fn controlled_by<L: Layout>(
     x: u32,
 ) -> bool {
     if let Players::Who(..) = players {
-        return defender_controls(s, slot, players);
+        return player_by_condition_controls(s, slot, players, you);
     }
     match derived_of(s, slot) {
         Some(d) => is_for_x(players, d.controller, you, x),
@@ -62,11 +62,21 @@ pub(super) fn controlled_by<L: Layout>(
     }
 }
 
-/// [`controlled_by`] for the players a condition names. The card table admits only
-/// [`DEFENDING_PLAYERS`], the defending players of the combat (see CR 802.2).
+/// [`controlled_by`] for the players a condition names. The card table admits two: the defending
+/// players of the combat ([`DEFENDING_PLAYERS`], see CR 802.2), and in a target the opponent whose
+/// turn it is ([`vellum_card::Filter::ACTIVE_OPPONENT`]).
 #[cold]
 #[inline(never)]
-fn defender_controls<L: Layout>(s: &State<L>, slot: L::Slot, players: &Players) -> bool {
-    debug_assert!(*players == DEFENDING_PLAYERS, "players the table refuses");
-    s.defending_players().contains(s.controller(slot))
+fn player_by_condition_controls<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    players: &Players,
+    you: Seat,
+) -> bool {
+    let controller = s.controller(slot);
+    if *players == DEFENDING_PLAYERS {
+        s.defending_players().contains(controller)
+    } else {
+        super::players::is_active_opponent(s, controller, players, you)
+    }
 }
