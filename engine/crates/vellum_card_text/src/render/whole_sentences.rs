@@ -165,7 +165,8 @@ impl Ctx {
         let mut clauses = self.effect(divided);
         let (each, _) = self.for_each_named(*from);
         let to = match **to {
-            Recipients::Permanents(Objects::This) => "this creature".to_owned(),
+            // Named again, never "it", which would read as one of the creatures.
+            Recipients::Permanents(Objects::This) => self.this.clone(),
             other => self.recipients(other),
         };
         clauses.push(format!(

@@ -569,7 +569,7 @@ mod tests {
         // the subtypes of other card types.
         let creature_types = every.creature_type_count(&numbers);
         assert_eq!(every.count(&numbers), creature_types);
-        let land = every.with(&numbers, Subtype::Forest);
+        let land = every.with(&numbers, Subtype::Island);
         assert_eq!(land.count(&numbers), creature_types + 1);
     }
 
