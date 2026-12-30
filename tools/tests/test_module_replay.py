@@ -4,7 +4,9 @@ what it reads, and must fail when that commit breaks a module."""
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -89,7 +91,19 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
     author = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
     modules.git(tmp_path, *author, "rebase", "-q", staging)
     monkeypatch.setenv("IGNITE_BASE", staging)
-    listed = {check.check: check for check in modules.listing(tmp_path, "gate")}
+    real: Callable[..., object] = subprocess.run
+    scans: list[str] = []
+
+    def recording(command: list[str], *args: object, **options: object) -> object:
+        if command[0] == "git" and command[3] in ("diff", "ls-files"):
+            scans.append(command[3])
+        return real(command, *args, **options)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", recording)
+        listed = {check.check: check for check in modules.listing(tmp_path, "gate")}
+    # One scan of the tree serves both the boundary and the selection.
+    assert scans == ["diff", "ls-files"]
     # The landed file is in a crate that the check reads, so the replay runs it again.
     assert f"crate:{listed[role].package}" in listed[role].inputs
     lock = modules.graph.lock_packages(manifest.table(tmp_path / "Cargo.lock"))

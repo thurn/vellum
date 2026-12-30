@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 import tarfile
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -610,3 +611,67 @@ def test_pull_request_scope_selects_one_module_before_running_checks(
     runner.paths.append("modules/unrelated/rules/src/lib.rs")
     with pytest.raises(ValueError, match="exactly one module"):
         contribution.pull_request_scope(module_root, PARENT, runner.git)
+
+
+def commit_all(root: Path) -> str:
+    author = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+    module_checks.git(root, "add", ".")
+    module_checks.git(root, *author, "commit", "-qm", "test: fixture")
+    return module_checks.git(root, "rev-parse", "HEAD").strip()
+
+
+@pytest.mark.parametrize("edit", ["engine", "lock", "forbidden"])
+def test_gate_listing_scans_the_tree_once(
+    module_root: Path, monkeypatch: pytest.MonkeyPatch, edit: str
+) -> None:
+    (module_root / "data").mkdir()
+    (module_root / policy.PATH).write_text(
+        '{"legacy_built_in":[],"core":[],"main_menu":[],"on_by_default":[],'
+        '"switched_off":[]}'
+    )
+    module_checks.git(module_root, "init", "-q")
+    base = commit_all(module_root)
+    sync.write(sync.changes(module_root / "modules"))
+    base = commit_all(module_root)
+    lock = module_root / "Cargo.lock"
+    if edit == "engine":
+        source = module_root / "engine/crates/vellum_kernel/src/lib.rs"
+        source.parent.mkdir(parents=True)
+        source.write_text("")
+    elif edit == "lock":
+        entry = 'name = "vellum_module_sample_rules"\nversion = "0.1.0"\n'
+        added = '[[package]]\nname = "added"\nversion = "1.0.0"\n'
+        text = lock.read_text().replace(entry, f'{entry}dependencies = ["added"]\n')
+        lock.write_text(text + added)
+    else:
+        manifest_path = module_root / "modules/sample/rules/Cargo.toml"
+        manifest_path.write_text(
+            manifest_path.read_text()
+            + '[dependencies]\nvellum_kernel = { path = "../../../engine/crates/vellum_kernel" }\n'
+        )
+    commit_all(module_root)
+    monkeypatch.setenv("IGNITE_BASE", base)
+    real: Callable[..., object] = subprocess.run
+    scans: list[str] = []
+
+    def recording(command: list[str], *args: object, **options: object) -> object:
+        if command[0] == "git" and command[3] in ("diff", "ls-files"):
+            scans.append(command[3])
+        return real(command, *args, **options)
+
+    monkeypatch.setattr(subprocess, "run", recording)
+
+    if edit == "forbidden":
+        with pytest.raises(ValueError, match="invalid local dependency path"):
+            module_checks.listing(module_root, "gate")
+        verdict = module_checks.run(module_root, "module:boundary")
+        assert verdict.outcome == "fail", verdict.message
+        return
+    listed = [check.check for check in module_checks.listing(module_root, "gate")]
+    assert scans == ["diff", "ls-files"]
+    expected = ["module:boundary"]
+    if edit == "lock":
+        expected.append("module:sample:rules:lint")
+    assert listed == expected
+    verdict = module_checks.run(module_root, "module:boundary")
+    assert verdict.outcome == "pass", verdict.message

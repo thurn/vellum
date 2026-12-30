@@ -93,11 +93,17 @@ def require_base_tree(base_tree: Path | None, base: str) -> Path:
 
 
 def check(
-    root: Path, base_tree: Path | None = None, *, base: str | None = None
+    root: Path,
+    base_tree: Path | None = None,
+    *,
+    base: str | None = None,
+    changes: dict[str, str | None] | None = None,
 ) -> Classification:
     """Return the gate and edited module IDs, or raise on an invalid proposal.
 
     A caller that supplies a materialized base must use the current gate commit.
+    One that already has `git_changes.changed_paths` of `root` against `base` passes
+    it as `changes`, and the tree is not scanned again.
     Dependency validation runs Cargo resolution and unit planning without builds.
     """
     ref = base or os.environ.get("IGNITE_BASE")
@@ -106,7 +112,8 @@ def check(
     base = rule_files.git(root, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
     rule_files.git(root, "merge-base", "--is-ancestor", base, "HEAD")
     root = root.resolve()
-    changes = git_changes.changed_paths(root, base)
+    if changes is None:
+        changes = git_changes.changed_paths(root, base)
     changed = set(changes)
     declared = declared_modules(root, base)
 
