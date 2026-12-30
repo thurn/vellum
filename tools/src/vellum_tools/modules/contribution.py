@@ -18,8 +18,8 @@ from . import graph, manifest, sync
 
 Git = Callable[..., bytes]
 Api = Callable[..., bytes]
-SHA = re.compile(r"[0-9a-f]{40}")
-ORIGIN = re.compile(
+SHA: re.Pattern[str] = re.compile(r"[0-9a-f]{40}")
+ORIGIN: re.Pattern[str] = re.compile(
     r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
     r"([\w.-]+/[\w.-]+?)(?:\.git)?/?",
     re.ASCII,
