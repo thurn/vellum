@@ -18,6 +18,12 @@ class Phrases(unittest.TestCase):
             " value .",
         )
 
+    def test_a_creature_destroyed_this_way_is_it(self) -> None:
+        self.assert_same_words(
+            "destroy that creature . a creature destroyed this way can't be regenerated .",
+            "destroy that creature . it can't be regenerated .",
+        )
+
     def test_blocks_until_end_of_turn(self) -> None:
         self.assert_same_words(
             "whenever a creature an opponent controls blocks , draw a card until end of turn .",

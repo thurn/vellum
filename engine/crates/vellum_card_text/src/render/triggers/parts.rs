@@ -500,6 +500,10 @@ impl Ctx {
             let duration = if trigger.this_turn { " this turn" } else { "" };
             return format!("{text}{duration}");
         }
+        // "When this artifact leaves the battlefield this turn", once.
+        if trigger.this_turn && trigger.event == TriggerEvent::Leaves {
+            return format!("{text} this turn");
+        }
         // One that lasts the turn: "whenever you cast a noncreature spell this turn".
         if ends_with_turn && trigger.until == Some(Duration::EndOfTurn) {
             return format!("{text} this turn");

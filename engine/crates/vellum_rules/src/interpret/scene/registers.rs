@@ -154,7 +154,7 @@ pub(crate) struct Registers<L: Layout> {
     /// Discards revealed into a library retain characteristics but cannot be selected there.
     pub(crate) revealed_discards: Vec<(Seat, super::Copiable<L>)>,
     /// What [`vellum_card::Effect::WithSavedCount`] found, while its body is carried out.
-    pub(crate) saved_count: Option<L::Count>,
+    pub(crate) saved_count: Option<i64>,
     /// How many votes each option got, while what a [`vellum_card::ChoiceEffect::Vote`] does with
     /// them is carried out ([`vellum_card::Amount::Votes`]).
     pub(crate) votes: [u8; vellum_card::ChoiceEffect::MOST_VOTE_OPTIONS],

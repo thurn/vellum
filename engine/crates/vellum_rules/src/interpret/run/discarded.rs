@@ -86,6 +86,12 @@ impl<L: Layout> Run<'_, '_, L> {
     /// Carries out `body` with `count`, found now, as what [`Amount::Carried`] reads in it
     /// (see CR 608.2h). A paused resolution runs again from its start with the same answers,
     /// so it finds the same number, and a `body` inside another puts the outer number back.
+    ///
+    /// The number keeps its sign, so that setting a power to it can set a negative one
+    /// (see [CR 107.1b](https://yawgatog.com/resources/magic-rules/#R1071b)): "zero is used
+    /// instead, unless that effect doubles, triples, or sets to a specific value a player’s
+    /// life total or the power and/or toughness of a creature or creature card." Whatever
+    /// else reads it takes a negative number as zero.
     #[cold]
     #[inline(never)]
     pub(super) fn with_saved_count(
@@ -93,7 +99,7 @@ impl<L: Layout> Run<'_, '_, L> {
         count: &'static Amount,
         body: &'static Effect,
     ) -> Result<Outcome<L>, Stop> {
-        let count = self.scene().amount(*count)?;
+        let count = self.scene().value(*count)?;
         let outer = self.registers.saved_count.replace(count);
         let done = self.carry_out(body);
         self.registers.saved_count = outer;

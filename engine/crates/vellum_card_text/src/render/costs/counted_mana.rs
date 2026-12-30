@@ -1,5 +1,6 @@
 //! Generic mana payments that depend on a count or another amount.
 
+use crate::Quality;
 use std::fmt::Write as _;
 
 use super::{Amount, Ctx, Filter, Kind, Players};
@@ -46,6 +47,13 @@ impl Ctx {
             format!("{{{n}}} plus an additional {{1}} for each {each}")
         } else if let Amount::Plus(n, &Amount::Party(Players::You)) = amount {
             format!("{{{n}}} plus an additional {{1}} for each creature in your party")
+        } else if let Amount::Distinct(Quality::BasicLandType, objects) = amount
+            && !self.where_x
+        {
+            format!(
+                "{{1}} for each basic land type among {}",
+                self.tallied(*objects)
+            )
         } else if let Amount::Greatest(..) = amount
             && !self.where_x
         {

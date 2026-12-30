@@ -26,6 +26,16 @@ impl Ctx {
         else {
             unreachable!("only an instruction for each player is written here")
         };
+        // "Target creature attacks target opponent this turn if able": a rule change that names
+        // the player as "that player" is written as a loop over the one target.
+        if let Players::Target(_) = players
+            && !starting_with_you
+            && let Effect::ChangeRule { rule, duration } = *effect
+            && rule.players == Players::ThatPlayer
+            && matches!(rule.what, Governed::AttacksPlayerIfAble(_))
+        {
+            return self.change_rule(&RuleChange { players, ..*rule }, duration);
+        }
         if players == Players::EachOpponent
             && !starting_with_you
             && let Effect::If {

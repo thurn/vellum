@@ -15,6 +15,13 @@ was not found and fixed in the same session. Newest first.
   Guard: the scenarios of Hammerheim and Lord of the Nazgûl for both cases
   (commit d9110f6 landed the two cards).
 
+- A number saved across instructions (`with_saved_count`) was cut to zero when
+  negative, so Serene Master, which saves a power before it exchanges it, would
+  have given the other creature 0 power instead of a negative one (see CR
+  107.1b). The saved number now keeps its sign, and whatever counts with it still
+  takes a negative one as zero. Guard: the negative-power scenario of Serene
+  Master.
+
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved
   for one that was never chosen. It now also looks for the target's last known

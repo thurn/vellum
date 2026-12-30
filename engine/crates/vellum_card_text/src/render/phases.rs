@@ -86,6 +86,11 @@ impl Ctx {
             Some(Objects::Target(spec)) => Some(self.target_is_plural(spec)),
             _ => None,
         };
+        // "Destroy that creature" of a target that a this-turn leaves ability names again.
+        let leaves_this_turn = delayed
+            .trigger()
+            .is_some_and(|t| t.this_turn && t.event == TriggerEvent::Leaves);
+        let target_plural = target_plural.filter(|_| !leaves_this_turn);
         let tokens = tokens.or(died.then_some(false)).or(target_plural);
         let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
         let mut clauses = self.delayed(delayed);
@@ -221,7 +226,9 @@ impl Ctx {
                     && trigger.until != Some(Duration::WhileAnyCarriedExiled)
                     && (matches!(trigger.event, TriggerEvent::Step(_))
                         || self.carried_tokens_plural.is_some()
-                            && trigger.event == TriggerEvent::Leaves)
+                            && trigger.event == TriggerEvent::Leaves
+                            // "When this artifact leaves the battlefield this turn, ...".
+                            && !trigger.this_turn)
                     // "Draw a card at the beginning of the next turn's upkeep."
                     || trigger.next_turn && matches!(effect, Effect::Draw { .. })
                     || self.wording.is_some_and(|wording| wording.puts_time_last()) =>

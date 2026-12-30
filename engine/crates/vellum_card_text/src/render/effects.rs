@@ -76,6 +76,12 @@ impl Ctx {
                 .or_else(|| self.destroyed_if_it_is(condition, then, otherwise))
                 .or_else(|| self.paid_tokens_arrive(condition, then, otherwise))
                 .or_else(|| self.exactly_chosen(condition, then, otherwise))
+                .or_else(|| {
+                    let exchange = self.exchanged_power(condition, then);
+                    exchange
+                        .filter(|_| otherwise.is_none())
+                        .map(|said| vec![said])
+                })
                 .unwrap_or_else(|| self.conditional(condition, then, otherwise, None)),
             Effect::May { player, effect } => self.may(player, effect),
             Effect::Unless { .. } | Effect::UnlessAny { .. } => self.unless_form(effect),

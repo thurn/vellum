@@ -94,6 +94,11 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"into your hand\b",
         r"you may choose a \1\2 card from among it . reveal it and put it into its owner's hand",
     ),
+    # One creature destroyed by the instruction before is "it".
+    (
+        r"\ba creature destroyed this way can't be regenerated\b",
+        "it can't be regenerated",
+    ),
     # "Damage that would be dealt by it" is the damage it would deal. Only the verb is changed, so
     # that no other words move.
     (r"\bwould be dealt( this turn)? by\b", r"would deal\1 by"),

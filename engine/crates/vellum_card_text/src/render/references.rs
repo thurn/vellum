@@ -165,6 +165,11 @@ impl Ctx {
             Objects::Pair => "each of those creatures".to_owned(),
             Objects::ChosenPermanent => self.chosen_permanent(),
             // "This card and target land card", or a list of three or more.
+            // "At end of combat, destroy it and all creatures it blocked this turn": this and
+            // the attackers that it blocked.
+            Objects::And(&Objects::This, &Objects::BlockedEarlierBy(&Objects::This)) => {
+                "it and all creatures it blocked this turn".to_owned()
+            }
             Objects::And(one, other) => {
                 if let Some(said) = self.pair_by_name(*one, *other) {
                     return said;

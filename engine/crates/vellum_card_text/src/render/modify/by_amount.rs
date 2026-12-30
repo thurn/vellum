@@ -54,7 +54,10 @@ impl Ctx {
                 super::super::references::count_of::upkeep_color_symbols(colors)
             );
         }
-        let mut said = self.raised_pt_by(power, toughness);
+        let mut said = match self.per_basic_land_type(power, toughness) {
+            Some(said) => said,
+            None => self.raised_pt_by(power, toughness),
+        };
         // The raised form starts "+[power]/+[toughness]"; a lowered side swaps its "+".
         if signs.lowers_power() && said.starts_with('+') {
             said.replace_range(0..1, "-");
@@ -65,6 +68,31 @@ impl Ctx {
             said.replace_range(slash + 1..slash + 2, "-");
         }
         said
+    }
+
+    /// Domain's "+1/+1 for each basic land type among lands you control", or "+1/+0".
+    fn per_basic_land_type(&mut self, power: Amount, toughness: Amount) -> Option<String> {
+        let counted = if power == Amount::Fixed(0) {
+            toughness
+        } else {
+            power
+        };
+        let Amount::Distinct(Quality::BasicLandType, objects) = counted else {
+            return None;
+        };
+        let by = |side: Amount| match side {
+            Amount::Fixed(0) => Some(0),
+            side if side == counted => Some(1),
+            _ => None,
+        };
+        let (power, toughness) = (by(power)?, by(toughness)?);
+        if self.where_x {
+            return None;
+        }
+        let among = self.tallied(*objects);
+        Some(format!(
+            "+{power}/+{toughness} for each basic land type among {among}"
+        ))
     }
 
     /// The change of a [`Modification::ModifyPtBy`] that raises both: "+1/+1 for each artifact
