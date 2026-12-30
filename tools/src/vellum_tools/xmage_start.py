@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Mapping
+from functools import cache
 from typing import cast
 
 from .card_facts import Cards, Unsupported
@@ -236,9 +237,32 @@ def counts_on_entering(cards: Cards, name: str) -> bool:
         r"enters with [^.]*\+1/\+1 counters? on it for each", cards.oracle.get(name, "")
     ):
         return True
-    return any(
-        re.search(r"enters? with (?:an|\w+) additional \+1/\+1 counters?", text)
-        for text in cards.oracle.values()
+    return any(map(_gives_entering_counters, cards.oracle.values()))
+
+
+@cache
+def _gives_entering_counters(oracle: str) -> bool:
+    """Whether a card with the text `oracle` makes permanents enter with additional counters.
+    Kept for each text, because every permanent of every scenario asks it of the same few
+    cards."""
+    return (
+        re.search(r"enters? with (?:an|\w+) additional \+1/\+1 counters?", oracle)
+        is not None
+    )
+
+
+@cache
+def _own_entering_counter(oracle: str) -> str | None:
+    """XMage's name for the first kind of counter that a permanent with the text `oracle`
+    enters with, or None. It tries every kind of counter, which took over half the time of
+    exporting a scenario for XMage before the answer was kept for each text."""
+    return next(
+        (
+            counter
+            for kind, counter in COUNTERS.items()
+            if entering_counters(oracle, kind)
+        ),
+        None,
     )
 
 
@@ -251,11 +275,8 @@ def starting_counters(
         if kind not in COUNTERS:
             raise Unsupported(f"starting {kind} counters on a permanent")
         return COUNTERS[kind], cast(int, counters["count"])
-    oracle = cards.oracle.get(name, "")
-    for kind, counter in COUNTERS.items():
-        if entering_counters(oracle, kind):
-            return counter, 0
-    return None
+    counter = _own_entering_counter(cards.oracle.get(name, ""))
+    return None if counter is None else (counter, 0)
 
 
 # The trigger events of a step, as the card facts name them.

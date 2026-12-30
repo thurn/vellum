@@ -106,6 +106,8 @@ import forge.util.collect.FCollectionView;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -208,9 +210,56 @@ public final class VellumForgeHarness {
     private static final long SCENARIO_DEADLINE_MILLIS = 300_000;
 
     /**
-     * Plays one scenario on its own game thread. When it passes the deadline, the scenario fails
+     * How much CPU time one scenario may use before it counts as hung. A loaded machine can make
+     * a scenario slow but does not raise the CPU time it needs, so this limit is far shorter than
+     * the one above, which is left to catch a play that waits. One card whose Forge script never
+     * stops asking for a creature used to hold its command for the whole 300 seconds.
+     */
+    private static final long SCENARIO_CPU_NANOS = 30_000_000_000L;
+
+    /** How often a running scenario's CPU time is read. */
+    private static final long CPU_POLL_MILLIS = 1_000;
+
+    /** Waits for the scenario's thread to end, and says which limit it passed, or null. */
+    private static String awaitScenario(Thread thread) {
+        ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+        long deadline = System.nanoTime() + SCENARIO_DEADLINE_MILLIS * 1_000_000;
+        try {
+            while (true) {
+                thread.join(CPU_POLL_MILLIS);
+                if (!thread.isAlive()) {
+                    return null;
+                }
+                // -1 when the thread has just ended.
+                if (threads.getThreadCpuTime(thread.threadId()) >= SCENARIO_CPU_NANOS) {
+                    return SCENARIO_CPU_NANOS / 1_000_000_000 + " s of CPU time";
+                }
+                if (System.nanoTime() >= deadline) {
+                    return SCENARIO_DEADLINE_MILLIS / 1000 + " s";
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "an interrupt";
+        }
+    }
+
+    /**
+     * Ends the game thread of a scenario that {@link #playWithDeadline} gave up on, when Forge
+     * next asks its player for a choice. An effect that repeats such a choice forever would
+     * otherwise use a core until the last scenario of the command had been played.
+     */
+    private static void stopIfAbandoned() {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new IllegalStateException("the scenario passed its time limit");
+        }
+    }
+
+    /**
+     * Plays one scenario on its own game thread. When it passes a time limit, the scenario fails
      * with the stuck thread's stack, the thread is abandoned (as a daemon, so it cannot keep the
-     * process alive) and the next scenario runs on a new thread.
+     * process alive, and interrupted, see {@link #stopIfAbandoned}) and the next scenario runs on
+     * a new thread.
      */
     private static JsonObject playWithDeadline(JsonObject scenario) {
         JsonObject[] played = new JsonObject[1];
@@ -224,14 +273,9 @@ public final class VellumForgeHarness {
         }, "Game-vellum-scenario");
         thread.setDaemon(true);
         thread.start();
-        try {
-            thread.join(SCENARIO_DEADLINE_MILLIS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        if (thread.isAlive()) {
-            StringBuilder stack = new StringBuilder("hung: no result after "
-                    + SCENARIO_DEADLINE_MILLIS / 1000 + " s, stuck at:");
+        String passed = awaitScenario(thread);
+        if (passed != null) {
+            StringBuilder stack = new StringBuilder("hung: no result after " + passed + ", stuck at:");
             for (StackTraceElement frame : thread.getStackTrace()) {
                 stack.append("\n  at ").append(frame);
             }
@@ -6785,6 +6829,7 @@ public final class VellumForgeHarness {
 
         @Override
         public <T extends GameEntity> T chooseSingleEntityForEffect(FCollectionView<T> options, DelayedReveal delayedReveal, SpellAbility sa, String title, boolean isOptional, Player targetedPlayer, Map<String, Object> params) {
+            stopIfAbandoned();
             // Forge asks a mutating spell's controller which card goes on top (`MutateEffect`);
             // Vellum asks over (yes) or under (CR 702.140c).
             if (sa != null && sa.getApi() == ApiType.Mutate) {
@@ -6915,6 +6960,7 @@ public final class VellumForgeHarness {
 
         @Override
         public CardCollectionView chooseCardsForEffect(CardCollectionView options, SpellAbility sa, String title, int min, int max, boolean isOptional, Map<String, Object> params) {
+            stopIfAbandoned();
             if (!countedGraveyardPicks.isEmpty()) {
                 List<Card> picks = countedGraveyardPicks;
                 countedGraveyardPicks = List.of();

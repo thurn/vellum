@@ -131,8 +131,12 @@ resources = ["oracle"]
 list_without_resources = true
 cores = 2
 # The dump and the export of uncached scenarios run in parallel. Both read their grant again
-# while they run, so a listing that starts on one core uses the cores Ignite adds.
-list_cores = 4
+# while they run, so a listing that starts on one core uses the cores Ignite adds. A release
+# train's listing starts almost cold: its binary is new, and an edit to any exporter module, of
+# which there were dozens on December 29, 2026, exports all of the ~67,600 scenarios again. On
+# 4 cores such a listing took 10 to 20 minutes, during which the machine played none of the
+# family's checks. Dumping 1,000 cards took 17.7 s on 4 cores and 11.7 s on 8, for the same CPU.
+list_cores = 8
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle --stage {stage}"
 # For `ignite test` of named checks to list only their cards' scenarios: a listing of the whole
 # family took over 20 minutes in a cloud container. Card names need Ignite's `group_scopes` to
@@ -378,7 +382,7 @@ resources = ["oracle"]
 list_without_resources = true
 cores = 2
 # The nightly listing uses the same parallel export for cache misses.
-list_cores = 4
+list_cores = 8
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle-nightly --stage {stage}"
 # For `ignite test` of named checks to list only their cards' scenarios: a listing of the whole
 # family took over 20 minutes in a cloud container. Card names need Ignite's `group_scopes` to

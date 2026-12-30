@@ -1,5 +1,7 @@
 """`xmage_start.life_setup`: when a setup's life is given back to XMage's players."""
 
+from collections.abc import Callable
+from types import SimpleNamespace
 from typing import cast
 
 import pytest
@@ -200,3 +202,28 @@ def test_linked_exile_uses_the_source_alias_and_separate_card_aliases() -> None:
         'addCard(Zone.EXILED, playerB, "Forest@vellum_link_playerB_2_exiled_0");',
         'addCard(Zone.EXILED, playerB, "Forest@vellum_link_playerB_2_exiled_1");',
     ]
+
+
+def test_starting_counters_are_worked_out_once_for_each_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every permanent of every exported scenario asks, so a repeat must cost nothing."""
+    asked: list[str] = []
+    real: Callable[[str, str], int] = xmage_java.entering_counters
+
+    def counted(oracle: str, kind: str) -> int:
+        asked.append(kind)
+        return real(oracle, kind)
+
+    monkeypatch.setattr(xmage_start, "entering_counters", counted)
+    xmage_start._own_entering_counter.cache_clear()
+    text = "This land enters with ten ice counters on it."
+    cards = cast(Cards, SimpleNamespace(oracle={"Dark Depths": text, "Forest": ""}))
+
+    first = xmage_start.starting_counters(cards, "Dark Depths", None)
+    once = len(asked)
+
+    assert first == (xmage_java.COUNTERS["Ice"], 0)
+    assert xmage_start.starting_counters(cards, "Dark Depths", None) == first
+    assert len(asked) == once
+    assert xmage_start.starting_counters(cards, "Forest", None) is None
