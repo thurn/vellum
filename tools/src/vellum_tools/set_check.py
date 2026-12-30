@@ -86,7 +86,6 @@ from . import (
 from .card_ingest import driver
 from .card_ingest.report import InfrastructureError, Report
 from .card_ingest.steps import build, generated, oracles, render, ui
-from .split_runs import split
 
 Json = card_store.Json
 # How many lines of a failure are printed. The report file holds all of them.
@@ -293,31 +292,29 @@ def checked(cards: list[driver.Card]) -> tuple[dict[str, Json], str]:
 def play(cards: list[driver.Card], found: Verdicts) -> None:
     """The third step."""
     completed: dict[str, Json] = {}
-    # How each run that did not finish crashed, by the cards it was given. Halving a group
-    # whose other half has its verdicts asks for the same run again, which is not repeated.
-    crashed: dict[tuple[str, ...], str] = {}
-
-    def attempt(group: list[driver.Card]) -> dict[str, Json] | str:
-        remaining = [c for c in group if c.name not in completed]
-        if remaining:
-            names = tuple(c.name for c in remaining)
-            if names not in crashed:
-                lines, output = checked(remaining)
-                completed.update(
-                    (c.name, lines[c.name]) for c in remaining if c.name in lines
-                )
-                if all(c.name in completed for c in group):
-                    return completed
-                crashed[names] = generated.crash(output)
-            return crashed[names]
-        return completed
-
-    ran = split(cards, attempt)
-    for one, error in ran.crashed:
-        found.report.reject(one, "play", error, "play:crashed")
-    for group, lines in ran.finished:
-        for one in group:
-            line = lines[one.name]
+    # A run that crashes is followed by runs of halves of the cards it left without a verdict,
+    # not of halves of the cards it was given: the whole unfinished set would only crash again.
+    # Every run takes fewer cards than the one that led to it, so none is repeated.
+    pending = [cards] if cards else []
+    while pending:
+        group = pending.pop()
+        lines, output = checked(group)
+        completed.update((c.name, lines[c.name]) for c in group if c.name in lines)
+        left = [c for c in group if c.name not in completed]
+        if not left:
+            continue
+        if len(group) == 1:
+            found.report.reject(
+                group[0], "play", generated.crash(output), "play:crashed"
+            )
+        elif len(left) == 1:
+            # Only a run of its own can blame the card for the crash.
+            pending.append(left)
+        else:
+            half = len(left) // 2
+            pending += [left[half:], left[:half]]
+    for one in cards:
+        if line := completed.get(one.name):
             if failures := cast(list[str], line["failures"]):
                 found.report.reject(one, "play", "\n".join(failures), "play:failed")
             if unproven := cast(list[str], line["unproven"]):
