@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With several identical tokens sharing one slot, "whenever you gain control of
+  a creature, put a +1/+1 counter on it" gave each of three tokens three
+  counters. So did the same ability for a creature that you tap, becomes
+  untapped, phases in or gets counters. The list of events that each token
+  triggers for itself left these out. Guard: the `each_..._gets_one_counter`
+  tests in `vellum_rules_tests`' `counter_stacks`. No type ties the list to the
+  events that count a trigger once per token, because the count matches the
+  event that happened and the list matches the trigger.
+
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
   token one counter for each token of the stack. The list of events that each
