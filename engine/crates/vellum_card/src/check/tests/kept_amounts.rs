@@ -7,8 +7,8 @@ use crate::check::{Checked, Malformed};
 use crate::continuous::{Duration, Modification};
 use crate::counter::CounterKind;
 use crate::definition::{CardDef, Face, Shape};
-use crate::effect::build::{add_restricted_mana_of_one_of, change_rule, permanents, you};
-use crate::effect::{Amount, Comparison, Objects};
+use crate::effect::build::{add_restricted_mana_of_one_of, change_rule, draw, permanents, you};
+use crate::effect::{Amount, Comparison, Effect, Objects};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::ZoneSet;
 use crate::index::AbilityIx;
@@ -58,9 +58,10 @@ const fn gains(modifications: &'static [Modification]) -> ManaRestriction {
 }
 
 /// What the check says of an enters ability that adds mana under `restriction`, on a face that
-/// grants riot.
+/// grants riot and has a reflexive ability after that one.
 fn adding(restriction: ManaRestriction) -> Checked {
     static RIOT: [Ability; 1] = [Ability::riot()];
+    static DRAW: Effect = draw(you(), 1);
     let restriction = Box::leak(Box::new(restriction));
     let effect = Box::leak(Box::new(add_restricted_mana_of_one_of(
         you(),
@@ -69,7 +70,8 @@ fn adding(restriction: ManaRestriction) -> Checked {
         restriction,
     )));
     let abilities = Box::leak(Box::new([
-        Ability::triggered(&Trigger::ENTERS).effect(effect)
+        Ability::triggered(&Trigger::ENTERS).effect(effect),
+        Ability::triggered(&Trigger::REFLEXIVE).effect(&DRAW),
     ]));
     let face: &'static Face = Box::leak(Box::new(Face::EMPTY.abilities(abilities).grants(&RIOT)));
     CardDef {
@@ -97,11 +99,17 @@ fn mana_an_instruction_adds_gives_a_spell_keywords_or_abilities_of_the_face() {
         adding(gains(&[Modification::LoseAllAbilities])),
         Err(Malformed::NotYet(_))
     ));
-    assert!(matches!(
+}
+
+#[test]
+fn mana_an_instruction_adds_triggers_only_a_reflexive_ability_of_the_face() {
+    let triggers = |ability| {
         adding(with(Rider::Triggers {
             spells: Filter::Any,
-            ability: AbilityIx::new(0),
-        })),
-        Err(Malformed::NotYet(_))
-    ));
+            ability: AbilityIx::new(ability),
+        }))
+    };
+    // The face's first ability is the enters ability, and its second is reflexive.
+    assert_eq!(triggers(0), Err(Malformed::Delayed));
+    assert_eq!(triggers(1), Ok(()));
 }
