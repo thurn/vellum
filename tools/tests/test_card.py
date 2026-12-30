@@ -438,7 +438,10 @@ def test_a_variant_reads_its_words_from_the_documentation_module(
         "//! # `Block`\n//!\n//! It can't block.\n",
     )
     found = {e.name: e.doc for e in vocabulary.entries(tmp_path)}
-    assert found == {"Rule::Attack": "It can't attack.", "Rule::Block": "It can't block."}
+    assert found == {
+        "Rule::Attack": "It can't attack.",
+        "Rule::Block": "It can't block.",
+    }
 
 
 def test_the_real_vocabulary_reads() -> None:

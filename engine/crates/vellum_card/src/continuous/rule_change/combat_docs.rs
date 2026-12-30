@@ -297,6 +297,16 @@
 //!
 //! "Creatures in each sector can be blocked only by creatures in the same sector" (see CR
 //! 702.158e).
+//!
+//! [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+//! [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
+//! [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+//! [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+//! [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
+//! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
+//! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+//! [CR 702.14a]: https://yawgatog.com/resources/magic-rules/#R70214a
+//! [CR 702.39a]: https://yawgatog.com/resources/magic-rules/#R70239a
 
 // The names that the sections link to.
 #[cfg(doc)]
