@@ -65,7 +65,7 @@ pub mod scenarios {
                 ME.chooses(DecisionKind::AttackTarget, WALKER),
                 ME.done_attacking(),
                 advance_to(1, TurnStep::CombatDamage),
-                order_trigger(P0, TALENT, 2),
+                Action::order_trigger(P0, TALENT, 2),
                 Resolve,
                 Resolve,
                 ME.has(Zone::Graveyard, Prop::Vanilla, 1),
