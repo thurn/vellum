@@ -5,6 +5,7 @@
 //! {1}, {T}: Roll a d4 and create a number of Treasure tokens equal to the result. The player to
 //! your right gains control of this artifact.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

@@ -7,6 +7,7 @@
 //! 1—14 | Return those cards to your hand.
 //! 15+ | Return those cards to your hand. You gain life equal to their total mana value.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

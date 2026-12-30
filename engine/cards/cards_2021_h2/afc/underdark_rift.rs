@@ -7,6 +7,7 @@
 //! owner's library just beneath the top X cards of that library, where X is the result. Activate
 //! only as a sorcery.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! {3}, {T}, Sacrifice this artifact: Roll a d10. Return up to X cards from among cards exiled with
 //! this artifact to their owners' hands, where X is the result.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

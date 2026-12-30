@@ -6,6 +6,7 @@
 //! 1—14 | Draw X cards.
 //! 15+ | Scry X, then draw X cards.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
