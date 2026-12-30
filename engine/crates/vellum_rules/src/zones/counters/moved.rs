@@ -347,7 +347,7 @@ fn arrive<L: Layout>(
     let game = run.game();
     let slot = source.slot();
     let before = any::on(game.state, slot, Some(kind));
-    super::remove(game, source, kind, count(wanted)?)?;
+    super::remove(game, source, kind, count(wanted)?, Some(by.player))?;
     let mut removed = before.saturating_sub(any::on(game.state, slot, Some(kind)));
     let mut affected = Bitboard::EMPTY;
     let mut total = 0;
@@ -475,7 +475,7 @@ fn transfer_among<L: Layout>(
     for &(slot, n) in taken {
         if let Some(source) = game.state.permanent_at(slot) {
             let before = any::on(game.state, slot, Some(kind));
-            super::remove(game, source, kind, count(n)?)?;
+            super::remove(game, source, kind, count(n)?, Some(by.player))?;
             let after = any::on(game.state, slot, Some(kind));
             total += before.saturating_sub(after);
         }
@@ -519,7 +519,7 @@ fn transfer<L: Layout>(
     for &(kind, n) in moved {
         if allowed(game, kind) {
             let before = any::on(game.state, source.slot(), Some(kind));
-            super::remove(game, source, kind, count(n)?)?;
+            super::remove(game, source, kind, count(n)?, Some(by.player))?;
             let after = any::on(game.state, source.slot(), Some(kind));
             let removed = before.saturating_sub(after);
             if removed > 0 {

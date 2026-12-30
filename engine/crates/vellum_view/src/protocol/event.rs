@@ -148,6 +148,7 @@ fn counters_event<L: Layout>(e: &Event<L>) -> GameEvent {
             object,
             kind,
             amount,
+            ..
         } => GameEvent::CountersRemoved {
             slot: ObjectId(object.slot.num()),
             counter: kind.into(),

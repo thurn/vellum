@@ -196,7 +196,7 @@ pub(super) fn may_remove_counters<L: Layout>(
     if !choices::yes_no(game, resolution, player, prompt, about)? {
         return Ok(Outcome::NOTHING);
     }
-    counters::remove_from_object(game, source, kind, count.into())?;
+    counters::remove_from_object(game, source, kind, count.into(), Some(player))?;
     Ok(Outcome {
         did: true,
         ..Outcome::of(Bitboard::EMPTY, u32::from(count))?

@@ -36,11 +36,13 @@ pub(super) fn instruction<L: Layout>(
         if extra == 0 {
             continue;
         }
+        let by = Some(run.you());
         counters::remove(
             run.game(),
             object,
             kind,
             L::Count::try_from_u64(extra).ok_or(Full::here())?,
+            by,
         )?;
         let after = run.state().counters_of(slot, kind).to_i64().unsigned_abs();
         removed += before.saturating_sub(after);

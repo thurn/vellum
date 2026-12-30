@@ -321,7 +321,7 @@ pub(crate) fn for_each<L: Layout>(
         }
         // One for each counter removed, not for each permanent.
         EntryAction::RemoveAllCounters | EntryAction::RemoveEveryCounter => {
-            chosen = all_counters::remove(s, t, sink, m.slot, picked)?;
+            chosen = all_counters::remove(s, t, sink, (m.slot, player), picked)?;
         }
         EntryAction::DiscardForCounters(kinds) => {
             discards::for_counters(s, t, sink, &mut m, (player, picked), (kinds, per))?;

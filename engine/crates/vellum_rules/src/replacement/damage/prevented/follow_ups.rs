@@ -438,7 +438,7 @@ fn change_each<L: Layout>(
     };
     // All the damage is prevented however few counters there are, and the ability
     // counts only those removed. It triggers when one or more are (see CR 603.12).
-    counters::remove(game, on, row.kind, most.min(held))?;
+    counters::remove(game, on, row.kind, most.min(held), Some(you))?;
     // An effect may say that they can't be removed, and then none were.
     let removed = held - game.state.counters_of(on.slot(), row.kind);
     if removed.is_zero() {

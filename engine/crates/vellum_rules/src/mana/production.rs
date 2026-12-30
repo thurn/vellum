@@ -82,7 +82,8 @@ pub(super) fn activate_product<L: Layout>(
     if printed.cost().does(CostAction::Exert) {
         crate::combat::attack_choices::mark_exerted(s, t, slot, player)?;
     }
-    remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
+    let removal = crate::table::removed_counter(printed);
+    remove_cost_counter(s, t, sink, source, removal, player)?;
     super::raised::put_cost_counter(
         s,
         t,
@@ -93,7 +94,7 @@ pub(super) fn activate_product<L: Layout>(
     )?;
     if let Some((kind, n)) = counted {
         let game = &mut crate::game::Game::new(s, t, sink);
-        crate::zones::counters::remove_from_object(game, source, kind, n)?;
+        crate::zones::counters::remove_from_object(game, source, kind, n, Some(player))?;
     }
     let toll = Toll::of(s, t, slot, printed);
     pay_cost_toll(s, t, sink, player, toll)?;
@@ -368,6 +369,7 @@ pub(super) fn remove_cost_counter<L: Layout>(
     sink: &mut Sink<L>,
     source: ObjectRef<L>,
     removed: Option<(vellum_card::CounterKind, u8)>,
+    player: Seat,
 ) -> Result<(), Full> {
     let Some((kind, n)) = removed else {
         return Ok(());
@@ -382,6 +384,7 @@ pub(super) fn remove_cost_counter<L: Layout>(
         source,
         kind,
         n.into(),
+        Some(player),
     )
 }
 

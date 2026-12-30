@@ -216,7 +216,8 @@ pub(super) fn pay_with_source<L: Layout>(
             let Some(kind) = kind.or_else(|| counters::any::only_kind(s, source.slot, None)) else {
                 return Ok(());
             };
-            counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, 1.into())
+            let by = Some(top(s).controller());
+            counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, 1.into(), by)
         }
         // All of them in one removal, so "when the last is removed" triggers once. Counters of
         // any kind come here only where the source has one kind ([`super::pay`] asks
@@ -237,7 +238,8 @@ pub(super) fn pay_with_source<L: Layout>(
                     all
                 }
             };
-            counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, n)
+            let by = Some(top(s).controller());
+            counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, n, by)
         }
         // A card in hand was already revealed at announcement (see CR 602.2a) and
         // "remains revealed from the time the spell or ability is announced until the
@@ -411,7 +413,8 @@ pub(super) fn pay_with_granter<L: Layout>(
         }
         let all = s.counters_of(granter.slot, kind);
         s.announce_x(all);
-        return counters::remove_from_object(&mut Game::new(s, t, sink), granter, kind, all);
+        let by = Some(top(s).controller());
+        return counters::remove_from_object(&mut Game::new(s, t, sink), granter, kind, all, by);
     }
     let player = top(s).controller();
     let mut game = Game::new(s, t, sink);

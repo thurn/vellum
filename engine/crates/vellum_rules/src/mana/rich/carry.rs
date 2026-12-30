@@ -527,7 +527,14 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     if act.exerts {
         crate::combat::attack_choices::mark_exerted(s, t, slot, player)?;
     }
-    super::super::production::remove_cost_counter(s, t, sink, permanent.into(), act.removes)?;
+    super::super::production::remove_cost_counter(
+        s,
+        t,
+        sink,
+        permanent.into(),
+        act.removes,
+        player,
+    )?;
     super::super::raised::put_cost_counter(s, t, sink, permanent.into(), player, act.puts)?;
     super::super::production::pay_cost_toll(s, t, sink, player, act.toll)?;
     if act.consumed

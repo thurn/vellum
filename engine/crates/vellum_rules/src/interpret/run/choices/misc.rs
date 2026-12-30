@@ -163,7 +163,7 @@ fn put_or_remove_one<L: Layout>(
     if !has || choices::yes_no(game, resolution, you, prompt, about)? {
         counters::add(game, permanent, kind, L::Count::ONE, Putter::effect(you))?;
     } else {
-        counters::remove(game, permanent, kind, L::Count::ONE)?;
+        counters::remove(game, permanent, kind, L::Count::ONE, Some(you))?;
     }
     Ok(())
 }
