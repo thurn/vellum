@@ -832,6 +832,10 @@ pub enum RuleKind {
     /// are sacrificed (see CR 601.2f). Only a static ability makes it. Asked of the permanents that
     /// say it as an ability is offered and as its activation begins.
     AbilityCostPart,
+    /// Triggered abilities the player this applies to controls can't cause them to sacrifice or
+    /// exile creature tokens they control (see CR 101.2). Only a static ability makes it. Asked as
+    /// a triggered ability sacrifices or exiles, or offers to.
+    ProtectsTokensFromOwnTriggers,
 }
 
 impl RuleKind {
@@ -839,5 +843,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AbilityCostPart as usize + 1;
+    pub(super) const COUNT: usize = Self::ProtectsTokensFromOwnTriggers as usize + 1;
 }

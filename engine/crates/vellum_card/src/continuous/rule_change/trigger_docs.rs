@@ -1,4 +1,5 @@
-//! Documentation for the rule changes that stop abilities from triggering ([`super::Governed`]).
+//! Documentation for the rule changes that stop abilities from triggering, or triggered abilities
+//! from doing something ([`super::Governed`]).
 //!
 //! # `EnteringCausesNoTriggers`
 //!
@@ -20,6 +21,22 @@
 //! [`Governed::EnteringCausesNoTriggers`] for the abilities of the permanents that `sources`
 //! accepts alone, read for "you" of the permanent with the ability. Elesh Norn.
 //!
+//! # `ProtectTokensFromOwnTriggers`
+//!
+//! "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you
+//! control." ([CR 101.2]): "When a rule or effect allows or directs something to happen, and another
+//! effect states that it can't happen, the "can't" effect takes precedence." The ability still
+//! triggers and does the rest of what it says, and the tokens stay. A delayed triggered ability is
+//! one of the player who controlled the spell or ability that created it ([CR 603.7d],
+//! [CR 603.7e]). A sacrifice
+//! that a trigger offers ("you may sacrifice a creature. If you do ...") is caused by it too, so the
+//! tokens are not among the choices. Spells, activated abilities, the costs of both, and what
+//! opponents control still take the tokens. Made with [`When::AsUsual`] for "you". The Master,
+//! Multiplied.
+//!
+//! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+//! [CR 603.7d]: https://yawgatog.com/resources/magic-rules/#R6037d
+//! [CR 603.7e]: https://yawgatog.com/resources/magic-rules/#R6037e
 //! [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
 //! [CR 603.6d]: https://yawgatog.com/resources/magic-rules/#R6036d
 //! [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a

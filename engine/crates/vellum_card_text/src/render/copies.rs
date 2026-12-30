@@ -21,7 +21,7 @@ mod other_abilities;
 mod place;
 mod spells;
 pub(in crate::render) use conditional::with_type_counters;
-use conditional::{given_supertypes, subtype_and_card_types, tapped_attacking_before};
+use conditional::{given_supertypes, joined, subtype_and_card_types, tapped_attacking_before};
 
 /// What one of the forms a permanent may become as it enters is called where its controller
 /// chooses one ([`crate::Rewrite::EntersAsForm`]): "3/3 with flying", "1/6 Wall with defender".
@@ -594,7 +594,7 @@ impl Ctx {
         } else {
             // A second exception about the copy's size is set off by a comma, as Oracle sets it.
             // And a condition on one is set off after the "and": "and, if it's a creature, ...".
-            let excepted = (excepted.join(" and "))
+            let excepted = joined(&excepted)
                 .replace(
                     " and its power and toughness",
                     ", and its power and toughness",

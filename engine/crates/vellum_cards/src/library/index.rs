@@ -37,6 +37,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     scoped_exceptions::BY_CARD,
     once_names_and_searches::BY_CARD,
     own_subtypes::BY_CARD,
+    own_triggers::BY_CARD,
     again::BY_CARD,
     attack_causes::BY_CARD,
     second_draws_and_other_deaths::BY_CARD,

@@ -42,7 +42,7 @@ pub(super) fn sacrifice_from_hit_then_reveal<L: Layout>(
         let on_bf = carried.filter(|slot| {
             state.object(slot).zone() == Zone::Battlefield && state.controller(slot) == you
         });
-        rule_change::sacrificable(state, table, on_bf)
+        run.sacrificable(on_bf)
             .filter(|_slot| !rule_change::cant_cause_sacrifice(state, table, you, you))
     };
     if candidates.is_empty() {

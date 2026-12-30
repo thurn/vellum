@@ -137,8 +137,7 @@ pub(super) fn sacrificed_by<L: Layout>(
         return Bitboard::EMPTY;
     }
     let able = controlled_by(run, player, chosen);
-    let (game, _) = run.resolving();
-    rule_change::sacrificable(game.state, game.table, able)
+    run.sacrificable(able)
 }
 
 /// "You may sacrifice three other nonland permanents" or "you may return a land you control to its

@@ -44,6 +44,7 @@ pub(crate) fn instruction<L: Layout>(
             Zone::Battlefield | Zone::Stack
         )
     });
+    let objects = run.without_protected_tokens(objects);
     if objects.is_empty() {
         return Ok(Outcome::NOTHING);
     }

@@ -178,3 +178,28 @@ pub(in crate::render) fn with_type_counters(
         crate::render::words::list(&said, "and")
     )
 }
+
+/// The clauses of an exception, as one phrase: "it's a 4/4 and it has haste". Three or more that begin
+/// with what the copy isn't are a list with one subject, as Oracle writes them: "it isn't legendary,
+/// is an artifact in addition to its other types, and has myriad".
+pub(super) fn joined(clauses: &[String]) -> String {
+    if let [first, middle @ .., last] = clauses
+        && !middle.is_empty()
+        && first == "it isn't legendary"
+        && let Some(last) = without_subject(last)
+        && let Some(middle) = (middle.iter())
+            .map(|clause| without_subject(clause))
+            .collect::<Option<Vec<_>>>()
+    {
+        return format!("{first}, {}, and {last}", middle.join(", "));
+    }
+    clauses.join(" and ")
+}
+
+/// "Is an artifact" of "it's an artifact", and "has myriad" of "it has myriad".
+fn without_subject(clause: &str) -> Option<String> {
+    let is = clause
+        .strip_prefix("it's ")
+        .map(|what| format!("is {what}"));
+    is.or_else(|| Some(format!("has {}", clause.strip_prefix("it has ")?)))
+}

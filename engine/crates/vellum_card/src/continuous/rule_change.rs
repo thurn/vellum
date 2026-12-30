@@ -673,6 +673,8 @@ pub enum Governed {
     CantCauseDiscardOrSacrifice,
     /// Spells and abilities opponents control can't cause you to sacrifice permanents ([rules](opponent_docs#cantcausesacrifice)).
     CantCauseSacrifice,
+    /// "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control." ([rules](trigger_docs#protecttokensfromowntriggers)).
+    ProtectTokensFromOwnTriggers,
     /// Matching objects on the battlefield or in graveyards can't be targeted by opponents' spells or abilities ([rules](opponent_docs#cantbetargetedbyopponents)).
     CantBeTargetedByOpponents(Objects),
     /// Objects can't be the targets of matching spells your opponents control ([rules](opponent_docs#cantbetargetedbyopponentsspells)).

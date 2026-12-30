@@ -55,6 +55,12 @@ pub(super) fn unless_sac_life_draw<L: Layout>(
     let battlefield = game.state.in_zone(crate::state::Zone::Battlefield);
     let yours = battlefield.filter(|slot| game.state.controller(slot) == player);
     let sacrificable = rule_change::sacrificable(game.state, game.table, yours);
+    let sacrificable = rule_change::without_protected_tokens(
+        game.state,
+        game.table,
+        &resolution.entry,
+        sacrificable,
+    );
     let available = filter.select(game.state, game.table, sacrificable, player, &words);
     if available.count() < u32::from(sac) {
         return Ok(false);

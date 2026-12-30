@@ -243,3 +243,23 @@ fn granted_unleash_is_one_keyword() {
     let said = render(&CARD);
     assert!(said.ends_with("have unleash."), "{said}");
 }
+
+/// The last clause of The Master, Multiplied.
+#[test]
+fn tokens_are_kept_from_their_controllers_triggers() {
+    static KEPT: CardDef = card(
+        "Test Keeper",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::rule_change(&RuleChange {
+                players: Players::You,
+                what: Governed::ProtectTokensFromOwnTriggers,
+                when: When::AsUsual,
+            })])],
+    );
+    assert_eq!(
+        render(&KEPT),
+        "Triggered abilities you control can't cause you to sacrifice or exile creature tokens \
+         you control."
+    );
+}

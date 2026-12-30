@@ -199,6 +199,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
+        | Governed::ProtectTokensFromOwnTriggers
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantBeTargetedByOpponentsAbilities { .. }

@@ -150,7 +150,7 @@ pub(crate) fn exile_instruction<L: Layout>(
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
     };
-    let cards = run.elsewhere_than(cards, Zone::Exile);
+    let cards = run.to_exile(cards);
     exile_objects(run, cards, source)
 }
 

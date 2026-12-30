@@ -61,12 +61,13 @@ pub(crate) fn sacrifice_all_by<L: Layout>(
 }
 
 /// Those of `permanents` that the resolving effect can have sacrificed: not one that can't be
-/// ([`rule_change::cant_be_sacrificed`]), nor one whose controller the effect can't cause to.
+/// or that its controller's own triggers can't take ([`Run::sacrificable`]), nor one whose
+/// controller the effect can't cause to.
 fn able<L: Layout>(run: &Run<'_, '_, L>, permanents: Permanents<L>) -> Bitboard<L::Slot> {
     let state = run.state();
     let table = run.scene().t;
     let you = run.you();
-    rule_change::sacrificable(state, table, permanents.slots()).filter(|slot| {
+    run.sacrificable(permanents.slots()).filter(|slot| {
         !rule_change::cant_cause_sacrifice(state, table, state.controller(slot), you)
     })
 }
@@ -166,7 +167,7 @@ fn granters<L: Layout>(run: &Run<'_, '_, L>, player: Seat) -> Bitboard<L::Slot> 
     }
     let named = run.permanents(Objects::Granter).slots();
     let theirs = named.filter(|slot| state.controller(slot) == player);
-    rule_change::sacrificable(state, run.scene().t, theirs)
+    run.sacrificable(theirs)
 }
 
 /// "You may sacrifice Sunfire Torch", in an ability that Equipment grants: one question, over
@@ -259,7 +260,7 @@ pub(crate) fn candidates<L: Layout>(
     let theirs = state
         .in_zone(Zone::Battlefield)
         .filter(|slot| state.controller(slot) == player);
-    let theirs = rule_change::sacrificable(state, run.scene().t, theirs);
+    let theirs = run.sacrificable(theirs);
     let accepted = run.scene().passing(theirs, filter);
     if !other {
         return accepted;

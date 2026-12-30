@@ -138,6 +138,7 @@ impl RuleKind {
                 | RuleKind::VentureCap
                 | RuleKind::CantSearchLibraryByOpponents
                 | RuleKind::CantCauseDiscardOrSacrifice
+                | RuleKind::ProtectsTokensFromOwnTriggers
                 | RuleKind::IgnoresOpponentHexproof
                 | RuleKind::CantActivateLoyalty
         )

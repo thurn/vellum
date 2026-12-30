@@ -168,7 +168,7 @@ pub(super) fn discard_or_sacrifice<L: Layout>(
             let controlled = state
                 .in_zone(Zone::Battlefield)
                 .filter(|slot| state.controller(slot) == player);
-            candidates |= rule_change::sacrificable(state, table, controlled);
+            candidates |= run.sacrificable(controlled);
         }
         if candidates.is_empty() {
             continue;

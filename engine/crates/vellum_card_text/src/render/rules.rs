@@ -301,6 +301,7 @@ impl Ctx {
             Governed::CantSearchLibraryByOpponents
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
+            | Governed::ProtectTokensFromOwnTriggers
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
             | Governed::CantBeTargetedByOpponentsAbilities { .. }

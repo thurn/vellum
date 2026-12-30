@@ -300,6 +300,7 @@ impl Governed {
             | Governed::Ignored
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
+            | Governed::ProtectTokensFromOwnTriggers
             | Governed::IgnoreOpponentHexproof
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::PreventDamage { .. }

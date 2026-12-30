@@ -19,13 +19,15 @@ use crate::replacement::has_nothing_to_enchant;
 use crate::state::{Zone, ZoneKey};
 
 /// What `player` may choose now: the permanents they control, whoever owns them, and the cards of
-/// their own hand and graveyard, as far as `zones` lists those zones.
+/// their own hand and graveyard, as far as `zones` lists those zones. A token that the resolving
+/// ability can't exile is not offered ([`Run::without_protected_tokens`]).
 fn candidates<L: Layout>(run: &Run<'_, '_, L>, player: Seat, zones: ZoneSet) -> Bitboard<L::Slot> {
     let state = run.state();
     let mut found = Bitboard::EMPTY;
     if zones.contains(Zone::Battlefield) {
         let permanents = state.permanents().slots();
-        found |= permanents.filter(|slot| state.controller(slot) == player);
+        let theirs = permanents.filter(|slot| state.controller(slot) == player);
+        found |= run.without_protected_tokens(theirs);
     }
     for zone in [Zone::Hand, Zone::Graveyard] {
         if zones.contains(zone) {

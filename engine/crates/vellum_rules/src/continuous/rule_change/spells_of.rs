@@ -123,6 +123,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
+        | Governed::ProtectTokensFromOwnTriggers
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantBeTargetedByOpponentsAbilities { .. }

@@ -79,9 +79,19 @@ pub(super) fn may_forage<L: Layout>(
     let ways = ways();
     let mut able = forage_objects(game.state, game.table, player, &words);
     for (&(action, ..), objects) in ways.iter().zip(&mut able) {
-        if kept && action == CostAction::Sacrifice {
-            *objects = Bitboard::EMPTY;
+        if action != CostAction::Sacrifice {
+            continue;
         }
+        *objects = if kept {
+            Bitboard::EMPTY
+        } else {
+            rule_change::without_protected_tokens(
+                game.state,
+                game.table,
+                &resolution.entry,
+                *objects,
+            )
+        };
     }
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for ((index, &(.., n)), &objects) in (0u8..).zip(&ways).zip(&able) {
