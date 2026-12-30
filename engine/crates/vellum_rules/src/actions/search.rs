@@ -423,7 +423,7 @@ fn more_that_fit<L: Layout>(
 /// way, its controller may search" does for one who sacrificed none. "Search your library for up to
 /// X Forest cards, where X is the number of permanents destroyed this way" is your search, and your
 /// shuffle, even when nothing was destroyed. So is one for "up to X", where X is how many players
-/// have more of something than you.
+/// have more of something than you, and one for up to the total that join forces raised.
 pub(crate) fn instructed<L: Layout>(
     run: &Run<'_, '_, L>,
     players: Players,
@@ -437,7 +437,9 @@ pub(crate) fn instructed<L: Layout>(
                 | Amount::PlayersWithMore(..)
                 | Amount::PlayersWithAtLeastMore(..)
         );
-    let searches = count != 0 || yours || matches!(amount, Amount::X | Amount::Count(_));
+    // Join forces' X is such a number, for every player who searches.
+    let joined = run.has_joined_total() && matches!(amount, Amount::ThatMany);
+    let searches = count != 0 || yours || joined || matches!(amount, Amount::X | Amount::Count(_));
     Ok(searches.then_some(count))
 }
 
