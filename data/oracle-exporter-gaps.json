@@ -6402,6 +6402,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Bring Down",
+    "scenario": "generated 1: cast from hand with regeneration shields",
+    "gap": "Vellum's payment taps the caster's Dryad Arbor for mana. The exporter does not tell XMage which lands paid, and XMage leaves that Dryad Arbor untapped."
+  },
+  {
+    "oracle": "xmage",
     "card": "Stitched Assistant",
     "scenario": "generated 11: cast from hand with two creatures to sacrifice",
     "gap": "The exporter does not answer XMage's choice of what to exploit, so XMage still waits on a decision when the script expects none."
