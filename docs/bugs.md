@@ -6,6 +6,28 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- In a shared-deck game, casting a spell after Dual Strike resolved could panic:
+  its delayed "when you next cast" trigger read the mana value in its filter for
+  the controller of the Dual Strike card, which by then had no owner in the
+  shared graveyard. It now reads it for the trigger's own controller. Guard:
+  `State::controller`'s debug assertion, and the test
+  `a_delayed_cast_trigger_reads_its_amount_after_its_card_reached_the_shared_graveyard`.
+
+- A shared-deck game panicked when it looked for targets while a card in the
+  shared graveyard was a candidate and some card in the game had a rule about
+  what can't be targeted: the check for effects on attacking and blocking asked
+  who controls the card, which has no owner there. It now asks only about
+  permanents. Guard: `State::controller`'s debug assertion, and the test
+  `a_card_in_the_shared_graveyard_is_targeted_beside_a_rule_against_targeting`.
+
+- With Teferi's Puzzle Box in a shared-deck game, the Box's controller was asked
+  to order the cards of another player's hand on the bottom of the library,
+  which they had never seen, and debug builds panicked. A card loses its owner
+  in a shared library, and the order was asked after the move. The move now
+  remembers who held each card. Guard: the debug assertion in
+  `arrange_in_place`, and the test
+  `a_player_orders_the_hand_they_put_into_the_shared_library`.
+
 - A card definition whose "when this enters" ability said "that player" passed
   the card check, though the event names no other player. The allowance for
   "whenever a token enters" (`f2ddacf60f`) also covered the permanent itself,

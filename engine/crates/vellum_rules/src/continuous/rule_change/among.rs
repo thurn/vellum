@@ -50,8 +50,14 @@ pub(in crate::continuous) fn begin<L: Layout>(
 
 /// Whether a resolved effect with one of `rules` for the controller of the permanent in `slot` leaves
 /// it out. Each effect leaves out all but its own, so a creature must be among those of all.
+/// A card anywhere else is no creature its controller could declare, and in a shared library or
+/// graveyard has no controller to ask for ([CR 108.4a](https://yawgatog.com/resources/magic-rules/#R1084a)):
+/// "If anything asks for the controller of a card that doesn't have one".
 #[inline]
 pub(super) fn leaves_out<L: Layout>(s: &State<L>, slot: L::Slot, rules: Rules) -> bool {
+    if !s.object(slot).on_battlefield() {
+        return false;
+    }
     let controller = s.controller(slot);
     let rules = s.started_rules_for(controller).common(rules);
     !rules.is_empty() && (s.rules_among(controller, rules)).any(|among| !among.contains(slot))

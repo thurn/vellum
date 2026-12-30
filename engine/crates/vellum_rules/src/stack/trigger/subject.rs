@@ -374,9 +374,9 @@ impl<L: Layout> MatchSubject<'_, L> {
                 })
             }
             (Some(source), Some(amount)) => {
-                let count = crate::interpret::counted_amount_through(
-                    self.state, self.table, source, *amount, words,
-                )?;
+                let (s, t, you) = (self.state, self.table, self.controller);
+                let count =
+                    crate::interpret::counted_amount_for(s, t, source, you, *amount, words)?;
                 u32::try_from(count.to_i64()).unwrap_or(0)
             }
             // A filter that asks what the spell targets reads "this creature" as the

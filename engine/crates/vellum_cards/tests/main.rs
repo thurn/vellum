@@ -40,6 +40,7 @@ mod replay;
 mod restricted_mana;
 mod restricted_x;
 mod sacrifice_costs;
+mod shared_ownerless;
 mod shared_zones;
 mod source_that_stays;
 mod sourceless;
