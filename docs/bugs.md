@@ -133,6 +133,15 @@ was not found and fixed in the same session. Newest first.
   way to cast now refuses a way that Elsha's permission doesn't offer. Guard:
   Elsha's scenario with Bolas's Citadel in
   `engine/crates/vellum_cards/src/library/restricted_plays.rs`.
+- A Primeval Spawn put onto the battlefield face down, or while an effect took
+  its abilities, was exiled, and a token copy of one that a replacement effect
+  came with took the added tokens with it. The new replacement read the front
+  face's printed abilities, and token creation skipped the token instead of
+  moving it. It now reads the face that would enter, leaves out an ability the
+  permanent would lose, and lets the token be moved as any object is (CR
+  614.12). Guard: the scenarios of Primeval Spawn for a token copy and under
+  Humility. No type keeps a new entry replacement from reading printed
+  abilities, and no scenario turns a Spawn face down.
 
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment

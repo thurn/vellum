@@ -565,6 +565,10 @@ macro_rules! with_first_capabilities {
             /// ([`vellum_card::Filter::HasManaAbility`]), so the layers make every ability readable
             /// before layer 7 ([`crate::derive::Rederive::settle_abilities`]).
             LayersReadManaAbilities = 441,
+            /// A card is exiled as it would enter unless mana was spent to cast it
+            /// ([`vellum_card::Replaced::ThisEntersUnpaid`]), so each entry asks what it, or what
+            /// it copies, was paid with.
+            EntersUnlessPaid = 445,
             $($later)*
         }
     };

@@ -353,6 +353,16 @@ impl Trigger {
     .whose(Players::You)
     .until(Duration::EndOfTurn);
 
+    /// "When you cast a spell this way": [`Trigger::PLAYS_THIS_WAY`] of spells alone, so a land
+    /// played under the permission triggers nothing, as no land is cast ([CR 305.9]). The Ruinous
+    /// Powers.
+    ///
+    /// [CR 305.9]: https://yawgatog.com/resources/magic-rules/#R3059
+    pub const CASTS_THIS_WAY: Trigger = Trigger {
+        subject: Subject::Carried(Filter::Not(&Filter::Types(crate::Types::LAND))),
+        ..Trigger::PLAYS_THIS_WAY
+    };
+
     /// "When you play a card this way", of the one card in exile that this delayed ability
     /// carries: [`Trigger::PLAYS_THIS_WAY`], but it triggers once ([CR 603.7b]), and it ends with
     /// the turn, as the permission to play the card does. Fires of Mount Doom.

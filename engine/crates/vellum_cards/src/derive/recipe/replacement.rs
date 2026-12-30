@@ -64,7 +64,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::BeginTurn | Replaced::ThisUntapsInUntapStep => {
             vec![Recipe::BeginTurnWithTappedSource]
         }
-        Replaced::ThisEnters => vec![Recipe::PlaySource],
+        Replaced::ThisEnters | Replaced::ThisEntersUnpaid => vec![Recipe::PlaySource],
         Replaced::Draw(whose, _) | Replaced::DrawOfAny(whose) => {
             players(whose).iter().copied().map(Recipe::Draw).collect()
         }

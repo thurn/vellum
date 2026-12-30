@@ -660,6 +660,7 @@ mod unattached_from;
 mod uncovered_clauses;
 mod undefined_costs;
 mod unless_discards;
+mod unpaid_and_borrowed;
 mod unspent_of_color;
 mod untap_chosen;
 mod untap_costs;

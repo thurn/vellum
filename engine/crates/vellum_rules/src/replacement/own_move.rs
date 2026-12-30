@@ -19,6 +19,10 @@ use crate::table::GameTable;
 
 use super::{Destination, Move};
 
+mod unpaid;
+
+pub(crate) use unpaid::{may_enter_unpaid, unpaid_destination};
+
 /// Whether the object of `proposal` may have a replacement ability of its own move that works
 /// where it is: an object off the battlefield whose face may replace a move. Such an ability
 /// is a [`ReplacementKind::MoveChoice`], so this is one AND on the game's table in a game with

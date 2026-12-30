@@ -248,6 +248,7 @@ pub mod first_time;
 pub mod forage;
 mod forced_and_unplayed;
 mod former_attachments;
+mod free_casts_limited;
 mod gained_keywords_and_replaced_types;
 pub mod gains_and_surcharges;
 pub mod gift_targets;

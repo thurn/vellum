@@ -207,6 +207,11 @@ pub enum Replaced {
     /// It applies to that object only, in each zone its ability works in
     /// ([`crate::Ability::zones`]), and a copy of it applies to the copy alone.
     ThisPutInto(Zone),
+    /// The object with the ability entering the battlefield when it wasn't cast, or no mana was
+    /// spent to cast it: "If this creature would enter and it wasn't cast or no mana was spent to
+    /// cast it" ([`Replacement::this_instead_if_unpaid`]). It applies to that object only, as
+    /// the permanent it would be, a copy it enters as included.
+    ThisEntersUnpaid,
     /// The permanent with the ability dying: "If this creature would die, exile it instead"
     /// ([`Replacement::this_dies_to`], see [CR 614.1a]). Milling or discarding it is not replaced
     /// ([CR 700.4]: "The term dies means 'is put into a graveyard from the battlefield.'").
