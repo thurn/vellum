@@ -14,7 +14,7 @@ KERNEL = "engine/crates/vellum_kernel/src"
 STATE = f"{KERNEL}/state.rs"
 LAYOUT = f"{KERNEL}/layout.rs"
 LAYOUT_TEST = f"{KERNEL}/table/tests/layout_contract.rs"
-RUNTIME_TYPES = {
+RUNTIME_TYPES: dict[str, tuple[str, ...]] = {
     STATE: ("State",),
     LAYOUT: ("Small",),
     f"{KERNEL}/format.rs": ("Format", "FormatRules"),
