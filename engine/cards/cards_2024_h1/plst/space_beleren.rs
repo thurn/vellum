@@ -8,7 +8,7 @@
 //! −1: Put a +1/+1 counter on each creature in the sector of your choice.
 //! −5: Destroy all creatures in the sector of your choice.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

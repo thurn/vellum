@@ -227,6 +227,7 @@ static CARDS: CardTable = CardTable::new(&[
     &promised::DUELIST,
     &promised::LEDGER,
     &sectors::SCULPTOR,
+    &sectors::HORN,
     &protected_kind::SENTRY,
     &protected_kind::JACE,
     &nearest_and_walkers::KEEPER,

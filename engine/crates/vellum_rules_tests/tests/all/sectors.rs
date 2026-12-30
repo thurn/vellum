@@ -93,7 +93,7 @@ static MUSTER: CardDef = card(
 .creating(&[&TOKEN]);
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &SCULPTOR, &SHAPER, &BEAR, &BLINK, &THEFT, &TWIN, &MUSTER, &HUMBLE,
+    &LAND, &SCULPTOR, &SHAPER, &BEAR, &BLINK, &THEFT, &TWIN, &MUSTER, &HUMBLE, &PETRIFY,
 ]);
 const DECK: &Decklist = &[
     (24, "Test Land"),
@@ -105,6 +105,7 @@ const DECK: &Decklist = &[
     (2, "Test Twin"),
     (1, "Test Muster"),
     (1, "Test Humble"),
+    (1, "Test Petrify"),
 ];
 
 const ALPHA: Opt = Opt::Number(0);
@@ -170,6 +171,18 @@ fn bury(g: &mut Game, slot: Slot) {
     let (s, t) = (&mut g.s, &g.t);
     move_one(s, t, &mut g.x.events, slot, Zone::Graveyard, Reason::Effect).unwrap();
 }
+
+/// "Creatures are lands and lose their other card types."
+static PETRIFY: CardDef = card(
+    "Test Petrify",
+    &[
+        free(Types::ENCHANTMENT).abilities(&[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::Types(Types::CREATURE)),
+            condition: None,
+            modifications: &[Modification::SetTypes(Types::LAND)],
+        })]),
+    ],
+);
 
 /// A game in which I control a sculptor and one bear, and they control two, with the sectors
 /// given: mine, then theirs.
@@ -292,6 +305,32 @@ fn a_creature_keeps_its_sector_under_another_player() {
     assert_eq!(g.s.sector_of(others[1]), Some(Sector::Gamma));
 }
 
+/// A permanent that stops being a creature keeps its designation, but "each creature in the
+/// sector" leaves it out until it is one again (see CR 702.158b, see CR 702.158d).
+#[test]
+fn a_permanent_that_stops_being_a_creature_keeps_its_sector() {
+    let (mut g, sculptor, bear, others) = assigned(BETA, [BETA, GAMMA]);
+    let me = g.me;
+    let petrify = g.give(me, PETRIFY.name, Zone::Battlefield);
+    nothing_asked(&mut g);
+    assert!(!g.s.derived(bear).types.contains(Types::CREATURE));
+    assert_eq!(g.s.sector_of(bear), Some(Sector::Beta));
+    activate(&mut g, sculptor, 1);
+    g.pass_both();
+    g.pick(BETA);
+    nothing_asked(&mut g);
+    bury(&mut g, petrify);
+    nothing_asked(&mut g);
+    for (slot, sector) in [
+        (bear, Sector::Beta),
+        (others[0], Sector::Beta),
+        (others[1], Sector::Gamma),
+    ] {
+        assert_eq!(g.s.sector_of(slot), Some(sector));
+        assert_eq!(g.s.power(&g.t, slot), 2);
+    }
+}
+
 /// The designation is not part of the copiable values (CR 702.158b).
 #[test]
 fn a_copy_of_a_creature_is_assigned_on_its_own() {
@@ -358,6 +397,28 @@ fn sectors_outlast_the_sculptor_while_its_ability_waits() {
     assert!(!g.s.has_sectors());
 }
 
+/// The waiting ability keeps the sectors that creatures have, but only a permanent with space
+/// sculptor has new ones assigned (see CR 704.5u). A creature that enters meanwhile is in no
+/// sector, so the ability misses it.
+#[test]
+fn a_creature_that_enters_while_only_the_ability_is_left_has_no_sector() {
+    let (mut g, sculptor, bear, _) = assigned(BETA, [ALPHA, BETA]);
+    let me = g.me;
+    activate(&mut g, sculptor, 2);
+    bury(&mut g, sculptor);
+    assert_eq!(g.s.stack().len(), 1);
+    let late = g.give(me, BEAR.name, Zone::Battlefield);
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::Sector, "{d:?}");
+    assert!(d.about.is_empty(), "{d:?}");
+    assert_eq!(g.s.sector_of(late), None);
+    g.pick(BETA);
+    nothing_asked(&mut g);
+    assert!(!g.s.battlefield().contains(&bear));
+    assert!(g.s.battlefield().contains(&late));
+    assert!(!g.s.has_sectors());
+}
+
 /// Attacks with `bear` and returns the creatures that may block it.
 fn blockers(g: &mut Game, bear: Slot) -> Vec<Slot> {
     loop {
@@ -388,6 +449,22 @@ fn a_creature_is_blocked_only_from_its_own_sector_this_turn() {
     activate(&mut g, sculptor, 0);
     g.pass_both();
     assert_eq!(blockers(&mut g, bear), [others[1]]);
+}
+
+/// The restriction reads the sectors as blockers are declared, so it covers a creature that
+/// enters after the ability resolved, and one that enters in the attacker's sector may block.
+#[test]
+fn a_creature_that_enters_later_blocks_only_within_its_sector() {
+    for (sector, blocks) in [(ALPHA, false), (BETA, true)] {
+        let (mut g, sculptor, bear, _) = assigned(BETA, [ALPHA, GAMMA]);
+        activate(&mut g, sculptor, 0);
+        g.pass_both();
+        let them = g.them;
+        let late = g.give(them, BEAR.name, Zone::Battlefield);
+        assign(&mut g, them, late, sector);
+        let expected: &[Slot] = if blocks { &[late] } else { &[] };
+        assert_eq!(blockers(&mut g, bear), expected);
+    }
 }
 
 #[test]

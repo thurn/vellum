@@ -15582,6 +15582,67 @@
       ]
     }
   ],
+  "Space Beleren": [
+    {
+      "published_at": "2022-10-07",
+      "hash": "a370960a5958",
+      "scenario": [
+        "Players without a sculptor assign first and the rest follow in turn order"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "5cc4027e01c3",
+      "scenario": [
+        "Each creature in the chosen sector gets a counter, whoever controls it",
+        "The sectors last until the ability of a planeswalker with no loyalty resolves"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "659877d10960",
+      "scenario": [
+        "A copy of a creature is assigned to a sector of its own"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "001ad78b53a8",
+      "scenario": [
+        "Creatures in different sectors block as usual before the first ability is used"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "aec1bd703749",
+      "scenario": [
+        "Blocks are free once the only sculptor was destroyed with its ability waiting",
+        "Creatures are assigned anew for a sculptor that enters after the last one left"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "47dfaf96f016",
+      "scenario": [
+        "A creature keeps its sector as its controller changes"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "02af55c06db9",
+      "scenario": [
+        "The sectors stay while the other player has a sculptor"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "a4f723c1cd71",
+      "scenario": [
+        "A creature that enters later is assigned to a sector too",
+        "Tokens that enter together are assigned one at a time"
+      ]
+    }
+  ],
   "Sparring Regimen": [
     {
       "published_at": "2021-04-16",
