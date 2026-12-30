@@ -23877,5 +23877,16 @@
       "among",
       "otherwise"
     ]
+  },
+  "Ancient Gold Dragon": {
+    "reason": "wording",
+    "note": "\"Create that many Faerie Dragon tokens\" after rolling a d20 means the same as \"You create a number of Faerie Dragon tokens equal to the result.\"",
+    "missing": [
+      "result",
+      "you"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }
