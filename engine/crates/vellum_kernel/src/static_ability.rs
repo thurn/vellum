@@ -24,6 +24,7 @@ mod affected;
 mod amounts;
 use amounts::read_as_the_layer_applies;
 mod attached;
+mod by_turn;
 mod condition;
 mod emblems;
 mod filters;
@@ -32,6 +33,7 @@ use filters::read_when;
 mod graveyards;
 mod inputs;
 mod life_threshold;
+mod lingering;
 mod member;
 mod mentions;
 mod namesakes;
@@ -45,6 +47,7 @@ pub use while_attacking::while_attacking;
 
 use affected::found_by_the_layers;
 pub use attached::{ATTACHED_TO_IT, attached_to_a, attached_to_it};
+pub use by_turn::by_turn;
 pub(crate) use condition::supported_after_layers as supports_condition;
 pub use condition::{
     NamedPlayer, holds, reads_counters, reads_keywords, reads_only_controller, reads_results,
@@ -135,6 +138,9 @@ pub enum Unapplied {
     /// A static ability that works in a graveyard ([`crate::elsewhere`]) has several parts, reads
     /// its own object, which is no permanent there, or does what the layers don't apply for a card.
     OffBattlefield,
+    /// An ability that goes on without its permanent ([`vellum_card::Ability::lingering`]) reads
+    /// that permanent, has an "as long as", or does what the layers don't apply without one.
+    Lingering,
 }
 
 /// Whether the layers apply a static ability's continuous effect, or why they cannot.
@@ -281,7 +287,17 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
         if defining {
             defines(spec)?;
         }
-        for amount in [power, toughness].into_iter().flatten() {
+        // "During your turn ... During turns other than yours ..." defines it by either amount.
+        let split = |amount| {
+            defining
+                .then(|| by_turn::alternatives(amount))
+                .into_iter()
+                .flatten()
+        };
+        let whole = |amount| (!defining).then_some(amount);
+        for amount in ([power, toughness].into_iter().flatten())
+            .flat_map(|amount| split(amount).chain(whole(amount)))
+        {
             if reads_own_power(modification, amount) {
                 return Err(Unapplied::Amount);
             }
@@ -414,6 +430,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
     abilities()
         .filter_map(vellum_card::Ability::layer)
         .try_for_each(applied)?;
+    abilities().try_for_each(lingering::check)?;
     crate::elsewhere::check(def)?;
     if def.faces.iter().any(|face| {
         face.grants.iter().enumerate().any(|(index, ability)| {

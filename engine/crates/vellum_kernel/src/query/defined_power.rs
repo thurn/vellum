@@ -144,6 +144,10 @@ impl<L: Layout> State<L> {
         let words = self.words_of(slot);
         let number = |amount: &Amount| {
             use crate::layout::Number as _;
+            let amount = self.amount_this_turn(amount, you);
+            if let Some(chosen) = self.chosen_definition(amount, Some(slot)) {
+                return L::Pt::saturating_from_i64(chosen);
+            }
             self.signed_definition(amount, you).map_or_else(
                 || L::Pt::saturating_from_usize(defined(amount, you, &words)),
                 L::Pt::saturating_from_i64,
@@ -679,6 +683,10 @@ impl<L: Layout> State<L> {
             self.copiable(slot).supertypes(t).intersects(supertypes)
         } else if let Filter::SubtypeWord(word) = filter {
             self.has_subtype_without_reach(t, slot, word.read(words))
+        } else if let Filter::ColorWords(colors) = filter {
+            // Every effect that reaches a graveyard with a color is listed before the layers apply,
+            // and layer 5 comes before the power that reads it (see CR 613.1).
+            (self.colors(t, slot)).intersects(colors.read(words))
         } else if let Filter::Named(name) = filter {
             self.has_name(t, slot, name)
         } else if matches!(filter, Filter::HasAdventure) {

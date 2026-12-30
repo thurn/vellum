@@ -130,12 +130,16 @@ impl<L: Layout> State<L> {
                 | Continuous::CardEscape(..)
                 | Continuous::CastOncePerType(..)
                 | Continuous::EntryChoice(..)
+                | Continuous::Lingering(_)
                 | Continuous::ExtraTurn(..) => {}
             }
         }
         if matches!(
             effect,
-            Continuous::Layer(..) | Continuous::Text(..) | Continuous::RulesText(..)
+            Continuous::Layer(..)
+                | Continuous::Text(..)
+                | Continuous::RulesText(..)
+                | Continuous::Lingering(_)
         ) {
             self.flags.derived_dirty = true;
         }

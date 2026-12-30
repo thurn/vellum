@@ -559,6 +559,12 @@
     "gap": "XMage asks whether to add the additional {U} as the Island is tapped. The exporter has an answer only for whether to pay the upkeep, and the first question uses it up."
   },
   {
+    "oracle": "xmage",
+    "card": "Shapeshifter",
+    "scenario": "generated 8: cast from hand",
+    "gap": "XMage asks for the number with a ChoiceImpl whose keys are the plain strings 0 to 7, and the exporter answers a chosen number as \"X=7\", the key of XMage's announced amounts. The other oracle plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Spinning Darkness",
     "scenario": "Spinning Darkness exiles the top three black cards, passing over others",

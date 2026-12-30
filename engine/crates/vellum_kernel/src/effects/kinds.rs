@@ -37,15 +37,17 @@ impl Kinds {
     pub(super) const SPELL_CAST: u32 = 1 << 21;
     pub(super) const SPELL_RESOLVED: u32 = 1 << 22;
     pub(super) const NEXT_LOSS: u32 = 1 << 23;
+    pub(super) const LINGERING: u32 = 1 << 24;
 }
 
 impl<L: Layout> Payload<L> {
     /// Whether an entry with it may be on the game as a whole ([`super::Affects::Game`]): a change
-    /// to mana, a change to every object's text, or a note of damage.
+    /// to mana, a change to every object's text, a note of damage, or a static ability that outlives
+    /// its permanent.
     pub(super) fn is_of_the_game(self) -> bool {
         matches!(
             self,
-            Payload::Mana(_) | Payload::DamageBy(..) | Payload::Text(_)
+            Payload::Mana(_) | Payload::DamageBy(..) | Payload::Text(_) | Payload::Lingering(_)
         )
     }
 
@@ -85,6 +87,7 @@ impl<L: Layout> Payload<L> {
             Payload::OneTime(_) => Kinds::ONE_TIME,
             Payload::SpellCast(_) => Kinds::SPELL_CAST,
             Payload::SpellResolved(_) => Kinds::SPELL_RESOLVED,
+            Payload::Lingering(_) => Kinds::LINGERING,
         }
     }
 }

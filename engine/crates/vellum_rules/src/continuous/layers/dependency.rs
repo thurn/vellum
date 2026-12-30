@@ -287,10 +287,15 @@ fn group_writes<L: Layout>(segment: &[Apply<L>], rep: usize) -> Characteristics 
     parts_of(segment, rep).fold(Characteristics::NONE, |w, a| w.union(a.change.writes()))
 }
 
-/// Whether `a` is a part of a static ability's effect that has several, of a permanent or of an
-/// emblem.
+/// Whether `a` is a part of a static ability's effect that has several, of a permanent, of an
+/// emblem or of a permanent that has left.
 fn in_parts<L: Layout>(a: &Apply<L>) -> bool {
-    a.parts > 1 && (a.from.is_some() || matches!(a.target, super::Target::Emblem { .. }))
+    a.parts > 1
+        && (a.from.is_some()
+            || matches!(
+                a.target,
+                super::Target::Emblem { .. } | super::Target::Lingering { .. }
+            ))
 }
 
 /// Whether `a` and `b` are parts of one static ability's effect, which apply in the order
@@ -309,10 +314,13 @@ fn same_effect<L: Layout>(a: &Apply<L>, b: &Apply<L>) -> bool {
                 && matches!(a.change, LayerChange::ForbidKeywords(_))
                     == matches!(b.change, LayerChange::ForbidKeywords(_))
         }
-        (None, None) => {
-            matches!(a.target, super::Target::Emblem { .. })
-                && (a.target, a.order) == (b.target, b.order)
-        }
+        (None, None) => match (a.target, b.target) {
+            (super::Target::Emblem { .. }, _) => (a.target, a.order) == (b.target, b.order),
+            (super::Target::Lingering { at, .. }, super::Target::Lingering { at: other, .. }) => {
+                at == other
+            }
+            _ => false,
+        },
         _ => false,
     }
 }
@@ -322,6 +330,19 @@ fn same_effect<L: Layout>(a: &Apply<L>, b: &Apply<L>) -> bool {
 /// changes; one that finds its set as it applies reads what its filter and "as long as"
 /// read; one whose amount the layers read reads what the amount counts.
 fn reads<L: Layout>(s: &Rederive<'_, L>, t: &GameTable, a: &Apply<L>) -> Characteristics {
+    // The effect of a permanent that has left exists always, and its later parts apply to the set
+    // that its first found.
+    if let super::Target::Lingering { at, begins, .. } = a.target {
+        let Some(spec) = super::lingering::ability_of(s, t, at).layer() else {
+            unreachable!("only a static ability with a continuous effect goes on");
+        };
+        let reads = apply::amount_reads(spec, a.change);
+        return if begins {
+            reads.union(apply::existence_reads(spec))
+        } else {
+            reads
+        };
+    }
     // The ability of an emblem or of a card in a graveyard exists always, and each part finds its
     // set by its filter. The card table lets an emblem's have several parts only when nothing in
     // their layers writes what the filter reads.

@@ -17,6 +17,7 @@ mod granted;
 mod graveyards;
 pub mod inspect;
 mod key;
+mod lingering;
 mod merged;
 mod other_zones;
 mod player_rules;
@@ -509,7 +510,7 @@ fn apply_layers<L: Layout>(
 
 /// Lists the effects that come from no ability printed on a permanent's face: the
 /// characteristic-defining colors of copies, the static abilities of the players' emblems and
-/// of cards in graveyards and of spells on the stack,
+/// of cards in graveyards and of spells on the stack, the effects that outlived their permanents,
 /// and the static abilities of `granted`. [`Full`] if the list had no place for one.
 #[inline]
 fn list_off_faces<L: Layout>(
@@ -530,6 +531,9 @@ fn list_off_faces<L: Layout>(
     }
     if t.can(Capability::SpellStatics) {
         listed = listed.and(graveyards::list_spells(s, t, list));
+    }
+    if t.can(Capability::Lingers) {
+        listed = listed.and(lingering::list(s, t, list));
     }
     if let Some(granted) = granted {
         listed = listed.and(granted::list_static_effects(s, list, t, granted));
@@ -631,11 +635,16 @@ fn apply_one<L: Layout>(
 ) -> Result<(), Full> {
     let members = members(s, t, a, begun.as_ref());
     let mut applied = Ok(());
-    if let Some((from, true)) = a.from
+    let from = match (a.from, a.target) {
+        (Some((from, true)), _) => Some(from.into()),
+        (None, Target::Lingering { at, begins, .. }) if begins => Some(lingering::begun_from(at)),
+        _ => None,
+    };
+    if let Some(from) = from
         && a.parts > 1
     {
         let carried = Begun {
-            from: from.into(),
+            from,
             order: a.order,
             grant_source: a.grant_source,
             members,
@@ -685,6 +694,13 @@ fn members<L: Layout>(
                 Some(graveyards::members(s, t, a, you, slot))
             }
         }
+        (None, Target::Lingering { you, at, begins }) => {
+            if begins {
+                Some(lingering::members(s, t, you, at))
+            } else {
+                carried_set(begun?, lingering::begun_from(at), a)
+            }
+        }
         (Some((from, true)), target) => {
             if !has_so_far(s, from, a) {
                 return None;
@@ -696,20 +712,26 @@ fn members<L: Layout>(
                     apply::static_members(s, t, i.into(), static_ability_of(s, t, from, a), words)
                 }
                 Target::Set(_) => unreachable!("a static ability locks in no set"),
-                Target::Emblem { .. } | Target::Graveyard { .. } => {
+                Target::Emblem { .. } | Target::Graveyard { .. } | Target::Lingering { .. } => {
                     unreachable!("an ability of an emblem or a card is on no permanent")
                 }
             })
         }
-        (Some((from, false)), _) => {
-            let from: u16 = from.into();
-            begun?
-                .iter()
-                .find(|b| (b.from, b.order, b.grant_source) == (from, a.order, a.grant_source))
-                .and_then(|b| b.members)
-        }
+        (Some((from, false)), _) => carried_set(begun?, from.into(), a),
         (None, Target::Static(_)) => unreachable!("a resolved effect names no ability"),
     }
+}
+
+/// The set that the first part of the effect that `a` is a later part of found, if it began.
+fn carried_set<L: Layout>(
+    begun: &L::Queue<Begun<L>, 32>,
+    from: u16,
+    a: &Apply<L>,
+) -> Option<Bitboard<L::Slot>> {
+    begun
+        .iter()
+        .find(|b| (b.from, b.order, b.grant_source) == (from, a.order, a.grant_source))
+        .and_then(|b| b.members)
 }
 
 /// Whether the permanent at `from` still has the static ability `a` is a part of as its

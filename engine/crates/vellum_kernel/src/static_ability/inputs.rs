@@ -13,6 +13,7 @@ use vellum_card::{Ability, Amount, CounterKind, Face, LentFrom, Modification, Ob
 
 use crate::{layout::Layout, state::State, table::GameTable};
 
+use super::by_turn::alternatives;
 use super::condition::inputs_read;
 use super::mentions::{
     affected_mentions, mentions_attacking, mentions_block, mentions_counter, mentions_entered,
@@ -188,7 +189,9 @@ impl Inputs {
         }
         let graveyards = spec.modifications.iter().any(|m| {
             m.pt_amounts().is_some_and(|(power, toughness)| {
-                power.is_some_and(reads_graveyards) || toughness.is_some_and(reads_graveyards)
+                ([power, toughness].into_iter().flatten())
+                    .flat_map(alternatives)
+                    .any(reads_graveyards)
             }) || matches!(
                 m,
                 Modification::Lend(lent) if matches!(lent.from, LentFrom::Graveyards(_))
@@ -209,6 +212,11 @@ impl Inputs {
                 .flat_map(|(power, toughness)| [power, toughness])
                 .flatten()
         };
+        // Which of two amounts a turn chooses changes as the turn does.
+        if amounts().any(|amount| super::by_turn(amount).is_some()) {
+            inputs = inputs.union(Inputs::TURN);
+        }
+        let amounts = || amounts().flat_map(alternatives);
         // "Gets -X/-X, where X is your life total": only such a face makes a life change
         // mark the results stale.
         if amounts().any(reads_life) {
@@ -475,7 +483,9 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
     }
     spec.modifications.iter().any(|m| {
         m.pt_amounts().is_some_and(|(power, toughness)| {
-            power.is_some_and(|p| counts(p, kind)) || toughness.is_some_and(|t| counts(t, kind))
+            ([power, toughness].into_iter().flatten())
+                .flat_map(alternatives)
+                .any(|amount| counts(amount, kind))
         })
     })
 }

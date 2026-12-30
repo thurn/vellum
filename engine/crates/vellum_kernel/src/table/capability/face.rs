@@ -394,6 +394,9 @@ impl Capability {
             if a.mulligan_action().is_some() {
                 found |= Capability::ActsInsteadOfMulligan.bit();
             }
+            if a.lingers() {
+                found |= Capability::Lingers.bit();
+            }
             if a.loses_counters_in().is_some() {
                 found |= Capability::KeepsCounters.bit();
             }

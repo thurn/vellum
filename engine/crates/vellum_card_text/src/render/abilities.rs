@@ -189,6 +189,7 @@ impl Ctx {
                 return text;
             }
             AbilityKind::Triggered => self.triggered(ability),
+            AbilityKind::Static if ability.lingers() => self.lingering(ability),
             AbilityKind::Static => self.static_clauses(ability),
             AbilityKind::Replacement => self.replacement(ability),
             AbilityKind::ManaChange => self.mana_change_ability(ability),
@@ -270,6 +271,35 @@ impl Ctx {
                  {each} {}",
                 self.amount(*otherwise),
                 self.amount(*then)
+            );
+        }
+        // "During your turn, [this]'s power and toughness are each equal to 2 plus the number of
+        // Swamps your opponents control. During turns other than yours, [this]'s power and
+        // toughness are each 2."
+        if let (Some(power), Some(toughness)) = (power, toughness)
+            && power == toughness
+            && let Amount::If {
+                condition: crate::Condition::TurnOf(crate::effect::Players::You),
+                then,
+                otherwise: Amount::Fixed(n),
+            } = power
+        {
+            return format!(
+                "during your turn, {whose} power and toughness are each equal to {}. During turns \
+                 other than yours, {whose} power and toughness are each {n}",
+                self.amount(**then)
+            );
+        }
+        // "[This]'s power is equal to the last chosen number and its toughness is equal to 7 minus
+        // that number."
+        if let (
+            Some(Amount::ChosenNumber),
+            Some(Amount::Difference(Amount::Fixed(n), Amount::ChosenNumber)),
+        ) = (power, toughness)
+        {
+            return format!(
+                "{whose} power is equal to the last chosen number and its toughness is equal to \
+                 {n} minus that number"
             );
         }
         match (power, toughness) {

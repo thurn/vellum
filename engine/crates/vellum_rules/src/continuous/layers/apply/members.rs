@@ -486,12 +486,20 @@ impl<L: Layout> SoFar<'_, '_, L> {
     }
 
     /// Whose graveyards `scope` names, and for which player: the controller, as layer 2 left it, of
-    /// the permanent with the ability or of the one that it is attached to.
+    /// the permanent with the ability or of the one that it is attached to, or the player chosen.
     fn graveyards(&self, scope: GraveyardScope) -> (GraveyardScope, Option<Seat>) {
-        if scope != GraveyardScope::AttachedController {
-            return (scope, Some(self.by.you));
+        match scope {
+            GraveyardScope::AttachedController => {
+                (GraveyardScope::Controller, self.hosts_controller())
+            }
+            GraveyardScope::Chosen => (
+                GraveyardScope::Controller,
+                super::filtering::chosen_by(self.s, self.by),
+            ),
+            GraveyardScope::All | GraveyardScope::Controller | GraveyardScope::Opponents => {
+                (scope, Some(self.by.you))
+            }
         }
-        (GraveyardScope::Controller, self.hosts_controller())
     }
 
     /// The controller, as layer 2 left it, of what the permanent with the ability is attached to.

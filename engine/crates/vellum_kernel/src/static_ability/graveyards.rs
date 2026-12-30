@@ -18,11 +18,15 @@ pub enum GraveyardScope {
     /// The graveyard of the controller of the permanent the source is attached to: "its
     /// controller's graveyard" on an Aura or Equipment.
     AttachedController,
+    /// "In the chosen player's graveyard": the player that the permanent with the ability chose as
+    /// it entered. Nobody's off the battlefield, or on a permanent that chose nobody.
+    Chosen,
 }
 
 impl GraveyardScope {
     /// Whether the amount names all graveyards, the ability's controller's graveyard, those of
-    /// that player's opponents, or the graveyard of the attached permanent's controller.
+    /// that player's opponents, or the graveyard of the attached permanent's controller or of the
+    /// chosen player.
     pub fn of(objects: &Objects) -> Option<Self> {
         match objects {
             Objects::All {
@@ -49,6 +53,11 @@ impl GraveyardScope {
                 players: Players::ControllerOf(Objects::AttachedTo),
                 filter: Filter::Any,
             } => Some(Self::AttachedController),
+            Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::Chosen,
+                filter: Filter::Any,
+            } => Some(Self::Chosen),
             Objects::This
             | Objects::Target(_)
             | Objects::AttachedTo
@@ -151,6 +160,13 @@ pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
     } = objects
     {
         (GraveyardScope::AttachedController, *filter)
+    } else if let Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: Players::Chosen,
+        filter,
+    } = objects
+    {
+        (GraveyardScope::Chosen, *filter)
     } else {
         return None;
     };
@@ -358,8 +374,8 @@ fn negates(filter: Filter) -> bool {
     }
 }
 
-/// Whether `filter` asks only for card types, supertypes and subtypes, which the layers read
-/// of a card in a graveyard or in exile from its own type line, where it has no layer results, and
+/// Whether `filter` asks only for card types, supertypes, subtypes and colors, which the layers read
+/// of a card in a graveyard or in exile from its own type line and mana cost, where it has no layer results, and
 /// for its name, an Adventure or a cycling ability, which are on the card itself. No effect gives cycling to a
 /// card in either zone: the card table refuses one that would.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
@@ -368,6 +384,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::ColorWords(_)
         | Filter::Historic
         | Filter::HasAdventure
         | Filter::EnchantsCreature
@@ -379,8 +396,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| reads_printed(filter))
         }
-        Filter::ColorWords(_)
-        | Filter::Colorless
+        Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Multicolored

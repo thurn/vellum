@@ -347,6 +347,7 @@ mod land_types;
 mod large_numbers;
 mod lasting_entry_counters;
 mod layer_amounts;
+mod layer_amounts_chosen;
 mod layer_inputs;
 mod layer_players;
 mod layer_sets;

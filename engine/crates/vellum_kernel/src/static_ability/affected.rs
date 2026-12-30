@@ -113,12 +113,15 @@ fn read_everywhere(filter: Filter, settled: Settled) -> bool {
 /// Whether the layers find the permanents `filter` accepts for a static ability, which may also
 /// name the permanent it is on. "Yuna and enchantment creatures you control" is that permanent
 /// and a group, and "Skeletons you control and other Zombies you control" is two groups, the
-/// second without it. Each is one set, which has a permanent of both groups once
+/// second without it. "Other creatures you control" beside "enchanted creature" leaves out what the
+/// Aura is attached to, and attaching it elsewhere marks the results stale. Each is one set, which has a permanent of both groups once
 /// (see [CR 611.3a](https://yawgatog.com/resources/magic-rules/#R6113a)): the effect "applies
 /// at any given moment to whatever its text indicates." It may also compare the permanents' colors
 /// with the top card of a library, whose changes mark the results stale ([`super::Inputs::LIBRARY`]).
 fn read_beside_this(filter: Filter, settled: Settled) -> bool {
-    if let Filter::OneOf(Objects::This) | Filter::SharesColorWithLibraryTop = filter {
+    if let Filter::OneOf(Objects::This | Objects::AttachedTo) | Filter::SharesColorWithLibraryTop =
+        filter
+    {
         true
     } else if let Filter::Not(filter) = filter {
         read_beside_this(*filter, settled)

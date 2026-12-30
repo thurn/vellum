@@ -317,6 +317,11 @@ fn read<L: Layout>(
     let modification = &spec.modifications[usize::from(part)];
     let sets = !matches!(modification, Modification::ModifyPtBy { .. });
     let number = |amount| {
+        let amount = s.amount_this_turn(amount, Some(by.you));
+        let reader = by.at.map(|at| s.battlefield()[at]);
+        if let Some(value) = s.chosen_definition(amount, reader) {
+            return <L::Pt as vellum_kernel::Number>::try_from_i64(value).ok_or(Full::here());
+        }
         if let Some(value) = amounts::signed_of_exiled(s, t, amount, by, member, sets)? {
             return <L::Pt as vellum_kernel::Number>::try_from_i64(value).ok_or(Full::here());
         }

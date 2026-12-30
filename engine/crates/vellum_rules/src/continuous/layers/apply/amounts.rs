@@ -606,7 +606,7 @@ fn hosts_controller<L: Layout>(s: &Rederive<'_, L>, by: Reader) -> Option<Seat> 
 }
 
 /// Resolves [`GraveyardScope::AttachedController`] to that player's own graveyard
-/// ([`hosts_controller`]).
+/// ([`hosts_controller`]), and [`GraveyardScope::Chosen`] to the chosen player's.
 pub(super) fn graveyard_scope<L: Layout>(
     s: &Rederive<'_, L>,
     scope: GraveyardScope,
@@ -614,6 +614,10 @@ pub(super) fn graveyard_scope<L: Layout>(
 ) -> (GraveyardScope, Option<Seat>) {
     match scope {
         GraveyardScope::AttachedController => (GraveyardScope::Controller, hosts_controller(s, by)),
+        GraveyardScope::Chosen => (
+            GraveyardScope::Controller,
+            super::filtering::chosen_by(s, by),
+        ),
         GraveyardScope::All | GraveyardScope::Controller | GraveyardScope::Opponents => {
             (scope, Some(by.you))
         }

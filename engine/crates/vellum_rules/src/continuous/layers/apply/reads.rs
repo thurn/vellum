@@ -65,8 +65,18 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                         | GraveyardScope::Opponents
                         | GraveyardScope::AttachedController,
                     ) => Characteristics::CONTROLLER,
-                    Some(GraveyardScope::All) | None => Characteristics::NONE,
+                    Some(GraveyardScope::All | GraveyardScope::Chosen) | None => {
+                        Characteristics::NONE
+                    }
                 }
+            }
+            // "During your turn": whose turn it is depends on who controls the permanent.
+            Amount::If { then, otherwise, .. } if static_ability::by_turn(amount).is_some() => {
+                (of(then).union(of(otherwise))).union(Characteristics::CONTROLLER)
+            }
+            // The number that the permanent chose, which no layer changes.
+            Amount::ChosenNumber | Amount::Difference(_, Amount::ChosenNumber) => {
+                Characteristics::NONE
             }
             // The counters on the permanent with the ability, which no layer changes.
             // The X an X/X token remembers, which no layer changes.
@@ -268,7 +278,6 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::TriggeringX
             | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
-            | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)

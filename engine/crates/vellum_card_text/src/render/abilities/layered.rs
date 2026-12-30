@@ -326,8 +326,15 @@ impl Ctx {
         // opponents control with the chosen name". An instruction says "with that name" instead.
         let that_name = crate::render::chosen::filter(crate::ChosenKind::CardName);
         let who = who.replace(that_name, "with the chosen name");
+        // "Other creatures you control get -1/-1", beside an ability of the same Aura about the
+        // creature it enchants, as Vampirism says.
+        let who = match who.strip_suffix(" other than enchanted creature") {
+            Some(group) if plural => format!("other {group}"),
+            _ => who,
+        };
         if let Some(text) = self
             .becomes_artifact_creature(layer)
+            .or_else(|| crate::render::lingering::artifacts_awaken(layer))
             .or_else(|| self.host_becomes_creature(layer))
         {
             return text;

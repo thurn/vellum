@@ -480,6 +480,13 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     } else {
         None
     };
+    // The permanents whose effects may go on without them, with who controls each.
+    let mut lingering: L::Queue<(L::Slot, Seat), N> = Default::default();
+    if t.can(Capability::Lingers) {
+        for each in moves.iter().filter(|each| each.1 == Zone::Battlefield) {
+            lingering.push_bounded((each.0, s.controller(each.0)));
+        }
+    }
     // Revolt, void, morbid, descend and the counts of sacrifices and discards read pre-move controllers and types
     // before any tally write marks `derived_dirty` for a static ability that reads a tally in
     // layers. One AND and four
@@ -502,6 +509,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     }
     if !left.is_empty() {
         left::flag_left_battlefield(s, t, left);
+    }
+    // The effects that go on once their permanents have left start here, after everything that reads
+    // the layer results as they were, so that nothing sees the board without them.
+    for &(slot, you) in lingering.iter() {
+        s.start_lingering(t, slot, you)?;
     }
     let first = moves.as_slice().as_ptr();
     // The permanents the batch puts onto the battlefield, in the order they move.

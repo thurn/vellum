@@ -107,6 +107,7 @@ mod joins;
 mod kept_counters;
 mod keyword_effects;
 mod lent;
+mod lingering;
 mod mana_changes;
 mod mana_symbols;
 mod mandatory;

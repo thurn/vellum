@@ -71,7 +71,9 @@ impl<L: Layout> Continuous<L> {
             | Continuous::SpellResolved(player, _)
             | Continuous::DamageSource(player, _)
             | Continuous::CastOncePerType(player, _) => Affects::Player(player),
-            Continuous::Mana(_) | Continuous::DamageBy(..) => Affects::Game,
+            Continuous::Mana(_) | Continuous::DamageBy(..) | Continuous::Lingering(_) => {
+                Affects::Game
+            }
             Continuous::TurnFact(affected, _) => affected,
         }
     }
@@ -133,6 +135,7 @@ impl<L: Layout> Continuous<L> {
                 OneTime::KeepTapped(types)
             }),
             Continuous::NextTimeOf(_, what) => Payload::OneTime(what),
+            Continuous::Lingering(what) => Payload::Lingering(what),
         }
     }
 }

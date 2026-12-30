@@ -68,6 +68,7 @@ impl<L: Layout> Payload<L> {
             | Payload::NextLoss(_)
             | Payload::EntryChoice(_)
             | Payload::OneTime(_)
+            | Payload::Lingering(_)
             | Payload::RuleWords(..) => AS_PRINTED,
         }
     }
@@ -143,6 +144,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::CardAbility(grant) => Payload::CardAbility(grant),
             Payload::CardJumpStart => Payload::CardJumpStart,
             Payload::CardEscape(n) => Payload::CardEscape(n),
+            Payload::Lingering(what) => Payload::Lingering(what),
             Payload::CastOncePerType(source, used) => Payload::CastOncePerType(
                 ObjectRef {
                     slot: slot(source.slot),

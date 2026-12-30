@@ -37,6 +37,10 @@ pub(super) enum Target<L: Layout> {
     /// The permanents a static ability of the card in `slot`, in the graveyard of `you` or a spell
     /// that `you` control, applies to, found as the effect's layer applies ([`super::graveyards::members`]).
     Graveyard { you: Seat, slot: L::Slot },
+    /// The permanents that the `at`th effect that goes on without its permanent applies to
+    /// ([`super::lingering`]), `you` being that permanent's last controller. The part that `begins`
+    /// it finds the set as its layer applies, and the later parts apply to the same one.
+    Lingering { you: Seat, at: u8, begins: bool },
 }
 
 /// One continuous effect to apply in this recompute, whatever the number of permanents it
@@ -93,7 +97,10 @@ impl<L: Layout> Apply<L> {
     pub(super) fn key(&self) -> u64 {
         let position: u16 = match self.target {
             Target::Position(i) | Target::Static(i) => i.into(),
-            Target::Set(_) | Target::Emblem { .. } | Target::Graveyard { .. } => 0,
+            Target::Set(_)
+            | Target::Emblem { .. }
+            | Target::Graveyard { .. }
+            | Target::Lingering { .. } => 0,
         };
         let timestamp = if let LayerChange::ForbidKeywords(_) = self.change {
             u16::MAX

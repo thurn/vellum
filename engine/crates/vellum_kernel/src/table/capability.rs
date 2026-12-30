@@ -491,4 +491,8 @@ with_first_capabilities! {
     /// ([`vellum_card::RuleChange::DAMAGED_BY_TARGET_CANT_REGENERATE`]), so damage dealt to a creature
     /// asks whether one is in force for what dealt it.
     BansRegenerationByDamage = 389,
+    /// The effect of a static ability goes on until end of turn after its permanent leaves the
+    /// battlefield ([`vellum_card::Ability::lingering`]), so each batch of moves looks for such a
+    /// permanent, and the layers look for effects that outlived theirs.
+    Lingers = 390,
 }
