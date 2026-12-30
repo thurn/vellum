@@ -1629,12 +1629,12 @@ Rules for trees:
   package whose tests link it. Ignite uses the program only if the tests built
   successfully, replaced the executable and left its inputs unchanged. Otherwise
   the standalone build still runs.
-- Two builds that share a directory of compiled crates still take turns
-  while they compile, because Cargo locks it. Most `build-outputs` time is this:
-  the second build reuses what the first one compiled. A request that waits
-  looks at what was made each time a build in the tree succeeds. If its own
-  product is complete, it is answered at once, even when a build of another
-  product already has the directories.
+- Two builds that share a directory of compiled crates still take turns while
+  they compile, because Cargo locks it. Most `build-outputs` time is this: the
+  second build reuses what the first one compiled. A request that waits looks at
+  what was made each time a build in the tree succeeds. If its own product is
+  complete, it is answered at once, even when a build of another product already
+  has the directories.
 - A wrapper around Cargo can declare `reuse_packages = true` if it uses
   `{packages}`, reads `crate-closure`, uses Cargo's default features and keeps
   each package's outputs when it builds another package. The Clippy build checks
