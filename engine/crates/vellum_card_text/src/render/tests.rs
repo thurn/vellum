@@ -24,6 +24,7 @@ mod counted_words;
 mod counters;
 mod creature_types;
 mod defending;
+mod aura_thresholds;
 mod designations;
 mod dice;
 mod dies_keywords;

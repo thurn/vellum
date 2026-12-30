@@ -201,8 +201,8 @@ impl Scope<'_> {
 
     /// Checks an `amount` that a filter compares a number of an object with, `value` of the
     /// filter: the comparisons that read one are the ones with a bound the object may reach, and
-    /// "greater than" of a mana value or of a target's power ("all creatures with power greater
-    /// than target creature's power").
+    /// "greater than" of a mana value, or of a power against a target's power or a count ("all
+    /// creatures with power greater than the number of cards in your hand").
     const fn stat_amount(
         self,
         stat: Stat,
@@ -216,7 +216,7 @@ impl Scope<'_> {
                 if matches!(
                     (stat, amount),
                     (Stat::ManaValue, Amount::ManaValue(_))
-                        | (Stat::Power, Amount::Power(Objects::Target(_)))
+                        | (Stat::Power, Amount::Power(Objects::Target(_)) | Amount::Count(_))
                 ) {
                     self.amount(amount)
                 } else {
