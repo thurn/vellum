@@ -672,6 +672,31 @@ impl Holes<'_> {
                 decline: Msg::prompt_block_decline(),
                 ..Said::default()
             },
+            // Composed: Arena has no stickers. The end is offered from the start.
+            Purpose::ChooseSheets => Said {
+                title: Msg::prompt_choose_sheets(),
+                confirm: Msg::prompt_done(),
+                counted: Msg::prompt_done(),
+                decline: Msg::prompt_done(),
+                ..Said::default()
+            },
+            Purpose::RerollDice => Said::picks(Msg::prompt_reroll_dice()),
+            Purpose::StickerObject => Said::picks(Msg::prompt_sticker_object()),
+            Purpose::KeepStickers => Said::picks(Msg::prompt_keep_stickers()),
+            // The options are the decision's candidates, so only the title is worded.
+            Purpose::ChooseSticker => Said {
+                title: Msg::prompt_choose_sticker(),
+                decline: Msg::prompt_done(),
+                ..Said::default()
+            },
+            Purpose::NamePosition => Said {
+                title: Msg::prompt_name_position(),
+                ..Said::default()
+            },
+            Purpose::ChooseLetter => Said {
+                title: Msg::prompt_choose_letter(),
+                ..Said::default()
+            },
             // The mana wheel has no words.
             _ => Said::default(),
         }

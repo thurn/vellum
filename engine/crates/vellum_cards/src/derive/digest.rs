@@ -200,6 +200,7 @@ impl Hasher {
             ante,
             sideboard,
             companion,
+            supplement,
             library,
             commanders,
             command,
@@ -234,6 +235,16 @@ impl Hasher {
         }
         self.strs(command);
         // Hashed only where a scenario has one, so the other digests stay as they were.
+        if !supplement.is_empty() {
+            self.usize(supplement.attractions.len());
+            for print in supplement.attractions {
+                self.u16(print.0);
+            }
+            self.usize(supplement.sheets.len());
+            for sheet in supplement.sheets {
+                self.u8(sheet.number());
+            }
+        }
         if commander_color != vellum_card::Colors::NONE {
             self.u8(commander_color.0);
         }

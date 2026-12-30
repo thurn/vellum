@@ -774,6 +774,8 @@ pub fn registry() {
     let shortcuts =
         crate::shortcuts::shortcuts_source(&manifest_dir.join("src/shortcuts"), &out_dir);
     write_out("shortcuts.rs", shortcuts);
+    let sheets = crate::sheets::sheets_source(&manifest_dir.join("src/sheets"), &out_dir);
+    write_out("sheets.rs", sheets);
 }
 
 /// `vellum_card_names`' whole build script: writes `OUT_DIR/names.rs` ([`names_source`]) and

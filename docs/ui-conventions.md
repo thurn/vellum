@@ -3801,6 +3801,12 @@ recordings do not show them.
   both players see the paid count on the spell. When the original enters, its
   trigger shows the same count on the stack. The token copies enter together
   when that trigger resolves.
+- **Sticker and reroll prompts.** The choices that stickers and paid rerolls ask
+  use the shapes and buttons Vellum already has, under "Choose up to three
+  sticker sheets.", "Choose dice to reroll.", "Choose an object to sticker.",
+  "Choose a sticker.", "Choose a name.", "Choose which card keeps the stickers."
+  and "Choose a letter.". Choosing sheets and declining a sticker end with
+  "Done".
 - **Strive.** A strive spell’s payment prompt shows the total cost including
   each target beyond the first. The target prompt offers only as many targets as
   the player can pay for.

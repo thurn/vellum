@@ -6,6 +6,7 @@ mod complete;
 mod deck_cards;
 mod families;
 mod relocate;
+mod sheets;
 mod shortcuts;
 
 use crate::complete::Group;

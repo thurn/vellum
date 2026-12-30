@@ -297,6 +297,8 @@ pub(super) fn gather_lists<'a>(
                 commanders_hold(1..=COMMANDERS)?;
                 leaders = gather_role(cards, &commanders, (&mut *defs, &mut *deck_colors))?;
             }
+            // `Format::decks` lists no supplement: they are not decklists.
+            DeckRole::Attractions | DeckRole::StickerSheets => {}
             DeckRole::Companion => {
                 sideboard_fits()?;
                 outside = gather_role(cards, &sideboards, (&mut *defs, &mut *deck_colors))?;

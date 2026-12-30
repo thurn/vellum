@@ -2,7 +2,7 @@
 
 use vellum_card::Seat;
 
-use crate::{Counters, FILLER_LIBRARY, Permanent};
+use crate::{Counters, FILLER_LIBRARY, Permanent, Scenario};
 
 /// One player's part of the setup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,6 +29,9 @@ pub struct PlayerSetup {
     /// The card of `sideboard` this player revealed as their companion before the game
     /// began ([`crate::Scenario::companion`]).
     pub companion: Option<&'static str>,
+    /// The Attraction deck, top first, and the sticker sheets ([`crate::Scenario::attractions`],
+    /// [`crate::Scenario::sticker_sheets`]). None of these is a card of the deck.
+    pub supplement: vellum_card::Supplement<'static>,
     /// Top first: the whole library, in order. A scenario that doesn't set it gets
     /// [`FILLER_LIBRARY`].
     pub library: &'static [&'static str],
@@ -98,6 +101,7 @@ impl PlayerSetup {
         ante: &[],
         sideboard: &[],
         companion: None,
+        supplement: vellum_card::Supplement::NONE,
         library: FILLER_LIBRARY,
         commanders: [None; 2],
         command: &[],
@@ -109,4 +113,29 @@ impl PlayerSetup {
         ring_level: 0,
         ring_bearer: None,
     };
+}
+
+impl Scenario {
+    /// Gives this player an Attraction deck of exactly these printings, the top card first.
+    #[must_use]
+    pub const fn attractions(
+        mut self,
+        player: Seat,
+        prints: &'static [vellum_card::AttractionPrint],
+    ) -> Scenario {
+        self.setup.players[self.seat(player)].supplement.attractions = prints;
+        self
+    }
+
+    /// Gives this player these sticker sheets, in this order. A sheet listed twice is two
+    /// sheets, as two copies of an insert are in a limited pool.
+    #[must_use]
+    pub const fn sticker_sheets(
+        mut self,
+        player: Seat,
+        sheets: &'static [vellum_card::SheetId],
+    ) -> Scenario {
+        self.setup.players[self.seat(player)].supplement.sheets = sheets;
+        self
+    }
 }

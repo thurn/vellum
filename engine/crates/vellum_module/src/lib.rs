@@ -18,8 +18,8 @@ pub use vellum_card_store::facts::is_legendary_type_line;
 pub use vellum_card_store::{Color, ColorSet, Face as CardFace, Record as CardRecord};
 pub use vellum_kernel::decision::Choice;
 pub use vellum_kernel::format::{
-    DeckRole, DeckRoles, FirstDraw, Format, FormatRules, Losses, Mulligan, SeatRange,
-    SimultaneousDraws, StartingPlayer, Teams, ZoneRule,
+    AttractionPrint, DeckRole, DeckRoles, FirstDraw, Format, FormatRules, Losses, Mulligan,
+    SeatRange, SheetId, SimultaneousDraws, StartingPlayer, Supplement, Teams, ZoneRule,
 };
 pub use vellum_kernel::rng::SplitMix64;
 pub use vellum_messages::{Arg, ModuleMessage, Msg};
