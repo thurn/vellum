@@ -7,6 +7,7 @@
 //! When Vrestin enters, create X 1/1 green and white Alien Insect creature tokens with flying.
 //! Whenever you attack with one or more Insects, put a +1/+1 counter on each of them.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Vrestin, Menoptra Leader
