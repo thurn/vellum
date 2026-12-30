@@ -931,6 +931,12 @@
     "gap": "The script puts the starting token onto the battlefield without marking it as having entered this turn, so Forge finds no legal target for Romana II. Vellum counts it as entered this turn, and XMage plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Selective Adaptation",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for an optional card once for each keyword that a revealed card has, in its own keyword order. Vellum asks for the set of cards without naming a keyword for each pick, so the exporter writes no answer and XMage fails with \"Missing CHOICE def\"."
+  },
+  {
     "oracle": "forge",
     "card": "Sicarian Infiltrator",
     "scenario": "generated 15: cast from hand with mana for two squad payments",
