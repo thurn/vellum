@@ -87,6 +87,8 @@ def write_fixtures(names: tuple[str, ...], folder: Path) -> list[Path]:
     written = []
     for name in names:
         path = folder / f"{name}.json"
+        # A card moment is named `<card>/<moment>`.
+        path.parent.mkdir(parents=True, exist_ok=True)
         command = [str(app.BINARY), "--fixture", name, "--write-fixture", str(path)]
         if subprocess.run(command, check=False).returncode != 0:
             raise SystemExit(f"the recording {name} could not be written")

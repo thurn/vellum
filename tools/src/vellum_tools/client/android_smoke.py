@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import posixpath
 import subprocess
 import time
 from contextlib import nullcontext
@@ -113,7 +114,13 @@ def run_android_smoke(args: argparse.Namespace) -> int:
                 adb(*shell, "'cat > files/recovery.json'", stdin=marker)
             else:
                 assert fixture is not None
-                adb(*shell, f"'cat > files/{fixture.name}'", stdin=fixture)
+                # The app reads `files/<name>.json`, and a name may hold a folder.
+                copied = f"files/{args.fixture}.json"
+                adb(
+                    *shell,
+                    f"'mkdir -p {posixpath.dirname(copied)} && cat > {copied}'",
+                    stdin=fixture,
+                )
 
             def read() -> str | None:
                 text = adb(*shell, "'cat files/*.jsonl 2>/dev/null'").stdout

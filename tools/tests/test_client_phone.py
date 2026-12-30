@@ -457,3 +457,17 @@ def test_a_timeout_names_the_build_or_the_replay_phase(
     else:
         assert code == 1
         assert "the replay phase timed out" in output.out
+
+
+def test_a_card_moment_is_written_into_its_card_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def write(command: list[str], check: bool) -> subprocess.CompletedProcess[str]:
+        Path(command[-1]).write_text("[]", encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(phone.app, "build", lambda: 0)
+    monkeypatch.setattr(phone.subprocess, "run", write)
+    written = phone.write_fixtures(("a-card/a-moment",), tmp_path)
+    assert written == [tmp_path / "a-card" / "a-moment.json"]
+    assert written[0].read_text(encoding="utf-8") == "[]"

@@ -101,7 +101,10 @@ def run_ios_smoke(args: argparse.Namespace) -> int:
                 )
             else:
                 assert fixture is not None
-                shutil.copyfile(fixture, documents / fixture.name)
+                # The app reads `<documents>/<name>.json`, and a name may hold a folder.
+                copied = documents / f"{args.fixture}.json"
+                copied.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(fixture, copied)
                 launch_env["SIMCTL_CHILD_VELLUM_CLIENT_FIXTURE"] = args.fixture
             system.ignite_step("Replaying")
             launched = subprocess.run(
