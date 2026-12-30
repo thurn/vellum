@@ -15,6 +15,7 @@ use crate::state::{DelayedTrigger, State, TriggerInfo, TurnStep};
 use crate::table::{Capability, GameTable};
 use crate::zones::counters::put_with;
 
+use super::source::end_unbound;
 use super::{end_with_none_exiled, lasts_while_exiled, waits_for_your_turn};
 
 /// Whether `d` is an ability of "that combat" ([`vellum_card::Trigger::beginning_of_that_combat`]).
@@ -60,6 +61,7 @@ pub(crate) fn fire_step<L: Layout>(
     let turn = s.turn().number();
     if t.can(Capability::DelaysWhileExiled) {
         end_with_none_exiled(s, t);
+        end_unbound(s, t);
     }
     // "For the rest of the game" is over once nothing is left that the ability could ever name.
     if t.can(Capability::LinksCountersPut) {

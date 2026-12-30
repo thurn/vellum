@@ -3005,6 +3005,10 @@ recordings do not show them.
   after the other, and a cost that can't be paid even once is not asked about.
   The inspector then lists each cost with its number, {1}{G} × 2, for both
   players.
+- **Choosing left or right.** An ability that asks left or right as it resolves
+  uses the short catalog a color choice uses, titled "Choose Left or Right",
+  with Left and Right as its entries. The permanent then shows the direction
+  chosen last to every player, as it shows any other chosen value.
 - **Choosing new targets.** A spell whose targets may each be kept or changed
   asks "Choose a target." for each one, with Decline keeping that target, the
   existing target prompt. A changed target's arrow moves to the new target.

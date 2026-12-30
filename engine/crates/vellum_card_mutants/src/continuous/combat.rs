@@ -558,7 +558,7 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         // The other way around the table, which no game of two players tells apart.
         G::AttackNearest(direction) => {
             let other = match direction {
-                SeatDirection::Left => SeatDirection::Right,
+                SeatDirection::Left | SeatDirection::Chosen => SeatDirection::Right,
                 SeatDirection::Right => SeatDirection::Left,
             };
             vec![(

@@ -88,6 +88,11 @@ pub enum ChosenKind {
     ///
     /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
     Parity,
+    /// “Left or right”: a direction around the table, which a resolving ability writes on its source
+    /// ([`crate::Effect::LinkChosen`]) in place of the earlier one, and
+    /// [`crate::SeatDirection::Chosen`] reads as “the last chosen direction”. No permanent chooses
+    /// one as it enters.
+    Direction,
     /// One of the anchor words the entering face lists ([`crate::Face::anchors`]), as Hollowmurk
     /// Siege's "As this enchantment enters, choose Sultai or Abzan." The permanent then has only
     /// the abilities marked with that word ([`crate::Ability::anchored`]; see [CR 614.12c]).
@@ -151,6 +156,7 @@ impl ChosenKind {
             ChosenKind::NonbasicLandType => Purpose::NonbasicLandType,
             ChosenKind::CardType => Purpose::CardType,
             ChosenKind::Parity => Purpose::Parity,
+            ChosenKind::Direction => Purpose::Direction,
             ChosenKind::Anchor | ChosenKind::WordOfEach => Purpose::Anchor,
             ChosenKind::Number { .. } => Purpose::ChooseNumber,
             ChosenKind::Keywords => Purpose::ChooseKeyword,
@@ -178,6 +184,7 @@ impl ChosenKind {
             Purpose::LandType => Some(ChosenKind::LandType),
             Purpose::CardType => Some(ChosenKind::CardType),
             Purpose::Parity => Some(ChosenKind::Parity),
+            Purpose::Direction => Some(ChosenKind::Direction),
             Purpose::Anchor => Some(ChosenKind::Anchor),
             Purpose::ChooseNumber => Some(ChosenKind::ANY_NUMBER),
             Purpose::Priority

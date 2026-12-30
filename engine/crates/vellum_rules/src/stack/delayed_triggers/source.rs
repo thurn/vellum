@@ -11,7 +11,7 @@ use crate::filter::is_for;
 use crate::layout::Layout;
 use crate::stack::trigger;
 use crate::state::{AbilityRef, DelayedTrigger, ObjectRef, State, TriggeredAbility, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Whether the delayed ability `of` waits for something to happen to its own source.
 pub(super) fn waits_on_it<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> bool {
@@ -33,6 +33,60 @@ pub(super) fn is_too_late<L: Layout>(
         && !of.source.is_some_and(|source| {
             s.is_current(source) && s.object(source.slot).zone() == Zone::Battlefield
         })
+}
+
+/// Whether the duration of `of`, "for as long as [this permanent] remains tapped"
+/// ([`vellum_card::Duration::WhileSource`]), is over or never began, as an effect with one is
+/// over (see [CR 611.2b]): "If the 'for as long as' duration never starts, the effect does nothing." An
+/// ability with another duration, or none, is not over.
+///
+/// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+pub(super) fn is_over<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+) -> bool {
+    if of.ability.is_earthbend() {
+        return false;
+    }
+    let until = trigger::ability(t, of).trigger().and_then(|t| t.until);
+    let Some(vellum_card::Duration::WhileSource(bound)) = until else {
+        return false;
+    };
+    let source = of.source.filter(|&source| s.is_current(source));
+    let Some(slot) = source.map(|source| source.slot) else {
+        return true;
+    };
+    // A permanent that phased out remains, but "for as long as" ends (see CR 702.26f).
+    let gone = if bound.until_leaves {
+        s.object(slot).zone() != Zone::Battlefield
+    } else {
+        s.permanent_at(slot).is_none()
+    };
+    gone || (bound.tapped && !s.object(slot).is_tapped())
+        || (bound.you_control && s.controller(slot) != of.controller.seat())
+}
+
+/// Ends each ability whose duration was bound to its source and [is over](is_over), before any
+/// player would receive priority and before the event of a step is matched. One that ended never
+/// triggers again, even if its source becomes tapped again (see CR 603.7b).
+#[inline]
+pub(crate) fn end_unbound<L: Layout>(s: &mut State<L>, t: &GameTable) {
+    if !s.delayed().is_empty() && t.can(Capability::DelaysWhileExiled) {
+        end_over(s, t);
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn end_over<L: Layout>(s: &mut State<L>, t: &GameTable) {
+    let over: Vec<_> = (s.delayed().iter())
+        .filter(|d| is_over(s, t, &d.of))
+        .copied()
+        .collect();
+    if !over.is_empty() {
+        s.retain_delayed(|d| !over.contains(d));
+    }
 }
 
 /// Whether `d` triggers as its source, the permanent `leaving`, leaves the battlefield: its
@@ -66,8 +120,10 @@ pub(super) fn end_idle<L: Layout>(s: &mut State<L>, t: &GameTable, leaving: Bitb
     let idle: Vec<_> = (s.delayed().iter())
         .filter(|d| waits_on_it(t, &d.of))
         .filter(|d| {
+            let leaves = (trigger::ability(t, &d.of).trigger())
+                .is_some_and(|trigger| trigger.events().any(|e| e.event == TriggerEvent::Leaves));
             left(s, d.info.object).is_some()
-                || left(s, d.of.source).is_some_and(|source| !loses_it(s, t, d, source))
+                || left(s, d.of.source).is_some_and(|source| !leaves && !loses_it(s, t, d, source))
         })
         .copied()
         .collect();

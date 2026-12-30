@@ -57,6 +57,7 @@ pub(super) fn removes<L: Layout>(
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)
         | CostPart::BeholdMany { .. }
+        | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

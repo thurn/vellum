@@ -592,6 +592,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::Opponent
             | ChosenKind::TwoPlayers
             | ChosenKind::Word
+            | ChosenKind::Direction
             | ChosenKind::Parity
             | ChosenKind::ColorOrColorless
             | ChosenKind::ArtifactOrColor

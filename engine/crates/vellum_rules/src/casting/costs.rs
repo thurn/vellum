@@ -53,7 +53,9 @@ pub(super) use options::{From, Only, option_sets, window_sets};
 pub(super) use payability::Payability;
 pub(super) use picks::{graveyard_start, remember_cost_pick};
 use reductions::optional_spell_cost;
-pub(super) use restricted_x::{lacks_chosen_color, symbols_of_x};
+pub(super) use restricted_x::{
+    counts, lacks_chosen_color, most_counted_first, note_counted, symbols_of_x,
+};
 pub(crate) use x_range::{spell_least_x, within_x_max, x_range_start};
 
 /// Whether the spell of `entry`, cast with no payment of its mana cost if `free`, announces
@@ -432,7 +434,9 @@ fn raised_by_symbol<L: Layout>(
                 cost.generic -= L::Mana::from(c.substituted);
             }
             // Convoke's creatures may have paid for symbols that X reserved.
-            if t.can(Capability::SpendOnlyOnX) && face.x_mana().is_some() {
+            if t.can(Capability::SpendOnlyOnX)
+                && (face.x_mana().is_some() || face.x_colors().is_some())
+            {
                 restricted_x::reserve::<L>(face, entry.x.to_u64(), &mut cost)?;
             }
             less_symbols_paid::<L>(&mut cost, c);

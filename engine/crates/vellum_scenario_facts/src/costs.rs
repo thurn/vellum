@@ -281,7 +281,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             ..PartFacts::default()
         },
         // The oracles apply their own restriction to the mana the scenario supplies.
-        CostPart::SpendOnlyOnX(_) => PartFacts {
+        CostPart::SpendOnlyOnX(_) | CostPart::SpendOnlyOnXColors(_) => PartFacts {
             action: "SpendOnlyOnX".to_owned(),
             ..PartFacts::default()
         },

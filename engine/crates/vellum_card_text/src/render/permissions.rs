@@ -280,6 +280,66 @@ impl Ctx {
         ])
     }
 
+    /// "For as long as this creature remains tapped, target tapped creature doesn't untap during its
+    /// controller's untap step, and at the beginning of each of your draw steps, put a -1/-1 counter
+    /// on that creature. When this creature leaves the battlefield or becomes untapped, remove all
+    /// -1/-1 counters from the creature.": a lock and a delayed ability that last for the same time,
+    /// which is said once, and the delayed ability that undoes the second.
+    pub(super) fn locked_and_shrunk(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ChangeRule { rule, duration },
+            Effect::Delay {
+                ability: each,
+                object: Some(held),
+                ..
+            },
+            Effect::Delay {
+                ability: end,
+                object: Some(freed),
+                ..
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let trigger =
+            |ability: crate::AbilityIx| self.face?.abilities.get(ability.index())?.trigger();
+        let Objects::Target(spec) = held else {
+            return None;
+        };
+        if !matches!(rule.what, Governed::UntapInUntapStep(objects) if objects == held)
+            || freed != held
+            || trigger(each)?.until != Some(duration)
+            || !trigger(end)?.waits_on_its_source()
+            || !(trigger(end)?.events()).any(|event| event.is_this(crate::TriggerEvent::Leaves))
+        {
+            return None;
+        }
+        let lasts = duration_suffix(duration, &self.this);
+        let locked = self.untap_lock(rule, duration)?;
+        let locked = locked.strip_suffix(&lasts)?;
+        let filter = self.targets.get(spec.index())?.filter;
+        let held_creature = self.noun(filter, Kind::Permanent).that_permanent();
+        let (put, step) = self.delay(each, Some(held), None).pop().and_then(|said| {
+            let (put, step) = said.split_once(" at the beginning of your next ")?;
+            Some((put.strip_suffix(" it")?.to_owned(), step.to_owned()))
+        })?;
+        let removed = self.delay(end, Some(freed), None).pop()?;
+        let (_, removed) = removed.split_once(", ")?;
+        let removed = removed.strip_suffix(" it")?;
+        let the_creature = held_creature.replacen("that ", "the ", 1);
+        Some(vec![
+            format!(
+                "{}, {locked}, and at the beginning of each of your {step}s, {put} {held_creature}",
+                lasts.trim_start()
+            ),
+            format!(
+                "when {} leaves the battlefield or becomes untapped, {removed} {the_creature}",
+                self.this
+            ),
+        ])
+    }
+
     /// A lock on other permanents, which Oracle words with its duration after it: "That
     /// creature doesn't untap during its controller's untap step for as long as you control
     /// this creature", "They don't untap during their controllers' untap steps for as long as

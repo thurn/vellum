@@ -122,6 +122,7 @@ impl Ctx {
             .or_else(|| self.reselected_together(effects))
             .or_else(|| self.chosen_and_acted_on(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
+            .or_else(|| self.locked_and_shrunk(effects))
             .or_else(|| self.fight_named_before(effects))
             .or_else(|| self.taken_by_attacker(effects))
             .or_else(|| self.if_you_did_not(effects))

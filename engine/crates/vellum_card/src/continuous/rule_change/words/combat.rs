@@ -150,8 +150,8 @@ pub(super) fn combat_words(what: Governed) -> String {
              life for each"
         ),
         Governed::AttackNearest(direction) => format!(
-            "attacking only the nearest opponent to the {} and their planeswalkers",
-            direction.word()
+            "attacking only the nearest opponent {} and their planeswalkers",
+            direction.way()
         ),
         Governed::AttackHighestLifeOpponent => {
             "with a creature that attacks their opponent with the most life if able".to_owned()

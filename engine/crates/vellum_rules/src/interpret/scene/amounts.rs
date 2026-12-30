@@ -246,6 +246,10 @@ impl<L: Layout> Scene<'_, L> {
                 Some(this) => self.s.color_spent(this.slot, color).into(), // Always "this".
                 None => self.subject.info.amount.to_i64(),
             },
+            // Kept for the spell as its cost was paid; a copy keeps none.
+            Amount::Paid(PaidAmount::ColorSpentOnX(_)) => {
+                (self.source()).map_or(0, |s| self.s.number_for_spell(s.slot).to_i64())
+            }
             // Of those acted on, the ones each player controlled as it set out (CR 608.2h).
             Amount::ThoseOf(players) => self.those_of(players),
             Amount::ShuffledFor(players) => self.registers.shuffled_for(self.players(players)),

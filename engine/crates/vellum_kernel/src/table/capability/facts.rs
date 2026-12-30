@@ -356,7 +356,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Condition::SpentSnowMana
             | Condition::SpentSnowManaOfSpellsColor,
         ) => Capability::MarksMana.bit(),
-        Node::Amount(Amount::Paid(PaidAmount::ManaSpent(Objects::This)))
+        Node::Amount(Amount::Paid(
+            PaidAmount::ManaSpent(Objects::This) | PaidAmount::ColorSpentOnX(_),
+        ))
         | Node::Condition(Condition::SpentMana(_)) => Capability::ManaSpent.bit(),
         // What was spent on a spell countered in response is kept as it leaves (see CR 608.2h).
         Node::Amount(Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn))) => {

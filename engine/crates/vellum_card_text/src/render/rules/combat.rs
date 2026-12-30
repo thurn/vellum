@@ -299,9 +299,7 @@ impl Ctx {
                  each of those creatures",
                 self.objects(defended).trim_start_matches("all ")
             ),
-            Governed::AttackNearest(direction) => {
-                nearest_only(who, &format!("to the {}", direction.word()))
-            }
+            Governed::AttackNearest(direction) => nearest_only(who, direction.way()),
             Governed::AttackHighestLifeOpponent => format!(
                 "{} attacks an opponent with the most life among your opponents each combat if able",
                 self.objects(Objects::This)

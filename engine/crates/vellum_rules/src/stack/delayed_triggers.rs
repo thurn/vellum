@@ -33,6 +33,7 @@ mod source;
 mod step;
 mod with_player;
 pub(crate) use fired::{fire_on_leaving, fire_on_prevention, wait_for_prevention};
+pub(crate) use source::end_unbound;
 pub(crate) use step::{drop_skipped_phases, fire_step};
 pub(crate) use with_player::for_player;
 pub(crate) use with_player::with_player;
@@ -241,7 +242,9 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         amount
     };
-    if source::is_too_late(game.state, game.table, &of) {
+    if source::is_too_late(game.state, game.table, &of)
+        || source::is_over(game.state, game.table, &of)
+    {
         return Ok(run.outcome());
     }
     let turn = only_turn(game.state, trigger::ability(game.table, &of).trigger());
@@ -492,7 +495,9 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
         };
         if matches!(
             until,
-            vellum_card::Duration::WhileAnyCarriedExiled | vellum_card::Duration::WhilePlayerHas(_)
+            vellum_card::Duration::WhileAnyCarriedExiled
+                | vellum_card::Duration::WhilePlayerHas(_)
+                | vellum_card::Duration::WhileSource(_)
         ) {
             return true;
         }

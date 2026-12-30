@@ -546,6 +546,10 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_parity_unnamed(),
                 ..Said::picks(Msg::prompt_parity_title())
             },
+            Purpose::Direction => Said {
+                subtitle: Msg::prompt_direction_unnamed(),
+                ..Said::picks(Msg::prompt_direction_title())
+            },
             Purpose::CardType => Said {
                 subtitle: Msg::prompt_card_type_unnamed(),
                 ..Said::picks(Msg::prompt_card_type_title())

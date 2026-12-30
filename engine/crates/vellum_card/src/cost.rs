@@ -77,6 +77,9 @@ pub enum CostPart {
     ///
     /// [CR 107.4b]: https://yawgatog.com/resources/magic-rules/#R1074b
     SpendOnlyOnX(crate::ManaColor),
+    /// “Spend only [these colors] mana on X”: [`CostPart::SpendOnlyOnX`] of two colors, each mana
+    /// for the {X} of either ("Spend only black and/or red mana on X."). Only a spell has it.
+    SpendOnlyOnXColors(crate::Colors),
     /// Done to the object the cost is on: "{T}", "Sacrifice this artifact", "Discard this
     /// card", "Remove a story counter from this artifact".
     This(CostAction),
@@ -424,6 +427,7 @@ impl Cost {
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::DiscardAtRandomX
                 | CostPart::RollDie(_)
+                | CostPart::SpendOnlyOnXColors(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::OpponentGainsLife(_)
@@ -663,6 +667,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
             | CostPart::RollDie(_)
+            | CostPart::SpendOnlyOnXColors(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)

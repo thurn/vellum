@@ -103,7 +103,10 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
     let searching = face.permits_cast_while_searching();
     let mut found = Capabilities::when(searching, Capability::CastWhileSearching)
         | Capabilities::when(face.cost.snow() > 0, Capability::MarksMana)
-        | Capabilities::when(face.x_mana().is_some(), Capability::SpendOnlyOnX);
+        | Capabilities::when(
+            face.x_mana().is_some() || face.x_colors().is_some(),
+            Capability::SpendOnlyOnX,
+        );
     // A splice cost is an additional cost of the spell spliced onto (see CR 702.47a).
     let splice_parts =
         || (face.abilities.iter().filter_map(Ability::splice)).flat_map(|(_, cost)| cost.parts());

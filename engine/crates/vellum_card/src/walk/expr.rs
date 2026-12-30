@@ -431,6 +431,7 @@ impl Amount {
                 | PaidAmount::TimesPaid(_)
                 | PaidAmount::TimesKicked
                 | PaidAmount::CrewersThisTurn
+                | PaidAmount::ColorSpentOnX(_)
                 | PaidAmount::ColorsSpent
                 | PaidAmount::ActivationColorsSpent
                 | PaidAmount::ActivationManaFrom(_)

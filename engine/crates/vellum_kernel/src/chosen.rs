@@ -121,6 +121,11 @@ pub const PARITIES: [&str; PARITY_COUNT as usize] = ["Odd", "Even"];
 
 const PARITY_COUNT: u8 = 2;
 
+/// The two directions around the table, in the order they are offered and numbered.
+pub const DIRECTIONS: [&str; DIRECTION_COUNT as usize] = ["Left", "Right"];
+
+const DIRECTION_COUNT: u8 = 2;
+
 /// The number of colorless among the values of [`ChosenKind::ColorOrColorless`], after those of
 /// the five colors.
 const COLORLESS: u8 = 5;
@@ -214,6 +219,8 @@ pub enum ChosenValue<L: Layout = Small> {
     Keywords { first: u8, second: u8 },
     /// A land type, basic or nonbasic, by its place in [`land_type`].
     LandType(u8),
+    /// Left (0) or right (1).
+    Direction(u8),
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -248,6 +255,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         | ChosenKind::BasicLandType
         | ChosenKind::NonbasicLandType
         | ChosenKind::CardType
+        | ChosenKind::Direction
         | ChosenKind::Parity
         | ChosenKind::Anchor
         | ChosenKind::WordOfEach
@@ -262,6 +270,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         ChosenKind::LandType => Some(0..LAND_TYPE_COUNT),
         ChosenKind::CardType => Some(0..CARD_TYPE_COUNT),
         ChosenKind::Parity => Some(0..PARITY_COUNT),
+        ChosenKind::Direction => Some(0..DIRECTION_COUNT),
         ChosenKind::Anchor => Some(0..t.anchor_count()),
         ChosenKind::Color
         | ChosenKind::TwoColors
@@ -320,6 +329,7 @@ pub(crate) const fn layers_read(kind: ChosenKind) -> bool {
             | ChosenKind::BasicLandType
             | ChosenKind::CardType
             | ChosenKind::CardName
+            | ChosenKind::Direction
             | ChosenKind::Parity
     )
 }
@@ -350,6 +360,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::LandType(_) => ChosenKind::LandType,
             ChosenValue::CardType(_) => ChosenKind::CardType,
             ChosenValue::Parity(_) => ChosenKind::Parity,
+            ChosenValue::Direction(_) => ChosenKind::Direction,
             ChosenValue::Anchor(_) => ChosenKind::Anchor,
             ChosenValue::WordOf { .. } => ChosenKind::WordOfEach,
             ChosenValue::Number(_) => ChosenKind::ANY_NUMBER,
@@ -389,6 +400,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::NonbasicLandType
             | ChosenKind::LandType
             | ChosenKind::CardType
+            | ChosenKind::Direction
             | ChosenKind::Parity
             | ChosenKind::Anchor
             | ChosenKind::WordOfEach
@@ -455,6 +467,10 @@ impl<L: Layout> ChosenValue<L> {
                 PARITIES.get(usize::from(n))?;
                 ChosenValue::Parity(n)
             }
+            ChosenKind::Direction => {
+                DIRECTIONS.get(usize::from(n))?;
+                ChosenValue::Direction(n)
+            }
             ChosenKind::Anchor => ChosenValue::Anchor(n),
             ChosenKind::Number { min, max } => {
                 (min..=max).contains(&n).then_some(ChosenValue::Number(n))?
@@ -485,6 +501,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::NonbasicLandType(n)
             | ChosenValue::LandType(n)
             | ChosenValue::CardType(n)
+            | ChosenValue::Direction(n)
             | ChosenValue::Parity(n)
             | ChosenValue::Anchor(n)
             | ChosenValue::Number(n) => n,
@@ -555,6 +572,7 @@ impl<L: Layout> ChosenValue<L> {
                 .to_owned(),
             ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1.to_owned(),
             ChosenValue::Parity(n) => PARITIES[usize::from(n)].to_owned(),
+            ChosenValue::Direction(n) => DIRECTIONS[usize::from(n)].to_owned(),
             ChosenValue::Anchor(n) => t.anchor(n).map_or("No word", |a| a.word()).to_owned(),
             // "war: Player 1 and Player 3".
             ChosenValue::WordOf { word, players } => {
@@ -635,6 +653,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Word(_)
             | ChosenValue::Player(_)
             | ChosenValue::TwoPlayers(_)
+            | ChosenValue::Direction(_)
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
             | ChosenValue::WordOf { .. }
@@ -684,6 +703,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::NonbasicLandType(_)
             | ChosenValue::LandType(_)
             | ChosenValue::CardType(_)
+            | ChosenValue::Direction(_)
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
             | ChosenValue::WordOf { .. }
@@ -709,6 +729,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::NonbasicLandType(_)
             | ChosenValue::LandType(_)
             | ChosenValue::CardType(_)
+            | ChosenValue::Direction(_)
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
             | ChosenValue::WordOf { .. }
@@ -744,6 +765,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::NonbasicLandType(_)
             | ChosenValue::LandType(_)
             | ChosenValue::CardType(_)
+            | ChosenValue::Direction(_)
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
             | ChosenValue::WordOf { .. }
@@ -776,6 +798,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::LandType(n) => ChosenValue::LandType(n),
             ChosenValue::CardType(n) => ChosenValue::CardType(n),
             ChosenValue::Parity(n) => ChosenValue::Parity(n),
+            ChosenValue::Direction(n) => ChosenValue::Direction(n),
             ChosenValue::Anchor(n) => ChosenValue::Anchor(n),
             ChosenValue::WordOf { word, players } => ChosenValue::WordOf { word, players },
             ChosenValue::Number(n) => ChosenValue::Number(n),

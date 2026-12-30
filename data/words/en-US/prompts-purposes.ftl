@@ -480,6 +480,10 @@ prompt-card-type =
 prompt-parity =
     .title = Choose Odd or Even
     .unnamed = Choose odd or even.
+# Composed: on "Choose Color"; no recording shows left or right chosen.
+prompt-direction =
+    .title = Choose Left or Right
+    .unnamed = Choose left or right.
 # Composed: as the question above. `$parity` is "Odd" or "Even"; `$yours` and `$theirs` count creatures.
 prompt-parity-option = { $parity }: { $yours } of yours, { $theirs } of theirs
 

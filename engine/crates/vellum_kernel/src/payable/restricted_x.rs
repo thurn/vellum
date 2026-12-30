@@ -2,19 +2,32 @@
 //!
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
-use vellum_card::{AbilityKind, CostPart, Face, Measure};
+use vellum_card::mana::Hybrid;
+use vellum_card::{AbilityKind, Colors, CostPart, Face, Measure};
 
 use super::Unpayable;
 
-/// Whether `part` is the "Spend only [color] mana on X." of a spell of `face` that the casting steps
-/// obey. One restriction governs every {X} of the mana cost (see CR 107.3a). The steps read no {X} of
-/// a casting option for it, and a modal spell chooses its modes by a total that doesn't have it.
+/// Whether `part` is the "Spend only [color] mana on X.", or the same of two colors, of a spell of
+/// `face` that the casting steps obey. One restriction governs every {X} of the mana cost (see
+/// CR 107.3a). The steps read no {X} of a casting option for it, and a modal spell chooses its modes by
+/// a total that doesn't have it. A color whose mana spent on X the spell counts is one of the two.
 pub(super) fn pays(face: &Face, part: &CostPart) -> bool {
-    let is_restriction = |part: &&CostPart| matches!(part, CostPart::SpendOnlyOnX(_));
+    let is_restriction = |part: &&CostPart| {
+        matches!(
+            part,
+            CostPart::SpendOnlyOnX(_) | CostPart::SpendOnlyOnXColors(_)
+        )
+    };
     let modal = |ability: &vellum_card::Ability| {
         ability.kind() == AbilityKind::Spell && ability.modes().is_some()
     };
-    matches!(part, CostPart::SpendOnlyOnX(_))
+    // Each {X} that two colors may pay for is reserved as a hybrid symbol of the two.
+    let two = |colors: Colors| {
+        Hybrid::pair(colors.0).is_some()
+            && (face.color_counted_on_x()).is_none_or(|color| colors.0 & 1 << color.index() != 0)
+    };
+    is_restriction(&part)
+        && !matches!(part, CostPart::SpendOnlyOnXColors(colors) if !two(*colors))
         && face.cost.x > 0
         && face.additional_cost.iter().filter(is_restriction).count() == 1
         && !(face.casting.iter())

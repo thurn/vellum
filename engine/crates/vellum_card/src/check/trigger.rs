@@ -350,6 +350,13 @@ pub(super) const fn counts_damage(trigger: &crate::Trigger) -> bool {
     ) && matches!(trigger.subject, Subject::Carried(_))
 }
 
+/// Whether an ability lasts "for as long as [this permanent] remains tapped", and triggers at the
+/// beginning of each step of a kind until then ([`Duration::WhileSource`]).
+pub(super) const fn while_source(trigger: &crate::Trigger) -> bool {
+    matches!(trigger.until, Some(Duration::WhileSource(_)))
+        && matches!(trigger.event, TriggerEvent::Step(_))
+}
+
 /// Whether an ability that carries what it watches may last as long as `trigger` says: this turn,
 /// this combat, or "until your next turn, whenever either of those creatures deals combat damage".
 pub(super) const fn carries_until(trigger: &crate::Trigger) -> bool {

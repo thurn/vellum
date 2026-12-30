@@ -265,7 +265,8 @@ with_first_capabilities! {
     SecretNumbers = 318,
     /// A delayed ability lasts "for as long as any of those cards remain exiled"
     /// ([`vellum_card::Duration::WhileAnyCarriedExiled`]), so the beginning of each step ends those
-    /// that carry no card still in exile.
+    /// that carry no card still in exile. Or it lasts "for as long as [its source] remains tapped"
+    /// ([`vellum_card::Duration::WhileSource`]), which the state-based checks end too.
     DelaysWhileExiled = 319,
     /// An ability triggers as any spell or ability is put onto the stack
     /// ([`vellum_card::TriggerEvent::PutOntoStack`]) or has targets chosen

@@ -5837,8 +5837,13 @@ public final class VellumForgeHarness {
                 }
                 return parity.get("name").getAsString().equals("Odd");
             }
-            // "Choose left or right": Vellum's choice of one of two effects, left the first.
+            // "Choose left or right": Vellum's choice of a direction (purpose "direction"), picked by
+            // its name, or of one of two effects, left the first.
             if (kind == BinaryChoiceType.LeftOrRight) {
+                JsonObject named = run.takeFollowingFor(player, "direction");
+                if (named != null && named.has("name")) {
+                    return named.get("name").getAsString().equals("Left");
+                }
                 JsonObject direction = run.takeFollowingFor(player, "one-of");
                 if (direction == null) {
                     throw new StepFailed("p" + run.seat(player) + " chooses left or right where Vellum did not");

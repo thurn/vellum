@@ -6,7 +6,8 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring attackers (CR 508.1).
 
-use vellum_card::{Governed, RuleChange, SeatDirection};
+use vellum_card::{ChosenKind, Governed, RuleChange, SeatDirection};
+use vellum_kernel::chosen::ChosenValue;
 
 use super::attackable::Barred;
 use crate::PlayerSet;
@@ -19,12 +20,24 @@ use crate::layout::Layout;
 use crate::state::{Continuous, Duration, RuleId, RuleKind, Rules, State, Subject};
 use crate::table::GameTable;
 
-/// The direction that the rule change `id` names, if it is one of these.
-fn direction(t: &GameTable, id: RuleId) -> Option<SeatDirection> {
-    if let Governed::AttackNearest(direction) = t.rule(id).what {
-        Some(direction)
-    } else {
-        None
+/// Whether the nearest opponent that the rule change `id` names is the one to the left, or to the
+/// right, if it names one: "the last chosen direction" is the one the permanent in `source` chose
+/// last, and before its first choice there is none (see CR 608.2d).
+fn goes_left<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    id: RuleId,
+    source: Option<L::Slot>,
+) -> Option<bool> {
+    let Governed::AttackNearest(direction) = t.rule(id).what else {
+        return None;
+    };
+    match direction {
+        SeatDirection::Left => Some(true),
+        SeatDirection::Right => Some(false),
+        SeatDirection::Chosen => {
+            Some(s.chosen_of(source?, ChosenKind::Direction)? == ChosenValue::Direction(0))
+        }
     }
 }
 
@@ -40,7 +53,7 @@ pub(super) fn bar_all_but_nearest<L: Layout>(
     of_kind: Rules,
     barred: &mut Barred,
 ) {
-    if of_kind.iter().any(|id| direction(t, id).is_some()) {
+    if (of_kind.iter()).any(|id| matches!(t.rule(id).what, Governed::AttackNearest(_))) {
         bar_in_force(s, t, slot, of_kind, barred);
     }
 }
@@ -59,34 +72,29 @@ fn bar_in_force<L: Layout>(
     // chosen direction" is the one chosen last for that permanent, for all of its effects.
     let started = || {
         s.started_group_rules(player, of_kind)
-            .filter_map(|(id, _, source)| Some((direction(t, id)?, source)))
+            .filter_map(|(id, _, source)| Some((goes_left(s, t, id, None)?, source)))
     };
-    for (place, (direction, source)) in started().enumerate() {
+    for (place, (left, source)) in started().enumerate() {
         let chosen_again =
             source.is_some() && started().skip(place + 1).any(|(_, later)| later == source);
         if !chosen_again {
-            bar_others(s, player, direction, barred);
+            bar_others(s, player, left, barred);
         }
     }
-    for (_, id, you) in rule_change::makers(s, t, RuleKind::CantAttackYou) {
-        if let Some(direction) = direction(t, id)
+    for (source, id, you) in rule_change::makers(s, t, RuleKind::CantAttackYou) {
+        if let Some(left) = goes_left(s, t, id, Some(source))
             && is_for(&t.rule(id).players, player, you)
         {
-            bar_others(s, player, direction, barred);
+            bar_others(s, player, left, barred);
         }
     }
 }
 
 /// Adds to `barred` what `player` can't attack while they may attack only the nearest opponent in
-/// `direction` and that opponent's planeswalkers.
-fn bar_others<L: Layout>(
-    s: &State<L>,
-    player: Seat,
-    direction: SeatDirection,
-    barred: &mut Barred,
-) {
+/// one direction, the left or the right, and that opponent's planeswalkers.
+fn bar_others<L: Layout>(s: &State<L>, player: Seat, left: bool, barred: &mut Barred) {
     let opponents = s.opponents_of(player);
-    let nearest = s.seated_beside(player, matches!(direction, SeatDirection::Left));
+    let nearest = s.seated_beside(player, left);
     for opponent in opponents.in_seat_order() {
         if Some(opponent) != nearest {
             barred.players.insert(opponent);

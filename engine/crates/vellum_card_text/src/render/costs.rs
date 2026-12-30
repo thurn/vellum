@@ -567,7 +567,7 @@ impl Ctx {
                 let noun = self.noun(*filter, kind).singular(kind);
                 format!("unattach {} from {}", with_article(&noun), self.this)
             }
-            CostPart::SpendOnlyOnX(_) => return None,
+            CostPart::SpendOnlyOnX(_) | CostPart::SpendOnlyOnXColors(_) => return None,
             // What X is follows the effect (`Ctx::paragraph_here`).
             CostPart::GenericMana(_) if self.mana_totaled => return None,
             CostPart::GenericMana(_) => "{X}".to_owned(),

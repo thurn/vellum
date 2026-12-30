@@ -543,6 +543,7 @@ impl<L: Layout> State<L> {
                 | PaidAmount::SnowManaSpent
                 | PaidAmount::UpkeepManaSpent(_)
                 | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpentOnX(_)
                 | PaidAmount::ColorSpent(..)
                 | PaidAmount::ManaSpent(_),
             )

@@ -28,6 +28,10 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
     // One restriction governs all the {X} symbols of an activation (see CR 107.3a).
     let mut restricted = false;
     for part in a.cost().parts() {
+        // The cost of an activation is kept in bytes, with no room for so many hybrid symbols.
+        if let CostPart::SpendOnlyOnXColors(_) = part {
+            return Err(Unpayable::Part(*part));
+        }
         if let CostPart::SpendOnlyOnX(_) = part {
             if restricted || !a.cost().has_x_symbol() || a.kind() != AbilityKind::Activated {
                 return Err(Unpayable::Part(*part));

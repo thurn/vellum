@@ -73,6 +73,11 @@ def queue_word_answer(
         if xmage_classes.uses(resolving, "ModeChoice.ODD"):
             said = java_string(cast(str, pick["name"]).lower())
         exporter.emit(f"setChoice({who}, {said});")
+    elif purpose_of(action, p) == "direction" and what == "Named":
+        # XMage's `ModeChoice.LEFT` and `RIGHT` are chosen by their words (`ChooseModeEffect`).
+        exporter.emit(
+            f"setChoice({who}, {java_string(cast(str, pick['name']).lower())});"
+        )
     elif (
         purpose_of(action, p)
         in ("basic-land-type", "nonbasic-land-type", "land-type", "card-type")

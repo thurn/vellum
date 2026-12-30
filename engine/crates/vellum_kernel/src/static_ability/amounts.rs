@@ -229,6 +229,7 @@ pub(super) fn read_as_the_layer_applies(
         | PaidAmount::SnowManaSpent
         | PaidAmount::UpkeepManaSpent(_)
         | PaidAmount::ManaSpentOnEntrants
+        | PaidAmount::ColorSpentOnX(_)
         | PaidAmount::ColorSpent(..) | PaidAmount::ManaSpent(_))
         | Amount::KeptOnTop
         | Amount::ChosenBefore

@@ -539,6 +539,7 @@ pub(super) fn pay<L: Layout>(
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::ManaForOthersInGraveyard(_)
+            | CostPart::SpendOnlyOnXColors(_)
             | CostPart::SpendOnlyOnX(_) => {}
             // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction
             // Hammer", "Unattach Toralf's Hammer": the permanent that granted the ability, kept as it was activated ([`CostPart::Granter`]).

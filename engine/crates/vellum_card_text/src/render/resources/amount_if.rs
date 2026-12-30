@@ -71,6 +71,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
                 | PaidAmount::SnowManaSpent
                 | PaidAmount::UpkeepManaSpent(_)
                 | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpentOnX(_)
                 | PaidAmount::ColorSpent(..)
                 | PaidAmount::ManaSpent(_),
             )

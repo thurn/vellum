@@ -161,6 +161,7 @@ fn record_read<L: Layout>(
     if let StackItem::Spell { card, face, .. } = entry.item
         && let Some(spell) = entry.spell()
     {
+        let counts_x = super::costs::counts(t, entry);
         if t.can(Capability::ColorsSpent) && t.remembers_colors_spent(card, face) {
             s.add_colors_spent(spell.slot, colors_of(&spent))?;
         }
@@ -180,6 +181,7 @@ fn record_read<L: Layout>(
         if t.can(Capability::ManaSpent)
             && (t.can(Capability::EntersReadingManaSpent)
                 || t.facts(card, face).reads_color_spent()
+                || counts_x
                 || (copies && t.can(Capability::CopiesReadColorSpent)))
         {
             for (&color, &amount) in ManaColor::ALL.iter().zip(spent.iter()) {
@@ -189,6 +191,9 @@ fn record_read<L: Layout>(
                     s.add_color_spent(spell.slot, color, count)?;
                 }
             }
+        }
+        if counts_x {
+            super::costs::note_counted(s, t, c)?;
         }
         if t.tally_place(
             crate::state::Count::ManaSpentOnSpells,

@@ -269,6 +269,7 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
             },
         )
         // The total cost: its own mana, generic mana for an amount and any restriction on X.
+        | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

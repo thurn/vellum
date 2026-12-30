@@ -97,6 +97,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
                 | Purpose::BasicLandType
                 | Purpose::CardType
                 | Purpose::Parity
+                | Purpose::Direction
         )
     {
         return super::heading::browser(prompt, &asks, input);

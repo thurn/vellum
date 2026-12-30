@@ -51,6 +51,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
             | PaidAmount::SnowManaSpent
             | PaidAmount::UpkeepManaSpent(_)
             | PaidAmount::ManaSpentOnEntrants
+            | PaidAmount::ColorSpentOnX(_)
             | PaidAmount::ColorSpent(..)
             | PaidAmount::ManaSpent(_),
         )
@@ -205,6 +206,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
             | PaidAmount::SnowManaSpent
             | PaidAmount::UpkeepManaSpent(_)
             | PaidAmount::ManaSpentOnEntrants
+            | PaidAmount::ColorSpentOnX(_)
             | PaidAmount::ColorSpent(..)
             | PaidAmount::ManaSpent(_),
         )

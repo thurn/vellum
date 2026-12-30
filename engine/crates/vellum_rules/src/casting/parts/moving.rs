@@ -548,6 +548,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::Behold(_)
                 | CostPart::BeholdAndExile(_)
                 | CostPart::BeholdMany { .. }
+                | CostPart::SpendOnlyOnXColors(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::RollDie(_)

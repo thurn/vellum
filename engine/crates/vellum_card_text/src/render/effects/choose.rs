@@ -490,11 +490,7 @@ impl Ctx {
                 dealt @ Effect::DealDamage { .. },
                 Effect::GainLife {
                     player: Players::You,
-                    amount:
-                        Amount::Difference(
-                            &Amount::ThatMany,
-                            &Amount::Difference(&Amount::ThatMany, &Amount::Carried),
-                        ),
+                    amount,
                 },
             ],
         ) = *body
@@ -504,9 +500,32 @@ impl Ctx {
         if player != creature || player != walker {
             return None;
         }
+        // "Not more than the amount of {B} spent on X" is one more limit, the last one taken.
+        let (gained, spent) = match amount {
+            Amount::Difference(
+                gained,
+                Amount::Difference(
+                    again,
+                    spent @ Amount::Paid(crate::PaidAmount::ColorSpentOnX(_)),
+                ),
+            ) if gained == *again => (*gained, Some(**spent)),
+            _ => (amount, None),
+        };
+        if gained
+            != Amount::Difference(
+                &Amount::ThatMany,
+                &Amount::Difference(&Amount::ThatMany, &Amount::Carried),
+            )
+        {
+            return None;
+        }
+        let than = match spent {
+            Some(spent) => format!("than {}, ", self.amount(spent)),
+            None => "life than ".to_owned(),
+        };
         let dealt = self.effect_clauses(&dealt).join(" ");
         Some(format!(
-            "{dealt}. you gain life equal to the damage dealt, but not more life than the \
+            "{dealt}. you gain life equal to the damage dealt, but not more {than}the \
              player's life total before the damage was dealt, the planeswalker's loyalty before \
              the damage was dealt, or the creature's toughness"
         ))

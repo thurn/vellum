@@ -61,6 +61,18 @@ impl Scope<'_> {
     )]
     pub(super) const fn bound(self, effect: &Effect) -> Checked {
         match effect {
+            // "The last chosen direction" is read of a permanent for as long as it is there, which an
+            // effect that outlasts it can't do.
+            Effect::ChangeRule {
+                rule:
+                    crate::RuleChange {
+                        what: Governed::AttackNearest(crate::SeatDirection::Chosen),
+                        ..
+                    },
+                ..
+            } => Err(Malformed::NotYet(
+                "Governed::AttackNearest(SeatDirection::Chosen) outside a static ability",
+            )),
             // "For as long as [this permanent] ...": the duration follows the source of the
             // resolving ability, so a spell, which has no permanent as its source, cannot say
             // it, and nor can a static ability, whose effect lasts as long as the ability does

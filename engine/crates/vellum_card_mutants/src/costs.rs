@@ -229,6 +229,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             counted_removal(part)
         }
         CostPart::This(_)
+        | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost
