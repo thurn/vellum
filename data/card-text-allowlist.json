@@ -21006,5 +21006,29 @@
       "you"
     ],
     "extra": []
+  },
+  "Headliner Scarlett": {
+    "reason": "wording",
+    "note": "The renderer says \"you control\" for the creatures of the player who can't block, which is the targeted player, and leaves out \"look at\", which the face-down exile grants you as its viewer.",
+    "missing": [
+      "look",
+      "player",
+      "target"
+    ],
+    "extra": [],
+    "order": "exile, look, play -> exile, play"
+  },
+  "Otherworldly Escort": {
+    "reason": "wording",
+    "note": "The renderer reads the dead creature's last types as \"it wasn't\", and says the set Spirit type and the added Detective type as one addition: it returns as a Spirit Detective and no longer a Human.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "addition",
+      "other",
+      "type",
+      "wasn't"
+    ]
   }
 }
