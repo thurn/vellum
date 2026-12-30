@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When two players each secretly chose an opponent for permanents entering
+  together, a state dealt for the second player's AI while they were asked
+  replayed the first player's true choice. The redraw covered what permanents
+  remember but not the paused run's record of answers, and no type says which
+  recorded answers are secret. A secret answer is now read with
+  `Asking::recorded_secret`, which marks it for the redraw. Guard:
+  `a_paused_entry_hides_the_earlier_players_secret_opponent` in
+  `vellum_rules_tests`.
+
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
   battlefield. A search that found one card revealed none. The destination that

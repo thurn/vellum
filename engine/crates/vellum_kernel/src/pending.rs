@@ -204,6 +204,7 @@ pub use casting::{CastKind, Casting, SpellCast};
 
 mod resolving;
 pub use resolving::{Resolving, hidden_pick_answer, hidden_pick_of};
+pub(crate) use resolving::{secret_answer, secret_entry};
 
 /// A player chose to assign lethal combat damage from one creature to another
 /// (see CR 510.1c and see CR 510.1d).
@@ -727,6 +728,7 @@ impl<L: Layout> State<L> {
             random,
             asks_hidden,
             asks_payment,
+            secrets: 0,
         });
     }
 
@@ -753,6 +755,7 @@ impl<L: Layout> State<L> {
             random: 0,
             asks_hidden: false,
             asks_payment: crate::player_set::PlayerSet::NOBODY,
+            secrets: 0,
         };
         self.pending = match run {
             PausedRun::StepActions => Pending::StepActions(paused),

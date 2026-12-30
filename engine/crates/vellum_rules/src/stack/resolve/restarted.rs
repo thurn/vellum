@@ -78,7 +78,7 @@ pub(crate) fn answers<L: Layout>(
                 None => picked(&question, c).is_none(),
             })
         } else {
-            Some(Choice(word.into()))
+            Some(Choice(r.answer_in(at, word).into()))
         };
         if let Some(chosen) = chose.and_then(|c| said(&question, c)) {
             answers.push((question, chosen));

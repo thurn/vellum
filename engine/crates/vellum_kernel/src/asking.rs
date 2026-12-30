@@ -26,7 +26,9 @@
 
 use crate::decision::{Choice, Decision};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
+use crate::pending::{secret_answer, secret_entry};
 
 /// The answers of the run under way, how many it has used, and the question it stopped at.
 #[derive(Debug, Default)]
@@ -39,6 +41,8 @@ pub struct Asking<L: Layout = Small> {
     /// Which random outcomes encode slots. Like the stopped question's
     /// hidden flag, this survives `end()` until the next run begins.
     random_slots: u32,
+    /// Which answers were chosen in secret. It too survives `end()` until the next run begins.
+    secrets: u32,
     /// The record and random entries of the run that ended last, for [`Asking::take_record`].
     ended: (L::Queue<L::Index, 32>, u32),
     /// Whether a question the record cannot answer stops the run: the run is on a copy of the
@@ -81,6 +85,7 @@ impl<L: Layout> Asking<L> {
         }
         self.random = random;
         self.random_slots = 0;
+        self.secrets = 0;
         self.ended.0.clear();
         self.ended.1 = 0;
         self.used = 0;
@@ -228,6 +233,33 @@ impl<L: Layout> Asking<L> {
         self.record.push(outcome)?;
         self.used += 1;
         Ok(())
+    }
+
+    /// Reads the recorded answer to `d`, a question that `by` answers in secret, and marks its
+    /// entry so that a state dealt for another player can draw it again. `None` where the record
+    /// holds no answer yet, or `d` has a single answer that is taken without asking unless
+    /// `forced`.
+    pub fn recorded_secret(&mut self, d: &Decision<L>, forced: bool, by: Seat) -> Option<Choice> {
+        if d.len() == 1 && !forced {
+            return None;
+        }
+        let position = self.used;
+        let entry = self.record.as_mut_slice().get_mut(position)?;
+        let (answer, _) = secret_answer::<L>(*entry);
+        *entry = secret_entry::<L>(answer, by);
+        self.secrets |= u32::try_from(position)
+            .ok()
+            .and_then(|i| 1u32.checked_shl(i))
+            .unwrap_or(0);
+        self.used += 1;
+        Some(Choice(answer.into()))
+    }
+
+    /// The record's entries the run read that were chosen in secret, for
+    /// [`crate::state::State::keep_secret_answers`].
+    #[inline]
+    pub fn secret_answers(&self) -> u32 {
+        self.secrets
     }
 
     /// Reads a single index, such as a candidate position or a hidden pick's slot.

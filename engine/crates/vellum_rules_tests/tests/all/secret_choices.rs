@@ -2,17 +2,22 @@
 //! `ChoiceEffect::RememberOpponentSecretly`): only the player who chose it
 //! can read or reveal it, and nothing else about the game tells another player what it is.
 
-use vellum_card::{ChoiceEffect, ChosenKind, CostPart};
+use vellum_card::prelude::{cards_in, each_player, return_to_battlefield};
+use vellum_card::{ChoiceEffect, ChosenKind, CostPart, Filter};
 
 use crate::facade::bitboard::Bitboard;
-use crate::facade::card::{Ability, CardDef, Cost, Effect, Face, Subtype, Types};
+use crate::facade::card::{Ability, CardDef, Cost, Effect, Face, Purpose, Subtype, Types};
 use crate::facade::continuous::layers;
 use crate::facade::ids::Seat;
 use crate::facade::replacement::event::{self, Reason, Sink};
 use crate::facade::rng::SplitMix64;
 use crate::facade::scratch::Scratch;
 use crate::facade::state::{TurnStep, Zone, ZoneKey};
-use crate::facade::{CardTable, GameTable, Large, Observation, Profile, State};
+use crate::facade::zone::Place;
+use crate::facade::{
+    CardTable, Choice, Decision, DecisionKind, GameTable, Large, Observation, Opt, Profile, Replay,
+    State, Step, apply, next,
+};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::format::Format;
 
@@ -154,7 +159,26 @@ static ENTERS_SECRETLY: CardDef = CardDef {
     tokens: &[],
 };
 
-static OPPONENT_CARDS: CardTable = CardTable::new(&[&SECRET_OPPONENT, &ENTERS_SECRETLY]);
+/// "Each player returns all enchantment cards from their graveyard to the battlefield."
+static REUNION: CardDef = CardDef {
+    name: "Test Reunion",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::SORCERY,
+        abilities: &[
+            Ability::spell().effect(&Effect::OwnersPut(&return_to_battlefield(cards_in(
+                Zone::Graveyard,
+                &each_player(),
+                Filter::Types(Types::ENCHANTMENT),
+            )))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static OPPONENT_CARDS: CardTable = CardTable::new(&[&SECRET_OPPONENT, &ENTERS_SECRETLY, &REUNION]);
 
 /// With three players, neither opponent learns which of them was chosen: a state dealt for either
 /// holds each of them at some time, and never the player who chose.
@@ -259,4 +283,90 @@ fn an_opponent_chosen_as_a_permanent_enters_is_secret() {
     event::move_one(&mut s, &t, &mut sink, gone, Zone::Exile, Reason::Effect).unwrap();
     assert_eq!(s.who_chose_secretly(gone), None);
     assert_eq!(s.who_chose_secretly(both[1]), Some(Seat::P0));
+}
+
+fn decide(t: &GameTable, s: &mut State<Large>, x: &mut Scratch<Large>) -> Decision<Large> {
+    match next(s, t, x, &mut Replay) {
+        Step::Decide(d) => d,
+        Step::Over(o) => panic!("the game ended: {o:?}"),
+    }
+}
+
+fn index_of(d: &Decision<Large>, wanted: impl Fn(Opt<Large>) -> bool) -> Choice {
+    (0..d.len())
+        .map(|i| Choice(i as u16))
+        .find(|&c| d.candidates.option(c).is_some_and(&wanted))
+        .expect("offered")
+}
+
+/// Two permanents that choose as they enter return under two players. While the second player is
+/// asked, a state dealt for them holds each opponent the first player may have chosen, and a state
+/// dealt for the first player keeps the choice they made.
+#[test]
+fn a_paused_entry_hides_the_earlier_players_secret_opponent() {
+    let deck: &[(u8, &str)] = &[(4, "Test Secret Entry"), (4, "Test Reunion")];
+    let t = GameTable::for_seats(
+        Format::CONSTRUCTED,
+        &OPPONENT_CARDS,
+        &[deck; 3],
+        &[&[] as &[(u8, &str)]; 3],
+    )
+    .unwrap();
+    let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+    crate::facade::rederive(&mut s, &t).unwrap();
+    let mut x = Scratch::<Large>::new();
+    let to = |s: &mut State<Large>, player, name, zone| {
+        let slot = (crate::fixture_slots(s.zone(ZoneKey::Of(player, Zone::Library))))
+            .find(|&slot| s.definition_name(&t, slot) == name)
+            .expect("a card");
+        s.move_object(&mut Sink::off(), slot, zone, Place::Top)
+            .unwrap();
+        slot
+    };
+    let first = to(&mut s, Seat::P0, "Test Secret Entry", Zone::Graveyard);
+    to(&mut s, Seat::P1, "Test Secret Entry", Zone::Graveyard);
+    let reunion = to(&mut s, Seat::P0, "Test Reunion", Zone::Hand);
+    crate::facade::rederive(&mut s, &t).unwrap();
+
+    let d = decide(&t, &mut s, &mut x);
+    let choice = index_of(
+        &d,
+        |o| matches!(o, Opt::Cast { slot, .. } if slot == reunion),
+    );
+    apply(&mut s, &t, &mut x, &mut Replay, choice);
+    let mut d = decide(&t, &mut s, &mut x);
+    while d.kind == DecisionKind::Priority {
+        let pass = index_of(&d, |o| o == Opt::Pass);
+        apply(&mut s, &t, &mut x, &mut Replay, pass);
+        d = decide(&t, &mut s, &mut x);
+    }
+    assert_eq!(
+        (d.prompt.purpose, d.player),
+        (Purpose::ChoosePlayer, Seat::P0)
+    );
+    let chosen = index_of(&d, |o| o == Opt::Player(Seat::P2));
+    apply(&mut s, &t, &mut x, &mut Replay, chosen);
+    let d = decide(&t, &mut s, &mut x);
+    assert_eq!(
+        (d.prompt.purpose, d.player),
+        (Purpose::ChoosePlayer, Seat::P1)
+    );
+    let answer = index_of(&d, |o| o == Opt::Player(Seat::P0));
+
+    let mut rng = SplitMix64::new(5);
+    for (viewer, expected) in [
+        (Seat::P1, [false, true, true]),
+        (Seat::P0, [false, false, true]),
+    ] {
+        let observation = Observation::new(&s, viewer);
+        let mut dealt = [false; 3];
+        for _ in 0..32 {
+            let mut state = observation.determinize(&t, &mut rng);
+            apply(&mut state, &t, &mut x, &mut Replay, answer);
+            let chosen = state.secret_opponent(Seat::P0, first).expect("a choice");
+            dealt[usize::from(chosen.get())] = true;
+        }
+        assert_eq!(dealt, expected, "dealt for {viewer:?}");
+    }
 }

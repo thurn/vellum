@@ -229,6 +229,7 @@ fn run_pausing<L: Layout>(
         resolve::keep_what_was_seen(spare, s, chance::replaying(sink));
         s.clone_from(spare);
         s.pause_run(record, question, which);
+        s.keep_secret_answers(sink.asking.secret_answers());
         return Ok(true);
     }
 }
