@@ -5,7 +5,9 @@
 //!
 //! Implements: none. Finds listeners for the matching that the parent module declares.
 
-use vellum_card::{Ability, Castings, Comparison, Filter, Governed, Stat, StatValue, Words};
+use vellum_card::{
+    Ability, Castings, Comparison, FaceIx, Filter, Governed, GrantIx, Stat, StatValue, Words,
+};
 
 use super::other_zones::{Visit, visit_given_to_spell};
 use crate::bitboard::Bitboard;
@@ -22,11 +24,11 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 use vellum_kernel::UnsignedNumber as _;
-use vellum_kernel::elsewhere::spell_kind;
+use vellum_kernel::elsewhere::{self, spell_kind};
 use vellum_kernel::listener::exiled_kind;
 use vellum_kernel::memos::ObjectMarks;
 
-/// The cards in exile that an effect gave an ability, and the spells that a permanent gives one. A
+/// The cards in exile that an effect gave an ability, and the spells that a permanent or a resolved effect gives one. A
 /// game with neither asks two capabilities and one rule-change set.
 #[inline]
 pub(super) fn holders<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
@@ -50,7 +52,7 @@ pub(super) fn holders<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slo
 
 /// Visits the abilities that effects gave the card in `slot`, if it is in exile or a spell, that
 /// listen to events of kind `k`, in the order the card gained them. A spell has what the permanents
-/// on the battlefield give it as it becomes cast (see [CR 601.2i]): "Any abilities that trigger when
+/// on the battlefield and resolved effects give it as it becomes cast (see [CR 601.2i]): "Any abilities that trigger when
 /// a spell is cast or put onto the stack trigger at this time." The triggered ability then waits
 /// apart from the permanent that gave it. Each is the card's, as one it prints
 /// would be, and each instance triggers (see [CR 113.2c]): "If an object has multiple instances of
@@ -62,7 +64,7 @@ pub(super) fn holders<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slo
 #[inline(never)]
 #[allow(
     clippy::disallowed_methods,
-    reason = "reads the cast spell's face and the granting permanent's printed grant"
+    reason = "reads the cast spell's face and the granting card's printed grant"
 )]
 pub(super) fn visit<L: Layout>(
     s: &mut State<L>,
@@ -111,56 +113,16 @@ pub(super) fn visit<L: Layout>(
         && k == EventKind::Cast
         && !t.rules_of(RuleKind::GrantCastAbility).is_empty()
     {
-        // A spell also has the cast-time triggered abilities that permanents on the battlefield
-        // grant it as it becomes cast (see [CR 601.2i]): "Any abilities that trigger when a spell
-        // is cast or put onto the stack trigger at this time." Each granting permanent contributes
-        // its own instance (see [CR 113.2c]): "If an object has multiple instances of the same
-        // ability, each instance functions independently."
+        // A spell also has the cast-time triggered abilities that permanents on the battlefield,
+        // or resolved spells and abilities, grant it as it becomes cast (see [CR 601.2i]): "Any
+        // abilities that trigger when a spell is cast or put onto the stack trigger at this time."
+        // Each granting permanent or effect contributes its own instance (see [CR 113.2c]): "If
+        // an object has multiple instances of the same ability, each instance functions
+        // independently."
         //
         // [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
         // [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-        let player = s.controller(slot);
-        let (spell_card, spell_face) = s.definition(slot).record(t);
-        let face = t.def(spell_card).face(spell_face);
-        let spelled = Spelled::of(s, t, player, slot, face, Castings::NONE);
-        // A filter by mana value counts the X announced for the spell (see CR 202.3e).
-        let x = (s.spell(s.object_ref(slot)))
-            .and_then(|spell| s.spell_entry(spell))
-            .map_or(0, |entry| entry.x.to_u64());
-        let mut found = Vec::new();
-        for (maker, id, you) in rule_change::makers(s, t, RuleKind::GrantCastAbility) {
-            let rule = t.rule(id);
-            let (Governed::GrantCastAbility { spells, grant }
-            | Governed::GrantFirstCastAbility { spells, grant }) = rule.what
-            else {
-                continue;
-            };
-            let words = s.words_of(maker);
-            let spell = Cast {
-                face,
-                spelled: spelled.as_ref(),
-                x,
-                words: &words,
-            };
-            if !crate::filter::is_for(&rule.players, player, you)
-                || !accepts(s, t, maker, you, spells, &spell)?
-                || !cast_from_its_zone(s, t, player, slot, spells)
-                || !is_the_first(s, t, id, player, true)
-            {
-                continue;
-            }
-            // The rule may be that of a card under a merged permanent, whose face has the grant.
-            let granter = std::iter::once(s.definition(maker).record(t))
-                .chain(s.merged_faces_now(t, maker))
-                .find(|&(card, face)| {
-                    (t.def(card).face(face).abilities.iter())
-                        .filter_map(Ability::rule)
-                        .any(|made| std::ptr::eq(made, rule))
-                });
-            if let Some((card, granter_face)) = granter {
-                found.push((card, granter_face, grant));
-            }
-        }
+        let found = cast_grants(s, t, slot)?;
         for (card, granter_face, grant) in found {
             let Some(trigger) = t.def(card).face(granter_face).grants[grant.index()].trigger()
             else {
@@ -179,13 +141,109 @@ pub(super) fn visit<L: Layout>(
     Ok(())
 }
 
+/// The triggered abilities that rule changes give the spell in `slot` as it becomes cast, each as
+/// the card that has the ability, the face of it and the place among that face's grants. First
+/// those of permanents' static abilities, then those of resolved spells and abilities.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the cast spell's face and the granting card's printed grant"
+)]
+fn cast_grants<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<Vec<(L::Card, FaceIx, GrantIx)>, Full> {
+    let player = s.controller(slot);
+    let (spell_card, spell_face) = s.definition(slot).record(t);
+    let face = t.def(spell_card).face(spell_face);
+    let spelled = Spelled::of(s, t, player, slot, face, Castings::NONE);
+    // A filter by mana value counts the X announced for the spell (see CR 202.3e).
+    let x = (s.spell(s.object_ref(slot)))
+        .and_then(|spell| s.spell_entry(spell))
+        .map_or(0, |entry| entry.x.to_u64());
+    let mut found = Vec::new();
+    for (maker, id, you) in rule_change::makers(s, t, RuleKind::GrantCastAbility) {
+        let rule = t.rule(id);
+        let (Governed::GrantCastAbility { spells, grant }
+        | Governed::GrantFirstCastAbility { spells, grant }) = rule.what
+        else {
+            continue;
+        };
+        let words = s.words_of(maker);
+        let spell = Cast {
+            face,
+            spelled: spelled.as_ref(),
+            x,
+            words: &words,
+        };
+        if !crate::filter::is_for(&rule.players, player, you)
+            || !accepts(s, t, maker, you, spells, &spell)?
+            || !cast_from_its_zone(s, t, player, slot, spells)
+            || !is_the_first(s, t, id, player, true)
+        {
+            continue;
+        }
+        // The rule may be that of a card under a merged permanent, whose face has the grant.
+        let granter = std::iter::once(s.definition(maker).record(t))
+            .chain(s.merged_faces_now(t, maker))
+            .find(|&(card, face)| {
+                (t.def(card).face(face).abilities.iter())
+                    .filter_map(Ability::rule)
+                    .any(|made| std::ptr::eq(made, rule))
+            });
+        if let Some((card, granter_face)) = granter {
+            found.push((card, granter_face, grant));
+        }
+    }
+    // A resolved spell or ability gives the same, "as you cast spells from your hand this
+    // turn, they gain cascade", whether or not what made it is still around. Each effect is
+    // its own instance (see [CR 113.2c]).
+    //
+    // [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
+    for (card, id) in s.rules_made_for(player) {
+        if !t.rules_of(RuleKind::GrantCastAbility).contains(id) {
+            continue;
+        }
+        let rule = t.rule(id);
+        let (Governed::GrantCastAbility { spells, grant }
+        | Governed::GrantFirstCastAbility { spells, grant }) = rule.what
+        else {
+            continue;
+        };
+        let words = Words::NONE;
+        let spell = Cast {
+            face,
+            spelled: spelled.as_ref(),
+            x,
+            words: &words,
+        };
+        if !accepts(s, t, slot, player, spells, &spell)?
+            || !cast_from_its_zone(s, t, player, slot, spells)
+            || !is_the_first(s, t, id, player, true)
+        {
+            continue;
+        }
+        let def = t.def(card);
+        let granter = [FaceIx::FRONT, FaceIx::BACK, FaceIx::FUSED, FaceIx::LOCKED]
+            .into_iter()
+            .take(def.faces.len())
+            .find(|&face| elsewhere::makes_rule(def.face(face), &|made| std::ptr::eq(made, rule)));
+        if let Some(granter_face) = granter {
+            found.push((card, granter_face, grant));
+        }
+    }
+    Ok(found)
+}
+
 /// The spell a grant's filter is read of.
 struct Cast<'a> {
     face: &'a Face,
     spelled: Option<&'a Spelled<'a>>,
     /// The X announced for it (see CR 202.3e).
     x: u64,
-    /// The text changes on the granting permanent.
+    /// The text changes on the granting permanent. None for a resolved effect's grant.
     words: &'a Words,
 }
 
@@ -231,7 +289,7 @@ fn accepts<L: Layout>(
     }
 }
 
-/// Records on `spell`, as it becomes cast, that a permanent or one of its own static abilities
+/// Records on `spell`, as it becomes cast, that a permanent, an effect or a static ability of its own
 /// gives it cascade, so that "a spell with cascade" ([`vellum_card::Filter::HasCascade`]) finds it
 /// (see [CR 702.85a]: "Cascade is a triggered ability that functions only while the spell with
 /// cascade is on the stack."). It is read before the cast is matched, since the listener that asks

@@ -8,9 +8,9 @@
 //! Implements: none. Names the abilities and says which the rules apply.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, Condition, CounterKind, Face, Filter, Governed,
-    LayerSpec, Modification, Objects, Players, Replaced, Replacement, Rewrite, SpellCost, Zone,
-    ZoneSet,
+    Ability, AbilityKind, Amount, Behavior, CardDef, Condition, CounterKind, Effect, Face, Filter,
+    Governed, LayerSpec, Modification, Objects, Players, Replaced, Replacement, Rewrite,
+    RuleChange, SpellCost, Zone, ZoneSet,
 };
 
 use crate::event::{EventKind, Listens};
@@ -111,6 +111,17 @@ pub(crate) fn given_to_its_spell(face: &Face, grant: usize) -> bool {
         && givers.all(|ability| on_the_stack(ability).is_some())
 }
 
+/// Whether `test` holds of a rule change that `face` makes: one of a static ability, or one that
+/// an ability makes as it resolves, "as you cast spells this turn, they gain cascade".
+pub fn makes_rule(face: &Face, test: &impl Fn(&RuleChange) -> bool) -> bool {
+    face.abilities.iter().any(|ability| {
+        ability.rule().is_some_and(test)
+            || matches!(ability.body(), Behavior::Data(effect) if effect.any(&|instruction| {
+                matches!(instruction, Effect::ChangeRule { rule, .. } if test(rule))
+            }))
+    })
+}
+
 /// Whether `face` gives its ability at `grant` to spells ([`Modification::GrantToCards`] or
 /// [`Governed::GrantCastAbility`]), as "Sliver spells you cast have cascade." or "Creature spells
 /// you cast have demonstrate." does: one that triggers as its spell is cast.
@@ -122,7 +133,7 @@ pub(crate) fn given_to_spells(face: &Face, grant: usize) -> bool {
         (spec.modifications.iter())
             .any(|m| matches!(m, Modification::GrantToCards(ix) if ix.index() == grant))
     });
-    let by_rule = (face.abilities.iter().filter_map(Ability::rule)).any(|rule| {
+    let by_rule = makes_rule(face, &|rule| {
         matches!(
             rule.what,
             Governed::GrantCastAbility { grant: ix, .. }
