@@ -17098,5 +17098,11 @@
     "card": "Illusionary Terrain",
     "scenario": "generated 20: wait for a step on the battlefield",
     "gap": "XMage has Illusionary Terrain choose its two land types as the test puts it onto the battlefield. The scenario starts with it there and has no answer for that question, so XMage reads the next answer, the refusal to pay the cumulative upkeep, as the name of a land type."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serpent's Soul-Jar",
+    "scenario": "Each activation of the Jar lets one more creature spell be cast",
+    "gap": "After a second activation XMage holds two identical permissions and asks which one the Elf is cast under (PlayerImpl.chooseApprovingObject). The answer changes nothing and the harness queues none. Forge plays the scenario."
   }
 ]
