@@ -34,6 +34,7 @@ mod owner;
 mod phrase;
 mod stat;
 mod target;
+mod target_whole;
 mod targets;
 mod zone;
 pub(super) use card_types::{is_bare_subject, names_noncreatures, need_not_be_creature};
@@ -41,7 +42,8 @@ pub(in crate::render) use colored::MOST_COMMON_COLOR;
 use colored::shares_a_color;
 use noun::Suffix;
 pub(super) use noun::{ATTACKING_YOU, Kind, Noun};
-pub(super) use target::{enters_counting, on_battlefield_or_exiled};
+pub(super) use target::enters_counting;
+pub(super) use target_whole::on_battlefield_or_exiled;
 pub(super) use zone::zone_of;
 use zone::{cast_from_place, in_stack};
 
