@@ -10727,16 +10727,16 @@ runtime, so a release published during provisioning is available before Cargo
 starts. The setup log reports elapsed times for toolchain installation, Cargo
 fetching, the count preflight, binary lookup and any local compilation. Build
 pack extraction uses `zstd` in `bin/`, which setup installs even when the oracle
-archive is already unpacked. It also reports
-which way it got the oracles, as the step `oracles-local` (already unpacked),
-`oracles-image` (copied from the published environment), `oracles-archive`
-(unpacked from an archive an earlier run downloaded) or `oracles-download`. A
-retry or failure during the transfer is reported under `oracles-download`. Setup writes the container Cargo profile settings
-(`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml` and checks the
-dependencies locked in the root `Cargo.lock` offline before fetching over the
-network. It links `/workspace/scratch/ignite-cloud-cargo-home` to `$CARGO_HOME`
-so Cargo reuses the pack's registry fingerprints even when `/tmp` is read-only.
-The script is idempotent and reports failed steps by name.
+archive is already unpacked. It also reports which way it got the oracles, as
+the step `oracles-local` (already unpacked), `oracles-image` (copied from the
+published environment), `oracles-archive` (unpacked from an archive an earlier
+run downloaded) or `oracles-download`. A retry or failure during the transfer is
+reported under `oracles-download`. Setup writes the container Cargo profile
+settings (`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml` and
+checks the dependencies locked in the root `Cargo.lock` offline before fetching
+over the network. It links `/workspace/scratch/ignite-cloud-cargo-home` to
+`$CARGO_HOME` so Cargo reuses the pack's registry fingerprints even when `/tmp`
+is read-only. The script is idempotent and reports failed steps by name.
 
 A worker whose published checkout is read-only runs the script again in a
 scratch folder. It copies or links what the published environment
