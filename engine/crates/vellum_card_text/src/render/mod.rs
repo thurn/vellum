@@ -61,6 +61,8 @@ mod chosen_later;
 mod joint;
 mod permanent_state;
 mod reveal_capped;
+mod revealed_by_all;
+mod said_of_others;
 pub use choosable::render_choosable;
 mod card_grants;
 mod champion;

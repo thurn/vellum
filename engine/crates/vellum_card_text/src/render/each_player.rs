@@ -54,6 +54,13 @@ impl Ctx {
         else {
             unreachable!("only an instruction for each player is written here")
         };
+        if let Some(clauses) = self.tokens_of_each_with(&Effect::ForEachPlayer {
+            players,
+            starting_with_you,
+            effect,
+        }) {
+            return clauses;
+        }
         // "Target creature attacks target opponent this turn if able": a rule change that names
         // the player as "that player" is written as a loop over the one target.
         if let Players::Target(_) = players

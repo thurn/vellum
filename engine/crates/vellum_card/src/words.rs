@@ -379,35 +379,53 @@ impl TextWords {
 
 /// Color words: "red", "white and blue". Holds a set, since a card names several at once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct ColorWords(Colors);
+pub struct ColorWords {
+    colors: Colors,
+    /// Whether the card prints a word for them, which a text change can then replace
+    /// ([CR 612.1](https://yawgatog.com/resources/magic-rules/#R6121)).
+    printed: bool,
+}
 
 impl ColorWords {
     /// The words for `colors`, as a card's text prints them.
     #[inline]
     pub const fn new(colors: Colors) -> ColorWords {
-        ColorWords(colors)
+        ColorWords {
+            colors,
+            printed: true,
+        }
+    }
+
+    /// `colors` that the card's text prints no word for, as "they all share a color" asks about
+    /// each color without naming one. No text change alters them.
+    #[inline]
+    pub const fn unprinted(colors: Colors) -> ColorWords {
+        ColorWords {
+            colors,
+            printed: false,
+        }
     }
 
     /// The colors as printed, before any change to the card's words.
     #[inline]
     #[must_use]
     pub const fn printed(self) -> Colors {
-        self.0
+        self.colors
     }
 
     /// Whether they are the word for one color. A text change gives each word one color, so they
     /// then name one color on any object.
     pub const fn is_one(self) -> bool {
-        self.0.0.is_power_of_two()
+        self.colors.0.is_power_of_two()
     }
 
     /// The colors these words name on an object with `words`.
     #[inline]
     pub fn read(self, words: &Words) -> Colors {
-        if words.colors == Words::NONE.colors {
-            self.0
+        if !self.printed || words.colors == Words::NONE.colors {
+            self.colors
         } else {
-            words.color(self.0)
+            words.color(self.colors)
         }
     }
 }
