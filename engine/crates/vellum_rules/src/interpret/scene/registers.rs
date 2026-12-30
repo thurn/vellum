@@ -9,7 +9,7 @@ use super::{Known, Outcome, Sacrificed, Scene};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
-use crate::interpret::run::choices::vote::Ballot;
+use crate::interpret::run::choices::vote::{Ballot, VoteChoice};
 use crate::layout::{Layout, PerPlayer, Table, TargetRow};
 use crate::state::{
     AbilityTarget, ObjectRef, State, TARGETS, Target, TargetPlace, TargetPlaces, placed,
@@ -294,6 +294,39 @@ impl<L: Layout> Scene<'_, L> {
             .ballot
             .as_deref()
             .map_or(Bitboard::EMPTY, |ballot| self.still_there(&ballot.leaders))
+    }
+
+    /// How many votes of the enclosing ballot went to the object or the player that the
+    /// instruction is carried out for ([`vellum_card::Amount::VotesReceived`]). A ballot is for
+    /// objects or for players, so only one of the two has votes.
+    pub(super) fn votes_received(&self) -> i64 {
+        let Some(ballot) = self.registers.ballot.as_deref() else {
+            return 0;
+        };
+        let object = self.registers.each.map(|slot| self.s.object_ref(slot));
+        let received = (ballot.votes.iter()).filter(|vote| match vote.choice {
+            VoteChoice::Object(voted) => Some(voted) == object,
+            VoteChoice::Player(voted) => Some(voted) == self.registers.that_player,
+            VoteChoice::Option(_) => false,
+        });
+        i64::try_from(received.count()).unwrap_or(i64::MAX)
+    }
+
+    /// The players who received no vote of the enclosing ballot
+    /// ([`vellum_card::NumberRank::NoVotes`]).
+    pub(super) fn without_votes(&self) -> PlayerSet {
+        let mut left = self.s.players();
+        for vote in self
+            .registers
+            .ballot
+            .iter()
+            .flat_map(|ballot| &ballot.votes)
+        {
+            if let VoteChoice::Player(voted) = vote.choice {
+                left = left.without(voted);
+            }
+        }
+        left
     }
 }
 

@@ -231,6 +231,23 @@ def blight_as_target(card: str) -> bool:
     return uses(card, ".chooseTarget(Outcome.UnboostCreature,")
 
 
+def votes_for_one(card: str) -> bool:
+    """Whether XMage's class for `card` has each player vote for a player or an object
+    (`VoteHandler`), and not for "up to one", whose first vote may be declined too."""
+    return uses(card, "extends VoteHandler<") and not uses(
+        card, "new TargetCreaturePermanent(0, 1)"
+    )
+
+
+def voter_chooses_as_target(card: str) -> bool:
+    """Whether XMage's class for `card` has each voter choose a creature they control with
+    `chooseTarget`, though nothing is targeted, as Elrond of the White Council's does.
+    """
+    return uses(card, "TwoChoiceVote") and uses(
+        card, "player.chooseTarget(Outcome.Detriment, target, source, game)"
+    )
+
+
 def returns_as_target(card: str) -> bool:
     """Whether XMage's class for `card` has each player choose a card of their own graveyard
     with `chooseTarget`, which the test player answers from its target queue, as Exhume's.

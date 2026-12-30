@@ -307,6 +307,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
+        | Amount::VotesReceived
         | Amount::DestroyedThisWay
         | Amount::ManaValueDestroyed
         | Amount::Carried

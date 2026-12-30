@@ -217,6 +217,7 @@ impl Ctx {
                 "the number of nontoken permanents exiled this way".to_owned()
             }
             Amount::Votes(option) => format!("the number of {}s", self.vote_for(option)),
+            Amount::VotesReceived => "the number of votes received".to_owned(),
             Amount::Most(Players::EachPlayer, &Amount::DiscardedThisWayBy(Players::You)) => {
                 "the greatest number of cards a player discarded this way".to_owned()
             }

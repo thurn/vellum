@@ -327,6 +327,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     entering_ways::BY_CARD,
     chosen_copies_and_fights::BY_CARD,
     guesses_and_x_modes::BY_CARD,
+    secret_council::BY_CARD,
     secrets_and_piles::BY_CARD,
     bound_to_source::BY_CARD,
     interactions::BY_CARD,

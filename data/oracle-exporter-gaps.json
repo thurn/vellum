@@ -175,6 +175,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Elrond of the White Council",
+    "scenario": "a fellowship voter with no creature gives none",
+    "gap": "XMage's class calls chooseTarget for a voter who controls no creature. In a game between people that finds no legal choice and goes on, but the strict test player fails when its target queue is empty. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "For the Ancestors",
     "scenario": "generated 26: cast with options 1 from the graveyard",
     "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."

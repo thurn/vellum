@@ -486,6 +486,7 @@ impl<L: Layout> Scene<'_, L> {
                 .get(usize::from(place))
                 .copied()
                 .unwrap_or(PlayerSet::NOBODY),
+            Players::WithNumber(NumberRank::NoVotes) => self.without_votes(),
             Players::DidntDiscard(filter) => self.didnt_discard(*filter, 1),
             Players::DidntDiscardCount { filter, count } => self.didnt_discard(*filter, count),
             Players::SacrificedThisWay => self.controllers_of_those(),

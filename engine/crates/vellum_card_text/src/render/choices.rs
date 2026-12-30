@@ -200,6 +200,8 @@ impl Ctx {
             | ChoiceEffect::TemptWithTokens { .. }
             | ChoiceEffect::SecretCreatureVote
             | ChoiceEffect::SecretPlayerVote { .. }
+            | ChoiceEffect::SecretVoteForPlayers { .. }
+            | ChoiceEffect::SecretVoteForCreatures { .. }
             | ChoiceEffect::SecretBinary { .. }
             | ChoiceEffect::CollectOptions { .. }
             | ChoiceEffect::Counters(CounterChoice::PutChosenCounterKind { .. })) => {

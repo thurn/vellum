@@ -109,6 +109,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::NontokensExiledThisWay => self.registers.outcome.exiled_nontokens.to_i64(),
             Amount::KeptOnTop => self.registers.kept_on_top.to_i64(),
             Amount::Votes(option) => i64::from(self.registers.votes[usize::from(option)]),
+            Amount::VotesReceived => self.votes_received(),
             Amount::Carried if let Some(n) = self.registers.saved_count => n,
             // CR 608.2h: settled once, as the effect that made the delayed ability was
             // applied.

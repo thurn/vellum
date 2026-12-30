@@ -382,6 +382,12 @@ fn rewrite_after_vote(
         ChoiceEffect::SecretVote { options, then } => {
             inner(then).map(|then| Effect::secret_vote(options, then))
         }
+        ChoiceEffect::SecretVoteForPlayers { then } => {
+            inner(then).map(Effect::secret_vote_for_players)
+        }
+        ChoiceEffect::SecretVoteForCreatures { among, then } => {
+            inner(then).map(|then| Effect::secret_vote_for_creatures(among, then))
+        }
         ChoiceEffect::VoteForCards { among, then } => {
             inner(then).map(|then| Effect::vote_for_cards(among, then))
         }

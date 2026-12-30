@@ -30,6 +30,7 @@ impl Scope<'_> {
                 for_an_object: false,
                 in_saved_count: false,
                 vote_options: 0,
+                voted_for: crate::effect::VotedFor::Nothing,
                 ..self
             }
             .condition(&extra.condition),
@@ -73,6 +74,7 @@ impl Scope<'_> {
             for_an_object: false,
             in_saved_count: false,
             vote_options: 0,
+            voted_for: crate::effect::VotedFor::Nothing,
             ..self
         };
         let condition = match self.ability.condition() {

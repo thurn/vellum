@@ -67,7 +67,12 @@ impl Scope<'_> {
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::HighestRollers
-            | Players::WithNumber(_)
+            | Players::WithNumber(
+                crate::NumberRank::Highest
+                | crate::NumberRank::NotLowest
+                | crate::NumberRank::ChoseFirst
+                | crate::NumberRank::Chose(_),
+            )
             | Players::DidntDiscard(_)
             | Players::DidntDiscardCount { .. }
             | Players::GiftRecipient
@@ -76,6 +81,14 @@ impl Scope<'_> {
             | Players::LeastLife
             | Players::AttackedThisTurn
             | Players::LostLifeThisTurn => Ok(()),
+            Players::WithNumber(crate::NumberRank::NoVotes)
+                if matches!(self.voted_for, crate::effect::VotedFor::Players) =>
+            {
+                Ok(())
+            }
+            Players::WithNumber(crate::NumberRank::NoVotes) => Err(Malformed::NotYet(
+                "NumberRank::NoVotes outside what a vote for players does",
+            )),
             Players::ControllerWhenBlockedBy { attacker, blocker } => {
                 both(self.objects(attacker), self.objects(blocker))
             }

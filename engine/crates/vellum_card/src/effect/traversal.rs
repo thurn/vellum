@@ -92,6 +92,8 @@ impl Effect {
                 super::ChoiceEffect::Vote { then: body, .. }
                 | super::ChoiceEffect::SecretVote { then: body, .. }
                 | super::ChoiceEffect::VoteForCards { then: body, .. }
+                | super::ChoiceEffect::SecretVoteForPlayers { then: body }
+                | super::ChoiceEffect::SecretVoteForCreatures { then: body, .. }
                 | super::ChoiceEffect::JoinMana { then: body },
             ) => Branches::Within(body),
             Effect::Discover {

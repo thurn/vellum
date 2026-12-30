@@ -58,6 +58,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
+            | Amount::VotesReceived
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
             | Amount::Carried

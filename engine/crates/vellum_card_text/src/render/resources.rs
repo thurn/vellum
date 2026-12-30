@@ -206,6 +206,7 @@ impl Ctx {
             | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
+            | Amount::VotesReceived
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
             | Amount::Carried
@@ -346,6 +347,7 @@ impl Ctx {
             | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
+            | Amount::VotesReceived
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
             | Amount::ThoseOf(_)
@@ -509,6 +511,7 @@ impl Ctx {
                         | Amount::SacrificedMatching(_)
                         | Amount::PowerExiledMatching(_)
                         | Amount::Votes(_)
+                        | Amount::VotesReceived
                         | Amount::DestroyedThisWay
                         | Amount::ManaValueDestroyed
                         | Amount::Carried

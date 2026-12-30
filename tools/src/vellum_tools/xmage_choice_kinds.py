@@ -34,6 +34,7 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
         or returns_as_target(source)
         or xmage_classes.returns_several_as_targets(source)
         or exiles_as_target(source)
+        or xmage_classes.voter_chooses_as_target(source)
         or chooses_for_each_player(source)
         or any(i.get("pick_limit") == "MostOfEach" for i in cards.instructions(source))
     )

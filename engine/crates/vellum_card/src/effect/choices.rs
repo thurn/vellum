@@ -652,6 +652,13 @@ pub enum ChoiceEffect {
         opponent: &'static super::Effect,
         you: &'static super::Effect,
     },
+    /// Secretly vote for any player, then reveal (`Effect::secret_vote_for_players`).
+    SecretVoteForPlayers { then: &'static super::Effect },
+    /// Secretly vote for one matching creature, then reveal (`Effect::secret_vote_for_creatures`).
+    SecretVoteForCreatures {
+        among: Filter,
+        then: &'static super::Effect,
+    },
     /// "Each opponent secretly chooses [one word] or [the other], then the choices are revealed",
     /// and what is done with them ([`super::Effect::secret_binary`]). Prisoner's Dilemma.
     SecretBinary {

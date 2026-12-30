@@ -209,6 +209,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
+        | Amount::VotesReceived
         | Amount::DestroyedThisWay | Amount::ManaValueDestroyed
         | Amount::Carried
         | Amount::ThoseOf(_)

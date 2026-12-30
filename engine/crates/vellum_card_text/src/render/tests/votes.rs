@@ -45,6 +45,30 @@ fn a_secret_vote_for_players_says_what_each_vote_does() {
     );
 }
 
+/// The stun counters follow the votes of each creature, and the vote names no targets.
+#[test]
+fn a_secret_vote_for_creatures_says_what_each_voted_creature_gets() {
+    static ABILITY: Ability = Ability::spell().effect(&Effect::secret_vote_for_creatures(
+        creature(),
+        &Effect::ForEachObject {
+            objects: those(),
+            effect: &sequence(&[
+                Effect::AddCounters {
+                    objects: Objects::Each,
+                    kind: CounterKind::Stun,
+                    count: Amount::VotesReceived,
+                },
+                Effect::Tap(Objects::Each),
+            ]),
+        },
+    ));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Secret council — Each player secretly votes for a creature, then those votes are revealed. \
+         For each creature with one or more votes, put that many stun counters on it, then tap it."
+    );
+}
+
 #[test]
 fn a_secret_choice_of_two_words_says_what_each_outcome_does() {
     static ABILITY: Ability = Ability::spell().effect(&Effect::secret_binary(

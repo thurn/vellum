@@ -380,6 +380,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
+            | Amount::VotesReceived
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
             | Amount::Carried
@@ -561,6 +562,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
+        | Amount::VotesReceived
         | Amount::DestroyedThisWay
         | Amount::ManaValueDestroyed
         | Amount::Carried

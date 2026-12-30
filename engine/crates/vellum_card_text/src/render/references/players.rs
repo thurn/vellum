@@ -73,6 +73,9 @@ impl Ctx {
                 format!("each opponent who chose {first}")
             }
             Players::WithNumber(NumberRank::Chose(place)) => self.with_answer(place),
+            Players::WithNumber(NumberRank::NoVotes) => {
+                "each player who received no votes".to_owned()
+            }
             Players::DidntDiscard(filter) => format!(
                 "each opponent who didn't discard {} this way",
                 if *filter == Filter::Not(&Filter::Types(Types::LAND)) {

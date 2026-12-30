@@ -57,6 +57,10 @@ impl Ctx {
             ChoiceEffect::SecretPlayerVote { opponent, you } => {
                 self.secret_player_vote(opponent, you)
             }
+            ChoiceEffect::SecretVoteForPlayers { then } => self.secret_votes_for_players(then),
+            ChoiceEffect::SecretVoteForCreatures { among, then } => {
+                self.secret_votes_for_creatures(among, then)
+            }
             ChoiceEffect::SecretBinary {
                 options,
                 unanimous,

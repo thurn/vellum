@@ -5,6 +5,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{capitalized, list};
+use crate::continuous::{Duration, Modification};
 use crate::effect::{Amount, ChoiceEffect, Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
 
@@ -13,7 +14,8 @@ fn said_in_turn(mut sentences: Vec<String>) -> String {
     for sentence in &mut sentences[1..] {
         *sentence = capitalized(sentence);
     }
-    sentences.join(". ")
+    // A quoted ability brings its own full stop.
+    sentences.join(". ").replace(".\". ", ".\" ")
 }
 
 impl Ctx {
@@ -44,6 +46,7 @@ impl Ctx {
         format!(
             "for each {vote}, {}",
             done.replace(" they own", " owned by the voter")
+                .replace("that player", "the voter")
         )
     }
 
@@ -77,10 +80,68 @@ impl Ctx {
             && let Some(said) = self.random_opponent_damaged(choose, damage)
         {
             sentences.extend(said);
+        } else if let Some(said) = self.voters_choices_gained(&rest) {
+            sentences.extend(said);
         } else {
             sentences.extend(self.effect(&rest));
         }
         said_in_turn(sentences)
+    }
+
+    /// "For each fellowship vote, the voter chooses a creature they control. You gain control of each
+    /// creature chosen this way, and they gain [abilities]. Then [the rest]."
+    fn voters_choices_gained(&mut self, then: &Effect) -> Option<Vec<String>> {
+        let &Effect::Sequence(
+            [
+                chosen @ Effect::Choice(ChoiceEffect::ForEachVote {
+                    then:
+                        Effect::Choose {
+                            player: Players::ThatPlayer,
+                            among: Objects::InZoneOf { zone, filter, .. },
+                            optional: false,
+                            ..
+                        },
+                    ..
+                }),
+                Effect::Modify {
+                    objects: Objects::Those,
+                    modifications: [Modification::Control, gained @ ..],
+                    duration: duration @ Duration::Indefinite,
+                },
+                after @ ..,
+            ],
+        ) = then
+        else {
+            return None;
+        };
+        let kind = Kind::of_zone(*zone);
+        let mut sentences = self.effect(chosen);
+        let mut gains = format!(
+            "you gain control of each {} chosen this way",
+            self.noun(*filter, kind).singular(kind)
+        );
+        if !gained.is_empty() {
+            self.plural = true;
+            let said = self.effect(&Effect::Modify {
+                objects: Objects::Those,
+                modifications: gained,
+                duration: *duration,
+            });
+            gains.push_str(", and ");
+            gains.push_str(&said.join(" and "));
+        }
+        sentences.push(gains);
+        self.plural = false;
+        let mut after = self.effect(&Effect::Sequence(after));
+        if let Some(first) = after.first_mut() {
+            // "Then for each aid vote, put ..." says what is counted first.
+            if let Some((done, votes)) = first.split_once(" for each ") {
+                *first = format!("for each {votes}, {done}");
+            }
+            first.insert_str(0, "then ");
+        }
+        sentences.extend(after);
+        Some(sentences)
     }
 
     /// "Then choose an opponent at random. [This] deals 3 damage to that player for each
@@ -166,6 +227,52 @@ impl Ctx {
             opponent.join(". "),
             you.join(". ")
         )
+    }
+
+    /// "Each player secretly votes for a player, then those votes are revealed. [What the votes
+    /// do]."
+    pub(super) fn secret_votes_for_players(&mut self, then: &Effect) -> String {
+        let mut sentences = vec![
+            "each player secretly votes for a player, then those votes are revealed".to_owned(),
+        ];
+        sentences.extend(self.effect(then));
+        said_in_turn(sentences)
+    }
+
+    /// "Each player secretly votes for a creature you don't control, then those votes are revealed.
+    /// For each creature with one or more votes, put that many stun counters on it, then tap it."
+    pub(super) fn secret_votes_for_creatures(&mut self, among: Filter, then: &Effect) -> String {
+        let voted = self.one_of(Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter: among,
+        });
+        let mut sentences = vec![format!(
+            "each player secretly votes for {voted}, then those votes are revealed"
+        )];
+        if let Effect::ForEachObject {
+            objects: Objects::Those,
+            effect:
+                Effect::Sequence(
+                    [
+                        Effect::AddCounters {
+                            objects: Objects::Each,
+                            kind,
+                            count: Amount::VotesReceived,
+                        },
+                        Effect::Tap(Objects::Each),
+                    ],
+                ),
+        } = then
+        {
+            sentences.push(format!(
+                "for each creature with one or more votes, put that many {} counters on it, then \
+                 tap it",
+                kind.name()
+            ));
+        } else {
+            sentences.extend(self.effect(then));
+        }
+        said_in_turn(sentences)
     }
 
     /// "Each opponent secretly chooses silence or snitch, then the choices are revealed. If each

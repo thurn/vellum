@@ -39,6 +39,20 @@ was not found and fixed in the same session. Newest first.
   ever made a color. The payment now asks for no color of colorless mana. Guard:
   Victory Chimes's scenario "its controller activates it to pay for a spell",
   and the check in `replacement::answer` that a choice has a candidate.
+- An effect that taps each of several creatures in turn ("for each creature with
+  one or more votes, ... tap it") tapped them in the order of their slot
+  numbers, which mean nothing in the game, so the same game could record its
+  taps in either order. `Effect::ForEachObject` now takes the objects in game
+  order when its body taps them, as it did for copies. Guard: every scenario is
+  already played again with its slots reversed, and Trap the Trespassers' "an
+  additional vote for a creature may go to another one" fails there without it.
+
+- A vote's instruction for each of its votes (`ChoiceEffect::ForEachVote`) asked
+  the voters in the order they voted, starting with the ability's controller.
+  Voters who each choose something do so in turn order from the active player
+  (CR 101.4), which differs when the ability resolves on another player's turn.
+  No card showed it before Elrond of the White Council. Guard: the instruction
+  itself now takes the voters in turn order, so no card can ask for another.
 
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment

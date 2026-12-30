@@ -474,7 +474,9 @@ def zone_pick(
     The latter uses XMage's choice queue even when both abilities are on the card."""
     cards = exporter.cards
     if p.purpose == "choose" and (
-        names_revealed_card(exporter, source) or xmage_classes.returns_as_target(source)
+        names_revealed_card(exporter, source)
+        or xmage_classes.returns_as_target(source)
+        or xmage_classes.voter_chooses_as_target(source)
     ):
         return "addTarget"
     if (

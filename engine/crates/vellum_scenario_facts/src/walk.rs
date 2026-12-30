@@ -87,7 +87,9 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
         Effect::Choice(
             ChoiceEffect::Vote { then, .. }
             | ChoiceEffect::SecretVote { then, .. }
-            | ChoiceEffect::VoteForCards { then, .. },
+            | ChoiceEffect::VoteForCards { then, .. }
+            | ChoiceEffect::SecretVoteForPlayers { then }
+            | ChoiceEffect::SecretVoteForCreatures { then, .. },
         ) => {
             out.push(instruction("Vote", shape));
             walk(then, shape, out);
