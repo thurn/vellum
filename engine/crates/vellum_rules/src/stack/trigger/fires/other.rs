@@ -256,6 +256,24 @@ pub(super) fn fires_other<L: Layout>(
                 .matches(object, words)
                 .then(|| info(Some(object), you, L::Count::ZERO))
         }
+        // The ability names none of them. One on a permanent that phases out with them doesn't
+        // trigger, as the ruling of The War Doctor says of its own (October 13, 2023).
+        MatchedEvent::PhasesOut { permanents } => {
+            let ClassifiedTrigger::PhasesOut = classified else {
+                return Ok(None);
+            };
+            if subject
+                .source
+                .is_some_and(|source| permanents.contains(source))
+            {
+                return Ok(None);
+            }
+            let words = words();
+            let state = subject.state;
+            permanents
+                .any(|slot| subject.matches(state.object_ref(slot), || words))
+                .then(|| info(None, you, L::Count::ZERO))
+        }
         MatchedEvent::BecomesRenowned { object } => {
             let ClassifiedTrigger::BecomesRenowned = classified else {
                 return Ok(None);

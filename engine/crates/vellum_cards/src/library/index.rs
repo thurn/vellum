@@ -157,6 +157,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     enchanted_players_and_origins::BY_CARD,
     phasing_in::BY_CARD,
     graveyard_grants::BY_CARD,
+    phasing_out::BY_CARD,
     graveyard_permits::BY_CARD,
     graveyard_plays::BY_CARD,
     graveyards_among::BY_CARD,

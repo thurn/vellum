@@ -73,6 +73,22 @@ impl<L: Layout> Scene<'_, L> {
         }
     }
 
+    /// The permanents a delayed ability carried that are phased out now, for an instruction that
+    /// phases them in ([`vellum_card::KeywordEffect::PhaseIn`]). A permanent keeps its incarnation as
+    /// it phases out, so one that left the battlefield since is not among them.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn carried_phased_out(&self) -> Bitboard<L::Slot> {
+        let (s, info) = (self.s, self.subject.info);
+        let carried = if info.carries_group() {
+            s.carried_group(info)
+        } else {
+            (info.object.filter(|&object| s.is_current(object)))
+                .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot))
+        };
+        carried & s.phased_out()
+    }
+
     /// The object a delayed ability names apart from the others it carries, or those others
     /// ([`Objects::CarriedPart`]), each only while it has the same incarnation, as
     /// [`Scene::carried_objects`] says.

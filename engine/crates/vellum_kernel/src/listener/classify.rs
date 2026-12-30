@@ -212,6 +212,8 @@ pub enum ClassifiedTrigger {
     DiscardedByOpponentBatch,
     FinalSagaChapter,
     PhasesIn,
+    /// [`TriggerEvent::PhasesOut`], indexed as [`Self::PhasesIn`] is.
+    PhasesOut,
     BecomesRenowned,
     Fights,
     DestroyedByOpponent,
@@ -584,6 +586,7 @@ impl ClassifiedTrigger {
                 Self::Targeted(TargetedTrigger::AbilityTargetingOnly)
             }
             TriggerEvent::PhasesIn => Self::PhasesIn,
+            TriggerEvent::PhasesOut => Self::PhasesOut,
             TriggerEvent::BecomesRenowned => Self::BecomesRenowned,
             TriggerEvent::Fights => Self::Fights,
             TriggerEvent::BecomesTargetOfSpellOrAbility => {
@@ -747,7 +750,7 @@ impl ClassifiedTrigger {
             Self::BecomesPlotted => EventKind::BecomesPlotted,
             Self::DiscardedByOpponent => EventKind::DiscardedByOpponent,
             Self::FinalSagaChapter => EventKind::FinalSagaChapter,
-            Self::PhasesIn => EventKind::PhasesIn,
+            Self::PhasesIn | Self::PhasesOut => EventKind::PhasesIn,
             Self::BecomesRenowned => EventKind::BecomesRenowned,
             Self::Fights => EventKind::Fights,
             Self::DestroyedByOpponent | Self::PutIntoGraveyardByOpponent => {

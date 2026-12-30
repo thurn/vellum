@@ -6,6 +6,7 @@ use crate::effect::Effect;
 
 impl KeywordEffect {
     /// Whether carrying it out may ask a player to choose ([`Effect::asks`]).
+    #[allow(clippy::too_many_lines)] // One arm per KeywordEffect variant.
     pub const fn asks(&self) -> bool {
         match self {
             // Bolster: which of the creatures tied for the least toughness. Blight: which creature
@@ -74,6 +75,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
+            | KeywordEffect::PhaseIn(_)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::RepeatDamageWatch(_, _)

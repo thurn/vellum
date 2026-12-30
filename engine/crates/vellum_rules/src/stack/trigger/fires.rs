@@ -677,6 +677,7 @@ pub(super) fn fires<L: Layout>(
         | MatchedEvent::Played { .. }
         | MatchedEvent::FinalSagaChapter { .. }
         | MatchedEvent::PhasesIn { .. }
+        | MatchedEvent::PhasesOut { .. }
         | MatchedEvent::BecomesRenowned { .. }
         | MatchedEvent::Fights { .. }
         | MatchedEvent::MillsBatch { .. }

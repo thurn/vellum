@@ -75,6 +75,8 @@ pub(super) fn watched(
         ),
         // The permanents tapped, or the permanents dealt excess damage, any player's.
         ClassifiedTrigger::TappedTogether | ClassifiedTrigger::ExcessDamage { .. }
+        // The permanents phasing out together, any player's.
+        | ClassifiedTrigger::PhasesOut
         | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::AttacksBattle)
         | ClassifiedTrigger::LastCounterRemoved(_)

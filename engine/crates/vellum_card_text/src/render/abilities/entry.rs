@@ -101,6 +101,7 @@ impl Ctx {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
+            | KeywordEffect::PhaseIn(_)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::RepeatDamageWatch(_, _)

@@ -90,6 +90,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(objects)
             | KeywordEffect::Unsuspect(objects)
             | KeywordEffect::Convert(objects)
+            | KeywordEffect::PhaseIn(objects)
             | KeywordEffect::ReturnConverted(objects)
             | KeywordEffect::Ungoad(objects)
             | KeywordEffect::RepeatDamageWatch(objects, _)

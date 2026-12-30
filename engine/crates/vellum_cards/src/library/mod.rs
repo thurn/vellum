@@ -341,6 +341,7 @@ mod paying_life;
 pub mod permanent_rules;
 mod permanent_statics;
 mod phasing_in;
+mod phasing_out;
 pub mod piles;
 pub mod piles_and_chosen_permanents;
 pub mod pilots;

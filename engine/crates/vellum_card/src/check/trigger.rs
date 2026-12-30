@@ -68,6 +68,14 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             "a delayed trigger on milled cards, or one of another subject or player",
         ));
     }
+    // An event that isn't marked as delayed would also trigger the ability as one the object has.
+    if let Some(other) = trigger.alternative
+        && other.delayed != trigger.delayed
+    {
+        return Err(Malformed::NotYet(
+            "one ability with a delayed event and another that is not (`Trigger::next` on both)",
+        ));
+    }
     if let Err(malformed) = measured_damage(trigger.event) {
         return Err(malformed);
     }
@@ -230,6 +238,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::DiesTotalingPower
                 | TriggerEvent::BecomeTargetOfActivatedAbility
                 | TriggerEvent::MillsBatch
+                | TriggerEvent::PhasesOut
         );
     }
     !trigger.delayed
@@ -249,6 +258,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
                 | TriggerEvent::PutIntoLibrary
                 | TriggerEvent::MillsBatch
+                | TriggerEvent::PhasesOut
                 | TriggerEvent::LeavesGraveyard
                 | TriggerEvent::PutIntoExile { .. }
                 | TriggerEvent::PermanentOrCardPutIntoExile { .. }

@@ -73,6 +73,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::DiscardedByOpponent { .. }
         | MatchedEvent::FinalSagaChapter { .. }
         | MatchedEvent::PhasesIn { .. }
+        | MatchedEvent::PhasesOut { .. }
         | MatchedEvent::BecomesRenowned { .. }
         | MatchedEvent::Fights { .. }
         | MatchedEvent::DesignationTaken { .. }
@@ -626,6 +627,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::ExcessDamage { .. }
         | MatchedEvent::DamagePrevented { .. }
         | MatchedEvent::UntappedInStep { .. }
+        | MatchedEvent::PhasesOut { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::LifeLostExactly { .. }
         | MatchedEvent::LifeLostToEffect { .. }
