@@ -7,6 +7,7 @@
 //! Whenever an Archer you control deals damage to a creature, you may pay {2}. If you do, draw a
 //! card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
@@ -46,5 +47,23 @@ pub static CARD: CardDef = Printed::OhabiCaleria
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("An Archer damaging a creature may draw, and untaps in their untap step")
+                .battlefield(P0, &[Card::OhabiCaleria, Card::Forest, Card::Forest])
+                .battlefield(P1, &[Prop::Vanilla])
+                .library(P0, &[Card::Island; 3])
+                .library(P1, &[Card::Island; 3])
+                .actions(&[
+                    ME.attacks_with(Card::OhabiCaleria),
+                    THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+                    advance_to(1, TurnStep::CombatDamage),
+                    Resolve,
+                    ME.yes(),
+                    ME.has_cards(Zone::Hand, 1),
+                    ME.tapped(Card::OhabiCaleria, 1),
+                    advance_to(2, TurnStep::Upkeep),
+                    ME.tapped(Card::OhabiCaleria, 0),
+                ]),
+        ];
 }

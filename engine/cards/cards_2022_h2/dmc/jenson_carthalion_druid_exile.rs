@@ -6,23 +6,26 @@
 //! Angel creature token with flying and vigilance.
 //! {5}, {T}: Add {W}{U}{B}{R}{G}.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 // Token printings as made by: Jenson Carthalion, Druid Exile
-static ANGEL: CardDef = Token::AngelTokenW44
+static ANGEL: CardDef = Token::AngelToken
     .keywords(Keywords::FLYING.union(Keywords::VIGILANCE))
     .card();
 
 pub static CARD: CardDef = Printed::JensonCarthalionDruidExile
     .abilities(&[
-        Ability::triggered(&Trigger::casts(Players::You, Filter::Multicolored)).effect(&sequence(&[
-            scry(you(), 1),
-            if_then(
-                Condition::Is(Objects::TriggeredOn, Filter::ColorCount(5)),
-                &create_tokens(you(), &ANGEL, 1),
-            ),
-        ])),
+        Ability::triggered(&Trigger::casts(Players::You, Filter::Multicolored)).effect(&sequence(
+            &[
+                scry(you(), 1),
+                if_then(
+                    Condition::Is(Objects::TriggeredOn, Filter::ColorCount(5)),
+                    &create_tokens(you(), &ANGEL, 1),
+                ),
+            ],
+        )),
         Ability::mana_of(
             Cost::of(mana("{5}"), &[CostPart::TAP]),
             &[
@@ -41,5 +44,43 @@ pub static CARD: CardDef = Printed::JensonCarthalionDruidExile
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("A colorless spell does not trigger Jenson")
+            .battlefield(P0, &[Card::JensonCarthalionDruidExile])
+            .hand(P0, &[Card::Ornithopter])
+            .actions(&[ME.casts(Card::Ornithopter), stack(1), Resolve]),
+        Scenario::new("A two-color spell only scries")
+            .battlefield(
+                P0,
+                &[Card::JensonCarthalionDruidExile, Card::Forest, Card::Plains],
+            )
+            .hand(P0, &[Card::Watchwolf])
+            .library(P0, &[Card::Island, Card::Swamp])
+            .actions(&[
+                ME.casts(Card::Watchwolf),
+                Resolve,
+                ME.done_picking(),
+                ME.controls("Angel Token", 0),
+            ]),
+        Scenario::new("A spell of all colors scries and makes an Angel")
+            .interaction(&[Card::TransguildCourier])
+            .battlefield(
+                P0,
+                &[
+                    Card::JensonCarthalionDruidExile,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .hand(P0, &[Card::TransguildCourier])
+            .library(P0, &[Card::Island, Card::Swamp])
+            .actions(&[
+                ME.casts(Card::TransguildCourier),
+                Resolve,
+                ME.done_picking(),
+                ME.controls("Angel Token", 1),
+            ]),
+    ];
 }

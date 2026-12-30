@@ -22770,5 +22770,37 @@
       "19",
       "9"
     ]
+  },
+  "Iridian Maelstrom": {
+    "reason": "wording",
+    "note": "\"Creatures that aren't a permanent that's exactly five colors\" is the creatures that aren't all colors.",
+    "missing": [],
+    "extra": [
+      "5",
+      "exactly",
+      "permanent"
+    ]
+  },
+  "Jenson Carthalion, Druid Exile": {
+    "reason": "wording",
+    "note": "A spell that is a card with exactly five colors is a spell that was all colors.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "5",
+      "card",
+      "exactly"
+    ]
+  },
+  "Xira, the Golden Sting": {
+    "reason": "wording",
+    "note": "\"With no egg counters on it\" is \"without an egg counter on it\", and the rest is the same words.",
+    "missing": [
+      "without"
+    ],
+    "extra": [
+      "no"
+    ]
   }
 }
