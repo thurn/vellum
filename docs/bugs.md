@@ -6,6 +6,27 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player asked to discard for `Mog, Moogle Warrior`, then another decision,
+  tripped an assertion when an observer re-dealt hidden cards. The pick is
+  recorded as hidden, but `Effect::hidden_pick` named only choices and piles,
+  not payments or the keep-in-hand and aura swap keywords. It now names them.
+  Guard: `payments_and_keywords_name_their_hidden_picks_filter` in
+  `vellum_kernel`. No type ties a recorded hidden pick to the effect that made
+  it, so a new instruction that asks one must be added by hand.
+
+- A spell paid with a priced source beside a land that had a printed one-mana
+  ability and a larger granted one spent mana the pool did not hold. The plan
+  counted the larger amount, and the multi-step payment and its pre-check
+  activated the first ability that made the color. Both now activate the ability
+  of the planned amount (`activate_class`). Guard: the scenarios of
+  `Joraga Treespeaker`.
+
+- A land whose unrestricted color came only from its land type, such as
+  `Abundant Countryside` under `Yavimaya, Cradle of Growth`, was offered its
+  restricted any-color ability at priority and then put it on the stack with no
+  color chosen. The offer counted intrinsic mana and the classification did not.
+  Both do now. Guard: the scenario of `Abundant Countryside` under Yavimaya.
+
 - Synthesis Pod counted the X of the spell exiled to pay for it as 0, so Blaze
   with an X of 2 found a card with mana value 2 rather than 4. The last-known
   row of a card that a cost took keeps no X. A spell that such a cost takes from
@@ -66,9 +87,11 @@ was not found and fixed in the same session. Newest first.
   kernel's filter, which can't read the other creature. `until_instruction` now
   reads such a filter as the resolution names objects. Guard: the scenario of
   Heirloom Blade that expects the card in hand.
-- A player who could take a creature's combat damage got one offer for an
-  entire stack of tokens. The damage now reaches replacement as individual
-  shares for stacks small enough to ask about each token. The regression
+
+- A player who could take a creature's combat damage got one offer for an entire
+  stack of tokens. The damage now reaches replacement as individual shares for
+  stacks small enough to ask about each token. The regression
+
 - A player who could take a creature's combat damage got one offer for an entire
   stack of tokens. The damage now reaches replacement as individual shares for
   stacks small enough to ask about each token. The regression
