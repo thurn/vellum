@@ -1,10 +1,10 @@
 //! Neighbours of an instruction to create tokens: the player who creates them, how many,
 //! whether they enter attacking, for X/X tokens their size, and the counters put on them after.
 
-use vellum_card::{Arrival, Attacking, Effect};
+use vellum_card::{Arrival, Attacking, Effect, Players};
 
 use super::super::super::Kind;
-use super::super::super::operands::{amounts, player_count, players};
+use super::super::super::operands::{amounts, objects_of, player_count, players};
 use super::super::super::{here, leak, leak_slice};
 
 #[allow(

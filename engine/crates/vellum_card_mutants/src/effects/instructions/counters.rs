@@ -603,7 +603,10 @@ pub(super) fn instruction(effect: &'static Effect, add: &mut impl FnMut(Kind, St
         Effect::PutTriggeredCounters(o) => {
             objects_of(o, Effect::PutTriggeredCounters, add);
         }
-        Effect::AddCounterKinds { objects, kinds } => kinds(objects, kinds, add),
+        Effect::AddCounterKinds {
+            objects,
+            kinds: offered,
+        } => kinds(objects, offered, add),
         Effect::AddCountersUpTo { .. } | Effect::EntersWithAdditional { .. } => {
             up_to_and_entering(*effect, add);
         }
