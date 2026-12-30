@@ -57,7 +57,7 @@ fn removing_lore_does_not_trigger_but_adding_it_back_does() {
     let object = state.permanent_at(saga).unwrap();
     let mut sink = Sink::off();
     let mut game = Game::new(&mut state, &table, &mut sink);
-    crate::facade::zones::counters::remove(&mut game, object, CounterKind::Lore, 1).unwrap();
+    crate::facade::zones::counters::remove(&mut game, object, CounterKind::Lore, 1, None).unwrap();
     assert!(game.state().triggers().is_empty());
     crate::facade::zones::counters::add(
         &mut game,

@@ -305,7 +305,8 @@ fn adapt_works_again_once_its_counters_are_removed() {
     assert!(adapt(&mut g, adapter, 2));
     let permanent = g.s.permanent_at(adapter).unwrap();
     let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    crate::facade::zones::counters::remove(&mut game, permanent, CounterKind::PlusOne, 2).unwrap();
+    crate::facade::zones::counters::remove(&mut game, permanent, CounterKind::PlusOne, 2, None)
+        .unwrap();
     assert_eq!(plus_ones(&g, adapter), 0);
     assert!(adapt(&mut g, adapter, 2));
     assert_eq!(plus_ones(&g, adapter), 2);
