@@ -5,13 +5,12 @@ Ignite checked against the workspace's unified features, including its fallback
 to --workspace. Cargo discovers new test files even without a manifest edit.
 Express spells out the wrapped command after -- so the daemon can account for
 it as nextest. The target selector and nextest share one workspace inventory
-for that native workspace run.
+in every mode, so each invocation runs one `cargo metadata`, not two.
 """
 
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -115,22 +114,29 @@ def command(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
 
 
 def main(args: list[str]) -> int:
-    metadata_args = ["cargo", "metadata", "--locked", "--format-version", "1"]
-    express = args[:4] == ["--", "cargo", "nextest", "run"]
-    if express:
-        # This command builds for the host. Nextest resolves all features for
-        # its package graph independently of the features Cargo builds below.
-        metadata_args.extend(["--all-features", "--filter-platform", "host-tuple"])
-    else:
-        metadata_args.append("--no-deps")
-    inventory = subprocess.check_output(metadata_args)
+    # One metadata query serves target selection and nextest. Nextest would
+    # otherwise run its own `cargo metadata --all-features` for every build,
+    # list and run of a landing. The command builds for the host, and nextest
+    # resolves all features for its package graph independently of the
+    # features Cargo builds with.
+    inventory = subprocess.check_output(
+        [
+            "cargo",
+            "metadata",
+            "--locked",
+            "--format-version",
+            "1",
+            "--all-features",
+            "--filter-platform",
+            "host-tuple",
+        ]
+    )
     metadata = json.loads(inventory)
-    # Full metadata lists packages in a different order from --no-deps.
+    # Full metadata also lists packages from outside the workspace and in a
+    # different order from --no-deps, so select the members by id.
     by_id = {package["id"]: package for package in metadata["packages"]}
     packages = [by_id[member] for member in metadata["workspace_members"]]
     nextest = command(args, packages)
-    if not express:
-        os.execvp(nextest[0], nextest)
 
     # Supply the package graph only. Nextest still asks Cargo to build the
     # selected tests so Cargo checks whether all its outputs are current.

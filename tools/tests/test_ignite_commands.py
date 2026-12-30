@@ -225,6 +225,25 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
     assert len(metadata_files) == 1
     assert not metadata_files[0].exists()
 
+    # Every gate verb of both families shares one query with nextest, so each
+    # invocation runs one `cargo metadata` and passes it on, where it used to
+    # run two (its own `--no-deps` one and nextest's).
+    queries = 0
+    for family in (gate, tip):
+        for verb in ("build", "list", "run"):
+            words = args(family, verb, "-p ignite_daemon -p ignite_cli")
+            script = words.index(f"../{selector}")
+            with (
+                patch("subprocess.check_output", return_value=inventory) as query,
+                patch("subprocess.call", return_value=0) as nextest,
+            ):
+                assert gate_targets.main(words[script + 1 :]) == 0
+            query.assert_called_once()
+            assert "--no-deps" not in query.call_args.args[0]
+            assert nextest.call_args.args[0][3] == "--cargo-metadata"
+            queries += 1
+    assert queries == 6
+
 
 def test_a_target_name_that_members_share_is_passed_to_cargo_once() -> None:
     def package(name: str, *tests: str) -> dict[str, Any]:

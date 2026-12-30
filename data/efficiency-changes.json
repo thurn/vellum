@@ -5835,5 +5835,10 @@
     "label": "Automatic cloud dispatch waits 30 minutes, then one hour, then two hours, before it sends a ticket again to an account whose containers refused the same calibration twice or more in a row. Other accounts and fleet machines may take the ticket at once. On December 29, 2026, ten containers in 58 minutes were started for one ticket and each found the same incompatible package.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "Gate builds, listings and runs of the Ignite and integration test families run one Cargo metadata query each, which the test selector and nextest share. Before, each ran two: a workspace-only query and nextest's own. A landing's six invocations drop from 12 queries to 6.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
