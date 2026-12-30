@@ -24,6 +24,7 @@ use crate::stack::delayed_triggers::{self, reflexive};
 use crate::zones::{self, counters, drawing, emblems, library, proliferate, tokens};
 use crate::{
     card::Stop, continuous, fixed::Full, keywords::flashback, layout::Layout, mana, replacement,
+    state::Zone,
 };
 
 impl<L: Layout> Run<'_, '_, L> {
@@ -38,8 +39,13 @@ impl<L: Layout> Run<'_, '_, L> {
     pub(super) fn instruction(&mut self, effect: &'static Effect) -> Result<Outcome<L>, Stop> {
         Ok(match *effect {
             Effect::Sequence(effects) => {
-                for effect in effects {
-                    self.carry_out(effect)?;
+                for (at, effect) in effects.iter().enumerate() {
+                    if discard::pays_for_next(effect, effects.get(at + 1)) {
+                        let hands = self.state().in_zone(Zone::Hand);
+                        discard::run_as_cost(self, hands, |run| run.carry_out(effect))?;
+                    } else {
+                        self.carry_out(effect)?;
+                    }
                 }
                 self.registers.outcome
             }

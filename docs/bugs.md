@@ -26,6 +26,16 @@ was not found and fixed in the same session. Newest first.
   Review found it before the card landed. Guard: none, because no two cards in
   the pool give a planeswalker such a type and remove it as a cost.
 
+- `Library of Leng` was offered for a discard paid as "you may discard a card.
+  If you do, ..." (`Kickoff Celebrations`, `Thrilling Discovery`, learn). CR
+  118.12 makes that discard a cost. Only costs paid through a payment path were
+  marked, not a discard instruction that an "if you do" follows. A sequence now
+  marks such a discard (`discard::pays_for_next`), and learn marks its own.
+  `Sauron, the Dark Lord` wrote its "If you do" with no condition, and
+  `Chandra's Defeat` put it outside the branch that discards; both are fixed.
+  Guard: the `Kickoff Celebrations`, learn and `Hag Hedge-Mage` scenarios of
+  `EFFECT_DISCARD_TO_TOP`.
+
 - Synthesis Pod counted the X of the spell exiled to pay for it as 0, so Blaze
   with an X of 2 found a card with mana value 2 rather than 4. The last-known
   row of a card that a cost took keeps no X. A spell that such a cost takes from

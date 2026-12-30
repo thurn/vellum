@@ -70,7 +70,11 @@ pub(super) fn instruction<L: Layout>(
             Purpose::LEARN_LESSON => gained |= outside::wish_for(run, player, LESSON)?.objects,
             Purpose::LEARN_REDRAW => {
                 let (game, resolution) = run.resolving();
-                if !discard::discard_cards(game, resolution, player, 1)?.is_empty() {
+                // "If you do" makes the discard a cost (see CR 118.12).
+                let discarded = discard::as_cost(game, hand, |game| {
+                    discard::discard_cards(game, resolution, player, 1)
+                })?;
+                if !discarded.is_empty() {
                     let before = game.state.zone(ZoneKey::Of(player, Zone::Hand));
                     drawing::draw(game, player, 1.into())?;
                     gained |= game.state.zone(ZoneKey::Of(player, Zone::Hand)) & !before;

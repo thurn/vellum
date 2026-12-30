@@ -32,7 +32,13 @@ pub static CARD: CardDef = Printed::SauronTheDarkLord
         Ability::triggered(&const { Trigger::ring_tempts(Players::You) }).effect(&sequence(&[
             may(
                 you(),
-                &sequence(&[discard_cards(hand_of(&Players::You)), draw(you(), 4)]),
+                &sequence(&[
+                    Effect::Discard {
+                        player: Players::You,
+                        count: Amount::Count(&const { hand_of(&Players::You) }),
+                    },
+                    if_then(Condition::Did, &draw(you(), 4)),
+                ]),
             ),
         ])),
     ])

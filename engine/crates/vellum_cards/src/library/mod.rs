@@ -396,6 +396,7 @@ mod remembered_history;
 mod remembered_objects;
 pub mod remembered_turn;
 pub mod removed_counters;
+pub mod replaced_discards;
 pub mod replaced_events;
 pub mod replaced_moves;
 mod replaced_searches_and_counters;

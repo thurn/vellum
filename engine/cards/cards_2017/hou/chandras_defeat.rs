@@ -35,9 +35,11 @@ pub static CARD: CardDef = Printed::ChandrasDefeat
                         Filter::Types(Types::PLANESWALKER),
                     ]),
                 ),
-                &may(you(), &discard(you(), 1)),
+                &sequence(&[
+                    may(you(), &discard(you(), 1)),
+                    if_then(Condition::Did, &draw(you(), 1)),
+                ]),
             ),
-            if_then(Condition::Did, &draw(you(), 1)),
         ]))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::That(ReferenceNoun::Permanent))])])
     .card();

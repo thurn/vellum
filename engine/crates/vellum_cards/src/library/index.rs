@@ -397,6 +397,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     damage_dealt_to_the_source::BY_CARD,
     taken_creatures_and_replaced_losses::BY_CARD,
     references::BY_CARD,
+    replaced_discards::BY_CARD,
     replaced_events::BY_CARD,
     replaced_moves::BY_CARD,
     seasons::BY_CARD,

@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 701.9
 
-use vellum_card::{Amount, Filter, Objects, Players};
+use vellum_card::{Amount, Condition, Effect, Filter, Objects, Players};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -70,6 +70,41 @@ pub(crate) fn run_as_cost<L: Layout, T>(
     let result = paying(run);
     run.game().sink.paying = before;
     result
+}
+
+/// Whether `effect` is a discard that the instruction after it, `next`, makes a cost
+/// (see [CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)): "[Do something]. If [a
+/// player] [does, doesn't, or can't], [effect]." Or "[A player] may [do something]. If [that
+/// player] [does, doesn't, or can't], [effect]." "The action [do something] is a cost, paid when
+/// the spell or ability resolves." A discard that no such clause follows is the effect's.
+pub(crate) fn pays_for_next(effect: &Effect, next: Option<&Effect>) -> bool {
+    let Some(Effect::If { condition, .. }) = next else {
+        return false;
+    };
+    let effect = if let Effect::May { effect, .. } = effect {
+        effect
+    } else {
+        effect
+    };
+    matches!(
+        effect,
+        Effect::Discard { .. }
+            | Effect::DiscardCards(_)
+            | Effect::DiscardUpTo { .. }
+            | Effect::DiscardAtRandom { .. }
+            | Effect::DiscardAnyNumberAtRandom { .. }
+    ) && asks_whether_done(condition)
+}
+
+/// Whether `condition` asks "if [a player] does", alone, negated or among others.
+fn asks_whether_done(condition: &Condition) -> bool {
+    if let Condition::Not(inner) = condition {
+        return asks_whether_done(inner);
+    }
+    if let Condition::All(parts) = condition {
+        return parts.iter().any(asks_whether_done);
+    }
+    matches!(condition, Condition::Did)
 }
 
 /// Discards a card from its owner's hand
