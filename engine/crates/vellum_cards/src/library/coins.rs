@@ -345,6 +345,12 @@ const DISCARDS_OF_SOME: &[Scenario] = &[POD
         ME.has_loyalty(RAL, 2),
     ])];
 
+const COMMANDERS_AND_BOLT: &[&str] = &[
+    names::ADELINE_RESPLENDENT_CATHAR,
+    names::URZA_LORD_HIGH_ARTIFICER,
+    names::REKI_THE_HISTORY_OF_KAMIGAWA,
+    names::LIGHTNING_BOLT,
+];
 const VORTEX: &str = names::MUTALITH_VORTEX_BEAST;
 
 /// "Flip a coin for each opponent you have", with two of them: the first flip, for the next player,
@@ -377,7 +383,7 @@ const VORTEX_OF_THREE: &[Scenario] = &[
         ]),
     POD.titled("An opponent who left before the trigger resolves gets no coin")
         .seed(HEADS_TAILS)
-        .interaction(COMMANDERS)
+        .interaction(COMMANDERS_AND_BOLT)
         .life(P1, 3)
         .battlefield(
             P0,
