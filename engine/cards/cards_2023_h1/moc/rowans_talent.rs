@@ -1,0 +1,43 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Rowan's Talent {2}{R}{R}
+//! Enchantment — Aura
+//!
+//! Enchant planeswalker
+//! Enchanted planeswalker has "[+1]: Up to one target creature gets +2/+0 and gains first strike
+//! and trample until end of turn."
+//! Whenever you activate a loyalty ability of enchanted planeswalker, copy that ability. You may
+//! choose new targets for the copy.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::RowansTalent
+    .abilities(&[
+        Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::PLANESWALKER))),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[Modification::grant(0)],
+        }),
+    ])
+    .grants(&[Ability::activated(Cost::loyalty(1))
+        .target(&TargetSpec::up_to_one(
+            TargetKind::Permanent,
+            Filter::Types(Types::CREATURE),
+        ))
+        .effect(&modify(
+            target(),
+            &[
+                Modification::ModifyPt(2, 0),
+                Modification::AddKeywords(Keywords::FIRST_STRIKE.union(Keywords::TRAMPLE)),
+            ],
+            Duration::EndOfTurn,
+        ))])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}
