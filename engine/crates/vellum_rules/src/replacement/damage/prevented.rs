@@ -12,8 +12,9 @@
 //! amount ([`ShieldFilter::Then`]). The counters that an ability puts instead of damage, which it
 //! does not prevent ([`Rewrite::AsCounters`], [`Rewrite::AsCountersOnThis`]), are kept and put with these. So are the life, the
 //! counters on what would be dealt the damage and the tokens that an ability gives for each 1
-//! damage it prevented ([`Follows`]), and the sacrifices that replace damage
-//! ([`Rewrite::InsteadSacrificePermanents`]).
+//! damage it prevented ([`Follows`]), the sacrifices that replace damage
+//! ([`Rewrite::InsteadSacrificePermanents`]), and the opponents who gain control of permanents that
+//! would be dealt damage ([`Rewrite::PreventAndGiveToOpponent`]).
 //!
 //! [`ShieldFilter::Then`]: crate::state::ShieldFilter::Then
 //!
@@ -49,6 +50,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 mod follow_ups;
+mod given;
 mod one_choice;
 mod rows;
 mod shield;
@@ -203,6 +205,8 @@ pub(crate) struct Prevented<L: Layout> {
     /// The permanents whose owners shuffle them into their libraries for the damage they were to be
     /// dealt.
     shuffled: Vec<shuffled::Away<L>>,
+    /// The permanents an opponent gains control of for the damage they were to be dealt.
+    given: Vec<given::Given<L>>,
     /// The tokens of the stack that is dealing the damage now, each of which would deal the
     /// amount being replaced, or 1.
     tokens: u64,
@@ -230,6 +234,7 @@ impl<L: Layout> Prevented<L> {
             used_up: Vec::new(),
             destroyed: Vec::new(),
             shuffled: Vec::new(),
+            given: Vec::new(),
             tokens: 1,
             dealing: Dealers::ONE,
             per_source: super::per_source::Tally::NONE,
@@ -553,6 +558,7 @@ impl<L: Layout> Prevented<L> {
         }
         sacrifices(game, self.cards.as_slice(), self.waiting)?;
         shuffled::put(game, &self.shuffled)?;
+        given::put(game, &self.given)?;
         follow_ups(game, self.cards.as_slice())?;
         // In turn order across every ability.
         sources_draw(game, self.cards.as_slice())

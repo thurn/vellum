@@ -523,6 +523,17 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to [this permanent], prevent that damage and an opponent of your
+    /// choice gains control of it." ([`Rewrite::PreventAndGiveToOpponent`]) The opponent gains
+    /// control as soon as the damage is prevented, before the spell or ability that would deal it
+    /// does anything more. Khârn the Betrayer.
+    pub const fn prevents_damage_and_gives_to_opponent() -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAndGiveToOpponent,
+        }
+    }
+
     /// "If damage would be dealt to [this permanent], instead that damage is dealt, but all other
     /// damage already dealt to it is healed." ([`Rewrite::DealAndClearPriorDamage`]) Damage that
     /// several sources deal at the same time is one event (see CR 510.2), so none of it is healed:

@@ -74,6 +74,10 @@ pub enum Exact {
     /// A source the subject accepts deals damage, and this much of it to some one permanent or
     /// player ([`Trigger::deals_exactly_to_any`]).
     DamageToAny(u8),
+    /// "Match each final source and recipient event of exactly this size": a source the subject
+    /// accepts deals this much damage to one permanent or player, once for each of them
+    /// ([`Trigger::deals_exactly_to_each`]).
+    DamageToEach(u8),
     /// A spell or ability that `by` control causes a player `whose` accepts to lose this much life
     /// ([`Trigger::effect_loses_exact_life`]).
     LifeLostToEffect { by: Players, n: u8 },
@@ -147,7 +151,9 @@ impl TriggerEvent {
                 | TriggerEvent::CombatDamageBatchOrBattle
                 | TriggerEvent::DealtExcessNoncombatDamage
                 | TriggerEvent::DealtExcessDamage
-                | TriggerEvent::Exactly(Exact::DamageToPlayer(_) | Exact::DamageToAny(_))
+                | TriggerEvent::Exactly(
+                    Exact::DamageToPlayer(_) | Exact::DamageToAny(_) | Exact::DamageToEach(_)
+                )
         )
     }
 
@@ -297,6 +303,22 @@ impl Trigger {
     /// The most that [`Trigger::deals_exactly_to_any`] can ask for: the rules keep which numbers of
     /// damage were dealt as the bits of 64.
     pub const MOST_EXACT_DAMAGE: u8 = 63;
+
+    /// "Whenever [subject] deals exactly [n] damage to a permanent or player"
+    /// ([`Exact::DamageToEach`]): what one source deals to one of them at one time, after every
+    /// replacement, combat damage or not. Unlike [`Trigger::deals_exactly_to_any`] it triggers once
+    /// for each permanent or player dealt that much. Its object is the permanent dealt the damage
+    /// and its player that permanent's controller, or for a player there is no object and that is
+    /// the player: [`crate::Recipients::DAMAGED`] is whichever of them it was. Ghyrson Starn,
+    /// Kelermorph.
+    ///
+    /// # Panics
+    ///
+    /// If `n` is 0, since damage of 0 is not dealt.
+    pub const fn deals_exactly_to_each(subject: Subject, n: u8) -> Trigger {
+        assert!(n > 0, "0 damage is never dealt");
+        Trigger::of(TriggerEvent::Exactly(Exact::DamageToEach(n)), subject)
+    }
 
     /// "Whenever [subject] deals damage, if at least one permanent or player was dealt exactly [n]
     /// of that damage" ([`Exact::DamageToAny`]): once for all the damage the source deals at one

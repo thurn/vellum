@@ -304,9 +304,17 @@ fn subject_kind(event: TriggerEvent, subject: Filter) -> Kind {
     };
     if matches!(to, crate::DealtTo::SoleTarget(_)) || asks_for_spells(subject) {
         Kind::Spell
+    } else if is_a_source_of_a_color(&subject) {
+        Kind::Source
     } else {
         Kind::Permanent
     }
+}
+
+/// Whether `subject` is "a red source you control": any object of a color and a player's, so not
+/// only a permanent (see CR 120.1).
+pub(super) const fn is_a_source_of_a_color(subject: &Filter) -> bool {
+    matches!(subject, Filter::All([Filter::ColorWords(_), Filter::Whose(_)]))
 }
 
 /// Whether `filter` accepts only instants and sorceries.

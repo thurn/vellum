@@ -103,6 +103,7 @@ impl Ctx {
                 "that creature"
             }
             TriggerEvent::Leaves
+            | TriggerEvent::Exactly(crate::Exact::DamageToEach(_))
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::EntersAttached(_)
             | TriggerEvent::ControlChanges { .. }

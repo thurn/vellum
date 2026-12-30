@@ -21527,6 +21527,15 @@
     ],
     "extra": []
   },
+  "Tor Wauki the Younger": {
+    "reason": "wording",
+    "note": "The renderer prints the card name where Oracle text uses the short name Tor Wauki.",
+    "missing": [
+      "tor",
+      "wauki"
+    ],
+    "extra": []
+  },
   "March of Progress": {
     "reason": "wording",
     "note": "Copying the one target, or each artifact creature you control with overload, is a copy for each creature chosen this way. The renderer names what is copied directly.",

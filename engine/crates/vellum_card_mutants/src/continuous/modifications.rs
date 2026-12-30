@@ -761,11 +761,14 @@ pub(super) fn other_rewrites(
             "one more damage left",
             Rewrite::PreventAllBut(n.saturating_add(1)),
         ),
-        // The damage to the permanent is gone, and nobody draws or sacrifices for it.
+        // The damage to the permanent is gone, and nobody draws, sacrifices or gains control for it.
         rewrite @ (Rewrite::PreventAndSourceControllerDraws
+        | Rewrite::PreventAndGiveToOpponent
         | Rewrite::InsteadSacrificePermanents) => {
             let nothing = if rewrite == Rewrite::InsteadSacrificePermanents {
                 "sacrificing nothing"
+            } else if rewrite == Rewrite::PreventAndGiveToOpponent {
+                "nobody gaining control"
             } else {
                 "drawing nothing"
             };

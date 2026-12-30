@@ -327,6 +327,7 @@ impl Ctx {
             Recipients::Both(Players::ThatPlayer, Objects::Carried) => {
                 "that player or planeswalker".to_owned()
             }
+            Recipients::DAMAGED => "that permanent or player".to_owned(),
             // "That player and each creature that player controls".
             Recipients::Both(
                 Players::ThatPlayer,

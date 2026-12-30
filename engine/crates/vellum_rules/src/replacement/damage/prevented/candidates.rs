@@ -37,6 +37,7 @@ pub(super) fn of<'a, L: Layout>(
                 | Rewrite::PreventRemoveAndDistribute { .. }
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndSourceControllerDraws
+                | Rewrite::PreventAndGiveToOpponent
                 | Rewrite::InsteadSacrificePermanents),
         } if slot == to.slot
             && a.kind() == AbilityKind::Replacement
@@ -113,6 +114,8 @@ pub(in super::super) fn candidates<L: Layout>(
         } else if let (Rewrite::PreventAndSourceControllerDraws, true) = (rewrite, prevents) {
             // As many as the damage prevented this way, which is none of what can't be prevented.
             Change::PreventForSourceDraw
+        } else if rewrite == Rewrite::PreventAndGiveToOpponent {
+            Change::PreventForControl { prevents }
         } else if rewrite == Rewrite::InsteadSacrificePermanents {
             Change::InsteadSacrifice
         } else {

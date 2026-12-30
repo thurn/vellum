@@ -1155,7 +1155,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         private String triggerRule(String text, boolean batched) {
-            String lower = text.toLowerCase(Locale.ROOT);
+            // An ability word or a flavor word before the trigger, "<i>Three Autostubs</i> &mdash;
+            // Whenever", is left out.
+            String lower = text.toLowerCase(Locale.ROOT)
+                    .replaceFirst("^<i>[^<]+</i> (?:&mdash;|—) (?=(?:when|whenever|at) )", "");
             return batched ? lower.strip().replaceAll("\\s+", " ").replaceFirst("^whenever ", "when ")
                     : lower;
         }

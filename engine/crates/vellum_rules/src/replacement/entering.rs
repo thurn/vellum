@@ -17,7 +17,7 @@ mod amounts;
 pub(super) mod as_enters;
 mod asked;
 mod attacking;
-mod choose;
+pub(super) mod choose;
 mod condition;
 mod control;
 mod controlled;
@@ -526,6 +526,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::PreventAndSourceControllerDraws
+            | Rewrite::PreventAndGiveToOpponent
             | Rewrite::Regenerate
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop

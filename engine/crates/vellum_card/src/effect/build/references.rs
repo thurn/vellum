@@ -264,6 +264,12 @@ impl Recipients {
     /// no object. Only an [`crate::Effect::DealDamage`] of an amount that is not divided reads it.
     /// Quenchable Fire.
     pub const CARRIED_TARGET: Recipients = Recipients::Both(Players::ThatPlayer, Objects::Carried);
+    /// "That permanent or player", said by an ability of [`crate::Trigger::deals_exactly_to_each`] of
+    /// what was dealt the damage. Only one of the two is there, as for
+    /// [`Recipients::CARRIED_TARGET`], so a permanent that has left the battlefield is dealt nothing
+    /// and neither is its controller. Only an [`crate::Effect::DealDamage`] of an amount that is not
+    /// divided reads it.
+    pub const DAMAGED: Recipients = Recipients::Both(Players::ThatPlayer, Objects::TriggeredOn);
 }
 
 /// "That player or planeswalker" in a delayed triggered ability that carries a target which may be

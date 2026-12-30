@@ -64,7 +64,9 @@ fn reads_damage_source(trigger: &Trigger) -> bool {
     let of_source = matches!(
         trigger.event,
         TriggerEvent::DealsDamage { .. }
-            | TriggerEvent::Exactly(Exact::DamageToPlayer(_) | Exact::DamageToAny(_))
+            | TriggerEvent::Exactly(
+                Exact::DamageToPlayer(_) | Exact::DamageToAny(_) | Exact::DamageToEach(_)
+            )
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PlayerBySource
                     | DamageTaker::PlayerOrPermanentBySource
@@ -215,12 +217,17 @@ fn names_the_spell(trigger: &Trigger) -> bool {
             if filter.compares_names())
 }
 
-/// What `ability` needs of damage: a choice to prevent some of what a mana ability deals is asked as
-/// the activation runs, as an order of replacements is, and the source of the damage that a trigger
+/// What `ability` needs of damage: a choice to prevent some of what a mana ability deals, or of the
+/// opponent who gains control of what it would be dealt to, is asked as the activation runs, as an order of replacements is, and the source of the damage that a trigger
 /// names is carried as an entrant is.
 pub(super) fn of_damage(ability: &Ability) -> Capabilities {
-    let may_prevent = (ability.replacement())
-        .is_some_and(|r| matches!(r.rewrite, vellum_card::Rewrite::MayPreventCounted(_)));
+    let may_prevent = (ability.replacement()).is_some_and(|r| {
+        matches!(
+            r.rewrite,
+            vellum_card::Rewrite::MayPreventCounted(_)
+                | vellum_card::Rewrite::PreventAndGiveToOpponent
+        )
+    });
     let names_dealer = ability.names_triggered_dealer();
     Capabilities::when(may_prevent, Capability::ManaReplacementOrder)
         | Capabilities::when(names_dealer, Capability::CarriesEntrants)

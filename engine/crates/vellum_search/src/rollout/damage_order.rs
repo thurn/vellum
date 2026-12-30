@@ -86,6 +86,8 @@ impl<L: Layout> Policy<'_, L> {
                     // Or it has the source's controller, most often an opponent, draw what a shield
                     // did not prevent, before a multiplier would make it more.
                     | Rewrite::PreventAndSourceControllerDraws
+                    // Or it gives the permanent to an opponent, which a shield would spare.
+                    | Rewrite::PreventAndGiveToOpponent
                     // Or it gives the opponent tokens for what a shield left.
                     | Rewrite::PreventAndCreateTokens(_)
                     // Or it has the owner shuffle the creature away, which a shield would spare.
@@ -170,6 +172,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventRemoveAndDistribute { .. }
                     | Rewrite::PreventAndTrigger(_)
                     | Rewrite::PreventAndSourceControllerDraws
+                    | Rewrite::PreventAndGiveToOpponent
                     | Rewrite::InsteadSacrificePermanents),
                 )
                 | (

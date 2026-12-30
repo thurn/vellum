@@ -32,6 +32,7 @@ impl Change {
             | Change::PreventForCounter { .. }
             | Change::PreventForShuffle { .. }
             | Change::PreventForRemoval { .. }
+            | Change::PreventForControl { .. }
             | Change::PreventForTrigger { .. }
             | Change::PreventAndThen(_)
             | Change::PreventByShieldAndThen { .. }

@@ -20742,5 +20742,49 @@
       "other players, the active player announces which player, planeswalker, ",
       "or battle each of the chosen creatures is attacking.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Khârn the Betrayer",
+    "scenario": [
+      "damage from a spell gives Khârn to the opponent, and its old ",
+      "controller draws"
+    ],
+    "reason": [
+      "XMage puts the change of control into a reflexive triggered ability, ",
+      "which waits for the stack, so the opponent has not gained control when ",
+      "the spell has resolved. The control change is part of the prevention ",
+      "effect and takes place immediately."
+    ],
+    "code": "Mage.Sets/src/mage/cards/k/KharnTheBetrayer.java#replaceEvent",
+    "cr": [
+      "CR 615.5 (https://yawgatog.com/resources/magic-rules/#R6155): \"Some ",
+      "prevention effects also include an additional effect, which may refer ",
+      "to the amount of damage that was prevented. The prevention takes place ",
+      "at the time the original event would have happened; the rest of the ",
+      "effect takes place immediately afterward.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Red Terror",
+    "scenario": [
+      "one red spell that damages a player and two creatures triggers once"
+    ],
+    "reason": [
+      "XMage deals the spell's damage in two effects, first to the opponents ",
+      "and then to their permanents, and raises the damage events of each ",
+      "effect apart. The spell deals all of it at one time, so the ability ",
+      "triggers once, not twice."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/e/EndTheFestivities.java#EndTheFestivities"
+    ],
+    "cr": [
+      "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ",
+      "ability triggers only once each time its trigger event occurs. ",
+      "However, it can trigger repeatedly if one event contains multiple ",
+      "occurrences.\""
+    ]
   }
 ]

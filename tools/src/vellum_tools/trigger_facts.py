@@ -27,6 +27,9 @@ FORGE_ENLIST = "When you do, add its power to this creature's until end of turn"
 # How a triggered ability's Oracle text starts: its trigger word and the card's reference to
 # itself, which XMage's rule text writes as `{this}`.
 TRIGGER_START: re.Pattern[str] = re.compile(r"^(When|Whenever|At) (this \w+|.+?) ")
+# The ability word or flavor word printed before a trigger, "Three Autostubs — Whenever ...". It has
+# no rules meaning (CR 207.2c), and both harnesses leave it out of the text they compare.
+ABILITY_WORD: re.Pattern[str] = re.compile(r"^[^—.]+ — (?=(?:When|Whenever|At) )")
 THIS_TRIGGER: re.Pattern[str] = re.compile(r"^(When|Whenever|At) this \w+ ")
 
 
@@ -143,6 +146,12 @@ def _ravenous(cards: Cards, card: str) -> Json | None:
     return next((a for a in cards.abilities(card) if a["kind"] == "Triggered"), None)
 
 
+def _is_ward(ability: Json) -> bool:
+    """Whether `ability` is ward (CR 702.21a), a trigger whose paragraph starts with the keyword."""
+    does = [i["kind"] for i in cast(list[Json], ability.get("instructions", []))]
+    return ability["kind"] == "Triggered" and does == ["Ward"]
+
+
 def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     """The start of a written trigger, or the casting keyword that supplies it."""
     triggers = [a for a in cards.abilities(card) if a["kind"] == "Triggered"]
@@ -172,12 +181,13 @@ def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
         and a is not firebending
         and a is not enlist
         and a is not ravenous
+        and (a is ability or not _is_ward(a))
     ]
     heads = [i for i, a in enumerate(written) if not a.get("shares_paragraph")]
     paragraphs = [
         text
-        for text in cards.oracle.get(card, "").splitlines()
-        if TRIGGER_START.match(text)
+        for line in cards.oracle.get(card, "").splitlines()
+        if TRIGGER_START.match(text := ABILITY_WORD.sub("", line))
     ]
     if len(heads) != len(paragraphs):
         raise Unsupported(f"matching trigger {index} of {card} to its Oracle text")
@@ -189,6 +199,11 @@ def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     other = paragraphs[:paragraph] + paragraphs[paragraph + 1 :]
     trigger, comma, effect = text.partition(",")
     prefix = trigger + comma
+    # An effect that starts with the card's short name is written another way by XMage, so the
+    # event alone tells the ability apart where it can.
+    names_itself = effect.split()[:1] == card.split()[:1]
+    if names_itself and not any(p.startswith(prefix) for p in other):
+        return prefix, False
     for word in effect.split():
         prefix += " " + word
         if not any(p.startswith(prefix) for p in other):

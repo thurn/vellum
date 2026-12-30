@@ -622,7 +622,7 @@ fn shown_by_its_card<L: Layout>(
 /// An ability that prevents the damage and has the permanent shuffled into a library
 /// ([`Change::PreventForShuffle`]) comes after an effect that prevents all of it, which spares the
 /// permanent. An effect that only changes how much damage there is doesn't matter to it, so it is
-/// then applied without asking ([`whole::shuffles_in_any_order`]). Beside every other kind it is
+/// then applied without asking ([`whole::moves_in_any_order`]). Beside every other kind it is
 /// offered.
 ///
 /// An ability that prevents the damage and puts one counter on its permanent
@@ -645,7 +645,10 @@ fn shown_by_its_card<L: Layout>(
 /// ([`Change::PreventForRemoval`]) is offered after every other kind, an effect that prevents all
 /// of the damage among them: that effect spares the counters, and the player may want what
 /// triggers as they are removed. One of the permanent's own shield counters is shown by the same
-/// permanent, so it is used without asking.
+/// permanent, so it is used without asking. One that prevents the damage and gives the permanent to
+/// an opponent ([`Change::PreventForControl`]) is offered the same way, as the player may want to
+/// keep the permanent or to lose it. It doesn't count the damage, so an effect that only changes how
+/// much there is doesn't matter to it.
 ///
 /// Two redirections send the damage to different permanents, and the one applied last decides
 /// which is dealt it, so the first two are both offered. A third is offered next with whichever
@@ -673,7 +676,12 @@ pub(super) fn choose<L: Layout>(
     let counter = Change::ShieldCounter { prevents: true };
     let player = affected(game.state(), p.to);
     let [for_counters, other_counters] = followed::wanted(&found(), player);
-    let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
+    let for_removal = found().find(|c| {
+        matches!(
+            c.change,
+            Change::PreventForRemoval { .. } | Change::PreventForControl { .. }
+        )
+    });
     let [redirect, other_redirect] = super::redirect_next::redirections(found());
     let prevention = whole::prevention(&found(), p).filter(|_| for_counters.is_none());
     let for_draw = found().find(|c| c.change.has_cards_drawn());
@@ -724,8 +732,10 @@ pub(super) fn choose<L: Layout>(
             return Ok(for_counter);
         }
     }
-    if redirect.is_none() && whole::shuffles_in_any_order(&found()) {
-        return Ok(for_shuffle);
+    if redirect.is_none()
+        && let Some(moves) = whole::moves_in_any_order(&found())
+    {
+        return Ok(Some(moves));
     }
     let multiplier =
         found().find(|c| matches!(c.change, Change::Multiply(_) | Change::MultiplyNext(_)));

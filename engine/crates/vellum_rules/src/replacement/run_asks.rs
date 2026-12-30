@@ -198,7 +198,8 @@ fn replaces_payment<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> boo
 /// Whether damage dealt to a player now may have the controller of a permanent asked whether to
 /// prevent some of it ([`vellum_card::Rewrite::MayPreventCounted`]), whoever would be dealt it, or
 /// damage dealt to a permanent may have a player asked whether to be dealt it instead
-/// ([`vellum_card::Rewrite::MayBeDealtToYou`]). An
+/// ([`vellum_card::Rewrite::MayBeDealtToYou`]) or which opponent gains control of that permanent
+/// ([`vellum_card::Rewrite::PreventAndGiveToOpponent`]). An
 /// action that pays with a mana ability that deals damage then runs where it can stop, as for
 /// [`replaced_payment_may_ask`].
 #[inline]
@@ -214,7 +215,12 @@ pub(crate) fn prevention_may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool
 #[inline(never)]
 fn some_may_prevent<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     super::replacements(s, t, ReplacementKind::Damage, |_, _, r| {
-        matches!(r.rewrite, vellum_card::Rewrite::MayPreventCounted(_)).then_some(())
+        matches!(
+            r.rewrite,
+            vellum_card::Rewrite::MayPreventCounted(_)
+                | vellum_card::Rewrite::PreventAndGiveToOpponent
+        )
+        .then_some(())
     })
     .next()
     .is_some()

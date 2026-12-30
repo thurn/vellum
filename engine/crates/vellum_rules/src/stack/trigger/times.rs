@@ -494,7 +494,7 @@ pub(super) fn batch<L: Layout>(
                 TriggerEvent::DealsDamage {
                     to: DealtTo::Permanent(_) | DealtTo::SoleTarget(_),
                     ..
-                }
+                } | TriggerEvent::Exactly(vellum_card::Exact::DamageToEach(_))
             ) =>
         {
             let pairs = damage::tokens_dealing(s, dmg_source, to, dealers).max(members(object));

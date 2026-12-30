@@ -137,12 +137,20 @@ impl Ctx {
                 let control = if third { "controls" } else { "control" };
                 format!("a source {who} {control}")
             }
+            Subject::Another(Filter::Whose(&whose)) => {
+                let (who, third) = self.trigger_player(whose);
+                let control = if third { "controls" } else { "control" };
+                format!("another source {who} {control}")
+            }
             subject => self.damaged_permanent(subject),
         };
         let (whom, _) = self.trigger_player(trigger.whose);
         match exact {
             Exact::DamageToPlayer(n) => {
                 format!("whenever {source} deals exactly {n} damage to {whom}")
+            }
+            Exact::DamageToEach(n) => {
+                format!("whenever {source} deals exactly {n} damage to a permanent or player")
             }
             Exact::DamageToAny(n) => format!(
                 "whenever {source} deals damage, if at least one permanent or player was dealt \
@@ -192,6 +200,15 @@ impl Ctx {
                 format!("{} to {whom}", at_least(dealing, n))
             }
             Some(n @ 2..) => at_least(dealing, n),
+            // "A red source you control" may be a spell that damages players and permanents alike.
+            Some(_)
+                if to == DealtTo::Anything
+                    && dealing == Dealing::Any
+                    && matches!(&trigger.subject, Subject::A(filter)
+                        if super::acting::is_a_source_of_a_color(filter)) =>
+            {
+                "deals damage to one or more permanents and/or players".to_owned()
+            }
             // Any damage at all: "deals combat damage".
             Some(_) | None => self.deals_damage_verb(trigger.whose, dealing, to, least.is_some()),
         };
