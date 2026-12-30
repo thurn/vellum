@@ -7,8 +7,8 @@
 //! Each listener gains 10 life for each time it triggers and then "that much" life, so a life
 //! total shows both how many times it triggered and for how much.
 
-use vellum_card::Replacement;
 use vellum_card::effect::build::{gain_life, you};
+use vellum_card::{Governed, PlayerRules, Replacement, RuleChange, When};
 
 use super::LAND;
 use super::cast::Game;
@@ -78,14 +78,33 @@ static CHASM: CardDef = vellum_card::definition::card(
             Players::You,
         ))])],
 );
+/// "Damage doesn't cause you to lose life."
+static CORONATION: CardDef = vellum_card::definition::card(
+    "Test Coronation",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::Player(PlayerRules::NO_LIFE_LOSS_FROM_DAMAGE),
+            when: When::AsUsual,
+        })])],
+);
 static WALKER: CardDef = vellum_card::definition::card(
     "Test Walker",
     &[Face::EMPTY.types(Types::PLANESWALKER).loyalty(4)],
 );
 static BEAR: CardDef = creature!("Test Bear", Keywords::NONE, &[]);
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &SPECTER, &RAIDER, &DUELIST, &CHASM, &WALKER, &BEAR]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &SPECTER,
+    &RAIDER,
+    &DUELIST,
+    &CHASM,
+    &WALKER,
+    &BEAR,
+    &CORONATION,
+]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -95,6 +114,7 @@ const DECK: &Decklist = &[
     (1, CHASM.name),
     (1, WALKER.name),
     (4, BEAR.name),
+    (1, CORONATION.name),
 ];
 
 fn game() -> Game {
@@ -189,6 +209,20 @@ fn damage_to_a_planeswalker_or_a_creature_does_not_trigger() {
     deal(&mut g, specter, To::Permanent(walker), 2);
     deal(&mut g, specter, To::Permanent(bear), 1);
     assert!(g.s.triggers().is_empty());
+}
+
+#[test]
+fn damage_that_takes_no_life_is_still_dealt_and_other_life_loss_still_happens() {
+    let mut g = game();
+    let specter = g.give(g.me, SPECTER.name, Zone::Battlefield);
+    g.give(g.them, CORONATION.name, Zone::Battlefield);
+    assert_eq!(deal(&mut g, specter, To::Them, 2), 2);
+    assert_eq!(g.s.player(g.them).life(), 20);
+    assert_eq!(g.s.triggers().len(), 1);
+    let them = g.them;
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    crate::facade::game::life::lose(&mut game, them, 3).unwrap();
+    assert_eq!(g.s.player(them).life(), 17);
 }
 
 #[test]

@@ -25,7 +25,8 @@ use crate::table::{Capability, GameTable};
 /// has settled ([`life::lost`]). A replacement of losing life changes the life lost and not the
 /// damage. A player whose life total can't change is still dealt the damage, and loses no life
 /// (see [CR 119.8]): "If an effect says that a player can't lose life, that player can't make an
-/// exchange such that the player's life total would become lower".
+/// exchange such that the player's life total would become lower". A player whom damage doesn't
+/// cause to lose life is dealt it too, with every other result of it.
 ///
 /// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
 /// [CR 120.3a]: https://yawgatog.com/resources/magic-rules/#R1203a
@@ -49,7 +50,7 @@ pub(super) fn deal_to_player<L: Layout>(
         crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
     }
     let loses_life =
-        !base.amount.is_zero() && rule_change::life_can_fall(game.state, game.table, player);
+        !base.amount.is_zero() && rule_change::damage_takes_life(game.state, game.table, player);
     if game.table.can_either(
         // [`Capability::DamageToPlayersBySource`] comes with it.
         Capability::DealtDamageThisTurn,

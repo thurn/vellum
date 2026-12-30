@@ -15,7 +15,8 @@ use super::Governed;
 /// activating exhaust abilities again, bit 30 is looking at opponents' face-down creatures,
 /// bit 31 is not losing for having no life, bit 32 is foretelling on any player's turn,
 /// bit 33 is being dealt damage as though its source had infect, bit 34 is playing with your hand
-/// revealed, bit 35 is being unable to draw cards, and bit 38 is being unable to lose life.
+/// revealed, bit 35 is being unable to draw cards, bit 38 is being unable to lose life, and bit 39 is
+/// damage not causing loss of life.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u64);
 
@@ -251,6 +252,14 @@ impl PlayerRules {
     ///
     /// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
     pub const CANT_LOSE_LIFE: PlayerRules = PlayerRules(1 << 38);
+
+    /// "Damage dealt to the affected player does not cause life loss", as Archon of Coronation
+    /// says: the loss that damage results in (see [CR 120.3a]) does not happen. The damage is
+    /// still dealt, and the player can still pay life and lose it in other ways, unlike with
+    /// [`PlayerRules::CANT_LOSE_LIFE`].
+    ///
+    /// [CR 120.3a]: https://yawgatog.com/resources/magic-rules/#R1203a
+    pub const NO_LIFE_LOSS_FROM_DAMAGE: PlayerRules = PlayerRules(1 << 39);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {

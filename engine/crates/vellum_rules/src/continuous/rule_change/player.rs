@@ -17,6 +17,22 @@ use crate::replacement::protection::{Threat, player_protection_giver};
 use crate::state::{Count, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
+/// Whether damage dealt to `player` has them lose life: their life total can go down
+/// ([`life_can_fall`]) and no rule change says that damage doesn't cause them to lose life. It
+/// replaces only that result of the damage (see CR 120.3a), so payments and other losses of life
+/// don't ask here. One test of all three changes.
+#[inline]
+pub(crate) fn damage_takes_life<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    !player_rule_any(
+        s,
+        t,
+        player,
+        PlayerRules::LIFE_CANT_CHANGE
+            .union(PlayerRules::CANT_LOSE_LIFE)
+            .union(PlayerRules::NO_LIFE_LOSS_FROM_DAMAGE),
+    )
+}
+
 /// Whether `player`'s life total can go down: no rule change in force says it can't change, as
 /// "Until your next turn, your life total can't change" does (see [CR 119.7], see [CR 119.8]), or
 /// that they can't lose life. One test of both changes, and one AND while no card in the game makes

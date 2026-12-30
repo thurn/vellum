@@ -29,6 +29,10 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
         ),
         (PlayerRules::CANT_LOSE_LIFE, "a prohibition on losing life"),
         (
+            PlayerRules::NO_LIFE_LOSS_FROM_DAMAGE,
+            "no loss of life from damage",
+        ),
+        (
             PlayerRules::PROTECTION_FROM_EVERYTHING,
             "protection from everything",
         ),

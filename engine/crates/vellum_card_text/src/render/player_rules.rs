@@ -61,6 +61,10 @@ impl Ctx {
         if changes.contains(PlayerRules::CANT_LOSE_LIFE) {
             clauses.push(format!("{} can't lose life", self.whom_it_rules(players)));
         }
+        if changes.contains(PlayerRules::NO_LIFE_LOSS_FROM_DAMAGE) {
+            let whom = self.whom_it_rules(players);
+            clauses.push(format!("damage doesn't cause {whom} to lose life"));
+        }
         let lose = changes.contains(PlayerRules::CANT_LOSE_GAME);
         let win = changes.contains(PlayerRules::CANT_WIN_GAME);
         if let Some(action) = match (lose, win) {
