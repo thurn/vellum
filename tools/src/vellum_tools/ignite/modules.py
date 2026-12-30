@@ -247,7 +247,20 @@ def listing(root: Path, stage: str) -> list[Listed]:
     return checks
 
 
-def run(root: Path, check: str) -> Result:
+def linted_together(
+    root: Path, checks: list[str], runner: commands.Runner = commands.run_cargo
+) -> frozenset[str]:
+    """The packages of `checks` that one shared Clippy run passed."""
+    roles = [
+        (parts[1], parts[2])
+        for parts in (check.split(":") for check in checks)
+        if len(parts) == 4 and parts[0] == "module" and parts[3] in ("lint", "test")
+    ]
+    return commands.lint_together(root, roles, runner)
+
+
+def run(root: Path, check: str, linted: frozenset[str] = frozenset()) -> Result:
+    """Run one check. A role whose package is in `linted` needs only its tests."""
     try:
         if check == "module:boundary":
             items = manifest.discover(root / "modules")
@@ -257,7 +270,14 @@ def run(root: Path, check: str) -> Result:
             family, module_id, role, action = check.split(":")
             if family != "module" or action not in ("lint", "test"):
                 raise Incomplete(f"unknown check {check}")
-            commands.check(root, module_id, role_only=role, run_tests=action == "test")
+            package = manifest.package_name(module_id, role)
+            if package not in linted:
+                commands.check(
+                    root, module_id, role_only=role, run_tests=action == "test"
+                )
+            elif action == "test":
+                commands.test_role(root.resolve(), package, commands.run_cargo)
+                print(f"{package}: Clippy and tests passed")
     except (Incomplete, OSError, subprocess.CalledProcessError, KeyError) as error:
         return Result(check, "incomplete", str(error))
     except ValueError as error:
@@ -338,11 +358,14 @@ def main(args: list[str]) -> int:
                 return 2
             return 0
         case ["run", ("module" | "module-outside") as family, *names] if names:
-            runner = run_outside if family == regressions.FAMILY else run
-            results = [
-                runner(paths.REPO, n if n.startswith(f"{family}:") else f"{family}:{n}")
-                for n in names
+            checks = [
+                n if n.startswith(f"{family}:") else f"{family}:{n}" for n in names
             ]
+            if family == regressions.FAMILY:
+                results = [run_outside(paths.REPO, n) for n in checks]
+            else:
+                linted = linted_together(paths.REPO, checks)
+                results = [run(paths.REPO, n, linted) for n in checks]
             report(results)
             return int(any(r.outcome != "pass" for r in results))
     return 2

@@ -5905,5 +5905,10 @@
     "label": "The `vellum_setup` and `vellum_linux_launcher` binaries hold no test, so Cargo no longer builds or checks them a second time as tests or benches. In Cargo's unit graph, a focused Clippy run of those two packages fell from 783 units to 781, and the full client Clippy run from 1179 to 1177. Time saved was not measured.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `module` check lints every selected module crate in one Clippy run instead of one per crate, so a run of both modules starts Cargo three times instead of four (N+1 instead of 2N). A failure runs each crate alone as before. Warm, each Cargo start cost 0.35 s on a cloud container.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
