@@ -61,6 +61,9 @@ was not found and fixed in the same session. Newest first.
 - A player who could take a creature's combat damage got one offer for an
   entire stack of tokens. The damage now reaches replacement as individual
   shares for stacks small enough to ask about each token. The regression
+- A player who could take a creature's combat damage got one offer for an entire
+  stack of tokens. The damage now reaches replacement as individual shares for
+  stacks small enough to ask about each token. The regression
   `combat_damage_to_a_stack_is_offered_for_each_token_hit` in
   `vellum_rules_tests` checks the offers and counts the surviving tokens.
 
