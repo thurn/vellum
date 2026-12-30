@@ -731,7 +731,8 @@ pub fn track_discard_candidates<L: Layout>(
 
 /// Picks one object uniformly at random from `candidates` (which must be non-empty): one draw
 /// from the game's randomness, or while replaying, a candidate matching the recorded owner
-/// and card: the one drawn, if it does.
+/// and card: the one drawn, if it does. Each token of a stack is an object of its own, so a
+/// stack is as likely as its tokens are together.
 ///
 /// The draw indexes the candidates in [`State::in_game_order`], never in slot order. Slots are
 /// handles that the deal fills at random, so with the same seed an index into slot order
@@ -743,14 +744,16 @@ pub fn pick_at_random<L: Layout>(
     candidates: Bitboard<L::Slot>,
 ) -> Result<L::Slot, Full> {
     debug_assert!(!candidates.is_empty());
-    let count = u64::from(candidates.count());
-    let index = usize::try_from(s.rng.other.below(count))
-        .expect("the draw is less than the candidate count");
-    let drawn = *s
-        .in_game_order(t, candidates)?
-        .as_slice()
-        .get(index)
-        .expect("candidates is non-empty");
+    let count = s.count_objects(candidates);
+    let mut before = s.rng.other.below(count);
+    let drawn = (s.in_game_order(t, candidates)?.as_slice().iter().copied())
+        .find(|&slot| {
+            let tokens = s.multiplicity(slot);
+            let found = before < tokens;
+            before = before.saturating_sub(tokens);
+            found
+        })
+        .expect("the draw is less than the number of candidates");
     // A paused body run again picks what its earlier runs picked, from its record
     // ([`crate::asking`]): chance took its course there, once.
     if let Some(recorded) = sink.asking.random_pick() {

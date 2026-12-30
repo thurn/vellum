@@ -541,7 +541,7 @@ pub(super) fn narrow<L: Layout>(
         let own = except
             .and_then(|at| entry.targets.as_slice()[at.index()].chosen_for())
             .filter(|&of| {
-                spec.per == PerPlayer::All
+                !spec.per.is_of_opponents()
                     || filter::is_for(&Players::EachOpponent, of, entry.controller())
             });
         if let Some(own) = own {
@@ -579,22 +579,25 @@ pub(in crate::casting) fn fixed<L: Layout>(
         return spec.most(x, 0);
     }
     let players = match spec.per {
+        // Players who share one graveyard have one between them.
+        PerPlayer::Graveyard if s.shares_zones() => return 1,
         PerPlayer::Opponent | PerPlayer::PoisonedOpponents(_) => s.opponents_of(you),
-        PerPlayer::All | PerPlayer::No => s.players(),
+        PerPlayer::All | PerPlayer::Graveyard | PerPlayer::No => s.players(),
     };
     u8::try_from(players.count()).unwrap_or(u8::MAX)
 }
 
 /// How many of the `fixed` targets of `spec` can be chosen from `set`, its options before any is
 /// chosen. "For each opponent" requires one only of an opponent who has something legal
-/// ([`TargetSpec::one_for_each_opponent`]); every other spec requires them all.
+/// ([`TargetSpec::one_for_each_opponent`]), and "for each graveyard" only of a graveyard that has
+/// ([`TargetSpec::one_per_graveyard`]); every other spec requires them all.
 pub(in crate::casting) fn reachable<L: Layout>(
     s: &State<L>,
     spec: &TargetSpec,
     fixed: u8,
     set: impl FnOnce() -> TargetSet<L>,
 ) -> u8 {
-    if spec.per != PerPlayer::Opponent || !spec.one_each() {
+    if !spec.one_each_that_has() {
         return fixed;
     }
     fixed.min(u8::try_from(most(s, spec, set())).unwrap_or(u8::MAX))
@@ -751,9 +754,10 @@ pub(in crate::casting) fn most<L: Layout>(
         return most.unwrap_or(0).into();
     }
     // A shared-deck game has one shared graveyard with no per-card owner: "for each opponent"
-    // takes at most one card from it, and "for each player" takes at most one per player.
+    // and "for each graveyard" take at most one card from it, and "for each player" takes at most
+    // one per player.
     if spec.per != PerPlayer::No && s.shares_zones() {
-        if spec.per.is_of_opponents() {
+        if spec.per != PerPlayer::All {
             return u64::from(!set.objects.is_empty());
         }
         if set

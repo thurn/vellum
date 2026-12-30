@@ -226,6 +226,9 @@ pub enum PerPlayer {
     /// is that player's, however many counters they have as the spell resolves
     /// ([`crate::TargetSpec::for_each_poisoned_opponent`]).
     PoisonedOpponents(u8),
+    /// "For each graveyard with [a card the filter accepts] in it": one from each graveyard, which
+    /// is one for each player unless the players share a graveyard.
+    Graveyard,
 }
 
 impl PerPlayer {

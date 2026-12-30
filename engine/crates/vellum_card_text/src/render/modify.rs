@@ -188,7 +188,7 @@ impl Ctx {
         let lead = if who.contains("target") {
             self.per_lead(objects)
         } else {
-            ""
+            String::new()
         };
         let plural = !one_at_a_time && lead.is_empty() && self.is_plural(objects)
             || (matches!(objects, Objects::Other(_))

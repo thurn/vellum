@@ -112,7 +112,8 @@ pub struct TargetSpec {
     pub same_owner: bool,
     /// "For each opponent/player, up to one target ... that player controls": one target at
     /// most for each of them ([`TargetSpec::for_each_opponent`],
-    /// [`TargetSpec::for_each_player`]), or exactly one ([`TargetSpec::one_for_each_player`]).
+    /// [`TargetSpec::for_each_player`]), or exactly one ([`TargetSpec::one_for_each_player`],
+    /// [`TargetSpec::one_per_graveyard`]).
     pub per: PerPlayer,
     /// "Cards from their graveyard": only cards owned by the player who is the target of the
     /// spec at this index ([`TargetSpec::owned_by_target`]).

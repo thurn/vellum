@@ -8,6 +8,7 @@ use crate::PerPlayer;
 use crate::Types;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
+use crate::render::filters::Kind;
 
 impl Ctx {
     /// A choice of a value, noting a type that an instant, sorcery or triggered ability
@@ -57,29 +58,38 @@ impl Ctx {
                 "a player with the most life or tied for most life".to_owned()
             }
             (_, Some(among)) => {
-                let kind = crate::render::filters::Kind::Card(None);
+                let kind = Kind::Card(None);
                 format!("{} name", self.noun(*among, kind).indefinite(kind))
             }
         };
         self.clause(player, ("choose", "chooses"), |_| what)
     }
 
-    /// "For each opponent, ", "for each player, " or "for each opponent who has three or more
-    /// poison counters as you cast this spell, ", which leads the sentence of an
-    /// instruction on one target for each of them; nothing for any other objects.
-    pub(in crate::render) fn per_lead(&self, objects: Objects) -> String {
+    /// "For each opponent, ", "for each player, ", "for each opponent who has three or more
+    /// poison counters as you cast this spell, " or "for each graveyard with an instant or sorcery
+    /// card in it, ", which leads the sentence of an instruction on one target for each of them;
+    /// nothing for any other objects.
+    pub(in crate::render) fn per_lead(&mut self, objects: Objects) -> String {
         let Objects::Target(spec) = objects else {
             return String::new();
         };
-        match self.targets.get(spec.index()).map(|t| t.per) {
-            Some(PerPlayer::Opponent) => "for each opponent, ".to_owned(),
-            Some(PerPlayer::All) => "for each player, ".to_owned(),
-            Some(PerPlayer::PoisonedOpponents(least)) => format!(
+        let Some(&spec) = self.targets.get(spec.index()) else {
+            return String::new();
+        };
+        match spec.per {
+            PerPlayer::Opponent => "for each opponent, ".to_owned(),
+            PerPlayer::All => "for each player, ".to_owned(),
+            PerPlayer::PoisonedOpponents(least) => format!(
                 "for each opponent who has {} or more poison counters as you cast {}, ",
                 crate::render::words::number(least),
                 self.this
             ),
-            Some(PerPlayer::No) | None => String::new(),
+            PerPlayer::Graveyard => {
+                let kind = Kind::Card(None);
+                let card = self.noun(spec.filter, kind).indefinite(kind);
+                format!("for each graveyard with {card} in it, ")
+            }
+            PerPlayer::No => String::new(),
         }
     }
 

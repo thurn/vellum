@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "Choose a creature at random" chose a Dragon half the time beside 100
+  identical Saproling tokens, where it should choose it once in 101 times. A
+  large game keeps identical tokens in one slot, and `chance::pick_at_random`
+  drew among the slots. It now counts each token of a stack, as targets chosen
+  at random already did. Review found it while The Nipton Lottery was written.
+  Guard: the test `a_random_pick_counts_each_token_of_a_stack` in
+  `vellum_kernel`.
+
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom
   it was free to attack, and mana for three, no token was offered. The
@@ -104,6 +112,7 @@ was not found and fixed in the same session. Newest first.
   `escape::a_card_with_no_mana_cost_is_not_cast_for_granted_escape` and
   `retrace::granted_retrace_is_paid_beside_a_conditional_alternative_cost`. The
   options are listed by hand for each grant, so no lint covers the class.
+
 - A game stopped at a target question with no option when a player left while
   "for each opponent, up to one target" was being answered. The caster had
   announced one target for each of two opponents, and one of them left.
@@ -13447,6 +13456,7 @@ was not found and fixed in the same session. Newest first.
   choice that may end. Guard: the scenarios for `Armored Skyhunter` and
   `Inventory Management` in `vellum_cards::library::former_attachments`, which
   decline.
+
 - `Forbidding Spirit`'s "until your next turn, creatures can't attack you or
   planeswalkers you control unless their controller pays {2} for each of those
   creatures" charged nothing: every creature attacked for free. The sum of the

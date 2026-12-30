@@ -1,5 +1,5 @@
 //! A permanent that becomes a copy of a card its ability chose or exiled as it resolved, and
-//! several copies of such a card that a player may cast.
+//! copies of such a card that a player may cast.
 
 use super::super::super::Ctx;
 use super::super::super::filters::Kind;
@@ -8,7 +8,7 @@ use super::super::super::words::number;
 use crate::Zone;
 use crate::continuous::Duration;
 use crate::effect::{
-    Amount, Condition, Effect, LibraryPosition, Objects, PickLimit, Players, Stop,
+    Amount, Comparison, Condition, Effect, LibraryPosition, Objects, PickLimit, Players, Stop,
 };
 
 impl Ctx {
@@ -64,6 +64,46 @@ impl Ctx {
         ));
         clauses.push("you may cast the copies without paying their mana costs".to_owned());
         Some(clauses)
+    }
+
+    /// "If two or more cards are exiled this way, choose one of them at random and copy it. You may
+    /// cast the copy without paying its mana cost": the condition names the cards that the choice
+    /// is among.
+    pub(in crate::render) fn copy_of_one_at_random(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            Condition::Compare(
+                Amount::Count(Objects::ExiledThisWay),
+                Comparison::AtLeast,
+                Amount::Fixed(least),
+            ),
+            &Effect::Sequence(
+                [
+                    Effect::ChooseAtRandom(Objects::ExiledThisWay),
+                    offer @ Effect::MayCast {
+                        card: Objects::Those,
+                        copy: true,
+                        ..
+                    },
+                ],
+            ),
+            None,
+        ) = (condition, then, otherwise)
+        else {
+            return None;
+        };
+        self.plural = false;
+        // The offer says first that the card is copied, which the choice says here.
+        let offered = self.effect(offer).into_iter().skip(1);
+        let chosen = format!(
+            "if {} or more cards are exiled this way, choose one of them at random and copy it",
+            number(least)
+        );
+        Some(std::iter::once(chosen).chain(offered).collect())
     }
 
     /// "For as long as this Equipment remains attached to it, that creature becomes a copy of a

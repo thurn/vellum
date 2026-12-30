@@ -317,6 +317,7 @@ pub mod odd_costs;
 mod once_names_and_searches;
 pub mod one_event;
 pub mod one_object;
+mod one_per_graveyard;
 pub mod opponent_rules;
 mod opposing_lands;
 pub mod own_colors_and_differences;

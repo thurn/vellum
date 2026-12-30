@@ -216,7 +216,11 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 15] {
                 ..*spec
             },
         )),
-        matches!(spec.per, PerPlayer::All | PerPlayer::PoisonedOpponents(_)).then_some((
+        matches!(
+            spec.per,
+            PerPlayer::All | PerPlayer::PoisonedOpponents(_) | PerPlayer::Graveyard
+        )
+        .then_some((
             "one for each opponent",
             TargetSpec {
                 per: PerPlayer::Opponent,

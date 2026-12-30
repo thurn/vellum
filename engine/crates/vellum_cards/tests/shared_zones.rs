@@ -820,3 +820,33 @@ fn an_ability_targets_two_cards_of_the_shared_graveyard_together() {
     );
     assert!((cards.iter()).all(|&card| g.s.object(card).zone() == Zone::Hand));
 }
+
+/// "For each graveyard with an instant or sorcery card in it": the players share one graveyard, so
+/// Mysterious Stranger exiles one of its cards and copies nothing.
+#[test]
+fn a_target_for_each_graveyard_is_one_target_of_the_shared_graveyard() {
+    use names::{ISLAND, LIGHTNING_BOLT, MOUNTAIN, MYSTERIOUS_STRANGER};
+    let deck = [
+        (1, MYSTERIOUS_STRANGER),
+        (2, LIGHTNING_BOLT),
+        (6, MOUNTAIN),
+        (6, ISLAND),
+    ];
+    let mut g = Game::new(&deck, Seat::P0);
+    let stranger = g.put(MYSTERIOUS_STRANGER, Seat::P0, Zone::Hand);
+    for _ in 0..4 {
+        g.put(MOUNTAIN, Seat::P0, Zone::Battlefield);
+    }
+    let bolts = [(); 2].map(|()| g.put(LIGHTNING_BOLT, Seat::P0, Zone::Graveyard));
+    let exiled = |s: &State| bolts.map(|b| s.object(b).zone()).contains(&Zone::Exile);
+    let cast = |_: &State, d: &Decision| {
+        assert_ne!(
+            d.kind,
+            DecisionKind::CastOffer,
+            "one card alone is not copied"
+        );
+        Game::cast(d, stranger)
+    };
+    g.play(cast, |s| exiled(s) && s.stack().is_empty());
+    assert_ne!(bolts.map(|b| g.s.object(b).zone()), [Zone::Exile; 2]);
+}

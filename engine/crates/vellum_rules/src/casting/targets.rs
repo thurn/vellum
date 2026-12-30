@@ -17,7 +17,7 @@ use crate::state::{
     AbilityTarget, CastKind, CastStep, Casting, ObjectRef, StackEntry, StackItem, State, Target,
 };
 use crate::table::{Capability, GameTable};
-use vellum_card::{OpponentsChoice, PerPlayer};
+use vellum_card::OpponentsChoice;
 
 pub(super) mod aimed;
 mod amounts;
@@ -363,8 +363,8 @@ pub(super) fn enough_candidates<L: Layout>(
         return restricted::most(s, spec, set) >= spec.required_at(x);
     }
     // "For each player, choose target permanent that player controls": each must control one.
-    // "For each opponent" passes over one who has nothing to target.
-    if spec.one_each() && spec.per == PerPlayer::Opponent {
+    // "For each opponent" and "for each graveyard" pass over one that has nothing to target.
+    if spec.one_each_that_has() {
         return true;
     }
     if spec.one_each() {
