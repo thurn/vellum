@@ -250,6 +250,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::NotedTypes(_)
+            | Amount::TypeWordCount(_)
             | Amount::Counters(..)
             | Amount::AllCounters(_)
             | Amount::MatchingManaValues(_)

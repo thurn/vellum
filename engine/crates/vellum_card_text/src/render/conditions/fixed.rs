@@ -439,6 +439,7 @@ impl Ctx {
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::NotedTypes(_)
+            | Amount::TypeWordCount(_)
             | Amount::AtMost(..)
             | Amount::BasePower(_)
             | Amount::OfEach(_)

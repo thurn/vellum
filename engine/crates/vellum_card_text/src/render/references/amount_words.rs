@@ -428,6 +428,10 @@ impl Ctx {
                 "the number of creature types noted for {}",
                 self.objects(objects)
             ),
+            Amount::TypeWordCount(objects) => format!(
+                "the number of supertypes, card types, and subtypes {} has",
+                self.objects(objects)
+            ),
             Amount::AtMost(most, of) => {
                 format!("{}, to a maximum of {most}", self.amount(*of))
             }

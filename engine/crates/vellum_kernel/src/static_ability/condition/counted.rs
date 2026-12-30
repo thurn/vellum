@@ -348,6 +348,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::NotedTypes(_)
+        | Amount::TypeWordCount(_)
         | Amount::AtMost(..)
         | Amount::Counters(..)
         | Amount::AllCounters(_)

@@ -559,6 +559,7 @@ pub mod turn_totals;
 mod turn_up_events;
 pub mod turned_and_cloaked;
 pub mod turned_up;
+mod type_words;
 mod typed_face_down;
 mod unattach_from_source;
 mod uncast_entries;

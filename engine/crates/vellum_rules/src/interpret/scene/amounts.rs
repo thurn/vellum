@@ -531,6 +531,16 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| i64::try_from(scene.s.noted_type_count(slot)).unwrap_or(i64::MAX),
                 |_| 0,
             ),
+            // See CR 205.1: every supertype, card type and subtype. The card table admits it
+            // only of targets, which are rechecked before the effect applies.
+            Amount::TypeWordCount(objects) => self.total(
+                objects,
+                |scene, slot| {
+                    let words = scene.s.type_word_count(scene.t, slot);
+                    i64::try_from(words).unwrap_or(i64::MAX)
+                },
+                |_| 0,
+            ),
             Amount::ManaValue(Objects::TriggeredOn) if self.triggered_on().is_none() => {
                 self.departed_triggered_on_mana_value()
             }

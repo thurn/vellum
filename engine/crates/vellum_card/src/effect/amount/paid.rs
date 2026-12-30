@@ -147,7 +147,8 @@ impl Amount {
             | Amount::AttacksThisTurn(objects)
             | Amount::GreatestExiledThisTurn(objects)
             | Amount::NotedTypes(objects)
-            | Amount::CreatureTypesOf(objects) => objects.names_paid(),
+            | Amount::CreatureTypesOf(objects)
+            | Amount::TypeWordCount(objects) => objects.names_paid(),
         }
     }
 }

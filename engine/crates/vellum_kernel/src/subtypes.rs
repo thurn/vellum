@@ -337,6 +337,19 @@ impl GameSubtypes {
         (of.0[0].count_ones() + of.0[1].count_ones()) as usize
     }
 
+    /// The number of subtypes in the set, of every card type
+    /// (see [CR 205.3a](https://yawgatog.com/resources/magic-rules/#R2053a)): "A card can have one
+    /// or more subtypes printed on its type line." One that is every creature type or every
+    /// nonbasic land type counts each of them, numbered by the game or not.
+    pub fn count(self, numbers: &SubtypeNumbers) -> usize {
+        let every = |subtype: Subtype| {
+            (self.every_creature_type() && subtype.card_type().intersects(CREATURE_TYPES))
+                || (self.every_nonbasic_land_type() && is_nonbasic_land_type(subtype))
+        };
+        let listed = self.iter(numbers).filter(|&s| !every(s)).count();
+        listed + Subtype::ALL.iter().filter(|&&s| every(s)).count()
+    }
+
     /// The subtypes present in either set.
     #[must_use]
     pub const fn union(self, other: Self) -> Self {
@@ -552,6 +565,12 @@ mod tests {
         assert!(!every.contains(&numbers, Subtype::Island));
         assert_eq!(every.of_types(&numbers, Types::LAND), GameSubtypes::NONE);
         assert_eq!(every.of_types(&numbers, Types::KINDRED), every);
+        // Counted, it is every creature type there is, numbered or not (CR 205.3m), beside
+        // the subtypes of other card types.
+        let creature_types = every.creature_type_count(&numbers);
+        assert_eq!(every.count(&numbers), creature_types);
+        let land = every.with(&numbers, Subtype::Forest);
+        assert_eq!(land.count(&numbers), creature_types + 1);
     }
 
     /// CR 205.3i: every nonbasic land type matches every land subtype except the five basic

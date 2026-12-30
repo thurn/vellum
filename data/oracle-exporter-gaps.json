@@ -241,6 +241,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Embiggen",
+    "scenario": "Embiggen counts an artifact creature token's card types and subtypes",
+    "gap": "The exporter names XMage token classes only for plain creature tokens, so for the starting Gingerbrute token, an artifact creature, it puts the card onto the battlefield instead and finds no token."
+  },
+  {
+    "oracle": "xmage",
     "card": "For the Ancestors",
     "scenario": "generated 26: cast with options 1 from the graveyard",
     "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."

@@ -788,6 +788,15 @@ pub(super) fn sizes_vary(modifications: &[Modification]) -> bool {
     })
 }
 
+fn counts_type_words(modifications: &[Modification]) -> bool {
+    (modifications.iter()).any(|modification| {
+        matches!(
+            modification.pt_amounts(),
+            Some((Some(Amount::TypeWordCount(_)), _))
+        )
+    })
+}
+
 /// Whether the duration of an effect goes before it, because what a permanent becomes and what
 /// it gains are both long: "Until end of turn, target creature you control becomes a Citizen
 /// with base power and toughness 1/1 and gains hexproof."
@@ -809,6 +818,10 @@ fn duration_leads(modifications: &[Modification], duration: Duration) -> bool {
                 // X/X, where X is ...".
                 || matches!(modifications, [Modification::SetBasePt(..)])
                     && sizes_vary(modifications)
+                // "Until end of turn, target non-Brushwagg creature gets +1/+1 for each
+                // supertype, card type, and subtype it has": after "it has" the duration would
+                // read as part of it.
+                || counts_type_words(modifications)
         }
         // "Until your next turn, creatures target player controls have base power and
         // toughness 1/1."

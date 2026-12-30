@@ -664,6 +664,16 @@ pub enum Amount {
     /// ([`crate::ChoiceEffect::NoteUnnotedTypeOf`]), each once. A copy of it has none of them. The
     /// check takes only a target.
     NotedTypes(Objects),
+    /// "For each supertype, card type, and subtype it has": how many different words the type
+    /// line of the object has as the layers leave it ([CR 205.1]): "The type line is printed
+    /// directly below the illustration. It contains the card’s card type(s). It also contains
+    /// the card’s subtype(s) and supertype(s), if applicable." Subtypes of every card type count,
+    /// and an object that is every creature type has all of them. Being a token or a copy is
+    /// none of the three. Of several objects it is their total. It is read only of a target, as
+    /// the effect applies (CR 608.2h). Embiggen reads it.
+    ///
+    /// [CR 205.1]: https://yawgatog.com/resources/magic-rules/#R2051
+    TypeWordCount(Objects),
     /// "[amount], to a maximum of [n]": the amount, or `n` when the amount is larger. Diligent
     /// Zookeeper's "for each of its creature types, to a maximum of 10" reads it.
     AtMost(u8, &'static Amount),

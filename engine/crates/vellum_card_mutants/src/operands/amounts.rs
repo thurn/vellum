@@ -339,6 +339,15 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             out.push(("one, not creature types".to_owned(), Amount::Fixed(1)));
             out
         }
+        Amount::TypeWordCount(which) => {
+            let mut out: Neighbours<Amount> = objects(which)
+                .into_iter()
+                .map(|(name, which)| (name, Amount::TypeWordCount(which)))
+                .collect();
+            let creature = Amount::CreatureTypesOf(which);
+            out.push(("creature types only".to_owned(), creature));
+            out
+        }
         Amount::Devoured(which) => objects(which)
             .into_iter()
             .map(|(name, which)| (name, Amount::Devoured(which)))
