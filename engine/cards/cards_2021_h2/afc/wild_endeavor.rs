@@ -55,7 +55,10 @@ pub mod scenarios {
         SETUP
             .titled("the chosen result is Beasts and the other one tapped basic lands")
             .rolls(&[1, 3])
-            .library(P0, &[Card::Mountain, Card::Mountain, Card::Mountain, Card::Island])
+            .library(
+                P0,
+                &[Card::Mountain, Card::Mountain, Card::Mountain, Card::Island],
+            )
             .actions(&[
                 CAST,
                 Resolve,
