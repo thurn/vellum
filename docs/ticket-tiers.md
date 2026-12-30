@@ -185,9 +185,10 @@ repairs, card definitions and mechanical refactors. The extra review targets
 mistakes that existing checks can miss.
 
 A blind trial on real tickets found that light cost about half as much as high
-and matched it overall, but listed more defects in the light changes. It compared
-an earlier generation of both models, so its numbers say little about the models
-that run now. Judge the current light tier by how its own landed tickets hold up.
+and matched it overall, but listed more defects in the light changes. It
+compared an earlier generation of both models, so its numbers say little about
+the models that run now. Judge the current light tier by how its own landed
+tickets hold up.
 
 ## Changing the tier of a filed ticket
 
