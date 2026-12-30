@@ -58,6 +58,7 @@ pub mod scenarios {
             .battlefield(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
             .battlefield(P0, &[Prop::Vanilla])
             .hand(P0, &[Card::ReinsOfPower])
+            .at(1, P0, TurnStep::PrecombatMain)
             .actions(&[
                 ME.casts(Card::ReinsOfPower),
                 ME.targets_player(THEM),

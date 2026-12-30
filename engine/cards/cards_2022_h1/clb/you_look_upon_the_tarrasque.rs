@@ -65,6 +65,7 @@ pub mod scenarios {
             .battlefield(P0, &[Prop::Vanilla])
             .hand(P0, &[Card::YouLookUponTheTarrasque])
             .battlefield(P1, &[Card::WindDrake])
+            .at(1, P0, TurnStep::PrecombatMain)
             .actions(&[
                 ME.casts(Card::YouLookUponTheTarrasque),
                 ME.deciding(DecisionKind::Mode, 2),
