@@ -259,7 +259,7 @@ impl Ctx {
                 ..
             },
             damage @ Effect::DealDamageSplit {
-                parts: &[(Recipients::Players(Players::EachPlayer), Amount::Count(_))],
+                parts: [(Recipients::Players(Players::EachPlayer), Amount::Count(_))],
                 ..
             },
         ] = effects
