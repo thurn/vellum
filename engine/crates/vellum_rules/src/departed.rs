@@ -106,6 +106,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Tapped
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::DealtDamageThisTurn

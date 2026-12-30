@@ -29,6 +29,17 @@ fn facts_of(targets: &[TargetSpec]) -> Capabilities {
             targets.iter().any(reads_source_types),
             Capability::ReadsSourceStats,
         )
+        | targets.iter().fold(Capabilities::NONE, |found, spec| {
+            found
+                | Capabilities::when(
+                    spec.blocked_this_turn_by_target.is_some(),
+                    Capability::ReadsWhatBlocked,
+                )
+                | Capabilities::when(
+                    spec.blocked_this_turn_by_target.is_some(),
+                    Capability::BlockDeclarationRules,
+                )
+        })
 }
 
 /// Whether `spec` compares its targets in a way that still reads one that has left: by creature

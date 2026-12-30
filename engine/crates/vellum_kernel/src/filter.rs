@@ -357,6 +357,7 @@ impl Evaluate for Filter {
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::InCombatWith(..)
+            | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::EnlistedThisCombat
             | Filter::PutIntoGraveyardThisCombat
@@ -636,6 +637,7 @@ fn matches_printed(
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep
@@ -769,6 +771,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                         // The card's own checks let only a resolving instruction's set say it.
                         | Players::DealtCombatDamageByThisThisTurn
                         // Only a player target says it, which reads the tally itself.
+                        | Players::AttackedThisTurn
                         | Players::LostLifeThisTurn
                 )
                 || matches!(

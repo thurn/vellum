@@ -138,6 +138,9 @@ impl Ctx {
                 noun.suffix("that didn't attack or block since your last upkeep".to_owned());
             }
             Filter::BlockedThisTurn => noun.suffix("that didn't block this turn".to_owned()),
+            Filter::CouldHaveAttackedThisTurn => {
+                noun.suffix("that couldn't attack this turn".to_owned());
+            }
             Filter::AttackedThisCombat => {
                 noun.suffix("that didn't attack this combat".to_owned());
             }

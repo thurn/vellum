@@ -32,6 +32,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::RepeatDamageWatch(objects, _)
         | KeywordEffect::RemoveFromCombat(objects)
         | KeywordEffect::RemoveFromCombatUnblocking(objects)
+        | KeywordEffect::SwapWhatTheyBlock(objects)
         | KeywordEffect::MoveBlocker { blocker: objects }
         | KeywordEffect::ReselectAttackTarget {
             attackers: objects, ..

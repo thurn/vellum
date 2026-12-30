@@ -11,7 +11,7 @@ use super::{Cargo, CarriedObject, DelayedTrigger, TriggerInfo};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{AbilityRef, State, TriggeredAbility};
+use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility};
 
 impl<L: Layout> State<L> {
     /// [`State::delay_trigger`] for an ability that names `first` apart from `others`, which it
@@ -46,6 +46,42 @@ impl<L: Layout> State<L> {
                 self.carried_objects.push(CarriedObject {
                     group,
                     what: Cargo::Object(self.object_ref(slot)),
+                    ..CarriedObject::default()
+                })
+            })
+            .and_then(|()| self.delayed.push(DelayedTrigger { of, info, turn }));
+        if result.is_err() {
+            self.forget_unnamed_carried_objects();
+        }
+        result
+    }
+
+    /// [`State::delay_trigger_in_order`] of `first` and then `other`, where either may have left since.
+    /// The ability finds each only while it is that object, and `other` is never taken for the first.
+    ///
+    /// # Errors
+    ///
+    /// If one of the stores of what waits has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn delay_trigger_about_pair(
+        &mut self,
+        of: AbilityRef<L, TriggeredAbility>,
+        amount: L::Count,
+        pair: [ObjectRef<L>; 2],
+        turn: Option<NonZeroU16>,
+    ) -> Result<(), Full> {
+        let group = self.free_group()?;
+        let info = TriggerInfo {
+            amount,
+            subject: group,
+            ..TriggerInfo::default()
+        };
+        let result = (pair.into_iter())
+            .try_for_each(|object| {
+                self.carried_objects.push(CarriedObject {
+                    group,
+                    what: Cargo::Object(object),
                     ..CarriedObject::default()
                 })
             })

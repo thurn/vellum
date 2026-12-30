@@ -194,6 +194,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep

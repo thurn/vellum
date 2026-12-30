@@ -8,7 +8,7 @@ use crate::PlayerSet;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::{Event, EventKind, Sink};
+use crate::replacement::event::{BlockMade, Event, EventKind, Sink};
 use crate::stack::trigger;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -107,6 +107,9 @@ fn block_declaration_rules<L: Layout>(
     if t.can(Capability::ReadsBlocksThisTurn) {
         s.remember_blocks_this_turn()?;
     }
+    if t.can(Capability::ReadsWhatBlocked) {
+        s.note_blocks_this_turn()?;
+    }
     if t.can(Capability::ReadsBlockedThisTurn)
         || t.can(Capability::CombatDeclarations)
         || t.can(Capability::AttackedOrBlockedSinceUpkeep)
@@ -130,18 +133,55 @@ fn note_blockers<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full>
     for i in 0..s.battlefield().len() {
         let slot = s.battlefield()[i];
         if s.object(slot).is_blocking() {
-            if t.can(Capability::ReadsBlockedThisTurn) {
-                s.remember_blocked(slot)?;
-            }
-            if t.can(Capability::CombatDeclarations) {
-                s.remember_declaration(slot)?;
-            }
-            if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
-                s.remember_attacked_or_blocked_since_upkeep(slot)?;
-            }
+            note_blocker(s, t, slot)?;
         }
     }
     Ok(())
+}
+
+/// [`note_blockers`] of the one creature in `slot`.
+fn note_blocker<L: Layout>(s: &mut State<L>, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+    if t.can(Capability::ReadsBlockedThisTurn) {
+        s.remember_blocked(slot)?;
+    }
+    if t.can(Capability::CombatDeclarations) {
+        s.remember_declaration(slot)?;
+    }
+    if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
+        s.remember_attacked_or_blocked_since_upkeep(slot)?;
+    }
+    Ok(())
+}
+
+/// Has the game remember that the creature in `blocker` blocks what it blocks now, as
+/// [`block_declaration_rules`] does of a whole declaration: an effect had it block again
+/// ([`super::undeclared::block_again`]).
+pub(super) fn remember_blocker<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    blocker: L::Slot,
+) -> Result<(), Full> {
+    let attackers = s.object(blocker).blocked_attackers();
+    if attackers.is_empty() {
+        return Ok(());
+    }
+    if !t.tallies().met().is_empty() {
+        note_block_kinds_of(s, t, blocker)?;
+    }
+    for attacker in attackers.iter() {
+        if t.can(Capability::ReadsEarlierBlocks)
+            && let (Some(by), Some(attacker)) = (s.permanent_at(blocker), s.permanent_at(attacker))
+        {
+            s.remember_block_pair(by, attacker)?;
+        }
+        if t.can(Capability::ReadsBlocksThisTurn) {
+            s.remember_block_this_turn(blocker, attacker)?;
+        }
+        if t.can(Capability::ReadsWhatBlocked) {
+            s.note_blocked(blocker, attacker)?;
+        }
+    }
+    note_blocker(s, t, blocker)
 }
 
 /// Has each creature in a declared block remember which of the kinds of creature a card asks about
@@ -152,14 +192,23 @@ fn note_blockers<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full>
 #[inline(never)]
 fn note_block_kinds<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
     for i in 0..s.battlefield().len() {
-        let blocker = s.battlefield()[i];
-        for attacker in s.object(blocker).blocked_attackers().iter() {
-            for (slot, other) in [(blocker, attacker), (attacker, blocker)] {
-                s.note_met(t, slot, &|s, met, you| {
-                    matches!(met, Met::Blocked(filter)
-                        if filter.matches(s, t, other, you, &Words::NONE))
-                })?;
-            }
+        note_block_kinds_of(s, t, s.battlefield()[i])?;
+    }
+    Ok(())
+}
+
+/// [`note_block_kinds`] of the blocks of the one creature in `blocker`.
+fn note_block_kinds_of<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    blocker: L::Slot,
+) -> Result<(), Full> {
+    for attacker in s.object(blocker).blocked_attackers().iter() {
+        for (slot, other) in [(blocker, attacker), (attacker, blocker)] {
+            s.note_met(t, slot, &|s, met, you| {
+                matches!(met, Met::Blocked(filter)
+                    if filter.matches(s, t, other, you, &Words::NONE))
+            })?;
         }
     }
     Ok(())
@@ -180,6 +229,7 @@ pub(super) fn match_blocks<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result
                 player: s.controller(slot),
                 blocker: s.object_ref(slot),
                 attacker: s.object_ref(attacker),
+                block: BlockMade::Declared,
             };
             trigger::match_event(s, t, &event)?;
         }
@@ -196,6 +246,7 @@ pub(super) fn note_blocks<L: Layout>(s: &State<L>, sink: &mut Sink<L>) {
                 player: s.controller(slot),
                 blocker: s.object_ref(slot),
                 attacker: s.object_ref(attacker),
+                block: BlockMade::Declared,
             });
         }
     }
@@ -237,7 +288,7 @@ pub(super) fn raise_blocked_pairs<L: Layout>(s: &mut State<L>, t: &GameTable) ->
                 blocker: s.object_ref(blocker),
                 first_for_attacker,
                 first_for_blocker,
-                declared: true,
+                block: BlockMade::Declared,
             };
             first_for_attacker = false;
             trigger::match_event(s, t, &event)?;

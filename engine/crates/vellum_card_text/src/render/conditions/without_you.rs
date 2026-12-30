@@ -58,6 +58,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep

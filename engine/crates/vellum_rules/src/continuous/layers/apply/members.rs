@@ -45,6 +45,7 @@ fn pair<L: Layout>(s: &Rederive<'_, L>, slot: L::Slot) -> Bitboard<L::Slot> {
 /// [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
 /// [CR 613.1]: https://yawgatog.com/resources/magic-rules/#R6131
 /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
+#[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
 pub(in crate::continuous::layers) fn static_members<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
@@ -134,6 +135,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::And(..)
         | Objects::ExceptThose(_)
         | Objects::BlockedEarlierBy(_)
+        | Objects::BlockedThisTurnBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
@@ -362,6 +364,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::AttackedOrBlockedSinceYourLastUpkeep

@@ -382,6 +382,19 @@ pub enum KeywordEffect {
     ///
     /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
     RemoveFromCombatUnblocking(Objects),
+    /// "If each of those creatures could block all creatures that the other is blocking, remove both
+    /// of them from combat. Each one then blocks all creatures the other was blocking." Of exactly
+    /// two blocking creatures; of any other number nothing happens. Being tapped, evasion,
+    /// protection and the number of creatures one may block count, and costs to block don't. The
+    /// attackers stay blocked, and the two block anew: abilities that trigger as they block, or as
+    /// a creature blocks an attacker, trigger again (see [CR 509.3a], see [CR 509.3d]), and those of
+    /// "becomes blocked" don't (see [CR 509.3c]). One whose counterpart's attackers have all left
+    /// combat blocks nothing and is only removed. Sorrow's Path.
+    ///
+    /// [CR 509.3a]: https://yawgatog.com/resources/magic-rules/#R5093a
+    /// [CR 509.3c]: https://yawgatog.com/resources/magic-rules/#R5093c
+    /// [CR 509.3d]: https://yawgatog.com/resources/magic-rules/#R5093d
+    SwapWhatTheyBlock(Objects),
     /// Remove a blocking creature from combat, unblocking attackers no other creature blocked
     /// this combat, then have it block an attacking creature of your choice (see CR 509.1h, 509.3c).
     MoveBlocker { blocker: Objects },

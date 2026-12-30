@@ -54,6 +54,8 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay
+        | Players::AttackedThisTurn
+        | Players::ControllerWhenBlockedBy { .. }
         | Players::LostLifeThisTurn
         | Players::TargetOrController(_)
         | Players::DamagedOpponents

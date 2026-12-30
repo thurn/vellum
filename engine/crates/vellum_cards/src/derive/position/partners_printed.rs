@@ -34,6 +34,8 @@ pub(crate) fn matches(
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::AttackedThisTurn
+            | Players::ControllerWhenBlockedBy { .. }
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
@@ -151,6 +153,7 @@ pub(crate) fn printed(
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep

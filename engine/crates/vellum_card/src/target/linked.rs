@@ -152,6 +152,24 @@ impl TargetSpec {
         }
     }
 
+    /// The same spec for "[target creature] that target Wall blocked this turn", where the Wall is
+    /// the earlier target of the spec at `earlier`: only creatures which that one blocked at some
+    /// time this turn, in this combat or an earlier one, whether or not either is still in combat.
+    /// A creature that blocked the Wall is none of them. The earlier spec is offered only
+    /// permanents that blocked something this one may choose ([CR 601.2c]). Once chosen, the
+    /// creature stays legal if the Wall leaves, because what the Wall blocked doesn't change (see
+    /// [CR 608.2b]). Glyph of Delusion.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn blocked_this_turn_by_target(self, earlier: u8) -> TargetSpec {
+        TargetSpec {
+            blocked_this_turn_by_target: Some(earlier),
+            ..self
+        }
+    }
+
     /// The same spec for "that share a creature type": every target chosen for it has one
     /// value of `quality` in common, as Secret Tunnel's "two target creatures you control that
     /// share a creature type". Each target after the first is chosen among those that share
@@ -216,9 +234,10 @@ impl TargetSpec {
 
     /// The earlier spec whose target says which permanents this one may choose, by who controls
     /// them ([`TargetSpec::controlled_by_target`]), by their card types
-    /// ([`TargetSpec::sharing_card_type_with`]) or by their mana value
-    /// ([`TargetSpec::with_mana_value_at_most_target`]). The load check lets a spec have only one
-    /// of the three.
+    /// ([`TargetSpec::sharing_card_type_with`]), by their mana value
+    /// ([`TargetSpec::with_mana_value_at_most_target`]) or by whether it blocked them
+    /// ([`TargetSpec::blocked_this_turn_by_target`]). The load check lets a spec have only one
+    /// of the four.
     pub const fn follows(&self) -> Option<u8> {
         if self.controlled_by_target.is_some() {
             self.controlled_by_target
@@ -227,7 +246,7 @@ impl TargetSpec {
         } else if let Some((_, earlier)) = self.at_most_target {
             Some(earlier)
         } else {
-            None
+            self.blocked_this_turn_by_target
         }
     }
 }

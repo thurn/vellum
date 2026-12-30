@@ -47,6 +47,9 @@
 
 use vellum_card::{Governed, Objects, Types};
 
+mod possible;
+pub(crate) use possible::note as note_possible_attackers;
+
 use super::unattackable::{cant_be_attacked, declared_targets, keep_room, limits_possible};
 use super::{attack_cost, battles, crowded, direction};
 use crate::PlayerSet;

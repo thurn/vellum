@@ -408,7 +408,8 @@ impl<L: Layout> State<L> {
         if t.can(Capability::BeganAsMonarch) {
             self.note_monarch(t);
         }
-        self.effects.forget_turn_notes();
+        let done = self.effects.forget_turn_notes();
+        self.settle_ended(done);
         if t.tallies().ranks_last_entries() {
             self.age_first_entries();
         }

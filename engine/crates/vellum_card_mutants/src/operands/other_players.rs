@@ -24,6 +24,8 @@ pub(super) fn other_players(player: Players) -> Neighbours<Players> {
         | Players::YouAndAttacked
         | Players::Unable
         | Players::SacrificedThisWay
+        | Players::AttackedThisTurn
+        | Players::ControllerWhenBlockedBy { .. }
         | Players::LostLifeThisTurn
         | Players::TargetOrController(_)
         | Players::DamagedOpponents
@@ -103,6 +105,8 @@ pub(super) fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay
+        | Players::AttackedThisTurn
+        | Players::ControllerWhenBlockedBy { .. }
         | Players::LostLifeThisTurn
         | Players::TargetOrController(_)
         | Players::DamagedOpponents

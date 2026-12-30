@@ -296,6 +296,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::EnlistedThisCombat
         | Filter::AttachedToPlayer(_)
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep => {
             unreachable!("the card table refuses a filter the layers cannot read")
@@ -466,6 +467,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep

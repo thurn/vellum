@@ -121,6 +121,11 @@ pub(super) fn stands<L: Layout>(
                 |target: Target<L>| target.as_object().map(|r| s.filter_stat(t, r.slot, stat));
             (of(n).and_then(value).zip(value(target))).is_some_and(|(most, own)| own <= most)
         })
+        && spec.blocked_this_turn_by_target.is_none_or(|n| {
+            let slot = |target: Target<L>| target.as_object().map(|object| object.slot);
+            (of(n).and_then(slot).zip(slot(target)))
+                .is_some_and(|(blocker, own)| restricted::blocked(s, blocker, own))
+        })
 }
 
 /// The most targets of `spec` that can be chosen together from `set`, with `x` announced.

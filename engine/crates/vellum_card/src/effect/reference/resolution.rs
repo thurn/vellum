@@ -58,6 +58,7 @@ impl Objects {
             | Objects::DiscardedBy(_)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..) => true,
             Objects::Matching(objects, filter) => {
@@ -114,6 +115,8 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::AttackedThisTurn
+            | Players::ControllerWhenBlockedBy { .. }
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents

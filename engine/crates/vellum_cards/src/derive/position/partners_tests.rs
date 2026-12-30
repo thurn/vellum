@@ -109,6 +109,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::AttackedThisTurn
+            | Players::ControllerWhenBlockedBy { .. }
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
@@ -172,6 +174,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep

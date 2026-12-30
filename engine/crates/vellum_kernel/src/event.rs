@@ -16,6 +16,7 @@ use crate::layout::{Layout, Small};
 use crate::object::ObjectRef;
 use crate::stack::{StackEntry, TARGETS, Target};
 
+mod block_made;
 mod dealers;
 mod kinds;
 mod loss;
@@ -24,6 +25,7 @@ mod played;
 mod recording;
 mod sink;
 pub use crate::knowledge::LookedAt;
+pub use block_made::BlockMade;
 pub use dealers::Dealers;
 pub use kinds::{EventKind, Impact, Listens, Reason, ReplacementKind, Replaces};
 pub use loss::LossCause;
@@ -306,6 +308,8 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         blocker: ObjectRef<L>,
         attacker: ObjectRef<L>,
+        /// How the creature came to block.
+        block: BlockMade<L>,
     },
     /// A step or phase began (see [CR 500.6]).
     ///
@@ -417,9 +421,8 @@ pub enum Event<L: Layout = Small> {
         blocker: ObjectRef<L>,
         first_for_attacker: bool,
         first_for_blocker: bool,
-        /// Whether the block was declared. A creature put onto the battlefield blocking never
-        /// "blocked", though the attacker becomes blocked by it (see CR 509.3d, see CR 509.4).
-        declared: bool,
+        /// How the creature came to block.
+        block: BlockMade<L>,
     },
     /// `player` paid the cost of a cycling ability of `card`, typecycling and landcycling
     /// included (see [CR 702.29a]): "Cycling is an activated ability that functions only while

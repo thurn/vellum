@@ -59,6 +59,14 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
                         "a target that shares a card type with another in a mode",
                     ));
                 }
+                if modal.modes[i].targets[j]
+                    .blocked_this_turn_by_target
+                    .is_some()
+                {
+                    return Err(Malformed::NotYet(
+                        "a target that another target blocked in a mode",
+                    ));
+                }
                 if modal.modes[i].targets[j].at_most_target.is_some() {
                     return Err(Malformed::NotYet(
                         "a target compared with a number of another in a mode",
@@ -265,6 +273,15 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         {
             return Err(Malformed::TargetsTogether);
         }
+        // "That target Wall blocked this turn" names the one permanent an earlier target chose.
+        if let Some(of) = targets[i].blocked_this_turn_by_target
+            && !((of as usize) < i
+                && !links_twice(&targets[i])
+                && one_permanent(&targets[i])
+                && one_permanent(&targets[of as usize]))
+        {
+            return Err(Malformed::TargetsTogether);
+        }
         if !together(&targets[i]) || compares_card_types(&targets[i].filter) {
             return Err(Malformed::TargetsTogether);
         }
@@ -301,11 +318,12 @@ const fn compares_card_types(filter: &Filter) -> bool {
 }
 
 /// Whether `spec` is compared with an earlier target in two ways of which [`TargetSpec::follows`]
-/// says one: whose it is, its card types and its mana value.
+/// says one: whose it is, its card types, its mana value and what blocked it.
 const fn links_twice(spec: &TargetSpec) -> bool {
     spec.controlled_by_target.is_some() as u8
         + spec.shares_card_type_with.is_some() as u8
         + spec.at_most_target.is_some() as u8
+        + spec.blocked_this_turn_by_target.is_some() as u8
         > 1
 }
 

@@ -413,4 +413,14 @@ with_first_capabilities! {
     /// ([`Amount::GreatestDamageThisTurn`]), so dealing damage notes it
     /// ([`crate::State::note_greatest_damage`]).
     GreatestDamage = 377,
+    /// A card asks which creatures a creature blocked this turn, or who controlled one then
+    /// ([`vellum_card::Objects::BlockedThisTurnBy`],
+    /// [`vellum_card::Players::ControllerWhenBlockedBy`],
+    /// [`vellum_card::TargetSpec::blocked_this_turn_by_target`]), so each block records
+    /// [`crate::effects::damage_sources::TurnFact::Blocked`].
+    ReadsWhatBlocked = 379,
+    /// A card asks which creatures could have attacked this turn
+    /// ([`vellum_card::Filter::CouldHaveAttackedThisTurn`]), so each declare attackers step begins by
+    /// recording [`crate::effects::damage_sources::TurnFact::CouldAttack`].
+    ReadsPossibleAttackers = 378,
 }

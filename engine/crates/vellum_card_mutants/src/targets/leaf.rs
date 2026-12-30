@@ -79,6 +79,10 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::PutPlusOneCounterOnThisTurn => modified::any_counter(),
         // Blocking still.
         Filter::BlockedThisTurn => vec![("filter blocking".to_owned(), Filter::Blocking)],
+        // Held back in every combat.
+        Filter::CouldHaveAttackedThisTurn => {
+            vec![("filter anything".to_owned(), Filter::Any)]
+        }
         // Put there at any time in the turn, discarded or not.
         Filter::PutIntoGraveyardThisCombat
         | Filter::DiscardedByYouThisTurn

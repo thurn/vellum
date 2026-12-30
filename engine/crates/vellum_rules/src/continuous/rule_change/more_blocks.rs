@@ -34,6 +34,19 @@ pub(crate) fn multiple_blocks_possible(t: &GameTable) -> bool {
 #[cold]
 #[inline(never)]
 pub(crate) fn more_blocks<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
+    let most = most_blocks(s, t, slot);
+    if matches!(most, 1 | usize::MAX) {
+        return if most == 1 { 0 } else { most };
+    }
+    let declared = s.object(slot).blocked_attackers().iter().count();
+    most.saturating_sub(declared)
+}
+
+/// How many attackers the creature in `slot` may block in all: 1, or more if an ability says so,
+/// with `usize::MAX` for "any number of creatures".
+#[cold]
+#[inline(never)]
+pub(crate) fn most_blocks<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
     // See CR 509.1a: "For each of the chosen creatures, the defending player chooses one
     // creature for it to block". A resolving spell can lift that limit for its target.
     let grants = t.rules_of(RuleKind::BlockAnyNumber);
@@ -46,12 +59,7 @@ pub(crate) fn more_blocks<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
     {
         return usize::MAX;
     }
-    let additional = additional(s, t, slot);
-    if additional == 0 {
-        return 0;
-    }
-    let declared = s.object(slot).blocked_attackers().iter().count();
-    additional.saturating_add(1).saturating_sub(declared)
+    additional(s, t, slot).saturating_add(1)
 }
 
 /// How many attackers the creature in `slot`, its attachments, the permanents that say it of a

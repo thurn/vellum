@@ -520,7 +520,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
         Node::Objects(
-            objects @ (Objects::BlockedEarlierBy(_) | Objects::BlockedOrWasBlockedByThisTurn(_)),
+            objects @ (Objects::BlockedEarlierBy(_)
+            | Objects::BlockedOrWasBlockedByThisTurn(_)
+            | Objects::BlockedThisTurnBy(_)),
         ) => super::turn_facts::blocks_read(objects),
         Node::Objects(Objects::WasAttachedToThis(_) | Objects::WasAttachedToTarget(..)) => {
             Capability::ReadsFormerAttachments.bit()
@@ -599,6 +601,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         // Combat damage to a player is noted only in a game that counts it.
         Node::Players(Players::LostLifeThisTurn) => Capability::LifeLost.bit(),
+        Node::Players(Players::AttackedThisTurn) => Capability::AttackersDeclared.bit(),
+        Node::Players(Players::ControllerWhenBlockedBy { .. }) => {
+            Capability::ReadsWhatBlocked.bit() | Capability::BlockDeclarationRules.bit()
+        }
         Node::Players(Players::DealtCombatDamageByThisThisTurn)
         | Node::Condition(Condition::DealtCombatDamageByThis(_))
         | Node::Filter(Filter::DealtCombatDamageToYouThisTurn) => {

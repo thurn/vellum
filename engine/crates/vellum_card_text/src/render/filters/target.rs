@@ -288,6 +288,14 @@ impl Ctx {
                 _ => self.host_noun(of).to_string(),
             };
             format!("{named} with {stat} less than or equal to that {earlier}'s {stat}")
+        } else if let Some(of) = spec.blocked_this_turn_by_target {
+            match self.targets.get(usize::from(of)).copied() {
+                Some(blocker) => {
+                    let who = self.target_phrase(blocker);
+                    format!("{named} that {who} blocked this turn")
+                }
+                None => named,
+            }
         } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
             format!("{named} from a single graveyard")
         } else {

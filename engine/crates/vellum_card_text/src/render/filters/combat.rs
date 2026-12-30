@@ -46,6 +46,7 @@ pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
     let did = match filter {
         Filter::AttackedThisTurn => "that attacked this turn",
         Filter::BlockedThisTurn => "that blocked this turn",
+        Filter::CouldHaveAttackedThisTurn => ", except for creatures that couldn't attack",
         Filter::AttackedOrBlockedSinceYourLastUpkeep => {
             "that attacked or blocked since your last upkeep"
         }

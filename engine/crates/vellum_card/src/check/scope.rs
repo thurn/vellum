@@ -141,7 +141,9 @@ impl Scope<'_> {
                     targets[i].filter,
                     Filter::DealtDamageByThisThisTurn
                         | Filter::Whose(
-                            Players::DealtCombatDamageByThisThisTurn | Players::LostLifeThisTurn
+                            Players::DealtCombatDamageByThisThisTurn
+                                | Players::LostLifeThisTurn
+                                | Players::AttackedThisTurn
                         )
                 ) {
                 Ok(())
@@ -265,6 +267,7 @@ impl Scope<'_> {
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis

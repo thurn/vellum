@@ -308,23 +308,25 @@ impl<L: Layout> Relayout for Event<L> {
                 player,
                 blocker,
                 attacker,
+                block,
             } => Event::Block {
                 player,
                 blocker: blocker.relayout(),
                 attacker: attacker.relayout(),
+                block: block.relayout(),
             },
             &Event::Blocked {
                 attacker,
                 blocker,
                 first_for_attacker,
                 first_for_blocker,
-                declared,
+                block,
             } => Event::Blocked {
                 attacker: attacker.relayout(),
                 blocker: blocker.relayout(),
                 first_for_attacker,
                 first_for_blocker,
-                declared,
+                block: block.relayout(),
             },
             &Event::Unblocked { attacker } => Event::Unblocked {
                 attacker: attacker.relayout(),

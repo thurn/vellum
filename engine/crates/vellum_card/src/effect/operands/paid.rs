@@ -204,6 +204,7 @@ impl Objects {
             | Objects::ExceptThose(objects)
             | Objects::BlockedEarlierBy(objects)
             | Objects::BlockedOrWasBlockedByThisTurn(objects)
+            | Objects::BlockedThisTurnBy(objects)
             | Objects::ExceptThoseOf(objects, _) => objects.names_paid(),
             Objects::Matching(objects, filter) => objects.names_paid() || filter.names_paid(),
             Objects::All { filter, .. } => filter.names_paid(),

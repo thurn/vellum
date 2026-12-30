@@ -44,6 +44,9 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             Filter::Whose(Players::LostLifeThisTurn) => !s
                 .counted(t, Count::LifeLost, Span::ThisTurn, player)
                 .is_zero(),
+            Filter::Whose(Players::AttackedThisTurn) => !s
+                .counted(t, Count::AttackersDeclared, Span::ThisTurn, player)
+                .is_zero(),
             Filter::Whose(_) if spec.filter == Filter::ACTIVE_OPPONENT => {
                 player == s.turn().active() && filter::is_for(&Players::EachOpponent, player, you)
             }
@@ -95,6 +98,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::AttackedOrBlockedSinceYourLastUpkeep

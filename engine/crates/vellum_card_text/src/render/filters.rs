@@ -335,6 +335,7 @@ impl Ctx {
                 noun.suffix(super::zone_moves::grave_arrival_suffix(a).to_owned());
             }
             Filter::AttackedThisTurn
+            | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedOrBlockedSinceYourLastUpkeep
             | Filter::AttackedThisCombat

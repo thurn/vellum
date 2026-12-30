@@ -37,6 +37,7 @@ mod card_ability;
 mod cast_limit;
 mod cast_once_per_type;
 mod change;
+mod combat_history;
 mod continuous;
 pub mod control;
 pub mod copy;

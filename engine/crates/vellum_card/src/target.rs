@@ -137,6 +137,9 @@ pub struct TargetSpec {
     /// ([`TargetSpec::with_power_at_most_target`]): the number compared, and the index of the
     /// earlier spec.
     pub at_most_target: Option<(Stat, u8)>,
+    /// "That target Wall blocked this turn" ([`TargetSpec::blocked_this_turn_by_target`]): the index
+    /// of the earlier spec whose target is the blocker.
+    pub blocked_this_turn_by_target: Option<u8>,
     /// "Chosen at random": the game draws this target instead of its controller choosing it
     /// ([`TargetSpec::at_random`]).
     pub random: bool,
@@ -180,6 +183,7 @@ impl TargetSpec {
             shares_card_type_with: None,
             shares_card_type_with_that: false,
             at_most_target: None,
+            blocked_this_turn_by_target: None,
             random: false,
         }
     }

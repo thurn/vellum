@@ -233,6 +233,12 @@ impl Ctx {
             Objects::Convoked => "each creature that convoked it".to_owned(),
             Objects::BlockedEarlierBy(&blockers) => self.blocked_earlier(blockers),
             Objects::BlockedOrWasBlockedByThisTurn(&of) => self.in_block_this_turn(of),
+            Objects::BlockedThisTurnBy(&of) => {
+                format!(
+                    "all creatures that were blocked by {} this turn",
+                    self.objects(of)
+                )
+            }
             Objects::WasAttachedToThis(&filter) => {
                 let noun = self
                     .noun(filter, Kind::Permanent)
@@ -387,6 +393,7 @@ impl Ctx {
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis

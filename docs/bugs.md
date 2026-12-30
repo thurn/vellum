@@ -92,6 +92,13 @@ was not found and fixed in the same session. Newest first.
   `Count::CardsCycled` listens. It now does. Review found it before the cards
   landed. Guard: the scenarios of both card files, whose games have no card that
   triggers on cycling.
+- A game stopped with "the keyed slots disagree with the stores" as a turn began
+  after a permanent had a note of the last turn on it, such as which ability put
+  it onto the battlefield. `Effects::forget_turn_notes` ended the notes and told
+  nobody, although a note on a permanent may be the only thing that a store
+  keeps about it. It now returns what ended, and the turn settles it
+  (`State::settle_ended`). Guard: the invariant check itself, which the
+  scenarios of `Glyph of Reincarnation` reach.
 
 - "When The Pandorica becomes untapped or leaves the battlefield" triggered
   twice as it left. The definition marked only the first of the two events as

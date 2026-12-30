@@ -77,6 +77,7 @@ impl Filter {
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::AttackedOrBlockedSinceYourLastUpkeep
@@ -292,7 +293,8 @@ impl Objects {
             | Objects::AttachedToOf(objects)
             | Objects::ExceptThose(objects)
             | Objects::BlockedEarlierBy(objects)
-            | Objects::BlockedOrWasBlockedByThisTurn(objects) => objects.walk(visit),
+            | Objects::BlockedOrWasBlockedByThisTurn(objects)
+            | Objects::BlockedThisTurnBy(objects) => objects.walk(visit),
             Objects::ExceptThoseOf(objects, players) => {
                 objects.walk(visit);
                 players.walk(visit);
@@ -331,6 +333,7 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::AttackedThisTurn
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
@@ -353,6 +356,10 @@ impl Players {
             | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects)
             | Players::AttackedByThisTurn(objects) => objects.walk(visit),
+            Players::ControllerWhenBlockedBy { attacker, blocker } => {
+                attacker.walk(visit);
+                blocker.walk(visit);
+            }
             Players::EachOther(players) | Players::YouAnd(players) => players.walk(visit),
             Players::Who(players, condition) => {
                 players.walk(visit);

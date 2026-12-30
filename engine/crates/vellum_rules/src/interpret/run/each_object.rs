@@ -44,6 +44,10 @@ impl<L: Layout> Run<'_, '_, L> {
     /// leaves what it finds in the library ([`Found::KeepWithoutShuffle`]), [`Objects::Those`]
     /// includes what the turns before found, which the search doesn't find again.
     #[inline(never)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one loop, after the passages that are one event"
+    )]
     pub(super) fn for_each_object(&mut self, objects: Objects, effect: &'static Effect) -> Flow {
         let (mut before, outer) = (self.registers.outcome, self.registers.each);
         let by_controllers = effect.is_by_each_controller();
@@ -91,6 +95,9 @@ impl<L: Layout> Run<'_, '_, L> {
         let mut controlled = self.registers.controlled.clone();
         let split = crate::zones::tokens::stack::is_non_uniform_body(effect);
         // A card that one search leaves in the library is not there for the next one to find.
+        if chooses_others(effect) {
+            before = Outcome::NOTHING;
+        }
         let keeps_found = keeps_found(effect);
         // Each target in `Objects::Target` names a single permanent, never a whole token stack.
         let one_per_target = matches!(objects, Objects::Target(_));
@@ -309,7 +316,8 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 }
 
-/// Whether `effect` is only a search that leaves what it finds in the library, or an offer of one.
+/// Whether `effect` is only a search that leaves what it finds in the library, or an offer of one, or
+/// a choice among what was not chosen before ([`chooses_others`]).
 #[inline]
 fn keeps_found(effect: &Effect) -> bool {
     let effect = if let Effect::May { effect, .. } = effect {
@@ -324,6 +332,20 @@ fn keeps_found(effect: &Effect) -> bool {
             ..
         } | Effect::SearchZones {
             found: Found::KeepWithoutShuffle,
+            ..
+        }
+    ) || chooses_others(effect)
+}
+
+/// Whether `effect` is only a choice among objects not chosen before it: "for each creature that died
+/// this way, put a creature card ... onto the battlefield" takes as many different cards, and an
+/// instruction after them puts all of them there at once.
+#[inline]
+fn chooses_others(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::Choose {
+            among: Objects::ExceptThose(_),
             ..
         }
     )

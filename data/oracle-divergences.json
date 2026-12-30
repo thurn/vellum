@@ -18899,5 +18899,79 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ydwen Efreet",
+    "scenario": [
+      "Losing the flip unblocks the attacker that only Ydwen Efreet blocked"
+    ],
+    "reason": [
+      "The card's constructor never adds the ",
+      "BlockedByOnlyOneCreatureThisCombatWatcher that YdwenEfreetEffect.apply ",
+      "reads, as Balduvian Warlord's does, so the effect finds no watcher and ",
+      "the attacker stays blocked."
+    ],
+    "code": "Mage.Sets/src/mage/cards/y/YdwenEfreet.java#YdwenEfreet",
+    "cr": [
+      "CR 509.1h (https://yawgatog.com/resources/magic-rules/#R5091h): \"An ",
+      "attacking creature with one or more creatures declared as blockers for ",
+      "it becomes a blocked creature; one with no creatures declared as ",
+      "blockers for it becomes an unblocked creature. This remains unchanged ",
+      "until the creature is removed from combat, an effect says that it ",
+      "becomes blocked or unblocked, or the combat phase ends, whichever ",
+      "comes first. A creature remains blocked even if all the creatures ",
+      "blocking it are removed from combat.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Season of the Witch",
+    "scenario": [
+      "A creature that needs two others to attack couldn't with only one"
+    ],
+    "reason": [
+      "CouldAttackThisTurnWatcher asks Permanent.canAttack of each creature ",
+      "by itself, which never reaches the count of attackers in ",
+      "OrcishConscriptsAttackEffect.canAttackCheckAfter, so a creature ",
+      "without the company it needs is noted as able to attack and is ",
+      "destroyed."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SeasonOfTheWitch.java",
+      "#CouldAttackThisTurnWatcher.watch"
+    ],
+    "cr": [
+      "CR 508.1c (https://yawgatog.com/resources/magic-rules/#R5081c): \"The ",
+      "active player checks each creature they control to see whether it's ",
+      "affected by any restrictions (effects that say a creature can't ",
+      "attack, or that it can't attack unless some condition is met). If any ",
+      "restrictions are being disobeyed, the declaration of attackers is ",
+      "illegal.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Season of the Witch",
+    "scenario": "A creature that needs two others to attack could with two",
+    "reason": [
+      "CombatUtil.couldAttackButNotAttacking adds the creature to the ",
+      "attackers that were declared and looks no further, so one that needed ",
+      "another creature that also stayed home is taken as unable to attack. ",
+      "The card's ruling of 2013-09-20 destroys every creature that could ",
+      "have been declared as an attacker."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/combat/CombatUtil.java#CombatUtil",
+      ".couldAttackButNotAttacking"
+    ],
+    "cr": [
+      "CR 508.1c (https://yawgatog.com/resources/magic-rules/#R5081c): \"The ",
+      "active player checks each creature they control to see whether it's ",
+      "affected by any restrictions (effects that say a creature can't ",
+      "attack, or that it can't attack unless some condition is met). If any ",
+      "restrictions are being disobeyed, the declaration of attackers is ",
+      "illegal.\""
+    ]
   }
 ]

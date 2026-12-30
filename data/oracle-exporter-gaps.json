@@ -14628,5 +14628,29 @@
     "card": "Fluctuator",
     "scenario": "Fluctuator lowers a cycling cost once its X is announced",
     "gap": "XMage's Fluctuator still has the player choose how much of the {2} to take off (`FluctuatorEffect.apply`, \"up to {2} less\"), and the script does not answer it. Taking off all of it is what the card says, so the answer changes nothing. Forge passes this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glyph of Reincarnation",
+    "scenario": "A creature the Wall blocked makes way for another from its controller's graveyard",
+    "gap": "XMage asks for the creature card to put onto the battlefield through a target prompt (TargetCardInGraveyard, marked as no target), and the exporter scripts a choice for it, so the harness stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glyph of Reincarnation",
+    "scenario": "The creature just destroyed may be the one put onto the battlefield",
+    "gap": "XMage asks for the creature card to put onto the battlefield through a target prompt (TargetCardInGraveyard, marked as no target), and the exporter scripts a choice for it, so the harness stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glyph of Reincarnation",
+    "scenario": "Two creatures are chosen before either enters, and neither twice",
+    "gap": "XMage asks for the creature card to put onto the battlefield through a target prompt (TargetCardInGraveyard, marked as no target), and the exporter scripts a choice for it, so the harness stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Glyph of Reincarnation",
+    "scenario": "Two creatures are chosen before either enters, and neither twice",
+    "gap": "Forge asks for both cards in one ChooseCard, and asks nothing where the graveyard holds only those two, so the answer that the scenario gives to the first of Vellum's two choices is never read and the harness reports that the game ended before it."
   }
 ]

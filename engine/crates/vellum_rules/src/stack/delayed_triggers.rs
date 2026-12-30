@@ -13,27 +13,26 @@ use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityIx, TriggerEvent};
+use crate::card::AbilityIx;
 use crate::continuous::layers;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::EventKind;
 use crate::resolution::Resolution;
 use crate::stack::trigger;
 use crate::state::{
-    AbilityRef, DelayedTrigger, Duration, ObjectRef, PendingTrigger, State, TriggerInfo,
-    TriggeredAbility, Zone,
+    AbilityRef, Duration, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
 
+mod fired;
 pub(crate) mod per_counter;
 pub(crate) mod returned;
 mod source;
 mod step;
 mod with_player;
+pub(crate) use fired::{fire_on_leaving, fire_on_prevention, wait_for_prevention};
 pub(crate) use step::{drop_skipped_phases, fire_step};
 pub(crate) use with_player::for_player;
 pub(crate) use with_player::with_player;
@@ -285,6 +284,9 @@ fn in_order<L: Layout>(
     amount: L::Count,
     (first, all): (Objects, Objects),
 ) -> Result<Outcome<L>, Full> {
+    if (first, all) == (Objects::Carried, Objects::TriggeredOn) {
+        return about_a_block(run, of, amount);
+    }
     let scene = run.scene();
     let objects = scene.objects(all);
     let Some(first) = (scene.exiled_as(first)).filter(|&first| objects.contains(first)) else {
@@ -294,6 +296,33 @@ fn in_order<L: Layout>(
     let turn = only_turn(game.state, trigger::ability(game.table, &of).trigger());
     (game.state).delay_trigger_in_order(of, amount, (first, objects), turn)?;
     Ok(run.outcome())
+}
+
+/// [`instruction`] for an ability made by one on "whenever [subject] blocks or becomes blocked by a
+/// creature", which names the two creatures of the block apart: "destroy the other creature at end of
+/// combat ... put a +1/+1 counter on the first creature". The first is the one the ability triggered
+/// for ([`Objects::Carried`]), whatever became of it or of the Aura attached to it since. If the other
+/// has left the battlefield by now, nothing could happen to it later, so no ability is made.
+#[cold]
+#[inline(never)]
+fn about_a_block<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    of: AbilityRef<L, TriggeredAbility>,
+    amount: L::Count,
+) -> Result<Outcome<L>, Full> {
+    let outcome = run.outcome();
+    let Some(&info) = run.resolution().entry.info() else {
+        return Ok(outcome);
+    };
+    let game = run.game();
+    let s = &mut *game.state;
+    let first = s.each_carried(info).next();
+    let other = info.object.filter(|&other| s.is_current(other));
+    if let (Some(first), Some(other)) = (first, other) {
+        let turn = only_turn(s, trigger::ability(game.table, &of).trigger());
+        s.delay_trigger_about_pair(of, amount, [first, other], turn)?;
+    }
+    Ok(outcome)
 }
 
 /// `objects`, what the delayed ability `ability` is to carry. Of one that lasts "for as long as any
@@ -646,192 +675,4 @@ pub(crate) fn reflexive<L: Layout>(
         trigger::enqueue_reflexive(game.state, game.table, reflexive)?;
     }
     Ok(run.outcome())
-}
-
-/// Has the reflexive ability `ability` of a prevention shield just made
-/// ([`Effect::PreventDamage`](vellum_card::Effect::PreventDamage)'s `then`) wait for the shield
-/// to prevent damage. It waits as a delayed ability of this turn, so it keeps the source and
-/// controller a reflexive ability has (see CR 603.7d and CR 603.12), and ends with the shield at
-/// end of turn ([`end_turn`]). No event matches it but [`fire_on_prevention`].
-#[cold]
-#[inline(never)]
-pub(crate) fn wait_for_prevention<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    ability: AbilityIx,
-) -> Result<(), Full> {
-    let (game, resolution) = run.resolving();
-    let of = source(resolution, ability);
-    let turn = NonZeroU16::new(game.state.turn().number());
-    game.state
-        .delay_trigger(game.sink, of, L::Count::default(), Bitboard::EMPTY, turn)
-}
-
-/// "When damage is prevented this way": fires the ability that waits for a shield that the card
-/// `card` gave `player`, once the shield has prevented `amount` damage from `source`
-/// (see [CR 615.5]): "The prevention takes place at the time the original event would have happened;
-/// the rest of the effect takes place immediately afterward." The ability carries the amount,
-/// and its "that source's controller" is the source's controller now. One shield fires one
-/// ability: of two copies of a spell by one player the abilities are alike, and either may
-/// answer for either shield.
-///
-/// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
-#[cold]
-#[inline(never)]
-pub(crate) fn fire_on_prevention<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    (card, player): (L::Card, Seat),
-    source: crate::state::ObjectRef<L>,
-    amount: L::Count,
-) -> Result<(), Full> {
-    // A shield prevents damage only from a source that is still the object it was chosen as.
-    let controller = s.controller_or_owner(source.slot).unwrap_or(player);
-    let mut fired = false;
-    s.fire_delayed_with(
-        |d| {
-            let waits = !fired
-                && d.of.card == card
-                && d.of.controller.seat() == player
-                && (trigger::ability(t, &d.of).trigger())
-                    .is_some_and(|trigger| trigger.event == TriggerEvent::Reflexive);
-            fired |= waits;
-            waits.then(|| TriggerInfo::new(Some(source), controller, amount))
-        },
-        |_| false,
-    )
-}
-
-/// Each earthbend waits for the same land independently (see CR 701.66a, quoted below).
-fn fire_earthbend<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    object: ObjectRef<L>,
-    to: Zone,
-    silent: bool,
-) -> Result<(), Full> {
-    let left = object.slot;
-    let earthbent =
-        |d: &DelayedTrigger<L>| d.of.ability.is_earthbend() && d.info.object == Some(object);
-    if !s.delayed().iter().any(earthbent) {
-        return Ok(());
-    }
-    if !silent && matches!(to, Zone::Graveyard | Zone::Exile) {
-        // A token ceases to exist before the trigger goes on the stack (see CR 704.5d:
-        // "If a token is in a zone other than the battlefield, it ceases to exist.").
-        // Keep the public name for the stack in the trigger's unused amount. A face-down
-        // permanent has no copiable name (see CR 708.2a), so its hidden card stays private.
-        let kept = t
-            .permanent_name_to_keep(s.copiable(left).name(t))
-            .unwrap_or(0);
-        let amount = L::Count::try_from_u64(u64::from(kept)).ok_or(Full::here())?;
-        let card = s.moved_ref(left);
-        s.fire_delayed_with(
-            |d| {
-                earthbent(d).then_some(TriggerInfo {
-                    object: Some(card),
-                    amount,
-                    ..d.info
-                })
-            },
-            |_| false,
-        )?;
-    } else {
-        s.retain_delayed(|d| !earthbent(d));
-    }
-    Ok(())
-}
-
-/// Fires the delayed triggers that wait for their own source to leave the battlefield, of the
-/// permanents of one event about to leave it: each once ([CR 603.7b]): "A delayed triggered
-/// ability will trigger only once—the next time its trigger event occurs". It keeps the object
-/// it carries.
-///
-/// It also fires or ends earthbend's (see [CR 701.66a]): "When that land dies or is put into
-/// exile, return it to the battlefield tapped under your control." Each of a land's fires as it
-/// goes to a graveyard or exile, and carries the card the land becomes there, which the
-/// ability can find (see [CR 400.7e]): "Abilities that trigger when an object moves from one
-/// zone to another ... can find the new object that it became in the zone it moved to when the
-/// ability triggered, if that zone is a public zone." If that card moves on before the ability
-/// resolves, or is a token that ceases to exist, the ability finds nothing (see CR 603.7c).
-/// A land going anywhere else never triggers it, so the ability ends with it.
-///
-/// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
-/// [CR 701.66a]: https://yawgatog.com/resources/magic-rules/#R70166a
-/// [CR 400.7e]: https://yawgatog.com/resources/magic-rules/#R4007e
-#[cold]
-#[inline(never)]
-pub(crate) fn fire_on_leaving<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    leaving: impl Iterator<Item = (L::Slot, Zone)> + Clone,
-) -> Result<(), Full> {
-    // Every ability that waits for its source may see it change control.
-    let watched = t.listens_anywhere().hears(EventKind::ControlChanged);
-    if watched {
-        source::end_idle(s, t, leaving.clone().map(|(slot, _)| slot).collect());
-    }
-    for (left, to) in leaving {
-        let object = s.object_ref(left);
-        let silent = trigger::death_is_silent(s, t, left, to);
-        fire_earthbend(s, t, object, to, silent)?;
-        let idle: Vec<_> = (s.delayed().iter())
-            .filter(|d| returned::waits_for_nothing(s, t, d, object))
-            .copied()
-            .collect();
-        if !idle.is_empty() {
-            s.retain_delayed(|d| !idle.contains(d));
-        }
-        let controller = s.controller(left);
-        let owner = s.object(left).owner().unwrap_or(controller);
-        // An ability about several objects, as "that token" with the card that waits for it,
-        // or two such tokens: the first of them to leave triggers it, and only once (see
-        // CR 603.7b: "A delayed triggered ability will trigger only once—the next time its
-        // trigger event occurs—unless it has a stated duration, such as “this turn.”").
-        let grouped: Vec<_> = (s.delayed().iter())
-            .filter(|d| d.info.carries_group() && s.carried_group(d.info).contains(left))
-            .copied()
-            .collect();
-        let losing: Vec<_> = (s.delayed().iter())
-            .filter(|d| watched && source::loses_it(s, t, d, object))
-            .copied()
-            .collect();
-        let due = |d: &DelayedTrigger<L>| {
-            if d.of.ability.is_earthbend() {
-                return false;
-            }
-            let Some(trigger) = trigger::ability(t, &d.of).trigger() else {
-                return false;
-            };
-            // See CR 700.4: "The term dies means 'is put into a graveyard from the
-            // battlefield.'" Match the object as it leaves. Even with time left in the
-            // turn it cannot leave twice (see CR 400.7: "An object that moves from one
-            // zone to another becomes a new object"). "When it dies under your control" asks who
-            // controls it just before it leaves (see CR 603.10a), and not what it is then: the
-            // subject's filter only names it. "Is put into your graveyard" asks for its owner
-            // instead (see CR 404.1).
-            if matches!(trigger.subject, vellum_card::Subject::Carried(_)) {
-                let buried = trigger.event.to_graveyard_from_battlefield();
-                let whose = if buried { owner } else { controller };
-                (d.info.object == Some(object) || grouped.contains(d))
-                    && (trigger.event == TriggerEvent::Leaves
-                        || (matches!(to, Zone::Graveyard | Zone::Exile)
-                            && trigger.event == TriggerEvent::DiesOrExiled)
-                        || (to == Zone::Graveyard
-                            && (buried || trigger.event == TriggerEvent::Dies)))
-                    // Last: of an ability that watches the object attack, it names who is attacked.
-                    && is_for(&trigger.whose, whose, d.of.controller.seat())
-            } else {
-                d.of.source == Some(object)
-                    && (losing.contains(d)
-                        || (trigger.events()).any(|event| event.is_this(TriggerEvent::Leaves)))
-            }
-        };
-        // A silenced ability cannot see this object leave again (see CR 400.7).
-        if silent {
-            s.retain_delayed(|d| !due(d));
-        } else {
-            s.fire_delayed(due)?;
-        }
-    }
-    Ok(())
 }

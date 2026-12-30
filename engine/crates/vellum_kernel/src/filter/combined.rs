@@ -375,6 +375,7 @@ pub(super) fn combined<L: Layout>(
         Filter::GraveArrival(arrival) => s.graveyard_arrival_matches(slot, you, arrival),
         Filter::PutIntoGraveyardThisCombat => s.put_into_graveyard_this_combat(slot),
         Filter::BlockedThisTurn => s.blocked_this_turn(slot),
+        Filter::CouldHaveAttackedThisTurn => s.could_have_attacked(s.object_ref(slot)),
         Filter::EnlistedThisCombat => s.enlisted_this_combat(s.object_ref(slot)),
         Filter::DealtDamageByThisThisTurn => linked_to_source(s, slot, LinkKind::Damaged, x),
         Filter::All(_)

@@ -53,6 +53,13 @@ pub enum Filter {
     AttackedThisTurn,
     /// Was declared as a blocker this turn, even if it has left combat since (see CR 509.1g).
     BlockedThisTurn,
+    /// "That could have attacked this turn", the opposite of "creatures that couldn't attack": its
+    /// controller could have declared it as an attacker as some declare attackers step of this turn
+    /// began (see CR 508.1a). A creature that was tapped or had summoning sickness then, that a
+    /// restriction held back, or that a nonactive player controlled couldn't, and in a turn without
+    /// that step none could. One with a cost to attack could if its controller could have paid it.
+    /// What changes later in the turn doesn't count. Season of the Witch.
+    CouldHaveAttackedThisTurn,
     /// Was declared as an attacker or blocker since your last upkeep ended (see CR 508.4, 509.1g).
     AttackedOrBlockedSinceYourLastUpkeep,
     /// Was declared as an attacker in the combat phase in progress, and is the same object still
