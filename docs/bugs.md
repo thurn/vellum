@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   engine now checks cast triggers while the grant still applies, then removes
   it. Kasla's Wand scenario checks that the granted spell triggers her and the
   following spell casts without triggering her.
+
 - An effect that took banding from a creature left it its "bands with other"
   abilities, so it could still attack in such a band and its controller still
   divided the damage dealt to it. Losing a keyword cleared only the keyword's
