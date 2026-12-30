@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Swapping seats could remove a mana payment question after casting Capashen
+  Standard with Orzhov Basilica. The payment planner broke ties between source
+  classes by their per-game definition indices, which changed with deck order.
+  It now orders tied classes by card name. Guard:
+  `swapping_seats_preserves_the_payment_decision`. Fixed in `0ddefb1fee`.
+
 - A card definition whose "when this enters" ability said "that player" passed
   the card check, though the event names no other player. The allowance for
   "whenever a token enters" (`f2ddacf60f`) also covered the permanent itself,
