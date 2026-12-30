@@ -31,5 +31,28 @@ pub static CARD: CardDef = Printed::AetherRift
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    // A creature card discarded into exile is not in the graveyard to be returned.
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("a creature card exiled instead stays")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(Card::AetherRift),
+                Permanent::new(Card::RestInPeace),
+            ],
+        )
+        .hand(P0, &[Prop::Vanilla])
+        .at(1, P1, TurnStep::End)
+        .actions(&[
+            Action::AdvanceTo {
+                turn: 2,
+                step: TurnStep::Upkeep,
+            },
+            Action::Resolve,
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Exile,
+                card: None,
+                count: 1,
+            }),
+        ])];
 }
