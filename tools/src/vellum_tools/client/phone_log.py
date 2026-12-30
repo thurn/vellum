@@ -30,7 +30,7 @@ def wait_for_log(
     errors: Callable[[], str],
     label: str,
     limit_s: int = REPLAY_LIMIT_S,
-    pause: Callable[[float], None] = time.sleep,
+    pause: Callable[[float], None] | None = None,
     event: str = "summary",
     ready: Callable[[list[dict[str, Any]]], bool] | None = None,
 ) -> str | None:
@@ -58,8 +58,11 @@ def wait_for_log(
             print(f"{label}: FAILED: the app exited before the recording ended")
             print(errors() or f"{label}: the app wrote no error")
             return None
-        pause(1)
-    print(f"{label}: FAILED: no {event} in the log after {limit_s} s")
+        (pause or time.sleep)(1)
+    print(
+        f"{label}: FAILED: the replay phase timed out:"
+        f" no {event} in the log after {limit_s} s"
+    )
     print(errors() or f"{label}: the app wrote no error")
     return None
 

@@ -139,6 +139,7 @@ def run_android_smoke(args: argparse.Namespace) -> int:
                 # The head of a crash holds the signal, the abort message and the top frames.
                 return "\n".join(part for part in (text, crash[:4000], anr) if part)
 
+            system.ignite_step("Replaying")
             with locked_rotation() if args.touch else nullcontext():
                 adb_checked(
                     *["shell", "am", "start", "-W", "-S", "-n", ACTIVITY],

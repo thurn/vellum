@@ -2,6 +2,7 @@
 when the log holds its summary, and fails at once when the app writes an error or exits.
 """
 
+import argparse
 import json
 import subprocess
 from collections.abc import Callable
@@ -13,7 +14,15 @@ from typing import Any
 import pytest
 
 from vellum_tools import cache_prune, system
-from vellum_tools.client import app, cargo, cli, phone, phone_build, phone_log
+from vellum_tools.client import (
+    app,
+    cargo,
+    cli,
+    ios_smoke,
+    phone,
+    phone_build,
+    phone_log,
+)
 
 RUN: str = json.dumps({"run": {"adapter": "a GPU (Vulkan)"}})
 SUMMARY: str = json.dumps({"summary": {"frames": 3, "first_shown_ms": 0.0}})
@@ -375,3 +384,76 @@ def test_phone_hosts_package_the_final_app(
     assert (
         tmp_path / phone_build.paths.build_lock().stem / output
     ).read_bytes() == b"game"
+
+
+@pytest.mark.parametrize("hung", [None, "build", "replay"])
+def test_a_timeout_names_the_build_or_the_replay_phase(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    hung: str | None,
+) -> None:
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    container = tmp_path / "container"
+    now = [0.0]
+    launches: list[list[str]] = []
+
+    def advance(seconds: float) -> None:
+        now[0] += seconds
+
+    def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        output = ""
+        if command[0] == "xcodebuild":
+            # A compile slower than the replay limit still reaches the replay.
+            limit = options["timeout"]
+            advance(limit if hung == "build" else phone_log.REPLAY_LIMIT_S - 1)
+            if hung == "build":
+                raise subprocess.TimeoutExpired(command, limit)
+        elif command[:3] == ["xcrun", "simctl", "launch"]:
+            launches.append(command)
+            if hung is None:
+                log = container / "Documents" / "frames.jsonl"
+                log.write_text(f"{RUN}\n{SUMMARY}\n")
+            output = f"{phone.BUNDLE}: 123"
+        elif "--write-fixture" in command:
+            Path(command[-1]).write_text("{}")
+        return subprocess.CompletedProcess(command, 0, output, "")
+
+    def library(*_args: object, **_options: object) -> Path:
+        built = tmp_path / "libvellum_app.a"
+        built.write_text("library")
+        return built
+
+    clock = SimpleNamespace(monotonic=lambda: now[0], sleep=advance, time=lambda: 0.0)
+    monkeypatch.setattr(phone_log, "time", clock)
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(phone_build, "require_phone_build_space", lambda *a, **k: None)
+    monkeypatch.setattr(phone_build, "library", library)
+    monkeypatch.setattr(phone_build, "ios_project", lambda *a: tmp_path / "project")
+    monkeypatch.setattr(app, "build", lambda: 0)
+    monkeypatch.setattr(app, "report", lambda _: "report")
+    monkeypatch.setattr(ios_smoke.mobile, "simulator", lambda: ("udid", True))
+    monkeypatch.setattr(ios_smoke.mobile, "boot", lambda _: None)
+    monkeypatch.setattr(ios_smoke.mobile, "install", lambda *a: None)
+    monkeypatch.setattr(ios_smoke.mobile, "alive", lambda _: True)
+    monkeypatch.setattr(
+        ios_smoke.mobile,
+        "run",
+        lambda *a: subprocess.CompletedProcess(a, 0, str(container), ""),
+    )
+    parser = argparse.ArgumentParser()
+    ios_smoke.ios_smoke_arguments(parser)
+
+    code = phone.checked(ios_smoke.run_ios_smoke)(parser.parse_args([]))
+
+    output = capsys.readouterr()
+    assert len(launches) == (0 if hung == "build" else 1)
+    if hung is None:
+        assert code == 0
+        assert "timed out" not in output.out + output.err
+    elif hung == "build":
+        assert code != 0
+        assert "the build phase timed out" in output.err
+    else:
+        assert code == 1
+        assert "the replay phase timed out" in output.out

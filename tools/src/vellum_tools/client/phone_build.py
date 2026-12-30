@@ -90,6 +90,7 @@ def library(
     for setting in config:
         command.extend(("--config", setting))
     label = target or "host"
+    system.ignite_step(f"Building the {label} library")
     started = time.monotonic()
     workspace = workspace or paths.WORKSPACE
     with system.file_lock(paths.build_lock(workspace)):
@@ -246,22 +247,27 @@ def ios_app(
         )
         signing = ["-allowProvisioningUpdates"] if sign else ["CODE_SIGNING_ALLOWED=NO"]
         platform = "iOS Simulator" if sdk == IOS_SIMULATOR else "iOS"
+        system.ignite_step("Building the iOS host")
         started = time.monotonic()
-        code = subprocess.run(
-            [
-                *["xcodebuild", "-quiet", "-project", str(project)],
-                *["-scheme", "Vellum", "-sdk", sdk, "-configuration", configuration],
-                *["-destination", f"generic/platform={platform}"],
-                *["-derivedDataPath", str(root / "derived"), *signing],
-                *worker_limit("-jobs"),
-                f"VELLUM_CLIENT_LIB_DIR={lib}",
-                f"VELLUM_CLIENT_CRATE_DIR={crate}",
-                *versions,
-                "build-for-testing" if tests else "build",
-            ],
-            check=False,
-            timeout=XCODE_LIMIT_S,
-        ).returncode
+        command = [
+            *["xcodebuild", "-quiet", "-project", str(project)],
+            *["-scheme", "Vellum", "-sdk", sdk, "-configuration", configuration],
+            *["-destination", f"generic/platform={platform}"],
+            *["-derivedDataPath", str(root / "derived"), *signing],
+            *worker_limit("-jobs"),
+            f"VELLUM_CLIENT_LIB_DIR={lib}",
+            f"VELLUM_CLIENT_CRATE_DIR={crate}",
+            *versions,
+            "build-for-testing" if tests else "build",
+        ]
+        try:
+            code = subprocess.run(
+                command, check=False, timeout=XCODE_LIMIT_S
+            ).returncode
+        except subprocess.TimeoutExpired:
+            raise SystemExit(
+                f"ios: the build phase timed out: xcodebuild ran {XCODE_LIMIT_S} s"
+            ) from None
         if code != 0:
             raise SystemExit("xcodebuild failed")
         print(f"ios: host built in {time.monotonic() - started:.0f} s")

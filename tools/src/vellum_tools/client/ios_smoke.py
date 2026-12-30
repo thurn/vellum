@@ -103,6 +103,7 @@ def run_ios_smoke(args: argparse.Namespace) -> int:
                 assert fixture is not None
                 shutil.copyfile(fixture, documents / fixture.name)
                 launch_env["SIMCTL_CHILD_VELLUM_CLIENT_FIXTURE"] = args.fixture
+            system.ignite_step("Replaying")
             launched = subprocess.run(
                 [
                     *["xcrun", "simctl", "launch", "--terminate-running-process"],
