@@ -525,6 +525,7 @@ pub mod targets_filter;
 pub mod targets_together;
 pub mod teamwork;
 pub mod temples;
+mod temporary_returns;
 mod things_instead;
 pub mod this_way;
 mod throws;

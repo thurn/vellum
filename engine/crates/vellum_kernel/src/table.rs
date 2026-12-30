@@ -239,8 +239,8 @@ pub struct GameTable {
     face_down_artifact: Option<(CardIx, LargeCardIx)>,
     /// Face-down basic land card indices in basic-land order ([`GameTable::face_down_land`]).
     face_down_lands: [Option<(CardIx, LargeCardIx)>; 5],
-    /// The same of [`vellum_card::FACE_DOWN_TYPED_ARTIFACT_CARDS`], in its order.
-    face_down_typed_artifacts: [Option<(CardIx, LargeCardIx)>; 1],
+    /// The same of [`vellum_card::FACE_DOWN_TYPED_CARDS`], in its order.
+    face_down_typed: [Option<(CardIx, LargeCardIx)>; 2],
     /// Whether a card of the game has an activated ability that may do nothing
     /// ([`vellum_card::Ability::needs`]), so that no other game pays to check.
     needy: bool,
@@ -391,8 +391,7 @@ impl GameTable {
         let face_down_ward = held(&vellum_card::FACE_DOWN_WARD_CARD);
         let face_down_artifact = held(&vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD);
         let face_down_lands = std::array::from_fn(|i| held(&vellum_card::FACE_DOWN_LAND_CARDS[i]));
-        let face_down_typed_artifacts =
-            std::array::from_fn(|i| held(&vellum_card::FACE_DOWN_TYPED_ARTIFACT_CARDS[i]));
+        let face_down_typed = std::array::from_fn(|i| held(&vellum_card::FACE_DOWN_TYPED_CARDS[i]));
         for def in &defs {
             listed(def, &defs)?;
             payable::check(def).map_err(|unpayable| TableError::Cost {
@@ -598,7 +597,7 @@ impl GameTable {
             face_down_ward,
             face_down_artifact,
             face_down_lands,
-            face_down_typed_artifacts,
+            face_down_typed,
             needy,
             tallies,
             capabilities,

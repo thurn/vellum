@@ -84,11 +84,11 @@ impl GameTable {
         L::of::<GameIndex>(s, l)
     }
 
-    /// The game index of [`vellum_card::FACE_DOWN_TYPED_ARTIFACT_CARDS`]`[index]`.
+    /// The game index of [`vellum_card::FACE_DOWN_TYPED_CARDS`]`[index]`.
     #[inline]
-    pub fn face_down_typed_artifact<L: Layout>(&self, index: usize) -> L::Card {
-        let (s, l) = self.face_down_typed_artifacts[index]
-            .expect("a face-down artifact creature with a type in a game whose cards make one");
+    pub fn face_down_typed<L: Layout>(&self, index: usize) -> L::Card {
+        let (s, l) = self.face_down_typed[index]
+            .expect("a face-down creature with a type in a game whose cards make one");
         L::of::<GameIndex>(s, l)
     }
 

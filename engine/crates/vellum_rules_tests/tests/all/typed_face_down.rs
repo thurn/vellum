@@ -8,7 +8,7 @@
 use vellum_card::definition::{Shape, card};
 use vellum_card::effect::build::{target, top_of_library};
 use vellum_card::{
-    Ability, CardDef, Colors, Effect, FACE_DOWN_TYPED_ARTIFACT_CARDS, Face, FaceDownWay, Filter,
+    Ability, CardDef, Colors, Effect, FACE_DOWN_TYPED_CARDS, Face, FaceDownWay, Filter,
     KeywordEffect, ManaCost, Players, Subtype, TargetSpec, Types, card_with_shape,
 };
 
@@ -126,10 +126,7 @@ fn assert_cyberman(g: &Game, slot: Slot) {
     // says nothing of the hidden card (see CR 708.2).
     let (card, face) = g.s.definition(slot).record(&g.t);
     let recorded = g.t.def(card);
-    assert!(std::ptr::eq(
-        recorded,
-        &raw const FACE_DOWN_TYPED_ARTIFACT_CARDS[0]
-    ));
+    assert!(std::ptr::eq(recorded, &raw const FACE_DOWN_TYPED_CARDS[0]));
     assert_eq!(face, FaceIx::FRONT);
     assert_eq!(recorded.front().colors, Colors::NONE);
     assert!(!g.s.manifested(slot));
@@ -201,6 +198,6 @@ fn a_face_down_definition_adds_no_name_to_choose() {
         .filter_map(|&number| g.t.chosen_face(number))
         .collect();
     assert!(!names.is_empty());
-    let nameless = FACE_DOWN_TYPED_ARTIFACT_CARDS[0].front();
+    let nameless = FACE_DOWN_TYPED_CARDS[0].front();
     assert!(!names.iter().any(|face| std::ptr::eq(*face, nameless)));
 }

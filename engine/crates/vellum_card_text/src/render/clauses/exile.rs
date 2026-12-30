@@ -4,6 +4,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, with_article, zone_name};
+use crate::effect::build::onto_battlefield_under;
 use crate::effect::{Amount, CastTerms, Effect, ExileMatch, LibraryPosition, Objects, Players};
 
 /// One card a run of exiles takes ([`Ctx::exile_run`]).
@@ -333,6 +334,36 @@ impl Ctx {
     /// "Exile cards until one shares a type with that spell, then put all cards exiled
     /// this way on the bottom of the library in a random order".
     pub(super) fn exile_until_then_bottom(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        // "Put that card onto the battlefield and the rest on the bottom of your library": the rest
+        // are the cards that the search passed.
+        if let [
+            Effect::ExileUntil {
+                player: Players::You,
+                matching:
+                    matching @ ExileMatch::Card {
+                        filter,
+                        below: None,
+                    },
+                when_found: Effect::PutOntoBattlefield(put),
+            },
+            Effect::PutIntoLibrary {
+                objects: Objects::Matching(Objects::Those, crate::Filter::Not(passed)),
+                position: LibraryPosition::BottomRandom,
+            },
+            after @ ..,
+        ] = effects
+            && *passed == filter
+            && **put == onto_battlefield_under(Objects::Those, Players::You)
+        {
+            let mut clauses = self.exile_until_clauses(Players::You, *matching, &Effect::NOTHING);
+            clauses.push(
+                "put that card onto the battlefield and the rest on the bottom of your library in \
+                 a random order"
+                    .to_owned(),
+            );
+            clauses.extend(self.sequence(after));
+            return Some(clauses);
+        }
         if let [
             Effect::ExileUntil {
                 player: Players::ThatPlayer,
