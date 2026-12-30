@@ -810,9 +810,10 @@ impl<L: Layout> Scene<'_, L> {
 }
 
 /// The mana value of the permanent the cost of the spell `entry` returned to its owner's hand,
-/// as it last existed on the battlefield (see [CR 608.2h]): "if it's no longer in that zone ...
+/// as it last existed on the battlefield, or of the card its kicker discarded, as it last was in
+/// the hand (see [CR 608.2h]): "if it's no longer in that zone ...
 /// the effect uses the object's last known information." An X in its mana cost counts as 0
-/// (see CR 202.3e). Zero when no row was kept: the cost returned nothing.
+/// (see CR 202.3e). Zero when no row was kept: the cost took neither.
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 #[cold]

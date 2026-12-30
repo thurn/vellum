@@ -241,6 +241,7 @@ fn kinds(
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)
+                | Rewrite::EntersWithCountersAndAbility(..)
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseByOpponent(_)
                 | Rewrite::ChooseNamesWithOpponent { .. }

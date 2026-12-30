@@ -10,10 +10,6 @@ use crate::{Players, Quality};
 
 impl Scope<'_> {
     /// Whether the ability's replacement, if it has one, rewrites its event as the engine can.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per rewrite"
-    )]
     pub(super) const fn rewrite(self) -> Checked {
         if let Some(replacement) = self.ability.replacement()
             && let Err(malformed) = super::both(
@@ -23,7 +19,17 @@ impl Scope<'_> {
         {
             return Err(malformed);
         }
-        match self.ability.replacement() {
+        self.rewritten(self.ability.replacement())
+    }
+
+    /// [`Scope::rewrite`] of `replacement`, the ability's or the counters alone of one that enters
+    /// with something else too.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per rewrite"
+    )]
+    const fn rewritten(self, replacement: Option<&crate::Replacement>) -> Checked {
+        match replacement {
             Some(replacement) if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) => {
                 self.as_turned_up(replacement.rewrite)
             }
@@ -501,10 +507,38 @@ impl Scope<'_> {
                         },
                     ),
                 ) if matches!(replacement.replaces, Replaced::ThisEnters) => self.amount(amount),
-                Rewrite::EntersWithCountersAnd(_, Amount::Fixed(_), _)
-                    if matches!(replacement.replaces, Replaced::ThisEnters) =>
+                // "X +1/+1 counters on it, where X is the discarded card's mana value".
+                Rewrite::EntersWithCounters(
+                    _,
+                    Amount::ManaValue(Objects::Paid(CostAction::Discard)),
+                ) if matches!(replacement.replaces, Replaced::ThisEnters)
+                    && self.face.discard_counted_as_it_enters().is_some() =>
                 {
                     Ok(())
+                }
+                // The counters are any that it could enter with alone.
+                Rewrite::EntersWithCountersAnd(kind, amount, _)
+                    if matches!(replacement.replaces, Replaced::ThisEnters) =>
+                {
+                    self.rewritten(Some(&crate::Replacement::enters_with_counters(kind, amount)))
+                }
+                Rewrite::EntersWithCountersAndAbility(_, _, grant)
+                    if grant.index() >= self.face.grants.len() =>
+                {
+                    Err(Malformed::Grant)
+                }
+                // Only a kicked permanent: one that enters as a copy of another card was not kicked,
+                // so the ability is always one its own card lists.
+                Rewrite::EntersWithCountersAndAbility(kind, amount, _)
+                    if matches!(replacement.replaces, Replaced::ThisEnters)
+                        && matches!(
+                            self.ability.condition(),
+                            Some(crate::Condition::Paid(
+                                crate::CastingKind::Kicker | crate::CastingKind::SecondKicker
+                            ))
+                        ) =>
+                {
+                    self.rewritten(Some(&crate::Replacement::enters_with_counters(kind, amount)))
                 }
                 // "It becomes a 7/7 Dinosaur creature in addition to its other types."
                 Rewrite::EnterModified(changes @ [_, ..])
@@ -517,6 +551,7 @@ impl Scope<'_> {
                 | Rewrite::EnterModified(_)
                 | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)
+                | Rewrite::EntersWithCountersAndAbility(..)
                 | Rewrite::WithEachCounterKindOn(_)
                 | Rewrite::EnterAsCopyWithCounters { .. } => {
                     Err(Malformed::EntersWith)

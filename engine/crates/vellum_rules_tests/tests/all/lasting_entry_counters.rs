@@ -3,6 +3,8 @@
 //!
 //! [CR 614.1d]: https://yawgatog.com/resources/magic-rules/#R6141d
 
+mod and_ability;
+
 use vellum_card::effect::build::{add_counters, permanents, replace_until};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::prelude::{

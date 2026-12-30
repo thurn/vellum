@@ -303,7 +303,8 @@ impl Ability {
                 }
                 Rewrite::EntersWithCounters(kind, amount)
                 | Rewrite::EntersWithCountersAs(kind, amount, _)
-                | Rewrite::EntersWithCountersAnd(kind, amount, _) => {
+                | Rewrite::EntersWithCountersAnd(kind, amount, _)
+                | Rewrite::EntersWithCountersAndAbility(kind, amount, _) => {
                     visit(Node::PlacedCounter(*kind));
                     amount.walk(visit);
                 }

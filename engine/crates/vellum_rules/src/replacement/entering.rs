@@ -43,7 +43,7 @@ pub(crate) use modified::modified_as_entered;
 pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
 pub(crate) use others::{enters_with_additional, gained_types};
 
-use vellum_card::{Amount, ChosenKind, Objects, Types};
+use vellum_card::{Amount, CastingKind, ChosenKind, Condition, Objects, Types};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::enters_with::EntryCounters;
 use vellum_kernel::event::EnteringCopy;
@@ -206,7 +206,28 @@ pub(super) fn entering<L: Layout>(
         {
             continue;
         }
-        match replacement.rewrite {
+        // Kicked, which is about the kicker that the ability is linked to: a spell that enters as a
+        // copy of another card paid a kicker of its own card and none of the copied one's (see
+        // CR 607.2a and see CR 702.33e).
+        if let Some(Condition::Paid(CastingKind::Kicker | CastingKind::SecondKicker)) =
+            ability.condition()
+            && copied.is_some_and(|copied| copied.record(t).0 != s.definition(slot).record(t).0)
+        {
+            continue;
+        }
+        // What it enters with beside its counters, which are counted below as if they were alone.
+        let rewrite = match replacement.rewrite {
+            Rewrite::EntersWithCountersAnd(kind, n, keywords) => {
+                entry.otherwise = entry.otherwise.union(keywords);
+                Rewrite::EntersWithCounters(kind, n)
+            }
+            Rewrite::EntersWithCountersAndAbility(kind, n, _) => {
+                entry.is_modified_by(replacement)?;
+                Rewrite::EntersWithCounters(kind, n)
+            }
+            rewrite => rewrite,
+        };
+        match rewrite {
             Rewrite::EntersTapped => entry.tapped = true,
             Rewrite::NoteLifeTotal => entry.noted_life = Some(s.player(controller).life()),
             Rewrite::PayLifeAsEnters => {
@@ -269,10 +290,6 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => {
                 entry.enters_with(kind, n.into())?;
             }
-            Rewrite::EntersWithCountersAnd(kind, &Amount::Fixed(n), keywords) => {
-                entry.enters_with(kind, n.into())?;
-                entry.otherwise = entry.otherwise.union(keywords);
-            }
             // Like sunburst, count the colors spent on the entering spell (see CR 702.44a:
             // "for each color of mana spent to cast it"). The ability specifies the counter kind.
             Rewrite::EntersWithCounters(kind, Amount::ColorsSpent) => {
@@ -295,6 +312,7 @@ pub(super) fn entering<L: Layout>(
             ) => {
                 entry.enters_with(kind, as_enters::multiple::<L>(amount, s.number_for_spell(slot))?)?;
             }
+            // "The mana value of the returned creature", "the discarded card's mana value".
             Rewrite::EntersWithCounters(kind, Amount::ManaValue(Objects::Paid(_))) => {
                 entry.enters_with(kind, entry.returned)?;
             }
@@ -404,8 +422,10 @@ pub(super) fn entering<L: Layout>(
             Rewrite::ChooseByOpponent(kind) => {
                 choose::by_opponent(s, t, sink, slot, controller, kind)?;
             }
-            Rewrite::ChooseNamesWithOpponent { ref among } => {
-                choose::names_with_opponent(s, t, sink, slot, controller, among)?;
+            Rewrite::ChooseNamesWithOpponent { .. } => {
+                if let Rewrite::ChooseNamesWithOpponent { ref among } = replacement.rewrite {
+                    choose::names_with_opponent(s, t, sink, slot, controller, among)?;
+                }
             }
             Rewrite::ChooseRandomNumber { min, max } => {
                 let n = crate::chance::random_number(s, sink, controller, min, max)?;
@@ -565,12 +585,14 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::GainNoLife
             | Rewrite::GainThatMuchLife
             | Rewrite::OneThenChangeRule
+            // Read as the counters alone, above.
+            | Rewrite::EntersWithCountersAnd(..)
+            | Rewrite::EntersWithCountersAndAbility(..)
             // What other permanents enter with: [`others`] reads it.
             | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EnterModified(_)
-            | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::OrderPlanarTopTwo => continue,

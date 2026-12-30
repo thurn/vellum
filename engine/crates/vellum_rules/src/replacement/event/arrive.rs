@@ -80,8 +80,9 @@ pub struct Entry<L: Layout = Small> {
     /// The object an ability of this permanent is linked to.
     pub link: EntryLink<L>,
     /// The mana value of the permanent its spell's cost returned to its owner's hand, for "X
-    /// +1/+1 counters on him, where X is the mana value of the returned creature". Zero for a
-    /// permanent whose spell returned none, or that was not cast.
+    /// +1/+1 counters on him, where X is the mana value of the returned creature", or of the card
+    /// its kicker discarded, for "where X is the discarded card's mana value". Zero for a
+    /// permanent whose spell took neither, or that was not cast.
     pub returned: L::Count,
     /// The keywords it gains because its controller declined a counter it might have entered
     /// with: riot's haste (see CR 702.136a). They are carried here because the riot may be
@@ -110,7 +111,8 @@ pub struct Entry<L: Layout = Small> {
     /// ([`Entry::gains`]).
     pub gained: [Option<Subtype>; GAINED],
     /// The abilities of other permanents that change its types or size as it enters, for as long as
-    /// it stays ([`vellum_card::Rewrite::EnterModified`]). They fill from the front
+    /// it stays ([`vellum_card::Rewrite::EnterModified`]), and its own that gives it an ability
+    /// ([`vellum_card::Rewrite::EntersWithCountersAndAbility`]). They fill from the front
     /// ([`Entry::is_modified_by`]).
     pub modified: [Option<&'static vellum_card::Replacement>; MODIFIED],
 }

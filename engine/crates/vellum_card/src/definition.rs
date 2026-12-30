@@ -4,6 +4,7 @@
 mod bestow;
 mod cast_zone;
 mod converted;
+mod counted_discard;
 mod face;
 mod face_ability;
 mod face_down;

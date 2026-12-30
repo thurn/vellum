@@ -1,13 +1,18 @@
 //! Permanents that change the types or the size of others as they enter: "As a historic permanent you
 //! control enters, it becomes a 7/7 Dinosaur creature in addition to its other types"
-//! ([`Rewrite::EnterModified`]).
+//! ([`Rewrite::EnterModified`]). Also the ability a permanent has itself enter with
+//! ([`Rewrite::EntersWithCountersAndAbility`]).
 //!
 //! Implements: none. The parent module owns the replacements of entering (see CR 614.12).
 
+use vellum_card::Words;
+use vellum_kernel::effects::LayerChange;
 use vellum_kernel::filter::names_as_x;
 use vellum_kernel::query::Copiable;
 use vellum_kernel::reference::Permanent;
+use vellum_kernel::store::Duration;
 
+use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
 use crate::continuous::layers;
 use crate::filter::Evaluate;
@@ -16,7 +21,7 @@ use crate::layout::Layout;
 use crate::replacement::Move;
 use crate::replacement::entry_choice::{EntryChange, changed_as_entered};
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
-use crate::state::State;
+use crate::state::{GrantRef, State};
 use crate::table::GameTable;
 
 use super::{entering_player, selected_copy};
@@ -103,7 +108,8 @@ fn modify_each<L: Layout>(
 }
 
 /// Starts what each of `modified` says on the permanent that just arrived, for as long as it stays
-/// on the battlefield. It begins with the arrival, so the permanent is never there without it.
+/// on the battlefield: the changes other permanents make to it, and the ability it enters with
+/// itself. It begins with the arrival, so the permanent is never there without it.
 #[cold]
 #[inline(never)]
 pub(crate) fn modified_as_entered<L: Layout>(
@@ -121,6 +127,13 @@ pub(crate) fn modified_as_entered<L: Layout>(
                 face,
             };
             changed_as_entered(s, t, permanent, change)?;
+        } else if let Rewrite::EntersWithCountersAndAbility(_, _, index) = replacement.rewrite {
+            // Its own face lists the ability. The effect starts now, so an effect that removes
+            // abilities later removes it too (see CR 613.7b).
+            let grant = GrantRef::<L>::on_face(t, card, face, index).grant;
+            let one = s.permanents_in(Bitboard::single(permanent.slot()));
+            let change = LayerChange::Grant(grant, Words::NONE);
+            s.start_effect_on_set(card, one, &[change], Duration::Indefinite)?;
         }
     }
     Ok(())

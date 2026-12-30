@@ -251,6 +251,11 @@ impl Ctx {
                 "{this} enters with {number} {singular}s on it for each time it was kicked"
             );
         }
+        // Dralnu's Pet's "where X is the discarded card's mana value".
+        if let Amount::ManaValue(Objects::Paid(crate::CostAction::Discard)) = n {
+            let value = self.amount(n);
+            return format!("{this} enters with X {singular}s on it, where X is {value}");
+        }
         if let Amount::ManaValue(Objects::Paid(action)) = n {
             let paid = self.paid_noun(action);
             return format!(

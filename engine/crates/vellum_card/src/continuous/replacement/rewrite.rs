@@ -17,6 +17,7 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::index::ExceptIx;
+use crate::index::GrantIx;
 
 /// What a replacement effect has happen instead of the event it replaces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -102,6 +103,12 @@ pub enum Rewrite {
     ///
     /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
     EntersWithCountersAnd(CounterKind, &'static Amount, Keywords),
+    /// [`Rewrite::EntersWithCounters`], and it enters with an ability its face lists, for as long
+    /// as it stays on the battlefield ([CR 614.1c],
+    /// [`Replacement::enters_with_counters_and_ability`]).
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    EntersWithCountersAndAbility(CounterKind, &'static Amount, GrantIx),
     /// While this permanent is tapped, its controller may skip the turn to untap it.
     MaySkipTurnToUntap,
     /// The turn that would begin is skipped ([`Replacement::skips_extra_turns`]).

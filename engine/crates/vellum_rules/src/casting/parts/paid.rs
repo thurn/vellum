@@ -139,7 +139,9 @@ pub(super) fn discarded_mana_value<L: Layout>(
 /// its own additional cost `part` sacrificed, or the card it discarded, exiled or revealed, where
 /// its effect reads it, as "If the sacrificed permanent was a Vehicle", "If the discarded card
 /// wasn't a land card", "damage equal to the exiled card's power" and "less than or equal to the
-/// revealed card's power" do. The part of a keyword, such as bargain's
+/// revealed card's power" do. A permanent spell keeps the card its kicker discarded where the
+/// permanent enters with counters for its mana value
+/// ([`vellum_card::Face::discard_counted_as_it_enters`]). The part of a keyword, such as bargain's
 /// sacrifice, is none that an effect names, but casualty X's, whose copy reads the power of what
 /// it sacrificed ([`casualty_x`]). Of any number of permanents that a spell sacrificed it keeps
 /// how many, or their total power ([`reads_total_power`]), of any number that it tapped how many,
@@ -160,6 +162,9 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
                     action,
                     CostAction::ReturnToHand | CostAction::BeamUp { .. } | CostAction::Choose
                 ) || part.is_some_and(is_casualty_x)
+                    || (action == CostAction::Discard
+                        && (t.def(card).face(face).discard_counted_as_it_enters())
+                            .is_some_and(|own| part.is_some_and(|part| std::ptr::eq(own, part))))
                     || matches!(
                         action,
                         CostAction::Sacrifice

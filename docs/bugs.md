@@ -39,6 +39,11 @@ was not found and fixed in the same session. Newest first.
   last known information now includes those players. The generated scenarios
   compare resolution with and without the source.
   [`a068deaf28`](https://github.com/thurn/vellum/commit/a068deaf28c704a22dff81e17fdae5e7141d0547)
+- A kicked creature that entered as a copy of another card, got the counters
+  that the copied card, such as Pouncing Wurm, enters with if it was kicked. The
+  entry condition asked only whether a kicker was paid, not whose. A copy of
+  another card now counts as not kicked (see CR 607.2a). Guard:
+  `a_kicked_creature_that_enters_as_a_copy_has_neither` in `vellum_rules_tests`.
 
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved

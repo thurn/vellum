@@ -218,7 +218,19 @@ impl Ctx {
             (Replaced::ThisEnters, Rewrite::EntersWithCountersAnd(kind, n, keywords)) => {
                 let counters = self.enters_with_counters(&this, kind, *n);
                 let kw = super::words::list(&super::words::keywords(keywords), "and");
-                vec![format!("{counters} and with {kw}")]
+                // "With flying and with X +1/+1 counters on it, where X is ...": what X is ends the
+                // sentence.
+                let (enters, with) = (format!("{this} enters with "), ", where X is ");
+                vec![match counters.strip_prefix(&enters) {
+                    Some(counted) if counted.contains(with) => {
+                        format!("{enters}{kw} and with {counted}")
+                    }
+                    _ => format!("{counters} and with {kw}"),
+                }]
+            }
+            (Replaced::ThisEnters, Rewrite::EntersWithCountersAndAbility(kind, n, grant)) => {
+                let counters = self.enters_with_counters(&this, kind, *n);
+                vec![format!("{counters} and with {}", self.granted(grant))]
             }
             (Replaced::Enters { objects, .. }, Rewrite::WithEachCounterKindOn(source)) => {
                 vec![self.others_enter_with_each_kind_on(*objects, source)]
@@ -231,6 +243,7 @@ impl Ctx {
                 _,
                 Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)
+                | Rewrite::EntersWithCountersAndAbility(..)
                 | Rewrite::WithEachCounterKindOn(_)
                 | Rewrite::EnterModified(_),
             ) => Vec::new(),

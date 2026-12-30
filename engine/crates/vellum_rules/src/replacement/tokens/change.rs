@@ -159,6 +159,7 @@ impl Change {
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EnterModified(_)
             | Rewrite::EntersWithCountersAnd(..)
+            | Rewrite::EntersWithCountersAndAbility(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
             | Rewrite::SplitOpponentDraw
