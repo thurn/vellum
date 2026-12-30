@@ -22,6 +22,7 @@ use crate::card::{Flow, ManaCost, Part, Players, Prompt, Purpose, Stop};
 use crate::continuous::rule_change::as_paid;
 use crate::decision::{OPTIONS, Opt};
 use crate::filter::Evaluate;
+use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::interpret::{Run, choices, no_primitive};
@@ -71,6 +72,29 @@ use unless_amounts::{unless_counters, unless_generic, unless_life_for};
 #[inline]
 fn has_left<L: Layout>(s: &crate::state::State<L>, player: Seat) -> bool {
     s.has_departures() && !s.players().contains(player)
+}
+
+/// How many times over, up to `limit`, `player` could pay `cost` at once, as for "pay {2} for
+/// each of those creatures" ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)):
+/// "A player can't pay a cost without having the necessary resources to pay it fully."
+#[cold]
+#[inline(never)]
+pub(crate) fn most_times<L: Layout>(
+    s: &crate::state::State<L>,
+    t: &crate::table::GameTable,
+    player: Seat,
+    cost: ManaCost,
+    limit: u32,
+) -> Result<u32, Full> {
+    let mut total = ManaCost::NONE;
+    for times in 0..limit {
+        total = total.plus(cost);
+        let paying = mana::Paying::NOTHING.or_colorless(t, &total);
+        if !payable(s, t, player, total, Bitboard::EMPTY, paying)? {
+            return Ok(times);
+        }
+    }
+    Ok(limit)
 }
 
 /// `player` pays `cost` or does not, as an effect offers

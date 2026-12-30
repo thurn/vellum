@@ -4,7 +4,7 @@
 
 use super::super::Ctx;
 use super::super::filters::{Kind, Noun};
-use super::super::words::mana_text;
+use super::super::words::{mana_text, types as types_named, with_article};
 use crate::continuous::Modification;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
@@ -53,6 +53,27 @@ impl Ctx {
                     "if that spell is countered this way, put that card on your choice of the top \
                      or bottom of its owner's library instead of into that player's graveyard"
                         .to_owned(),
+                ];
+            }
+            StackEffect::CounterOntoBattlefield(spell, types) => {
+                return vec![
+                    self.acts(("counter", "counters"), spell, ""),
+                    format!(
+                        "if {} spell is countered this way, put that card onto the battlefield \
+                         under your control instead of into its owner's graveyard",
+                        with_article(&types_named(types).join(" or "))
+                    ),
+                ];
+            }
+            StackEffect::CopyForPaidTargets(cost) => {
+                return vec![
+                    format!(
+                        "you may choose any number of other creatures that spell could target and \
+                         pay {} for each of those creatures",
+                        mana_text(cost)
+                    ),
+                    "if you do, for each of those creatures, copy that spell".to_owned(),
+                    "the copy targets that creature".to_owned(),
                 ];
             }
             StackEffect::ChangeTargets { of, how } => self.change_targets(of, how),

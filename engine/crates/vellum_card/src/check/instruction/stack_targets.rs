@@ -104,6 +104,7 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
         crate::StackEffect::CopyForEachLegal { of, among } => {
             matches!(of, Objects::TriggeredOn) && each_it_could_target(*among)
         }
+        crate::StackEffect::CopyForPaidTargets(_) => true,
         // No other instruction is a copy of what triggered the ability.
         crate::StackEffect::Ward
         | crate::StackEffect::ChangeTargets { .. }
@@ -123,7 +124,8 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
         | crate::StackEffect::SetX { .. }
         | crate::StackEffect::CounterOpponentsUnlessPaid(_)
         | crate::StackEffect::CounterThenMayCopy { .. }
-        | crate::StackEffect::CounterToLibraryEnd(_) => false,
+        | crate::StackEffect::CounterToLibraryEnd(_)
+        | crate::StackEffect::CounterOntoBattlefield(..) => false,
     };
     if ok {
         Ok(())

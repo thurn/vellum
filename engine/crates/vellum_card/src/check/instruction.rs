@@ -98,7 +98,8 @@ impl Scope<'_> {
                 crate::StackEffect::GainControl { of }
                 | crate::StackEffect::CopyForEachPermanentOrPlayer(of)
                 | crate::StackEffect::CounterThenMayCopy { spell: of, .. }
-                | crate::StackEffect::CounterToLibraryEnd(of),
+                | crate::StackEffect::CounterToLibraryEnd(of)
+                | crate::StackEffect::CounterOntoBattlefield(of, _),
             ) => {
                 if targets_a_spell(self.ability, of) {
                     Ok(())
@@ -108,7 +109,8 @@ impl Scope<'_> {
             }
             Effect::OnStack(
                 copy @ (crate::StackEffect::CopyTargeting { .. }
-                | crate::StackEffect::CopyForEachLegal { .. }),
+                | crate::StackEffect::CopyForEachLegal { .. }
+                | crate::StackEffect::CopyForPaidTargets(_)),
             ) => stack_targets::copies_the_trigger(*copy),
             Effect::OnStack(crate::StackEffect::DoubleX(spells)) => {
                 super::trigger::doubles_x(self.ability, spells)

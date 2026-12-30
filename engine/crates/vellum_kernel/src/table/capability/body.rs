@@ -425,7 +425,7 @@ fn copies_triggering_spell(effect: &Effect) -> bool {
                 } | vellum_card::StackEffect::CopyForEachLegal {
                     of: Objects::TriggeredOn,
                     ..
-                },
+                } | vellum_card::StackEffect::CopyForPaidTargets(_),
             ) | Effect::BecomeCopy {
                 of: Objects::TriggeredOn,
                 ..

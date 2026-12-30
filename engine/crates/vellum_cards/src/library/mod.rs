@@ -327,6 +327,7 @@ pub mod nth_cast;
 mod numbered_examples;
 mod observed_transforms;
 pub mod odd_costs;
+mod offers;
 mod once_names_and_searches;
 pub mod one_event;
 pub mod one_object;

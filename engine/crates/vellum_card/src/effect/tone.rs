@@ -52,7 +52,8 @@ impl Effect {
             | Effect::Counter(objects)
             | Effect::OnStack(
                 super::StackEffect::CounterThenMayCopy { spell: objects, .. }
-                | super::StackEffect::CounterToLibraryEnd(objects),
+                | super::StackEffect::CounterToLibraryEnd(objects)
+                | super::StackEffect::CounterOntoBattlefield(objects, _),
             )
             | Effect::CounterInto {
                 spells: objects, ..

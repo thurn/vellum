@@ -2,8 +2,9 @@
 //! an [`crate::Objects`] can say, reached through [`crate::Effect::OnStack`].
 
 use crate::Ability;
+use crate::Types;
 use crate::counter::CounterKind;
-use crate::effect::build::return_to_hand;
+use crate::effect::build::{permanents, return_to_hand};
 use crate::effect::{Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::TurnStep;
@@ -201,6 +202,23 @@ pub enum StackEffect {
     /// the top or bottom of its owner's library instead of into that player's graveyard." The
     /// controller of this effect chooses, not the spell's owner. Hinder.
     CounterToLibraryEnd(Objects),
+    /// "Counter [spell]. If [a spell of one of these types] is countered this way, put that card
+    /// onto the battlefield under your control instead of into its owner's graveyard"
+    /// ([CR 614.1a]): "Effects that use the word “instead” are replacement effects." Only a
+    /// successful counter moves the card, and a copy of a spell has no card to move. Desertion.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    CounterOntoBattlefield(Objects, Types),
+    /// "You may choose any number of other creatures that spell could target and pay [cost] for
+    /// each of those creatures. If you do, for each of those creatures, copy that spell. The copy
+    /// targets that creature" ([CR 707.10d]), of the spell the ability triggered on. The payment
+    /// is for all of them at once ([CR 608.2g]): "If an effect gives a player the option to pay
+    /// mana, they may activate mana abilities before taking that action." Feather, Radiant
+    /// Arbiter.
+    ///
+    /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
+    /// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+    CopyForPaidTargets(ManaCost),
     /// Choose any number of other spells and abilities to retarget: "you may choose new targets for
     /// any number of other spells and/or abilities" ([CR 115.7d]): "the player may leave any
     /// number of the targets unchanged, even if those targets would be illegal." The ability's
@@ -210,6 +228,43 @@ pub enum StackEffect {
     ///
     /// [CR 115.7d]: https://yawgatog.com/resources/magic-rules/#R1157d
     RetargetAnyOthers,
+}
+
+impl StackEffect {
+    /// What [`StackEffect::CopyForPaidTargets`] chooses among: the creatures other than the
+    /// ability's source. Those the spell could not target are left out as it resolves.
+    pub const PAID_COPY_AMONG: Objects =
+        Objects::Other(&const { permanents(Filter::Types(Types::CREATURE)) });
+
+    /// Whether carrying this out may put a permanent onto the battlefield
+    /// ([`crate::Effect::enters_itself`]). Exhaustive, so that a new instruction says which.
+    pub(crate) const fn enters_itself(self) -> bool {
+        match self {
+            StackEffect::CounterOntoBattlefield(..) => true,
+            StackEffect::Ward
+            | StackEffect::ChangeTargets { .. }
+            | StackEffect::GainControl { .. }
+            | StackEffect::GainsRebound(_)
+            | StackEffect::PlotAsResolves(_)
+            | StackEffect::ExileAndReturnAtEndStep(_)
+            | StackEffect::ExileOnResolveWith(..)
+            | StackEffect::SuspendAsResolves(..)
+            | StackEffect::MayExileLinkedAsResolves(_)
+            | StackEffect::CopyTargeting { .. }
+            | StackEffect::CopyForEachLegal { .. }
+            | StackEffect::CopyForEachPermanentOrPlayer(_)
+            | StackEffect::CopyControlledExceptSelf
+            | StackEffect::ExileOtherSpellsAndCounterAbilities
+            | StackEffect::DoubleX(_)
+            | StackEffect::SetX { .. }
+            | StackEffect::CounterOpponentsUnlessPaid(_)
+            | StackEffect::CounterOpposingEntries
+            | StackEffect::CounterThenMayCopy { .. }
+            | StackEffect::CounterToLibraryEnd(_)
+            | StackEffect::CopyForPaidTargets(_)
+            | StackEffect::RetargetAnyOthers => false,
+        }
+    }
 }
 
 impl Ability {

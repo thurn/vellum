@@ -144,6 +144,16 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
         StackEffect::CounterToLibraryEnd(spells) => {
             return crate::actions::counter::to_library_end_instruction(run, spells).map(Some);
         }
+        StackEffect::CounterOntoBattlefield(spells, types) => {
+            return crate::actions::counter::onto_battlefield_instruction(run, spells, types)
+                .map(Some);
+        }
+        StackEffect::CopyForPaidTargets(cost) => {
+            let by = crate::objects::copy::CopiedBy::AbilityController;
+            let to = crate::objects::copy::AimedAt::Paid(cost);
+            let of = vellum_card::Objects::TriggeredOn;
+            return crate::objects::copy::targeting_instruction(run, of, to, by).map(Some);
+        }
         StackEffect::ExileOtherSpellsAndCounterAbilities => {
             crate::actions::counter::dismiss_instruction(run)?;
         }

@@ -532,6 +532,7 @@ const fn counters_stack(stack: StackEffect) -> bool {
         stack,
         StackEffect::CounterThenMayCopy { .. }
             | StackEffect::CounterToLibraryEnd(_)
+            | StackEffect::CounterOntoBattlefield(..)
             | StackEffect::CounterOpposingEntries
     )
 }

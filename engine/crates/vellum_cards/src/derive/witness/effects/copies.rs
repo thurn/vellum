@@ -48,6 +48,7 @@ fn copies_for_each(ability: &Ability) -> bool {
                     to: Objects::Other(_) | Objects::All { .. },
                     ..
                 } | StackEffect::CopyForEachLegal { .. }
+                    | StackEffect::CopyForPaidTargets(_)
             )
         )
     })
