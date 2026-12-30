@@ -158,7 +158,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # Some opponent is poisoned exactly when the greatest number of poison counters among the
     # opponents is at least one, which is how a continuous effect has to ask it.
     (
-        r"\bthe greatest the number of your poison counters among each opponent is at least 1\b",
+        r"\bthe greatest the number of (?:your poison counters|poison counters you have)"
+        r" among each opponent is at least 1\b",
         "an opponent is poisoned",
     ),
     # "The creature with the greatest power or tied for the greatest power" is a creature

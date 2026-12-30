@@ -958,15 +958,11 @@
   },
   "Gonti, Night Minister": {
     "reason": "wording",
-    "note": "The player dealt damage is one of your opponents either way, \"that player\" is that opponent, and \"its controller\" is the player the card calls \"they\". The spell cast is the exiled card, which the card says with \"this way\".",
+    "note": "The spell that may be cast using mana of any type is the exiled card the creature's controller may play.",
     "missing": [
-      "1",
-      "every-opponent",
       "spell"
     ],
-    "extra": [
-      "opponent"
-    ]
+    "extra": []
   },
   "Cecil, Dark Knight // Cecil, Redeemed Paladin": {
     "reason": "wording",
@@ -7355,7 +7351,9 @@
     "note": "The renderer prints the attack and block triggers separately, each with the same condition and effect.",
     "missing": [],
     "extra": [
-      "+1/+1"
+      "+1/+1",
+      "end",
+      "until"
     ]
   },
   "Witch's Oven": {
@@ -16718,12 +16716,12 @@
   },
   "Obeka, Brute Chronologist": {
     "reason": "wording",
-    "note": "Only one player has the turn, so asking each player whose turn it is asks exactly that player.",
+    "note": "The active player is the player whose turn it is, and that player decides whether to end the turn.",
     "missing": [
       "whose"
     ],
     "extra": [
-      "attacking"
+      "active"
     ]
   },
   "Dáin Ironfoot": {
@@ -20240,13 +20238,12 @@
   },
   "Pox": {
     "reason": "wording",
-    "note": "The renderer says each step's \"rounded up\" and \"that player\" where the card says \"Round up each time\" once; the four steps, their order and their thirds are the same.",
+    "note": "Rounding up each of the four thirds is the same as rounding up each time, and the four instructions resolve in the same order.",
     "missing": [
       "round",
       "time"
     ],
     "extra": [
-      "choice",
       "rounded"
     ]
   },
@@ -20866,9 +20863,8 @@
   },
   "Havoc Eater": {
     "reason": "wording",
-    "note": "The targets are up to one creature for each opponent. X is the total power of those targets, which are the creatures goaded this way.",
+    "note": "The targets are up to one creature for each opponent, and X sums the power of the legal targets the ability goads.",
     "missing": [
-      "every-opponent",
       "goaded",
       "total"
     ],
@@ -22409,5 +22405,19 @@
       "sarcophagu"
     ],
     "extra": []
+  },
+  "Goblin Goon": {
+    "reason": "wording",
+    "note": "During combat the active player is the attacking player, and controlling at least one more creature than the player being compared means controlling more creatures than that player.",
+    "missing": [
+      "attacking"
+    ],
+    "extra": [
+      "1",
+      "active",
+      "least",
+      "plu",
+      "unless"
+    ]
   }
 }
