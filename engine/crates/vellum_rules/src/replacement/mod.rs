@@ -65,7 +65,7 @@ pub(crate) use counters::{
     Counters, Entering, counters, entering_counters, may_modify_entering_counters,
     may_replace_counters, player_counters,
 };
-pub(crate) use damage::{Damage, Prevented, damage, heals_prior, puts_counters, redirects};
+pub(crate) use damage::{Damage, Preventable, Prevented, damage, heals_prior, puts_counters, redirects};
 mod umbra_armor;
 pub(crate) use destruction::destruction;
 pub(crate) use tokens::{

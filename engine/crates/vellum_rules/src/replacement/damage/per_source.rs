@@ -134,7 +134,7 @@ pub(crate) fn most_prevented<L: Layout>(
         let (_, sum) = most.get_or_insert((slot, 0_u64));
         *sum += u64::from(n);
     }
-    if most.is_some() && (!p.preventable || modifiers::unpreventable(s, t, p)) {
+    if most.is_some() && (!p.preventable.of(s, p.to) || modifiers::unpreventable(s, t, p)) {
         return Ok(None);
     }
     if most.is_some() {

@@ -97,6 +97,16 @@ pub(super) fn blocked<L: Layout>(
         // Matched on an unblocked attacker's own event ([`unblocked`]), never on a pair.
         BlockedTrigger::Unblocked => return None,
         BlockedTrigger::BlocksOrBecomesBlocked { by } => {
+            if let Some(filter) = by.filter(|_| one_or_more) {
+                let blocks = pair.block.blocks() && subject.matches(pair.blocker, &words);
+                let once = if blocks {
+                    first_of_the_attackers(subject, filter, pair, &words)
+                } else {
+                    subject.matches(pair.attacker, &words)
+                        && first_of_the_blockers(subject, filter, pair, &words)
+                };
+                return once.then(|| TriggerInfo::new(None, subject.controller, L::Count::ZERO));
+            }
             if pair.block.blocks() && subject.matches(pair.blocker, &words) {
                 (by, pair.attacker, pair.first_for_blocker)
             } else if subject.matches(pair.attacker, &words) {
@@ -213,6 +223,41 @@ fn first_of_the_blockers<L: Layout>(
         };
         passes(pair.blocker.slot)
             && !blockers.any(|slot| slot != pair.blocker.slot && !left_too(slot) && passes(slot))
+    }
+}
+
+/// [`first_of_the_blockers`] for the other side: whether `pair` is the one on which "blocks one or
+/// more [filter] creatures" triggers, once for all the attackers its blocker blocks
+/// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs."
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+fn first_of_the_attackers<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    filter: &Filter,
+    pair: Pair<L>,
+    words: &dyn Fn() -> Words,
+) -> bool {
+    let s = subject.state;
+    let compared = compared_power(subject, filter, pair.blocker);
+    let passes = |slot| {
+        s.object(pair.blocker.slot).blocks(slot)
+            && filter.matches_wide(
+                s,
+                subject.table,
+                slot,
+                subject.controller,
+                &words(),
+                compared,
+            )
+    };
+    let mut attackers = s.battlefield().iter().copied();
+    if pair.block == BlockMade::Declared {
+        pair.first_for_blocker && attackers.any(passes)
+    } else {
+        passes(pair.attacker.slot)
+            && !attackers.any(|slot| slot != pair.attacker.slot && passes(slot))
     }
 }
 

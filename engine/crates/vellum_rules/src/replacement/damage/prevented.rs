@@ -432,6 +432,25 @@ impl<L: Layout> Prevented<L> {
             ShieldFilter::Follows(ShieldFollow::GainLifeBy(you)) if s.players().contains(you) => {
                 return self.shield_gain(you, Then::GainLife, amount);
             }
+            // "Whenever damage from a black or red source is prevented this way, you gain that
+            // much life": the source's colors are read now (see CR 615.5).
+            ShieldFilter::Source(chosen)
+                if let Some(you) = shield.player.filter(|&you| s.players().contains(you))
+                    && super::shields::gains_for::<L>(game.table, shield.source, chosen)
+                        .is_some_and(|colors| {
+                            let of_color = vellum_card::Filter::Colors(colors);
+                            super::accepts_source(
+                                s,
+                                game.table,
+                                of_color,
+                                source,
+                                you,
+                                &vellum_card::Words::NONE,
+                            )
+                        }) =>
+            {
+                return self.shield_gain(you, Then::GainLife, amount);
+            }
             ShieldFilter::Any
             | ShieldFilter::CreatedBy(_)
             | ShieldFilter::Source(_)

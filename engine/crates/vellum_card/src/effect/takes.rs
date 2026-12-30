@@ -299,6 +299,7 @@ impl Effect {
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
+            | Effect::DealDamageUnstoppable { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }

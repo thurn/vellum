@@ -249,6 +249,15 @@ const fn batches(trigger: &crate::Trigger) -> bool {
     if trigger.batched && matches!(trigger.event, TriggerEvent::BecomesBlocked { by: Some(_) }) {
         return !trigger.delayed && matches!(trigger.subject, Subject::This | Subject::AttachedTo);
     }
+    if trigger.batched
+        && matches!(
+            trigger.event,
+            TriggerEvent::BlocksOrBecomesBlocked { by: Some(_) }
+        )
+        && matches!(trigger.subject, Subject::This | Subject::AttachedTo)
+    {
+        return !trigger.delayed;
+    }
     if !trigger.batched {
         return !matches!(
             trigger.event,
@@ -510,6 +519,12 @@ const fn chosen_value(trigger: &crate::Trigger) -> Checked {
         }
         _ => false,
     };
+    let of_a_color = matches!(trigger.event, TriggerEvent::BecomesBlocked { by: Some(_) })
+        && matches!(trigger.until, Some(Duration::EndOfTurn))
+        && matches!(trigger.subject, Subject::This);
+    if trigger.chosen_type && trigger.delayed && of_a_color && !trigger.batched {
+        return Ok(());
+    }
     if trigger.chosen_type
         && !(trigger.delayed
             && of_a_type

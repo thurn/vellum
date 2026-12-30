@@ -214,6 +214,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }
+        | Effect::DealDamageUnstoppable { .. }
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }

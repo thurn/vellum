@@ -12,6 +12,7 @@ const fn needs_source(effect: &Effect) -> bool {
         Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
+            | Effect::DealDamageUnstoppable { .. }
             | Effect::Keyword(
                 crate::KeywordEffect::DestroyThenDamageByPower { .. }
                     | crate::KeywordEffect::ExcessToController { .. }
@@ -75,6 +76,7 @@ impl Source {
                     Effect::DealDamage { .. }
                         | Effect::DealDamageExcess { .. }
                         | Effect::DealDamageUnpreventable { .. }
+                        | Effect::DealDamageUnstoppable { .. }
                         | Effect::Keyword(
                             crate::KeywordEffect::DestroyThenDamageByPower { .. }
                                 | crate::KeywordEffect::ExcessToController { .. }

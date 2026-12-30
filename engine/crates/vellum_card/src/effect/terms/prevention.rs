@@ -1,5 +1,6 @@
 //! Damage prevention terms for [`crate::Effect::PreventDamage`].
 
+use crate::color::Colors;
 use crate::counter::CounterKind;
 use crate::effect::operands::Operands;
 use crate::effect::{Amount, Objects, Recipients};
@@ -109,6 +110,10 @@ pub enum Follow {
     /// [kind] counters on it": on the permanent the shield is on, even if the damage can't be
     /// prevented (see CR 615.12). Gatta and Luzzu.
     CountersOfDamage(CounterKind),
+    /// "Whenever damage from a source of these colors is prevented this way, you gain that much
+    /// life": on a shield on you against a chosen source, whose colors are read each time
+    /// (see CR 615.5). Samite Ministration.
+    GainLifeFromColors(Colors),
 }
 
 impl Prevention {

@@ -32,6 +32,7 @@ use super::{Recipient, apply, replaced_stacked};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
@@ -140,7 +141,7 @@ impl<L: Layout> Gathered<L> {
         to: Recipient<L>,
         per_token: L::Count,
         mult: u64,
-        preventable: bool,
+        preventable: Preventable,
     ) -> Result<(L::Count, Recipient<L>), Full> {
         if !self.combat {
             super::shared_shield::deal_each(game, (source, preventable), to, &mut |game, one| {

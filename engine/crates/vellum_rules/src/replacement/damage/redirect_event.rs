@@ -66,6 +66,14 @@ pub(super) fn instruction<L: Layout>(
             }
         }
         Some(Recipients::Both(_, Objects::This)) => this,
+        // "... to this creature": one that has left is another object (see CR 400.7), so nothing
+        // starts.
+        Some(Recipients::Permanents(Objects::This)) => {
+            let Some(here) = this.filter(|&this| run.state().permanent(this).is_some()) else {
+                return Ok(Outcome::NOTHING);
+            };
+            Some(here)
+        }
         _ => None,
     };
     let (stored, duration) = stored(run, matching, duration, 0);
@@ -97,7 +105,10 @@ pub(super) fn candidate<L: Layout>(
             Recipient::Player(player),
         ) => player == you,
         (
-            Some(Recipients::Both(..) | Recipients::Permanents(Objects::Target(_))),
+            Some(
+                Recipients::Both(..)
+                | Recipients::Permanents(Objects::Target(_) | Objects::This),
+            ),
             Recipient::Permanent(r),
         ) => at.effect.protected() == Some(r) && s.is_current(r),
         _ => false,

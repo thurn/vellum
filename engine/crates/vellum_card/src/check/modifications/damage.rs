@@ -256,7 +256,13 @@ const fn next_event(
             Some(Recipients::Players(Players::You) | Recipients::Permanents(Objects::Target(_))),
             true,
         ) => true,
-        (Some(Recipients::Both(Players::You, Objects::This)), false) => {
+        (
+            Some(
+                Recipients::Both(Players::You, Objects::This)
+                | Recipients::Permanents(Objects::This),
+            ),
+            false,
+        ) => {
             matches!(matching.source, crate::Filter::Any)
         }
         (None, false) => matches!(matching.source, crate::Filter::OneOf(Objects::This)),

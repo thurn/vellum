@@ -195,6 +195,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }
+        | Effect::DealDamageUnstoppable { .. }
         | Effect::PreventDamage { .. }
         | Effect::AddCounters { .. }
         | Effect::AddCounterOfChoice { .. }

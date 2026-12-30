@@ -271,6 +271,13 @@ const fn all_then(effect: &Effect) -> Checked {
     if matches!(
         effect,
         Effect::PreventDamage {
+            to: Recipients::Players(Players::You),
+            prevention: Prevention::AllThen(Follow::GainLifeFromColors(_)),
+            from: Some(Filter::Any),
+            side: PreventSide::To,
+            then: None,
+            ..
+        } | Effect::PreventDamage {
             to: Recipients::Permanents(Objects::Target(_)),
             prevention: Prevention::AllThen(Follow::Counters(_) | Follow::CountersOfDamage(_)),
             from: None,

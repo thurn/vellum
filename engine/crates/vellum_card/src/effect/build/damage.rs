@@ -570,6 +570,21 @@ pub const fn redirect_next_event_from_chosen_source_to_target(to: Recipients) ->
     redirect_next_event(TO_TARGET, to, true)
 }
 
+/// "The next time damage would be dealt to this creature this turn, that damage is dealt to any
+/// target instead" ([`Rewrite::RedirectNextEvent`]), with [`crate::TargetSpec::any_target`].
+/// Mirrorwood Treefolk.
+pub const fn redirect_next_event_to_this() -> Effect {
+    redirect_next_event(
+        &DamageMatch {
+            source: Filter::Any,
+            to: Some(Recipients::Permanents(Objects::This)),
+            combat: None,
+        },
+        Recipients::target(SpecIx::new(0)),
+        false,
+    )
+}
+
 /// "The next time damage would be dealt to this creature and/or you this turn, that damage is dealt
 /// to any target instead" ([`Rewrite::RedirectNextEvent`]), as Glarecaster says, with
 /// [`crate::TargetSpec::any_target`]. All the damage dealt at that time to either is dealt to the
@@ -683,6 +698,18 @@ pub const fn prevent_combat_to_players() -> Effect {
         None,
         PreventSide::To,
         true,
+    )
+}
+
+/// [`prevent_all_from_chosen_source`] to you, with "whenever damage from a source of `colors` is
+/// prevented this way, you gain that much life". Samite Ministration.
+pub const fn prevent_all_from_chosen_source_and_gain_life(colors: crate::Colors) -> Effect {
+    prevent_damage(
+        Recipients::Players(Players::You),
+        Prevention::AllThen(Follow::GainLifeFromColors(colors)),
+        Some(&Filter::Any),
+        PreventSide::To,
+        false,
     )
 }
 

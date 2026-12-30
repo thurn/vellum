@@ -6,6 +6,7 @@
 //! Implements: none. The damage module declares the rule of the order in which effects apply.
 
 use super::{
+    Preventable,
     Applied, Candidate, Change, Damage, Key, Prevented, rewritten, shown, source_controller,
 };
 use crate::card::Rewrite;
@@ -83,7 +84,7 @@ pub(super) fn also_dealt<L: Layout>(
         amount: crate::combat::stacks::scale_damage::<L>(p.amount, counters.tokens()),
         dealers: Dealers::ONE,
         combat: false,
-        preventable: true,
+        preventable: Preventable::Yes,
         shielded: counters.shielded(to),
     };
     let before = counters.begin_aside();

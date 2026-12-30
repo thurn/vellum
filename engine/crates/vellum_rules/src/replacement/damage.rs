@@ -54,6 +54,30 @@ pub(crate) use prevented::{Prevented, Removal, puts_counters};
 pub(super) use shields::shown;
 pub(crate) use shields::shown_of;
 
+/// Whether an effect says that some damage can't be prevented (see CR 615.12).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Preventable {
+    Yes,
+    No,
+    /// "If [this] would deal damage to a creature, that damage can't be prevented or dealt instead
+    /// to another permanent or player" (see CR 614.9, CR 615.12): read of whatever would be dealt
+    /// it, so it holds too for damage that a redirection moved onto a creature.
+    UnlessCreature,
+}
+
+impl Preventable {
+    /// Whether damage that `to` would be dealt is held by "can't be prevented or dealt instead".
+    fn holds<L: Layout>(self, s: &State<L>, to: Recipient<L>) -> bool {
+        self == Self::UnlessCreature
+            && matches!(to, Recipient::Permanent(r) if s.is_current(r) && s.is_creature(r.slot))
+    }
+
+    /// Whether damage that `to` would be dealt can be prevented.
+    pub(crate) fn of<L: Layout>(self, s: &State<L>, to: Recipient<L>) -> bool {
+        self != Self::No && !self.holds(s, to)
+    }
+}
+
 /// Damage proposed before it is dealt: the proposal that prevention and replacement effects
 /// of damage rewrite ([`damage`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +103,7 @@ pub(crate) struct Damage<L: Layout> {
     /// cards, and [`Change::PreventForDraw`], which has two players draw.
     ///
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
-    pub preventable: bool,
+    pub preventable: Preventable,
     /// The recipient is a permanent whose shield counters' prevention effect has already
     /// removed a counter for damage dealt at the same time, so it prevents this damage
     /// without removing another ([CR 122.1c]): shield counters create "a single prevention
@@ -546,7 +570,7 @@ fn candidates<L: Layout>(
     let used_up = counters.spent();
     let mut found = Candidates::<L>::default();
     let mut add = |c: Candidate<L::Slot>| {
-        if applied.contains(&Some(c.key)) {
+        if applied.contains(&Some(c.key)) || (held && c.change.redirects()) {
             Ok(())
         } else {
             found.push(Some(c))
@@ -557,7 +581,8 @@ fn candidates<L: Layout>(
     // prevention effects of a shield counter and of an ability that puts counters are still
     // applied for their additional effects.
     // Damage replacements that aren't prevention still apply.
-    let preventable = p.preventable && !modifiers::unpreventable(s, t, p);
+    let preventable = p.preventable.of(s, p.to) && !modifiers::unpreventable(s, t, p);
+    let held = p.preventable.holds(s, p.to);
     if t.can(Capability::CounterReplacements) && shield_counters(s, p) {
         add(Candidate {
             key: Key::ShieldCounter,

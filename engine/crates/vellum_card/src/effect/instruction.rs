@@ -359,6 +359,8 @@ pub enum Effect {
     DealDamageExcess { to: Recipients, amount: Amount },
     /// Only this damage can't be prevented (see CR 615.12).
     DealDamageUnpreventable { to: Recipients, amount: Amount },
+    /// Damage to a creature can't be prevented or redirected (see CR 614.9, 615.12).
+    DealDamageUnstoppable { to: Recipients, amount: Amount },
     /// Each source deals damage simultaneously, using its power for [`Amount::Power`] (see CR 120.2b).
     DealDamageFrom {
         from: Objects,

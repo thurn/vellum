@@ -7,7 +7,7 @@ mod instruction;
 
 use instruction::prevention_filter;
 use vellum_card::{
-    ColorWords, Filter, Governed, Objects, Players, Prevention, Recipients, Replaced, Replacement,
+    ColorWords, Colors, Filter, Follow, Governed, Objects, Players, Prevention, Recipients, Replaced, Replacement,
     Rewrite, Words,
 };
 use vellum_kernel::chosen::ChosenValue;
@@ -24,7 +24,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{
-    FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider, RuleKind, ShieldAt, ShieldFilter,
+    ChosenSource, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider, RuleKind, ShieldAt, ShieldFilter,
     ShieldFollow, ShieldScope, State, Zone, ZoneKey,
 };
 use crate::table::GameTable;
@@ -84,7 +84,7 @@ pub(super) fn applies<L: Layout>(
         ShieldFilter::Source(chosen) => {
             let words = s.words_by(None, chosen.filter().words);
             chosen.object() == p.source
-                && filter_at::<L>(t, shield.source, chosen.filter(), source_filter).is_none_or(
+                && filter_at::<L, _>(t, shield.source, chosen.filter(), source_filter).is_none_or(
                     // "That source", chosen before the shield began, is asked for no quality.
                     |filter| {
                         matches!(filter, Filter::OneOf(_))
@@ -130,7 +130,7 @@ pub(super) fn applies<L: Layout>(
                 return covers_group(s, t, p, shield, at, None);
             };
             shield.player == Some(player)
-                && filter_at::<L>(t, shield.source, at, source_filter).is_some_and(|from| {
+                && filter_at::<L, _>(t, shield.source, at, source_filter).is_some_and(|from| {
                     let words = s.words_by(None, at.words);
                     covers_source(s, t, p.source, (shield.source, at), from, player, &words)
                 })
@@ -142,7 +142,7 @@ pub(super) fn applies<L: Layout>(
             covers_group(s, t, p, shield, but.filter(), Some(but.object()))
         }
         ShieldFilter::Sources(at) => {
-            let Some(from) = filter_at::<L>(t, shield.source, at, source_filter) else {
+            let Some(from) = filter_at::<L, _>(t, shield.source, at, source_filter) else {
                 return false;
             };
             // A shield on a permanent follows that object whoever controls it. The card check
@@ -174,14 +174,14 @@ fn covers_group<L: Layout>(
 ) -> bool {
     let (Some(you), Some(filter)) = (
         shield.player,
-        filter_at::<L>(t, shield.source, at, permanent_filter),
+        filter_at::<L, _>(t, shield.source, at, permanent_filter),
     ) else {
         return false;
     };
     let words = s.words_by(None, at.words);
     // "Creatures target opponent controls": the shield is on that player, who must control
     // the permanent now. Otherwise the filter alone says whose permanents it covers.
-    let anyones = filter_at::<L>(t, shield.source, at, named_players_filter).is_none();
+    let anyones = filter_at::<L, _>(t, shield.source, at, named_players_filter).is_none();
     let accepts = |r: ObjectRef<L>| {
         but != Some(r)
             && s.permanent(r).is_some()
@@ -193,7 +193,7 @@ fn covers_group<L: Layout>(
         && dealt_by(s, t, p.source, filter, you, &words)
         && (anyones || dealt_by(s, t, p.source, &YOURS, you, &words));
     (shield.shield.scope).matches(to, by, p.combat)
-        && filter_at::<L>(t, shield.source, at, source_filter).is_none_or(|from| {
+        && filter_at::<L, _>(t, shield.source, at, source_filter).is_none_or(|from| {
             covers_source(s, t, p.source, (shield.source, at), from, you, &words)
         })
 }
@@ -226,7 +226,7 @@ fn covers_source<L: Layout>(
     you: Seat,
     words: &Words,
 ) -> bool {
-    if filter_at::<L>(t, card, at, any_source_filter).is_some() {
+    if filter_at::<L, _>(t, card, at, any_source_filter).is_some() {
         accepts_source(s, t, *from, source, you, words)
     } else {
         dealt_by(s, t, source, from, you, words)
@@ -257,8 +257,8 @@ fn dealt_by<L: Layout>(
 }
 
 /// Reads a filter of a prevention instruction from its `to`, its `from` and how much it prevents.
-pub(super) type FilterOf =
-    fn(&'static Recipients, Option<&'static Filter>, Prevention) -> Option<&'static Filter>;
+pub(super) type FilterOf<T = &'static Filter> =
+    fn(&'static Recipients, Option<&'static Filter>, Prevention) -> Option<T>;
 
 /// The `from` of a prevention instruction, by which the source of its shield is chosen, or which
 /// each source of damage must pass.
@@ -268,6 +268,28 @@ fn source_filter(
     _: Prevention,
 ) -> Option<&'static Filter> {
     from
+}
+
+/// The colors of a source whose prevented damage gains its shield's player life.
+fn life_colors(
+    _: &'static Recipients,
+    _: Option<&'static Filter>,
+    prevention: Prevention,
+) -> Option<Colors> {
+    match prevention {
+        Prevention::AllThen(Follow::GainLifeFromColors(colors)) => Some(colors),
+        _ => None,
+    }
+}
+
+/// Whether the chosen-source shield on `card` gains life for some sources
+/// ([`Follow::GainLifeFromColors`]), and which colors they have.
+pub(super) fn gains_for<L: Layout>(
+    t: &GameTable,
+    card: L::Card,
+    chosen: ChosenSource<L>,
+) -> Option<Colors> {
+    filter_at::<L, _>(t, card, chosen.filter(), life_colors)
 }
 
 /// The `from` of a prevention instruction that any source of damage may pass, not permanents alone.
@@ -366,7 +388,7 @@ pub(super) fn dealt_back_to<L: Layout>(
         }
     };
     let (source, at) = (rider.source(), rider.at());
-    if let Some(filter) = filter_at::<L>(t, card, at, read) {
+    if let Some(filter) = filter_at::<L, _>(t, card, at, read) {
         // The card check asks for a filter that no player's point of view changes.
         let words = s.words_by(None, at.words);
         if !accepts_source(s, t, *filter, source, s.turn().active(), &words) {
@@ -378,12 +400,12 @@ pub(super) fn dealt_back_to<L: Layout>(
 
 /// The filter of a shield of the card `card`, which `read` finds in the prevention
 /// instruction of the ability that made it, or of one of that ability's modes.
-fn filter_at<L: Layout>(
+fn filter_at<L: Layout, T>(
     t: &GameTable,
     card: L::Card,
     at: FilterAt,
-    read: FilterOf,
-) -> Option<&'static Filter> {
+    read: FilterOf<T>,
+) -> Option<T> {
     body_of(t, card, at.face, at.ability)
         .and_then(|body| prevention_filter(body, read))
         .or_else(|| {
@@ -512,6 +534,9 @@ pub(super) fn candidate<L: Layout>(
         }
         ShieldFilter::Follows(follow) => {
             shield_follows::change(s, t, &shield, follow, preventable)?
+        }
+        ShieldFilter::Source(chosen) if gains_for::<L>(t, shield.source, chosen).is_some() => {
+            (Change::PreventLinked, shown_of(s, t, shield.source, shield.player)?)
         }
         ShieldFilter::Any
         | ShieldFilter::CreatedBy(_)

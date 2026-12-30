@@ -200,6 +200,14 @@ impl Trigger {
         }
     }
 
+    /// "Whenever this creature becomes blocked by a creature of that color this turn": as
+    /// [`Trigger::of_the_chosen_type`], but the value that the resolution making the delayed
+    /// ability chose is a color, which the ability keeps and each blocker is read for. Zombie Boa.
+    #[must_use]
+    pub const fn of_the_chosen_color(self) -> Trigger {
+        self.of_the_chosen_type()
+    }
+
     /// "At the beginning of the [step] on your next turn": a delayed ability that waits through
     /// the rest of this turn, though it is its controller's, and every other player's turn. It
     /// ends unused if that turn never reaches the step ([CR 603.7b]): "A delayed triggered

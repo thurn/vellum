@@ -63,7 +63,8 @@ pub struct Trigger {
     /// resolution making it chose ([`Trigger::with_the_chosen_name`]).
     pub chosen_name: bool,
     /// Whether this delayed trigger happens only to a spell of the creature type that the
-    /// resolution making it chose ([`Trigger::of_the_chosen_type`]).
+    /// resolution making it chose ([`Trigger::of_the_chosen_type`]). On a "becomes blocked by"
+    /// trigger the chosen value is the blocker's color ([`Trigger::of_the_chosen_color`]).
     pub chosen_type: bool,
     /// "Whenever you and/or at least one permanent you control becomes the target": you count
     /// beside the permanents the subject accepts, and one spell or ability that targets any

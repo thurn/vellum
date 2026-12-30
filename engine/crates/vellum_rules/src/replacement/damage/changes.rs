@@ -179,6 +179,21 @@ pub(super) enum Change {
 }
 
 impl Change {
+    /// Whether it deals the damage to another permanent or player (see CR 614.9).
+    pub(super) fn redirects(self) -> bool {
+        matches!(
+            self,
+            Self::RedirectTo { .. }
+                | Self::RedirectToChosen
+                | Self::RedirectToController
+                | Self::RedirectNext
+                | Self::RedirectNextEvent
+                | Self::MayTake
+        )
+    }
+}
+
+impl Change {
     /// Whether it prevents the damage and has cards drawn for it.
     pub(super) fn has_cards_drawn(self) -> bool {
         matches!(

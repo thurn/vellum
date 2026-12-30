@@ -164,9 +164,23 @@ impl Ctx {
             TriggerEvent::BecomesBlocked { by: None } if trigger.batched => {
                 "become blocked".to_owned()
             }
-            TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),
+            TriggerEvent::BecomesBlocked { by } => {
+                let blocked = self.blocked_by("becomes blocked", by);
+                if trigger.chosen_type {
+                    format!("{blocked} of that color")
+                } else {
+                    blocked
+                }
+            }
             TriggerEvent::BecomesBlockedByAtLeast(n) => {
                 format!("becomes blocked by {} or more creatures", number(n))
+            }
+            TriggerEvent::BlocksOrBecomesBlocked { by: Some(by) } if trigger.batched => {
+                format!(
+                    "blocks or {}{}",
+                    self.blocked_by_one_or_more(*by),
+                    this_combat(trigger)
+                )
             }
             TriggerEvent::BlocksOrBecomesBlocked { by } => {
                 let blocked = self.blocked_by("blocks or becomes blocked", by);
