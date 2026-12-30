@@ -122,7 +122,6 @@ fn update(
     if let (LeaseOp::Acquire { .. }, Some(current)) = (op, &current)
         && !held
     {
-        let index = waiters.iter().position(caller);
         let asker = LeaseWaiter {
             holder: holder.clone(),
             machine: Some(machine.to_owned()),
@@ -130,25 +129,10 @@ fn update(
             lost,
             pushes,
             recheck_s,
-            passed: index.map_or(0, |index| waiters[index].passed),
+            passed: 0,
         };
-        // The queue as it would be with the caller in it, which only its head may leave.
-        let mut queue = waiters.clone();
-        match index {
-            Some(index) => queue[index] = asker,
-            None => queue.push(asker),
-        }
-        sort(&mut queue);
-        if active || !caller(&queue[0]) {
-            let joins = index.is_none() || waiters.len() != current.waiters.len();
-            return wait(
-                conn,
-                current,
-                &queue,
-                &asking,
-                (!no_queue).then_some(joins),
-                now,
-            );
+        if let Some(busy) = turn_away(conn, current, &waiters, asker, !no_queue, now)? {
+            return Ok(busy);
         }
     }
 
@@ -484,6 +468,40 @@ impl Caller<'_> {
         waiter.holder == self.holder
             && waiter.machine.as_deref().unwrap_or(self.machine) == self.machine
     }
+}
+
+/// Puts `asker` in its place among `waiters` and answers it busy when `current` is still held,
+/// or when another waiter is ahead of it: only the head of the queue takes a free lease. `None`
+/// when `asker` may take it. It joins the queue when `queues`.
+fn turn_away(
+    conn: &Connection,
+    current: &Lease,
+    waiters: &[LeaseWaiter],
+    mut asker: LeaseWaiter,
+    queues: bool,
+    now: Timestamp,
+) -> Result<Option<LeaseReply>> {
+    let holder = asker.holder.clone();
+    let machine = asker.machine.clone().unwrap_or_default();
+    let caller = Caller {
+        holder: &holder,
+        machine: &machine,
+    };
+    let index = waiters.iter().position(|w| caller.is(w));
+    let joins = index.is_none() || waiters.len() != current.waiters.len();
+    let mut queue = waiters.to_vec();
+    match index {
+        Some(index) => {
+            asker.passed = queue[index].passed;
+            queue[index] = asker;
+        }
+        None => queue.push(asker),
+    }
+    sort(&mut queue);
+    if current.expires_at <= now && caller.is(&queue[0]) {
+        return Ok(None);
+    }
+    wait(conn, current, &queue, &caller, queues.then_some(joins), now).map(Some)
 }
 
 /// Answers an acquire of a lease someone else holds, or that is free but promised to the head
