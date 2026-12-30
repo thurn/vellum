@@ -7,6 +7,7 @@
 //! you're the monarch, you may create a token that's a copy of it. If you're not the monarch, you
 //! may have this enchantment become a copy of it, except it has this ability.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
