@@ -5,6 +5,7 @@
 //! Choose three target creature cards in your graveyard. Return two of them at random to the
 //! battlefield and put the other on the bottom of your library.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

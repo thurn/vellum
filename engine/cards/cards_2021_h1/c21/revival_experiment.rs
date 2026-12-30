@@ -5,6 +5,7 @@
 //! For each permanent type, return up to one card of that type from your graveyard to the
 //! battlefield. You lose 3 life for each card returned this way. Exile Revival Experiment.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
