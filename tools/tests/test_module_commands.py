@@ -733,9 +733,7 @@ def test_mixed_roles_share_setup_within_one_invocation(
                 if package.startswith("vellum_module_")
             ]
             lines = [
-                json.dumps(
-                    {"reason": "compiler-artifact", "manifest_path": str(path)}
-                )
+                json.dumps({"reason": "compiler-artifact", "manifest_path": str(path)})
                 for path in manifests
             ]
             lines.append('{"reason":"build-finished","success":true}')
@@ -755,7 +753,7 @@ def test_mixed_roles_share_setup_within_one_invocation(
         return b"{}"
 
     reads: Counter[str] = Counter()
-    real_read = Path.read_text
+    real_read: Callable[..., str] = Path.read_text
 
     def read(path: Path, *args: str, **options: str) -> str:
         if path.is_relative_to(module_root.resolve()):
