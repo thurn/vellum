@@ -226,6 +226,28 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
     assert not metadata_files[0].exists()
 
 
+def test_a_target_name_that_members_share_is_passed_to_cargo_once() -> None:
+    def package(name: str, *tests: str) -> dict[str, Any]:
+        targets = [{"kind": ["lib"], "name": name, "test": True}]
+        targets += [{"kind": ["test"], "name": t, "test": True} for t in tests]
+        return {"name": name, "targets": targets}
+
+    cli = package("ignite_cli", "integration")
+    git = package("ignite_git", "trees")
+    run = ["run", "--workspace"]
+    before = ["cargo", "nextest", "run", "--lib", "--test", "trees", "--workspace"]
+    assert gate_targets.command(run, [cli, git]) == before
+
+    # A manifest change: a member gains a test that shares a name, and a new one.
+    hub = package("ignite_hub", "trees", "actions")
+    assert gate_targets.command(run, [cli, git, hub]) == [
+        *before[:-1],
+        "--test",
+        "actions",
+        "--workspace",
+    ]
+
+
 def test_fuzz_audit_prebuild_matches_both_runtime_harnesses() -> None:
     from vellum_tools.ignite import rest
 

@@ -5780,5 +5780,10 @@
     "label": "A landing no longer builds the scenario runner or another copied program again for the same inputs after a disk cleanup deleted build outputs in its tree. The cleanup made Ignite forget every build of the tree, though the copied programs were still there. In a fixture of two landing passes with the same program inputs, the second pass runs no build instead of one, and a changed card or rule still builds. On December 29, 2026, one landing spent 371 seconds on such a repeat after two cleanups.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Ignite's test target selector passes `--test <name>` or `--bin <name>` to Cargo once when several workspace members have a target of that name, on the express, gate and integration paths that share it. No two members share a name today, so today's commands are unchanged and no time is saved yet. To compare in the next round, the six-hour release queue baseline before this change was 30 landings per hour, a median of 20 minutes and a p90 of 50 minutes.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]
