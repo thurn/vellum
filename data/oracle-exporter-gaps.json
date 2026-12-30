@@ -91,6 +91,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Contaminant Grafter",
+    "scenario": "generated 108: choose from a hand without a match after drawing on the battlefield",
+    "gap": "The card drawn at the end step leaves no land in hand, so XMage asks no question about putting one onto the battlefield, and the exporter still writes a choice for it."
+  },
+  {
+    "oracle": "xmage",
     "card": "Debt of Loyalty",
     "scenario": "Debt of Loyalty's shield is told apart once its card is gone",
     "gap": "Vellum's controller of the creature declines the one named shield, which means the shield that only regenerates. The exporter gives XMage no answer for that, and XMage takes Debt of Loyalty's shield or stops at the choice."
@@ -124,6 +130,12 @@
     "card": "For the Ancestors",
     "scenario": "generated 46: dig through 6 distinct cards and draw next turn from hand",
     "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Glistening Sphere",
+    "scenario": "Glistening Sphere makes three of one color once corrupted",
+    "gap": "Forge does not pay Ball Lightning's {R}{R}{R} from the Sphere's corrupted ability, so the cast is not played. XMage plays the scenario."
   },
   {
     "oracle": "forge",
