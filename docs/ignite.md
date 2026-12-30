@@ -1573,15 +1573,16 @@ Rules for trees:
   client's build does not wait for engine tests that are only running. The
   command also lets those builds in while it is queued for cores, because its
   Cargo has not started. When its cores come, it takes the crates back before it
-  starts. If a build is adding to them, it returns the cores, waits for the build
-  and asks again from its first place in the queue. A verb process holds these
-  locks while the daemon holds the queue, so `host-run` has two answers for this:
-  `lend` and `granted` (`host/handoff.rs`). A listing keeps its crates. A command
-  that finds a product out of date once it has the locks takes every directory
-  alone, and so does one that has to clear a damaged build there. A shell's
-  Cargo command could write anywhere, so it holds the whole tree. One lock for
-  the whole tree made the client's build wait three minutes on release train 32
-  (December 23) for a listing that read only the engine's programs.
+  starts. If a build is adding to them, it returns the cores, waits for the
+  build and asks again from its first place in the queue. A verb process holds
+  these locks while the daemon holds the queue, so `host-run` has two answers
+  for this: `lend` and `granted` (`host/handoff.rs`). A listing keeps its
+  crates. A command that finds a product out of date once it has the locks takes
+  every directory alone, and so does one that has to clear a damaged build
+  there. A shell's Cargo command could write anywhere, so it holds the whole
+  tree. One lock for the whole tree made the client's build wait three minutes
+  on release train 32 (December 23) for a listing that read only the engine's
+  programs.
 - A product that lists its `programs` is copied when its build ends, and a
   command that needs it runs the copy and holds no output directory
   (`build/programs.rs`). So `rust-tests` builds while a check runs the programs
