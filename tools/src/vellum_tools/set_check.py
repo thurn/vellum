@@ -22,7 +22,7 @@ A card that already fails does not go on to `oracles` and `ui`: it has to be run
 and those two steps cost far more than the three before them. That is a card that fails `build`,
 `render` or `play`, one edited without recording that someone read it, and one that had passed
 before and is now unproven. The other cards of the batch go on. The command line client, which
-only `ui` needs, is built when a card gets that far.
+only `ui` needs, is built when a card gets that far. A batch of only unread edits runs no step.
 
 What a run finds is a failure or a debt. A failure means the card is wrong. A debt means that
 something is not settled yet (`provisional.DEBTS`), and `--mark` writes the debts on the
@@ -129,6 +129,8 @@ class Verdicts:
     moments: list[str] = field(default_factory=list)
     # The cards that failed before `oracles` and `ui`, so those steps did not run them.
     skipped: list[str] = field(default_factory=list)
+    # The batch, when every card failed on its file alone and no step ran.
+    unbuilt: list[str] = field(default_factory=list)
 
     def owe(self, name: str, debt: str) -> None:
         self.debts.setdefault(name, set()).add(debt)
@@ -491,6 +493,9 @@ def verify(
                 f"`just set read {shlex.quote(one.name)}`",
                 "marker:edited draft",
             )
+    if all(report.failures[c.name] for c in cards):
+        found.unbuilt = [c.name for c in cards]
+        return found
     alive: list[driver.Card] = list(cards)
 
     def begin(name: str, count: int | None = None) -> driver.Timer:
@@ -598,6 +603,12 @@ def lines(
         out += [
             "",
             f"Not run through `oracles` or `ui`, having failed first: {', '.join(found.skipped)}.",
+            "The full check, which they still need, may find more.",
+        ]
+    if found.unbuilt:
+        out += [
+            "",
+            f"Not built or tested, having failed first: {', '.join(found.unbuilt)}.",
             "The full check, which they still need, may find more.",
         ]
     if cold := [
@@ -754,7 +765,8 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
     )
     print(
         f"\n{len(cards) - len(failed)} of {len(cards)} cards pass, in "
-        f"{time.monotonic() - start:.0f} s ({spent}). Everything found: {destination}"
+        f"{time.monotonic() - start:.0f} s{f' ({spent})' if spent else ''}. "
+        f"Everything found: {destination}"
     )
     if failed:
         print(

@@ -5805,5 +5805,10 @@
     "label": "A ticket whose change a release train excluded closes by itself once a later train has shipped the change with a verified fix and both branches still hold it. After one worker is refused `ignite close` on such a ticket and releases it, no second worker is sent to it. On December 29, 2026 two cloud workers spent 58 and 10 minutes on a ticket whose menus had already shipped.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` no longer builds, renders or plays a batch in which every card was edited without being read, which the files alone show. In a fixture of two such cards, a run makes no card command instead of a build, a render and a play, with the same failures and retry commands. Mixed batches run as before.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
