@@ -11,8 +11,7 @@ use crate::prelude::*;
 
 static FOUND: Revealed = Revealed::new(
     PutTo::Battlefield { tapped: false },
-    LibraryRest::Bottom,
-    LibraryOrder::Random,
+    LibraryRest::Bottom(LibraryOrder::Random),
 );
 
 static TRICK: Effect = sequence(&[

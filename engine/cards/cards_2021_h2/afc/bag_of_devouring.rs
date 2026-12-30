@@ -53,4 +53,5 @@ pub static CARD: CardDef = Printed::BagOfDevouring
         Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP, CostPart::SACRIFICE]))
             .effect(&DISGORGE),
     ])
+    .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();
