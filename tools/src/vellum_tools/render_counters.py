@@ -23,3 +23,23 @@ def drop_additional_counter(text: str, context: Context) -> str:
     the battlefield with an additional +1/+1 counter on it" becomes "... with a +1/+1 counter on
     it"."""
     return ADDITIONAL_COUNTER.sub(r"\1a \2", text)
+
+
+def drop_choice_of_counter(text: str, context: Context) -> str:
+    """Writes "put your choice of a reach or haste counter" as "put a reach or haste
+    counter". Its controller chooses the kind either way, and Oracle text says both."""
+    return re.sub(
+        r"\b(put) your choice of (an? [^.\"\n]*?\bcounter\b)",
+        r"\1 \2",
+        text,
+        flags=re.IGNORECASE,
+    )
+
+
+def unify_not_a_subtype(text: str, context: Context) -> str:
+    """Writes "Vampire that isn't a Demon" as "non-Demon Vampire"."""
+    return re.sub(
+        r"(?<!\bor )(?<!\band )\b([A-Z][a-z]+) that isn't an? ([A-Z][a-z]+)\b",
+        r"non-\2 \1",
+        text,
+    )

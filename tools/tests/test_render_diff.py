@@ -794,3 +794,26 @@ def test_the_sacrificed_creatures_power_matches_that_creatures_power() -> None:
     assert card_words.spoken(oracle) != card_words.spoken(
         cost + "Create X 2/2 black Zombie creature tokens, where X is your power."
     )
+
+
+def test_drop_choice_of_counter_keeps_the_kinds_offered() -> None:
+    name = "Trainer"
+    oracle = [Face(name, "Put your choice of a reach or haste counter on it.")]
+    assert render_diff.compare(
+        name, oracle, [Face(name, "Put a reach or haste counter on it.")]
+    ).matches
+    assert not render_diff.compare(
+        name, oracle, [Face(name, "Put a reach or menace counter on it.")]
+    ).matches
+
+
+def test_unify_not_a_subtype_keeps_the_subtype_left_out() -> None:
+    name = "Clergy"
+    oracle = [Face(name, "Target Vampire that isn't a Demon gains flying.")]
+    assert render_diff.compare(
+        name, oracle, [Face(name, "Target non-Demon Vampire gains flying.")]
+    ).matches
+    for other in ("Target non-Elf Vampire", "Target Vampire"):
+        assert not render_diff.compare(
+            name, oracle, [Face(name, f"{other} gains flying.")]
+        ).matches

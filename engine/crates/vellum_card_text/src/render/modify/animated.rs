@@ -320,7 +320,15 @@ impl Ctx {
             }
             return Some((text, false));
         }
-        let who = self.objects(objects);
+        // "Other Clues you control become 6/6 Plant creatures", unless the card says each.
+        let several = if self.says_each() {
+            None
+        } else {
+            self.others_together(objects)
+        };
+        let plural = several.is_some();
+        self.plural |= plural;
+        let who = several.unwrap_or_else(|| self.objects(objects));
         let mut words: Vec<_> = (base.iter())
             .map(|(power, toughness)| format!("{power}/{toughness}"))
             .collect();
@@ -332,7 +340,11 @@ impl Ctx {
         words.extend(colors);
         words.extend(subtypes.into_iter().map(str::to_owned));
         words.extend(types(creature).iter().map(ToString::to_string));
-        let mut text = format!("{who} becomes {}", with_article(&words.join(" ")));
+        let mut text = if plural {
+            format!("{who} become {}s", words.join(" "))
+        } else {
+            format!("{who} becomes {}", with_article(&words.join(" ")))
+        };
         let mut has = gained;
         if all_types {
             has.push("all creature types".into());
@@ -356,7 +368,11 @@ impl Ctx {
             text.push_str(name);
         }
         if added {
-            text.push_str(" in addition to its other types");
+            text.push_str(if plural {
+                " in addition to their other types"
+            } else {
+                " in addition to its other types"
+            });
         }
         if let Some(size) = size {
             text.push_str(" and gains ");

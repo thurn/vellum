@@ -46,7 +46,10 @@ impl Ctx {
     /// How often a pass is made: "three times", and "that many times" of what the event
     /// carried, which is a count here and not "that amount".
     fn times_said(&mut self, times: Amount) -> String {
-        match self.amount(times) {
+        if let Amount::Fixed(n) = times {
+            return format!("{} times", crate::render::words::number(n));
+        }
+        match self.number_or_x(times) {
             said if said == "that amount" => "that many times".to_owned(),
             said => format!("{said} times"),
         }

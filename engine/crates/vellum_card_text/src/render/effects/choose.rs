@@ -469,7 +469,7 @@ impl Ctx {
         let names: Vec<String> = kinds.iter().map(|kind| kind.name().to_owned()).collect();
         let which = super::super::words::list(&names, "or");
         vec![self.clause(Players::You, ("put", "puts"), |c| {
-            format!("a {which} counter on {}", c.each_of(objects))
+            format!("your choice of a {which} counter on {}", c.each_of(objects))
         })]
     }
 }
