@@ -5765,5 +5765,10 @@
     "label": "A shared resource such as the oracle engines no longer stands unused for a tip round's check or a platform sweep that cannot start yet, because it waits for memory or another resource, or, for a sweep, a core. A landing's check that can start plays meanwhile. Before, `ignite` reported such a landing as waiting for a resource that nothing held. The number of commands that hold a resource at once is unchanged.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A build of the engine's tests no longer compiles eight libraries a second time as test programs that hold no tests (`vellum_card_shared`, `vellum_console`, `vellum_exhaust`, `vellum_messages`, `vellum_messages_build`, `vellum_module`, `vellum_module_testing` and `vellum_scenario_types`). A build of the whole engine side compiles 8 fewer units, 5 of which every change to the card vocabulary had rebuilt. The same tests run.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
