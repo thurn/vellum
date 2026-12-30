@@ -716,7 +716,10 @@ pub(super) fn with_duration(
             ]
         )
         && text.contains(" for each ");
-    if counted_after_keywords || duration_leads(modifications, duration) {
+    // "Until end of turn, target creature you control gains "{0}: ..." Only you may activate this
+    // ability.": the sentence after the quotation marks is the last one.
+    let sentence_after_quote = duration == Duration::EndOfTurn && text.ends_with("ability.");
+    if counted_after_keywords || sentence_after_quote || duration_leads(modifications, duration) {
         let until = if duration == Duration::UntilYourNextTurn {
             "until your next turn"
         } else {

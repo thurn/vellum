@@ -1,12 +1,17 @@
 //! The list of purposes, one entry per question a prompt can be for.
 //!
-//! A new entry goes at the end. The derived `Hash` of a [`Purpose`](super::Purpose) is its place
-//! in this list, and a game state with a question pending hashes it, so an entry added in the
-//! middle changes the hashes that the champion benchmark pins.
+//! The list is long, so its second part is in `later.rs`, whose macro adds that part after the
+//! entries here. A new entry goes at the end of that file. The derived `Hash` of a
+//! [`Purpose`](super::Purpose) is its place in the whole list, and a game state with a question
+//! pending hashes it, so an entry added in the middle changes the hashes that the champion
+//! benchmark pins.
 
 use super::Shape;
 
-purposes! {
+#[macro_use]
+mod later;
+
+with_later_purposes! {
     /// What to do with priority
     /// ([CR 117.1](https://yawgatog.com/resources/magic-rules/#R1171)): "The player with
     /// priority may cast spells, activate abilities, and take special actions." One pick: a
@@ -681,180 +686,4 @@ purposes! {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     ChooseNumber = "choose-number" => Number,
-    /// The chapter a Saga with read ahead starts on, chosen as it enters
-    /// ([CR 702.155b](https://yawgatog.com/resources/magic-rules/#R702155b),
-    /// [CR 715.3b](https://yawgatog.com/resources/magic-rules/#R7153b)). The prompt is about the
-    /// Saga, and an answer is a number from 1 to its final chapter number.
-    ReadAhead = "read-ahead" => Mode,
-    /// Whether to put a counter on a permanent or remove one from it
-    /// ([`crate::CounterChoice::PutOrRemoveCounter`]), chosen as the ability resolves
-    /// (see CR 608.2d): yes puts it and no removes it. The question is about the permanent, and
-    /// [`Prompt::most`] is the place of the counter's kind in [`crate::CounterKind::ALL`].
-    PutOrRemoveCounter = "put-or-remove-counter" => YesNo,
-    /// A planeswalker type, chosen as a permanent enters ([CR 205.3j]): "Planeswalkers have their
-    /// own unique set of subtypes; these subtypes are called planeswalker types." Asked as
-    /// [`Purpose::CreatureType`] is.
-    ///
-    /// [CR 205.3j]: https://yawgatog.com/resources/magic-rules/#R2053j
-    PlaneswalkerType = "planeswalker-type" => Catalog,
-    /// How many times to pay an optional repeated mana cost as an effect resolves
-    /// ([`crate::Effect::MayPayUpTo`], [CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)).
-    /// [`Prompt::cost`] is one payment's mana cost and [`Prompt::count`] is the cap `most`. An
-    /// answer is a number from 0 to the most the player can afford (at most `most`).
-    PayUpTo = "pay-up-to" => Number,
-    /// Cards from a reveal, up to one of each card type among the noncreature spells the player
-    /// cast this turn ([`crate::Taken::OneOfEachCastNoncreatureType`]). A card counts only for
-    /// those types: an artifact creature is an artifact here, never a creature.
-    TakeByCastType = "take-by-cast-type" => Pick,
-    /// Which kind of card an opponent is to guess about
-    /// ([`crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses`]), chosen as the ability
-    /// resolves (see CR 608.2d): yes is land and no is nonland.
-    ChooseLandOrNonland = "choose-land-or-nonland" => YesNo,
-    /// An opponent's guess whether the top card of the asker's library is of the chosen kind
-    /// ([`crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses`]). [`Prompt::most`] is 1 when
-    /// the kind is land and 0 when it is nonland.
-    GuessTopCardKind = "guess-top-card-kind" => YesNo,
-    /// An optional removal of counters from an ability's source, as the cost an effect offers
-    /// (see CR 118.12), whether a may clause or an unless clause offers it. The prompt's count
-    /// is how many, and its most is the kind of counter as an index into [`CounterKind::ALL`].
-    RemoveCounters = "remove-counters" => YesNo,
-    /// Colorless or a color, for "protection from colorless or from the color of your choice"
-    /// ([`crate::Protection::ColorlessOrChosenColor`]). The five colors are offered as
-    /// [`Purpose::Color`] offers them, and colorless after them.
-    ColorOrColorless = "color-or-colorless" => Catalog,
-    /// Which card to copy, of those an instruction names
-    /// ([`crate::ChoiceEffect::ChooseUnchosenCardCopy`]), chosen as the ability resolves (see
-    /// CR 608.2d). Each option is the number the game table gives the card's definition, in the
-    /// card's order. It is no [`Purpose::CardName`], which numbers names by their place in the
-    /// game table and so has no number for a name past the 254th.
-    CardToCopy = "card-to-copy" => Mode,
-    /// Which permanent one counter goes on, for an instruction that puts one of each kind on
-    /// permanents its player chooses ([`crate::CounterChoice::PutEachKindAmong`]). The prompt's
-    /// count is the kind of counter's place in [`crate::CounterKind::ALL`]
-    /// ([`super::Prompt::put_counter_on`]), and the prompt is about what was already picked for the
-    /// kinds before.
-    PutCounterOn = "put-counter-on" => Pick,
-    /// The tapped permanents an "Untap N tapped ... you control" cost untaps
-    /// ([`crate::CostPart::untap_n`], CR 601.2h), as many as [`Prompt::most`] says are left. Halo
-    /// Fountain asks it.
-    UntapCost = "untap-cost" => Pick,
-    /// Find cards that do not share a power with any previous pick.
-    SearchDifferentPowers = "search-different-powers" => Pick,
-    /// Which of two piles exiled face down (see CR 406.3): first ([`Part::First`]) which one the
-    /// player turns face up, then ([`Part::Second`]) which one an opponent chooses, answered as
-    /// [`Purpose::ChoosePile`] is: 0 is the pile the question is about, and 1 the other cards of
-    /// the prompt's count that are exiled with what is resolving.
-    ExiledPiles = "exiled-piles" => Mode,
-    /// Choose where to throw a card on the selected player's mat.
-    Throw = "throw" => Throw,
-    /// The cards opponents own in exile that a cost puts into their owners' graveyards
-    /// ([`crate::CostPart::process`], see CR 601.2h), as many as [`Prompt::most`] says are left. A card
-    /// that lies face down and that the player may not look at stands for the pile it is in (see
-    /// CR 406.4).
-    Process = "process" => Pick,
-    /// Whether to reveal this turn's first draw for a permanent's linked ability.
-    RevealFirstDraw = "reveal-first-draw" => YesNo,
-    /// Riot's choice, asked before the permanent enters ([CR 702.136a]): "You may have this
-    /// permanent enter with an additional +1/+1 counter on it. If you don't, it gains haste."
-    /// Yes takes the counter and no takes haste. The question is about the entering permanent.
-    ///
-    /// [CR 702.136a]: https://yawgatog.com/resources/magic-rules/#R702136a
-    Riot = "riot" => YesNo,
-    /// Of several spells or abilities copied at the same time, the one whose copy goes on the stack
-    /// next, under the copies made after it (see CR 405.3). Asked while two or more are left to
-    /// copy.
-    CopyOrder = "copy-order" => Pick,
-    /// The order in which the copies of one spell go on the stack, where each copy has a target of
-    /// its own (see CR 405.3). The candidates are the permanents that still need their copy. The
-    /// first taken is the target of the copy that goes on the stack first and so resolves last.
-    CopyTargetOrder = "copy-target-order" => Order,
-    /// The creature its controller encodes a resolving spell card with cipher on, or none
-    /// ([CR 702.99a]): "you may exile this card encoded on a creature you control". The question is
-    /// about the spell.
-    ///
-    /// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
-    EncodeCreature = "encode-creature" => Pick,
-    /// Whether, and how, to cast a copy of a card encoded on the creature that dealt combat damage
-    /// (see CR 702.99a), as [`Purpose::CastOffer`] asks of any other card.
-    CastEncodedCopy = "cast-encoded-copy" => Mode,
-    /// A player's guess whether a privately chosen card's mana value is greater than
-    /// [`Prompt::count`] ([`crate::ChoiceEffect::GuessChosenManaValue`], see CR 608.2d). Option 0
-    /// is greater than `count` and option 1 is `count` or less.
-    GuessManaValue = "guess-mana-value" => Mode,
-    /// Artifacts or a color, as an effect that gives "protection from artifacts or from the
-    /// color of your choice" asks ([`crate::Protection::ArtifactOrChosenColor`]). The five
-    /// colors are offered as [`Purpose::Color`] offers them, and artifacts after them.
-    ArtifactOrColor = "artifact-or-color" => Catalog,
-    /// Whether to prevent some of the damage a source would deal to a player, as the effect of a
-    /// permanent lets its controller ("you may prevent X of that damage", see CR 615.1). The
-    /// prompt's count is how much, and it names the player ([`Prompt::prevents_damage_to`]). The
-    /// question is about the source, or about nothing once that has left.
-    ///
-    /// [`Prompt::prevents_damage_to`]: super::Prompt::prevents_damage_to
-    MayPrevent = "may-prevent" => YesNo,
-    /// Cards in the hand to reveal as a permanent enters, for an ability other than amplify
-    /// ([`EntryAction::RevealFromHand`](crate::EntryAction::RevealFromHand)): "As this enters, you
-    /// may reveal any number of other artifact cards from your hand." One pick at a time, each card
-    /// picked leaving the list, the end offered first. A resolving
-    /// [hand reveal](crate::ChoiceEffect::MayRevealAnyNumberFromHand) also names the filter
-    /// so the player can select all the cards together before submitting.
-    RevealAsEnters = "reveal-as-enters" => Pick,
-    /// Keep exactly [`Prompt::count`] permanents before the rest are sacrificed. One pick at a
-    /// time, with [`Prompt::most`] still to pick. A player with no more than that many isn't asked.
-    KeepExactly = "keep-exactly" => Pick,
-    /// Whether an attacking creature's combat damage is divided among the defending player and
-    /// creatures they control ([`crate::Assigns::DividedAmongDefendingAndCreatures`]): yes goes on
-    /// to ask for each creature's share, no assigns it as usual (see CR 510.1). Asked in each
-    /// combat damage step in which the creature assigns damage. The prompt is about the creature.
-    AssignDivided = "assign-divided" => YesNo,
-    /// The creature type a text-changing effect replaces, as [`Purpose::ReplaceWord`] asks of a
-    /// color word or a basic land type (see CR 612.1).
-    ReplaceCreatureType = "replace-creature-type" => Catalog,
-    /// The creature type that replaces the chosen one.
-    NewCreatureType = "new-creature-type" => Catalog,
-    /// Which of the coins a player flipped for one flip they keep, where the coins differ
-    /// ([`crate::Rewrite::FlipTwoIgnoreOne`]). Yes keeps one that won the flip, or that came up heads
-    /// where [`Prompt::most`] is 1 because no player wins or loses that flip (see CR 705.2). No
-    /// keeps the other.
-    KeepFlip = "keep-flip" => YesNo,
-    /// How much extra mana to pay for counters on the permanent as it enters.
-    PayMoreForCounters = "pay-more-for-counters" => Number,
-    /// The Jace planeswalker token that gets the loyalty counters of empower Jace, asked of a
-    /// player who controls several (see CR 701.71a).
-    EmpowerJace = "empower-jace" => Pick,
-    /// An opponent's guess whether a card with the named name is in the asker's hand
-    /// ([`crate::ChoiceEffect::NameCardOpponentGuessesInHand`]). [`Prompt::most`] is the name's
-    /// number.
-    GuessCardInHand = "guess-card-in-hand" => YesNo,
-    /// Whether to reveal your hand after that guess. [`Prompt::most`] is 1 when the guess was
-    /// wrong, so revealing draws a card.
-    MayRevealHand = "may-reveal-hand" => YesNo,
-    /// Whether to flip another coin, having won [`Prompt::most`] flips
-    /// ([`crate::ChoiceEffect::FlipUntilLossOrStop`]). [`Prompt::count`] is the most wins that
-    /// earn anything.
-    FlipAgain = "flip-again" => YesNo,
-    /// A bid of life: any number from the count up is a bid, and a lower one passes.
-    BidLife = "bid-life" => Number,
-    /// Which option of a vote to vote for ([`crate::ChoiceEffect::Vote`],
-    /// [CR 701.38a](https://yawgatog.com/resources/magic-rules/#R70138a)). An answer is the
-    /// option's place among those the card lists, and every option is offered.
-    Vote = "vote" => Mode,
-    /// Alpha, beta or gamma ([`crate::Sector::ALL`]): the sector a creature is assigned to, which
-    /// the prompt is about (see CR 704.5u), or about nothing the one an effect acts on.
-    Sector = "sector" => Mode,
-    /// A source of damage ([CR 609.7a](https://yawgatog.com/resources/magic-rules/#R6097a)):
-    /// "a permanent; a spell on the stack (including a permanent spell)".
-    DamageSource = "damage-source" => Pick,
-    /// "Choose a nonbasic land type." ([CR 205.3e], [CR 205.3i]).
-    ///
-    /// [CR 205.3e]: https://yawgatog.com/resources/magic-rules/#R2053e
-    /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
-    NonbasicLandType = "nonbasic-land-type" => Catalog,
-    /// The next object to change a time counter on, or the end
-    /// ([`crate::CounterChoice::TimeTravel`]). Each pick leaves the list, and
-    /// [`Purpose::PutOrRemoveCounter`] follows for each once the picks end.
-    TimeTravel = "time-travel" => Pick,
-    /// Whether to vote an additional time, where another player chooses how each player votes
-    /// ([`crate::Governed::ChooseVotes`]) and so is asked for the vote itself.
-    MayVoteAgain = "may-vote-again" => YesNo,
 }

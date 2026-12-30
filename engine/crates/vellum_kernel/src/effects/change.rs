@@ -247,8 +247,9 @@ pub enum LayerChange<L: Layout = Small> {
     /// [`LayerChange::SetSubtype`].
     AddEveryLandType,
     /// [`LayerChange::Grant`] of an ability about one player, whom its trigger calls "the player who
-    /// cast [this spell]" ([`vellum_card::Trigger::is_about_the_caster`]): `player`, settled as the
-    /// effect began. Last, for the same reason as [`LayerChange::SetSubtype`].
+    /// cast [this spell]" ([`vellum_card::Trigger::is_about_the_caster`]), or who alone may
+    /// activate it ([`vellum_card::Ability::only_granter`]): `player`, settled as the effect began.
+    /// Last, for the same reason as [`LayerChange::SetSubtype`].
     GrantAbout {
         grant: GrantIx,
         player: Seat,

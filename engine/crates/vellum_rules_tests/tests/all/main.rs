@@ -489,6 +489,7 @@ mod reconfigure;
 mod recover;
 mod redirect_from_permanent;
 mod redirect_next_damage;
+mod redirect_to_this;
 mod reduced_costs;
 mod reducing_costs;
 mod reflexive;

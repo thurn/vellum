@@ -72,6 +72,12 @@ fn deal_each<L: Layout>(
     let mut gathered = gathered(run);
     let mut totals = Vec::new();
     for &(source, intended) in &hits {
+        let tokens = damage::tokens_of(run.state(), source);
+        if let Some(gathered) = &mut gathered {
+            gathered.expects(source, intended, n, tokens);
+        }
+    }
+    for &(source, intended) in &hits {
         let game = run.game();
         let tokens = damage::tokens_of(game.state, source);
         let (dealt, to) = if let Some(gathered) = &mut gathered {

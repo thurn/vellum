@@ -3078,6 +3078,13 @@ recordings do not show them.
   stack. Whether the land could still be played is unknown (by-lzl, by-9fb).
   Arena shows no chooser before these cycles (RwKoGGUmw2k 19:23.5, WQiYBv23buw
   45:29.5).
+- **Damage a player may take for a creature.** An effect that lets a player be
+  dealt a creature's damage instead (Blood of the Martyr) asks that player
+  before any of the damage is dealt, once for each creature, however many
+  sources deal it. The creature is highlighted. The prompt reads "Take 3
+  damage?" over "Instead of" and the creature's name, with the buttons of a
+  question about preventing damage. After a yes the damage goes to the player
+  from the start.
 - **Damage dealt to a creature instead of its controller.** Damage that would be
   dealt to a player and is dealt to a creature instead flies or strikes at that
   creature from the start. It never goes to the player first.

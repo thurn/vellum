@@ -54,6 +54,19 @@ pub(super) const fn replaced_damage<'a>(
                 ..to.operands()
             }
         }
+    } else if let (
+        Rewrite::RedirectNext {
+            to: Recipients::Permanents(to),
+            ..
+        },
+        Some(from @ Recipients::Both(Players::Target(_), Objects::Target(_))),
+    ) = (rewrite, &matching.to)
+    {
+        // The damage to a target that may be a player, dealt to a permanent.
+        Operands {
+            to: Some(to),
+            ..from.operands()
+        }
     } else if let Rewrite::RedirectNext { to, .. } | Rewrite::RedirectNextEvent { to, .. } = rewrite
     {
         to.operands()

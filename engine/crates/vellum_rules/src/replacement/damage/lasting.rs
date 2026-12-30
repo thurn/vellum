@@ -10,15 +10,15 @@ use vellum_kernel::filter::Evaluate as _;
 
 use super::modifiers::redirected_to;
 use super::{
-    Candidate, Change, Damage, Key, ability_of, accepts_source, destroy_next, redirect_all,
-    redirect_event, redirect_next, shown,
+    Candidate, Change, Damage, Key, ability_of, accepts_source, destroy_next, may_take,
+    redirect_all, redirect_event, redirect_next, shown,
 };
 use crate::card::Stop;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, UnsignedNumber as _};
 use crate::replacement::event::Recipient;
-use crate::state::{Continuous, DamageEffect, DamageEffectAt, State, Subject};
+use crate::state::{Continuous, DamageEffect, DamageEffectAt, ObjectRef, State, Subject};
 use crate::table::GameTable;
 use crate::{bitboard::Bitboard, continuous};
 
@@ -60,6 +60,9 @@ pub(crate) fn instruction<L: Layout>(
     if let Rewrite::MultiplyNext { by, .. } = rewrite {
         return Ok(of_next_damage(run, matching, by, duration)?);
     }
+    if let Rewrite::MayBeDealtToYou = rewrite {
+        return Ok(may_take::instruction(run, matching, duration)?);
+    }
     if let Rewrite::DestroyInsteadOnce = rewrite {
         return destroy_next::instruction(run, matching, duration);
     }
@@ -89,13 +92,10 @@ pub(crate) fn instruction<L: Layout>(
     // "Each time target permanent would deal damage": the effect keeps that object, since no target
     // is known as damage is dealt later. With none on the battlefield, nothing starts.
     let from = if let Filter::OneOf(&dealer) = matching.source {
-        let Some(dealer) = run.permanents(dealer).slots().sole() else {
+        let Some(dealer) = one_dealer(run, dealer)? else {
             return Ok(Outcome::NOTHING);
         };
-        // One token of a stack of equal ones (see CR 115.1).
-        let game = run.game();
-        let one = crate::zones::tokens::stack::split_one(game.state, game.sink, dealer)?;
-        Some(game.state.object_ref(one))
+        Some(dealer)
     } else {
         None
     };
@@ -115,6 +115,20 @@ pub(crate) fn instruction<L: Layout>(
         )?;
     }
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+}
+
+/// The one permanent that `dealer` names now, whose damage an effect is about, or none.
+fn one_dealer<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    dealer: Objects,
+) -> Result<Option<ObjectRef<L>>, Full> {
+    let Some(dealer) = run.permanents(dealer).slots().sole() else {
+        return Ok(None);
+    };
+    // One token of a stack of equal ones (see CR 115.1).
+    let game = run.game();
+    let one = crate::zones::tokens::stack::split_one(game.state, game.sink, dealer)?;
+    Ok(Some(game.state.object_ref(one)))
 }
 
 /// What the store keeps of the resolving instruction about `matching`, its words aside,
@@ -139,13 +153,23 @@ pub(super) fn stored<L: Layout>(
 /// resolution or one enchanted by the source, as it was last if the source has left. With none on the
 /// battlefield, nothing starts. When `matching` is about the damage to the source of the ability,
 /// the effect keeps that permanent as the object it is, and nothing starts once it has left the
-/// battlefield (see CR 400.7).
+/// battlefield (see CR 400.7). When it is about the damage that one object deals
+/// ([`Filter::OneOf`]), "by target attacking creature", the effect keeps that object too, whatever
+/// becomes of it afterwards.
 fn redirection<L: Layout>(
     run: &mut Run<'_, '_, L>,
     matching: &'static DamageMatch,
     to: vellum_card::Objects,
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
+    let from = if let Filter::OneOf(&dealer) = matching.source {
+        let Some(dealer) = one_dealer(run, dealer)? else {
+            return Ok(Outcome::NOTHING);
+        };
+        Some(dealer)
+    } else {
+        None
+    };
     let Some(chosen) = run.scene().objects(to).sole() else {
         return Ok(Outcome::NOTHING);
     };
@@ -162,7 +186,7 @@ fn redirection<L: Layout>(
     };
     let (stored, duration) = stored(run, matching, duration, 0);
     let (game, resolution) = run.resolving();
-    let mut effect = stored.with_words(resolution.kept_words(game)?);
+    let mut effect = (stored.with_words(resolution.kept_words(game)?)).with_from(from);
     if let Some(protected) = protected {
         effect = effect.with_protected(protected);
     }
@@ -263,6 +287,14 @@ pub(super) fn candidates<L: Layout>(
                 }
                 continue;
             }
+            Rewrite::MayBeDealtToYou => {
+                if accepts(s, t, &at, (matching, true), p)
+                    && let Some(candidate) = may_take::candidate(s, t, &at)?
+                {
+                    add(candidate)?;
+                }
+                continue;
+            }
             Rewrite::RedirectNextEvent { .. } => {
                 if let Some(candidate) = redirect_event::candidate(s, t, &at, matching, p)? {
                     add(candidate)?;
@@ -325,6 +357,8 @@ fn accepts<L: Layout>(
         to if let Some(protected) = at.effect.protected() => {
             to == Recipient::Permanent(protected) && s.is_current(protected)
         }
+        // "The next 1 damage that would be dealt to target creature, planeswalker, or player".
+        to if let Some(player) = at.effect.covered_player() => to == Recipient::Player(player),
         // A redirection: "all damage that would be dealt to creatures you control", or "to you
         // and permanents you control": whichever are of that kind, under the control of the
         // effect's controller, as they would be dealt it.

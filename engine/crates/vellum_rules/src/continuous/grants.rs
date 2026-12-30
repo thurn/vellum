@@ -17,7 +17,8 @@ use crate::state::{Continuous, Duration, GrantRef, LayerChange, Zone};
 /// A resolving effect keeps the grant of the face it came from, even after
 /// its source transforms or leaves the battlefield. One about "the player who cast [this spell]"
 /// ([`vellum_card::Trigger::is_about_the_caster`]) keeps that player, whoever controls the spell
-/// as it resolves. A copy that was not cast grants the ability about nobody.
+/// as it resolves. A copy that was not cast grants the ability about nobody. One that "only you may
+/// activate" ([`vellum_card::Ability::only_granter`]) keeps the effect's controller.
 pub(super) fn resolving_grant<L: Layout>(
     run: &mut Run<'_, '_, L>,
     index: vellum_card::GrantIx,
@@ -26,19 +27,23 @@ pub(super) fn resolving_grant<L: Layout>(
     let (game, resolution) = run.resolving();
     let (card, face, _) = resolution.text();
     let grant = crate::state::GrantRef::<L>::on_face(game.table, card, face, index);
-    let about_the_caster = (grant.ability(game.table).trigger())
-        .is_some_and(vellum_card::Trigger::is_about_the_caster);
-    if about_the_caster
-        && let Some(spell) = run.scene().source()
-        && let Some(player) = run.state().caster_of(spell.slot)
-    {
-        return LayerChange::GrantAbout {
+    let ability = grant.ability(game.table);
+    let about = if ability.is_for_granter() {
+        // "Only you may activate this ability": the effect keeps who "you" is.
+        Some(resolution.entry.controller())
+    } else if (ability.trigger()).is_some_and(vellum_card::Trigger::is_about_the_caster) {
+        (run.scene().source()).and_then(|spell| run.state().caster_of(spell.slot))
+    } else {
+        None
+    };
+    match about {
+        Some(player) => LayerChange::GrantAbout {
             grant: grant.grant,
             player,
             words,
-        };
+        },
+        None => LayerChange::Grant(grant.grant, words),
     }
-    LayerChange::Grant(grant.grant, words)
 }
 
 /// "This creature gains all activated abilities of that card", of the card whose casting the

@@ -90,6 +90,10 @@ impl Scope<'_> {
                 ))
             };
         }
+        // "If damage would be dealt to any creature, you may have that damage dealt to you instead."
+        if let crate::Rewrite::MayBeDealtToYou = rewrite {
+            return offered(matching);
+        }
         if let crate::Rewrite::RedirectNextEvent { to, choose_source } = rewrite {
             return next_event(matching, to, *choose_source, duration);
         }
@@ -149,30 +153,48 @@ impl Scope<'_> {
 
 /// "The next 2 damage that a source of your choice would deal to you and/or permanents you
 /// control this turn is dealt to any target instead", or "The next 1 damage that would be dealt to
-/// this creature this turn is dealt to target creature instead."
+/// this creature this turn is dealt to target creature instead", or "The next 1 damage that would be
+/// dealt to target creature, planeswalker, or player this turn is dealt to this creature instead."
 const fn next_damage(
     matching: &crate::DamageMatch,
     amount: crate::RedirectedAmount,
     to: &Recipients,
 ) -> Checked {
+    let to_a_target = matches!(
+        matching.to,
+        Some(
+            Recipients::Permanents(Objects::Target(_))
+                | Recipients::Both(Players::Target(_), Objects::Target(_))
+        )
+    );
     let about = to_you_and_yours(matching)
+        || to_a_target
         || matches!(
             matching.to,
-            Some(Recipients::Permanents(
-                Objects::This | Objects::Target(_) | Objects::AttachedTo
-            ))
+            Some(Recipients::Permanents(Objects::This | Objects::AttachedTo))
         );
     let instead = matches!(
         to,
         Recipients::Players(Players::You | Players::Target(_))
             | Recipients::Permanents(Objects::Target(_))
             | Recipients::Both(Players::Target(_), Objects::Target(_))
-    );
+    ) || to_a_target && matches!(to, Recipients::Permanents(Objects::This));
     if !matches!(amount, crate::RedirectedAmount::Fixed(0)) && about && instead {
         Ok(())
     } else {
         Err(Malformed::NotYet(
-            "a redirection of the next damage other than from you and permanents you control, or one permanent, to you or a target",
+            "a redirection of the next damage other than from you and permanents you control, one permanent or a target, to you or a target, or from a target to this permanent",
+        ))
+    }
+}
+
+/// Whether a player may be dealt the damage `matching` is about instead: that to permanents of a kind.
+const fn offered(matching: &crate::DamageMatch) -> Checked {
+    if to_permanents_of_a_kind(matching) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "damage that you may have dealt to you instead of to anything but permanents of a kind",
         ))
     }
 }

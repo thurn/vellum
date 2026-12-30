@@ -347,7 +347,7 @@ fn restricted<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> Option<Failure> {
-    if t.can(Capability::OpponentsActivate) && opponents::refuses(s, player, slot, a) {
+    if t.can(Capability::OpponentsActivate) && opponents::refuses(s, player, slot, (ability, a)) {
         return Some(Failure::Controller);
     }
     // CR 602.5: "A player can't begin to activate an ability that's prohibited from being

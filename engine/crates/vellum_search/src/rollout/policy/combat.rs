@@ -393,6 +393,17 @@ impl<L: Layout> Policy<'_, L> {
         !self.fight_kills(other, mine) || self.fight_kills(mine, other)
     }
 
+    /// Whether to be dealt the damage of a creature instead of it (`Purpose::MayTakeDamage`): only
+    /// of one of ours that the damage would kill, and only while it leaves us more than 5 life.
+    pub(crate) fn takes_damage(&self, d: &Decision<L>) -> bool {
+        let count = i64::from(d.prompt.count);
+        let life = self.obs.player(self.me).life().quantity_i64();
+        life - count > 5
+            && d.about.sole().is_some_and(|slot| {
+                self.obs.controller(slot) == self.me && count >= self.left_to_kill(slot)
+            })
+    }
+
     /// Whether the damage `by` deals in a fight is lethal to `slot`: its power, if more than 0,
     /// is at least the toughness `slot` has left, or `by` has deathtouch (see CR 702.2b).
     fn fight_kills(&self, by: L::Slot, slot: L::Slot) -> bool {

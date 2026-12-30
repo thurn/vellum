@@ -380,6 +380,16 @@ impl Ctx {
                 .indefinite(Kind::Permanent);
             return Some(format!("any target that isn't {but}"));
         }
+        // "Any target" without battles (see CR 115.4).
+        let creature_or_planeswalker = crate::Types::CREATURE.union(crate::Types::PLANESWALKER);
+        if spec
+            == TargetSpec::one(
+                TargetKind::PermanentOrPlayer,
+                Filter::Types(creature_or_planeswalker),
+            )
+        {
+            return Some("target creature, planeswalker, or player".to_owned());
+        }
         // "Target opponent, creature an opponent controls, or planeswalker an opponent controls".
         if spec.kind == TargetKind::PermanentOrOpponent
             && spec.count == 1

@@ -1,7 +1,10 @@
 //! Noncombat damage to a stack of identical tokens whose controller has a shield that they share with
 //! their permanents ([`ShieldScope::ToYours`]), or a redirection of the next damage to them
 //! ([`vellum_card::Rewrite::RedirectNext`]). Each token is dealt its own damage, and each uses up
-//! the shield (see CR 615.7), so the tokens are dealt it one at a time while the shield lasts.
+//! the shield (see CR 615.7), so the tokens are dealt it one at a time while the shield lasts. So are
+//! they while a player may be dealt the damage of any creature instead
+//! ([`vellum_card::Rewrite::MayBeDealtToYou`]), who is asked about each token of a stack that is not
+//! too large ([`ASKED_APART`]).
 //!
 //! Implements: none. Splits stacks for the prevention its parent module applies.
 //!
@@ -16,6 +19,11 @@ use crate::layout::Layout;
 use crate::replacement::event::Recipient;
 use crate::state::ObjectRef;
 use crate::zones::tokens::stack::split_one;
+
+/// The most tokens of one stack that a player is asked about one at a time. A larger stack gets one
+/// question about all of its damage, because no player answers hundreds of them and no game has room
+/// for that many separate tokens.
+const ASKED_APART: u64 = 16;
 
 /// Deals the damage of one source to one recipient.
 type Deal<'a, L> = dyn FnMut(&mut Game<'_, L>, Recipient<L>) -> Result<(), Full> + 'a;
@@ -47,9 +55,16 @@ fn split_while_shared<L: Layout>(
     let Recipient::Permanent(stack) = to else {
         return Ok(());
     };
+    let apart = game.state().permanent(stack).is_some()
+        && game.state().multiplicity(stack.slot) <= ASKED_APART
+        && crate::replacement::may_take_damage(game.state(), game.table());
     while game.state().permanent(stack).is_some()
         && game.state().multiplicity(stack.slot) > 1
-        && (game.state()).shares_a_shield(game.state().controller(stack.slot), source, preventable)
+        && ((game.state()).shares_a_shield(
+            game.state().controller(stack.slot),
+            source,
+            preventable,
+        ) || apart)
     {
         let one = split_one(game.state, game.sink, stack.slot)?;
         let one = game.state().object_ref(one);

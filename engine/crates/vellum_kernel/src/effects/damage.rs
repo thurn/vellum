@@ -38,7 +38,9 @@ pub struct DamageEffect<L: Layout = Small> {
     left: u8,
     /// How much an instruction that adds an amount adds ([`vellum_card::Rewrite::PlusAmount`]),
     /// as it was when the instruction resolved (see [CR 611.2d]): "the value of that variable
-    /// is determined only once, on resolution." With a `protected_slot`, its incarnation. 0 otherwise.
+    /// is determined only once, on resolution." With a `protected_slot`, its incarnation. With some
+    /// `left` and no `protected_slot`, one more than the seat of the player it is about
+    /// ([`DamageEffect::covered_player`]). 0 otherwise.
     ///
     /// [CR 611.2d]: https://yawgatog.com/resources/magic-rules/#R6112d
     pub amount: u16,
@@ -112,6 +114,7 @@ impl<L: Layout> DamageEffect<L> {
         self.left != 0
             && self.controller == player
             && self.protected_slot.is_none()
+            && self.covered_player().is_none()
             && self.from().is_none_or(|from| from == source)
     }
 
@@ -181,6 +184,25 @@ impl<L: Layout> DamageEffect<L> {
     pub fn with_protected(mut self, protected: ObjectRef<L>) -> Self {
         self.protected_slot = Some(protected.slot);
         self.amount = protected.incarnation;
+        self
+    }
+
+    /// The one target player whose next damage a [`vellum_card::Rewrite::RedirectNext`] deals to
+    /// something else. None if it is about a permanent, or about its controller and their permanents.
+    #[inline]
+    pub fn covered_player(self) -> Option<Seat> {
+        if self.left == 0 || self.protected_slot.is_some() {
+            return None;
+        }
+        let seat = self.amount.checked_sub(1)?;
+        u8::try_from(seat).ok().and_then(Seat::try_new)
+    }
+
+    /// Sets the one player whose next damage is dealt to something else.
+    #[inline]
+    #[must_use]
+    pub const fn with_covered_player(mut self, player: Seat) -> Self {
+        self.amount = player as u16 + 1;
         self
     }
 

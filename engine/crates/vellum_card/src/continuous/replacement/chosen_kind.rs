@@ -241,6 +241,7 @@ impl ChosenKind {
             | Purpose::MayExchangeLife
             | Purpose::MayDamage
             | Purpose::MayPrevent
+            | Purpose::MayTakeDamage
             | Purpose::Room
             | Purpose::Dungeon
             | Purpose::Move

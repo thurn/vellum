@@ -183,10 +183,27 @@ impl Ctx {
             Rewrite::DealtTo(to @ (Objects::This | Objects::Target(_)))
                 if duration == Duration::EndOfTurn =>
             {
-                return self.redirected_damage(*matching, to).replacen(
-                    " is dealt to ",
-                    " this turn is dealt to ",
-                    1,
+                let clause = self.redirected_damage(*matching, to);
+                // "... to you this turn by target attacking creature is dealt to this creature".
+                return if matches!(matching.source, Filter::OneOf(_)) {
+                    clause.replacen(" by ", " this turn by ", 1)
+                } else {
+                    clause.replacen(" is dealt to ", " this turn is dealt to ", 1)
+                };
+            }
+            // "If damage would be dealt to any creature, you may have that damage dealt to you
+            // instead."
+            Rewrite::MayBeDealtToYou => {
+                let whom = match matching.to {
+                    Some(Recipients::Permanents(Objects::All { filter, .. })) => {
+                        self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+                    }
+                    _ => "permanent".to_owned(),
+                };
+                let (prefix, damage) =
+                    (self.duration_prefix(duration), damage_kind(matching.combat));
+                return format!(
+                    "{prefix}if {damage} would be dealt to any {whom}, you may have that damage dealt to you instead"
                 );
             }
             Rewrite::DealtTo(Objects::Those)

@@ -429,6 +429,7 @@ impl Ability {
                 | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
                 | Rewrite::RedirectNextToController
+                | Rewrite::MayBeDealtToYou
                 | Rewrite::SetDamage(_)
                 | Rewrite::MultiplyNext { .. }
                 | Rewrite::DestroyInsteadOnce

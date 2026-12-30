@@ -170,6 +170,7 @@ impl Holes<'_> {
                 }
             }
             Purpose::MayPrevent => Said::may(Msg::prompt_may_prevent_you(count)),
+            Purpose::MayTakeDamage => Said::may(Msg::prompt_may_take_damage_title(count)),
             // Composed: the two kinds are the two buttons.
             Purpose::ChooseLandOrNonland => Said {
                 title: Msg::prompt_choose_land_or_nonland_title(),

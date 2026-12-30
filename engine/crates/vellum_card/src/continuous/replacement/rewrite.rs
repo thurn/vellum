@@ -441,8 +441,8 @@ pub enum Rewrite {
     /// [`DamageMatch::source`] accepts. While damage can't be dealt to `to`, all of it is dealt as
     /// it would have been. [`DamageMatch::to`] is you and permanents of yours, the permanent with
     /// the ability ([`Objects::This`]): "The next 1 damage that would be dealt to this creature this
-    /// turn is dealt to target creature instead." It may be a target ([`Objects::Target`]) or the
-    /// enchanted creature too. Harm's Way, Zealous Inquisitor, Carom, Vassal's Duty, Ward of Piety.
+    /// turn is dealt to target creature instead." It may be a target too, any player's permanent
+    /// ([`Objects::Target`]) or a player ([`Recipients::target`]), or the enchanted creature. Harm's Way, Zealous Inquisitor, Carom, Vassal's Duty, Ward of Piety.
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     RedirectNext {
@@ -476,6 +476,14 @@ pub enum Rewrite {
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     RedirectNextToController,
+    /// "If damage would be dealt to any creature, you may have that damage dealt to you instead"
+    /// ([CR 614.9]), of a resolved [`crate::Effect::ReplaceDamage`] about permanents of a kind
+    /// ([`crate::effect::build::may_take_damage_to_creatures`]). The player who controlled the spell
+    /// or ability is asked once for each permanent that an event would deal damage to, about all of
+    /// that damage. Blood of the Martyr.
+    ///
+    /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+    MayBeDealtToYou,
     /// "If any source would deal 1 or more damage ..., it deals [n] damage ... instead", of a
     /// resolved [`crate::Effect::ReplaceDamage`]. It makes the damage this much, whether it was
     /// more or less. Damage of 0 is never dealt ([CR 120.8]), so it stays none

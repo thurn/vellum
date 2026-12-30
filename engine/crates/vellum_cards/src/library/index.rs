@@ -378,6 +378,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     player_counter_triggers::BY_CARD,
     energy_spend::BY_CARD,
     redirected_tokens_and_capped_damage::BY_CARD,
+    damage_dealt_to_the_source::BY_CARD,
     taken_creatures_and_replaced_losses::BY_CARD,
     references::BY_CARD,
     replaced_events::BY_CARD,

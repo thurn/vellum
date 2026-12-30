@@ -132,6 +132,25 @@ impl<L: Layout> OneGain<L> {
         self.total.take()
     }
 
+    /// Whether [`OneGain::expects`] notes anything ([`Gathered::asks_to_take`]).
+    pub(crate) fn asks_to_take(&self) -> bool {
+        (self.gathered.as_ref()).is_some_and(|gathered| gathered.asks_to_take())
+    }
+
+    /// Notes damage that [`OneGain::deal_from`] will deal at this time, while damage is gathered
+    /// ([`Gathered::expects`]).
+    pub(crate) fn expects(
+        &mut self,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+        amount: L::Count,
+        tokens: u64,
+    ) {
+        if let Some(gathered) = &mut self.gathered {
+            gathered.expects(source, to, amount, tokens);
+        }
+    }
+
     /// What is lethal to `to` before the damage of [`OneGain::deal`], for [`Excess::note`]. While
     /// damage is gathered it is found as it is dealt instead ([`OneGain::gain`]).
     #[inline]

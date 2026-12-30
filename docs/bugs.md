@@ -186,6 +186,22 @@ was not found and fixed in the same session. Newest first.
   the scenarios of Tesak in `library/granted_keywords.rs`, which give another
   Dog unleash and declare blockers with and without the counter.
 
+- With the Blood of the Martyr of two players in force, the player whose spell
+  resolved first was always asked first whether to be dealt a creature's damage.
+  Both effects were shown as the same card, so the creature's controller had
+  only one option and was not asked which applies first (see CR 616.1).
+  `may_take::candidate` now shows each player's own card. Review found it in new
+  code. Guard: the test
+  `the_creatures_controller_orders_the_offers_of_two_players`.
+
+- When each creature deals damage to each creature and a stack of alike tokens
+  is among them in a `Large` game, the tokens split off to be dealt damage one
+  at a time dealt none themselves: 3 tokens and a giant dealt a creature 2
+  damage instead of 4. `deal_from_to_any` counted the tokens of each source only
+  when that source's turn came, after damage from an earlier source had split
+  its stack. It now counts them before any damage is dealt. Guard: the test
+  `each_token_is_asked_about_with_the_damage_of_every_source`.
+
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom
   it was free to attack, and mana for three, no token was offered. The

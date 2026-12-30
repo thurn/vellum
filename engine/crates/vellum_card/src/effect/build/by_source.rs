@@ -118,3 +118,58 @@ pub const fn redirect_next_between_targets(amount: u8) -> Effect {
         duration: Duration::EndOfTurn,
     }
 }
+
+/// "The next [amount] damage that would be dealt to target creature this turn is dealt to this
+/// creature instead" ([`Rewrite::RedirectNext`]), as Daughter of Autumn says: damage from any source,
+/// combat or not, that would be dealt to the first target. It prevents nothing.
+pub const fn redirect_next_from_target_to_this(amount: crate::RedirectedAmount) -> Effect {
+    const TO_TARGET: &DamageMatch = &DamageMatch {
+        source: Filter::Any,
+        to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(0)))),
+        combat: None,
+    };
+    next_to_this(TO_TARGET, amount)
+}
+
+/// [`redirect_next_from_target_to_this`] of a target that may be a player: "The next [amount] damage
+/// that would be dealt to target creature, planeswalker, or player this turn is dealt to this
+/// creature instead." Martyrdom.
+pub const fn redirect_next_from_any_target_to_this(amount: crate::RedirectedAmount) -> Effect {
+    const TO_TARGET: &DamageMatch = &DamageMatch {
+        source: Filter::Any,
+        to: Some(Recipients::target(SpecIx::new(0))),
+        combat: None,
+    };
+    next_to_this(TO_TARGET, amount)
+}
+
+const fn next_to_this(matching: &'static DamageMatch, amount: crate::RedirectedAmount) -> Effect {
+    Effect::ReplaceDamage {
+        matching,
+        rewrite: Rewrite::RedirectNext {
+            amount,
+            to: Recipients::Permanents(Objects::This),
+            choose_source: false,
+        },
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// "Until end of turn, if damage would be dealt to any creature, you may have that damage dealt to
+/// you instead" ([`Rewrite::MayBeDealtToYou`]), as Blood of the Martyr says: creatures of every
+/// player, also those that enter later. It prevents nothing.
+pub const fn may_take_damage_to_creatures() -> Effect {
+    const TO_CREATURES: &DamageMatch = &DamageMatch {
+        source: Filter::Any,
+        to: Some(Recipients::Permanents(Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter: Filter::Types(crate::Types::CREATURE),
+        })),
+        combat: None,
+    };
+    Effect::ReplaceDamage {
+        matching: TO_CREATURES,
+        rewrite: Rewrite::MayBeDealtToYou,
+        duration: Duration::EndOfTurn,
+    }
+}

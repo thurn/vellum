@@ -150,6 +150,12 @@ impl Ctx {
             self.ability,
             self.may,
         ) = saved;
-        format!("\"{text}\"")
+        // Whose "you" it is shows only outside the quotation marks.
+        let who = if ability.is_for_granter() {
+            " Only you may activate this ability."
+        } else {
+            ""
+        };
+        format!("\"{text}\"{who}")
     }
 }

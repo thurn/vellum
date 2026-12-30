@@ -544,6 +544,10 @@ macro_rules! with_first_capabilities {
             /// ([`vellum_card::Modification::AllNames`]), so comparing a permanent's name looks for
             /// such an ability ([`crate::State::names_of`]).
             AddsAllNames = 368,
+            /// An effect lets a player be dealt the damage that creatures would be dealt
+            /// ([`vellum_card::Rewrite::MayBeDealtToYou`]), so damage and mana payments ask whether one
+            /// is in force.
+            MayTakeDamage = 383,
             $($later)*
         }
     };

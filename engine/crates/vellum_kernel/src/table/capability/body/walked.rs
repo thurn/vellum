@@ -45,6 +45,17 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             // Which of several shields applies is a choice (see CR 616.1).
             walked.set(walked.get() | Capability::ReplacesDestruction.bit());
         } else if let Effect::ReplaceDamage {
+            rewrite: vellum_card::Rewrite::MayBeDealtToYou,
+            ..
+        } = instruction
+        {
+            walked.set(
+                walked.get()
+                    | Capability::GrantsDamageReplacement.bit()
+                    | Capability::GatherDamage.bit()
+                    | Capability::MayTakeDamage.bit(),
+            );
+        } else if let Effect::ReplaceDamage {
             rewrite:
                 vellum_card::Rewrite::DealtTo(_)
                 | vellum_card::Rewrite::RedirectNext { .. }

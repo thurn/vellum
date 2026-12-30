@@ -571,6 +571,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     {
         changed = changed.any_player();
     }
+    if ability.is_for_granter() && changed.kind() == AbilityKind::Activated {
+        changed = changed.only_granter();
+    }
     if ability.shares_paragraph() {
         changed = changed.in_paragraph_before();
     }

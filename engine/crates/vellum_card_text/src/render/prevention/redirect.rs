@@ -116,6 +116,10 @@ impl Ctx {
         };
         let damage = super::damage_kind(matching.combat);
         let whom = match matching.to {
+            // One target of either kind: "target creature, planeswalker, or player".
+            Some(to @ Recipients::Both(Players::Target(a), Objects::Target(b))) if a == b => {
+                self.recipients(to)
+            }
             Some(Recipients::Both(players, objects)) => {
                 let permanents = self.counted_objects(objects);
                 format!("{} and/or {permanents}", self.player(players))

@@ -1,6 +1,8 @@
 //! Activated abilities that only the opponents of their permanent's controller may activate
 //! ([`Ability::opponents_only`]), as "Only your opponents may activate this ability" says, or
-//! that any player may ([`Ability::any_player`]), which the usual scan offers their controller.
+//! that any player may ([`Ability::any_player`]), which the usual scan offers their controller, or
+//! that only the player whose effect granted them may ([`Ability::only_granter`]), whoever controls
+//! the permanent.
 //!
 //! The usual scan of a priority decision reads the permanents a player controls. This one reads
 //! the permanents of the player's opponents for such abilities. All else that activation asks, the
@@ -9,7 +11,7 @@
 //! Implements: none. The exception is that of CR 602.2, which the activation steps declare.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, AbilityKind};
+use crate::card::{Ability, AbilityKind, ObjectAbility};
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
@@ -23,13 +25,20 @@ use super::Situation;
 use super::activation::{activation_failure, has_no_effect};
 
 /// Whether only the opponents of the controller of the object in `slot` may activate its ability
-/// `a`, and `player` is none of them. Of any other ability the scan that lists it asks who
+/// `a`, and `player` is none of them, or only the player whose effect granted it may, and that is
+/// another. Of any other ability the scan that lists it asks who
 /// controls the object.
 #[inline]
-pub(super) fn refuses<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, a: &Ability) -> bool {
+pub(super) fn refuses<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    slot: L::Slot,
+    (ability, a): (ObjectAbility, &Ability),
+) -> bool {
     a.is_for_opponents()
         && (s.controller_or_owner(slot))
             .is_none_or(|controller| !s.opponents_of(controller).contains(player))
+        || a.is_for_granter() && s.granter(slot, ability) != Some(player)
 }
 
 /// Appends the abilities of permanents that the player's opponents control which the player can

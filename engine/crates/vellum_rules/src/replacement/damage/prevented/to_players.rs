@@ -51,6 +51,7 @@ impl Change {
             | Change::RedirectToChosen
             | Change::RedirectNext
             | Change::RedirectNextEvent
+            | Change::MayTake
             | Change::AsCounters { .. }
             | Change::AsCountersOnThis { .. }
             | Change::InsteadSacrifice

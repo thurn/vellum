@@ -889,6 +889,13 @@ prompt-may-prevent =
     .player = Prevent { $count } damage to { $player }?
     .source = From { $source }
 
+# Composed: as `prompt-may-prevent`. No recording shows a player who may be dealt a creature's
+# damage. `$count` is all the damage the creature would be dealt, and `.instead` is the line below
+# the title.
+prompt-may-take-damage =
+    .title = Take { $count } damage?
+    .instead = Instead of { $creature }
+
 # Arena: MnhyzykajXw 28:13.5, I3Te0m1bBFw 19:13.0 ("Search your library for a basic land
 # card?"). Composed: `.unnamed`.
 # gh2t8ZP9wXM 29:28.5 ("(Boseiju, Who Endures) Search your library for a land card with a

@@ -92,15 +92,37 @@ impl<L: Layout> Gathered<L> {
     fn gathering(game: &Game<'_, L>, combat: bool) -> Option<Box<Self>> {
         let (s, t) = (game.state(), game.table());
         (t.can(Capability::GatherDamage) || replacement::redirects(s, t)).then(|| {
+            let mut prevented = Prevented::new(s);
+            prevented.ask_to_take(s, t);
             Box::new(Self {
                 rows: Vec::new(),
                 parted: Vec::new(),
                 before_last: 0,
                 last: Dealers::ONE,
-                prevented: Prevented::new(s),
+                prevented,
                 combat,
             })
         })
+    }
+
+    /// Whether [`Gathered::expects`] notes anything: while a player may be dealt damage in place of a
+    /// creature.
+    pub(crate) fn asks_to_take(&self) -> bool {
+        self.prevented.asks_to_take()
+    }
+
+    /// Notes that each of the `tokens` tokens of `source` will deal `per_token` damage to `to` at this
+    /// time ([`Gathered::add`]), for a question about all the damage that a permanent is dealt then
+    /// ([`vellum_card::Rewrite::MayBeDealtToYou`]).
+    pub(crate) fn expects(
+        &mut self,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+        per_token: L::Count,
+        tokens: u64,
+    ) {
+        let amount = per_token.to_u64().saturating_mul(tokens);
+        self.prevented.expects(source, to, amount);
     }
 
     /// Replaces the damage `source` would deal to `to`, `per_token` for each of the `mult`
@@ -120,10 +142,14 @@ impl<L: Layout> Gathered<L> {
     ) -> Result<(L::Count, Recipient<L>), Full> {
         if !self.combat {
             super::shared_shield::deal_each(game, (source, preventable), to, &mut |game, one| {
+                if let (Recipient::Permanent(of), Recipient::Permanent(one)) = (to, one) {
+                    self.prevented.splits(of, one);
+                }
                 self.add(game, source, one, per_token, mult, preventable)
                     .map(|_| ())
             })?;
         }
+        self.prevented.meets(source, to);
         let shielded = self.prevented.shielded(to);
         let together = Some(&mut self.prevented);
         let replaced = replaced_stacked(
@@ -398,7 +424,7 @@ impl<L: Layout> Gathered<L> {
     pub(crate) fn deal_in_combat(
         &mut self,
         game: &mut Game<'_, L>,
-        assigned: impl Iterator<Item = (ObjectRef<L>, Recipient<L>, L::Count, u64)>,
+        assigned: impl Iterator<Item = (ObjectRef<L>, Recipient<L>, L::Count, u64)> + Clone,
         keeps_lifelink: bool,
         mut note: impl FnMut(
             ObjectRef<L>,
@@ -407,6 +433,11 @@ impl<L: Layout> Gathered<L> {
             Option<Seat>,
         ) -> Result<(), Full>,
     ) -> Result<(), Full> {
+        if self.asks_to_take() {
+            for (source, to, per_token, mult) in assigned.clone() {
+                self.expects(source, to, per_token, mult);
+            }
+        }
         for (source, to, per_token, mult) in assigned {
             self.add(game, source, to, per_token, mult, true)?;
         }

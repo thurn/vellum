@@ -77,7 +77,8 @@ impl RolloutPolicy {
             // commander goes to the command zone (`Purpose::CommandZone`), where it can be cast
             // again; a fight is chosen unless only our creature would die (`Purpose::Fight`);
             // life totals are exchanged only for a higher one (`Purpose::MayExchangeLife`);
-            // damage is prevented only to the player themselves (`Purpose::MayPrevent`).
+            // damage is prevented only to the player themselves (`Purpose::MayPrevent`), and taken
+            // for a creature of theirs that it would kill (`Purpose::MayTakeDamage`).
             DecisionKind::YesNo => {
                 let yes = match d.prompt.purpose {
                     Purpose::PayLife | Purpose::Repeat => {
@@ -157,6 +158,7 @@ impl RolloutPolicy {
                     }
                     // Damage is prevented to this player, and dealt to an opponent.
                     Purpose::MayPrevent => d.prompt.prevents_damage_to() == Some(p.me),
+                    Purpose::MayTakeDamage => p.takes_damage(d),
                     Purpose::Discard
                         if d.prompt.part == vellum_engine::card::Part::Whether
                             && t.can(vellum_engine::table::Capability::Dungeons)

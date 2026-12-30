@@ -206,6 +206,8 @@ pub(crate) struct Prevented<L: Layout> {
     pub(super) dealing: Dealers<L>,
     /// What was prevented so far by the abilities that prevent some of all that a source deals.
     pub(super) per_source: super::per_source::Tally<L>,
+    /// What players were asked about being dealt damage in place of creatures.
+    pub(super) taking: super::may_take::Taking<L>,
     /// What each effect prevented of the damage to each player, in a game with an ability that triggers on it
     /// ([`Prevented::count_prevented`]).
     to_players: Vec<(Seat, Key<L::Slot>, L::Count)>,
@@ -226,6 +228,7 @@ impl<L: Layout> Prevented<L> {
             tokens: 1,
             dealing: Dealers::ONE,
             per_source: super::per_source::Tally::NONE,
+            taking: super::may_take::Taking::NONE,
             to_players: Vec::new(),
             waiting: s.triggers().len(),
         }

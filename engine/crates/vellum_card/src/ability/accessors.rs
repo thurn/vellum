@@ -3,9 +3,9 @@
 
 use super::{
     AIMED_REDUCTION, ANY_PLAYER, Ability, AbilityKind, Behavior, CANT_BE_COPIED,
-    CONDITION_AT_TRIGGER_ONLY, Condition, Cost, Effect, Interface, ManaSet, Modal, OPPONENTS_ONLY,
-    Players, RECIPIENT_FIRST, RuleChange, SHARES_PARAGRAPH, TargetSpec, Term, Timing, WHERE_X,
-    X_FROM_COST, X_NOT_ZERO,
+    CONDITION_AT_TRIGGER_ONLY, Condition, Cost, Effect, Interface, ManaSet, Modal, ONLY_GRANTER,
+    OPPONENTS_ONLY, Players, RECIPIENT_FIRST, RuleChange, SHARES_PARAGRAPH, TargetSpec, Term,
+    Timing, WHERE_X, X_FROM_COST, X_NOT_ZERO,
 };
 
 /// What an ability is and says, for whoever reads a definition.
@@ -225,6 +225,29 @@ impl Ability {
         self.flagged(ANY_PLAYER, true)
     }
 
+    /// "Only you may activate this ability" ([CR 602.2]), said of an ability that an effect grants:
+    /// "Only an object's controller (or its owner, if it doesn't have a controller) can activate its
+    /// activated ability unless the object specifically says otherwise." "You" is the player who
+    /// controls the effect, whoever controls the permanent with the ability later. That player pays
+    /// its cost and controls the ability. Martyrdom.
+    ///
+    /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
+    #[must_use]
+    pub const fn only_granter(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated),
+            "only an activated ability says who may activate it"
+        );
+        self.flagged(ONLY_GRANTER, true)
+    }
+
+    /// Whether only the player whose effect granted it may activate it
+    /// ([`Ability::only_granter`]).
+    #[inline]
+    pub const fn is_for_granter(&self) -> bool {
+        self.flags & ONLY_GRANTER != 0
+    }
+
     /// Whether it says that it can't be copied ([`Ability::cant_be_copied`]).
     #[inline]
     pub const fn refuses_copies(&self) -> bool {
@@ -247,7 +270,7 @@ impl Ability {
     /// Whether a player other than the controller of its object may activate it.
     #[inline]
     pub const fn is_for_others(&self) -> bool {
-        self.flags & (OPPONENTS_ONLY | ANY_PLAYER) != 0
+        self.flags & (OPPONENTS_ONLY | ANY_PLAYER | ONLY_GRANTER) != 0
     }
 
     /// Whether its effect links the cards it exiles to the tokens it creates for them

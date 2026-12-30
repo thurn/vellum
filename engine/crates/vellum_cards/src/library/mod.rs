@@ -131,6 +131,7 @@ pub mod cycling_and_planeswalkers;
 pub mod damage;
 pub mod damage_and_life;
 pub mod damage_at_once;
+mod damage_dealt_to_the_source;
 pub mod damage_life_floors;
 mod damage_recipients;
 mod damaged_by_carried;

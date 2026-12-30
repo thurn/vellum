@@ -30,6 +30,7 @@ mod heals_prior;
 pub(crate) use heals_prior::heals_prior;
 pub(crate) mod lasting;
 mod may_prevent;
+mod may_take;
 mod modifiers;
 mod per_source;
 mod prevented;
@@ -41,6 +42,7 @@ mod shield_follows;
 mod shields;
 pub(crate) use shields::but_one;
 
+pub(crate) use may_take::is_offered as may_take_damage;
 pub(crate) use modifiers::{accepts_source, redirects};
 pub(crate) use per_source::{
     most_prevented as most_prevented_of_source, prevents as prevents_of_source,
@@ -282,6 +284,8 @@ enum Change {
     /// Deals all of it, and the rest of the damage dealt at the same time, to what was chosen as the
     /// effect began or to the controller of its source, and ends the effect ([`redirect_event`]).
     RedirectNextEvent,
+    /// Deals all of it to the effect's controller, if they choose to ([`may_take`]).
+    MayTake,
     /// The prevention effect of shield counters ([CR 122.1c]): "If damage would be dealt to
     /// this permanent, prevent that damage and remove a shield counter from it." It removes
     /// one counter however many the permanent has, unless [`Damage::shielded`] says one was
@@ -600,6 +604,10 @@ fn rewritten<L: Layout>(
             Change::RedirectNext => redirect_next::apply(game, &mut p, c, counters, &applied)?,
             Change::RedirectNextEvent => {
                 redirect_event::apply(game, &mut p, c, counters)?;
+                p.amount
+            }
+            Change::MayTake => {
+                may_take::apply(game, &mut p, c.key, counters)?;
                 p.amount
             }
             Change::ShieldCounter { prevents } => {

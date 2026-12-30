@@ -32,7 +32,10 @@ pub(super) fn replacing(matching: &DamageMatch, rewrite: Rewrite, target: SpecIx
             TargetTone::Harmful,
         ))
     } else if let Rewrite::DealtTo(to) = rewrite {
-        tone_if(is_target_obj(to, target), TargetTone::Harmful)
+        // "... by target attacking creature is dealt to this creature instead" spoils its attack.
+        let dealer =
+            matches!(matching.source, crate::Filter::OneOf(&of) if is_target_obj(of, target));
+        tone_if(is_target_obj(to, target) || dealer, TargetTone::Harmful)
     } else if let Rewrite::RedirectAllFrom { to } = rewrite {
         tone_if(would_be_dealt, TargetTone::Beneficial)
             .merge(tone_if(is_target_obj(to, target), TargetTone::Harmful))

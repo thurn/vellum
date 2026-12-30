@@ -356,6 +356,7 @@ pub(super) fn with_objects(
             | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }
             | Rewrite::RedirectNextToController
+            | Rewrite::MayBeDealtToYou
             | Rewrite::SetDamage(_)
             | Rewrite::MultiplyNext { .. }
             | Rewrite::PreventAll

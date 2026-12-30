@@ -17,6 +17,7 @@
 use vellum_card::{Ability, AbilityIx, FaceIx, ObjectAbility};
 
 use crate::copiable::defines_pt;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::object::{AbilityMask, Flag, GrantRef, GrantRow, GrantSource};
 use crate::query::Copiable;
@@ -314,7 +315,7 @@ impl<L: Layout> State<L> {
             .is_some_and(|(at, _)| self.first_grant_at(at, self.granted_to(slot)))
     }
 
-    /// Whether a grant is the first of its card, grant index and wording among the
+    /// Whether a grant is the first of its card, grant index, wording and player among the
     /// selected rows. Only rows before `at` can duplicate it.
     pub fn first_grant_at(&self, at: usize, selected: L::AbilityMask) -> bool {
         let rows = self.grant_rows();
@@ -325,6 +326,7 @@ impl<L: Layout> State<L> {
             earlier = earlier.without_lowest();
             if previous.as_grant_ref() == Some(grant.grant_ref())
                 && self.grant_words(previous) == self.grant_words(grant)
+                && self.grant_player(previous) == self.grant_player(grant)
             {
                 return false;
             }
@@ -373,6 +375,25 @@ impl<L: Layout> State<L> {
         self.grant_source_words(row.source)
     }
 
+    /// The player who alone may activate `ability` of the object in `slot`, which says "Only you may
+    /// activate this ability" ([`vellum_card::Ability::only_granter`]): the controller of the effect
+    /// that grants it (see [CR 109.5]), or of the permanent whose static ability does. None for an
+    /// ability that nothing grants.
+    ///
+    /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
+    #[cold]
+    #[inline(never)]
+    pub fn granter(&self, slot: L::Slot, ability: ObjectAbility) -> Option<Seat> {
+        let ObjectAbility::Granted(k) = ability else {
+            return None;
+        };
+        let (_, row) = self.granted_row(slot, k)?;
+        if let GrantSource::Permanent(grantor) = row.source {
+            return Some(self.controller(grantor));
+        }
+        self.grant_player(row)
+    }
+
     /// The wording supplied by a continuous effect that grants an ability.
     pub fn grant_source_words(&self, source: GrantSource<L>) -> vellum_card::Words {
         match source {
@@ -390,10 +411,11 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// The player that an ability granted by `row` is about, "the player who cast [this spell]"
-    /// ([`crate::effects::LayerChange::GrantAbout`]). None where the spell was not cast.
+    /// The player that an ability granted by `row` is about
+    /// ([`crate::effects::LayerChange::GrantAbout`]): "the player who cast [this spell]", or the one
+    /// player who may activate it. None where the spell was not cast, and for any other ability.
     #[cold]
-    pub fn grant_player(&self, row: GrantRow<L>) -> Option<crate::ids::Seat> {
+    pub fn grant_player(&self, row: GrantRow<L>) -> Option<Seat> {
         let GrantSource::Effect(index) = row.source else {
             return None;
         };
@@ -411,7 +433,7 @@ impl<L: Layout> State<L> {
     /// [CR 112.2]: https://yawgatog.com/resources/magic-rules/#R1122
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     #[cold]
-    pub fn caster_of(&self, slot: L::Slot) -> Option<crate::ids::Seat> {
+    pub fn caster_of(&self, slot: L::Slot) -> Option<Seat> {
         let spell = self.object(slot);
         (spell.zone() == vellum_card::Zone::Stack && (!spell.is_token() || self.was_cast(slot)))
             .then(|| self.spell_taken_from(slot).unwrap_or(spell.base_controller))

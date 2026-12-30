@@ -4,6 +4,7 @@
 //! Implements: CR 701.14
 
 mod by_each;
+mod to_any;
 
 use vellum_card::{Objects, Recipients, Stat, Types};
 use vellum_kernel::stacks::TokenMultiplicity as _;
@@ -147,6 +148,22 @@ fn fight_slots<L: Layout>(
     let (from_first, from_second) = (power(a), power(b));
     let mut excess = Excess::new(run.game().table);
     let mut gathered = gathered(run);
+    if let Some(gathered) = &mut gathered
+        && a != b
+    {
+        gathered.expects(
+            first,
+            Recipient::Permanent(second),
+            count::<L>(from_first)?,
+            1,
+        );
+        gathered.expects(
+            second,
+            Recipient::Permanent(first),
+            count::<L>(from_second)?,
+            1,
+        );
+    }
     // Counters that an ability puts or removes for the damage it prevents wait for both halves.
     let mut prevented = crate::replacement::Prevented::while_replacing(run.game());
     let mut deal = |source, to, amount| -> Result<DealtOnce<L>, Full> {
@@ -482,7 +499,7 @@ fn deal_from_each<L: Layout>(
         | Recipients::PlayersWho(..)
         | Recipients::RandomOpponent
         | Recipients::TargetAndCreatures(_) => {
-            return deal_from_to_any(run, from, *to, amount);
+            return to_any::deal_from_to_any(run, from, *to, amount);
         }
     };
     let mut targets = run.permanents(to);
@@ -494,7 +511,7 @@ fn deal_from_each<L: Layout>(
     // each of them is dealt the whole amount.
     let several = run.state().next_permanent(&mut targets).is_some();
     if several || sources.is_empty() && run.scene().source_elsewhere(from).is_some() {
-        return deal_from_to_any(run, from, Recipients::Permanents(to), amount);
+        return to_any::deal_from_to_any(run, from, Recipients::Permanents(to), amount);
     }
     let mut hits = L::Queue::<_, 8>::default();
     while let Some(source) = run.state().next_permanent(&mut sources) {
@@ -513,6 +530,13 @@ fn deal_from_each<L: Layout>(
     let mut gathered = gathered(run);
     let mut excess = Excess::new(run.game().table);
     let mut totals = Vec::new();
+    if let Some(gathered) = &mut gathered {
+        for &(slot, n) in hits.as_slice() {
+            let source = run.state().object_ref(slot);
+            let tokens = sources_of(run.state(), from, source);
+            gathered.expects(source, Recipient::Permanent(target.into()), n, tokens);
+        }
+    }
     for &(slot, n) in hits.as_slice() {
         let Some(source) = run.state().permanent_at(slot) else {
             continue;
@@ -608,165 +632,6 @@ fn dealt_by_stack<L: Layout>(
         life::gain_apart(game, controller, life, events)?;
     }
     Ok(((dealt, to, shield), dealers))
-}
-
-/// Resolves the players and permanents `to` names for [`deal_from_to_any`], returning `None` when
-/// an attacked target is a battle or has left combat.
-#[allow(clippy::type_complexity)]
-fn from_recipients<L: Layout>(
-    run: &Run<'_, '_, L>,
-    to: Recipients,
-) -> Option<(
-    Option<vellum_card::Players>,
-    Option<crate::ids::Seat>,
-    Option<Objects>,
-    Option<Bitboard<L::Slot>>,
-)> {
-    Some(match to {
-        Recipients::Players(players) => (Some(players), None, None, None),
-        Recipients::Permanents(objects) => (None, None, Some(objects), None),
-        Recipients::Both(players, objects) => (Some(players), None, Some(objects), None),
-        Recipients::AttackedBy(attacker) => match run.scene().attacked_by(attacker) {
-            Some(crate::state::AttackTarget::Player(player)) => (None, Some(player), None, None),
-            Some(crate::state::AttackTarget::Planeswalker(walker)) => {
-                (None, None, None, Some(Bitboard::single(walker)))
-            }
-            Some(
-                crate::state::AttackTarget::Battle(_)
-                | crate::state::AttackTarget::Removed
-                | crate::state::AttackTarget::RemovedPlaneswalker(_),
-            )
-            | None => return None,
-        },
-        Recipients::PlayersWho(..)
-        | Recipients::RandomOpponent
-        | Recipients::TargetAndCreatures(_) => {
-            unreachable!("the definition check refuses these recipients here")
-        }
-    })
-}
-
-/// [`deal_from`] to players, or to players and permanents. Each source's damage is dealt to all
-/// of them and gains its controller life once for its lifelink (see [CR 702.15b]). A source
-/// that has left the battlefield, as the enchanted creature lethal damage was dealt to has,
-/// still deals its damage as it last existed, and so does a spell still on the stack as it is (see
-/// [CR 608.2h]): "the effect uses the object's
-/// last known information."
-///
-/// [CR 702.15b]: https://yawgatog.com/resources/magic-rules/#R70215b
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[cold]
-#[inline(never)]
-fn deal_from_to_any<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    from: Objects,
-    to: Recipients,
-    amount: vellum_card::Amount,
-) -> Result<Outcome<L>, Full> {
-    let Some((players, only_player, permanents, among)) = from_recipients(run, to) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let mut sources = L::Queue::<_, 8>::default();
-    let mut present = run.permanents(from);
-    while let Some(source) = run.state().next_permanent(&mut present) {
-        let n = if amount == vellum_card::Amount::Power(from) {
-            count::<L>(run.state().derived(source.slot()).power.to_i64().max(0))?
-        } else {
-            run.scene().amount(amount)?
-        };
-        sources.push((source.into(), n))?;
-    }
-    if sources.as_slice().is_empty()
-        && let Some(source) = run.scene().source_elsewhere(from)
-    {
-        sources.push((source, run.scene().amount(amount)?))?;
-    }
-    let mut total = L::Count::default();
-    let mut damaged = Bitboard::EMPTY;
-    let mut to_players = PlayerSet::NOBODY;
-    // The damage of all the sources is dealt at the same time, so what abilities count of the
-    // damage they prevent is one total.
-    let mut prevented = None;
-    let mut gathered = None;
-    let mut totals = Vec::new();
-    let mut at_once = begin_at_once(run, sources.as_slice().len());
-    // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
-    let notes = !run.game().table.can(Capability::GatherDamage);
-    let mut excess = Excess::new(run.game().table);
-    for &(source, n) in sources.as_slice() {
-        let tokens = sources_of(run.state(), from, source);
-        let mut gain = OneGain::new(run.game());
-        gain.after(prevented.take());
-        gain.gather_after(gathered.take());
-        if let Some(player) = only_player {
-            let (dealt, to) =
-                gain.deal_from(run.game(), source, Recipient::Player(player), n, tokens)?;
-            if notes {
-                let game = run.game();
-                at_once.add(game.state, game.table, source, to, dealt)?;
-            }
-            damage::note_player::<L>(&mut to_players, dealt, to);
-            total = total.checked_add(dealt).ok_or_else(Full::here)?;
-        }
-        if let Some(players) = players {
-            for player in run.in_turn_order(players) {
-                let (dealt, to) =
-                    gain.deal_from(run.game(), source, Recipient::Player(player), n, tokens)?;
-                if notes {
-                    let game = run.game();
-                    at_once.add(game.state, game.table, source, to, dealt)?;
-                }
-                // A permanent may have been dealt it instead (see CR 614.9).
-                damage::note_player::<L>(&mut to_players, dealt, to);
-                total = total.checked_add(dealt).ok_or_else(Full::here)?;
-            }
-        }
-        let left = (among.map(|found| run.state().permanents_in(found)))
-            .or_else(|| permanents.map(|objects| run.permanents(objects)));
-        if let Some(mut left) = left {
-            damaged = left.slots();
-            while let Some(permanent) = run.state().next_permanent(&mut left) {
-                let to = Recipient::Permanent(permanent.into());
-                let game = run.game();
-                if notes {
-                    at_once.before(game.state, game.table, source, to);
-                }
-                let lethal = gain.lethal(&excess, game, source, to);
-                let (dealt, to) = gain.deal_from(game, source, to, n, tokens)?;
-                excess.note(lethal, dealt, to)?;
-                damage::note_player::<L>(&mut to_players, dealt, to);
-                if notes {
-                    let game = run.game();
-                    at_once.add(game.state, game.table, source, to, dealt)?;
-                }
-                total = total.checked_add(dealt).ok_or_else(Full::here)?;
-            }
-        }
-        gain.note_parted(&mut damaged, &mut to_players);
-        prevented = gain.take_prevented();
-        gathered = gain.take_gathered(run.game().table);
-        if gathered.is_some() {
-            totals.extend(gain.take_total());
-        }
-        gain.gain_from(run.game(), &mut excess, tokens)?;
-    }
-    if let Some(mut gathered) = gathered {
-        excess = deal_gathered(run, &mut gathered, totals, &mut at_once)?;
-    }
-    excess.keep(run);
-    if let Some(prevented) = prevented {
-        prevented.put(run.game())?;
-    }
-    offer_at_once(run, at_once)?;
-    run.dealt_to_players(to_players);
-    let dealt = Outcome::of_count(damaged, total);
-    // "If a player is dealt damage this way" asks about the players, when there are any.
-    let did = if players.is_some() || only_player.is_some() {
-        !to_players.is_empty()
-    } else {
-        dealt.did
-    };
-    Ok(Outcome { did, ..dealt })
 }
 
 /// `source` deals each of `shares` to its permanent, all at the same time (see

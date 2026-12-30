@@ -8,7 +8,7 @@
 //!
 //! [`Rewrite::RedirectNext`]: vellum_card::Rewrite::RedirectNext
 
-use vellum_card::{DamageMatch, Objects, Recipients, RedirectedAmount};
+use vellum_card::{DamageMatch, Objects, Players, Recipients, RedirectedAmount};
 
 use super::lasting::stored;
 use super::modifiers::redirected_to;
@@ -30,7 +30,8 @@ use crate::table::{Capability, GameTable};
 /// is not checked again (see CR 608.2b), and only whether damage can be dealt to it matters as the
 /// source would deal its damage ([`candidate`]). When `matching` is about the damage to the source of
 /// the ability or to a target, the effect keeps that permanent as the object it is, and nothing
-/// starts once it has left the battlefield or is an illegal target.
+/// starts once it has left the battlefield or is an illegal target. It keeps a target player so too.
+/// Nor does anything start for "this creature" that has left and would be dealt the damage.
 ///
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
 pub(super) fn instruction<L: Layout>(
@@ -58,11 +59,21 @@ pub(super) fn instruction<L: Layout>(
         let Some(this) = one else {
             return Ok(Outcome::NOTHING);
         };
-        Some(run.state().object_ref(this))
+        Some(Subject::Object(run.state().object_ref(this)))
+    } else if let Some(target @ Recipients::Both(Players::Target(_), Objects::Target(_))) =
+        matching.to
+    {
+        let target = named(run, target);
+        if target.is_none_or(|target| has_left(run, target)) {
+            return Ok(Outcome::NOTHING);
+        }
+        target
     } else {
         None
     };
-    let Some(to) = named(run, to) else {
+    let to_this = matches!(to, Recipients::Permanents(Objects::This));
+    let to = named(run, to).filter(|&to| !(to_this && has_left(run, to)));
+    let Some(to) = to else {
         return Ok(Outcome::NOTHING);
     };
     let from = if choose_source {
@@ -78,11 +89,18 @@ pub(super) fn instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     let words = resolution.kept_words(game)?;
     let mut effect = stored.with_words(words).with_from(from).with_left(amount);
-    if let Some(protected) = protected {
-        effect = effect.with_protected(protected);
-    }
+    effect = match protected {
+        Some(Subject::Object(permanent)) => effect.with_protected(permanent),
+        Some(Subject::Player(player)) => effect.with_covered_player(player),
+        None => effect,
+    };
     continuous::start(game, resolution, Continuous::DamageTo(to, effect), duration)?;
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+}
+
+/// Whether `named` is an object that is no permanent now.
+fn has_left<L: Layout>(run: &Run<'_, '_, L>, named: Subject<L>) -> bool {
+    matches!(named, Subject::Object(object) if run.state().permanent(object).is_none())
 }
 
 /// The one permanent or player that `to` names now, if there is one.
@@ -221,6 +239,7 @@ pub(super) fn redirections<S: Copy + Eq>(
                 | Change::RedirectToChosen
                 | Change::RedirectNext
                 | Change::RedirectNextEvent
+                | Change::MayTake
         )
     });
     let redirect = redirects.next();
