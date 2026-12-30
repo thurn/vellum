@@ -13,7 +13,10 @@ pub static CARD: CardDef = Printed::MaskOfIntolerance
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))
             .only_if(&Condition::Compare(
-                Amount::Distinct(Quality::BasicLandType, &permanents_controlled_by(&that_player(), Filter::Types(Types::LAND))),
+                Amount::Distinct(
+                    Quality::BasicLandType,
+                    &permanents_controlled_by(&that_player(), Filter::Types(Types::LAND)),
+                ),
                 Comparison::AtLeast,
                 Amount::Fixed(4),
             ))

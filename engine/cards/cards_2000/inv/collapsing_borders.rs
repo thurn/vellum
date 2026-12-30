@@ -13,7 +13,13 @@ pub static CARD: CardDef = Printed::CollapsingBorders
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))
             .effect(&sequence(&[
-                Effect::GainLife { player: that_player(), amount: Amount::Distinct(Quality::BasicLandType, &permanents_controlled_by(&that_player(), Filter::Types(Types::LAND))) },
+                Effect::GainLife {
+                    player: that_player(),
+                    amount: Amount::Distinct(
+                        Quality::BasicLandType,
+                        &permanents_controlled_by(&that_player(), Filter::Types(Types::LAND)),
+                    ),
+                },
                 deal_damage_to(that_player(), 3),
             ]))
             .domain(),

@@ -27,24 +27,27 @@ pub static CARD: CardDef = Printed::PlaneswalkersMirth
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Planeswalker's Mirth gains life equal to the revealed card's mana value",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::PlaneswalkersMirth,
-            Card::Plains,
-            Card::Plains,
-            Card::Plains,
-            Card::Plains,
-        ],
-    )
-    .hand(P1, &[Prop::GreenCreature])
-    .actions(&[
-        ME.activates(Card::PlaneswalkersMirth, 0),
-        Resolve,
-        THEM.has(Zone::Hand, Prop::GreenCreature, 1),
-        ME.life(22),
-    ])];
+            Scenario::new(
+                "Planeswalker's Mirth gains life equal to the revealed card's mana value",
+            )
+            .battlefield(
+                P0,
+                &[
+                    Card::PlaneswalkersMirth,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.activates(Card::PlaneswalkersMirth, 0),
+                Resolve,
+                THEM.has(Zone::Hand, Prop::GreenCreature, 1),
+                ME.life(22),
+            ]),
+        ];
 }
