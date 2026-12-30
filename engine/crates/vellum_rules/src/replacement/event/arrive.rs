@@ -10,7 +10,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
 use crate::replacement::entry_choice::Tribute;
-use crate::state::{AttackTarget, CounterKind, Memo, State, Tracker};
+use crate::state::{AttackTarget, CounterKind, Link, Memo, State, Tracker};
 use crate::table::{Capability, GameTable};
 
 /// How a permanent enters, as decided by whatever puts it onto the battlefield, before the
@@ -274,11 +274,7 @@ pub(crate) fn arrive<L: Layout>(
     if let EntryLink::Creator(creator) = entry.link {
         s.remember(slot, Memo::CreatedBy(creator))?;
     } else if let EntryLink::Exiled(from) = entry.link {
-        if s.object(slot).is_token() {
-            s.share_exiled(from, s.object_ref(slot))?;
-        } else {
-            s.relink_exiled(from, s.object_ref(slot));
-        }
+        hand_exiled(s, t, slot, from)?;
     }
     if !entry.otherwise.is_empty() {
         super::super::entry_choice::gain_otherwise(s, t, permanent, entry.otherwise)?;
@@ -302,6 +298,28 @@ pub(crate) fn note_put_by<L: Layout>(
         && by.cards.contains(permanent.slot())
     {
         s.note_entered_with_ability(permanent.into(), by.source, by.card, by.ability)?;
+    }
+    Ok(())
+}
+
+/// Gives the permanent in `slot` the cards exiled with `from`, as it enters.
+fn hand_exiled<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    from: Link<L>,
+) -> Result<(), Full> {
+    let to = s.object_ref(slot);
+    if !s.object(slot).is_token() {
+        s.relink_exiled(from, to);
+        return Ok(());
+    }
+    s.share_exiled(from, to)?;
+    // The token's own abilities refer to what it was handed, as well as the abilities of the card
+    // that exiled it (see [`State::note_exiling_card`]).
+    if t.can(Capability::LendsAbilities) {
+        let (card, _) = s.definition(slot).record(t);
+        s.note_exiling_card(t, s.exiled_by_abilities_of(to), card)?;
     }
     Ok(())
 }

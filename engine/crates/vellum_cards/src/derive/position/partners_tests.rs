@@ -396,18 +396,19 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
     assert!(missing.is_empty(), "{}", missing.join("\n"));
 }
 
-/// "Equipped creature or a creature you control named" a token that only another card
-/// creates. No card can start on the board for the name, and the other alternative is the
+/// A name that no card has, such as a token's or one that an effect gives ("becomes a
+/// creature named Fenric"), so no card can start on the board for it. So too "equipped
+/// creature or a creature you control named" such a name, whose other alternative is the
 /// creature this Equipment is attached to, which starting objects are not.
 fn host_or_token_name(filter: Filter) -> bool {
-    let Filter::AnyOf(parts) = filter else {
-        return false;
-    };
-    let host = Filter::OneOf(&vellum_card::Objects::AttachedTo);
     let unprinted = |part: &Filter| {
         matches!(*part, Filter::All(all)
         if all.iter().any(|&p| matches!(p, Filter::Named(name) if CARDS.get(name).is_none())))
     };
+    let Filter::AnyOf(parts) = filter else {
+        return unprinted(&filter);
+    };
+    let host = Filter::OneOf(&vellum_card::Objects::AttachedTo);
     parts.contains(&host) && parts.iter().all(|part| *part == host || unprinted(part))
 }
 

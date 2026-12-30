@@ -77,8 +77,6 @@ const DECLINED_LOOK: Scenario =
             ME.library_top(&[names::SWAMP, names::FOREST]),
         ]);
 
-pub const SCENARIOS: &[Scenario] = &[OVER_BUDGET, NOTHING_TAKEN, TWO_HITS, DECLINED_LOOK];
-
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (VAT, &[OVER_BUDGET, NOTHING_TAKEN]),
     (MUXUS, &[TWO_HITS]),
