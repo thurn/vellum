@@ -300,6 +300,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::AttachedToPlayer(_)
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
@@ -474,6 +475,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

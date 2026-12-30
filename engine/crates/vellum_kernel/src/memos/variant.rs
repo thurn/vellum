@@ -50,6 +50,7 @@ impl<L: Layout> Memo<L> {
             // Some color, and only the five.
             Memo::ColorsSpent(colors) => colors != 0 && colors < 1 << 5,
             Memo::RecentAttacks(_, attacked) => !attacked.is_empty(),
+            Memo::TurnsAttacked(_, turns) => !turns.is_empty(),
             Memo::Chosen(value) => value.holds(),
             // A card exiled with an object stays exiled with it, and a permanent put onto the
             // battlefield with one stays linked to it, after the object has left its zone or,
@@ -73,6 +74,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::Crewed(_)
             | Memo::DamagedBy(_)
+            | Memo::DamagedThisGameBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
             | Memo::ReturnSource(_)
@@ -158,6 +160,7 @@ impl<L: Layout> Memo<L> {
             // Somebody knew the face-down card: at least its controller (see CR 708.5).
             Memo::FaceDownUnder(knew) | Memo::ExileViewers(knew) => !knew.is_empty(),
             Memo::CombatDamaged(players)
+            | Memo::DamagedPlayers(players)
             | Memo::Met(players, _)
             | Memo::EnteredSinceTurnOf(players)
             | Memo::AttackedOrBlockedSinceUpkeep(players) => !players.is_empty(),
@@ -265,6 +268,7 @@ impl<L: Layout> Memo<L> {
             | (Memo::Mounted(a), Memo::Mounted(b))
             | (Memo::Crewed(a), Memo::Crewed(b))
             | (Memo::DamagedBy(a), Memo::DamagedBy(b))
+            | (Memo::DamagedThisGameBy(a), Memo::DamagedThisGameBy(b))
             | (Memo::WasBlocking(a), Memo::WasBlocking(b))
             | (Memo::BlockedEarlierBy(a), Memo::BlockedEarlierBy(b))
             | (Memo::InBlockThisTurnWith(a), Memo::InBlockThisTurnWith(b))
@@ -284,6 +288,7 @@ impl<L: Layout> Memo<L> {
             (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
             | (Memo::RecentAttacks(a, _), Memo::RecentAttacks(b, _))
+            | (Memo::TurnsAttacked(a, _), Memo::TurnsAttacked(b, _))
             | (Memo::TargetedBy(a), Memo::TargetedBy(b)) => a == b,
             (Memo::ManaSpentFrom(a, _), Memo::ManaSpentFrom(b, _))
             | (Memo::Resolutions(a, _), Memo::Resolutions(b, _))
@@ -378,6 +383,7 @@ impl<L: Layout> Memo<L> {
             Memo::ChosenAsEntered(link) => Memo::ChosenAsEntered(link.relayout()),
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
             Memo::DamagedBy(link) => Memo::DamagedBy(link.relayout()),
+            Memo::DamagedThisGameBy(link) => Memo::DamagedThisGameBy(link.relayout()),
             Memo::ReturnSource(link) => Memo::ReturnSource(link.relayout()),
             Memo::ExileOfferedTo(player) => Memo::ExileOfferedTo(player),
             Memo::ExileOfferedBy(link) => Memo::ExileOfferedBy(link.relayout()),
@@ -395,11 +401,13 @@ impl<L: Layout> Memo<L> {
             Memo::CameUnderControlThisTurn => Memo::CameUnderControlThisTurn,
             Memo::DeclaredThisCombat => Memo::DeclaredThisCombat,
             Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
+            Memo::DamagedPlayers(players) => Memo::DamagedPlayers(players),
             Memo::AttackedOrBlockedSinceUpkeep(players) => {
                 Memo::AttackedOrBlockedSinceUpkeep(players)
             }
             Memo::Attacks(players, times) => Memo::Attacks(players, number(times)),
             Memo::RecentAttacks(by, attacked) => Memo::RecentAttacks(by, attacked),
+            Memo::TurnsAttacked(by, turns) => Memo::TurnsAttacked(by, turns),
             Memo::Met(players, number) => Memo::Met(players, number),
             Memo::EnteredSinceTurnOf(players) => Memo::EnteredSinceTurnOf(players),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
@@ -548,6 +556,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::Crewed(_)
             | Memo::DamagedBy(_)
+            | Memo::DamagedThisGameBy(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::InBlockThisTurnWith(_)
@@ -587,9 +596,11 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::FirstCast(..)
             | Memo::CombatDamaged(_)
+            | Memo::DamagedPlayers(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)
             | Memo::RecentAttacks(..)
+            | Memo::TurnsAttacked(..)
             | Memo::BlockedThisTurn
             | Memo::CameUnderControlThisTurn
             | Memo::DeclaredThisCombat

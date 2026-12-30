@@ -257,6 +257,14 @@ pub(super) fn announce_attack<L: Layout>(
             }
         }
     }
+    if t.can(Capability::RemembersLastTurnsAttackers) {
+        for i in 0..s.battlefield().len() {
+            let slot = s.battlefield()[i];
+            if attackers.contains(slot) {
+                s.remember_attack_this_turn(slot)?;
+            }
+        }
+    }
     if t.can(Capability::AttackedBattle) {
         note_attacks_on_battles(s, attackers)?;
     }

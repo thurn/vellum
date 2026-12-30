@@ -258,6 +258,13 @@ impl Ctx {
     /// "Each player with exactly 13 life", or "[players] who [condition]".
     fn players_with(&mut self, players: Players, condition: &crate::Condition) -> String {
         match condition {
+            crate::Condition::DamageHistory(crate::PlayerDamage::ByThis) => {
+                format!("{} it has dealt damage to this game", self.player(players))
+            }
+            crate::Condition::DamageHistory(crate::PlayerDamage::ControlledLastSpell(spells)) => {
+                let spell = self.one_spell(spells);
+                format!("the controller of the last {spell} that dealt damage to you this turn")
+            }
             _ if players == Players::EachPlayer
                 && *condition == crate::phrases::HOLDS_MOST_CARDS =>
             {

@@ -8,7 +8,8 @@ use crate::ids::Zone;
 
 /// Whether `filter` is of permanents, "a creature an opponent controls would die": every part of it
 /// must hold, one is that the object is on the battlefield, where it has a controller, and the
-/// others ask what it is and whether you or an opponent controls it.
+/// others ask what it is, whether you or an opponent controls it, and whether the ability's target
+/// dealt it damage.
 pub(in crate::check) const fn about_a_permanent(filter: &crate::Filter) -> bool {
     let Filter::All(each) = filter else {
         return false;
@@ -19,6 +20,7 @@ pub(in crate::check) const fn about_a_permanent(filter: &crate::Filter) -> bool 
         if matches!(each[i], Filter::InZone(Zone::Battlefield)) {
             on_battlefield = true;
         } else if !matches!(each[i], Filter::Whose(Players::EachOpponent))
+            && !each[i].is_dealt_damage_by_target()
             && !about_the_object(&each[i], true)
         {
             return false;

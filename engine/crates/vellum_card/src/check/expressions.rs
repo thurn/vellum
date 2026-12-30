@@ -21,6 +21,7 @@ impl Scope<'_> {
             | Amount::TimesKickedOf(_)
             | Amount::CrewersThisTurn
             | Amount::DamageTakenThisTurn(_)
+            | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
@@ -82,6 +83,7 @@ impl Scope<'_> {
             // Only a permanent's own memo says what it devoured.
             Amount::Fixed(_)
             | Amount::PermanentAndSpellColorsThisTurn
+            | Amount::TimesRegeneratedThisTurn(Objects::This)
             | Amount::CrewersThisTurn
             | Amount::X
             | Amount::TwoToTheX
@@ -573,6 +575,9 @@ impl Scope<'_> {
             // that has left is illegal.
             Amount::DamageTakenThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::DamageTakenThisTurn of anything but Objects::This and a target",
+            )),
+            Amount::TimesRegeneratedThisTurn(_) => Err(Malformed::NotYet(
+                "Amount::TimesRegeneratedThisTurn of anything but Objects::This",
             )),
             Amount::DamageTakenFromThisTurn { .. } => Err(Malformed::NotYet(
                 "Amount::DamageTakenFromThisTurn of anything but Objects::This and a target",

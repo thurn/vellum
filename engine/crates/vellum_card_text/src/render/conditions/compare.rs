@@ -39,6 +39,11 @@ impl Ctx {
             let nth = super::super::words::ordinal(n);
             return format!("this is the {nth} time this ability has resolved this turn");
         }
+        if let (Amount::TimesRegeneratedThisTurn(&of), Comparison::AtLeast, Amount::Fixed(1)) =
+            (left, comparison, right)
+        {
+            return format!("{} regenerated this turn", self.objects(of));
+        }
         if comparison == Comparison::Prime {
             return self.prime(left);
         }

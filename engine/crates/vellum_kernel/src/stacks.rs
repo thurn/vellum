@@ -437,6 +437,12 @@ impl<L: Layout> State<L> {
         for damaged in self.linked(crate::memos::LinkKind::Damaged, from).iter() {
             self.remember_damaged_by(damaged, to)?;
         }
+        for damaged in self
+            .linked(crate::memos::LinkKind::DamagedThisGame, from)
+            .iter()
+        {
+            self.remember_damaged_this_game(damaged, to)?;
+        }
 
         if self.keyed.contains(slot) {
             let mut any_keyed = false;

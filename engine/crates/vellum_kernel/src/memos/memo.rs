@@ -734,4 +734,16 @@ pub enum Memo<L: Layout = Small> {
     /// A creature that convoked this spell and has left the battlefield since ([`State::keep_convoker`]),
     /// one memo for each. Written only with [`crate::Capability::ReadsDepartedConvokers`].
     ConvokerLeft(Link<L>),
+    /// The players this permanent has dealt damage to this game, in combat or not and whoever
+    /// controlled it then. Ends as it leaves the battlefield (see CR 400.7). Written only with
+    /// [`crate::Capability::ReadsDamagedThisGame`].
+    DamagedPlayers(PlayerSet),
+    /// The object the link names has dealt this planeswalker damage this game. A planeswalker has one
+    /// for each such object. Ends as the planeswalker leaves the battlefield. Written only with
+    /// [`crate::Capability::ReadsDamagedThisGame`].
+    DamagedThisGameBy(Link<L>),
+    /// In which of the current and the last turn of this player the permanent was declared as an
+    /// attacker, never neither. A permanent has one for each player it attacked for. Written only
+    /// with [`crate::Capability::RemembersLastTurnsAttackers`].
+    TurnsAttacked(Seat, super::TurnsAttacked),
 }

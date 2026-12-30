@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads a filter under its callers' rules.
 
-use vellum_card::{ChosenKind, Filter, Players, Stat, Subtype, Types, Words};
+use vellum_card::{ChosenKind, Filter, PastFact, Players, Stat, Subtype, Types, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::filter::Evaluate as _;
@@ -62,6 +62,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(row.object()),
         Filter::EnlistedThisCombat => s.enlisted_this_combat(row.object()),
         Filter::TurnedUpThisTurn => s.turned_up_this_turn(row.object()),
+        Filter::Past(PastFact::WasBlockedThisTurn) => s.was_blocked_this_turn(row.object()),
         // "It", which the caller passes as X, remembers what it was in a block with.
         Filter::InCombatWith(side, vellum_card::Objects::This) => {
             s.in_combat_with_x(row.object(), side, x)
@@ -107,6 +108,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
+        | Filter::Past(_)
         | Filter::BlockedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::DealtDamageThisTurn

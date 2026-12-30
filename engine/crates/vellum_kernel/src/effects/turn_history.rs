@@ -1,0 +1,233 @@
+//! What happened to permanents and players this turn that an effect asks about later in it: how often a
+//! permanent regenerated ([`vellum_card::Amount::TimesRegeneratedThisTurn`]), which creatures became
+//! blocked ([`vellum_card::Filter::WasBlockedThisTurn`]), which permanents dealt another damage
+//! ([`vellum_card::Filter::DealtDamageToThisThisTurn`]), and who controlled the last spell of a kind
+//! that dealt a player damage ([`vellum_card::PlayerDamage`]).
+//!
+//! Each is a [`TurnFact`], which ends as the next turn begins and is written only in a game with a card
+//! that asks. It names an object as it was then, so it answers for one that has left (see CR 608.2h).
+//!
+//! Implements: none. The rules note each fact as it happens.
+
+use vellum_card::Filter;
+
+use crate::bitboard::Bitboard;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::{Layout, Number as _, Queue as _};
+use crate::memos::Met;
+use crate::object::ObjectRef;
+use crate::reference::Permanent;
+use crate::rule_changes::RuleKind;
+use crate::state::State;
+use crate::store::Duration;
+use crate::table::GameTable;
+
+use super::damage_sources::TurnFact;
+use super::{Affects, Continuous, Kinds, Payload, Subject};
+
+impl<L: Layout> State<L> {
+    /// Starts the entry of `fact` about `affected`, which lasts until the next turn begins.
+    fn note_turn_fact(
+        &mut self,
+        card: L::Card,
+        affected: Affects<L>,
+        fact: TurnFact<L>,
+    ) -> Result<(), Full> {
+        let noted = Continuous::TurnFact(affected, fact);
+        self.start_effect(card, noted, Duration::Indefinite)
+    }
+
+    /// Notes that `permanent` regenerated once more this turn.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room for a first entry, or the number is past what `L`
+    /// counts.
+    #[cold]
+    #[inline(never)]
+    pub fn note_regenerated(&mut self, permanent: ObjectRef<L>) -> Result<(), Full> {
+        for e in self.effects.entries.as_mut_slice() {
+            if let Payload::TurnFact(TurnFact::Regenerated(noted, times)) = &mut e.payload
+                && *noted == permanent
+            {
+                *times = times.checked_add(L::Count::ONE).ok_or(Full::here())?;
+                return Ok(());
+            }
+        }
+        self.note_turn_fact(
+            self.card(permanent.slot),
+            Affects::Player(self.controller(permanent.slot)),
+            TurnFact::Regenerated(permanent, L::Count::ONE),
+        )
+    }
+
+    /// How many times `permanent` regenerated this turn, also once it has left.
+    pub fn times_regenerated(&self, permanent: ObjectRef<L>) -> L::Count {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .find_map(|e| {
+                if let Payload::TurnFact(TurnFact::Regenerated(noted, times)) = e.payload
+                    && noted == permanent
+                {
+                    Some(times)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
+
+    /// Notes each attacking creature that is a blocked creature now as one that became blocked this
+    /// turn. Called as blocks are declared and whenever an effect makes a creature blocked.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_became_blocked(&mut self) -> Result<(), Full> {
+        for i in 0..self.battlefield.len() {
+            let slot = self.battlefield.as_slice()[i];
+            let attacker = self.object_ref(slot);
+            if self.object(slot).is_blocked() && !self.was_blocked_this_turn(attacker) {
+                self.note_turn_fact(
+                    self.card(slot),
+                    Affects::Player(self.controller(slot)),
+                    TurnFact::WasBlocked(attacker),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether `creature` became blocked this turn, also once it has left.
+    pub fn was_blocked_this_turn(&self, creature: ObjectRef<L>) -> bool {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .any(|e| e.payload == Payload::TurnFact(TurnFact::WasBlocked(creature)))
+    }
+
+    /// Notes that the permanent `dealer` dealt `victim` damage. Noting it again does nothing more.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_damaged(&mut self, dealer: ObjectRef<L>, victim: ObjectRef<L>) -> Result<(), Full> {
+        if self.damagers_of(victim).contains(dealer.slot) {
+            return Ok(());
+        }
+        let affected = Affects::Object {
+            slot: dealer.slot,
+            incarnation: dealer.incarnation,
+        };
+        self.note_turn_fact(self.card(dealer.slot), affected, TurnFact::Damaged(victim))
+    }
+
+    /// The permanents that dealt `victim` damage this turn and are still the same objects, also once
+    /// `victim` has left.
+    pub fn damagers_of(&self, victim: ObjectRef<L>) -> Bitboard<L::Slot> {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .filter(|e| e.payload == Payload::TurnFact(TurnFact::Damaged(victim)))
+            .filter_map(|e| e.affected.as_object())
+            .map(|dealer| dealer.slot)
+            .collect()
+    }
+
+    /// Has `victim`, a creature that `dealer` dealt damage, be unable to regenerate for the rest of the
+    /// turn if an effect in force says so of what `dealer` deals damage to
+    /// ([`vellum_card::RuleChange::DAMAGED_BY_TARGET_CANT_REGENERATE`]). The effect keeps the dealer as
+    /// the object it was, so it goes on once that has left.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn ban_regeneration_after_damage(
+        &mut self,
+        t: &GameTable,
+        victim: Permanent<L>,
+        dealer: ObjectRef<L>,
+    ) -> Result<(), Full> {
+        let bans = t.rules_of(RuleKind::CantBeRegenerated);
+        let ban = (self.effects.of(Kinds::RULE).iter()).find_map(|e| {
+            if let Payload::RuleWith(rule, of) = e.payload
+                && of == dealer
+                && bans.contains(rule)
+            {
+                Some((e.source, rule, e.duration))
+            } else {
+                None
+            }
+        });
+        let Some((source, rule, duration)) = ban else {
+            return Ok(());
+        };
+        if !self.effect_rules_on(victim.into()).common(bans).is_empty() {
+            return Ok(());
+        }
+        let banned = Continuous::Rule(Subject::Object(victim.into()), rule);
+        self.start_effect(source, banned, duration)
+    }
+
+    /// Notes that `spell`, which `controller` controls, dealt `player` damage, in place of the last
+    /// spell that did, for each question of the game that `accepts` answers yes
+    /// ([`Met::SpellDamage`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_spell_damage(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        spell: ObjectRef<L>,
+        controller: Seat,
+        accepts: &dyn Fn(&State<L>, &'static Filter) -> bool,
+    ) -> Result<(), Full> {
+        for (number, &met) in t.tallies().met().iter().enumerate() {
+            let Met::SpellDamage(spells) = met else {
+                continue;
+            };
+            if !accepts(self, spells) {
+                continue;
+            }
+            let number = u8::try_from(number).map_err(|_| Full::here())?;
+            let fact = TurnFact::SpellDamage(spell, controller, number);
+            let noted = self.effects.entries.as_mut_slice().iter_mut().find(|e| {
+                e.affected == Affects::Player(player)
+                    && matches!(e.payload,
+                        Payload::TurnFact(TurnFact::SpellDamage(.., asked)) if asked == number)
+            });
+            if let Some(noted) = noted {
+                noted.payload = Payload::TurnFact(fact);
+            } else {
+                self.note_turn_fact(self.card(spell.slot), Affects::Player(player), fact)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Who controlled the last spell that `spells` accepts, one of the game's questions, of those that
+    /// dealt `player` damage this turn, as it dealt the damage. None if none did.
+    pub fn last_spell_to_damage(
+        &self,
+        t: &GameTable,
+        player: Seat,
+        spells: &'static Filter,
+    ) -> Option<Seat> {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter()).find_map(|e| {
+            if let Payload::TurnFact(TurnFact::SpellDamage(_, controller, number)) = e.payload
+                && e.affected == Affects::Player(player)
+                && t.tallies().met().get(usize::from(number)) == Some(&Met::SpellDamage(spells))
+            {
+                Some(controller)
+            } else {
+                None
+            }
+        })
+    }
+}

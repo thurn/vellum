@@ -112,6 +112,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::HadNoCardsInHandAtTurnStart(_)
         | Condition::BeganAsMonarch(_)
         | Condition::PlayerCastSameNameThisTurn(..)
+        | Condition::DamageHistory(_)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)

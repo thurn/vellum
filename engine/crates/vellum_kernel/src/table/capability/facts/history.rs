@@ -198,6 +198,13 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             Node::Condition(&Condition::AttackedWithAtLeast(_, filter, _)) => {
                 found.count_once(Met::Attacked(filter));
             }
+            Node::Condition(&Condition::DamageHistory(damage)) => {
+                if let Some(spells) = damage.spells()
+                    && !found.met.contains(&Met::SpellDamage(spells))
+                {
+                    found.met.push(Met::SpellDamage(spells));
+                }
+            }
             Node::Condition(&Condition::CrewedThisTurnBy(filter)) => {
                 add(&mut found.crewer, filter);
             }

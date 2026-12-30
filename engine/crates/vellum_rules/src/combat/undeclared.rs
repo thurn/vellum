@@ -56,6 +56,9 @@ pub(crate) fn block_undeclared<L: Layout>(
             s.remember_block_pair(blocker, attacker)?;
         }
     }
+    if t.can(Capability::ReadsBecameBlocked) {
+        s.note_became_blocked()?;
+    }
     // A static ability may ask which creatures are blocking.
     layers::refresh(s, t, sink)?;
     if !t.listens_anywhere().hears(EventKind::Blocked) {
@@ -211,6 +214,9 @@ pub(crate) fn become_blocked_instruction<L: Layout>(
             continue;
         }
         game.state.become_blocked(attacker);
+        if game.table.can(Capability::ReadsBecameBlocked) {
+            game.state.note_became_blocked()?;
+        }
         affected.insert(slot);
         layers::refresh(game.state, game.table, game.sink)?;
         if game.table.listens_anywhere().hears(EventKind::Blocked) {

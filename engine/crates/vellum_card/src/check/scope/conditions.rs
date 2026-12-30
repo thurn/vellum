@@ -1,5 +1,7 @@
 //! The checks of one condition, and of the objects and players it asks about.
 
+use crate::PlayerDamage;
+
 use super::super::{Checked, Condition, Filter, Malformed, Objects, Scope, both, trigger};
 
 impl Scope<'_> {
@@ -70,6 +72,7 @@ impl Scope<'_> {
             | Condition::DidEach
             | Condition::SharesProducedColor(_)
             | Condition::PowerBecameThisWay(_)
+            | Condition::DamageHistory(PlayerDamage::ByThis)
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
@@ -283,6 +286,12 @@ impl Scope<'_> {
             ),
             Condition::ReceivedCounterThisTurn(o) => self.received_counter(o),
             Condition::PutCounterThisTurn(who, what, kind) => self.put_counter(who, what, *kind),
+            Condition::DamageHistory(PlayerDamage::BySpellThisTurn(spells)) => self.filter(spells),
+            Condition::DamageHistory(PlayerDamage::ControlledLastSpell(_)) => {
+                Err(Malformed::NotYet(
+                    "the controller of the last spell that dealt damage outside Players::Who",
+                ))
+            }
             Condition::PlayerCastSameNameThisTurn(players, objects) => {
                 super::super::both(self.players(players), self.objects(objects))
             }

@@ -190,6 +190,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
+        | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
@@ -319,6 +320,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::HadNoCardsInHandAtTurnStart(_)
         | Condition::BeganAsMonarch(_)
         | Condition::PlayerCastSameNameThisTurn(..)
+        | Condition::DamageHistory(_)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)
         | Condition::TurnOf(_)

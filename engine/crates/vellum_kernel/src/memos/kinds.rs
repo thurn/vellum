@@ -34,7 +34,8 @@ impl Kinds {
     /// [`Memo::Marks`], a permanent's statuses, [`Memo::AttackedBattle`],
     /// [`Memo::DealtCombatDamage`] and [`Memo::WorldRank`].
     pub(super) const SOLVED: u32 = 1 << 19;
-    /// Shared by [`Memo::CombatBand`], [`Memo::LeftRight`] and [`Memo::RecentAttacks`].
+    /// Shared by [`Memo::CombatBand`], [`Memo::LeftRight`], [`Memo::RecentAttacks`] and
+    /// [`Memo::TurnsAttacked`].
     pub(super) const COMBAT_BAND: u32 = 1 << 20;
     pub(super) const PREPARED: u32 = 1 << 21;
     /// Shared by [`Memo::Cast`] and [`Memo::CastFrom`], how a permanent's spell was cast,

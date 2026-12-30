@@ -74,6 +74,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::Crewed(_)
             | Memo::DamagedBy(_)
+            | Memo::DamagedThisGameBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
             | Memo::ReturnSource(_)
@@ -135,6 +136,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
+            | Memo::DamagedPlayers(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Met(..)
             | Memo::EnteredSinceTurnOf(_)
@@ -155,6 +157,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicateLife(_)
             | Memo::Sector(_)
             | Memo::RecentAttacks(..)
+            | Memo::TurnsAttacked(..)
             | Memo::WorldRank(_) => false,
         }
     }

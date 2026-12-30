@@ -50,6 +50,7 @@ impl Filter {
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::TurnedUpThisTurn
+            | Filter::Past(_)
             | Filter::ActivatedThisTurn
             | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn

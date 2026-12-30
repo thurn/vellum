@@ -33,11 +33,13 @@ was not found and fixed in the same session. Newest first.
   a double-faced card with a costlier back face was. Guard: none for the class,
   since a filter on the cards a cast may choose among is often right. The limit
   belongs in `CastTerms::spell` or `free_below`.
+
 - A target limited to what a target player's opponents control offered one
   target for each player, so only one of two attackers could be chosen.
   `restricted::most` in `casting/targets/restricted.rs` counts by player for any
   limit it does not list. Guard: the three-player scenario of
   `Portal Manipulator` moves two attackers of one player.
+
 - An ability that only mana of a chosen color may pay for ("{3}, {T}: Draw two
   cards. Spend only mana of the chosen color") was offered for life when the
   color was black and K'rrik, Son of Yawgmoth let its controller pay 2 life for
@@ -46,6 +48,16 @@ was not found and fixed in the same session. Newest first.
   generic mana (CR 107.4b). `symbols_of_x` and `least_symbols` now leave such
   symbols out. Guard: the two scenarios of `NO_LIFE_FOR_GENERIC` in
   `engine/crates/vellum_cards/src/library/chosen_color_mana.rs`.
+
+- While cards that remember what they damaged "this game" were written, a token
+  split off a stack of identical tokens forgot the planeswalkers that the stack
+  had damaged, though it kept the players. The players are a memo of the token,
+  which `State::split_token_stack` copies, but the planeswalkers remember the
+  token by a link, which that function copies one `LinkKind` at a time. It now
+  copies `LinkKind::DamagedThisGame` too. Guard:
+  `a_token_split_off_keeps_what_the_stack_damaged_this_game` in
+  `vellum_kernel::stacks`. It stops this bug and not its class, since which
+  links each token of a stack shares is not something a type says.
 
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped
@@ -345,6 +357,7 @@ was not found and fixed in the same session. Newest first.
   the two kinds of decision apart, since one `Decision` holds either. Guard: the
   tests in `multiplayer::secret_choices` in `vellum_rules_tests` and Negan's
   scenarios in `library/votes.rs`, which both oracles play too.
+
 - A copy of a spell that creatures had convoked treated no creature as having
   convoked it, so a copied Lethal Scheme had no creature connive. `put_copy`
   copied the choices made for the original and left out the objects that paid

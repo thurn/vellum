@@ -4,7 +4,7 @@ use super::super::filters::Kind;
 use super::super::{Ctx, EachObject};
 use super::prefix;
 use crate::effect::{Effect, Objects, Players};
-use crate::{CounterKind, Filter, SpecIx, TargetKind, Types, Zone};
+use crate::{CounterKind, Filter, Regeneration, SpecIx, TargetKind, Types, Zone};
 
 impl Ctx {
     /// "You may move any number of +1/+1 counters from this creature onto other creatures"
@@ -118,6 +118,24 @@ impl Ctx {
             Some(each) => (each, "it"),
             None => self.for_each_named(objects),
         };
+        // "For each creature that dealt damage to this creature this turn, destroy that creature
+        // unless its controller pays 2 life. A creature destroyed this way can't be regenerated."
+        let destroyed = matches!(
+            effect,
+            Effect::Unless {
+                effect: Effect::Destroy {
+                    objects: Objects::Each,
+                    regeneration: Regeneration::Forbidden,
+                },
+                player: Players::ControllerOf(Objects::Each),
+                ..
+            }
+        );
+        let reference = if destroyed {
+            "that creature"
+        } else {
+            reference
+        };
         // Cards revealed from your own library are "that card", put into your hand.
         let revealed = objects == Objects::Those && self.revealed_yours;
         let saved = self.each.replace(EachObject {
@@ -141,6 +159,12 @@ impl Ctx {
             self.effect(effect)
         };
         self.each = saved;
+        if destroyed && let Some(last) = clauses.last_mut() {
+            "a creature destroyed this way can't be regenerated".clone_into(last);
+            for clause in &mut clauses {
+                *clause = clause.replacen("that creature's controller", "its controller", 1);
+            }
+        }
         prefix(&mut clauses, &format!("for each {each}, "));
         clauses
     }

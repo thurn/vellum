@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Classifies filters for the layers' inputs.
 
-use vellum_card::{Filter, LayerSpec, LentFrom, Modification, Objects};
+use vellum_card::{Filter, LayerSpec, LentFrom, Modification, Objects, PastFact};
 
 use super::attached_to_a;
 
@@ -95,6 +95,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
@@ -259,6 +260,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
@@ -390,6 +392,7 @@ pub(super) fn mentions_entered(filter: Filter) -> bool {
             vellum_card::Node::Filter(
                 Filter::EnteredThisTurn
                     | Filter::AttackedThisTurn
+                    | Filter::Past(PastFact::AttackedDuringYourLastTurn)
                     | Filter::PutCounterOnThisTurn
                     | Filter::PutPlusOneCounterOnThisTurn
             )
@@ -460,6 +463,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

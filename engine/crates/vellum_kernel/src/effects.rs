@@ -70,6 +70,7 @@ mod state;
 mod store;
 pub mod text;
 mod turn_facts;
+mod turn_history;
 mod until_cast;
 mod while_controlled;
 

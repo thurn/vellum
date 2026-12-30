@@ -44,6 +44,7 @@ mod combats;
 mod control;
 mod created;
 mod crewed;
+mod damaged_this_game;
 mod delved;
 mod designation;
 mod doors;
@@ -72,7 +73,7 @@ mod variant;
 mod world;
 
 pub use chosen::chosen_color;
-pub use combats::RecentAttacks;
+pub use combats::{RecentAttacks, TurnsAttacked};
 pub use created::Inherited;
 pub use graveyard_cast::AbilityKey;
 use kinds::Kinds;

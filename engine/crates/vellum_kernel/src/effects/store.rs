@@ -152,6 +152,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                     super::damage_sources::TurnFact::GreatestExiled(_, number)
                     | super::damage_sources::TurnFact::Attacked(.., number),
                 ) => fits_number::<M::Count>("what is noted this turn", number.to_i64())?,
+                Payload::TurnFact(super::damage_sources::TurnFact::Regenerated(_, times)) => {
+                    fits_number::<M::Count>("times regenerated this turn", times.to_i64())?;
+                }
                 Payload::Prevent(super::Shield {
                     limit: super::ShieldLimit::Next(left),
                     ..
@@ -185,7 +188,10 @@ impl<L: Layout> Store<L> for Effects<L> {
                     | super::damage_sources::TurnFact::Enlisted(_)
                     | super::damage_sources::TurnFact::Blocked(..)
                     | super::damage_sources::TurnFact::CouldAttack(_)
-                    | super::damage_sources::TurnFact::TurnedUp(_),
+                    | super::damage_sources::TurnFact::TurnedUp(_)
+                    | super::damage_sources::TurnFact::WasBlocked(_)
+                    | super::damage_sources::TurnFact::Damaged(_)
+                    | super::damage_sources::TurnFact::SpellDamage(..),
                 )
                 | Payload::Mana(_) => {}
             }
@@ -605,6 +611,9 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
                     | super::damage_sources::TurnFact::CouldAttack(_)
                     | super::damage_sources::TurnFact::TurnedUp(_)
                     | super::damage_sources::TurnFact::Attacked(..)
+                    | super::damage_sources::TurnFact::Regenerated(..)
+                    | super::damage_sources::TurnFact::WasBlocked(_)
+                    | super::damage_sources::TurnFact::SpellDamage(..)
             )
             | Payload::SpellCast(_)
             | Payload::SpellResolved(_)

@@ -17,6 +17,7 @@ mod conditions;
 mod discarded;
 mod earlier;
 mod elsewhere;
+mod history;
 mod named_targets;
 mod outcome;
 pub(crate) use outcome::Outcome;

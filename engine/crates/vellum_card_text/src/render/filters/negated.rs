@@ -154,6 +154,19 @@ impl Ctx {
             Filter::EnlistedThisCombat => {
                 noun.suffix("that didn't enlist a creature this combat".to_owned());
             }
+            Filter::Past(fact) => noun.suffix(
+                match fact {
+                    crate::PastFact::DealtDamageByThis => "it hasn't dealt damage to this game",
+                    crate::PastFact::DealtDamageToThisThisTurn => {
+                        "that didn't deal damage to it this turn"
+                    }
+                    crate::PastFact::WasBlockedThisTurn => "that wasn't blocked this turn",
+                    crate::PastFact::AttackedDuringYourLastTurn => {
+                        "that didn't attack during your last turn"
+                    }
+                }
+                .to_owned(),
+            ),
             Filter::TurnedUpThisTurn => {
                 noun.suffix("that wasn't turned face up this turn".to_owned());
             }

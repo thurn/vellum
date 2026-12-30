@@ -144,6 +144,10 @@ impl Scope<'_> {
                             Players::DealtCombatDamageByThisThisTurn
                                 | Players::LostLifeThisTurn
                                 | Players::AttackedThisTurn
+                                | Players::Who(
+                                    Players::EachOpponent,
+                                    Condition::DamageHistory(crate::PlayerDamage::ByThis),
+                                )
                         )
                 ) {
                 Ok(())

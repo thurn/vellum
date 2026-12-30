@@ -320,6 +320,11 @@ impl<L: Layout> Scene<'_, L> {
                     self.s.turned_up_this_turn(permanent) == (filter == Filter::TurnedUpThisTurn)
                 })
             }
+            // "If it was blocked this turn", which is noted of the creature as it was.
+            Condition::Is(
+                names @ (Objects::This | Objects::TriggeredOn),
+                filter @ (Filter::WasBlockedThisTurn | Filter::Not(&Filter::WasBlockedThisTurn)),
+            ) => self.was_blocked(names) == Some(filter == Filter::WasBlockedThisTurn),
             // "If it's attacking the player with the most life", asked again of a source that has
             // left: it was attacking the player its trigger recorded (see CR 508.5).
             Condition::Is(Objects::This, Filter::AttackingPlayer(&players @ Players::MostLife))
@@ -524,6 +529,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::BeganAsMonarch(players) => self.every(players, |s, player| {
                 s.turn_flagged(vellum_kernel::trackers::TurnFlag::BeganAsMonarch, player)
             }),
+            Condition::DamageHistory(damage) => self.dealt_damage_by(damage),
             // See CR 201.2a: "Two or more objects have the same name if they have at least one name
             // in common".
             Condition::PlayerCastSameNameThisTurn(players, objects) => {

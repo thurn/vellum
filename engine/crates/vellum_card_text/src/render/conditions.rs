@@ -179,6 +179,12 @@ impl Ctx {
             Condition::Is(objects, Filter::EnlistedThisCombat) => {
                 format!("{} enlisted a creature this combat", self.objects(objects))
             }
+            Condition::Is(objects, Filter::WasBlockedThisTurn) => {
+                format!("{} was blocked this turn", self.objects(objects))
+            }
+            Condition::Is(objects, Filter::AttackedDuringYourLastTurn) => {
+                format!("{} attacked during your last turn", self.objects(objects))
+            }
             Condition::Is(objects, Filter::TurnedUpThisTurn) => {
                 format!("{} was turned face up this turn", self.objects(objects))
             }
@@ -307,7 +313,8 @@ impl Ctx {
             Condition::DrewInDrawStep(_)
             | Condition::HadNoCardsInHandAtTurnStart(_)
             | Condition::BeganAsMonarch(_)
-            | Condition::PlayerCastSameNameThisTurn(..) => self.noted_this_turn(condition, true),
+            | Condition::PlayerCastSameNameThisTurn(..)
+            | Condition::DamageHistory(_) => self.noted_this_turn(condition, true),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
             Condition::PlayedLandThisTurn => "you played a land this turn".to_owned(),
             Condition::StartingDeckAtLeast(n) => {

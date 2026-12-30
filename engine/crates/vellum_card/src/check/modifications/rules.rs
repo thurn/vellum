@@ -54,6 +54,14 @@ impl Scope<'_> {
         {
             return Err(scope::FOUND_BY_A_RESOLUTION);
         }
+        // The effect keeps the ability's target, which the rules read themselves.
+        if rule.what.is_about_what_the_target_damages() {
+            return if matches!(self.ability.kind(), crate::AbilityKind::Static) {
+                Err(Malformed::Rules)
+            } else {
+                self.objects(&Objects::Target(crate::SpecIx::new(0)))
+            };
+        }
         // "You may choose not to untap this artifact during your untap step" is the one
         // choice a player may make not to follow a rule: of the permanent itself.
         if matches!(rule.when, When::Optionally)

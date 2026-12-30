@@ -2,7 +2,9 @@
 //!
 //! Implements: CR 109.5
 
-use vellum_card::{Amount, Condition, NumberRank, Objects, Players, Span, SpecIx, TriggerEvent};
+use vellum_card::{
+    Amount, Condition, NumberRank, Objects, PlayerDamage, Players, Span, SpecIx, TriggerEvent,
+};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::static_ability::graveyards_with;
 use vellum_kernel::trackers::Count;
@@ -345,6 +347,13 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 702.105a: "the player with the most life or tied for most life".
             Players::MostLife => self.with_life(i64::max),
             Players::LeastLife => self.with_life(i64::min),
+            // The controller of the last such spell that dealt "you" damage, if still in the game.
+            Players::Who(
+                among,
+                Condition::DamageHistory(PlayerDamage::ControlledLastSpell(spells)),
+            ) => (self.s.last_spell_to_damage(self.t, self.you(), spells))
+                .filter(|&player| self.players(*among).contains(player))
+                .map_or(PlayerSet::NOBODY, PlayerSet::only),
             // Those of `players` for whom `condition` holds, read with each of them as "you".
             Players::Who(players, condition) => {
                 let mut who = PlayerSet::NOBODY;

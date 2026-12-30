@@ -629,6 +629,8 @@ pub enum Filter {
     Goaded, // By anyone (see CR 701.15b).
     /// Attacks while no other creature does ([`crate::Condition::AttackingAlone`], see CR 506.5).
     AttackingAlone,
+    /// What it did, or what happened to it, that the game keeps for a card that asks ([`PastFact`]).
+    Past(PastFact),
 }
 
 mod builders;
@@ -644,6 +646,7 @@ mod grave_arrival;
 pub mod identity_docs;
 mod last_known;
 mod other_auras;
+mod past;
 mod printed;
 mod queries;
 mod shared_quality;
@@ -653,5 +656,6 @@ pub mod stat;
 pub use builders::*;
 pub use combat_side::CombatSide;
 pub use grave_arrival::GraveArrival;
+pub use past::PastFact;
 pub use shared_quality::SharedQuality;
 pub use stat::{Stat, StatValue};

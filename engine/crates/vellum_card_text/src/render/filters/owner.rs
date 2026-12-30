@@ -30,6 +30,10 @@ impl Ctx {
                 let this = self.this_word();
                 noun.suffix(format!("{who} was dealt combat damage by {this} this turn"));
             }
+            Players::DealtDamageByThis if kind == Kind::Player => {
+                noun.kinds = vec!["opponent".to_owned()];
+                noun.suffix("previously dealt damage by it".to_owned());
+            }
             Players::LostLifeThisTurn => noun.suffix("who lost life this turn".to_owned()),
             Players::AttackedThisTurn => noun.suffix("who attacked this turn".to_owned()),
             _ => return false,

@@ -220,5 +220,8 @@ pub(super) fn regenerate_unshielded<L: Layout>(
     if o.is_attacking() || o.is_blocking() {
         s.remove_from_combat(permanent);
     }
+    if t.can(Capability::CountsRegenerations) {
+        s.note_regenerated(permanent.into())?;
+    }
     event::tap_together(s, t, sink, permanent)
 }

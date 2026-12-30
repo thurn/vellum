@@ -77,6 +77,7 @@ impl Filter {
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::TurnedUpThisTurn
+            | Filter::Past(_)
             | Filter::ActivatedThisTurn
             | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
@@ -449,7 +450,8 @@ impl Amount {
             | Amount::MatchingManaValues(objects)
             | Amount::UnlockedDoors(objects)
             | Amount::BushidoPoints(objects)
-            | Amount::DamageTakenThisTurn(objects) => objects.walk(visit),
+            | Amount::DamageTakenThisTurn(objects)
+            | Amount::TimesRegeneratedThisTurn(objects) => objects.walk(visit),
             Amount::DamageTakenFromThisTurn { victim, by } => {
                 victim.walk(visit);
                 by.walk(visit);
@@ -720,6 +722,11 @@ impl Condition {
             | Condition::SameColors(objects)
             | Condition::HasChosenName(objects) => {
                 objects.walk(visit);
+            }
+            Condition::DamageHistory(damage) => {
+                if let Some(spells) = damage.spells() {
+                    spells.walk(visit);
+                }
             }
             Condition::PlayerCastSameNameThisTurn(players, objects) => {
                 players.walk(visit);

@@ -62,7 +62,8 @@ impl Amount {
             | Amount::AllCounters(objects)
             | Amount::MatchingManaValues(objects)
             | Amount::UnlockedDoors(objects)
-            | Amount::DamageTakenThisTurn(objects) => objects.names_paid(),
+            | Amount::DamageTakenThisTurn(objects)
+            | Amount::TimesRegeneratedThisTurn(objects) => objects.names_paid(),
             Amount::DamageTakenFromThisTurn { victim, by } => {
                 victim.names_paid() || by.names_paid()
             }

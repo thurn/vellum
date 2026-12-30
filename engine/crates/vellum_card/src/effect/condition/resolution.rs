@@ -51,6 +51,7 @@ impl Condition {
             | Condition::MostCommonColor(_)
             | Condition::FirstOfTurn(_)
             | Condition::EnteredOrCastFromYour(_)
+            | Condition::DamageHistory(_)
             | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::ItIs(_) => false,
             Condition::During { turn, .. } => match turn {

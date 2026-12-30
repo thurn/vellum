@@ -110,6 +110,9 @@ fn block_declaration_rules<L: Layout>(
     if t.can(Capability::ReadsWhatBlocked) {
         s.note_blocks_this_turn()?;
     }
+    if t.can(Capability::ReadsBecameBlocked) {
+        s.note_became_blocked()?;
+    }
     if t.can(Capability::ReadsBlockedThisTurn)
         || t.can(Capability::CombatDeclarations)
         || t.can(Capability::AttackedOrBlockedSinceUpkeep)

@@ -117,6 +117,10 @@ impl Scope<'_> {
                 "a lasting replacement of objects told apart by more than what they are",
             ));
         }
+        // The rules read the damage of the ability's target themselves.
+        if filter.reads_damaged_by_carried() {
+            return self.objects(&crate::Objects::Target(crate::SpecIx::new(0)));
+        }
         self.filter(filter)
     }
 }

@@ -363,6 +363,7 @@ impl Evaluate for Filter {
             | Filter::BlockedThisTurn
             | Filter::EnlistedThisCombat
             | Filter::TurnedUpThisTurn
+            | Filter::Past(_)
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
@@ -483,7 +484,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             read &= std::mem::take(&mut bound_casting_player)
                 || reads(players)
                 || matches!(
-                    players,
+                    **players,
                     Players::Chosen
                         | Players::DefendingPlayer
                         // The card's own checks let only a resolving instruction's set say it.
@@ -491,6 +492,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                         // Only a player target says it, which reads the tally itself.
                         | Players::AttackedThisTurn
                         | Players::LostLifeThisTurn
+                        // Only a player target says it too, which reads the source's memory.
+                        | Players::DealtDamageByThis
                 )
                 || matches!(
                     filter,

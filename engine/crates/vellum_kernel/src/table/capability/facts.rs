@@ -352,8 +352,13 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::HasDealtCombatDamage) => Capability::ReadsDealtCombatDamage.bit(),
         Node::Filter(Filter::DealtDamageAsSourceThisTurn) => Capability::RecordsDamageSources.bit(),
         // Read by the source's identity, which each damaged permanent remembers.
-        Node::Filter(filter) if filter.is_dealt_damage_by_carried() => {
-            Capability::ReadsDamagedBy.bit() | Capability::DamagedByCarried.bit()
+        Node::Filter(filter) if filter.is_dealt_damage_by_kept() => {
+            Capability::ReadsDamagedBy.bit()
+                | Capability::DamagedByCarried.bit()
+                | Capabilities::when(
+                    filter.is_dealt_damage_by_target(),
+                    Capability::ReadsDamagedPlayers,
+                )
         }
         Node::Filter(f) if f.is_dealt_damage_by_this_or_host() => Capability::ReadsDamagedBy.bit(),
         // A source that has left as its ability deals the damage is what it last was.
@@ -592,6 +597,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::DamageTakenThisTurn(_)) => {
             Capability::ReadsDamageTaken.bit() | Capability::ReadsSourceStats.bit()
         }
+        Node::Amount(Amount::TimesRegeneratedThisTurn(_)) => Capability::CountsRegenerations.bit(),
         Node::Amount(Amount::DamageTakenFromThisTurn { .. }) => Capability::DamageTakenFrom.bit(),
         Node::Filter(Filter::ControlledByDealtCombatDamageBy { .. }) => {
             Capability::CombatDamageDealt.bit()

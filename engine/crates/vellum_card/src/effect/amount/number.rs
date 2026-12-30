@@ -462,6 +462,14 @@ pub enum Amount {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     DamageTakenThisTurn(&'static Objects),
+    /// "[For] each time it regenerated this turn": how often its destruction was replaced by
+    /// regenerating it, whatever made the shields, and not how many shields it was given
+    /// ([CR 701.19a]): "The next time [permanent] would be destroyed this turn, instead remove all
+    /// damage marked on it and its controller taps it." Of [`Objects::This`], also once it has left
+    /// (see CR 608.2h). Spiny Starfish.
+    ///
+    /// [CR 701.19a]: https://yawgatog.com/resources/magic-rules/#R70119a
+    TimesRegeneratedThisTurn(&'static Objects),
     /// "The amount of damage dealt to [victim] this turn by sources [by] controlled": actual
     /// damage left after replacement and prevention, attributed to whoever controlled each source
     /// as it dealt the damage, and kept once `victim` has left ([CR 608.2h]). Grothama,

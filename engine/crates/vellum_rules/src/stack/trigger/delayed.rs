@@ -555,14 +555,15 @@ pub(super) fn match_leaving<L: Layout>(
 /// Whether the permanent in `left` passes `filter`, where "dealt damage by that creature"
 /// ([`Filter::DEALT_DAMAGE_BY_CARRIED`]) asks whether `dealer` dealt it damage this turn. The
 /// permanent remembers which object that was, so a creature that left and returned since is
-/// another one (see CR 400.7), and one that has left still counts.
+/// another one (see CR 400.7), and one that has left still counts. So does "dealt damage by the
+/// targeted creature" ([`Filter::DEALT_DAMAGE_BY_TARGET`]) of a lasting replacement.
 #[cold]
 #[inline(never)]
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "every other filter asks nothing about the dealer"
 )]
-fn dealt_damage_by<L: Layout>(
+pub(crate) fn dealt_damage_by<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     dealer: Option<ObjectRef<L>>,
@@ -572,7 +573,7 @@ fn dealt_damage_by<L: Layout>(
 ) -> bool {
     let part = |filter: &Filter| dealt_damage_by(s, t, dealer, left, filter, you);
     match filter {
-        filter if filter.is_dealt_damage_by_carried() => {
+        filter if filter.is_dealt_damage_by_kept() => {
             dealer.is_some_and(|dealer| s.linked(LinkKind::Damaged, dealer).contains(left))
         }
         Filter::Not(filter) => !part(filter),

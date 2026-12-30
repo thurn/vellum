@@ -107,6 +107,7 @@ pub use effect::CardGrant;
 pub use effect::CastSubstitute;
 pub use effect::ExchangeZones;
 pub use effect::Follow;
+pub use effect::PlayerDamage;
 pub use effect::PlayersEffect;
 pub use effect::{ASSIMILATED, assimilate, assimilated_onto, enters_as_aura};
 pub use effect::{
@@ -127,7 +128,7 @@ pub use effect::{
 };
 pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use facts::Quantities;
-pub use filter::{CombatSide, Filter, GraveArrival, SharedQuality, Stat, StatValue};
+pub use filter::{CombatSide, Filter, GraveArrival, PastFact, SharedQuality, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
 pub use iterate::OneAtATime;
@@ -169,6 +170,7 @@ pub mod prelude {
     pub use crate::FaceDownWay;
     pub use crate::OwnRecipient;
     pub use crate::PermanentRule;
+    pub use crate::PlayerDamage;
     pub use crate::PlayersEffect;
     pub use crate::SourceBound;
     pub use crate::Throw;
