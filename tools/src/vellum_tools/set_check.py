@@ -68,20 +68,17 @@ from . import (
     card_files,
     card_store,
     card_text,
-    citations,
     count_relative,
     draft,
     draft_scope,
-    file_length,
-    git_changes,
     paths,
     progress,
     provisional,
     render_diff,
-    rule_ownership,
     rulings,
     set_drafts,
     set_groups,
+    set_sources,
 )
 from .card_ingest import driver
 from .card_ingest.report import InfrastructureError, Report
@@ -192,40 +189,6 @@ def changed(base: str) -> list[str]:
             raise ValueError(done.stderr.strip())
         found += done.stdout.splitlines()
     return sorted(set(found))
-
-
-def source_problems(base: str) -> list[str]:
-    """Report source findings relevant to changes since `base`, including uncommitted edits."""
-    root = paths.REPO
-    try:
-        changed_paths = git_changes.changed_paths(root, base)
-    except git_changes.GitFailed as error:
-        return ["", f"Source checks could not run: {error}"]
-    rust = [
-        rel for rel in changed_paths if rel.endswith(".rs") and (root / rel).is_file()
-    ]
-    out: list[str] = []
-    if rust and (long := file_length.check(root, file_length.ALLOWLIST, only=rust)):
-        out += ["", "`source:file-length` will refuse the landing. Split each file:"]
-        out += [f"  {line}" for line in long]
-    cited = [rel for rel in rust if citations.cites(rel)]
-    ownership = rule_ownership.inputs_changed(changed_paths)
-    if not (cited or ownership):
-        return out
-    rules, missing = citations.step_rules(citations.pinned(root), fetch=True)
-    if rules is None:
-        return [*out, "", f"Rules source checks could not run: {missing}"]
-    if cited and (wrong := citations.check(root, rules, cited)):
-        out += [
-            "",
-            "`source:citations` will refuse the landing. Correct each citation so that its "
-            "number, link and quotation match the pinned rules (`engine/AGENTS.md`):",
-        ]
-        out += [f"  {line}" for line in wrong]
-    if ownership and (wrong := rule_ownership.check(root, rules)):
-        out += ["", "`source:rule-ownership` will refuse the landing:"]
-        out += [f"  {line}" for line in wrong]
-    return out
 
 
 def at_base(paths_to_read: Iterable[Path], base: str) -> dict[Path, tuple[str, ...]]:
@@ -546,6 +509,27 @@ def verify(
     return found
 
 
+def reject_changed(files: dict[HandCard, CardFile], found: Verdicts) -> None:
+    """Fail each card whose file no longer holds the text that this run began with. The results
+    are about the old text, so they may neither mark the new one nor remove its entry in the
+    `card-text` allowlist."""
+    for one, file in files.items():
+        try:
+            if one.path.read_text(encoding="utf-8") == file.text:
+                continue
+            event = "changed"
+        except FileNotFoundError:
+            event = "removed"
+        found.report.reject(
+            one,
+            "marker",
+            f"the file was {event} while this check ran, so its results are about the old text: "
+            "check the card again",
+            f"marker:{event} during the check",
+        )
+        found.compared.pop(str(one.record["name"]), None)
+
+
 def settle(
     files: dict[HandCard, CardFile], found: Verdicts, *, marking: bool
 ) -> tuple[set[str], dict[HandCard, tuple[str, bool]]]:
@@ -741,7 +725,7 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
         cards = named(args.names, sources) if args.names else edited(base, sources)
         if not cards:
             print("set check: this change touches no card file")
-            problems = source_problems(base) if args.mark else []
+            problems = set_sources.problems(base) if args.mark else []
             if problems:
                 print("\n".join(problems))
             return 1 if problems else 0
@@ -755,7 +739,18 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
                 fast=args.fast,
                 moments=args.moments,
             )
+        # Keep anything slow, printing included, out of the lines from here to the last write: an
+        # edit made between them would be overwritten.
+        reject_changed(files, found)
         allowed, stamps = settle(files, found, marking=args.mark)
+        if args.mark:
+            for one, (stamped, changed_text) in stamps.items():
+                if changed_text:
+                    one.path.write_text(stamped, encoding="utf-8")
+        # After marking, which can make a card need its exact text.
+        stale = unneeded_entries(cards, found)
+        if args.mark and stale:
+            card_text.remove_entries(stale)
     except InfrastructureError as error:
         print(
             f"set check: could not run, no card is to blame: {error}", file=sys.stderr
@@ -769,22 +764,18 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
     print("\n".join(lines(cards, found)))
     failed = [c for c in cards if found.report.failures[c.name]]
     if args.mark:
-        for one, (stamped, changed_text) in stamps.items():
-            if changed_text:
-                one.path.write_text(stamped, encoding="utf-8")
+        for one, (stamped, _) in stamps.items():
             words = provisional.words(stamped)
             print(f"marked {one.name}: {', '.join(words) or 'nothing owed'}")
     elif any(c.name in allowed and c.name in found.debts for c in cards):
         print("\n`--mark` writes what a card owes in its file, so that it may land.")
-    # After marking, which can make a card need its exact text.
-    if stale := unneeded_entries(cards, found):
+    if stale:
         if args.mark:
-            card_text.remove_entries(stale)
             print("\n".join(f"removed the entry of {name}" for name in stale))
         else:
             print("\n".join(["", *stale.values(), "`--mark` removes such entries."]))
     # After marking, which adds a line to a card file.
-    problems = source_problems(base) if args.mark else []
+    problems = set_sources.problems(base) if args.mark else []
     if problems:
         print("\n".join(problems))
     seconds = cast(dict[str, float], report.notes.get("seconds", {}))
