@@ -26,7 +26,11 @@ static ALIEN_ANGEL: CardDef = Token::AlienAngelToken
 
 const SHUFFLE_STEPS: &[Effect] = &[
     shuffle_into(owner_of(target()), target()),
-    create_tokens(owner_of(target()), &crate::tokens::CLUE, 1),
+    Effect::Keyword(&KeywordEffect::Investigate {
+        player: owner_of(target()),
+        count: 1,
+        token: &crate::tokens::CLUE,
+    }),
 ];
 
 /// "Its owner shuffles it into their library, then investigates."
@@ -42,6 +46,10 @@ pub static CARD: CardDef = Printed::Blink
             .target(&TargetSpec::creature())
             .effect(&SHUFFLE_AWAY),
         Ability::chapter(4).effect(&create_tokens(you(), &ALIEN_ANGEL, 1)),
+    ])
+    .wordings(&[
+        Wording::of(0).says_owner_shuffles(),
+        Wording::of(2).says_owner_shuffles(),
     ])
     .card()
     .creating(&[&ALIEN_ANGEL, &crate::tokens::CLUE]);

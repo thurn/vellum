@@ -14,6 +14,19 @@
     "extra": [],
     "order": "exile -> exile, exile"
   },
+  "Blink": {
+    "reason": "wording",
+    "note": "A chapter line with two numerals is two chapter abilities with the same effect (CR 714.2c), which the renderer prints separately; \"stops being a creature\" is \"isn't a creature\" for the rest of the turn.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "2/2",
+      "being",
+      "stop"
+    ],
+    "order": "shuffle, investigate, create -> shuffle, investigate, create, shuffle, investigate, create"
+  },
   "Blood Artist": {
     "reason": "wording",
     "note": "\"Whenever this creature or another creature dies\" and \"whenever a creature dies\" are the same trigger, since \"a creature\" includes the creature the ability is on; the renderer says it the second way.",
