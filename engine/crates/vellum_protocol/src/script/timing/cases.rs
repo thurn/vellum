@@ -3,9 +3,9 @@
 
 use std::ptr;
 
-use super::{draws, draws_to_read};
+use super::{BLOCKER_CHANGES_ATTACKER, draws, draws_to_read};
 use crate::protocol::{
-    CardHandling, CardType, Counter, CounterAction, DesignationView, ExileCastKind, Facing,
+    CardHandling, CardType, Combat, Counter, CounterAction, DesignationView, ExileCastKind, Facing,
     PaidCost, Side, StackItem, Step as TurnStep, Why, ZoneName,
 };
 use crate::script::{
@@ -394,6 +394,18 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
         Act::Set { fact } => match fact {
             Fact::Turn { .. } => Some("step begins"),
             Fact::Library { .. } | Fact::ShuffledLibrary { .. } => Some("library shuffled"),
+            Fact::Object { object } => match object.combat {
+                Some(Combat::Blocking {
+                    attacker: Some(now),
+                }) if matches!(
+                    found.objects.get(&object.slot).and_then(|was| was.combat.as_ref()),
+                    Some(Combat::Blocking { attacker: Some(was) }) if *was != now
+                ) =>
+                {
+                    Some(BLOCKER_CHANGES_ATTACKER)
+                }
+                _ => None,
+            },
             Fact::Door { unlocked, .. } => Some(if *unlocked {
                 "door unlocked"
             } else {

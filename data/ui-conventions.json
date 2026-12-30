@@ -8060,7 +8060,7 @@
     },
     {
       "name": "set",
-      "shows": "The table changes and nothing moves: a step of the turn begins, a library is shuffled, a permanent's characteristics change.",
+      "shows": "A step of the turn begins, a library is shuffled, or a permanent's record changes. A blocker assigned to a different attacker slides along its row with the other blockers whose assignments change, and the lines follow their new assignments.",
       "arena": {
         "does": "Nothing animates as a step begins; a library that is shuffled releases a dark puff of dust over the pile for about 0.7 s.",
         "evidence": [
@@ -8101,6 +8101,12 @@
         "curve": "none"
       },
       "cases": {
+        "blocker changes attacker": {
+          "duration": 250,
+          "delay": 0,
+          "stagger": 0,
+          "curve": "ease-out"
+        },
         "step begins": {
           "duration": 58,
           "delay": null,

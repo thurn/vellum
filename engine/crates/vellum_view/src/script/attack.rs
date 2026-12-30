@@ -38,15 +38,16 @@ impl Builder<'_> {
     /// creature with one or more creatures declared as blockers for it becomes a blocked
     /// creature"): each record says so with no motion, and the line between them begins.
     pub(super) fn block(&mut self, blocker: ObjectId, attacker: ObjectId, cause: Option<Subject>) {
-        if let Some(mut object) = self.permanent(blocker) {
-            let blocking = Some(Combat::Blocking {
+        // The declaration reports every pair in order. The table uses the first
+        // attacker as the blocker's position, including when it blocks a band.
+        if let Some(mut object) = self.permanent(blocker)
+            && !matches!(object.combat, Some(Combat::Blocking { attacker: Some(_) }))
+        {
+            object.combat = Some(Combat::Blocking {
                 attacker: Some(attacker),
             });
-            if object.combat != blocking {
-                object.combat = blocking;
-                let fact = Fact::Object { object };
-                self.emit(Act::Set { fact }, cause);
-            }
+            let fact = Fact::Object { object };
+            self.emit(Act::Set { fact }, cause);
         }
         if let Some(mut object) = self.permanent(attacker)
             && let Some(Combat::Attacking { blocked, .. }) = &mut object.combat

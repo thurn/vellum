@@ -84,5 +84,34 @@ pub mod scenarios {
                 THEM.controls(Prop::GreenCreature, 1),
                 ME.controls(Prop::Vanilla, 1),
             ]),
+        Scenario::new("Master Warcraft's caster blocks with an opponent's creature")
+            .battlefield(
+                P0,
+                &[
+                    Prop::Vanilla,
+                    Prop::Flier,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .battlefield(P1, &[Prop::GreenCreature, Prop::GreenWhiteCreature])
+            .hand(P0, &[WARCRAFT])
+            .actions(&[
+                ME.casts(WARCRAFT),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                ME.attacks_with(Prop::Flier),
+                ME.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+                ME.answers(DecisionKind::Blocker, Pick::Done),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.controls(Prop::GreenCreature, 0),
+                THEM.controls(Prop::GreenWhiteCreature, 1),
+                ME.controls(Prop::Vanilla, 0),
+                THEM.life(17),
+            ]),
     ];
 }

@@ -327,3 +327,70 @@ fn the_board_passes_the_interface_checks() {
     faults.extend(duplicates(&frame, &context));
     assert!(faults.is_empty(), "{faults:#?}");
 }
+
+#[test]
+fn choosing_blocks_focuses_the_defending_seat_on_a_compact_table() {
+    use kit_ui::input::Input as DeviceInput;
+    use vellum_protocol::prompt::{ButtonId, Marked, Purpose, ShapeBody};
+    use vellum_protocol::protocol::{Kind, PlayerState};
+    use vellum_protocol::script::{Arrow, Mark, Subject};
+    use vellum_protocol::testing;
+
+    let defender = Side::new(3);
+    let mut builder = ViewBuilder::new();
+    let blocker = builder.card(ZoneName::Battlefield, Side::OPPONENT, "Wetland Sambar");
+    blocker.controller = defender;
+    blocker.owner = defender;
+    blocker.types = vec![CardType::Creature];
+    let blocker = blocker.slot;
+    let mut view = builder.build();
+    view.players
+        .seats
+        .resize_with(4, || PlayerState::neutral(20));
+    let mut block = testing::prompt(
+        Purpose::Block,
+        "Choose blockers.",
+        vec![super::flat_layer::prompt_button(
+            ButtonId::Decline,
+            "No Blocks",
+            true,
+        )],
+        ShapeBody::Declare {
+            arrow: Arrow::Block,
+            pairs: Vec::new(),
+            lined: true,
+            aiming: Vec::new(),
+        },
+    );
+    block.marks.push(Marked {
+        on: Subject::Object { slot: blocker },
+        mark: Mark::Eligible,
+    });
+    let Input::Update(mut update) = deciding(block) else {
+        unreachable!("deciding makes an update");
+    };
+    let Status::Deciding { mut decision } = update.view.status else {
+        unreachable!("deciding makes a decision");
+    };
+    decision.kind = Kind::Blocker;
+    decision.acting_for = Some(defender);
+    view.status = Status::Deciding { decision };
+    view.script = Some(ScriptBuilder::reset().build());
+    update.view = view;
+
+    let mut client = client();
+    client.handle(Input::Device(DeviceInput::Surface {
+        size: Size {
+            width: 393.0,
+            height: 759.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+    client.handle(Input::Update(update));
+    let frame = client.frame(0);
+    let printed =
+        tree(frame, &TreeOptions::default()).expect("the compact table draws the block prompt");
+    assert!(printed.contains("text \"Choose blockers.\""), "{printed}");
+    assert!(printed.contains("card \"Wetland Sambar\""), "{printed}");
+}

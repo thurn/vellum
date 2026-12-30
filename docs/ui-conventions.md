@@ -4416,13 +4416,14 @@ plays that timing. `just client check` checks the motion in a recording, and
   (loyalty up), loyalty-up as it begins (loyalty up), pulse as it begins
   (loyalty down), loyalty-down as it begins (loyalty down), loss as it begins
   (life loss), gain as it begins (life gain).
-- **set.** The table changes and nothing moves: a step of the turn begins, a
-  library is shuffled, a permanent's characteristics change. Nothing animates as
-  a step begins; a library that is shuffled releases a dark puff of dust over
-  the pile for about 0.7 s (IEXcjBn3BXk 19:36.5, IEXcjBn3BXk 28:10.5,
-  XQi0k3X_Zu0 17:14.0, 3SEgIYXJgdQ 15:34.0, TbrYIs2juCw 1:01:49.0). Vellum: 25
-  ms, in place. Effects: shuffle as it begins (library shuffled) (on the
-  library).
+- **set.** A step of the turn begins, a library is shuffled, or a permanent's
+  record changes. A blocker assigned to a different attacker slides along its
+  row with the other blockers whose assignments change, and the lines follow
+  their new assignments. Nothing animates as a step begins; a library that is
+  shuffled releases a dark puff of dust over the pile for about 0.7 s
+  (IEXcjBn3BXk 19:36.5, IEXcjBn3BXk 28:10.5, XQi0k3X_Zu0 17:14.0, 3SEgIYXJgdQ
+  15:34.0, TbrYIs2juCw 1:01:49.0). Vellum: 25 ms, in place. Effects: shuffle as
+  it begins (library shuffled) (on the library).
 - **showcase.** A card an effect reveals is held up for both players to read:
   its face joins the "Revealed Cards" pile at the top left, growing into its
   place there, and the card itself lies where it was. The face it holds up is on
