@@ -362,6 +362,7 @@ static ARBITER_BLK2: CardDef = CardDef {
 };
 
 mod company;
+mod crowd;
 mod exact;
 mod filtered;
 mod partners;
@@ -375,6 +376,10 @@ const POOL: &[&CardDef] = &[
     &partners::PUMA,
     &partners::FLYING_PUMA,
     &partners::FUSSY,
+    &crowd::HUGE,
+    &crowd::HUGE_MENACE,
+    &crowd::HUGE_LURED,
+    &crowd::HUGER,
     &exact::ONE,
     &exact::ONE_MENACE,
     &exact::ONE_LURED,

@@ -85,7 +85,8 @@ impl crate::RuleChange {
             | Governed::CastFromGraveyardForLife(spells)
             | Governed::CastFromAnyGraveyard { spells, .. } => spells.walk(visit),
             Governed::AttackLifeCost { defended, .. } => defended.walk(visit),
-            Governed::AttackCostWithPlaneswalkersBy(amount)
+            Governed::AttackCostBy(amount)
+            | Governed::AttackCostWithPlaneswalkersBy(amount)
             | Governed::AttackCostAnywhereBy(amount)
             | Governed::BlockCostBy(amount)
             | Governed::SpellXAtMost(amount)
@@ -469,6 +470,7 @@ impl crate::RuleChange {
             | Governed::AllAttackIfThisDoes
             | Governed::PlayersCreaturesAttackYouIfAble
             | Governed::AttackEachOther
+            | Governed::AttackerChoosesBlocks
             | Governed::BlocksByRandomPiles
             | Governed::MoreSpellsThisTurn(_)
             | Governed::AttackCost(_)

@@ -26,6 +26,7 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     )]
     match rule.what {
         Governed::AttackCost(_)
+        | Governed::AttackCostBy(_)
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackTaxPerCounter

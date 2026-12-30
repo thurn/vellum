@@ -164,9 +164,10 @@ pub(super) fn best_block<L: Layout>(
     let mut tracked_attackers: Vec<_> = board
         .tracked
         .iter()
-        .map(|&(slot, mut data)| {
+        .map(|(slot, data)| {
+            let mut data = data.clone();
             if let Some((blocker, attacker)) = extra_block
-                && attacker == slot
+                && attacker == *slot
                 && !s.object(blocker).blocks(attacker)
             {
                 data.already += 1;
@@ -492,6 +493,8 @@ impl BlockSearch {
     /// where the blockers still to be placed that block one attacker or a few can add at most
     /// `blocks` blocks. An attacker nothing blocks yet needs one of them to obey what its first
     /// blocker does, so of many copies of one attacker only as many count as there are blocks left.
+    /// Likewise one that must be blocked by several creatures needs the blocks it is short of, so no
+    /// attacker obeys more for each block left than the best of them can.
     #[cold]
     #[inline(never)]
     pub(super) fn upper_bound(
@@ -507,7 +510,9 @@ impl BlockSearch {
         let mut ub = self.pairs_fixed + self.pairs_chosen + at_minimum;
         // A class that can block every attacker needs no more blockers for each of them.
         let every_attacker = any_idx < self.any.len();
-        let (mut unblocked, mut most) = (0, 0);
+        // The most that the attackers still short of blockers can obey, and the most of it for
+        // each block: how many requirements some number of blocks obeys.
+        let (mut short, mut best) = (0, (0, 1));
         for (i, a) in self.attackers.iter().enumerate() {
             ub += a.mb * u32::from(counts[i]);
             if a.counted() {
@@ -515,14 +520,30 @@ impl BlockSearch {
             }
             // Blockers are only ever added, so a second one breaks `exactly_one` for good.
             let first = a.mbb + if counts[i] <= 1 { a.exactly_one } else { 0 };
-            if every_attacker || counts[i] > 0 || any_restricted[i] > 0 {
-                ub += first;
-            } else {
-                unblocked += first;
-                most = first.max(most);
+            let blocked = counts[i] + any_restricted[i];
+            if every_attacker {
+                ub += first + a.crowds.obeyed(u16::MAX);
+                continue;
             }
+            ub += a.crowds.obeyed(blocked);
+            let mut gain = if blocked > 0 {
+                ub += first;
+                0
+            } else {
+                first
+            };
+            if gain * best.1 > best.0 {
+                best = (gain, 1);
+            }
+            for (needed, times) in a.crowds.beyond(blocked) {
+                gain += times;
+                if gain * best.1 > best.0 * needed {
+                    best = (gain, needed);
+                }
+            }
+            short += gain;
         }
-        ub += unblocked.min(blocks.saturating_mul(most));
+        ub += short.min(blocks.saturating_mul(best.0) / best.1);
         ub + self.normal_suffix_max[normal_idx] + self.any_suffix_max[any_idx]
     }
 
@@ -603,9 +624,9 @@ impl BlockSearch {
             let max_k = if a.mb > 0 || pair > 0 {
                 left.min(rem_limit).min(room)
             } else {
-                // Extra blockers matter only to reach this attacker's minimum or
-                // to give a blocker company, greater power or a creature it can't block without.
-                let need = a.minimum.saturating_sub(counts[atk]);
+                // Extra blockers matter only to reach this attacker's minimum or the number it
+                // must be blocked by, or to give a blocker company, greater power or a creature it can't block without.
+                let need = a.wanted().saturating_sub(counts[atk]);
                 left.min(rem_limit).min(need.max(company_need)).min(room)
             };
             for k in (0..=max_k).rev() {

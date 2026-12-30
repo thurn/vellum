@@ -698,8 +698,11 @@ fn blocked_by_openings(def: &'static CardDef, place: Place, by: BlockedBy) -> Op
             opening.label = format!("{} into matching and nonmatching blockers", opening.label);
             Some(opening)
         }
-        BlockedBy::AtMost(_) | BlockedBy::ExactlyOneIfAble => {
-            let n = if let BlockedBy::AtMost(n) = by { n } else { 1 };
+        BlockedBy::AtMost(_) | BlockedBy::ExactlyOneIfAble | BlockedBy::AtLeastIfAble(_) => {
+            let n = match by {
+                BlockedBy::AtMost(n) | BlockedBy::AtLeastIfAble(n) => n,
+                _ => 1,
+            };
             let mut opening = open_recipe(def, place, Recipe::Attack(P0))?;
             for _ in 0..=usize::from(n) {
                 opening.permanent(P1, names::BALDUVIAN_BEARS);

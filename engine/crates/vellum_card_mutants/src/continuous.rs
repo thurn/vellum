@@ -10,6 +10,7 @@ use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, ta
 mod activation;
 mod amounts;
 mod assigns;
+mod attack_prices;
 mod blocked_by;
 mod combat;
 mod counter_events;

@@ -212,13 +212,14 @@ impl<L: Layout> State<L> {
     }
 
     /// The number that the last effect to begin of those that make one of `among` for `player`
-    /// began with ([`Continuous::RuleBy`]), or `None` while no effect makes one: of two effects
-    /// that each say who chooses how a player's creatures block, the later one is obeyed.
+    /// began with ([`Continuous::RuleBy`]), after its timestamp, or `None` while no effect makes
+    /// one: of two effects that each say who chooses how a player's creatures block, the later one
+    /// is obeyed.
     ///
     /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
     #[cold]
     #[inline(never)]
-    pub fn latest_rule_number(&self, player: Seat, among: Rules) -> Option<u32> {
+    pub fn latest_rule_number(&self, player: Seat, among: Rules) -> Option<(u16, u32)> {
         (self.effects.of(Kinds::RULE).iter())
             .filter_map(|e| {
                 let Payload::RuleBy(rule, by) = e.payload else {
@@ -228,7 +229,6 @@ impl<L: Layout> State<L> {
                 (whose == player && among.contains(rule)).then_some((e.timestamp, by))
             })
             .max_by_key(|&(began, _)| began)
-            .map(|(_, by)| by)
     }
 
     /// The numbers that resolved effects on `object` began with, of the rule changes `among`

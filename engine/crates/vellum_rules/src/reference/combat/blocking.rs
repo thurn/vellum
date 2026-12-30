@@ -16,7 +16,8 @@ use crate::combat;
 use crate::continuous::combat_rules::block_tolls::BlockPrice;
 use crate::continuous::combat_rules::{
     add_checked, block_cost, block_tolls, blocker_bounds, blocking_cost_on, blocking_is_paid_for,
-    blocks_only_allows, combat_rules_for, combat_rules_on, one_blocker_requirements,
+    blocks_only_allows, combat_rules_for, combat_rules_on, crowd_requirements,
+    one_blocker_requirements,
 };
 use crate::continuous::rule_change;
 use crate::layout::Layout;
@@ -33,6 +34,8 @@ pub(super) struct RefAttacker<L: Layout> {
     mbb: usize,
     /// Its requirements to be blocked by exactly one creature.
     exactly_one: usize,
+    /// Its requirements to be blocked by some number of creatures or more, by that number.
+    crowds: Vec<(usize, usize)>,
     groups: Vec<(crate::bitboard::Bitboard<L::Slot>, bool)>,
     minimum: usize,
     maximum: usize,
@@ -132,6 +135,13 @@ impl<L: Layout> BlockEnv<L> {
                     one_blocker_requirements(t),
                     Rules::NONE,
                 ),
+                crowds: (crowd_requirements(t))
+                    .map(|(id, least)| {
+                        let only = Rules::NONE.with(id);
+                        let times = super::requirements_among(s, t, slot, only, Rules::NONE);
+                        (usize::from(least), times)
+                    })
+                    .collect(),
                 groups: crate::continuous::combat_rules::required_blockers(
                     s, t, slot, defender, rules,
                 )
@@ -584,6 +594,11 @@ impl<L: Layout> BlockEnv<L> {
             obeyed += atk.mb * count;
             if count == 1 {
                 obeyed += atk.exactly_one;
+            }
+            for &(least, times) in &atk.crowds {
+                if count >= least {
+                    obeyed += times;
+                }
             }
             if count >= 1 {
                 obeyed += atk.mbb;

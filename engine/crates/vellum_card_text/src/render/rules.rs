@@ -766,6 +766,7 @@ impl Ctx {
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
+            | Governed::AttackCostBy(_)
             | Governed::AttackCostWithPlaneswalkersBy(_)
             | Governed::AttackCostAnywhereBy(_)
             | Governed::AttackTaxPerCounter
@@ -782,6 +783,7 @@ impl Ctx {
             | Governed::AttackCostOn(_, _)
             | Governed::CombatCostOnBy(..)
             | Governed::ChooseBlocks(_)
+            | Governed::AttackerChoosesBlocks
             | Governed::ChooseAttackers(_) => return self.combat_rule(rule.what, &who),
         };
         match (rule.when, rule.what) {

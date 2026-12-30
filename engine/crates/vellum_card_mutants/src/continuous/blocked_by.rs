@@ -62,6 +62,20 @@ pub(super) fn blocked_by_neighbours(attackers: Objects, by: BlockedBy) -> Neighb
             ),
             with("at most 1 blocker".to_owned(), BlockedBy::AtMost(1)),
         ],
+        // One more or one fewer, or any number of blockers. The checker refuses fewer than two.
+        BlockedBy::AtLeastIfAble(n) => costs::unsigned(n)
+            .filter(|&n| n > 1)
+            .map(|n| {
+                with(
+                    format!("must be blocked by {n} or more"),
+                    BlockedBy::AtLeastIfAble(n),
+                )
+            })
+            .chain([(
+                "must be blocked by any".to_owned(),
+                Governed::MustBeBlocked(attackers),
+            )])
+            .collect(),
         // Blocked by two of them, or by no creature.
         BlockedBy::AllDefendingCreatures => vec![
             with("at least 2 blockers".to_owned(), BlockedBy::AtLeast(2)),

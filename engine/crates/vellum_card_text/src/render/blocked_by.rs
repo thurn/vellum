@@ -134,6 +134,12 @@ impl Ctx {
         if matches!(by, BlockedBy::ExactlyOneIfAble) {
             return format!("{attackers} must be blocked{when} by exactly one creature if able");
         }
+        if let BlockedBy::AtLeastIfAble(n) = by {
+            return format!(
+                "{attackers} must be blocked{when} by {} or more creatures if able",
+                number(n)
+            );
+        }
         // "Creatures with power less than this creature's power can't block it.": said of the
         // blockers, for want of a word for lesser power that names no number.
         if matches!(by, BlockedBy::LesserPower) {
@@ -207,7 +213,8 @@ impl Ctx {
             }
             BlockedBy::SourceLesserPower
             | BlockedBy::DefendingPlayerControls(_)
-            | BlockedBy::ExactlyOneIfAble => {
+            | BlockedBy::ExactlyOneIfAble
+            | BlockedBy::AtLeastIfAble(_) => {
                 unreachable!("said above")
             }
         };
@@ -232,6 +239,33 @@ impl Ctx {
             ),
             _ => String::new(),
         }
+    }
+
+    /// "Gorm must be blocked if able, and Gorm must be blocked by two or more creatures if able.": two
+    /// requirements of one attacker, each a clause of its own. `None` of any other pair of rules.
+    pub(super) fn must_be_blocked_twice(
+        &mut self,
+        first: &Ability,
+        second: &Ability,
+    ) -> Option<String> {
+        if first.condition().is_some() || second.condition().is_some() {
+            return None;
+        }
+        let (
+            Governed::MustBeBlocked(attacker),
+            Governed::BlockedBy {
+                attackers,
+                by: by @ BlockedBy::AtLeastIfAble(_),
+            },
+        ) = (first.rule()?.what, second.rule()?.what)
+        else {
+            return None;
+        };
+        (attacker == attackers).then(|| {
+            let several = self.blocking_restriction(attackers, by, "");
+            let attacker = self.objects(attacker);
+            sentences(&[format!("{attacker} must be blocked if able, and {several}")])
+        })
     }
 
     /// "This token can't block or be blocked by non-Spirit creatures.": the two rules that

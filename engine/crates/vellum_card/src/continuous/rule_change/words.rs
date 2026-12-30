@@ -464,6 +464,7 @@ impl RuleChange {
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
+                | Governed::AttackCostBy(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
                 | Governed::AttackCostAnywhereBy(_)
                 | Governed::AttackTaxPerCounter
@@ -480,6 +481,7 @@ impl RuleChange {
                 | Governed::AttackCostOn(_, _)
                 | Governed::CombatCostOnBy(..)
                 | Governed::ChooseBlocks(_)
+                | Governed::AttackerChoosesBlocks
                 | Governed::ChooseAttackers(_)),
                 _,
             ) => combat_words(what),

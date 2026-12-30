@@ -35,6 +35,7 @@ use crate::zones::counters::at_once;
 
 mod amount;
 mod batch;
+mod by_defender;
 mod departed;
 mod divide_among;
 mod exact_damage;
@@ -143,6 +144,9 @@ pub(super) fn attacked<L: Layout>(s: &State<L>, target: AttackTarget<L>) -> Opti
 /// [CR 510.1c]: https://yawgatog.com/resources/magic-rules/#R5101c
 /// [CR 510.1d]: https://yawgatog.com/resources/magic-rules/#R5101d
 pub fn assigner<L: Layout>(s: &State<L>, t: &GameTable, creature: L::Slot) -> Seat {
+    if let Some(player) = by_defender::assigner(s, t, creature) {
+        return player;
+    }
     if t.can(Capability::Banding)
         && let Some(player) = banding::assigner(s, t, creature)
     {
@@ -282,7 +286,10 @@ pub fn begin_damage<L: Layout>(
     } else {
         Bitboard::EMPTY
     };
-    if !freely.is_empty() || t.can(Capability::Banding) && banding::affects_damage(s, t) {
+    if !freely.is_empty()
+        || t.can(Capability::Banding) && banding::affects_damage(s, t)
+        || by_defender::affects_damage(s, t)
+    {
         return exact_damage::begin(s, t, sink, done, freely);
     }
     if let Some(source) = next_division(s, t, done) {

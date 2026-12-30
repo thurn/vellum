@@ -78,6 +78,14 @@ pub enum BlockedBy {
     ///
     /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
     ExactlyOneIfAble,
+    /// "Must be blocked by N or more creatures if able": a requirement ([CR 509.1c]), not a
+    /// restriction, obeyed while at least that many creatures block the attacker. While too few
+    /// can, it asks nothing, and any number of them may block. A card that also says "must be
+    /// blocked if able" says that with [`super::Governed::MustBeBlocked`], which one creature obeys.
+    /// Said of one attacker, never of the creatures a filter accepts. Gorm the Great.
+    ///
+    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    AtLeastIfAble(u8),
 }
 
 impl BlockedBy {
@@ -150,7 +158,8 @@ impl BlockedBy {
             | BlockedBy::SourceLesserPower
             | BlockedBy::AllDefendingCreatures
             | BlockedBy::UnlessAttackingOwner
-            | BlockedBy::ExactlyOneIfAble => None,
+            | BlockedBy::ExactlyOneIfAble
+            | BlockedBy::AtLeastIfAble(_) => None,
         }
     }
 }
@@ -184,6 +193,9 @@ pub(super) fn blocked_by_words(by: BlockedBy) -> String {
         }
         BlockedBy::ExactlyOneIfAble => {
             "with creatures that must be blocked by exactly one creature if able".to_owned()
+        }
+        BlockedBy::AtLeastIfAble(n) => {
+            format!("with creatures that must be blocked by {n} or more creatures if able")
         }
         BlockedBy::DefendingPlayerControls(_) => {
             "with creatures that can't be blocked while defending players control something"

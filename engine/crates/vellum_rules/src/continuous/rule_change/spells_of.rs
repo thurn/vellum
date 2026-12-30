@@ -208,6 +208,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AssignsCombatDamage { .. }
         | Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
+        | Governed::AttackCostBy(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackCostAnywhereBy(_)
         | Governed::AttackTaxPerCounter
@@ -224,6 +225,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackCostOn(_, _)
         | Governed::CombatCostOnBy(..)
         | Governed::ChooseBlocks(_)
+        | Governed::AttackerChoosesBlocks
         | Governed::BlocksByRandomPiles
         | Governed::ChooseAttackers(_)
         | Governed::MaximumHandSize(_)

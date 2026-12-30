@@ -121,6 +121,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AttackCost(cost) => {
             format!("attacked only by creatures whose controller pays {cost:?} for each")
         }
+        Governed::AttackCostBy(amount) => {
+            format!("attacked only by creatures whose controller pays {amount:?} mana for each")
+        }
         Governed::AttackCostWithPlaneswalkers(cost) => format!(
             "attacked, with their planeswalkers, only by creatures whose controller pays {cost:?} \
              for each"
@@ -176,6 +179,7 @@ pub(super) fn combat_words(what: Governed) -> String {
             "with {objects:?} attacking or blocking only if their controller pays {amount:?} mana"
         ),
         Governed::ChooseBlocks(_) => "whose blocks another player chooses".to_owned(),
+        Governed::AttackerChoosesBlocks => "whose blocks the attacking player chooses".to_owned(),
         Governed::BlocksByRandomPiles => "whose blockers are put in random piles".to_owned(),
         Governed::ChooseAttackers(_) => "whose attackers another player chooses".to_owned(),
         Governed::CastSpells(_)

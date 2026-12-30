@@ -9,7 +9,10 @@
 //!
 //! Implements: CR 802.3, CR 802.4
 
+use vellum_card::Governed;
+
 use crate::PlayerSet;
+use crate::continuous::rule_change::makers;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -67,8 +70,9 @@ pub(super) fn most<L: Layout>(s: &State<L>) -> u8 {
 /// The player who chooses how the creatures of the defending player `player` block: that player
 /// ([CR 509.1a]: "The defending player chooses which creatures they control, if any, will
 /// block."), or the one that an effect says chooses instead
-/// ([`vellum_card::Governed::ChooseBlocks`]). Of several such effects, the last to begin says who
-/// it is. One test in a game with no card that says it.
+/// ([`vellum_card::Governed::ChooseBlocks`], [`vellum_card::Governed::AttackerChoosesBlocks`]). Of
+/// several such effects, the last to begin says who it is. One test in a game with no card that says
+/// it.
 ///
 /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
 #[inline]
@@ -90,18 +94,40 @@ pub(super) fn attack_chooser<L: Layout>(s: &State<L>, t: &GameTable) -> Seat {
 }
 
 /// The player that the last effect of `kind` on `player` to begin names, or `player` with none, and
-/// once the one it names has left the game.
+/// once the one it names has left the game. A resolved effect began as it resolved, and a static
+/// ability with its permanent's timestamp (see CR 613.7a).
 #[inline]
 fn said_to_choose<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, kind: RuleKind) -> Seat {
     let of_kind = t.rules_of(kind);
     if of_kind.is_empty() {
         return player;
     }
-    (s.latest_rule_number(player, of_kind))
-        .and_then(|number| number.checked_sub(1))
-        .and_then(|seat| (Seat::ALL.into_iter()).find(|other| u32::from(other.get()) == seat))
+    let named = |number: u32| {
+        let seat = number.checked_sub(1)?;
+        (Seat::ALL.into_iter()).find(|other| u32::from(other.get()) == seat)
+    };
+    let started = s.latest_rule_number(player, of_kind);
+    let began = started.map(|(began, _)| began);
+    let chooser = if attacker_chooses_since(s, t, kind) > began {
+        Some(s.turn().active())
+    } else {
+        started.and_then(|(_, number)| named(number))
+    };
+    chooser
         .filter(|&chooser| s.players().contains(chooser))
         .unwrap_or(player)
+}
+
+/// The timestamp of the last permanent whose static ability says "The attacking player chooses how
+/// each creature blocks each combat." ([`Governed::AttackerChoosesBlocks`]), a rule change of
+/// `kind`. `None` while no permanent says it.
+#[cold]
+#[inline(never)]
+fn attacker_chooses_since<L: Layout>(s: &State<L>, t: &GameTable, kind: RuleKind) -> Option<u16> {
+    makers(s, t, kind)
+        .filter(|&(_, id, _)| matches!(t.rule(id).what, Governed::AttackerChoosesBlocks))
+        .map(|(maker, _, _)| s.object(maker).timestamp())
+        .max()
 }
 
 /// The most that the attack being declared may cost, as the mana value of what it costs and as how many

@@ -34,9 +34,10 @@ impl<S: SlotId> SingleAttacker<S> {
         s: &State<L>,
         t: &GameTable,
     ) -> Option<Self> {
-        let &[(slot, rule)] = board.tracked.as_slice() else {
+        let [(slot, rule)] = board.tracked.as_slice() else {
             return None;
         };
+        let slot = *slot;
         // A requirement to block, or to block one attacker, sets one blocker apart from the
         // others, which this count of interchangeable blockers can't say.
         if board.has_alone_rule
@@ -93,7 +94,7 @@ impl<S: SlotId> SingleAttacker<S> {
         });
         Some(Self {
             slot,
-            rule,
+            rule: rule.clone(),
             declared,
             available,
             multiple,

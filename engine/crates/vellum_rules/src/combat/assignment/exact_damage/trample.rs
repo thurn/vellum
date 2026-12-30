@@ -2,7 +2,7 @@
 
 use vellum_kernel::Number as _;
 
-use super::{assigned, assigns_now, freely, over_planeswalkers};
+use super::{assigned, assigns_now, by_defender, freely, over_planeswalkers};
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
 use crate::combat::has;
@@ -37,6 +37,8 @@ pub(super) fn allows<L: Layout>(
     let spills = !left.is_zero() && other_recipients.is_empty();
     if spills
         && (!over_planeswalkers::tramples(s, t, division.source)
+            // Another player divides it "among any of the creatures blocking it" and no further.
+            || by_defender::assigner(s, t, division.source).is_some()
             || (s.object(division.source).attack_target()).is_none_or(AttackTarget::is_removed)
                 && over_planeswalkers::past_blockers(s, t, division.source).is_none())
     {

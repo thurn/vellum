@@ -1,12 +1,12 @@
 //! Exact combat damage assignments for combats with banding, or with a creature whose damage is
-//! divided freely ([`freely`]).
+//! divided freely ([`freely`]) or by another player than its controller ([`by_defender`]).
 
 mod trample;
 
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::{Assignment, assigned, assigner, assigns_now, attacked, freely, over_planeswalkers};
+use super::{Assignment, assigned, assigner, assigns_now, attacked, by_defender, freely, over_planeswalkers};
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, Opt};
@@ -54,8 +54,9 @@ pub(super) fn begin<L: Layout>(
     advance(s, t, sink, unblocked, shares)
 }
 
-/// The next creature to assign its damage. One whose damage is divided freely goes first, since a
-/// trampler can count what its blockers have been assigned but not what they might be.
+/// The next creature to assign its damage. One whose damage is divided freely goes first, and so does
+/// an attacker whose damage another player assigns, since a trampler can count what its blockers have
+/// been assigned but not what they might be.
 fn next_source<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -70,6 +71,7 @@ fn next_source<L: Layout>(
         })
         .min_by_key(|&slot| match s.object(slot).combat() {
             CombatRole::Attacking { .. } if freely::divides(shares, slot) => 0,
+            CombatRole::Attacking { .. } if by_defender::assigner(s, t, slot).is_some() => 0,
             CombatRole::Attacking { .. } if !over_planeswalkers::tramples(s, t, slot) => 0,
             CombatRole::Attacking { .. } => 1,
             CombatRole::Blocking { .. } | CombatRole::None => 2,

@@ -525,6 +525,7 @@ impl RuleKind {
                 | Governed::AttackLimitAgainst(..)
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
+                | Governed::AttackCostBy(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
                 | Governed::AttackCostAnywhereBy(_)
                 | Governed::AttackTaxPerCounter
@@ -541,6 +542,7 @@ impl RuleKind {
                 | Governed::AttackCostOn(_, _)
                 | Governed::CombatCostOnBy(..)
                 | Governed::ChooseBlocks(_)
+                | Governed::AttackerChoosesBlocks
                 | Governed::ChooseAttackers(_),
                 _,
             ) => of_combat(rule),

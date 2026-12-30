@@ -242,6 +242,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::CombatLimit { .. }
         | Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
+        | Governed::AttackCostBy(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackCostAnywhereBy(_)
         | Governed::AttackTaxPerCounter
@@ -262,6 +263,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::BlocksAsThoughShadow(_)
         | Governed::BlockDespiteLandwalk(_)
         | Governed::ChooseBlocks(_)
+        | Governed::AttackerChoosesBlocks
         | Governed::ChooseAttackers(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsNamed(_)

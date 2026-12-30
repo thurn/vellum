@@ -385,6 +385,9 @@ pub enum Governed {
     AttackLimitAgainst(Players, u8),
     /// "Creatures can't attack you unless" they pay for it. [Rules](combat_docs#attackcost).
     AttackCost(ManaCost),
+    /// [`Governed::AttackCost`] of {X} generic mana, X the amount as it is when the total cost to
+    /// attack is determined. [Rules](combat_docs#attackcostby).
+    AttackCostBy(&'static Amount),
     /// "Creatures can't attack you or planeswalkers you control unless their controller pays
     /// [cost] for each of those creatures". [Rules](combat_docs#attackcostwithplaneswalkers).
     AttackCostWithPlaneswalkers(ManaCost),
@@ -433,6 +436,9 @@ pub enum Governed {
     CombatCostOnBy(Objects, &'static Amount),
     /// "You choose how those creatures block". [Rules](combat_docs#chooseblocks).
     ChooseBlocks(Players),
+    /// "The attacking player chooses how each creature blocks each combat."
+    /// [Rules](combat_docs#attackerchoosesblocks).
+    AttackerChoosesBlocks,
     /// "Instead of declaring blockers, each defending player ... divides them into a number of
     /// piles ... Assign each pile ... at random." [Rules](combat_docs#blocksbyrandompiles).
     BlocksByRandomPiles,
