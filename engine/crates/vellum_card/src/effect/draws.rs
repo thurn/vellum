@@ -1,6 +1,6 @@
 //! [`Effect::drawers`]: which players carrying out an effect may make draw a card.
 
-use super::{Effect, Players};
+use super::{ChoiceEffect, Effect, JointChoice, Players};
 
 /// Which players carrying out an effect may make draw a card, so that a card with miracle may
 /// be revealed as it is drawn (see CR 702.94a).
@@ -67,7 +67,11 @@ impl Effect {
             | Effect::DrawUpTo { .. }
             // A subgame or a restarted game plays out whatever its cards do.
             | Effect::Subgame
-            | Effect::RestartGame { .. } => true,
+            | Effect::RestartGame { .. }
+            // Each player who says so draws as this instruction is carried out.
+            | Effect::Choice(ChoiceEffect::Joint(
+                JointChoice::DrawThenGain { .. } | JointChoice::DrawThenOffer { .. },
+            )) => true,
             Effect::AddCounters { .. }
             | Effect::AddCounterOfChoice { .. }
             | Effect::AddRandomMissingCounter { .. }

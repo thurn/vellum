@@ -292,6 +292,9 @@ impl Ctx {
                 crate::Comparison::Equal,
                 crate::Amount::Fixed(n),
             ) => format!("{} with exactly {n} life", self.player(players)),
+            _ if super::super::this_way::discarded_greatest(condition) => {
+                self.who_discarded_greatest(players)
+            }
             // "Each opponent who has three or more poison counters".
             crate::Condition::Compare(
                 crate::Amount::PlayerCounters(Players::You, kind),

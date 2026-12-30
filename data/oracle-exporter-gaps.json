@@ -15064,5 +15064,17 @@
     "card": "Camouflage",
     "scenario": "A player leaves Camouflage's pile empty",
     "gap": "Forge's CamouflageEffect asks for each pile through PlayerController.chooseCardsForEffect as blockers would be declared, and the harness has no answer for the purpose \"blocker-pile\" there. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Explosion of Riches",
+    "scenario": "Explosion of Riches asks each other player in turn order",
+    "gap": "Each trigger of Explosion of Riches draws its target at random from two opponents. Vellum and XMage use independent random number generators, so the script leaves the draws that Vellum recorded unused. The scenarios with one opponent play in XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Explosion of Riches",
+    "scenario": "Explosion of Riches asks each other player in turn order",
+    "gap": "Each trigger of Explosion of Riches draws its target at random from two opponents. Vellum and Forge use independent random number generators, so the damage falls on another opponent in Forge. The scenarios with one opponent play in Forge."
   }
 ]

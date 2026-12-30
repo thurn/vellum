@@ -2,7 +2,7 @@
 
 use super::super::Ctx;
 use super::values;
-use crate::effect::{Effect, Objects};
+use crate::effect::{Amount, Effect, Objects, Players};
 
 impl Ctx {
     /// The clauses of an instruction about counters.
@@ -17,9 +17,20 @@ impl Ctx {
             }
             Effect::AddCounters {
                 kind,
-                count: crate::Amount::Divided { spec, total },
+                count: Amount::Divided { spec, total },
                 ..
             } => self.distribute_counters(kind, spec, total),
+            // "For each opponent who can't, put two +1/+1 counters on this creature."
+            Effect::AddCounters {
+                objects,
+                kind,
+                count: Amount::Times(n, &Amount::PlayerCount(unable @ Players::Unable)),
+            } => {
+                let who = self.player(unable).replacen("each ", "", 1);
+                let mut said = self.counters(objects, kind, Amount::Fixed(n), true);
+                crate::render::clauses::prefix(&mut said, &format!("for each {who}, "));
+                said
+            }
             Effect::AddCounters {
                 objects,
                 kind,
@@ -36,7 +47,7 @@ impl Ctx {
                 objects,
                 kind,
                 count,
-            } => self.distribute_among(objects, kind, crate::Amount::Fixed(count)),
+            } => self.distribute_among(objects, kind, Amount::Fixed(count)),
             Effect::DistributeCountersBy {
                 objects,
                 kind,
@@ -78,7 +89,7 @@ impl Ctx {
                 kind,
                 count,
             } => self.enters_with_additional(spells, kind, count),
-            Effect::Monstrosity(count @ (crate::Amount::Fixed(_) | crate::Amount::X)) => {
+            Effect::Monstrosity(count @ (Amount::Fixed(_) | Amount::X)) => {
                 vec![format!("monstrosity {}", self.amount(count))]
             }
             Effect::Monstrosity(count) => {

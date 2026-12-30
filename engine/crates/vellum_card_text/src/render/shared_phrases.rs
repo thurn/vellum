@@ -211,6 +211,14 @@ impl Ctx {
 
     /// "[Its] power", and "that creature's power" of what another player sacrificed.
     pub(super) fn power_of(&mut self, objects: Objects) -> String {
+        // "The total power of the creatures sacrificed this way": each player's, together.
+        if objects == Objects::Sacrificed
+            && self.sacrificers == Some(Players::EachPlayer)
+            && let Some(what) = &self.sacrificed
+        {
+            let what = super::words::plural(what);
+            return format!("the total power of the {what} sacrificed this way");
+        }
         let mut whose = self.objects_possessive(objects);
         if objects == Objects::Sacrificed && self.sacrificed_by_another() {
             whose = whose.replacen("the sacrificed", "that", 1);
