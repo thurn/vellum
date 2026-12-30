@@ -495,3 +495,152 @@ pub(super) fn moved(
         );
     }
 }
+
+/// The neighbours of an instruction that puts, removes or moves counters.
+pub(super) fn instruction(effect: &'static Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    match *effect {
+        Effect::AddPlayerCounters { .. }
+        | Effect::RemovePlayerCounters { .. }
+        | Effect::MayPayAnyCounters { .. }
+        | Effect::MayPay { .. } => {
+            player_counters(*effect, add);
+        }
+        Effect::AddCounterOfChoice {
+            objects: which,
+            kinds,
+        }
+        | Effect::AddRandomMissingCounter {
+            objects: which,
+            kinds,
+        } => {
+            let build = |objects, kinds| {
+                if matches!(effect, Effect::AddRandomMissingCounter { .. }) {
+                    Effect::AddRandomMissingCounter { objects, kinds }
+                } else {
+                    Effect::AddCounterOfChoice { objects, kinds }
+                }
+            };
+            objects_of(which, |which| build(which, kinds), add);
+            // Each offered kind in turn is another one.
+            for (at, &kind) in kinds.iter().enumerate() {
+                for (name, other) in object_counters(kind) {
+                    let mut offered = kinds.to_vec();
+                    offered[at] = other;
+                    add(Kind::PlacedCounter, name, build(which, offered.leak()));
+                }
+            }
+        }
+        Effect::AddCounters {
+            objects: which,
+            kind,
+            count: vellum_card::Amount::Divided { spec, total },
+        } => divided_counters(which, kind, spec, total, add),
+        Effect::AddCounters {
+            objects: which,
+            kind,
+            count,
+        } => {
+            let build = |objects, kind, count| Effect::AddCounters {
+                objects,
+                kind,
+                count,
+            };
+            objects_of(which, |which| build(which, kind, count), add);
+            for (name, count) in amounts(count) {
+                add(Kind::Amount, name, build(which, kind, count));
+            }
+            for (name, kind) in object_counters(kind) {
+                add(Kind::PlacedCounter, name, build(which, kind, count));
+            }
+        }
+        Effect::RemoveCounters {
+            objects: which,
+            kind,
+            count,
+            up_to,
+        } => {
+            let remove = |objects| Effect::RemoveCounters {
+                objects,
+                kind,
+                count,
+                up_to,
+            };
+            objects_of(which, remove, add);
+            for (name, count) in amounts(count) {
+                add(
+                    Kind::Amount,
+                    name,
+                    Effect::RemoveCounters {
+                        objects: which,
+                        kind,
+                        count,
+                        up_to,
+                    },
+                );
+            }
+        }
+        Effect::AddCountersToBoth { .. } => to_both(*effect, add),
+        Effect::PutCountersOf { from, to } => counters_of(from, to, add),
+        Effect::MoveOneOfEachMissingCounter { from, to } => {
+            moved(
+                from,
+                to,
+                &|from, to| Effect::MoveOneOfEachMissingCounter { from, to },
+                add,
+            );
+        }
+        Effect::MoveSomeCounters { from, to } => {
+            moved(
+                from,
+                to,
+                &|from, to| Effect::MoveSomeCounters { from, to },
+                add,
+            );
+        }
+        Effect::PutOneOfEachTriggeredCounterKind(o) => {
+            objects_of(o, Effect::PutOneOfEachTriggeredCounterKind, add);
+        }
+        Effect::PutTriggeredCounters(o) => {
+            objects_of(o, Effect::PutTriggeredCounters, add);
+        }
+        Effect::AddCounterKinds { objects, kinds } => kinds(objects, kinds, add),
+        Effect::AddCountersUpTo { .. } | Effect::EntersWithAdditional { .. } => {
+            up_to_and_entering(*effect, add);
+        }
+        // The counter moves the other way, or from or onto other objects.
+        Effect::MoveCounter { kind, from, to } => {
+            add(
+                Kind::EffectObjects,
+                "from and to swapped".to_owned(),
+                Effect::MoveCounter {
+                    kind,
+                    from: to,
+                    to: from,
+                },
+            );
+            for (name, from) in objects_in(from, &|from| Effect::MoveCounter { kind, from, to }) {
+                add(
+                    Kind::EffectObjects,
+                    format!("from {name}"),
+                    Effect::MoveCounter { kind, from, to },
+                );
+            }
+            for (name, to) in objects_in(to, &|to| Effect::MoveCounter { kind, from, to }) {
+                add(
+                    Kind::EffectObjects,
+                    format!("to {name}"),
+                    Effect::MoveCounter { kind, from, to },
+                );
+            }
+            for (name, kind) in kind.into_iter().flat_map(object_counters) {
+                let kind = Some(kind);
+                add(
+                    Kind::PlacedCounter,
+                    name,
+                    Effect::MoveCounter { kind, from, to },
+                );
+            }
+        }
+        _ => unreachable!("an instruction about counters"),
+    }
+}

@@ -371,27 +371,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
             objects_of(target, |target| Effect::Earthbend { target, count }, &mut add);
         }
-        Effect::Manifest(m) => {
-            // Manifest and cloak differ by ward {2} on the face-down permanent.
-            let other = vellum_card::Manifest { way: m.way.other(), ..m };
-            add(Kind::Keyword, format!("{:?}", other.way), Effect::Manifest(other));
-            // Each owner manifests their own top card, so other manifesters can't change yours.
-            let alternatives = match m.cards {
-                Objects::LibraryTop { players: owner, .. } if *owner == m.player => chooser(m.player),
-                _ => players(m.player),
-            };
-            if let Objects::LibraryTop { .. } = m.cards {
-                let from = |cards| Effect::Manifest(vellum_card::Manifest { cards, ..m });
-                objects_of(m.cards, from, &mut add);
-            }
-            for (name, player) in alternatives {
-                add(
-                    Kind::EffectPlayers,
-                    name,
-                    Effect::Manifest(vellum_card::Manifest { player, ..m }),
-                );
-            }
-        }
+        Effect::Manifest(m) => cards::manifested(m, &mut add),
         Effect::ManifestDread(player) => {
             for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::ManifestDread(player));
@@ -417,29 +397,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             then,
         } => damage::preventing(to, prevention, from, side, combat_only, then, &mut add),
         Effect::DealDamageToPlayerOrPlaneswalker { player, amount } => damage::or_walker(player, amount, &mut add),
-        Effect::GainLife { player, amount } => {
-            player_count(
-                player,
-                amount,
-                |player, amount| Effect::GainLife { player, amount },
-                &mut add,
-            );
-        }
-        Effect::LoseLife { player, amount } => {
-            player_count(
-                player,
-                amount,
-                |player, amount| Effect::LoseLife { player, amount },
-                &mut add,
-            );
-        }
-        Effect::SetLife { player, to } => {
-            player_count(
-                player,
-                to,
-                |player, to| Effect::SetLife { player, to },
-                &mut add,
-            );
+        Effect::GainLife { .. } | Effect::LoseLife { .. } | Effect::SetLife { .. } => {
+            pairs::life(*effect, &mut add);
         }
         Effect::CreateTokens { .. }
         | Effect::CreateTokensTogether(..)
@@ -448,161 +407,26 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)
         | Effect::CreateTokensAttachedToPlayer { .. } => tokens::neighbours(*effect, &mut add),
-        Effect::CreateCopies {
-            player,
-            of,
-            count,
-            except,
-            arrival,
-        } => {
-            let copies = |of, count| Effect::CreateCopies {
-                player,
-                of,
-                count,
-                except,
-                arrival,
-            };
-            for (name, count) in super::operands::amounts_matching(count, &|n| super::accepted(copies(of, n))) {
-                add(Kind::Amount, name, copies(of, count));
-            }
-            objects_of(of, |of| copies(of, count), &mut add);
-            tokens::unattached(*effect, &mut add);
-            // "Attacking that opponent" may not be a planeswalker of theirs.
-            if arrival.attacking == Some(Attacking::ThatPlayer) {
-                add(
-                    Kind::EffectPlayers,
-                    "attacking that player or their planeswalker".to_owned(),
-                    Effect::CreateCopies {
-                        player,
-                        of,
-                        count,
-                        except,
-                        arrival: const { &Arrival::attacking(Players::ThatPlayer) },
-                    },
-                );
-            }
-        }
+        Effect::CreateCopies { .. } => tokens::copies(*effect, &mut add),
         Effect::CopySpell { .. } => copy_spell::local(*effect, &mut add),
         Effect::AddPlayerCounters { .. }
         | Effect::RemovePlayerCounters { .. }
         | Effect::MayPayAnyCounters { .. }
-        | Effect::MayPay { .. } => {
-            counters::player_counters(*effect, &mut add);
-        }
-        Effect::AddCounterOfChoice {
-            objects: which,
-            kinds,
-        }
-        | Effect::AddRandomMissingCounter {
-            objects: which,
-            kinds,
-        } => {
-            let build = |objects, kinds| {
-                if matches!(effect, Effect::AddRandomMissingCounter { .. }) {
-                    Effect::AddRandomMissingCounter { objects, kinds }
-                } else {
-                    Effect::AddCounterOfChoice { objects, kinds }
-                }
-            };
-            objects_of(which, |which| build(which, kinds), &mut add);
-            // Each offered kind in turn is another one.
-            for (at, &kind) in kinds.iter().enumerate() {
-                for (name, other) in counters(kind) {
-                    let mut offered = kinds.to_vec();
-                    offered[at] = other;
-                    add(Kind::PlacedCounter, name, build(which, offered.leak()));
-                }
-            }
-        }
-        Effect::AddCounters {
-            objects: which,
-            kind,
-            count: vellum_card::Amount::Divided { spec, total },
-        } => counters::divided_counters(which, kind, spec, total, &mut add),
-        Effect::AddCounters {
-            objects: which,
-            kind,
-            count,
-        } => {
-            let build = |objects, kind, count| Effect::AddCounters {
-                objects,
-                kind,
-                count,
-            };
-            objects_of(which, |which| build(which, kind, count), &mut add);
-            for (name, count) in amounts(count) {
-                add(Kind::Amount, name, build(which, kind, count));
-            }
-            for (name, kind) in counters(kind) {
-                add(Kind::PlacedCounter, name, build(which, kind, count));
-            }
-        }
-        Effect::RemoveCounters {
-            objects: which,
-            kind,
-            count,
-            up_to,
-        } => {
-            let remove = |objects| Effect::RemoveCounters {
-                objects,
-                kind,
-                count,
-                up_to,
-            };
-            objects_of(which, remove, &mut add);
-            for (name, count) in amounts(count) {
-                add(
-                    Kind::Amount,
-                    name,
-                    Effect::RemoveCounters {
-                        objects: which,
-                        kind,
-                        count,
-                        up_to,
-                    },
-                );
-            }
-        }
-        Effect::AddCountersToBoth { .. } => counters::to_both(*effect, &mut add),
-        Effect::PutCountersOf { from, to } => counters::counters_of(from, to, &mut add),
-        Effect::MoveOneOfEachMissingCounter { from, to } => {
-            counters::moved(from, to, &|from, to| Effect::MoveOneOfEachMissingCounter { from, to }, &mut add);
-        }
-        Effect::MoveSomeCounters { from, to } => {
-            counters::moved(from, to, &|from, to| Effect::MoveSomeCounters { from, to }, &mut add);
-        }
-        Effect::PutOneOfEachTriggeredCounterKind(o) => {
-            objects_of(o, Effect::PutOneOfEachTriggeredCounterKind, &mut add);
-        }
-        Effect::PutTriggeredCounters(o) => {
-            objects_of(o, Effect::PutTriggeredCounters, &mut add);
-        }
-        Effect::AddCounterKinds { objects, kinds } => counters::kinds(objects, kinds, &mut add),
-        Effect::AddCountersUpTo { .. } | Effect::EntersWithAdditional { .. } => {
-            counters::up_to_and_entering(*effect, &mut add);
-        }
-        // The counter moves the other way, or from or onto other objects.
-        Effect::MoveCounter { kind, from, to } => {
-            add(
-                Kind::EffectObjects,
-                "from and to swapped".to_owned(),
-                Effect::MoveCounter {
-                    kind,
-                    from: to,
-                    to: from,
-                },
-            );
-            for (name, from) in objects_in(from, &|from| Effect::MoveCounter { kind, from, to }) {
-                add(Kind::EffectObjects, format!("from {name}"), Effect::MoveCounter { kind, from, to });
-            }
-            for (name, to) in objects_in(to, &|to| Effect::MoveCounter { kind, from, to }) {
-                add(Kind::EffectObjects, format!("to {name}"), Effect::MoveCounter { kind, from, to });
-            }
-            for (name, kind) in kind.into_iter().flat_map(counters) {
-                let kind = Some(kind);
-                add(Kind::PlacedCounter, name, Effect::MoveCounter { kind, from, to });
-            }
-        }
+        | Effect::MayPay { .. }
+        | Effect::AddCounterOfChoice { .. }
+        | Effect::AddRandomMissingCounter { .. }
+        | Effect::AddCounters { .. }
+        | Effect::RemoveCounters { .. }
+        | Effect::AddCountersToBoth { .. }
+        | Effect::PutCountersOf { .. }
+        | Effect::MoveOneOfEachMissingCounter { .. }
+        | Effect::MoveSomeCounters { .. }
+        | Effect::PutOneOfEachTriggeredCounterKind(_)
+        | Effect::PutTriggeredCounters(_)
+        | Effect::AddCounterKinds { .. }
+        | Effect::AddCountersUpTo { .. }
+        | Effect::EntersWithAdditional { .. }
+        | Effect::MoveCounter { .. } => counters::instruction(effect, &mut add),
         Effect::Mana(ManaGain::OfKind { .. } | ManaGain::Kept { .. } | ManaGain::KeptRestricted { .. } | ManaGain::OfOneColor { .. } | ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } | ManaGain::KeptRestrictedCombination { .. } | ManaGain::TwoColors(_) | ManaGain::InAnyCombinationOf(_) | ManaGain::KeptInColors(_)) => mana::neighbours(effect, &mut add),
         Effect::Modify { .. } => modify::modify(effect, &mut add),
         Effect::ModifyByChoice(_) => modify::by_choice(effect, &mut add),

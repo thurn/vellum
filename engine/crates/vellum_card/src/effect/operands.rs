@@ -307,7 +307,8 @@ impl Effect {
             // The player who will control the permanents.
             Effect::Manifest(super::Manifest {
                 player, cards, ..
-            }) => Operands {
+            })
+            | Effect::PutOntoAttachedToPlayer { cards, player } => Operands {
                 players: Some(player),
                 ..Operands::of_objects(cards)
             },
@@ -321,10 +322,6 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             Effect::ReturnTransformedAttached(attached) => attached.operands(),
-            Effect::PutOntoAttachedToPlayer { cards, player } => Operands {
-                players: Some(player),
-                ..Operands::of_objects(cards)
-            },
             Effect::PutOntoAttached {
                 put: PutOnto { objects, under, .. },
                 host,
