@@ -43,7 +43,8 @@ pub static CARD: CardDef = Printed::DoomedArtisan
             players: Players::You,
             what: Governed::Block(SCULPTURES),
             when: When::Never,
-        }).in_paragraph_before(),
+        })
+        .in_paragraph_before(),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&create_tokens(
             you(),
             &SCULPTURE,

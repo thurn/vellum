@@ -47,15 +47,16 @@ pub static CARD: CardDef = Printed::ChaniBladeOfSietchTabr
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("A Desert that enters also grants hexproof to the creature")
-            .interaction(&[Card::Desert])
-            .battlefield(P0, &[Card::ChaniBladeOfSietchTabr])
-            .hand(P0, &[Card::Desert])
-            .actions(&[
-                ME.plays(Card::Desert),
-                Resolve,
-                ME.pt(Card::ChaniBladeOfSietchTabr, 4, 4),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A Desert that enters also grants hexproof to the creature")
+                .interaction(&[Card::Desert])
+                .battlefield(P0, &[Card::ChaniBladeOfSietchTabr])
+                .hand(P0, &[Card::Desert])
+                .actions(&[
+                    ME.plays(Card::Desert),
+                    Resolve,
+                    ME.pt(Card::ChaniBladeOfSietchTabr, 4, 4),
+                ]),
+        ];
 }

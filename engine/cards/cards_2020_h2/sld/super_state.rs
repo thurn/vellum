@@ -62,41 +62,42 @@ pub static CARD: CardDef = Printed::SuperState
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The opponent who was not dealt the damage is dealt as much, once")
-            .seats(3)
-            .hand(P0, &[Card::SuperState])
-            .battlefield(
-                P0,
-                &[
-                    Prop::GreenCreature,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                ],
-            )
-            .actions(&[
-                ME.casts(Card::SuperState),
-                Resolve,
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Prop::GreenCreature),
-                ME.answers(
-                    DecisionKind::AttackTarget,
-                    Pick::Player {
-                        player: THEM.seat(),
-                    },
-                ),
-                advance_to(1, TurnStep::PostcombatMain),
-                ME.life(20),
-                THEM.life(11),
-                Player(P2).life(11),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The opponent who was not dealt the damage is dealt as much, once")
+                .seats(3)
+                .hand(P0, &[Card::SuperState])
+                .battlefield(
+                    P0,
+                    &[
+                        Prop::GreenCreature,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(Card::SuperState),
+                    Resolve,
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Prop::GreenCreature),
+                    ME.answers(
+                        DecisionKind::AttackTarget,
+                        Pick::Player {
+                            player: THEM.seat(),
+                        },
+                    ),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    ME.life(20),
+                    THEM.life(11),
+                    Player(P2).life(11),
+                ]),
+        ];
 }

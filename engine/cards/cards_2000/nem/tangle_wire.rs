@@ -44,16 +44,17 @@ pub static CARD: CardDef = Printed::TangleWire
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("A player with fewer permanents than fade counters taps them all")
-            .permanents(
-                P0,
-                &[Permanent::new(Card::TangleWire).counters(CounterKind::Fade, 3)],
-            )
-            .battlefield(P1, &[Prop::GreenCreature])
-            .actions(&[
-                advance_to(2, TurnStep::Draw),
-                THEM.tapped(Prop::GreenCreature, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A player with fewer permanents than fade counters taps them all")
+                .permanents(
+                    P0,
+                    &[Permanent::new(Card::TangleWire).counters(CounterKind::Fade, 3)],
+                )
+                .battlefield(P1, &[Prop::GreenCreature])
+                .actions(&[
+                    advance_to(2, TurnStep::Draw),
+                    THEM.tapped(Prop::GreenCreature, 1),
+                ]),
+        ];
 }

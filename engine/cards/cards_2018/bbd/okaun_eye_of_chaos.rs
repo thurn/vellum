@@ -14,7 +14,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::OkaunEyeOfChaos
     .abilities(&[
         Ability::commander_keyword(CommanderKeyword::PartnerWith("Zndrsplt, Eye of Wisdom")),
-        partner_with_trigger(&may(target_player(), &partner_with_search("Zndrsplt, Eye of Wisdom"))),
+        partner_with_trigger(&may(
+            target_player(),
+            &partner_with_search("Zndrsplt, Eye of Wisdom"),
+        )),
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))
             .effect(&Effect::Choice(ChoiceEffect::FlipUntilLoss)),
         Ability::triggered(&Trigger::wins_coin_flip(Players::EachPlayer)).effect(&modify(

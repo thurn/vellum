@@ -37,18 +37,20 @@ pub static CARD: CardDef = Printed::PaulAtreidesDucalHeir
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("At 4 power Paul gives the other creatures a counter and not himself")
-            .permanents(
-                P0,
-                &[Permanent::new(Card::PaulAtreidesDucalHeir).counters(CounterKind::PlusOne, 3)],
-            )
-            .battlefield(P0, &[Prop::GreenCreature])
-            .actions(&[
-                ME.activates(Card::PaulAtreidesDucalHeir, 1),
-                Resolve,
-                ME.pt(Card::PaulAtreidesDucalHeir, 4, 5),
-                ME.pt(Prop::GreenCreature, 3, 3),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("At 4 power Paul gives the other creatures a counter and not himself")
+                .permanents(
+                    P0,
+                    &[Permanent::new(Card::PaulAtreidesDucalHeir)
+                        .counters(CounterKind::PlusOne, 3)],
+                )
+                .battlefield(P0, &[Prop::GreenCreature])
+                .actions(&[
+                    ME.activates(Card::PaulAtreidesDucalHeir, 1),
+                    Resolve,
+                    ME.pt(Card::PaulAtreidesDucalHeir, 4, 5),
+                    ME.pt(Prop::GreenCreature, 3, 3),
+                ]),
+        ];
 }

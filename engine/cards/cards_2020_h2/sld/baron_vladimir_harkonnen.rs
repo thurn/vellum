@@ -41,18 +41,19 @@ pub static CARD: CardDef = Printed::BaronVladimirHarkonnen
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("An opponent with no nontoken creature still loses 3 life")
-            .interaction(&[Card::PaulAtreidesDucalHeir])
-            .battlefield(
-                P0,
-                &[Card::BaronVladimirHarkonnen, Card::PaulAtreidesDucalHeir],
-            )
-            .actions(&[
-                ME.activates(Card::BaronVladimirHarkonnen, 1),
-                Resolve,
-                ME.controls(Card::PaulAtreidesDucalHeir, 0),
-                THEM.life(17),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("An opponent with no nontoken creature still loses 3 life")
+                .interaction(&[Card::PaulAtreidesDucalHeir])
+                .battlefield(
+                    P0,
+                    &[Card::BaronVladimirHarkonnen, Card::PaulAtreidesDucalHeir],
+                )
+                .actions(&[
+                    ME.activates(Card::BaronVladimirHarkonnen, 1),
+                    Resolve,
+                    ME.controls(Card::PaulAtreidesDucalHeir, 0),
+                    THEM.life(17),
+                ]),
+        ];
 }

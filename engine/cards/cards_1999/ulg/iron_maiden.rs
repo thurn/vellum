@@ -27,26 +27,27 @@ pub static CARD: CardDef = Printed::IronMaiden
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Only the opponent whose upkeep it is takes the damage")
-            .seats(3)
-            .battlefield(P0, &[Card::IronMaiden])
-            .hand(
-                P1,
-                &[
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                ],
-            )
-            .actions(&[
-                advance_to(2, TurnStep::Draw),
-                ME.life(20),
-                THEM.life(18),
-                Player(P2).life(20),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Only the opponent whose upkeep it is takes the damage")
+                .seats(3)
+                .battlefield(P0, &[Card::IronMaiden])
+                .hand(
+                    P1,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    advance_to(2, TurnStep::Draw),
+                    ME.life(20),
+                    THEM.life(18),
+                    Player(P2).life(20),
+                ]),
+        ];
 }

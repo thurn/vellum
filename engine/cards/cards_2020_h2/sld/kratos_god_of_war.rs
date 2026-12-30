@@ -38,20 +38,21 @@ pub static CARD: CardDef = Printed::KratosGodOfWar
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Each player takes damage only for their own creatures that sat back")
-            .seats(3)
-            .battlefield(P0, &[Card::KratosGodOfWar])
-            .battlefield(P1, &[Prop::GreenCreature, Prop::GreenCreature])
-            .actions(&[
-                ME.done_attacking(),
-                advance_to(2, TurnStep::BeginningOfCombat),
-                THEM.passes(),
-                THEM.done_attacking(),
-                advance_to(3, TurnStep::Upkeep),
-                ME.life(19),
-                THEM.life(18),
-                Player(P2).life(20),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Each player takes damage only for their own creatures that sat back")
+                .seats(3)
+                .battlefield(P0, &[Card::KratosGodOfWar])
+                .battlefield(P1, &[Prop::GreenCreature, Prop::GreenCreature])
+                .actions(&[
+                    ME.done_attacking(),
+                    advance_to(2, TurnStep::BeginningOfCombat),
+                    THEM.passes(),
+                    THEM.done_attacking(),
+                    advance_to(3, TurnStep::Upkeep),
+                    ME.life(19),
+                    THEM.life(18),
+                    Player(P2).life(20),
+                ]),
+        ];
 }

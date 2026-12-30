@@ -26,22 +26,23 @@ pub static CARD: CardDef = Printed::PrincessIrulanCorrino
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Only the opponent who draws a second card loses life")
-            .seats(3)
-            .battlefield(P0, &[Card::PrincessIrulanCorrino])
-            .library(P0, &[Card::Island, Card::Island, Card::Island])
-            .library(P1, &[Card::Island, Card::Island, Card::Island])
-            .actions(&[
-                ME.activates(Card::PrincessIrulanCorrino, 2),
-                ME.targets_player(THEM),
-                Resolve,
-                ME.chooses(DecisionKind::TriggerOrder, Card::PrincessIrulanCorrino),
-                Resolve,
-                Resolve,
-                ME.life(22),
-                THEM.life(18),
-                Player(P2).life(20),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Only the opponent who draws a second card loses life")
+                .seats(3)
+                .battlefield(P0, &[Card::PrincessIrulanCorrino])
+                .library(P0, &[Card::Island, Card::Island, Card::Island])
+                .library(P1, &[Card::Island, Card::Island, Card::Island])
+                .actions(&[
+                    ME.activates(Card::PrincessIrulanCorrino, 2),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.chooses(DecisionKind::TriggerOrder, Card::PrincessIrulanCorrino),
+                    Resolve,
+                    Resolve,
+                    ME.life(22),
+                    THEM.life(18),
+                    Player(P2).life(20),
+                ]),
+        ];
 }
