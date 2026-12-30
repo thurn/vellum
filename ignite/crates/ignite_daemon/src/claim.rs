@@ -194,6 +194,9 @@ pub trait TreeDesk: Send + Sync {
         build: BuildChoice,
         start: &Request,
     ) -> Result<Lease>;
+    /// The newest commit that the tree's `HEAD` and `tip` share. It is older than `tip` when
+    /// the tree holds saved work that was never rebased onto it.
+    fn base(&self, tree: &TreeId, tip: &Commit) -> Result<Commit>;
     /// Commits whatever the tree holds as one commit marked as saved at release and pushes it
     /// as the ticket's saved work (`repository.saved`). A failed push is an error and leaves the tree as it was.
     fn save(&self, tree: &TreeId, ticket: &TicketId) -> Result<Saved>;
@@ -557,6 +560,7 @@ impl Claims {
             path: &leased.path,
             branch: &leased.branch,
             at: Some(&leased.at),
+            base: self.trees.base(&leased.tree, &leased.at).ok(),
             resumed: leased.resumed.as_ref(),
             how: &base.how,
             cli: session.is_cli(),
@@ -714,6 +718,10 @@ impl Claims {
             path: &held.path,
             branch: &held.branch,
             at: held.at.as_ref(),
+            base: held
+                .at
+                .as_ref()
+                .and_then(|at| self.trees.base(&held.tree, at).ok()),
             resumed: None,
             how: &how,
             cli: held.session.is_cli(),

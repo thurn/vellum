@@ -67,6 +67,8 @@ pub struct TreeView<'a> {
     pub branch: &'a str,
     /// The tip the tree was leased at, when known.
     pub at: Option<&'a Commit>,
+    /// The newest commit the tree shares with `at`, when git could say.
+    pub base: Option<Commit>,
     pub resumed: Option<&'a Resumed>,
     /// How `at` was chosen.
     pub how: &'a super::base::How,
@@ -226,11 +228,26 @@ fn resumed_line(resumed: &Resumed) -> String {
 }
 
 fn tree_lines(rows: &mut Vec<(&'static str, String)>, brief: &TicketBrief, tree: &TreeView) {
-    let at = match tree.at {
-        Some(at) => format!("  at {}", tree.how.phrase(at)),
-        None => String::new(),
+    let behind = tree
+        .at
+        .zip(tree.base.as_ref())
+        .filter(|(at, base)| *at != base);
+    let at = match (behind, tree.at) {
+        (Some((at, base)), _) => format!("  on {}, behind {}", short(base), tree.how.phrase(at)),
+        (None, Some(at)) => format!("  at {}", tree.how.phrase(at)),
+        (None, None) => String::new(),
     };
     rows.push(("tree", format!("{}{at}", tree.path.display())));
+    if let Some((at, _)) = behind {
+        rows.push((
+            "base",
+            format!(
+                "the saved commits are not rebased yet: `ignite sync` rebases them. Never reset \
+                 or squash them onto {}, which would revert what landed since their base",
+                short(at)
+            ),
+        ));
+    }
     if let Some(target) = &brief.repair_target {
         rows.push((
             "train",
@@ -423,6 +440,7 @@ pub fn json(brief: &TicketBrief, tree: &TreeView) -> Value {
         "path": tree.path,
         "branch": tree.branch,
         "at": tree.at,
+        "base": tree.base,
         "resumed": tree.resumed.map(|r| json!({
             "commits": r.commits, "authors": r.authors, "last_saved": r.last_saved,
         })),

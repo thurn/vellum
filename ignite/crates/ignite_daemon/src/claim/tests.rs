@@ -280,6 +280,26 @@ fn released_uncommitted_work_comes_back_at_the_next_start() {
 }
 
 #[test]
+fn a_tree_behind_the_tip_is_reported_on_its_own_base() {
+    let world = World::new();
+    world.desk.add(ticket("Tq.48", "Counter names", ""));
+    *lock(&world.trees.base) = Some(Commit::new("b".repeat(40)).unwrap());
+
+    // The first brief and the one a repeated `start` prints both name the base.
+    for _ in 0..2 {
+        let reply = start(&world, &["Tq.48"], WORKER);
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert!(
+            reply.text.contains("on bbbbbbb, behind staging "),
+            "{}",
+            reply.text
+        );
+        assert!(reply.text.contains("`ignite sync`"), "{}", reply.text);
+        assert_eq!(reply.json.unwrap()["base"], "b".repeat(40));
+    }
+}
+
+#[test]
 fn a_release_whose_push_fails_keeps_the_ticket() {
     let world = World::new();
     world.desk.add(ticket("Tq.48", "Counter names", ""));

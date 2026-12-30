@@ -156,6 +156,10 @@ impl TreeDesk for CloudTreeDesk {
     fn set_ticket(&self, tree: &TreeId, ticket: &TicketId) -> Result<()> {
         self.inner.set_ticket(tree, ticket)
     }
+
+    fn base(&self, tree: &TreeId, tip: &Commit) -> Result<Commit> {
+        self.inner.base(tree, tip)
+    }
 }
 
 #[path = "cloud_pack_report.rs"]

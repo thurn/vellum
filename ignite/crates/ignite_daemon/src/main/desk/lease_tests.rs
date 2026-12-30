@@ -71,3 +71,49 @@ fn a_saved_ticket_fetches_its_base_and_never_leaks_a_tree_on_failure() {
     assert_eq!(refs::head(&lease.path).unwrap(), base);
     assert_eq!(lease.resumed.unwrap().commits, 0);
 }
+
+#[test]
+fn a_resumed_tree_behind_the_tip_has_the_base_of_its_saved_commits() {
+    let fixture = Fixture::new(1, 2);
+    let ticket = TicketId::new("work.1").unwrap();
+    let session = SessionId::new("local_worker").unwrap();
+    let saved = fixture.trees.config().save_branch(&ticket);
+    let identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
+    let commit = |args: &[&str]| {
+        git(&fixture.repo, &[&identity[..], args].concat());
+        Commit::new(git(&fixture.repo, &["rev-parse", "HEAD"]).trim()).unwrap()
+    };
+    let fork = fixture.tip();
+    let draft = commit(&["commit", "--allow-empty", "-m", "Draft"]);
+    git(
+        &fixture.repo,
+        &["push", "origin", &format!("HEAD:refs/heads/{saved}")],
+    );
+    git(&fixture.repo, &["reset", "--hard", fork.as_str()]);
+    let tip = commit(&["commit", "--allow-empty", "-m", "Lands meanwhile"]);
+    git(&fixture.repo, &["push", "origin", "main"]);
+
+    let desk = TreeDeskOver::new(fixture.trees.clone(), "main");
+    let request = Request {
+        verb: "start".to_owned(),
+        args: vec![ticket.to_string()],
+        cwd: fixture.repo.clone(),
+        session: Some(session.clone()),
+        wait_s: 0,
+        pid: None,
+    };
+    let claim::Lease::Leased(lease) = desk
+        .lease(
+            &ticket,
+            &session,
+            &tip,
+            crate::claim::BuildChoice::default(),
+            &request,
+        )
+        .unwrap()
+    else {
+        panic!("a tree is free");
+    };
+    assert_eq!(refs::head(&lease.path).unwrap(), draft);
+    assert_eq!(desk.base(&lease.tree, &lease.at).unwrap(), fork);
+}
