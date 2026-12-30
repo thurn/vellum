@@ -123,6 +123,27 @@ fn a_replay_over_commits_that_touch_none_of_the_changes_inputs_runs_no_build_che
 }
 
 #[test]
+fn a_replay_with_a_failed_lint_build_is_refused_when_staging_only_fails_the_lint() {
+    let world = gated_ticket();
+    world.git.land_other(&[("b.txt", OLD_CALL)]);
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("unit:both", "b.txt", OLD_CALL));
+    does_not_compile_with(&world, vec![("a.txt", NEW_SIGNATURE), ("b.txt", OLD_CALL)]);
+    let tip = world.git.tip_now();
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(reply.text.contains("does not compile"), "{}", reply.text);
+    assert_eq!(world.git.tip_now(), tip);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
 fn a_replay_lands_when_staging_does_not_compile_either() {
     let world = gated_ticket();
     world.git.land_other(&[("b.txt", OLD_CALL)]);

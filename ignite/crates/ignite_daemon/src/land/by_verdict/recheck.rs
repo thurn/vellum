@@ -601,7 +601,7 @@ pub(super) fn file_regressions<'a>(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)] // Compare and report each replay outcome.
 fn report_recheck(
     candidate: &Rebased,
     checks: &[CheckName],
@@ -635,6 +635,7 @@ fn report_recheck(
                 continue;
             }
             Outcome::Fail => match baseline.as_ref().map(|base| verdict(base, check)) {
+                // Keep the existing exception when the staging build also fails.
                 Ok(Some(Outcome::Fail)) if build_failed(baseline.iter().flatten(), check) => {
                     lines.push(does_not_compile(check, &candidate.onto));
                     continue;
@@ -642,6 +643,10 @@ fn report_recheck(
                 Ok(Some(Outcome::Pass | Outcome::Flaky)) => {
                     needs_rebase = true;
                     format!("passes on staging {}", short(&candidate.onto))
+                }
+                Ok(Some(Outcome::Fail)) if result.is_some_and(|v| v.build_failed) => {
+                    needs_rebase = true;
+                    format!("build succeeds on staging {}", short(&candidate.onto))
                 }
                 Ok(Some(Outcome::Fail)) => match regressions.excused.get(check) {
                     Some(ticket)
