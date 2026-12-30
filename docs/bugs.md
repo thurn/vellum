@@ -13144,9 +13144,8 @@ was not found and fixed in the same session. Newest first.
   different colors" when it was written. A question asked inside a payment
   pauses the game only for a card with the `ManaReplacementOrder` capability and
   an activation listed in `mana::reveal::asks`, and a term that chooses its
-  color apart was in neither. Guard: `Term::asks_color_as_paid` is what both
-  read, and `different_colors.rs` taps by hand during a payment and expects the
-  question.
+  color apart was in neither. Guard: `Term::asks_as_paid` is what both read, and
+  `different_colors.rs` taps by hand during a payment and expects the question.
 
 - Ajani's Last Stand, while it was being written, could be sacrificed by its
   former controller after an opponent had taken it in response to its death

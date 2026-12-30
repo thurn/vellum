@@ -47,6 +47,23 @@ impl ManaRestriction {
         rider: None,
     };
 
+    /// "Spend this mana only to pay cumulative upkeep costs." ([`AlsoPays::CumulativeUpkeep`]).
+    pub const CUMULATIVE_UPKEEP: ManaRestriction = ManaRestriction {
+        cast: Filter::AnyOf(&[]),
+        from: ZoneSet::ALL,
+        also: AlsoPays::CumulativeUpkeep,
+        rider: None,
+    };
+
+    /// "Spend this mana only to cast the last card exiled with this artifact."
+    /// ([`AlsoPays::LastExiledWithThis`]).
+    pub const LAST_EXILED: ManaRestriction = ManaRestriction {
+        cast: Filter::AnyOf(&[]),
+        from: ZoneSet::ALL,
+        also: AlsoPays::LastExiledWithThis,
+        rider: None,
+    };
+
     /// Whether the mana may be spent on anything and does nothing itself to what it is spent on:
     /// an ability of its source only asks which spells were cast with it
     /// ([`Rider::WheneverCast`]). The text of such a mana ability is "{T}: Add {U}" alone.
@@ -246,6 +263,19 @@ pub enum AlsoPays {
     /// Paying a disturb cost to cast a spell (see CR 702.146a): Unblinking Observer's "Spend this
     /// mana only to pay a disturb cost or cast an instant or sorcery spell."
     Disturb,
+    /// The cumulative upkeep costs of any permanent (see CR 702.24a), as Adarkar Unicorn's "Spend
+    /// this mana only to pay cumulative upkeep costs.", whose `cast` accepts no spell. The mana pays
+    /// any part of such a cost, generic or colored, whether the permanent prints the ability or was
+    /// given it.
+    CumulativeUpkeep,
+    /// Casting one card: "Spend this mana only to cast the last card exiled with this artifact.",
+    /// whose `cast` accepts no spell. Which card that is, is fixed as the mana is made, for as long as
+    /// the card stays in exile ([CR 400.7]): "An object that moves from one zone to another becomes
+    /// a new object with no memory of, or relation to, its previous existence." The mana pays any
+    /// part of that spell's cost, additional costs too. Ice Cauldron.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    LastExiledWithThis,
     /// The costs of some special actions (see CR 116.2): unlocking a door of a Room, turning a
     /// face-down permanent or creature face up, whichever cost does so or only for a morph cost or a
     /// manifested creature's mana cost, foretelling a card, or several of these. Smoky Lounge's "Spend this
@@ -338,6 +368,8 @@ impl AlsoPays {
             | AlsoPays::PowerUp
             | AlsoPays::ClassLevel
             | AlsoPays::Disturb
+            | AlsoPays::CumulativeUpkeep
+            | AlsoPays::LastExiledWithThis
             | AlsoPays::SpecialActions(_)
             | AlsoPays::CostsWithX
             | AlsoPays::EverythingButGeneric => None,
@@ -350,8 +382,8 @@ impl AlsoPays {
         matches!(self, AlsoPays::Everything | AlsoPays::EverythingButGeneric)
     }
 
-    /// Whether the mana pays for some activated abilities or for some special actions, which
-    /// the game says of each such payment.
+    /// Whether the mana pays for some activated abilities, for some special actions or for
+    /// cumulative upkeep, which the game says of each such payment.
     pub const fn pays_abilities(self) -> bool {
         match self {
             AlsoPays::AbilitiesOf(_)
@@ -360,9 +392,11 @@ impl AlsoPays {
             | AlsoPays::EquipAbilities
             | AlsoPays::PowerUp
             | AlsoPays::ClassLevel
+            | AlsoPays::CumulativeUpkeep
             | AlsoPays::SpecialActions(_) => true,
             AlsoPays::Nothing
             | AlsoPays::Disturb
+            | AlsoPays::LastExiledWithThis
             | AlsoPays::Everything
             | AlsoPays::CostsWithX
             | AlsoPays::EverythingButGeneric => false,

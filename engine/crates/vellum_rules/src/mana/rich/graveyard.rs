@@ -71,6 +71,7 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
             untaps: false,
             restricted: false,
             rider: false,
+            reserved: [0; crate::mana::KINDS],
             colored: false,
             conditional: false,
             limited: false,

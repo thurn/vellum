@@ -56,7 +56,7 @@ pub(super) fn reference_could_produce<L: Layout>(
     let mut kinds = vec![0u8; battlefield.len()];
     let mut live = Vec::new();
     for &slot in battlefield {
-        live.push(live_mana_changes(s, t, slot)?);
+        live.push(live_mana_changes(s, t, slot, crate::mana::Paying::NOTHING)?);
     }
     let count = |slot: L::Slot, ability, a: &crate::card::Ability, amount| {
         if let Amount::Fixed(n) = amount {
@@ -128,6 +128,10 @@ pub(super) fn reference_could_produce<L: Layout>(
                         crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
                     }
                     Kinds::LastNoted => s.noted_mana(slot),
+                    Kinds::LastNotedOf(color) => {
+                        u8::from(s.noted_mana_of(slot, color) > 0) << color.index()
+                    }
+                    Kinds::Optional(color) => 1 << color.index(),
                     Kinds::CouldProduce(_) | Kinds::ColorsCouldProduce(_) => 0,
                     // Any color: this bounds what the permanent could produce.
                     Kinds::DevotionColor | Kinds::DifferentColors => 0b1_1111,

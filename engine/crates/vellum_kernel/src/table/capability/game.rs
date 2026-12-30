@@ -227,11 +227,14 @@ pub(super) fn mana_change_capabilities(change: &vellum_card::ManaChange) -> Capa
         // activation runs.
         if matches!(
             change,
-            ManaChange::ReplaceWithChosen { .. } | ManaChange::ReplaceTypeColorless { .. }
+            ManaChange::ReplaceWithChosen { .. } | ManaChange::ReplaceType { .. }
         ) {
             found |= Capability::ManaReplacementOrder.bit();
         }
         found |= Capability::ManaChangesOne.bit();
+    }
+    if let Some(restriction) = change.spend() {
+        found |= super::body::restriction_capabilities(restriction);
     }
     found
 }

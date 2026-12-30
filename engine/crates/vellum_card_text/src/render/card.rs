@@ -124,6 +124,14 @@ fn designation_text(shape: crate::definition::Shape) -> Option<&'static str> {
     }
 }
 
+/// The one paragraph that says the first few of `abilities`, and how many of them it says.
+fn said_together(ctx: &mut Ctx, abilities: &'static [Ability]) -> Option<(String, usize)> {
+    (ctx.attached_identity(abilities))
+        .or_else(|| ctx.attached_otherwise(abilities))
+        .or_else(|| ctx.attached_requirement(abilities))
+        .or_else(|| ctx.types_replaced(abilities))
+}
+
 fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Castings>) -> String {
     if let Some(text) = designation_text(def.shape) {
         return text.to_owned();
@@ -156,10 +164,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             previous = Some(ability);
             continue;
         }
-        if let Some((text, spoken)) = (ctx.attached_identity(&face.abilities[index..]))
-            .or_else(|| ctx.attached_otherwise(&face.abilities[index..]))
-            .or_else(|| ctx.attached_requirement(&face.abilities[index..]))
-        {
+        if let Some((text, spoken)) = said_together(&mut ctx, &face.abilities[index..]) {
             lines.push(with_flavor_word(face, index, text));
             said = spoken - 1;
             mana = None;

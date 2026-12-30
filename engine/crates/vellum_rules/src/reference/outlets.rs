@@ -447,7 +447,7 @@ fn permanent<L: Layout>(
     counter_owners: &mut Vec<(usize, Uses)>,
 ) -> Option<Permanent<L>> {
     let can_tap = !super::payment::tap_barred(s, t, slot);
-    let changes = live_mana_changes(s, t, slot)?;
+    let changes = live_mana_changes(s, t, slot, paying)?;
     // It reads no life that a mana ability takes.
     if crate::reference::sequences::life::life_added(s, t, slot) != 0 {
         return None;

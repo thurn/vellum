@@ -27,15 +27,19 @@ use vellum_kernel::event::Replaces;
 mod added;
 mod could_produce;
 mod instead;
+mod reserved;
 mod then;
 pub(in crate::mana) use added::{
     ANY_COLOR_KINDS, add_extra, additions, append_extra_mana, ask_any_color, of_cost,
 };
 pub(super) use could_produce::{colors_could_produce, could_produce};
-use instead::{Instead, makes_the_same};
+use instead::{Instead, makes_the_same, one_of_types};
+use reserved::Reserved;
+pub(in crate::mana) use reserved::reserved_for;
 pub(in crate::mana) use then::{Then, thens};
 
 use super::KINDS;
+use super::remembered::Paying;
 
 /// Maximum mana amount or multiplier tracked in [`MatchingChanges`], matching `Large::ManaSupply`'s
 /// `i64::MAX` cap.
@@ -62,6 +66,9 @@ pub(super) struct MatchingChanges<S> {
     /// Product of all matching [`ManaChange::Multiplies`] replacement effects (1 when none).
     pub(super) multiplier: u64,
     replacements: Vec<(Option<S>, Replacement)>,
+    /// The restricted mana that is added while the payment is one that it may pay
+    /// ([`ManaChange::MayAddRestricted`]).
+    reserved: Vec<Reserved<S>>,
     /// The damage that the instructions after added mana deal the player who taps the permanent
     /// ([`Ability::damage_after_added_mana`]).
     pub(super) damage: u16,
@@ -77,6 +84,7 @@ impl<S> Default for MatchingChanges<S> {
             if_produced: [0; KINDS],
             multiplier: 1,
             replacements: Vec::new(),
+            reserved: Vec::new(),
             damage: 0,
         }
     }
@@ -88,7 +96,7 @@ enum Replacement {
     Multiply(u8),
     /// [`ManaChange::ReplaceIfAtLeast`], or of any amount, [`ManaChange::ReplaceWithChosen`].
     Replace(u8, ManaSet),
-    /// As much mana of one of these kinds: [`ManaChange::ReplaceTypeColorless`], or of any color,
+    /// As much mana of one of these kinds: [`ManaChange::ReplaceType`], or of any color,
     /// [`ChosenManaAmount::Same`].
     Type(u8),
 }
@@ -132,6 +140,11 @@ impl Replacement {
 impl<S: SlotId> MatchingChanges<S> {
     pub(super) fn can_replace(&self) -> bool {
         !self.replacements.is_empty()
+    }
+
+    /// Whether one mana of any kind is replaced by the same mana, in every order of the effects.
+    fn replaces_every_kind(&self) -> bool {
+        self.can_replace() && (self.products(1).iter()).all(|product| product.mana.is_some())
     }
 
     /// Applies one effect at a time. [CR 106.12b] says these effects modify
@@ -182,6 +195,9 @@ impl<S: SlotId> MatchingChanges<S> {
             multiplier: self.multiplier,
         };
         if self.replacements.is_empty() {
+            return Ok(product);
+        }
+        if let Some(product) = one_of_types(amount, product, &self.replacements, allowed) {
             return Ok(product);
         }
         let mut unused = self.replacements.clone();
@@ -357,19 +373,43 @@ pub(super) fn read_mana_change(
 #[inline(never)]
 pub(super) fn matches_any<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let controller = s.controller(slot);
-    active(s, t).any(|change| change.applies(s, t, slot, controller))
+    active(s, t, None).any(|change| change.applies(s, t, slot, controller))
+}
+
+/// Whether an effect may replace the mana that a tap of the permanent in `slot` makes, or adds
+/// restricted mana to it that `paying` accepts.
+#[cold]
+#[inline(never)]
+pub(super) fn is_replaced_or_reserved<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    paying: &Paying<L>,
+) -> Result<bool, Full> {
+    Ok(
+        (matches_any(s, t, slot) && matching(s, t, slot)?.can_replace())
+            || !reserved_for(s, t, slot, paying)?.is_empty(),
+    )
 }
 
 /// The live mana changes shared by the source checks of one payment or priority decision.
 pub(super) struct ChangeScan<L: Layout> {
     active: OnceCell<Vec<ActiveChange<L>>>,
+    /// The payment, for the mana that is added only while some payments are made.
+    paying: Option<Paying<L>>,
 }
 
 impl<L: Layout> ChangeScan<L> {
-    pub(super) const fn new() -> Self {
+    pub(super) const fn new(paying: Option<Paying<L>>) -> Self {
         Self {
             active: OnceCell::new(),
+            paying,
         }
+    }
+
+    fn active(&self, s: &State<L>, t: &GameTable) -> &[ActiveChange<L>] {
+        self.active
+            .get_or_init(|| active(s, t, self.paying.as_ref()).collect())
     }
 
     pub(super) fn matching(
@@ -378,16 +418,13 @@ impl<L: Layout> ChangeScan<L> {
         t: &GameTable,
         slot: L::Slot,
     ) -> Result<MatchingChanges<L::Slot>, Full> {
-        let active = self.active.get_or_init(|| active(s, t).collect());
+        let active = self.active(s, t);
         apply(s, t, slot, || active.iter())
     }
 
     pub(super) fn matches(&self, s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-        let active = self.active.get_or_init(|| active(s, t).collect());
         let controller = s.controller(slot);
-        active
-            .iter()
-            .any(|change| change.applies(s, t, slot, controller))
+        (self.active(s, t).iter()).any(|change| change.applies(s, t, slot, controller))
     }
 }
 
@@ -464,9 +501,12 @@ impl<L: Layout> ActiveChange<L> {
     }
 }
 
+/// The mana changes in force. Those that add mana only for some payments
+/// ([`ManaChange::MayAddRestricted`]) are among them where `paying` is such a payment.
 fn active<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
+    paying: Option<&'a Paying<L>>,
 ) -> impl Iterator<Item = ActiveChange<L>> + 'a {
     let continuous = s.mana_effects().filter_map(move |(card, effect)| {
         let change = read_mana_change(t, card, effect);
@@ -478,7 +518,8 @@ fn active<'a, L: Layout>(
             | ManaChange::Multiplies { tapped: filter, .. }
             | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
             | ManaChange::ReplaceWithChosen { tapped: filter, .. }
-            | ManaChange::ReplaceTypeColorless { tapped: filter }
+            | ManaChange::ReplaceType { tapped: filter, .. }
+            | ManaChange::MayAddRestricted { tapped: filter, .. }
             | ManaChange::AddsChosenColor { source: filter }
             | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => filter,
             ManaChange::Adds {
@@ -507,6 +548,13 @@ fn active<'a, L: Layout>(
         .flat_map(move |slot| s.abilities(t, slot).map(move |(id, a)| (slot, id, a)))
         .filter_map(move |(slot, id, a)| {
             let change = a.changes_mana()?;
+            if let Some(restriction) = change.spend()
+                && !paying.is_some_and(|paying| {
+                    paying.accepts_added(s, t, restriction, &s.words_of(slot))
+                })
+            {
+                return None;
+            }
             let matcher = match change {
                 ManaChange::Adds {
                     tapped: Tapped::A(filter) | Tapped::Your(filter),
@@ -515,7 +563,8 @@ fn active<'a, L: Layout>(
                 | ManaChange::Multiplies { tapped: filter, .. }
                 | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
                 | ManaChange::ReplaceWithChosen { tapped: filter, .. }
-                | ManaChange::ReplaceTypeColorless { tapped: filter }
+                | ManaChange::ReplaceType { tapped: filter, .. }
+                | ManaChange::MayAddRestricted { tapped: filter, .. }
                 | ManaChange::AddsChosenColor { source: filter }
                 | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
                     if filter.is_named_as_exiled() {
@@ -556,7 +605,7 @@ pub(super) fn matching<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Result<MatchingChanges<L::Slot>, Full> {
-    apply(s, t, slot, || active(s, t))
+    apply(s, t, slot, || active(s, t, None))
 }
 
 fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange<L>>>>(
@@ -622,9 +671,12 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
                 };
                 out.replacements.push((change.source, any));
             }
-            ManaChange::ReplaceTypeColorless { .. } => {
-                let colorless = Replacement::Type(1 << ManaColor::Colorless.index());
-                out.replacements.push((change.source, colorless));
+            ManaChange::ReplaceType { to, .. } => {
+                out.replacements
+                    .push((change.source, Replacement::Type(1 << to.index())));
+            }
+            ManaChange::MayAddRestricted { .. } => {
+                out.reserved.extend(change.reserved(s, t, slot));
             }
             ManaChange::Multiplies { by, .. } => {
                 out.multiplier = out.multiplier.saturating_mul(u64::from(by));
@@ -662,6 +714,13 @@ pub(super) fn standalone_kinds<L: Layout>(
         return 0;
     }
     let mut kinds = s.intrinsic_mana(t, slot);
+    // Which basic land type's ability is activated makes no difference where effects replace the
+    // mana of each alike, so only the first is offered.
+    if kinds.count_ones() > 1
+        && matching(s, t, slot).is_ok_and(|changes| changes.replaces_every_kind())
+    {
+        kinds &= kinds.wrapping_neg();
+    }
     for (ability, a) in s.abilities(t, slot) {
         let words = s.ability_words(t, slot, ability);
         if crate::table::is_simple(a)
@@ -708,7 +767,9 @@ pub(super) fn dynamic_kinds<L: Layout>(
         | Kinds::DevotionColor
         | Kinds::DeckColors
         | Kinds::Chosen
-        | Kinds::LastNoted => own_kinds(s, t, slot, term.kinds, &|| *words),
+        | Kinds::LastNoted
+        | Kinds::LastNotedOf(_)
+        | Kinds::Optional(_) => own_kinds(s, t, slot, term.kinds, &|| *words),
     }
 }
 
@@ -740,6 +801,8 @@ pub(super) fn own_kinds<L: Layout>(
         Kinds::ColorsAmong(filter) => colors_among(s, t, s.controller(slot), filter, &words()),
         Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
         Kinds::LastNoted => s.noted_mana(slot),
+        Kinds::LastNotedOf(color) => u8::from(s.noted_mana_of(slot, color) > 0) << color.index(),
+        Kinds::Optional(color) => 1 << color.index(),
         // Which colors depends on the devotion, which a payment reads color by color.
         Kinds::CouldProduce(_) | Kinds::ColorsCouldProduce(_) | Kinds::DevotionColor => 0,
     }

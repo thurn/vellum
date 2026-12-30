@@ -14,7 +14,7 @@ use crate::object::ObjectRef;
 use crate::relayout::slot;
 use crate::table::{Capability, GameTable};
 
-use super::{Kinds, Memo};
+use super::{Kinds, Memo, Zone};
 
 mod spells;
 
@@ -213,6 +213,7 @@ impl<L: Layout> Memo<L> {
             | Memo::NotedLife(_)
             | Memo::NotedType(_)
             | Memo::NotedMana(_)
+            | Memo::NotedManaOf(..)
             | Memo::LinkedPlayer(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
@@ -311,6 +312,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PartOf(_) => None,
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)
+            | Memo::LastExiled(link)
             | Memo::ExiledFor(link)
             | Memo::EncodedOn(link)
             | Memo::ExiledCombatCast(link)
@@ -616,6 +618,57 @@ impl<L: Layout> crate::state::State<L> {
         });
         self.settle_ended(done);
         self.remember(card, memo)
+    }
+
+    /// Has the permanent `source` know `card`, which its ability has just exiled, as the last one
+    /// ([`Memo::LastExiled`]), in place of the one before.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_last_exiled(
+        &mut self,
+        card: L::Slot,
+        source: ObjectRef<L>,
+    ) -> Result<(), crate::fixed::Full> {
+        if self.permanent(source).is_none() {
+            return Ok(());
+        }
+        let done =
+            (self.memos).end(|e| !(e.slot == source.slot && matches!(e.memo, Memo::LastExiled(_))));
+        self.settle_ended(done);
+        let link = Link::to(self.object_ref(card));
+        self.remember(source.slot, Memo::LastExiled(link))
+    }
+
+    /// The card that the permanent in `slot` exiled last, as it is or was in exile: also while it is
+    /// the spell that it was cast as from there, so that the mana can be made while the spell is paid
+    /// for (see CR 601.2g). None once it is anywhere else.
+    #[cold]
+    #[inline(never)]
+    pub fn last_exiled(&self, slot: L::Slot) -> Option<ObjectRef<L>> {
+        let link = self.memos.find(Kinds::PUT_WITH, slot, |memo| {
+            if let Memo::LastExiled(link) = memo {
+                Some(link)
+            } else {
+                None
+            }
+        })?;
+        let now = self.object_ref(link.slot);
+        let before = ObjectRef {
+            incarnation: now.incarnation.wrapping_sub(1),
+            ..now
+        };
+        let zone = self.object(link.slot).zone();
+        if zone == Zone::Exile && link.is(now) {
+            Some(now)
+        } else if zone == Zone::Stack && link.is(before) {
+            Some(before)
+        } else {
+            None
+        }
     }
 
     /// The objects that memos name now ([`Memo::names`]). A link to an object that has left its

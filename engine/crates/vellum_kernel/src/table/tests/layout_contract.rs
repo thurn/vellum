@@ -329,8 +329,10 @@ fn numbers() {
                 1,
                 vellum_card::PileSide::Left,
             )),
-            132,
+            137,
         ),
+        (Memo::NotedManaOf(vellum_card::ManaColor::White, 1), 138),
+        (Memo::LastExiled(link), 139),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

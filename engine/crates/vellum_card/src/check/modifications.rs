@@ -3,7 +3,7 @@
 
 use super::{Checked, LayerSpec, Malformed, Scope, both};
 use crate::Keywords;
-use crate::continuous::{Duration, Governed, MODIFY_PARTS, ManaChange, Modification, SpellCost};
+use crate::continuous::{Duration, Governed, MODIFY_PARTS, Modification, SpellCost};
 use crate::effect::{Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -22,29 +22,7 @@ impl Scope<'_> {
     /// Filters for rules that read a spell on the stack or as a player proposes casting it.
     pub(super) const fn rule_filter(self) -> Checked {
         if let Some(change) = self.ability.changes_mana() {
-            if !change.adds_what_it_asks() {
-                return Err(Malformed::ManaChange);
-            }
-            return match change {
-                ManaChange::ReplaceIfAtLeast { tapped, .. }
-                | ManaChange::ReplaceWithChosen { tapped, .. }
-                | ManaChange::ReplaceTypeColorless { tapped }
-                | ManaChange::AddsChosenColor { source: tapped }
-                | ManaChange::AddsWhenTappedForChosenColor { tapped } => self.filter(tapped),
-                ManaChange::Adds {
-                    added: crate::Added::AnyColor(0),
-                    ..
-                } => Err(Malformed::ManaChange),
-                ManaChange::Adds {
-                    added: crate::Added::TypeProducedPerNamesake(filter),
-                    ..
-                } => self.filter(filter),
-                ManaChange::Adds {
-                    added: crate::Added::Counted(_, amount),
-                    ..
-                } => self.amount(amount),
-                ManaChange::Adds { .. } | ManaChange::Multiplies { .. } => Ok(()),
-            };
+            return self.mana_change(change);
         }
         match self.ability.rule() {
             Some(rule) => self.rule(rule),
@@ -453,69 +431,14 @@ impl Scope<'_> {
 mod damage;
 mod given_costs;
 mod loans;
+mod mana_change;
 mod rules;
+mod subjects;
 mod triggers_again;
 mod words;
+use subjects::changes_spell;
+pub(super) use subjects::{about_a_permanent, about_the_object, one_keyword_each};
 pub(super) use words::reads_words_as_chosen;
-
-/// Whether `filter` is of permanents, "a creature an opponent controls would die": every part of it
-/// must hold, one is that the object is on the battlefield, where it has a controller, and the
-/// others ask what it is and whether you or an opponent controls it.
-pub(super) const fn about_a_permanent(filter: &crate::Filter) -> bool {
-    let Filter::All(each) = filter else {
-        return false;
-    };
-    let mut on_battlefield = false;
-    let mut i = 0;
-    while i < each.len() {
-        if matches!(each[i], Filter::InZone(Zone::Battlefield)) {
-            on_battlefield = true;
-        } else if !matches!(each[i], Filter::Whose(Players::EachOpponent))
-            && !about_the_object(&each[i], true)
-        {
-            return false;
-        }
-        i += 1;
-    }
-    on_battlefield
-}
-
-/// Whether `filter` asks only about what an object is, and whose it is where that is "yours":
-/// owned by you, or for `permanents`, which have a controller, controlled by you.
-pub(super) const fn about_the_object(filter: &crate::Filter, permanents: bool) -> bool {
-    if permanents && matches!(filter, Filter::Whose(Players::You)) {
-        return true;
-    }
-    if let Filter::Not(inner) = filter {
-        return about_the_object(inner, permanents);
-    }
-    if let Filter::All(each) | Filter::AnyOf(each) = filter {
-        let mut i = 0;
-        while i < each.len() {
-            if !about_the_object(&each[i], permanents) {
-                return false;
-            }
-            i += 1;
-        }
-        return true;
-    }
-    matches!(
-        filter,
-        Filter::Any
-            | Filter::Types(_)
-            | Filter::Supertypes(_)
-            | Filter::Historic
-            | Filter::SubtypeWord(_)
-            | Filter::ColorWords(_)
-            | Filter::Colorless
-            | Filter::Colored
-            | Filter::Multicolored
-            | Filter::ColorCount(_)
-            | Filter::Token
-            | Filter::Named(_)
-            | Filter::Owned(Players::You)
-    )
-}
 
 /// Whether `matching` is of damage to "that player", or to them "or a permanent" of theirs.
 const fn about_that_player(matching: &crate::DamageMatch) -> bool {
@@ -534,59 +457,8 @@ const fn about_that_player(matching: &crate::DamageMatch) -> bool {
     )
 }
 
-/// Whether each of `choices` gives one keyword or protection from one color and there are two or
-/// more to choose among ([`Malformed::KeywordChoice`]).
-pub(super) const fn one_keyword_each(choices: &[crate::Modification]) -> Result<(), Malformed> {
-    if choices.len() < 2 {
-        return Err(Malformed::KeywordChoice);
-    }
-    let mut i = 0;
-    while i < choices.len() {
-        let one = matches!(
-            choices[i],
-            Modification::AddKeywords(set) if set.0.is_power_of_two()
-        ) || matches!(
-            choices[i],
-            Modification::AddProtection(crate::Protection::ColorWords(colors)) if colors.is_one()
-        );
-        if !one {
-            return Err(Malformed::KeywordChoice);
-        }
-        i += 1;
-    }
-    Ok(())
-}
-
 /// Why an effect can't give a card an ability ([`Scope::card_grant`]).
 const CARD_GRANT: &str = "an ability given to a card that isn't one of the face's `.grants(...)` and activated from the graveyard alone, as `Ability::embalm_for_its_mana_cost(0)` is";
-
-/// Whether what a permission to cast one spell says of it is something a spell can be changed to.
-const fn changes_spell(what: Governed) -> Checked {
-    if let Governed::CastOnceFromGraveyard { changed, .. } = what
-        && !adds_types(changed)
-    {
-        return Err(Malformed::NotYet(
-            "a spell cast once from a graveyard changed by other than added card types and subtypes",
-        ));
-    }
-    Ok(())
-}
-
-/// Whether each of `modifications` adds card types or a subtype: what a permission to cast a
-/// spell may make of the spell, which has no other changes while it is on the stack.
-const fn adds_types(modifications: &[Modification]) -> bool {
-    let mut i = 0;
-    while i < modifications.len() {
-        if !matches!(
-            modifications[i],
-            Modification::AddTypes(_) | Modification::AddSubtypeWord(_)
-        ) {
-            return false;
-        }
-        i += 1;
-    }
-    true
-}
 
 /// Whether `what` changes unlock costs by an amount read of a spell, which such a cost has none
 /// of.

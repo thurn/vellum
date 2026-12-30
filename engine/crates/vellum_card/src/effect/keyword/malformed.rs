@@ -73,6 +73,7 @@ impl KeywordEffect {
             | KeywordEffect::ExchangeBlockers(_)
             | KeywordEffect::LookAgainForLife { .. }
             | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
+            | KeywordEffect::NoteManaAmountSpent
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher

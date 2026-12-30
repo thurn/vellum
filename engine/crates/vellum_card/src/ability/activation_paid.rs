@@ -99,17 +99,35 @@ impl Ability {
         }
     }
 
-    /// Whether what it does depends on the kinds of mana spent to activate it, so that a payment
-    /// offers each: it counts their colors or notes their types.
-    pub fn reads_activation_kinds(&self) -> bool {
-        self.reads_activation_colors() || self.notes_activation_mana()
+    /// Whether it notes how much mana of each type was spent to activate it
+    /// ([`KeywordEffect::NoteManaAmountSpent`]).
+    pub fn notes_activation_amounts(&self) -> bool {
+        if let Behavior::Data(effect) = self.body() {
+            effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::Keyword(KeywordEffect::NoteManaAmountSpent)
+                )
+            })
+        } else {
+            false
+        }
     }
 
-    /// Whether it reads anything of the mana spent to activate it.
+    /// Whether what it does depends on the kinds of mana spent to activate it, so that a payment
+    /// offers each: it counts their colors, or notes their types or how much of each there was.
+    pub fn reads_activation_kinds(&self) -> bool {
+        self.reads_activation_colors()
+            || self.notes_activation_mana()
+            || self.notes_activation_amounts()
+    }
+
+    /// Whether it reads anything of the mana spent to activate it that its stack entry keeps where it
+    /// would keep X. The amounts it notes ([`Ability::notes_activation_amounts`]) are kept apart.
     pub fn reads_activation_mana(&self) -> bool {
         let mut asks = false;
         self.activation_sources(&mut |_| asks = true);
-        asks || self.reads_activation_kinds()
+        asks || self.reads_activation_colors() || self.notes_activation_mana()
     }
 
     /// Whether its cost unattaches an Equipment: its source, the one that granted it, or an

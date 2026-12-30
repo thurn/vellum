@@ -3,7 +3,7 @@
 //! Implements: none. The module above declares the rules of restricted mana.
 
 use vellum_card::ManaGain;
-use vellum_card::{Behavior, Effect, Players, Rider};
+use vellum_card::{AlsoPays, Behavior, Effect, Players, Rider};
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::mana_memory::marks::maker;
 use vellum_kernel::reference::Permanent;
@@ -47,11 +47,16 @@ pub(in crate::mana) fn add_amount<L: Layout>(
     );
     // Of the permanent it was: the ability's cost may have sacrificed it.
     let marks = marks_of(s, t, source.into());
+    let made = made_by(s, t, source.slot(), ability, words)?.expect("a restricted mana ability");
     let mana = RememberedMana {
         color,
         marks,
-        maker: made_by_permanent(ability, marks, source.into()),
-        ..made_by(s, t, source.slot(), ability, words)?.expect("a restricted mana ability")
+        maker: if names_a_card(ability) {
+            made.maker
+        } else {
+            made_by_permanent(ability, marks, source.into())
+        },
+        ..made
     };
     let player = s.controller(source.slot());
     add_units(s, sink, source.into(), player, mana, amount)?;
@@ -71,16 +76,27 @@ pub(in crate::mana) fn made_by<L: Layout>(
     let Some(restriction) = ability.spend() else {
         return Ok(None);
     };
-    let marks = marks_of(s, t, s.object_ref(slot));
+    let source = s.object_ref(slot);
+    let marks = marks_of(s, t, source);
     Ok(Some(RememberedMana {
         color: ManaColor::Colorless,
         restriction: t.restriction_id(restriction).expect("numbered"),
         chosen_type: chosen_type(s, slot),
         marks,
         source: s.definition(slot).record(t).0,
-        maker: made_by_permanent(ability, marks, s.object_ref(slot)),
+        maker: if names_a_card(ability) {
+            s.last_exiled(slot)
+        } else {
+            made_by_permanent(ability, marks, source)
+        },
         words: kept_words(s, words)?,
     }))
+}
+
+/// Whether the mana of `ability` pays for one card alone, which it remembers in place of the permanent
+/// that made it ([`AlsoPays::LastExiledWithThis`]).
+fn names_a_card(ability: &vellum_card::Ability) -> bool {
+    (ability.spend()).is_some_and(|restriction| restriction.also == AlsoPays::LastExiledWithThis)
 }
 
 /// The permanent that the mana `ability` of `source` makes remembers: one that asks about its mana

@@ -179,7 +179,7 @@ pub(in crate::mana) fn of_cost<L: Layout>(
         return super::matching(s, t, slot);
     }
     super::apply(s, t, slot, || {
-        super::active(s, t)
+        super::active(s, t, None)
             .filter(|active| matches!(active.change, ManaChange::AddsChosenColor { .. }))
     })
 }
@@ -188,7 +188,8 @@ pub(in crate::mana) fn of_cost<L: Layout>(
 /// makes trigger, for the abilities that trigger as one of them resolves. An effect that adds mana
 /// with no permanent as its source, as High Tide's does, is not among them. With `tapped` false
 /// the ability that resolves has no {T} in its cost, so only the changes that ask for no tap
-/// trigger ([`ManaChange::AddsChosenColor`]).
+/// trigger ([`ManaChange::AddsChosenColor`]). Nor is one that adds mana only for some payments
+/// ([`ManaChange::MayAddRestricted`]), which is told of as it is added ([`super::Reserved::add`]).
 #[cold]
 #[inline(never)]
 pub(in crate::mana) fn additions<L: Layout>(
@@ -201,7 +202,7 @@ pub(in crate::mana) fn additions<L: Layout>(
         return Vec::new();
     }
     let controller = s.controller(slot);
-    super::active(s, t)
+    super::active(s, t, None)
         .filter(|change| {
             (tapped || matches!(change.change, ManaChange::AddsChosenColor { .. }))
                 && change.matches_source(s, t, slot, controller)
@@ -220,7 +221,8 @@ pub(in crate::mana) fn additions<L: Layout>(
                 ManaChange::Multiplies { .. }
                 | ManaChange::ReplaceIfAtLeast { .. }
                 | ManaChange::ReplaceWithChosen { .. }
-                | ManaChange::ReplaceTypeColorless { .. } => return None,
+                | ManaChange::ReplaceType { .. }
+                | ManaChange::MayAddRestricted { .. } => return None,
             };
             let amount = match added {
                 Added::Of(mana) => u64::from(mana.amount),

@@ -577,7 +577,7 @@ fn rider_spells(
 }
 
 /// Neighbours of what some mana may be spent on beside spells: without equip abilities, Class
-/// levels or costs with {X}, without special actions, for generic mana too, and for each special
+/// levels, cumulative upkeep, the last card exiled or costs with {X}, without special actions, for generic mana too, and for each special
 /// action alone.
 fn other_uses(
     restriction: &'static ManaRestriction,
@@ -594,6 +594,8 @@ fn other_uses(
         (AlsoPays::PowerUp, "power-up abilities"),
         (AlsoPays::ClassLevel, "Class levels"),
         (AlsoPays::CostsWithX, "costs with X"),
+        (AlsoPays::CumulativeUpkeep, "cumulative upkeep"),
+        (AlsoPays::LastExiledWithThis, "the last card exiled"),
     ] {
         if restriction.also == also {
             out.push((format!("not for {costs}"), without(AlsoPays::Nothing)));

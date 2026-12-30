@@ -7,6 +7,7 @@ use crate::continuous::ability_cost::{self, Begins};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::mana::Paying;
 use crate::state::{Payload, State};
 use crate::table::{GameTable, counted_removal};
 use vellum_card::{
@@ -18,9 +19,6 @@ use vellum_kernel::trackers::Count;
 use super::Activation;
 use super::production::{reference_colors_among, reference_could_produce, reference_exiled_colors};
 
-/// The bit of colorless mana among the kinds.
-const COLORLESS: u8 = 1 << 5;
-
 #[derive(Default, PartialEq, Eq)]
 pub(in crate::reference) struct ReferenceChanges {
     terms: Vec<(u8, u8, bool)>,
@@ -30,6 +28,8 @@ pub(in crate::reference) struct ReferenceChanges {
     /// By kind, what is added once if the tap made some of it.
     if_produced: [u8; 6],
     replacements: Vec<ReferenceReplacement>,
+    /// The restricted units added to a tap that makes some mana, which pay the cost alone.
+    reserved: Vec<u8>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -51,7 +51,9 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
+    paying: Paying<L>,
 ) -> Option<ReferenceChanges> {
+    let mut reserved = Vec::new();
     let mut terms = Vec::new();
     let mut type_produced = 0u8;
     let mut counts_others = false;
@@ -151,17 +153,18 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             {
                 replacements.push(any_color(amount));
             }
-            ManaChange::ReplaceTypeColorless { tapped }
+            ManaChange::ReplaceType { tapped, to }
                 if tapped.matches(s, t, slot, effect.controller, &words) =>
             {
-                replacements.push(ReferenceReplacement::Type(COLORLESS));
+                replacements.push(ReferenceReplacement::Type(1 << to.index()));
             }
             ManaChange::Adds { .. }
             | ManaChange::AddsChosenColor { .. }
             | ManaChange::AddsWhenTappedForChosenColor { .. }
             | ManaChange::Multiplies { .. }
             | ManaChange::ReplaceWithChosen { .. }
-            | ManaChange::ReplaceTypeColorless { .. }
+            | ManaChange::ReplaceType { .. }
+            | ManaChange::MayAddRestricted { .. }
             | ManaChange::ReplaceIfAtLeast { .. } => {}
         }
     }
@@ -268,10 +271,31 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                         replacements.push(any_color(amount));
                     }
                 }
-                ManaChange::ReplaceTypeColorless { tapped } => {
+                ManaChange::ReplaceType { tapped, to } => {
                     let words = s.words_of(source_slot);
                     if tapped.matches(s, t, slot, source_controller, &words) {
-                        replacements.push(ReferenceReplacement::Type(COLORLESS));
+                        replacements.push(ReferenceReplacement::Type(1 << to.index()));
+                    }
+                }
+                ManaChange::MayAddRestricted {
+                    tapped,
+                    added,
+                    instead,
+                    spend,
+                } => {
+                    let words = s.words_of(source_slot);
+                    let is = |filter: vellum_card::Filter| {
+                        filter.matches(s, t, slot, source_controller, &words)
+                    };
+                    if is(tapped)
+                        && paying.reads_restrictions(t)
+                        && paying.accepts_added(s, t, spend, &words)
+                    {
+                        let mana = match instead {
+                            Some((filter, more)) if is(filter) => more,
+                            _ => added,
+                        };
+                        reserved.extend(std::iter::repeat_n(mana.colors, mana.amount.into()));
                     }
                 }
                 ManaChange::Multiplies { tapped, by } => {
@@ -291,6 +315,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
         counts_others,
         if_produced,
         replacements,
+        reserved,
     })
 }
 
@@ -437,7 +462,9 @@ fn product_terms<L: Layout>(
         } else {
             (term.amount, words)
         };
-        let n = if let Amount::Fixed(n) = amount {
+        let n = if let vellum_card::Kinds::LastNotedOf(color) = term.kinds {
+            u8::try_from(s.noted_mana_of(slot, color)).ok()?
+        } else if let Amount::Fixed(n) = amount {
             n
         } else if let (Amount::Plus(more, Amount::X), Some(removed)) = (amount, removed) {
             removed.checked_add(more)?
@@ -481,6 +508,9 @@ fn product_terms<L: Layout>(
                 crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
             }
             vellum_card::Kinds::LastNoted => s.noted_mana(slot),
+            vellum_card::Kinds::LastNotedOf(color) | vellum_card::Kinds::Optional(color) => {
+                1 << color.index()
+            }
             vellum_card::Kinds::DevotionColor => color,
             // The reference has no way to keep two units from sharing a color.
             vellum_card::Kinds::DifferentColors => return None,
@@ -603,7 +633,7 @@ fn with_additions(
 ) -> Activation {
     let extra_terms = changes.terms.as_slice();
     let type_produced = changes.type_produced;
-    if type_produced == 0 && changes.if_produced == [0; 6] {
+    if type_produced == 0 && changes.if_produced == [0; 6] && changes.reserved.is_empty() {
         return Activation::of_split(price, own_terms, extra_terms, restricted);
     }
     // Expand the product to concrete colors before adding triggered mana.
@@ -642,7 +672,7 @@ fn with_additions(
     let mut result_makes = Vec::with_capacity(makes.len());
     for made in makes {
         let produced_mask = made.iter().copied().fold(0u8, |acc, k| acc | k);
-        let (mut unres, res) = if restricted {
+        let (mut unres, mut res) = if restricted {
             (Vec::new(), made)
         } else {
             (made, Vec::new())
@@ -659,6 +689,7 @@ fn with_additions(
                 unres.extend(std::iter::repeat_n(1u8 << k, usize::from(n)));
             }
         }
+        res.extend(&changes.reserved);
         let pair = (unres, res);
         if !result_makes.contains(&pair) {
             result_makes.push(pair);

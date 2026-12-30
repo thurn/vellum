@@ -7,7 +7,8 @@ use vellum_kernel::UnsignedNumber;
 
 use super::super::KINDS;
 use super::super::changes::{self, MatchingChanges};
-use super::terms::{EvaluatedTerm, RichActivation};
+use super::RichActivation;
+use super::terms::EvaluatedTerm;
 use crate::fixed::Full;
 
 /// Records `act`, whose own terms are settled, with the mana that triggered mana abilities add:

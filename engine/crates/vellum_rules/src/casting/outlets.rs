@@ -198,7 +198,7 @@ fn step_options<L: Layout>(
             if !mana::floats_first(s, t, slot, fodder) {
                 continue;
             }
-            for option in mana::each_kind(s, t, option)? {
+            for option in mana::each_kind(s, t, option, &paying)? {
                 let after = simulate(s, t, |after, sink| {
                     mana::manual_pay(after, t, sink, player, ManaCost::NONE, option, paying)?;
                     Ok(())

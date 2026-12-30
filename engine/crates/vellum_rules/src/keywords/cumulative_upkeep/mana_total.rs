@@ -10,30 +10,41 @@ use crate::casting::color_for_life::{self, payable};
 use crate::casting::payment;
 use crate::continuous::combat_rules;
 use crate::fixed::Full;
-use crate::game::Game;
+use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::{KINDS, Paying};
 use crate::resolution::Resolution;
+use vellum_kernel::Number as _;
 
 /// Two colors, by their places in [`ManaCost::symbols`], and how many symbols that either pays a
 /// cost has more than it can hold as hybrid symbols.
 type Either = (usize, usize, u8);
 
-/// `player` pays the mana of the resolving ability's cost once for each of `ages` age counters, or
-/// does not: one question with the total, about the permanent `about` that it keeps. Returns how
+/// `player` pays the mana of the resolving ability's cost once for each of `ages` age counters, and
+/// with it `life` life in all, or pays neither ([CR 702.24a]): "Partial payments aren't allowed." It
+/// is one question with the total, about the permanent `about` that it keeps. Returns how
 /// much mana of each kind was spent, or none if they did not pay. {S} is paid with mana of snow sources alone, as in the cost of an activated ability
 /// ([`Paying::snowy`]).
+///
+/// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a
 pub(super) fn may_pay<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
-    ages: u64,
+    (ages, life): (u64, u64),
     about: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<Option<[L::Mana; KINDS]>, Stop> {
     let cost = resolution.ability.cost().mana;
-    let paying = paying.snowy(game.table, resolution.ability);
+    let amount = i64::try_from(life).ok().and_then(L::Life::try_from_i64);
+    let amount = amount.ok_or(Full::here())?;
+    if life > 0 && !life::can_pay_total(game.state, game.table, player, amount) {
+        return Ok(None);
+    }
+    // The mana abilities leave the life that is paid with the mana (see CR 119.4).
+    let owed = u16::try_from(life).map_err(|_| Full::here())?;
+    let paying = (paying.snowy(game.table, resolution.ability)).owing(owed);
     let mut pays = |cost: ManaCost| {
         let paying = paying.or_colorless(game.table, &cost);
         payable(
@@ -46,19 +57,23 @@ pub(super) fn may_pay<L: Layout>(
         )
     };
     // Life pays for a symbol of some color where a rule says so, and for no generic mana.
-    let life = color_for_life::possible(game.table);
-    let Some(total) = payable_total(cost, ages, life, &mut pays)? else {
+    let for_life = color_for_life::possible(game.table);
+    let Some(total) = payable_total(cost, ages, for_life, &mut pays)? else {
         return Ok(None);
     };
-    payment::may_pay_spent(
+    let spent = payment::may_pay_spent(
         game,
         resolution,
         player,
         total,
-        payment::UNLESS,
+        payment::UNLESS.count(owed),
         about,
         paying,
-    )
+    )?;
+    if spent.is_some() && life > 0 {
+        life::pay(game, player, amount)?;
+    }
+    Ok(spent)
 }
 
 /// `cost` paid `ages` times, as one cost that `pays` says the player can pay, or none when they

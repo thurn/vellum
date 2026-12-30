@@ -1,7 +1,7 @@
 //! Walking an [`Ability`] and the cost and continuous-effect parts it holds.
 
 use crate::ability::{Ability, Behavior};
-use crate::continuous::{Replaced, Rewrite};
+use crate::continuous::{ManaChange, Replaced, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::Objects;
 use crate::filter::Filter;
@@ -158,6 +158,16 @@ impl Ability {
             }
             if let Some(amount) = change.counted() {
                 amount.walk(visit);
+            }
+            if let ManaChange::MayAddRestricted {
+                instead: Some((filter, _)),
+                ..
+            } = change
+            {
+                filter.walk(visit);
+            }
+            if let Some(restriction) = change.spend() {
+                restriction.walk(visit);
             }
         }
         match self.replacement().map(|r| &r.replaces) {

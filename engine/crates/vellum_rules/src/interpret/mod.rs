@@ -307,7 +307,9 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
             } else {
                 (term.amount, words)
             };
-            let amount = if let vellum_card::Amount::Fixed(n) = term.amount {
+            let amount = if let vellum_card::Kinds::LastNotedOf(color) = term.kinds {
+                slot.map_or(0, |slot| s.noted_mana_of(slot, color))
+            } else if let vellum_card::Amount::Fixed(n) = term.amount {
                 u64::from(n)
             } else if let Some(sl) = slot {
                 counted_amount_through(s, t, sl, amount_read, words.unwrap_or_default())?.to_u64()
@@ -334,6 +336,9 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 | vellum_card::Kinds::ColorsAmong(_)
                 | vellum_card::Kinds::DevotionColor
                 | vellum_card::Kinds::DifferentColors => color,
+                vellum_card::Kinds::LastNotedOf(color) | vellum_card::Kinds::Optional(color) => {
+                    color
+                }
                 vellum_card::Kinds::IfControlsColor(color) => {
                     let controller = s.controller(slot.ok_or(Full::here())?);
                     let words = vellum_card::Words::NONE;

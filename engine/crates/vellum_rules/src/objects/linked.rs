@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 106.5, CR 607.2a, CR 607.3
 
-use vellum_card::{Objects, Types};
+use vellum_card::{AlsoPays, Objects, Types};
 
 use crate::actions::exile;
 use crate::bitboard::Bitboard;
@@ -67,7 +67,37 @@ pub(crate) fn link_exiled<L: Layout>(
     if game.table.can(Capability::ExiledRemembersAttacks) {
         game.state.learn_attacks(exiled, source)?;
     }
-    link(game, exiled, source, LinkKind::ExiledWith)
+    link(game, exiled, source, LinkKind::ExiledWith)?;
+    if game.table.can(Capability::RemembersMana) && pays_for_last_exiled(game, source) {
+        for &card in game.state.in_game_order(game.table, exiled)?.iter() {
+            game.state.note_last_exiled(card, source)?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether the permanent `source` has a mana ability whose mana pays only for the last card exiled
+/// with it ([`AlsoPays::LastExiledWithThis`]), which it then has to know from the others. One that
+/// has lost the ability may have it again later, so its own card is asked too.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads what the card of the permanent prints, which it may have lost for now"
+)]
+fn pays_for_last_exiled<L: Layout>(game: &Game<'_, L>, source: ObjectRef<L>) -> bool {
+    let (s, t) = (&*game.state, game.table);
+    let names_it = |a: &vellum_card::Ability| {
+        (a.spend()).is_some_and(|restriction| restriction.also == AlsoPays::LastExiledWithThis)
+    };
+    if !(t.restrictions().iter()).any(|r| r.also == AlsoPays::LastExiledWithThis)
+        || s.permanent(source).is_none()
+    {
+        return false;
+    }
+    let (card, face) = s.definition(source.slot).record(t);
+    (t.def(card).face(face).abilities.iter()).any(names_it)
+        || s.abilities(t, source.slot).any(|(_, a)| names_it(a))
 }
 
 /// Has each of `moved`, in game order, remember `source`, whose ability moved them, as `link`

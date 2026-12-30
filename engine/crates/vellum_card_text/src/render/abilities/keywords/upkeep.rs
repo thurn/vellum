@@ -25,6 +25,10 @@ impl Ctx {
                 mana
             };
             format!("Cumulative upkeep {mana}")
+        } else if let ([crate::CostPart::Life(n)], false) = (cost.parts(), cost.mana.is_zero()) {
+            // Infernal Darkness: mana and life are one payment.
+            let mana = mana_text(cost.mana);
+            format!("Cumulative upkeep\u{2014}Pay {mana} and {n} life.")
         } else {
             format!("Cumulative upkeep\u{2014}{}.", self.cost_text(cost))
         };

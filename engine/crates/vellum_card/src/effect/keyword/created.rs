@@ -68,6 +68,7 @@ impl KeywordEffect {
             | KeywordEffect::LookAgainForLife { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
+            | KeywordEffect::NoteManaAmountSpent
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher

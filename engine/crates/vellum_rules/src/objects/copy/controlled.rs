@@ -129,6 +129,12 @@ impl<L: Layout> Copies<L> {
         {
             copy.forget_activation_spent();
         }
+        if game.table.can(Capability::SpentOnX)
+            && (copy.ability_in(game.table))
+                .is_some_and(vellum_card::Ability::notes_activation_amounts)
+        {
+            copy.forget_spent_on_x();
+        }
         copy.batch = L::Batch::ONE;
         if L::Batch::SUPPORTED && count > 1 {
             copy.batch = L::Batch::of(count, original.batch.per_member())

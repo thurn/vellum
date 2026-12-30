@@ -197,6 +197,7 @@ impl<L: Layout> Search<'_, L> {
                         .iter()
                         .all(|t| t.kinds.is_power_of_two() || !t.uniform || t.amount.to_u64() <= 1)
                         && act.type_produced.is_zero()
+                        && act.total_reserved() == 0
                     {
                         let mut p2 = p;
                         let mut r2 = r;

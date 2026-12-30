@@ -629,6 +629,7 @@ mod untap_costs;
 mod untargetable_host;
 mod upkeep_actions;
 mod upkeep_costs;
+mod upkeep_mana;
 mod upkeep_payments;
 mod villainous_choices;
 mod votes;

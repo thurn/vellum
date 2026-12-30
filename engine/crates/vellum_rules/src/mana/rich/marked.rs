@@ -8,8 +8,7 @@ use vellum_kernel::UnsignedNumber;
 use super::super::KINDS;
 use super::super::solver::PlanRef;
 use super::super::sources::Sources;
-use super::terms::RichActivation;
-use super::{Extra, Sequence};
+use super::{Extra, RichActivation, Sequence};
 use crate::layout::Layout;
 
 impl<M: UnsignedNumber> RichActivation<M> {
@@ -108,6 +107,15 @@ pub(in crate::mana) fn spent<L: Layout>(
             marked[usize::from(color)] += n;
         }
     }
+    // What effects add for this payment alone is no mana of the tapped source. Which of the restricted
+    // mana is spent is not said, so that is counted as spent first.
+    let mut added = [0u32; KINDS];
+    for step in &seq.steps {
+        let act = &sources.extras[usize::from(step.extra)].activations[step.activation];
+        for (added, &n) in added.iter_mut().zip(&act.reserved) {
+            *added = added.saturating_add(n.into());
+        }
+    }
     for step in &seq.steps {
         let watched = extras[usize::from(step.extra)];
         let act = &sources.extras[usize::from(step.extra)].activations[step.activation];
@@ -126,9 +134,10 @@ pub(in crate::mana) fn spent<L: Layout>(
             } else {
                 seq.restricted_spend
             };
-            let spent = step.restricted_made.iter().zip(spent);
-            for (sum, (m, n)) in restricted.iter_mut().zip(spent) {
-                *sum += m.to_u64().min(n.into());
+            let made = act.own_restricted(step.restricted_made);
+            for (k, sum) in restricted.iter_mut().enumerate() {
+                let spent = spent[k].saturating_sub(added[k]);
+                *sum += made[k].to_u64().min(spent.into());
             }
         }
     }

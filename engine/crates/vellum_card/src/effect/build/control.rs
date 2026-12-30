@@ -149,6 +149,12 @@ pub const fn note_mana_spent() -> Effect {
     Effect::Keyword(&KeywordEffect::NoteManaSpent)
 }
 
+/// [`KeywordEffect::NoteManaAmountSpent`]: "note the type and amount of mana spent to pay this
+/// activation cost".
+pub const fn note_mana_amount_spent() -> Effect {
+    Effect::Keyword(&KeywordEffect::NoteManaAmountSpent)
+}
+
 /// [`Effect::ChangeMana`]: "[duration], whenever a player taps ... for mana, that player adds
 /// an additional ...".
 pub const fn change_mana(change: &'static ManaChange, duration: Duration) -> Effect {

@@ -8,7 +8,7 @@
 //! whose cost is an action. Its effect, [`Effect::CumulativeUpkeep`] or
 //! [`KeywordEffect::CumulativeUpkeepAction`], puts the counter on, then asks one question with
 //! the cost for every age counter on the permanent: mana with [`Purpose::UnlessPays`], life
-//! with [`Purpose::UnlessPaysLife`], permanents to sacrifice with [`Purpose::MaySacrifice`],
+//! with [`Purpose::UnlessPaysLife`], both together with the first of these, permanents to sacrifice with [`Purpose::MaySacrifice`],
 //! cards to discard with [`Purpose::MayPay`], or an action with [`Purpose::May`].
 //!
 //! Implements: CR 702.24
@@ -97,15 +97,23 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Flow {
     let (game, resolution) = run.resolving();
     let (cost, player) = (resolution.ability.cost(), resolution.controller());
     let spent = match cost.parts() {
-        [] => {
-            let paying = if reads_upkeep_mana_colors(game.state, game.table, about) {
-                mana::Paying::NOTHING.reading_colors()
+        parts @ ([] | [CostPart::Life(_)]) if parts.is_empty() || !cost.mana.is_zero() => {
+            // Life beside mana is paid with it, both once for each counter or neither.
+            let life = if let [CostPart::Life(n)] = parts {
+                u64::from(*n).saturating_mul(ages.to_u64())
             } else {
-                mana::Paying::NOTHING
+                0
             };
-            mana_total::may_pay(game, resolution, player, ages.to_u64(), about, paying)?
+            let paying = mana::Paying::cumulative_upkeep(game.table);
+            let paying = if reads_upkeep_mana_colors(game.state, game.table, about) {
+                paying.reading_colors()
+            } else {
+                paying
+            };
+            let times = (ages.to_u64(), life);
+            mana_total::may_pay(game, resolution, player, times, about, paying)?
         }
-        [CostPart::Life(n)] if cost.mana.is_zero() => {
+        [CostPart::Life(n)] => {
             let ages = L::Life::try_from_i64(ages.to_i64()).ok_or(Full::here())?;
             let total = L::Life::from(*n).checked_mul(ages).ok_or(Full::here())?;
             let paid = payment::may_pay_life(

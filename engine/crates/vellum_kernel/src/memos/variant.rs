@@ -19,6 +19,7 @@ impl<L: Layout> Memo<L> {
             Memo::Resolutions(_,x) | Memo::X(x)
             | Memo::ManaSpent(x)
             | Memo::ColorSpent(_, x)
+            | Memo::NotedManaOf(_, x)
             | Memo::ManaSpentFrom(_, x)
             | Memo::NumberForSpell(x)
             | Memo::ConvokedBy(x)
@@ -95,7 +96,8 @@ impl<L: Layout> Memo<L> {
             | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
-            | Memo::NotedType(_) | Memo::NotedMana(_)
+            | Memo::NotedType(_)
+            | Memo::NotedMana(_)
             | Memo::LinkedPlayer(_)
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
@@ -114,6 +116,7 @@ impl<L: Layout> Memo<L> {
             // A pairing ends when the link no longer names the creature in its slot, which its
             // reader tests.
             | Memo::PairedWith(_)
+            | Memo::LastExiled(_)
             | Memo::PairedUnder(_)
             // The creator may have left, which the reader tests.
             | Memo::CreatedBy(_)
@@ -272,7 +275,8 @@ impl<L: Layout> Memo<L> {
                     && (!matches!(a.kind(), ChosenKind::CardName | ChosenKind::WordOfEach)
                         || a.number() == b.number())
             }
-            (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
+            (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _))
+            | (Memo::NotedManaOf(a, _), Memo::NotedManaOf(b, _)) => a == b,
             (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
             | (Memo::RecentAttacks(a, _), Memo::RecentAttacks(b, _))
@@ -410,6 +414,7 @@ impl<L: Layout> Memo<L> {
             Memo::CostAttackedPlayer(player) => Memo::CostAttackedPlayer(player),
             Memo::CostAttackedPlaneswalker(link) => Memo::CostAttackedPlaneswalker(link.relayout()),
             Memo::PairedWith(link) => Memo::PairedWith(link.relayout()),
+            Memo::LastExiled(link) => Memo::LastExiled(link.relayout()),
             Memo::CreatedBy(link) => Memo::CreatedBy(link.relayout()),
             Memo::RingBearer(player) => Memo::RingBearer(player),
             Memo::Protector(player) => Memo::Protector(player),
@@ -471,6 +476,7 @@ impl<L: Layout> Memo<L> {
             Memo::NotedLife(life) => Memo::NotedLife(super::PackedLife(number(life.0))),
             Memo::NotedType(number) => Memo::NotedType(number),
             Memo::NotedMana(types) => Memo::NotedMana(types),
+            Memo::NotedManaOf(color, count) => Memo::NotedManaOf(color, number(count)),
             Memo::LinkedPlayer(player) => Memo::LinkedPlayer(player),
             Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {
                 card: crate::relayout::card(card),
@@ -494,6 +500,7 @@ impl<L: Layout> Memo<L> {
             | Memo::NotedLife(_)
             | Memo::NotedType(_)
             | Memo::NotedMana(_)
+            | Memo::NotedManaOf(..)
             | Memo::LinkedPlayer(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
@@ -547,6 +554,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)
             | Memo::PairedWith(_)
+            | Memo::LastExiled(_)
             | Memo::PairedUnder(_)
             | Memo::RingBearer(_)
             | Memo::Protector(_)

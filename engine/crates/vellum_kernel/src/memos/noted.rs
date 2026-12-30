@@ -1,5 +1,5 @@
 //! The life total, creature types ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]) and
-//! types of mana ([`vellum_card::KeywordEffect::NoteManaSpent`]) noted for a permanent.
+//! types and amounts of mana ([`vellum_card::KeywordEffect::NoteManaSpent`]) noted for a permanent.
 //!
 //! While the permanent exists, each type is a memo of it ([`Memo::NotedType`]). An ability of it
 //! that notes a type may still be waiting or on the stack once it has left (see [CR 113.7a]):
@@ -16,10 +16,12 @@ use super::{Kinds, Layout, Memo, State};
 use crate::chosen::ANOTHER;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Queue as _;
+use crate::layout::{Queue as _, UnsignedNumber as _};
+use crate::stack::ManaAmounts;
 use crate::stack::{AbilityRef, StackItem, TriggerInfo, TriggeredAbility};
 use crate::state::ObjectRef;
 use crate::table::GameTable;
+use vellum_card::ManaColor;
 
 /// Keep the layout's full signed life total at byte alignment. In a small game
 /// the slot and memo tag leave exactly two bytes for the value.
@@ -128,6 +130,52 @@ impl<L: Layout> State<L> {
             }
         }
         self.remember(source.slot, Memo::NotedMana(types))
+    }
+
+    /// How much mana of `color` the permanent in `slot` noted last
+    /// ([`vellum_card::KeywordEffect::NoteManaAmountSpent`]).
+    #[cold]
+    #[inline(never)]
+    pub fn noted_mana_of(&self, slot: L::Slot, color: ManaColor) -> u64 {
+        (self.memos)
+            .find(Kinds::CHOSEN, slot, |memo| {
+                if let Memo::NotedManaOf(of, n) = memo
+                    && of == color
+                {
+                    Some(n.to_u64())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(0)
+    }
+
+    /// Replaces what the permanent `source` noted of how much mana was spent with `amounts`, by
+    /// [`ManaColor`] index, which may all be 0. Nothing is noted for one that has left, because only
+    /// an ability of the same object reads the note (see CR 400.7).
+    ///
+    /// # Errors
+    ///
+    /// If there is no room for the note.
+    #[cold]
+    #[inline(never)]
+    pub fn note_mana_amounts(
+        &mut self,
+        source: ObjectRef<L>,
+        amounts: ManaAmounts,
+    ) -> Result<(), Full> {
+        if self.permanent(source).is_none() {
+            return Ok(());
+        }
+        let done = (self.memos)
+            .end(|e| !(e.slot == source.slot && matches!(e.memo, Memo::NotedManaOf(..))));
+        self.settle_ended(done);
+        for (color, n) in ManaColor::ALL.into_iter().zip(amounts) {
+            if n > 0 {
+                self.remember(source.slot, Memo::NotedManaOf(color, L::Count::from(n)))?;
+            }
+        }
+        Ok(())
     }
 
     /// Read the player linked to this permanent, if any.

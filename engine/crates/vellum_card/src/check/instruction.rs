@@ -317,8 +317,8 @@ impl Scope<'_> {
             } if !matches!(face, crate::CastFace::Up) || free_below.is_some() => {
                 Err(Malformed::NotYet("copies of cards cast within a limit"))
             }
-            // Its cost is the ability's, paid for each age counter: mana alone, life alone,
-            // permanents sacrificed or cards discarded.
+            // Its cost is the ability's, paid for each age counter: mana alone, life alone, both
+            // together, permanents sacrificed or cards discarded.
             Effect::CumulativeUpkeep => {
                 let cost = self.ability.cost();
                 match cost.parts() {
@@ -342,7 +342,7 @@ impl Scope<'_> {
                             },
                         ),
                     ] if super::no_mana(cost) => Ok(()),
-                    [crate::CostPart::Life(n)] if *n > 0 && super::no_mana(cost) => Ok(()),
+                    [crate::CostPart::Life(n)] if *n > 0 => Ok(()),
                     _ => Err(Malformed::Cost),
                 }
             }

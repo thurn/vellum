@@ -18,13 +18,14 @@ use crate::table::GameTable;
 
 use super::super::changes::{MatchingChanges, matching};
 use super::super::pay::{activate_consuming, tapped_source};
+use super::super::remembered::Paying;
 use super::super::solver::{Plan, PlanRef};
 use super::super::sources::Sources;
 use super::super::{KINDS, hand};
 use super::carry::{Op, Slots, activate_extra_step, order};
 use super::payability::exact_concrete_spend;
-use super::terms::{RichActivation, total_now};
-use super::{Sequence, Step, each_plan, pays_from_state};
+use super::terms::total_now;
+use super::{RichActivation, Sequence, Step, each_plan, pays_from_state};
 
 /// Whether a plan of `sources` may sacrifice a permanent that a priced source counts, between
 /// that price's payment and the mana it makes, or one that is counted by what is added to a
@@ -170,6 +171,8 @@ pub(super) fn settle<L: Layout>(
                         step.price_spend,
                         step.made,
                         step.restricted_made,
+                        // What is added for this payment alone pays no price.
+                        &Paying::NOTHING,
                     )?;
                 }
             }
@@ -221,7 +224,8 @@ fn recount<L: Layout>(
     }
     let planned = (step.made.iter().chain(&step.restricted_made))
         .map(|n| n.to_u64())
-        .sum::<u64>();
+        .sum::<u64>()
+        .saturating_sub(act.total_reserved());
     // What a basic land type's own ability makes counts nothing, so only the
     // additions can have changed.
     let now = match act.ability {

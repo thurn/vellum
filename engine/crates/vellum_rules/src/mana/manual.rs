@@ -392,7 +392,7 @@ fn completes<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
         Bitboard::EMPTY,
     )?;
     for &listed in steps.as_slice() {
-        for option in each_kind(s, t, listed)? {
+        for option in each_kind(s, t, listed, &paying)? {
             let mut after = s.clone();
             let sink = &mut Sink::off();
             let rest = if option.slot().is_none() {
@@ -582,22 +582,22 @@ pub(crate) fn manual_float<L: Layout>(
 /// Whether an `Opt::Activate` of `a`, a mana ability of the permanent in `slot`, goes to the
 /// rich solver ([`super::rich::manual_pay_extra`]) in a game with priced mana: one with a price,
 /// one that makes no fixed mana, one with an activation limit, whose use only that solver records,
-/// or one whose mana a replacement may change.
+/// one whose mana a replacement may change, or one that restricted mana is added to for `paying`.
 fn pays_extra<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    ability: ObjectAbility,
-    a: &crate::card::Ability,
+    (ability, a): (ObjectAbility, &crate::card::Ability),
+    paying: &Paying<L>,
 ) -> Result<bool, Full> {
     let limited = s.activation_limit(t, ability, a) != crate::card::Limit::None;
     Ok(is_priced(a)
         || (limited && !a.consumes_permanent())
         || a.produces() == crate::card::ManaSet::NONE
-        || (t.can(Capability::ManaReplacementOrder)
+        || (t.can(Capability::ManaChanges)
+            && s.has_mana_changes()
             && a.cost().does(crate::card::CostAction::Tap)
-            && super::changes::matches_any(s, t, slot)
-            && super::changes::matching(s, t, slot)?.can_replace()))
+            && super::changes::is_replaced_or_reserved(s, t, slot, paying)?))
 }
 
 /// `option` as a step that floats mana offers it: a [`ManualOption::Activate`] of a mana ability
@@ -607,8 +607,9 @@ pub(crate) fn each_kind<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     option: ManualOption<L>,
+    paying: &Paying<L>,
 ) -> Result<impl Iterator<Item = ManualOption<L>>, Full> {
-    let kinds = picked_kinds(s, t, option)?;
+    let kinds = picked_kinds(s, t, option, paying)?;
     let mut out = [None; KINDS];
     if let ManualOption::Activate { slot, .. } = option
         && kinds != 0
@@ -632,6 +633,7 @@ fn picked_kinds<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     option: ManualOption<L>,
+    paying: &Paying<L>,
 ) -> Result<u8, Full> {
     let ManualOption::Activate { slot, ability } = option else {
         return Ok(0);
@@ -641,7 +643,7 @@ fn picked_kinds<L: Layout>(
     };
     let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges);
     let kinds = a.produces().colors;
-    if (rich && pays_extra(s, t, slot, ability, a)?) || kinds.count_ones() < 2 {
+    if (rich && pays_extra(s, t, slot, (ability, a), paying)?) || kinds.count_ones() < 2 {
         return Ok(0);
     }
     Ok(kinds)
@@ -681,7 +683,7 @@ pub(super) fn manual_step<
         }
         ManualOption::Mana { slot, color } => {
             // What a replacement has its land type's ability make is planned as a priced one is.
-            if rich && super::rich::manual::replaces_intrinsic(s, t, slot, color)? {
+            if rich && super::rich::manual::replaces_intrinsic(s, t, slot, color, &paying)? {
                 return super::rich::manual_pay_extra(
                     s,
                     t,
@@ -716,7 +718,7 @@ pub(super) fn manual_step<
                 .find(|&(id, _)| id == ability)
                 .map(|(_, a)| a)
                 .expect("an ability offered");
-            if rich && pays_extra(s, t, slot, ability, a)? {
+            if rich && pays_extra(s, t, slot, (ability, a), &paying)? {
                 return super::rich::manual_pay_extra(
                     s,
                     t,

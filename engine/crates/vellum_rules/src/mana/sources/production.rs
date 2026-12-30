@@ -65,7 +65,8 @@ impl<'a, L: Layout> SourceScan<'a, L> {
             } else {
                 FirstPrices::NONE
             },
-            changes: (rich_mana && s.has_mana_changes()).then(changes::ChangeScan::new),
+            changes: (rich_mana && s.has_mana_changes())
+                .then(|| changes::ChangeScan::new(paying.reads_restrictions(t).then_some(paying))),
         }
     }
 

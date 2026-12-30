@@ -60,7 +60,7 @@ pub(in crate::mana) fn thens<L: Layout>(
 ) -> Vec<Then<L>> {
     let player = s.controller(slot);
     let object = s.object_ref(slot);
-    active(s, t)
+    active(s, t, None)
         .filter_map(|change| {
             let (id, ability) = change.printed?;
             let source = change.source?;
