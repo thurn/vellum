@@ -267,6 +267,7 @@ impl<L: Layout> Event<L> {
                 natural,
                 source,
                 leads,
+                ..
             } => MatchedEvent::DieRolled {
                 player,
                 sides,

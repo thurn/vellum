@@ -137,6 +137,7 @@ fn secondary_events_classify_only_through_matched_secondary() {
                 sides: 20,
                 result: 7,
                 natural: 9,
+                result_row: None,
                 source: None,
             },
             EventKind::DieRolled,

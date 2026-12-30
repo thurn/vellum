@@ -48,10 +48,15 @@ pub(super) fn tell(
     let mut told: Vec<Told> = Vec::with_capacity(events.len());
     let mut previous: Option<usize> = None;
     let mut split = None;
+    let shown_die = |event: &GameEvent| matches!(event, GameEvent::DieRolled { sides: 20, .. });
     for (i, event) in events.iter().enumerate() {
+        // A d20 needs its own beat. The single die float must finish showing each roller
+        // before the next result or the event that uses it can appear.
         let mut together = quiet(event)
             || previous.is_some_and(|p| {
-                groups[p] == groups[i] || staged(&events[p], causes[p], event, causes[i])
+                !shown_die(event)
+                    && !shown_die(&events[p])
+                    && (groups[p] == groups[i] || staged(&events[p], causes[p], event, causes[i]))
             });
         if matches!(event, GameEvent::TokenSplit { .. }) {
             split.get_or_insert(i);
@@ -381,8 +386,44 @@ pub(super) fn looked(view: &PlayerView) -> Vec<ObjectId> {
 
 #[cfg(test)]
 mod tests {
-    use super::{GameEvent, Side, TargetRef, Told, order};
+    use super::{Cause, GameEvent, Heard, Side, TargetRef, Told, order, tell};
     use crate::protocol::ObjectId;
+
+    #[test]
+    fn a_group_of_d20s_shows_each_result_before_its_outcome() {
+        let mut view = vellum_protocol::testing::ViewBuilder::new().build();
+        let roll = |player, result| GameEvent::DieRolled {
+            player,
+            sides: 20,
+            result,
+            natural: None,
+            result_row: None,
+            source: Some(ObjectId(1)),
+        };
+        view.events = vec![
+            roll(Side::YOU, 8),
+            roll(Side::OPPONENT, 15),
+            GameEvent::LifeGain {
+                player: Side::OPPONENT,
+                amount: 2,
+            },
+        ];
+        let heard = Heard {
+            together: vec![false, true, true],
+            ..Heard::default()
+        };
+        let beats = tell(
+            &view,
+            &heard,
+            &[Cause::Effect { entry: None }; 3],
+            &[],
+            false,
+        );
+        assert_eq!(
+            beats.iter().map(|beat| beat.together).collect::<Vec<_>>(),
+            [false, false, false]
+        );
+    }
 
     /// Beats of the given lengths, in order.
     fn beats(lengths: &[usize]) -> Vec<Told> {

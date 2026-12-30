@@ -19,11 +19,15 @@ pub(super) fn notice(event: &GameEvent) -> Option<Notice> {
             player,
             sides,
             result,
+            natural,
+            result_row,
             ..
         } => Some(Notice::DieRoll {
             player,
             sides,
             result,
+            natural,
+            result_row,
         }),
         GameEvent::Scry {
             player,

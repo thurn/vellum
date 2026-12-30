@@ -409,7 +409,17 @@ pub enum Notice {
     RingTempts { player: Side },
     /// "Rolled 14 on a d20": a die a player rolled for a spell's or ability's effect, as
     /// that spell or ability resolves.
-    DieRoll { player: Side, sides: u8, result: u8 },
+    DieRoll {
+        player: Side,
+        sides: u8,
+        result: u8,
+        /// The face of the die, when the result has a modifier.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        natural: Option<u8>,
+        /// The inclusive bounds of the result table row that applies.
+        #[serde(rename = "resultRow", default, skip_serializing_if = "Option::is_none")]
+        result_row: Option<[u8; 2]>,
+    },
     /// The table has started this game of the match.
     Game { number: u32 },
 }

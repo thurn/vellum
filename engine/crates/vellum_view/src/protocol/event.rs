@@ -678,12 +678,16 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             player,
             sides,
             result,
+            natural,
+            result_row,
             source,
             ..
         } => GameEvent::DieRolled {
             player: side(player),
             sides,
             result,
+            natural: (natural != result).then_some(natural),
+            result_row,
             source: source.map(|source| ObjectId(source.slot.num())),
         },
         Event::Lose { player, .. } => GameEvent::Lose {

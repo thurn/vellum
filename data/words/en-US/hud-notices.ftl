@@ -40,6 +40,10 @@ hud-notices-game = Game { $number }
 
 # Composed: the banner of a die a player rolled for a spell's or ability's effect.
 hud-notices-rolled = Rolled { $result } (d{ $sides })
+# Composed: the final result when it differs from the visible face.
+hud-notices-die-modified = Modified to { $result }
+# Composed: the range of the row applied to the final result.
+hud-notices-die-row = Result row { $range }
 
 # Arena: vh8OpGnYC1U 29:07.5, _R14oAqrau4 0:45.5 (the banner when the Ring tempts a player).
 hud-notices-ring-tempts = The Ring Tempts You
