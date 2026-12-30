@@ -543,6 +543,10 @@ pub enum RuleKind {
     /// it, or no permanent does, where a static ability says it. The untap step asks it of the
     /// phased-out permanents.
     CantPhaseIn,
+    /// The permanent this is on doesn't phase out (see CR 702.26a), whether its own phasing or an
+    /// effect would have it do so. Only a resolving effect starts it. Asked of the permanents that
+    /// are about to phase out.
+    CantPhaseOut,
     /// Permanents that can't become untapped.
     CantUntap,
     /// The controller of the permanent that says it may pay 2 life as they cast some spells, which

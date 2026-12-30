@@ -304,6 +304,7 @@ impl RuleKind {
                 | RuleKind::BlockAnyNumber
                 | RuleKind::BlockAdditional
                 | RuleKind::CantPhaseIn
+                | RuleKind::CantPhaseOut
                 | RuleKind::CantUntap
                 | RuleKind::CantBeRegenerated
                 | RuleKind::PermanentCantGetAnyCounters

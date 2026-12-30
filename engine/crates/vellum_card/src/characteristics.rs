@@ -45,6 +45,23 @@ macro_rules! bitset {
                 $name(self.0 & !other.0)
             }
         }
+
+        // Two changes that each add a member can both take the next bit and merge without a
+        // conflict. An object with one member would then have the other too.
+        const _: () = {
+            let named = $name::NAMED;
+            let mut taken = $name::NONE;
+            let mut i = 0;
+            while i < named.len() {
+                let member = named[i].0;
+                assert!(
+                    taken.intersection(member).is_empty(),
+                    concat!("two members of ", stringify!($name), " have one bit: give the newer one a free bit"),
+                );
+                taken = taken.union(member);
+                i += 1;
+            }
+        };
     };
 }
 
@@ -347,18 +364,18 @@ bitset! {
         /// opponents control from [quality] sources."
         ///
         /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
-        HEXPROOF_FROM_ARTIFACTS = 58,
+        HEXPROOF_FROM_ARTIFACTS = 59,
         /// Hexproof from sources that are creatures ([CR 702.11d]), a creature spell's
         /// abilities and an artifact creature among them.
         ///
         /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
-        HEXPROOF_FROM_CREATURES = 59,
+        HEXPROOF_FROM_CREATURES = 60,
         /// Hexproof from sources that are enchantments ([CR 702.11d]). "Hexproof from
         /// [quality A] and from [quality B]" is each of them ([CR 702.11f]).
         ///
         /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
         /// [CR 702.11f]: https://yawgatog.com/resources/magic-rules/#R70211f
-        HEXPROOF_FROM_ENCHANTMENTS = 60,
+        HEXPROOF_FROM_ENCHANTMENTS = 61,
         /// [CR 702.25a](https://yawgatog.com/resources/magic-rules/#R70225a): "'Flanking'
         /// means 'Whenever this creature becomes blocked by a creature without flanking, the
         /// blocking creature gets -1/-1 until end of turn.'" The bit answers "a creature

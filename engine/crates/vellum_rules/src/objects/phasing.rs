@@ -43,11 +43,36 @@ pub(crate) fn instruction<L: Layout>(
     phase_out(run, permanents)
 }
 
-/// Phases `permanents` out together, with what is attached to them. The outcome is `permanents`.
+/// Those of `permanents` that no effect keeps from phasing out ([`vellum_card::Governed::CantPhaseOut`]),
+/// as "until your next upkeep, this creature can't phase out" keeps one from doing so for any reason:
+/// its own phasing, or an effect that would phase it out (see [CR 101.2]): "When a rule or effect
+/// allows or directs something to happen, and another effect states that it can't happen, the “can't”
+/// effect takes precedence."
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+fn free_to_phase_out<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    permanents: Permanents<L>,
+) -> Permanents<L> {
+    let bans = t.rules_of(RuleKind::CantPhaseOut);
+    if bans.is_empty() {
+        return permanents;
+    }
+    s.permanents_in(permanents.slots().filter(|slot| {
+        let on_it = s.effect_rules_on(s.object_ref(slot));
+        on_it.common(bans).is_empty()
+    }))
+}
+
+/// Phases `permanents` out together, with what is attached to them, but for those that can't phase
+/// out. The outcome is the permanents that phased out directly.
 pub(crate) fn phase_out<L: Layout>(
     run: &mut Run<'_, '_, L>,
     permanents: Permanents<L>,
 ) -> Result<Outcome<L>, Full> {
+    let game = run.game();
+    let permanents = free_to_phase_out(game.state, game.table, permanents);
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -284,7 +309,7 @@ fn with_phasing<L: Layout>(
         let derived = s.derived(slot);
         derived.controller == active && derived.keywords.contains(Keywords::PHASING)
     });
-    Ok(s.permanents_in(phasing))
+    Ok(free_to_phase_out(s, t, s.permanents_in(phasing)))
 }
 
 /// Phases in `phasing_in` and brings what depends on them up to date.

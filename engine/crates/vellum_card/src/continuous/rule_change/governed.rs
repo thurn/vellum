@@ -494,6 +494,8 @@ pub enum Governed {
     SpellXIs(&'static Amount),
     CantTargetWhenCasting(Filter),
     CantPhaseIn(Objects),
+    /// "Until your next upkeep, this creature can't phase out", for any reason (CR 702.26a).
+    CantPhaseOut(Objects),
     CantUntap(Objects),
     PlayerProtection(crate::continuous::Protection),
     LoyaltyCosts(i8),

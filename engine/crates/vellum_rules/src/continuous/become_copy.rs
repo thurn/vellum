@@ -100,7 +100,7 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     let mut originals = run.permanents(of);
     let (mut values, own) = if let Some(original) = run.state().next_permanent(&mut originals) {
         (
-            run.state().copiable(original.slot()),
+            run.state().copiable_to_copy(original.slot()),
             run.state().inherited(original.slot()),
         )
     } else {
@@ -110,7 +110,10 @@ pub(crate) fn become_copy_instruction<L: Layout>(
         found
     };
     // A face-down original gives its blank values, never its hidden card (see CR 707.2).
-    values = values.recorded(run.game().table);
+    // What it was as it last was on the battlefield is read without the text of a graveyard's top
+    // card, which is no copiable value.
+    let table = run.game().table;
+    values = values.without_full_text(table).recorded(table);
     let named = bound::named_holder(run, duration);
     let by_tapped = matches!(duration, vellum_card::Duration::WhileTapped(_));
     if by_tapped && named.is_none() {
@@ -155,7 +158,7 @@ pub(crate) fn become_copy_instruction<L: Layout>(
         let game = run.game();
         // Each copy may keep a color of its own (see CR 707.9c).
         let values = if let Some(exception) = exception {
-            let before = game.state.copiable(copy.slot());
+            let before = game.state.copiable_to_copy(copy.slot());
             values.with_addition_of(exception, game.table, &words, before)?
         } else {
             values
@@ -191,7 +194,7 @@ fn copied_off_battlefield<L: Layout>(
     of: Objects,
 ) -> Result<Option<CopiedValues<L>>, Full> {
     let of_object =
-        |s: &crate::state::State<L>, slot: L::Slot| (s.copiable(slot), s.inherited(slot));
+        |s: &crate::state::State<L>, slot: L::Slot| (s.copiable_to_copy(slot), s.inherited(slot));
     let scene = run.scene();
     if let Some(moved) =
         (scene.moved(of)).find_map(|known| known.copiable.map(|values| (values, known.inherited)))

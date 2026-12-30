@@ -212,6 +212,7 @@ impl RuleKind {
             (
                 Governed::RemoveDamageInCleanup(_)
                 | Governed::CantPhaseIn(_)
+                | Governed::CantPhaseOut(_)
                 | Governed::Regenerate(_)
                 | Governed::BecomeSuspected(_)
                 | Governed::Crew(_)

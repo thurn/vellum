@@ -54,4 +54,32 @@ impl Ctx {
         let gained = number.map_or_else(|| keyword.to_owned(), |n| format!("{keyword} {n}"));
         format!("{copy}, except it has {gained} if that {that} doesn't have {keyword}")
     }
+
+    /// "As long as the top card of your graveyard is a creature card, this creature has the full text
+    /// of that card and has the text “{2}: Discard a card.”"
+    /// ([`crate::Modification::FullTextOfGraveyardTop`]).
+    pub(in crate::render) fn full_text_of_graveyard_top(
+        &mut self,
+        who: &str,
+        card: Filter,
+        with: ExceptIx,
+    ) -> String {
+        let kind = Kind::Card(None);
+        let card = self.noun(card, kind).indefinite(kind);
+        let given = self.face.and_then(|face| {
+            (face.excepts.get(with.index())?.0.iter()).find_map(|change| {
+                let CopyChange::Has(ix) = *change else {
+                    return None;
+                };
+                face.grants.get(ix.index())
+            })
+        });
+        let text = given.map_or_else(String::new, |ability| {
+            format!(" and has the text {}", self.quoted(ability))
+        });
+        format!(
+            "as long as the top card of your graveyard is {card}, {who} has the full text of that \
+             card{text}"
+        )
+    }
 }

@@ -38,7 +38,8 @@ impl SourceOrder {
                 }
             }
             for (index, def) in defs.iter().enumerate() {
-                let front_is_land = def.front().types.contains(Types::LAND);
+                let front_is_land =
+                    (def.faces.first()).is_some_and(|f| f.types.contains(Types::LAND));
                 if !front_is_land && def.faces.iter().any(|f| f.types.contains(Types::LAND)) {
                     places[index] += deck.len() + defs.len();
                 }

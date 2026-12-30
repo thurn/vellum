@@ -87,6 +87,10 @@ pub enum Malformed {
     /// [`Modification::CopyEntryChoice`] outside a static ability with no condition that affects
     /// what its permanent is attached to.
     EntryChoice,
+    /// [`Modification::FullTextOfGraveyardTop`] anywhere but alone in a static ability with no
+    /// condition that affects its own permanent, of cards that a filter of printed types accepts,
+    /// and with a copy exception that only gives abilities.
+    FullText,
     /// [`Modification::ReadColorWordsAsChosen`] anywhere but alone in a static ability with no
     /// condition that affects every permanent.
     ColorWordsAsChosen,

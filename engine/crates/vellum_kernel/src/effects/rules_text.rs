@@ -30,10 +30,14 @@ use crate::table::GameTable;
 
 impl<L: Layout> State<L> {
     /// The rules text that an exchange gave the permanent in `slot` in place of its own, if one did
-    /// and lasts. One AND while no text change is in force.
+    /// and lasts. None while the text of a graveyard's top card is in its place
+    /// ([`State::has_full_text`]). One AND while no text change is in force.
     #[inline]
     pub fn exchanged_text(&self, slot: L::Slot) -> Option<Copiable<L>> {
         if self.effects.kinds.0 & Kinds::TEXT == 0 {
+            return None;
+        }
+        if self.has_full_text(slot) {
             return None;
         }
         self.latest_rules_text(slot).map(|(_, text)| text)

@@ -218,7 +218,7 @@ pub(super) fn next<L: Layout>(
                 which,
                 about: Some(s.object_ref(original)),
                 by: Shown::Permanent(p),
-                values: entering_values_of(t, s.copiable(original), s.inherited(original)),
+                values: entering_values_of(t, s.copiable_to_copy(original), s.inherited(original)),
                 ability: Some(ability),
             });
         }
@@ -297,10 +297,10 @@ fn original<L: Layout>(
 ) -> Option<Original<L>> {
     let of = at.about?;
     let (values, remembered) = if s.is_current(of) {
-        (s.copiable(of.slot), s.inherited(of.slot))
+        (s.copiable_to_copy(of.slot), s.inherited(of.slot))
     } else {
         let row = s.last_known(of)?;
-        (row.copiable, row.inherited)
+        (row.copiable.without_full_text(t), row.inherited)
     };
     Some(entering_values_of(t, values, remembered))
 }

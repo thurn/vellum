@@ -269,13 +269,16 @@ const fn batches(trigger: &crate::Trigger) -> bool {
         return !trigger.delayed;
     }
     if !trigger.batched {
+        // "When this creature phases out" is about one permanent.
+        if matches!(trigger.event, TriggerEvent::PhasesOut) {
+            return !trigger.delayed && matches!(trigger.subject, Subject::This);
+        }
         return !matches!(
             trigger.event,
             TriggerEvent::UntapsInUntapStep
                 | TriggerEvent::DiesTotalingPower
                 | TriggerEvent::BecomeTargetOfActivatedAbility
                 | TriggerEvent::MillsBatch
-                | TriggerEvent::PhasesOut
         );
     }
     !trigger.delayed

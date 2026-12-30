@@ -91,6 +91,7 @@ impl Scope<'_> {
                 }
                 Modification::GrantOthers => Err(Malformed::GrantOthers),
                 Modification::CopyEntryChoice => Err(Malformed::EntryChoice),
+                Modification::FullTextOfGraveyardTop { .. } => Err(Malformed::FullText),
                 Modification::HexproofFromOwnColors => Err(Malformed::NotYet(
                     "a resolving effect that gives hexproof from each permanent's own colors",
                 )),
@@ -255,6 +256,7 @@ impl Scope<'_> {
             Modification::GrantOthers => Err(Malformed::GrantOthers),
             // `layer` admits it where it belongs.
             Modification::CopyEntryChoice => Err(Malformed::EntryChoice),
+            Modification::FullTextOfGraveyardTop { .. } => Err(Malformed::FullText),
             Modification::MultiplyPt { .. } => Err(Malformed::MultiplyPt),
             Modification::ReadColorWordsAsChosen => Err(Malformed::ColorWordsAsChosen),
             // A definition of neither number does nothing.
@@ -444,6 +446,33 @@ pub(super) const fn copies_choice(layer: &LayerSpec) -> Checked {
     } else {
         Err(Malformed::EntryChoice)
     }
+}
+
+/// Whether a static ability may give its permanent the full text of the top card of a graveyard that
+/// `card` accepts ([`Modification::FullTextOfGraveyardTop`]): its own permanent, always, and with an
+/// exception of `face` that only gives abilities.
+pub(super) const fn full_text(
+    face: &crate::Face,
+    layer: &LayerSpec,
+    card: &Filter,
+    with: crate::ExceptIx,
+) -> Checked {
+    let alone = matches!(layer.affected, Objects::This)
+        && layer.condition.is_none()
+        && layer.modifications.len() == 1;
+    if !alone || !card.reads_printed_types() || with.index() >= face.excepts.len() {
+        return Err(Malformed::FullText);
+    }
+    let changes = face.excepts[with.index()].0;
+    let mut i = 0;
+    while i < changes.len() {
+        if !matches!(changes[i], crate::CopyChange::Has(grant) if grant.index() < face.grants.len())
+        {
+            return Err(Malformed::FullText);
+        }
+        i += 1;
+    }
+    Ok(())
 }
 
 impl Scope<'_> {

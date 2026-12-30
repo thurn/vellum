@@ -59,7 +59,7 @@ impl<L: Layout> Effects<L> {
     }
 
     /// The latest copy effect on the object in `slot` of those whose duration `lasts` accepts.
-    fn latest_copy_of(
+    pub(super) fn latest_copy_of(
         &self,
         slot: L::Slot,
         lasts: &dyn Fn(Duration) -> bool,
@@ -71,7 +71,8 @@ impl<L: Layout> Effects<L> {
                     && matches!(e.affected, Affects::Object { slot: s, .. } if s == slot)
                     && lasts(e.duration)
             })
-            .max_by_key(|e| e.timestamp)
+            // The text a graveyard's top card gives applies in layer 3, after every copy effect.
+            .max_by_key(|e| (e.duration == Duration::WhileFullText, e.timestamp))
     }
 
     /// Has each copy effect on the permanent in `slot` that gives it the values of a Room give
@@ -125,14 +126,19 @@ impl<L: Layout> State<L> {
     /// permanent, read before the move ends what the
     /// stores hold about it: a token copy is a copy wherever it is until it ceases to exist
     /// (see [CR 111.3]), which is what its values were defined as. The static ability of an
-    /// attachment ([`Duration::WhileStaticApplies`]) made none of its values, and stays behind.
+    /// attachment ([`Duration::WhileStaticApplies`]) made none of its values, and stays behind, as
+    /// does the text of a graveyard's top card ([`Duration::WhileFullText`]).
     ///
     /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
     #[cold]
     #[inline(never)]
     pub(crate) fn carried_copy(&self, slot: L::Slot) -> Option<Carried<L>> {
-        let e = (self.effects)
-            .latest_copy_of(slot, &|duration| duration != Duration::WhileStaticApplies)?;
+        let e = (self.effects).latest_copy_of(slot, &|duration| {
+            !matches!(
+                duration,
+                Duration::WhileStaticApplies | Duration::WhileFullText
+            )
+        })?;
         let Payload::Copy(values) = e.payload else {
             return None;
         };
@@ -166,7 +172,10 @@ impl<L: Layout> State<L> {
         if self.object(slot).is_token() {
             let carried = self.carried_copy(slot);
             // A token that only an attachment made a copy is what it was made as again.
-            let card = self.really(slot).filter(|_| carried.is_none());
+            let card = match carried {
+                Some(carried) => Some(carried.values.card()),
+                None => self.really(slot),
+            };
             let o = self.object_mut(slot);
             o.card = card.unwrap_or(o.card);
             o.flags.set(Flag::Copy, false);
@@ -265,6 +274,7 @@ impl<L: Layout> State<L> {
         duration: Duration,
     ) -> Result<(), Full> {
         let slot = permanent.slot();
+        self.end_full_text(slot);
         let flipped = self.object(slot).flags.has(Flag::Flipped);
         self.keep_side(t, slot)?;
         let values = self.with_own_doors(t, slot, values.with_flipped_status(t, flipped))?;
@@ -286,6 +296,7 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         debug_assert!(duration.bound_to_source());
         let slot = permanent.slot();
+        self.end_full_text(slot);
         let o = self.object(slot);
         let flipped = o.flags.has(Flag::Flipped);
         if o.is_token() && !o.flags.has(Flag::Copy) {

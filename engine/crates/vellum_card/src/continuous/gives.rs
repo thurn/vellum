@@ -100,6 +100,7 @@ impl Modification {
             | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
+            | Modification::FullTextOfGraveyardTop { .. }
             | Modification::ReadColorWordsAsChosen
             | Modification::Lend(_) => None,
         }
@@ -179,6 +180,7 @@ impl Modification {
             | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
+            | Modification::FullTextOfGraveyardTop { .. }
             | Modification::ReadColorWordsAsChosen
             | Modification::Lend(_) => false,
         }

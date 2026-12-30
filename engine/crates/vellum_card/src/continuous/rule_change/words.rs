@@ -76,6 +76,7 @@ impl RuleChange {
                 "with permanents that the legend rule doesn't apply to".to_owned()
             }
             (Governed::CantPhaseIn(_), _) => "with permanents that can't phase in".to_owned(),
+            (Governed::CantPhaseOut(_), _) => "with permanents that can't phase out".to_owned(),
             (Governed::CantUntap(_), _) => "with permanents that can't untap".to_owned(),
             (Governed::BeSacrificed(_), _) => "with permanents that can't be sacrificed".to_owned(),
             (Governed::Regenerate(_), _) => "with permanents that can't be regenerated".to_owned(),

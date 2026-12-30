@@ -22,6 +22,11 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         (Governed::CantPhaseIn(objects), When::Never) => {
             permanents::of_phasing_in(objects).and_then(for_controller)
         }
+        // "This creature can't phase out": a resolved effect, asked of each permanent that would.
+        (
+            Governed::CantPhaseOut(Objects::This | Objects::Target(_) | Objects::Those),
+            When::Never,
+        ) => for_controller(RuleKind::CantPhaseOut),
         // "It can't be regenerated this turn": a resolved effect, asked of each it names.
         (
             Governed::Regenerate(Objects::This | Objects::Target(_) | Objects::Those),

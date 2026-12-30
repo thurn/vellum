@@ -49,7 +49,7 @@ pub(super) fn instruction<L: Layout>(
     // Snapshot the model's copiable values and freeze the matching lands before any land
     // becomes a copy (see CR 613.1a, see CR 707.2), even if the model is one of those lands.
     let table = run.game().table;
-    let values = run.state().copiable(model_slot).recorded(table);
+    let values = run.state().copiable_to_copy(model_slot).recorded(table);
     let own = run.state().inherited(model_slot);
     let kept = crate::zones::tokens::inherited(table, values, own);
 

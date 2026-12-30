@@ -36,6 +36,12 @@ with_first_capabilities! {
     /// ([`vellum_card::Modification::CopyEntryChoice`]), so each recompute of the layers first
     /// starts and ends those copy effects ([`crate::State::settle_entry_copies`]).
     CopiesEntryChoice = 256,
+    /// A permanent may have the full text of the top card of a graveyard
+    /// ([`vellum_card::Modification::FullTextOfGraveyardTop`]), so each recompute of the layers
+    /// starts and ends those effects once it knows who controls the permanent
+    /// ([`crate::State::settle_full_texts`]). Such a game has [`Capability::CopiesEntryChoice`] too,
+    /// whose test the refresh already makes.
+    TakesFullText = 438,
     /// A change to what spells cost asks if the spell is kicked ([`vellum_card::Filter::WasKicked`]), so a
     /// spell's cost is determined with the kicker its caster announces.
     PricesKicked = 257,

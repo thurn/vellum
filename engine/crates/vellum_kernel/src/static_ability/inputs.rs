@@ -197,13 +197,14 @@ impl Inputs {
             }) || matches!(
                 m,
                 Modification::Lend(lent) if matches!(lent.from, LentFrom::Graveyards(_))
-            ) || matches!(
-                m,
-                Modification::BorrowKeywords {
-                    from: LentFrom::Graveyards(_),
-                    ..
-                } | Modification::BorrowProtection(LentFrom::Graveyards(_))
-            )
+            ) || matches!(m, Modification::FullTextOfGraveyardTop { .. })
+                || matches!(
+                    m,
+                    Modification::BorrowKeywords {
+                        from: LentFrom::Graveyards(_),
+                        ..
+                    } | Modification::BorrowProtection(LentFrom::Graveyards(_))
+                )
         });
         if graveyards {
             inputs = inputs.union(Inputs::GRAVEYARDS);

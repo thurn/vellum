@@ -443,6 +443,7 @@ impl Ctx {
                 | Modification::SetName(_)
                 | Modification::AllNames(_)
                 | Modification::CopyEntryChoice
+                | Modification::FullTextOfGraveyardTop { .. }
                 | Modification::ReadColorWordsAsChosen
                 | Modification::ControlBy(_)
                 | Modification::ControlledByMonarch
@@ -587,6 +588,10 @@ impl Ctx {
             Modification::SetName(name) => format!("{} named {name}", verb("is", "are")),
             // Only a static ability adds the names of all cards of a kind (`abilities`).
             Modification::AllNames(_) => format!("{} more names", verb("has", "have")),
+            // Only a static ability gives a card's full text (`abilities`).
+            Modification::FullTextOfGraveyardTop { .. } => {
+                format!("{} the full text of a card", verb("has", "have"))
+            }
             Modification::CopyEntryChoice => {
                 format!(
                     "{} a copy of {}",

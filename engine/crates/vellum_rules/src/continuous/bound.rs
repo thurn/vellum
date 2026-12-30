@@ -69,6 +69,7 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::ControllersNextCombat
         | Duration::ControllersNextTurn
         | Duration::WhileStaticApplies
+        | Duration::WhileFullText
         | Duration::UntilAnotherExiled
         | Duration::UntilCastFromExile
         | Duration::WhileCounter

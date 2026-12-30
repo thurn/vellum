@@ -299,6 +299,7 @@ impl Governed {
             | Governed::BeSacrificed(objects)
             | Governed::Regenerate(objects)
             | Governed::CantPhaseIn(objects)
+            | Governed::CantPhaseOut(objects)
             | Governed::CantUntap(objects)
             | Governed::RemoveCounters { on: objects, .. }
             | Governed::BecomeSuspected(objects)

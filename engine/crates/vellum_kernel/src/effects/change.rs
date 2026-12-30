@@ -368,6 +368,7 @@ impl<L: Layout> LayerChange<L> {
             // The monarch is read as the layers list the ability (`list_static`).
             | Modification::ControlledByMonarch
             | Modification::CopyEntryChoice
+            | Modification::FullTextOfGraveyardTop { .. }
             // The resolving mana ability knows what color its mana was.
             | Modification::ColorOfManaProduced
             // Every word is read through the change that [`crate::State::settle_words_of_all`] keeps.
@@ -653,6 +654,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::SetName(_)
         | Modification::AllNames(_)
         | Modification::CopyEntryChoice
+        | Modification::FullTextOfGraveyardTop { .. }
         | Modification::ReadColorWordsAsChosen
         | Modification::ControlBy(_)
         | Modification::ControlledByMonarch

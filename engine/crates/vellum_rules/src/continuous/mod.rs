@@ -433,6 +433,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::SetName(_)
             | Modification::AllNames(_)
             | Modification::CopyEntryChoice
+            | Modification::FullTextOfGraveyardTop { .. }
             | Modification::ReadColorWordsAsChosen
             | Modification::AddEveryCreatureType
             | Modification::CopyCreatureTypesFrom(_)) => {
