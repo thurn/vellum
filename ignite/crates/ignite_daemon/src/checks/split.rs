@@ -205,17 +205,23 @@ impl Checks {
         repairs: &mut super::holds::Repairs<'_>,
     ) -> Option<(Vec<Reported>, RunResult, Option<RecordId>, bool)> {
         if family.adapter != Adapter::Nextest {
-            let (reported, output, record) =
-                self.run_family_once(ctx, tree, name, family, checks, options, None);
+            let once = |repairs: &super::holds::Repairs<'_>| {
+                let queued = repairs.queued(tree, name);
+                self.run_family_once(ctx, tree, name, family, checks, options, queued.as_ref())
+            };
+            if !repairs.ready_for_cargo(tree, name) {
+                return None;
+            }
+            let (reported, output, record) = once(repairs);
             let targets = self.target_dirs(tree, family);
             if !repairs.done
                 && !reported.iter().any(Reported::build_failed)
+                && repairs.may_repair(tree, name, &output.output)
                 && repair::retry_damaged_run(&tree.path, tree.id.as_str(), name, &targets, &output)
             {
                 repairs.done = true;
                 run.spend(name, &output.usage);
-                let (reported, output, record) =
-                    self.run_family_once(ctx, tree, name, family, checks, options, None);
+                let (reported, output, record) = once(repairs);
                 return Some((reported, output, record, false));
             }
             return Some((reported, output, record, false));

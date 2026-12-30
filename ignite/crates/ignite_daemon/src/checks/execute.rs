@@ -593,9 +593,15 @@ impl Checks {
                 if let Some(path) = tree.signals.path(name) {
                     env.push(("IGNITE_STAGE_HISTORY".to_owned(), path));
                 }
+                let done = file.with_extension("done");
+                if queued.is_some_and(|queued| super::holds::may_give_back(queued.hold)) {
+                    let _ = fs::remove_file(&done);
+                    env.push((super::holds::DONE_ENV.to_owned(), path_text(&done)));
+                }
                 let (result, record, _, _) = self.launch_recorded(
-                    ctx, tree, name, family, RUN, args, &tree.path, env, options, None,
+                    ctx, tree, name, family, RUN, args, &tree.path, env, options, queued,
                 );
+                let _ = fs::remove_file(&done);
                 let text = fs::read_to_string(&file).unwrap_or_default();
                 if journal.is_none() {
                     let _ = fs::remove_file(&file);

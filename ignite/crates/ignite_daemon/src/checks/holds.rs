@@ -88,6 +88,55 @@ fn crates_back(hold: &Mutex<Hold>, again: OutputLocks) {
     }
 }
 
+/// The variable that names a file in which a command of a family that compiles in its adapter
+/// may write each of the family's `adapter_outputs` that it has finished with, one on a line.
+/// The command must not use that directory again. Only a family that declares its outputs is
+/// given the variable.
+///
+/// Such a command used to keep every output until it ended. Overnight from December 29, 2026
+/// Pacific, checks that lint in one directory and then test in another kept a lint build of the
+/// same landing waiting until their last test ended, for 61 to 97 s in each of four landings.
+pub(crate) const DONE_ENV: &str = "IGNITE_OUTPUTS_DONE";
+
+/// Whether the command holds a directory that it could give back before it ends.
+pub(super) fn may_give_back(hold: &Mutex<Hold>) -> bool {
+    let hold = hold.lock().unwrap_or_else(PoisonError::into_inner);
+    (hold.held.as_ref()).is_some_and(|held| !held.gives_back.is_empty())
+}
+
+/// Gives back each directory whose every use has ended, as the file `done` says. A directory
+/// that overlaps an output still in use, or one that a needed product made, stays held.
+pub(super) fn give_back(hold: &Mutex<Hold>, done: &Path) {
+    let Ok(text) = std::fs::read_to_string(done) else {
+        return;
+    };
+    // The command may be halfway through writing the last line.
+    let done: Vec<&str> = text
+        .split_inclusive('\n')
+        .filter_map(|line| line.strip_suffix('\n'))
+        .map(str::trim_end)
+        .collect();
+    let mut hold = hold.lock().unwrap_or_else(PoisonError::into_inner);
+    let hold = &mut *hold;
+    let (Some(uses), Some(outputs)) = (&mut hold.held, &mut hold.outputs) else {
+        return;
+    };
+    let finished = |dir: &String| {
+        let mut own = uses.gives_back.iter().filter(|(own, _)| own == dir);
+        own.any(|(_, users)| users.iter().all(|user| done.contains(&user.as_str())))
+    };
+    let (gone, kept): (Vec<_>, Vec<_>) = uses.directories.iter().cloned().partition(finished);
+    if gone.is_empty() {
+        return;
+    }
+    outputs.keep_only(&kept, &uses.how);
+    uses.directories = kept;
+    uses.given_back.extend(gone);
+    if let Some(record) = &mut hold.record {
+        record.update(&uses.directories, &uses.how);
+    }
+}
+
 /// Undoes [`tests_started`], after the builds that add to the crates have ended.
 fn hold_crates_again(
     hold: &Mutex<Hold>,
@@ -186,6 +235,10 @@ struct HeldOutputs {
     how: Use,
     /// Whether it holds the whole tree alone.
     alone: bool,
+    /// The directories it may give back, as [`Access::Write`] says.
+    gives_back: Vec<(String, Vec<String>)>,
+    /// Those it gave back, which are no longer in `directories`.
+    given_back: Vec<String>,
 }
 
 /// What a run may do about a damaged build in the directories its Cargo command uses.
@@ -204,17 +257,35 @@ impl Repairs<'_> {
     }
 
     /// Before Cargo runs once more for the same products: waits for a build that adds to their
-    /// crates. Cargo would wait for it too, but with cores in hand. `false` when stopped.
+    /// crates, or that uses a directory which the last command gave back. Cargo would wait for
+    /// it too, but with cores in hand. `false` when stopped.
     pub(super) fn ready_for_cargo(&mut self, tree: &OpenTree, family: &str) -> bool {
         let Some(products) = &mut self.products else {
             return true;
         };
         let stopped = || super::execute::stopped(self.stop) || crate::steps::stop_requested();
-        let held = products.hold_crates_again(&tree.path, family, &stopped);
+        let held = products
+            .hold_crates_again(&tree.path, family, &stopped)
+            .and_then(|()| products.hold_given_back(&tree.path, family, &stopped));
         if let Err(error) = &held {
             eprintln!("ignite: {family} cannot run Cargo again: {error}");
         }
         held.is_ok()
+    }
+
+    /// Whether damaged crates that the last command's `output` names may be cleared: it still
+    /// holds every directory they could be in, or does again after waiting for the build that
+    /// uses one it gave back. An ordinary failure does not wait, and has nothing to clear.
+    pub(super) fn may_repair(&mut self, tree: &OpenTree, family: &str, output: &Path) -> bool {
+        let gave_back = self.products.as_mut().is_some_and(|products| {
+            let held = products.hold().held.as_ref();
+            held.is_some_and(|held| !held.given_back.is_empty())
+        });
+        let damaged = || {
+            let text = std::fs::read_to_string(output).unwrap_or_default();
+            repair::compile_failure(&text).is_some_and(|failure| failure.damaged)
+        };
+        !gave_back || (damaged() && self.ready_for_cargo(tree, family))
     }
 
     /// Makes sure that no other command reads the directories, so that damaged crates there may
@@ -260,6 +331,11 @@ impl Products {
     }
 
     #[cfg(test)]
+    pub(crate) fn give_back(&self, done: &Path) {
+        give_back(&self.hold, done);
+    }
+
+    #[cfg(test)]
     pub(crate) fn queued_for_test<'a>(&'a self, tree: &'a Path, family: &'a str) -> Queued<'a> {
         self.queued(tree, family, None)
     }
@@ -272,6 +348,35 @@ impl Products {
         stopped: &dyn Fn() -> bool,
     ) -> io::Result<()> {
         hold_crates_again(&self.hold, tree, family, stopped)
+    }
+
+    /// Holds every directory that the command before gave back, for another command of the same
+    /// checks. It gives up the rest before it waits, so that two commands that ask at once
+    /// cannot wait for each other. A stopped wait leaves nothing held.
+    pub(crate) fn hold_given_back(
+        &mut self,
+        tree: &Path,
+        family: &str,
+        stopped: &dyn Fn() -> bool,
+    ) -> io::Result<()> {
+        let hold = self.hold();
+        let Some(uses) = (hold.held.as_mut()).filter(|uses| !uses.given_back.is_empty()) else {
+            return Ok(());
+        };
+        if let Some(record) = &mut hold.record {
+            record.update(&[], &uses.how);
+        }
+        hold.outputs = None;
+        let mut all = uses.directories.clone();
+        all.extend(uses.given_back.iter().cloned());
+        let again = hold_outputs_saying(tree, Some(&all), &uses.how, family, &|| None, stopped)?;
+        hold.outputs = Some(again);
+        uses.directories = all;
+        uses.given_back.clear();
+        if let Some(record) = &mut hold.record {
+            record.update(&uses.directories, &uses.how);
+        }
+        Ok(())
     }
 
     /// Makes a Cargo command that shares a directory of compiled crates hold it alone, so that
@@ -359,6 +464,8 @@ fn hold_access(
             directories: all.to_vec(),
             how,
             alone: directories.is_none(),
+            gives_back: Vec::new(),
+            given_back: Vec::new(),
         });
         Ok::<_, io::Error>(Some(locks))
     };
@@ -423,6 +530,7 @@ fn hold_access(
         Access::Write {
             directories,
             programs: copied,
+            ..
         } => {
             for product in copied {
                 if let Some(snapshot) = programs::hold(tree, product)? {
@@ -432,6 +540,9 @@ fn hold_access(
             acquire(directories.as_deref(), Use::Replace)?
         }
     };
+    if let (Some(held), Access::Write { gives_back, .. }) = (&mut held, access) {
+        held.gives_back.clone_from(gives_back);
+    }
     Ok(Taken {
         outputs,
         snapshots,
@@ -508,6 +619,7 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
     drop((reader, reader_too));
     let compiler = hold(&Access::Write {
         directories: None,
+        gives_back: Vec::new(),
         programs: Vec::new(),
     });
     assert!(blocked(probe.try_lock_shared()));
@@ -564,6 +676,7 @@ fn cargo_access_holds_published_program_snapshots() {
     };
     let adapter = Access::Write {
         directories: None,
+        gives_back: Vec::new(),
         programs: vec!["tool".to_owned()],
     };
     for access in [cargo, adapter] {
@@ -576,6 +689,20 @@ fn cargo_access_holds_published_program_snapshots() {
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(programs::directory(&root));
+}
+
+/// What a check that compiles in its adapter, in `units` and then in `own`, holds while it runs.
+#[cfg(test)]
+pub(crate) fn adapter(root: &Path, name: &str, own: &str) -> Products {
+    let directories = vec!["units".to_owned(), own.to_owned()];
+    let access = Access::Write {
+        gives_back: (directories.iter())
+            .map(|dir| (dir.clone(), vec![dir.clone()]))
+            .collect(),
+        directories: Some(directories),
+        programs: Vec::new(),
+    };
+    held_for_test(root, name, &access, true)
 }
 
 #[cfg(test)]

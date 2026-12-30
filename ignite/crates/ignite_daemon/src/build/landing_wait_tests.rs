@@ -588,3 +588,96 @@ fn a_check_does_not_start_on_damaged_crates_or_after_a_stop() {
         assert!(free(&f, "units", &Use::Replace));
     }
 }
+
+/// A check that lints in one directory and tests in another kept both until its last test ended,
+/// and the lint build of its own landing waited. Here `fixed` builds in `units`, which the check
+/// has finished with. For the same check, no build could start before it ended, and now one does.
+#[test]
+fn a_build_starts_in_a_directory_that_a_running_adapter_has_finished_with() {
+    let (f, _, steps) = sharing_units("adapter-gives-back");
+    f.launcher.with(|s| s.cores_busy = false);
+    let (check, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let _entered = check.enter();
+    let adapter = crate::checks::adapter(&f.dir, "modules", "app/out");
+    let build = ensure(&f, &client, "fixed");
+    until_said(&client, "land L-1 (modules");
+    let done = f.dir.join("finished");
+
+    // Without a whole line that names one of its outputs, the check keeps them all.
+    for text in ["", "units", "unit\nlib/out\n"] {
+        fs::write(&done, text).unwrap();
+        adapter.give_back(&done);
+        assert!(!free(&f, "units", &Use::Read), "{text:?}");
+    }
+    assert_eq!(f.launcher.with(|s| s.active), 0);
+
+    fs::write(&done, "units\n").unwrap();
+    adapter.give_back(&done);
+    f.launcher.wait_for(|s| s.active == 1);
+    // The check still compiles in its other directory, and the build has this one to itself.
+    assert!(!free(&f, "app/out", &Use::Read));
+    assert!(!free(&f, "units", &Use::Read));
+    f.launcher.release_one();
+    assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+
+    // A command that reads the directory keeps the next build out of it, even a stopped one.
+    let reader = crate::build::hold_outputs(&f.dir, &names(&["units"]), &Use::Read).unwrap();
+    let units = names(&["units"]);
+    let looks = std::cell::Cell::new(0);
+    let stopped = crate::build::hold_outputs_saying(
+        &f.dir,
+        Some(&units),
+        &Use::Replace,
+        "probe",
+        &|| None,
+        &|| looks.replace(looks.get() + 1) == 1,
+    );
+    assert!(stopped.is_err());
+    assert!(!free(&f, "units", &Use::Replace));
+    drop(reader);
+    assert!(free(&f, "units", &Use::Replace));
+    assert!(!free(&f, "app/out", &Use::Read));
+    drop(adapter);
+    assert!(free(&f, "app/out", &Use::Replace));
+}
+
+/// A check may run its command again, and then needs what the first one gave back. It waits for
+/// the build that writes there now, and holds nothing if it is stopped meanwhile.
+#[test]
+fn an_adapter_that_runs_again_waits_for_the_directory_it_gave_back() {
+    for stops in [false, true] {
+        let (f, _, steps) = sharing_units(if stops { "again-stop" } else { "again" });
+        f.launcher.with(|s| s.cores_busy = false);
+        let (check, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+        let _entered = check.enter();
+        let mut adapter = crate::checks::adapter(&f.dir, "modules", "app/out");
+        let done = f.dir.join("finished");
+        fs::write(&done, "units\n").unwrap();
+        adapter.give_back(&done);
+        let build = ensure(&f, &client, "fixed");
+        f.launcher.wait_for(|s| s.active == 1);
+
+        let looks = std::cell::Cell::new(0);
+        let again = adapter.hold_given_back(&f.dir, "modules", &|| {
+            looks.set(looks.get() + 1);
+            if looks.get() == 2 {
+                // It gave up the rest before it waited, and the build still has the directory.
+                assert!(free(&f, "app/out", &Use::Replace));
+                assert!(!free(&f, "units", &Use::Read));
+                if !stops {
+                    f.launcher.release_one();
+                }
+            }
+            stops && looks.get() == 2
+        });
+        assert_eq!(again.is_err(), stops);
+        assert_eq!(free(&f, "app/out", &Use::Read), stops);
+        assert!(!free(&f, "units", &Use::Read));
+        if stops {
+            f.launcher.release_one();
+        }
+        assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+        drop(adapter);
+        assert!(free(&f, "units", &Use::Replace));
+    }
+}

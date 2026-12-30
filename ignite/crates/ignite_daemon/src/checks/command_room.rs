@@ -458,7 +458,8 @@ impl Checks {
 
     /// Runs a family's `run` command, ending it when the disk is nearly full. Once a test
     /// process has ended, Cargo has too, and builds may add to the crates of `queued`. They may
-    /// do so too while the command waits for cores.
+    /// do so too while the command waits for cores. A command that compiles in its adapter gives
+    /// back each output that it says it has finished with ([`holds::DONE_ENV`]).
     pub(super) fn run_watched(
         &self,
         ctx: &Context,
@@ -467,11 +468,16 @@ impl Checks {
         queued: Option<&Queued<'_>>,
     ) -> RunResult {
         let room = self.command_room.get();
+        let gives_back = queued.map(|queued| queued.hold).zip(
+            (spec.env.iter())
+                .find(|(name, _)| name == holds::DONE_ENV)
+                .map(|(_, file)| Path::new(file)),
+        );
         let queued = queued.filter(|queued| holds::holds_crates(queued.hold));
         let narrows = queued
             .map(|queued| queued.hold)
             .zip(super::units::env_units_file(&spec.env));
-        if room.is_none() && queued.is_none() {
+        if room.is_none() && queued.is_none() && gives_back.is_none() {
             return ctx.launcher.run(spec);
         }
         let cancelled = || {
@@ -480,6 +486,9 @@ impl Checks {
                 && super::units::ran_a_test(units)
             {
                 holds::tests_started(hold);
+            }
+            if let Some((hold, done)) = gives_back {
+                holds::give_back(hold, done);
             }
             room.is_some_and(|room| room.must_stop(spec.tree.as_ref(), family))
         };

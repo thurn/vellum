@@ -180,3 +180,66 @@ fn a_check_lends_the_shared_crates_while_it_waits_for_cores() {
     );
     assert!(!crate::build::repair::is_suspect(&world.dir.join("target")));
 }
+
+/// Runs a check that compiles in its adapter, in `lint` and then in `target`. Notes at each step
+/// whether a build may have either directory.
+struct Adapter {
+    script: Arc<ScriptLauncher>,
+    dir: PathBuf,
+    seen: Mutex<Vec<[bool; 2]>>,
+}
+
+impl Adapter {
+    fn look(&self) {
+        let free = |output: &str| {
+            let outputs = [output.to_owned()];
+            let tried = try_outputs(&self.dir, Some(&outputs), &Use::Replace);
+            tried.unwrap().is_some()
+        };
+        let seen = [free("lint"), free("target")];
+        self.seen.lock().unwrap().push(seen);
+    }
+}
+
+impl Launcher for Adapter {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        self.script.run(spec)
+    }
+
+    fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
+        let done = (spec.env.iter()).find(|(name, _)| name == "IGNITE_OUTPUTS_DONE");
+        let (_, done) = done.expect("the command is told where to write");
+        assert!(!cancelled());
+        self.look();
+        fs::write(done, "lint\n").unwrap();
+        assert!(!cancelled());
+        self.look();
+        self.script.run(spec)
+    }
+}
+
+/// A check that compiles in its adapter kept each of its outputs until it ended, and the build
+/// of another product waited for one it no longer used. When it runs again after a failure, it
+/// holds them all again first.
+#[test]
+fn an_adapter_gives_back_an_output_it_has_finished_with() {
+    let family = "[family.mods]\nkind = \"regression\"\nadapter = \"jsonl\"\n\
+         platforms = \"any\"\nneeds = []\nlist = \"lister\"\nrun = \"runner {checks}\"\n\
+         inputs = [\"src\"]\ncompiles_in_adapter = true\nadapter_outputs = [\"lint\", \"target\"]\n";
+    let mut world = world(family, &[], FakeHistory::default());
+    (world.launcher).script("mods:a", &[Some("fail"), Some("pass")]);
+    *world.launcher.listing.lock().unwrap() = "{\"check\": \"mods:a\"}".to_owned();
+    let adapter = Arc::new(Adapter {
+        script: world.launcher.clone(),
+        dir: world.dir.clone(),
+        seen: Mutex::default(),
+    });
+    world.ctx.launcher = adapter.clone();
+    let run = run(&world, &["mods:a"]);
+    assert_eq!(outcome(&run, "mods:a"), Outcome::Flaky, "{run:?}");
+    let (linting, testing) = ([false, false], [true, false]);
+    assert_eq!(
+        *adapter.seen.lock().unwrap(),
+        [linting, testing, linting, testing]
+    );
+}

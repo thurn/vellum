@@ -71,7 +71,8 @@ fn the_ignite_clippy_adapter_only_locks_its_own_cargo_target() {
     checks.settings.manifest = manifest;
     let access = checks.product_access(&world.ctx.config.checks, &family, &family.needs);
     let own = Access::Write {
-        directories: Some(adapter_outputs),
+        directories: Some(adapter_outputs.clone()),
+        gives_back: vec![(adapter_outputs[0].clone(), adapter_outputs)],
         programs: Vec::new(),
     };
     assert!(access == own);

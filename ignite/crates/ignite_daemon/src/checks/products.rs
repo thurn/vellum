@@ -12,7 +12,7 @@ use ignite_store::local::builds;
 
 use super::holds::{Products, hold_build_products};
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
-use crate::build::shared_crates;
+use crate::build::{outputs_overlap, shared_crates};
 use crate::server::Context;
 
 /// A mixed batch still needs the wrapper and all its products. Only the named tests
@@ -443,8 +443,13 @@ pub(super) enum Access {
     /// Compiles in the adapter. An unknown scope needs exclusive access to all outputs. The
     /// needed products' `programs` are held by their snapshots, as for `Cargo`: a snapshot
     /// shared from another tree leaves no copy in this tree's output directory.
+    ///
+    /// `gives_back` names those of `directories` that no needed product uses, each with the
+    /// adapter outputs that overlap it. The command may give such a directory back before it
+    /// ends, once it has finished with all of those (see [`super::holds::DONE_ENV`]).
     Write {
         directories: Option<Vec<String>>,
+        gives_back: Vec<(String, Vec<String>)>,
         programs: Vec<String>,
     },
 }
@@ -488,17 +493,26 @@ impl Checks {
             .cloned()
             .collect();
         if compiles_here && !family.adapter_outputs.is_empty() {
-            let outputs = family
-                .adapter_outputs
+            let read: Vec<&String> = needed.iter().flat_map(|p| &p.outputs).collect();
+            let written = &family.adapter_outputs;
+            let directories = self.declared(written.iter().chain(read.iter().copied()));
+            let gives_back = directories
                 .iter()
-                .chain(needed.iter().flat_map(|p| &p.outputs));
+                .filter(|dir| !read.iter().any(|output| outputs_overlap(output, dir)))
+                .map(|dir| {
+                    let users = written.iter().filter(|output| outputs_overlap(output, dir));
+                    (dir.clone(), users.cloned().collect())
+                })
+                .collect();
             Access::Write {
-                directories: Some(self.declared(outputs)),
+                directories: Some(directories),
+                gives_back,
                 programs: published,
             }
         } else if compiles_here || (nextest && needed.is_empty()) {
             Access::Write {
                 directories: None,
+                gives_back: Vec::new(),
                 programs: published,
             }
         } else if nextest {
@@ -552,7 +566,7 @@ impl Checks {
             .filter(|output| {
                 directories
                     .iter()
-                    .any(|directory| crate::build::outputs_overlap(output, directory))
+                    .any(|directory| outputs_overlap(output, directory))
             })
             .cloned()
             .collect()
