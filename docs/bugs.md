@@ -12,6 +12,7 @@ was not found and fixed in the same session. Newest first.
   `Amount::Greatest` and `Amount::Least` were missing. No type check can require
   a new amount over the attackers to be listed. Guard: the departed-attacker
   scenarios of Shriekwood Devourer and Aloy, Savior of Meridian.
+
 - In a shared-deck game, casting a spell after Dual Strike resolved could panic:
   its delayed "when you next cast" trigger read the mana value in its filter for
   the controller of the Dual Strike card, which by then had no owner in the
