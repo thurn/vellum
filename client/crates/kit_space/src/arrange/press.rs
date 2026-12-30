@@ -260,7 +260,8 @@ pub fn upright_press_square(
     area.witness_outside(blockers.map(|points| area.forbidden(&Quad::new(points))))
 }
 
-/// The possible centres of a square turned to follow the projected item's local x axis.
+/// The possible centres of a press square: one turned to follow the projected item's local x
+/// axis (`new`), or one level with the window (`upright`).
 /// Each half plane that contains the square is moved inward by the square's radius in that
 /// direction. Their intersection is the set of centres for which all four corners fit.
 pub(super) struct PressArea {
@@ -273,6 +274,17 @@ impl PressArea {
     pub(super) fn new(item: &Quad, screen: &Quad, side: f32) -> Self {
         let [a, b, c, d] = item.corners;
         let axis = ((b - a) + (c - d)).normalize_or_zero();
+        Self::along(axis, item, screen, side)
+    }
+
+    /// The centres of a square level with the window, whichever way the item lies. A card turned
+    /// sideways and sheared on screen has room for a square tilted with it in a strip too narrow
+    /// for the upright one that a press target is measured by.
+    pub(super) fn upright(item: &Quad, screen: &Quad, side: f32) -> Self {
+        Self::along(Vec2::X, item, screen, side)
+    }
+
+    fn along(axis: Vec2, item: &Quad, screen: &Quad, side: f32) -> Self {
         let mut area = Self {
             centres: item.corners.into_iter().collect(),
             axes: [axis, axis.perp()],

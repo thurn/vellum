@@ -14,6 +14,15 @@ const EDGE_EPSILON: f32 = 0.0001;
 /// perspective draws the farther a little smaller.
 const SAME_SIZE: f32 = 1.0;
 
+/// How far each pack of an overlapped window starts past the one before it.
+#[derive(Clone, Copy, Default)]
+struct Advance {
+    step: f32,
+    /// Whether a pack's tucks take their own room on top of `step`, so that `step` is what its
+    /// face shows. Otherwise the tucks use up part of `step`.
+    past_tucks: bool,
+}
+
 pub(super) struct Layout<'a> {
     row: Row,
     groups: &'a [Group],
@@ -84,9 +93,9 @@ impl<'a> Layout<'a> {
         let eligible: Vec<_> = (0..self.packs.len())
             .filter(|&index| self.fits(std::iter::once((index, self.row.left))))
             .collect();
-        let (first, shown, step) = self.select(&eligible, offset);
+        let (first, shown, advance) = self.select(&eligible, offset);
         let mut visible = self
-            .positions(&eligible[first..first + shown], step)
+            .positions(&eligible[first..first + shown], advance)
             .peekable();
         let first_visible = visible.peek().map_or(0, |&(index, _)| index);
         let (mut before, mut after) = (0, 0);
@@ -134,9 +143,9 @@ impl<'a> Layout<'a> {
         }
     }
 
-    fn select(&self, eligible: &[usize], offset: usize) -> (usize, usize, f32) {
+    fn select(&self, eligible: &[usize], offset: usize) -> (usize, usize, Advance) {
         if eligible.is_empty() {
-            return (0, 0, 0.0);
+            return (0, 0, Advance::default());
         }
         let room = self.row.room();
         // Only a window's last pack needs its whole width, and the others a strip each, so the
@@ -154,29 +163,51 @@ impl<'a> Layout<'a> {
             let (last, preceding) = indices.split_last().expect("the window has a pack");
             let overlapped = preceding.len();
             let remaining = room - self.packs[*last].width;
-            let step = if overlapped == 0 {
-                0.0
-            } else {
-                remaining / overlapped as f32
+            if remaining < -EDGE_EPSILON {
+                continue;
+            }
+            let fits = |past_tucks: bool| {
+                let tucks: f32 = if past_tucks {
+                    preceding
+                        .iter()
+                        .map(|&index| self.packs[index].left_peek)
+                        .sum()
+                } else {
+                    0.0
+                };
+                let step = if overlapped == 0 {
+                    0.0
+                } else {
+                    (remaining - tucks) / overlapped as f32
+                };
+                let advance = Advance { step, past_tucks };
+                ((overlapped == 0 || step >= self.row.strip)
+                    && self.fits(self.positions(indices, advance)))
+                .then_some(advance)
             };
-            if remaining >= -EDGE_EPSILON
-                && (overlapped == 0 || step >= self.row.strip)
-                && self.fits(self.positions(indices, step))
-            {
-                return (first, shown, step);
+            // Equal steps can leave a permanent with several tucks too little of its face,
+            // while its neighbours show more than they need.
+            let tucked = preceding
+                .iter()
+                .any(|&index| self.packs[index].left_peek > 0.0);
+            if let Some(advance) = fits(false).or_else(|| tucked.then(|| fits(true)).flatten()) {
+                return (first, shown, advance);
             }
         }
-        (0, 0, 0.0)
+        (0, 0, Advance::default())
     }
 
     fn positions<'b>(
         &'b self,
         indices: &'b [usize],
-        step: f32,
+        advance: Advance,
     ) -> impl Iterator<Item = (usize, f32)> + Clone + 'b {
         indices.iter().scan(self.row.left, move |left, &index| {
             let at = *left;
-            *left += step;
+            *left += advance.step;
+            if advance.past_tucks {
+                *left += self.packs[index].left_peek;
+            }
             Some((index, at))
         })
     }
@@ -233,7 +264,7 @@ impl<'a> Layout<'a> {
                     || (quad.has_area()
                         && !self.hemmed_in(quad, surfaces[..index].iter().map(|(under, _)| under))
                         && (over.peek().is_none()
-                            || PressArea::new(quad, &screen, self.press.square)
+                            || PressArea::upright(quad, &screen, self.press.square)
                                 .witness(over)
                                 .is_some()))
             })
