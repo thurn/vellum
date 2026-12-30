@@ -271,6 +271,7 @@ const fn check_abilities(
             },
             moved: Moved::NONE,
             those: Those::Other,
+            nothing_ran: false,
         };
         if let Err(malformed) = both(
             both(
@@ -501,6 +502,9 @@ struct Scope<'a> {
     moved: Moved,
     /// What the instruction before did to [`crate::Objects::Those`].
     those: Those,
+    /// Whether no instruction of a triggered ability has run yet, so there is nothing for
+    /// [`crate::Amount::ThatMany`] to count.
+    nothing_ran: bool,
 }
 
 impl Scope<'_> {

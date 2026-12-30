@@ -15,7 +15,37 @@ pub static CARD: CardDef = Printed::FalseCure
         Ability::triggered(&Trigger::gains_life(Players::EachPlayer).until(Duration::EndOfTurn))
             .effect(&Effect::LoseLife {
                 player: that_player(),
-                amount: Amount::Times(2, &Amount::ThatMany),
+                amount: Amount::Times(2, &Amount::Carried),
             }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Life gained is lost twice over")
+        .battlefield(
+            P0,
+            &[
+                Card::Swamp,
+                Card::Swamp,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+            ],
+        )
+        .hand(P0, &[Card::FalseCure, Card::AngelsMercy])
+        .actions(&[
+            ME.casts(Card::FalseCure),
+            Resolve,
+            ME.casts(Card::AngelsMercy),
+            Resolve,
+            Resolve,
+            ME.life(13),
+        ])
+        .interaction(&["Angel's Mercy"])];
+}

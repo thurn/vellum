@@ -148,6 +148,9 @@ pub enum Malformed {
     /// [`crate::Trigger::REFLEXIVE`], or a [`crate::Rider::Triggers`] or
     /// [`crate::Rider::WheneverCast`] that names one.
     Delayed,
+    /// [`Amount::ThatMany`] in a triggered ability before any instruction has run, where it
+    /// is always 0: the number the ability's event carries is [`Amount::Carried`].
+    UncountedThatMany,
     /// [`crate::Condition::WonFlip`], or its negation, asked after an instruction other than
     /// the flip: it would read what that instruction did.
     StaleFlip,

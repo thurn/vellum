@@ -13,6 +13,11 @@ was not found and fixed in the same session. Newest first.
   exceptions and the effects on that one spell. The filter now asks it too, so
   no color filter reads colors in its own way. Guard: the scenarios of Red
   Elemental Blast and Fork that counter such a spell.
+- False Cure never made anyone lose life, and Hunter's Insight drew no cards.
+  Their delayed triggered abilities counted with `Amount::ThatMany`, what the
+  instruction before did, which is 0 before the first instruction. What the
+  event counted is `Amount::Carried`. Guard: `CardDef::check` refuses `ThatMany`
+  there (`Malformed::UncountedThatMany`), and each card has a scenario.
 
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every

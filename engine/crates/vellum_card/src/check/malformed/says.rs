@@ -70,6 +70,9 @@ impl Malformed {
             Malformed::Target => {
                 "an `Objects::Target(n)` or `Players::Target(n)` has no matching target: give the ability a `TargetSpec` at index n in `.targeting(...)`, of a player kind for `Players::Target` and an object kind for `Objects::Target`, with `count` at least the number required; an ability target's filter says only whose it is, its source's card types or supertypes, or that its source is colorless or not a commander, and divided damage needs a `TargetSpec` ranging from zero or one to the fixed damage total"
             }
+            Malformed::UncountedThatMany => {
+                "Amount::ThatMany before any instruction of a triggered ability has run: use Amount::Carried"
+            }
             Malformed::ThatPlayer => {
                 "`Players::ThatPlayer` names no player here: use it only inside `for_each_player(...)`, in the effect of a replacement of draws or in a trigger whose event names a player (a cast, discard, damage to a player, step, draw or player-attack trigger), and otherwise name the player (`you()`, `Players::Target(n)`, `Players::ControllerOf(...)`)"
             }
