@@ -41,6 +41,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("moving the Aura moves the goad and the doubled damage")
             .interaction(&[Card::AuraGraft])
+            .at(1, P0, TurnStep::PrecombatMain)
             .hand(P0, &[Card::TheSoundOfDrums, Card::AuraGraft])
             .battlefield(P0, &[Card::Mountain; 5])
             .battlefield(P0, &[Card::Island; 2])

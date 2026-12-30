@@ -5,7 +5,7 @@
 //! [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
 
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, GameFormat, P0, P1, P2, Scenario};
+use vellum_scenario::{Action, GameFormat, P0, P1, P2, Pick, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
 
 use crate::names;
@@ -64,6 +64,10 @@ pub const ENDS_FOR_GOOD: &[Scenario] = &[GIVEN
         ME.targets(VISLOR),
         Resolve,
         ME.controls(VISLOR, 1),
+        // It has haste, so you are asked about attacking with it this turn.
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.done_attacking(),
         advance_to(2, TurnStep::BeginningOfCombat),
         THEM.passes(),
         THEM.controls(VISLOR, 1),
@@ -96,7 +100,12 @@ pub const ANOTHER_PLAYER: &[Scenario] = &[Scenario::new(
     GIVE[1],
     GIVE[2],
     GIVE[3],
-    ME.targets_player(Player(P1)),
+    ME.answers(
+        DecisionKind::ChooseObject,
+        Pick::Player {
+            player: Player(P1).seat(),
+        },
+    ),
     ME.controls(VISLOR, 0),
     advance_to(2, TurnStep::DeclareAttackers),
     Player(P1).attacking(VISLOR, 1),

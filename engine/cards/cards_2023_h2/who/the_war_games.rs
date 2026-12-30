@@ -61,6 +61,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("each player's Warriors arrive goaded, and are not once the Saga is gone")
             .interaction(&[Card::Disenchant])
+            .at(1, P0, TurnStep::PrecombatMain)
             .hand(P0, &[Card::TheWarGames, Card::Disenchant])
             .battlefield(P0, &[Card::Plains; 6])
             .library(P0, &[Card::Plains, Card::Plains])
@@ -81,6 +82,7 @@ pub mod scenarios {
                 THEM.attacking(WARRIOR, 0),
             ]),
         Scenario::new("each player's Warriors have to attack while the Saga remains")
+            .at(1, P0, TurnStep::PrecombatMain)
             .hand(P0, &[Card::TheWarGames])
             .battlefield(P0, &[Card::Plains; 4])
             .library(P0, &[Card::Plains, Card::Plains])
