@@ -8,6 +8,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use crate::tokens::TREASURE;
 
 pub static CARD: CardDef = Printed::MegatonsFate
     .abilities(&[Ability::modal(&Modal::choose_one(&[

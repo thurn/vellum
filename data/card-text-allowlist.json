@@ -20990,5 +20990,42 @@
       "exactly",
       "otherwise"
     ]
+  },
+  "Nightkin Ambusher": {
+    "reason": "wording",
+    "note": "\"As long as defending player has a rad counter\" is the same test as the number of the defending player's rad counters being at least 1.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Nuclear Fallout": {
+    "reason": "wording",
+    "note": "\"Each creature gets twice -X/-X\" is each creature getting -Y/-Y where Y is twice X, which the renderer says for all creatures.",
+    "missing": [
+      "x"
+    ],
+    "extra": []
+  },
+  "Vault 12: The Necropolis": {
+    "reason": "wording",
+    "note": "\"The total number of rad counters among players\" is the sum of each player's rad counters, which the renderer says as the number of each player's rad counters.",
+    "missing": [
+      "among",
+      "total"
+    ],
+    "extra": []
+  },
+  "Vexing Radgull": {
+    "reason": "wording",
+    "note": "\"If they don't have any rad counters\" is the same test as that player's number of rad counters being 0, made before any counter is added.",
+    "missing": [
+      "any",
+      "not"
+    ],
+    "extra": [
+      "0"
+    ]
   }
 }
