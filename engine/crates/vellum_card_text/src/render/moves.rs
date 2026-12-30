@@ -241,7 +241,8 @@ impl Ctx {
     }
 
     /// Whether this ability's search leaves the one card it finds in the library for the
-    /// instructions after it ([`Found::KeepWithoutShuffle`]).
+    /// instructions after it ([`Found::KeepWithoutShuffle`]). A search repeated for each of
+    /// several objects finds several cards.
     pub(in crate::render) fn holds_searched_card(&self) -> bool {
         let holds = |instruction: &Effect| {
             matches!(
@@ -253,9 +254,10 @@ impl Ctx {
                 }
             )
         };
-        self.ability.is_some_and(
-            |ability| matches!(ability.body(), crate::Behavior::Data(effect) if effect.any(&holds)),
-        )
+        self.ability.is_some_and(|ability| {
+            matches!(ability.body(), crate::Behavior::Data(Effect::Sequence(steps))
+                if steps.iter().any(holds))
+        })
     }
 
     /// Whether this ability chooses at random among the cards that a search of the face
