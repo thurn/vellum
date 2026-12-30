@@ -8,6 +8,7 @@ use super::super::super::operands::{amounts, objects_in};
 /// Another number, another set to choose from, for "any number of" exactly one or all of them in
 /// place of as many as the player likes, and for a total one more or less, another characteristic
 /// added up and no total at all.
+#[allow(clippy::too_many_lines, reason = "one block for each pick limit")]
 pub(super) fn chosen(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let Effect::ChooseCards {
         player,
