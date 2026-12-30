@@ -455,6 +455,10 @@ impl Ctx {
                 "there are {many} card types among spells {who}{} {when}",
                 has_done(you, span, "cast", "cast")
             ),
+            Tally::SacrificedTypes => format!(
+                "there are {many} card types among permanents {who}{} {when}",
+                has_done(you, span, "sacrificed", "sacrificed")
+            ),
             Tally::ManaSpentOnSpells => format!("{who} spent {life} mana to cast spells {when}"),
             Tally::PermanentsSacrificed => format!("{who} sacrificed {many} permanents {when}"),
             Tally::CardsLeftGraveyard => {
@@ -509,7 +513,9 @@ impl Ctx {
             | Tally::CardsPutIntoExile
             | Tally::SacrificedMatching(_)
             | Tally::GreatestCastManaValue(_)
-            | Tally::SpellsCastMatching(_) => return None,
+            | Tally::SpellsCastMatching(_)
+            // Never more than one.
+            | Tally::CombatVictimsByName(_) => return None,
         })
     }
 

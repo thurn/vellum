@@ -17,8 +17,8 @@ impl Count {
     /// The count that keeps `tally`, or `None` for a tally kept as a flag
     /// ([`TurnFlag::of_tally`]) or by its filter ([`State::entered_matching`],
     /// [`State::casts_matching`], [`State::sacrificed_matching`], [`State::moves_matching`],
-    /// [`State::greatest_cast`]) or its kind of counter
-    /// ([`State::counters_removed`]).
+    /// [`State::greatest_cast`]), its kind of counter ([`State::counters_removed`]) or a name
+    /// ([`State::combat_victim`]).
     #[inline]
     pub const fn of_tally(tally: Tally) -> Option<Count> {
         match tally {
@@ -72,6 +72,8 @@ impl Count {
             // One bit for each card type, which `State::tallied` counts.
             Tally::SpellCardTypes => Some(Count::SpellTypesCast),
             Tally::TokensCreated => Some(Count::TokensMade),
+            // One bit for each card type, which `State::tallied` counts.
+            Tally::SacrificedTypes => Some(Count::SacrificedTypes),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -86,7 +88,8 @@ impl Count {
             | Tally::SpellsCastMatching(_)
             | Tally::GreatestCastManaValue(_)
             | Tally::SacrificedMatching(_)
-            | Tally::SpellsPaidFrom(_) => None,
+            | Tally::SpellsPaidFrom(_)
+            | Tally::CombatVictimsByName(_) => None,
         }
     }
 }
@@ -167,13 +170,15 @@ impl TurnFlag {
             | Tally::GuessesAndPiles
             | Tally::SpellsCastManaValue
             | Tally::SpellCardTypes
+            | Tally::SacrificedTypes
             | Tally::TokensCreated
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
             | Tally::GreatestCastManaValue(_)
             | Tally::SacrificedMatching(_)
-            | Tally::SpellsPaidFrom(_) => None,
+            | Tally::SpellsPaidFrom(_)
+            | Tally::CombatVictimsByName(_) => None,
         }
     }
 }
@@ -230,10 +235,17 @@ impl<L: Layout> State<L> {
                 0
             };
         }
+        if let Tally::CombatVictimsByName(name) = tally {
+            return i64::from(span == Span::ThisGame && self.combat_victim(t, player, name));
+        }
         match Count::of_tally(tally) {
             // The players attacked, one bit each. Only an opponent can be a defending player. Or
-            // the card types of the spells cast, one bit each.
-            Some(count @ (Count::AttackedPlayersThemselves | Count::SpellTypesCast)) => {
+            // the card types of the spells cast or the permanents sacrificed, one bit each.
+            Some(
+                count @ (Count::AttackedPlayersThemselves
+                | Count::SpellTypesCast
+                | Count::SacrificedTypes),
+            ) => {
                 let kinds = self.counted(t, count, span, player).to_i64();
                 i64::from(kinds.count_ones())
             }

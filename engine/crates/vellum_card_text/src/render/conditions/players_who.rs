@@ -47,6 +47,14 @@ fn set_phrase(condition: Condition) -> Option<(String, String)> {
             );
             Some((had.clone(), had))
         }
+        (
+            Amount::Tally(Players::You, Tally::CombatVictimsByName(name), Span::ThisGame),
+            Comparison::AtLeast,
+            1,
+        ) => {
+            let dealt = format!("dealt combat damage this game by a creature named {name}");
+            Some((dealt.clone(), dealt))
+        }
         // A speed is at most 4, so one below it is not max speed (see CR 702.179e: "A player has
         // max speed if their speed is 4").
         (Amount::Speed(Players::You), Comparison::LessThan, 4) => Some((

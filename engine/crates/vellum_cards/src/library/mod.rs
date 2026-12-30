@@ -345,6 +345,7 @@ mod paid_arrivals;
 pub mod paid_instead;
 mod paradigm;
 pub mod party;
+pub mod past_deeds;
 pub mod pawprints;
 mod paying_life;
 pub mod permanent_rules;

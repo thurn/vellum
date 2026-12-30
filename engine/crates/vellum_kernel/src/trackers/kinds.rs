@@ -550,6 +550,14 @@ kinds! {
         /// spell or ability that caused one or more players to guess or to group cards or
         /// permanents into a pile this turn".
         GuessesAndPiles = "spells and abilities that asked for a guess or a pile this turn" => None,
+        /// The card types of the permanents the player sacrificed this turn: not a count but one bit
+        /// for each type a permanent can have (see [CR 110.4]): "There are six permanent types", and
+        /// kindred, a card type that a permanent may have beside one of them. Korvold, Gleeful
+        /// Glutton's "for each card type among permanents you've sacrificed this turn" reads it
+        /// (`vellum_card`'s `Tally::SacrificedTypes`).
+        ///
+        /// [CR 110.4]: https://yawgatog.com/resources/magic-rules/#R1104
+        SacrificedTypes = "card types of the permanents they sacrificed this turn, one bit each" => None,
     }
 }
 

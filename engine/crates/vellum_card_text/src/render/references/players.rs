@@ -311,6 +311,16 @@ impl Ctx {
                     self.cast_the_name_of(**objects, true)
                 )
             }
+            // "Each opponent dealt combat damage this game by a creature named ..." (Gollum,
+            // Obsessed Stalker).
+            crate::Condition::Compare(
+                crate::Amount::Tally(Players::You, crate::Tally::CombatVictimsByName(name), _),
+                crate::Comparison::AtLeast,
+                crate::Amount::Fixed(1),
+            ) => format!(
+                "{} dealt combat damage this game by a creature named {name}",
+                self.player(players)
+            ),
             // "Each opponent who lost life this turn": what each did is asked in the place of "you".
             crate::Condition::Compare(crate::Amount::Tally(Players::You, ..), ..) => {
                 let said = self.condition(*condition);

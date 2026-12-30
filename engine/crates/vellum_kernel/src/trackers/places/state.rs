@@ -51,6 +51,12 @@ impl GameTable {
         self.tallies.cycled = cards.to_vec();
     }
 
+    /// Has a card ask about combat damage by creatures of these names, for tests.
+    #[cfg(test)]
+    pub(crate) fn ask_combat_victims(&mut self, names: &[&'static str]) {
+        self.tallies.combat_victims = names.to_vec();
+    }
+
     /// Has the cards at these places ask whether a player cast another spell with their name.
     #[cfg(test)]
     pub(crate) fn ask_named_casts(&mut self, cards: &[usize]) {

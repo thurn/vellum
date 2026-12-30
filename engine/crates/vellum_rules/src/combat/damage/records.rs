@@ -24,7 +24,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 /// with no card that reads the flag pays one test.
 ///
 /// Combat damage is noted too, for a card that asks how much the player was dealt, by what kind
-/// of creature, or whether its controller dealt some with such a creature. What the source is counts as it deals the damage, so its kinds are read
+/// or name of creature, or whether its controller dealt some with such a creature. What the source is counts as it deals the damage, so its kinds are read
 /// first, while the layer results are still fresh.
 ///
 /// [CR 702.54a]: https://yawgatog.com/resources/magic-rules/#R70254a
@@ -42,6 +42,7 @@ pub(super) fn note_dealt_damage<L: Layout>(
     if combat && t.can(Capability::CombatDamageDealt) {
         if s.is_current(source) && s.object(source.slot).on_battlefield() {
             s.note_damager_kinds(t, player, source.slot)?;
+            s.note_combat_victim(t, player, source.slot)?;
             if t.can(Capability::ReadsDamagedPlayers) {
                 s.remember_combat_damaged(source.slot, player)?;
             }

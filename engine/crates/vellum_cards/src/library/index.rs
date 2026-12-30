@@ -242,6 +242,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     counted_casts_and_face_up_exiles::BY_CARD,
     counted_reductions::BY_CARD,
     first_of_turn::BY_CARD,
+    past_deeds::BY_CARD,
     turn_firsts::BY_CARD,
     nth_cast::BY_CARD,
     first_time::BY_CARD,

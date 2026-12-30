@@ -587,7 +587,8 @@ pub enum Amount {
     /// Ghoul's "you gained 3 or more life this turn", Afflicted Deserter's "no spells were cast
     /// last turn" (of every player), Enterprising Scallywag's "you descended this turn". A tally
     /// kept only as yes or no ([`Tally::is_flag`]) may only be compared with 0 or 1, and only
-    /// [`Tally::SpellsCast`] is kept for [`Span::ThisGame`]. Kept only in a game with a card
+    /// [`Tally::SpellsCast`] and [`Tally::CombatVictimsByName`] are kept for
+    /// [`Span::ThisGame`]. Kept only in a game with a card
     /// that reads it (`vellum_kernel`'s tally places).
     Tally(Players, Tally, Span),
     /// "The number of colors of [objects]" ([CR 105.2]): "An object can be one or more of the

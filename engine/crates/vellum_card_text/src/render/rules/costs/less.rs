@@ -44,6 +44,11 @@ impl Ctx {
             Amount::Tally(Players::You, crate::Tally::OpponentsAttacked, crate::Span::ThisTurn) => {
                 format!("{{1}} less to {action} for each opponent you attacked this turn")
             }
+            Amount::Tally(Players::You, crate::Tally::SacrificedTypes, crate::Span::ThisTurn) => {
+                format!(
+                    "{{1}} less to {action} for each card type among permanents you've sacrificed this turn"
+                )
+            }
             Amount::Times(
                 n,
                 Amount::Tally(Players::You, crate::Tally::CardsDiscarded, crate::Span::ThisTurn),

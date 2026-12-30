@@ -171,6 +171,8 @@ pub(super) fn note_departures<L: Layout>(
         .transpose()?;
     let sacrificed =
         (counts_sacrifices(t).then(|| sacrificed(s, t, moves, reasons))).transpose()?;
+    let types_sacrificed = (reads_this_turn(t, Count::SacrificedTypes))
+        .then(|| types_sacrificed(s, t, moves, reasons));
     let buried = (counts_graveyard(t).then(|| put_into_graveyards(s, t, moves))).transpose()?;
     let mut matching = (t.tallies().moves().iter())
         .map(|&(counted, place)| Ok((place, moves_of(s, t, moves, counted)?)))
@@ -201,6 +203,14 @@ pub(super) fn note_departures<L: Layout>(
             let kinds = kinds[player.index()];
             if !kinds.is_zero() {
                 s.note_sacrificed_kinds(t, player, kinds)?;
+            }
+        }
+    }
+    if let Some(types) = types_sacrificed {
+        for player in s.players().in_seat_order() {
+            let types = types[player.index()];
+            if types != Types::NONE {
+                s.note_sacrificed_types(t, player, types)?;
             }
         }
     }
@@ -421,6 +431,28 @@ fn sacrificed<L: Layout>(
         }
     }
     Ok((sacrificed, of_kinds))
+}
+
+/// The card types of the permanents that the batch sacrifices, for the player who controls each and
+/// so sacrifices it ([`vellum_card::Tally::SacrificedTypes`]). Each is judged as it is just before it
+/// leaves, wherever it then goes (see [CR 608.2h]): "the effect uses the object's last known
+/// information." So the types an effect gave it count.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+fn types_sacrificed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+    reasons: MoveReasons<'_, L::Slot>,
+) -> L::PerPlayer<Types> {
+    let mut found: L::PerPlayer<Types> = Table::filled(Types::NONE);
+    for &(slot, from, _, _, _) in moves {
+        if from == Zone::Battlefield && reasons.for_slot(slot) == Reason::Sacrifice {
+            let types = &mut found[s.controller(slot).index()];
+            *types = types.union(s.types(t, slot));
+        }
+    }
+    found
 }
 
 /// Counts each permanent `filter` accepts that the batch sacrifices, for the player who controls

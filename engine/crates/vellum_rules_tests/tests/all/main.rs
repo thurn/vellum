@@ -526,6 +526,7 @@ mod sacrifice_costs;
 mod sacrifice_mana;
 mod sacrifice_triggers;
 mod sacrificed_power;
+mod sacrificed_types;
 mod saddle;
 mod saga;
 mod scried;

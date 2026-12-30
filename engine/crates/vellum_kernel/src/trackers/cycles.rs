@@ -1,14 +1,17 @@
 //! How often each player cycled a card, and cast a spell, with the name of one that asks, over the
 //! entire game: "if you've cycled a card named Yidaro, Wandering Monster four or more times this
-//! game", "if you've cast another spell named [this spell's name] this game".
+//! game", "if you've cast another spell named [this spell's name] this game". Beside them, whether a
+//! creature with a name that a card gives dealt the player combat damage: "each opponent dealt combat
+//! damage this game by a creature named Gollum, Obsessed Stalker".
 //!
 //! Each player has one [`Layout::Count`], with [`CYCLE_BITS`] bits for each card that asks about
 //! cycling ([`super::Tallies::cycled`]) and above them [`CAST_BITS`] for each that asks about casts
-//! ([`super::Tallies::named_casts`]), so [`crate::Small`] has room for two of the first or four of
-//! the second. A game with more goes on in [`crate::Large`] once one of the others is cycled or
-//! cast. A game with none keeps nothing.
+//! ([`super::Tallies::named_casts`]), then one for each name of a creature that deals the damage
+//! ([`super::Tallies::combat_victims`]), so [`crate::Small`] has room for two of the first, four of
+//! the second or eight of the third. A game with more goes on in [`crate::Large`] once one of the
+//! others is noted. A game with none keeps nothing.
 //!
-//! Implements: none. Stores what the rules of cycling and casting note.
+//! Implements: none. Stores what the rules of cycling, casting and combat damage note.
 
 use crate::filter::same_name;
 use crate::fixed::Full;
@@ -23,6 +26,9 @@ const CYCLE_BITS: usize = 4;
 /// The bits of one card's count of casts: none, one, two, or three and more. A card asks only for
 /// one cast other than its own.
 const CAST_BITS: usize = 2;
+
+/// The bits of one name's combat damage: whether a creature with it dealt the player any.
+const VICTIM_BITS: usize = 1;
 
 const _: () = assert!(vellum_card::Condition::CYCLES_COUNTED as u64 == most(CYCLE_BITS));
 
@@ -41,6 +47,11 @@ fn cycles_shift(t: &GameTable, card: impl CardId) -> Option<usize> {
 /// The lowest bit of the count of casts of the card at `place` of those that ask about them.
 fn casts_shift(t: &GameTable, place: usize) -> usize {
     t.tallies().cycled().len() * CYCLE_BITS + place * CAST_BITS
+}
+
+/// The bit of the name at `place` of those a card gives the creatures that deal combat damage.
+fn victims_shift(t: &GameTable, place: usize) -> usize {
+    casts_shift(t, t.tallies().named_casts().len()) + place * VICTIM_BITS
 }
 
 impl<L: Layout> State<L> {
@@ -106,6 +117,65 @@ impl<L: Layout> State<L> {
         let mut asked = t.tallies().named_casts().iter();
         asked.position(|&at| at == card.index()).map_or(0, |place| {
             self.named_count(player, casts_shift(t, place), CAST_BITS)
+        })
+    }
+
+    /// Notes that the permanent in `slot` deals `player` combat damage (see CR 120.1), for each name
+    /// a card gives such a creature ([`vellum_card::Tally::CombatVictimsByName`]) that it has now. A
+    /// face-down creature has none. In a game whose cards give none it writes nothing, at the cost of
+    /// one load of the table.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if [`Layout::Count`] has no room for the bit of that name.
+    #[inline]
+    pub fn note_combat_victim(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        if t.tallies().combat_victims().is_empty() {
+            return Ok(());
+        }
+        self.record_combat_victim(t, player, slot)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn record_combat_victim(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        let names = self.names_of(t, slot);
+        for (place, &asked) in t.tallies().combat_victims().iter().enumerate() {
+            if same_name(names, [Some(asked), None]) {
+                self.add_combat_victim(t, player, place)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Notes combat damage dealt to `player` by a creature with the name at `place` of those asked.
+    pub(super) fn add_combat_victim(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        place: usize,
+    ) -> Result<(), Full> {
+        self.add_to_name(player, victims_shift(t, place), VICTIM_BITS)?;
+        self.tally_changed(t);
+        Ok(())
+    }
+
+    /// Whether a creature named `name` has dealt `player` combat damage this game. False for a name
+    /// that no card of the game gives.
+    pub fn combat_victim(&self, t: &GameTable, player: Seat, name: &str) -> bool {
+        let mut asked = t.tallies().combat_victims().iter();
+        asked.position(|&at| at == name).is_some_and(|place| {
+            self.named_count(player, victims_shift(t, place), VICTIM_BITS) != 0
         })
     }
 

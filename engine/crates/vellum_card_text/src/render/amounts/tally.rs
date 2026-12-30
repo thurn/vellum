@@ -144,6 +144,13 @@ impl Ctx {
                 let cast = has_done(you, span, "cast", "cast");
                 format!("the number of card types among spells {who}{cast} {when}")
             }
+            Tally::SacrificedTypes => {
+                let sacrificed = has_done(you, span, "sacrificed", "sacrificed");
+                format!("the number of card types among permanents {who}{sacrificed} {when}")
+            }
+            Tally::CombatVictimsByName(name) => {
+                format!("the number of {who} dealt combat damage {when} by a creature named {name}")
+            }
             Tally::TokensCreated => format!("the number of tokens {who} created {when}"),
             Tally::SpellsPaidFrom(subtype) => {
                 let cast = has_done(you, span, "cast", "cast");

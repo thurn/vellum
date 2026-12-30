@@ -54,8 +54,8 @@ pub(crate) use as_cast::AsCast;
 pub use as_cast::AskedAsCast;
 pub use greatest_cast::GREATEST_CAST_PLACES;
 pub(crate) use history::MOST_KINDS;
-pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub(crate) use places::HistoryFilters;
+pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub use places::{
     CAST_FILTER_PLACES, DISCARDED_FILTER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES,
     MATCHING_PLACES, MET_PLACES, MOVE_PLACES, REMOVED_KIND_PLACES, SACRIFICED_FILTER_PLACES,
@@ -75,7 +75,8 @@ pub struct Trackers<L: Layout = Small> {
     /// Each player's spell count for the entire game.
     game_spells_cast: L::PerPlayer<L::Count>,
     /// How often each player cycled, and cast, each card that a card of the game asks that about,
-    /// for the entire game ([`cycles`]).
+    /// and the names of the creatures that dealt them combat damage, for the entire game
+    /// ([`cycles`]).
     game_names: L::PerPlayer<L::Count>,
     /// The colors of the spells each player cast this turn, kept in a game with
     /// [`Capability::SpellColorsCast`]. The turn clears them.
@@ -416,7 +417,8 @@ impl<L: Layout> Store<L> for Trackers<L> {
                         || t.can(Capability::SpellsCastThisGame))
                     && (self.game_names[p.index()].is_zero()
                         || !t.tallies().cycled().is_empty()
-                        || !t.tallies().named_casts().is_empty())
+                        || !t.tallies().named_casts().is_empty()
+                        || !t.tallies().combat_victims().is_empty())
                     && (self.colors_cast[p.index()] == Colors::NONE
                         || t.can(Capability::SpellColorsCast))
                     && (self.noncreature_types_cast[p.index()] == Types::NONE
