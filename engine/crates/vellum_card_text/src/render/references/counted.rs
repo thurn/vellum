@@ -179,6 +179,14 @@ impl Ctx {
                 players,
                 filter,
             } => self.one_in_zone(zone, *players, filter),
+            // "For each land card discarded this way", of what the targeted player discarded.
+            Objects::Matching(&Objects::DiscardedBy(&Players::Target(_)), filter) => {
+                let noun = self.counted_noun(Zone::Graveyard, filter);
+                format!(
+                    "{} discarded this way",
+                    noun.singular_counted(Kind::of_zone(Zone::Graveyard))
+                )
+            }
             Objects::DrawnThisTurn(&players) => {
                 format!("card in {} hand drawn this turn", self.possessive(players))
             }
