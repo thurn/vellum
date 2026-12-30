@@ -7,6 +7,7 @@
 //! When The Third Doctor enters, create your choice of a Clue token, a Food token, or a Treasure
 //! token.
 // End of the generated card header.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{CLUE, FOOD, TREASURE};

@@ -6,6 +6,7 @@
 //! Into the TARDIS — Whenever The Ninth Doctor becomes untapped during your untap step, you get an
 //! additional upkeep step after this step.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

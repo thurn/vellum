@@ -7,6 +7,7 @@
 //! II — Return target legendary creature card from your graveyard to the battlefield. Put your
 //! choice of a first strike, vigilance, or lifelink counter on it.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::CounterKind;

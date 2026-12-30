@@ -6,6 +6,7 @@
 //! Exterminate! — When this creature enters, destroy target creature an opponent controls. That
 //! player loses 3 life.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

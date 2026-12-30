@@ -7,6 +7,7 @@
 //! Whenever Kate Stewart attacks, you may pay {8}. If you do, attacking creatures get +X/+X until
 //! end of turn, where X is the number of time counters among permanents you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Kate Stewart
