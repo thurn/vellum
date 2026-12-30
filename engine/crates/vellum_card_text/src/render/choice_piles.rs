@@ -29,7 +29,7 @@ impl Ctx {
     /// lands they control a land of each basic land type, then sacrifices the rest", "each player
     /// reveals their hand, chooses one card of each color from it, then discards all other
     /// nonland cards", or "... Return those lands to their owners' hands".
-    pub(super) fn chosen_by_each_together(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+    pub(super) fn chosen_by_each_together(effects: &[Effect]) -> Option<Vec<String>> {
         let choice = |effect: &Effect| match *effect {
             Effect::Choice(ChoiceEffect::EachPlayerChoosesOneOfEach {
                 players: Players::EachPlayer,
