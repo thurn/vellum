@@ -88,8 +88,8 @@ impl Ctx {
             return None;
         };
         let [
-            Modification::AddColors(colors),
-            Modification::AddSubtype(subtype),
+            Modification::AddColorWords(colors),
+            Modification::AddSubtypeWord(word),
             Modification::AddKeywords(gained),
             Modification::Grant(_),
         ] = onto.changed
@@ -100,10 +100,10 @@ impl Ctx {
             return None;
         }
         let chosen = self.effect(&Effect::Choice(choice)).join(". ");
-        let colors = list(&colors_in_pair_order(*colors), "and");
+        let colors = list(&colors_in_pair_order(colors.read(&self.words)), "and");
+        let word = word.read(&self.words).name();
         let changed = format!(
-            "they're {colors} {}s in addition to their other colors and types and they gain {}",
-            subtype.name(),
+            "they're {colors} {word}s in addition to their other colors and types and they gain {}",
             list(&keywords(*gained), "and")
         );
         self.plural = true;
@@ -201,7 +201,7 @@ impl Ctx {
                         zone: Zone::Battlefield,
                         ..
                     },
-                count: Amount::Fixed(most @ 1..u8::MAX),
+                count: Amount::Fixed(most @ 1..=254),
                 limit: PickLimit::UpTo,
                 ..
             },

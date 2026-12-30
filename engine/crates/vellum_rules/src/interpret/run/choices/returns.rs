@@ -88,10 +88,9 @@ pub(super) fn within_power<L: Layout>(
     let mut left = run.scene().objects(among);
     // "Other" cards of a dies ability leave out the card its source became.
     if matches!(among, Objects::Other(_)) {
-        left = left
-            & !run
-                .scene()
-                .objects(Objects::TriggeredOnIn(vellum_card::Zone::Graveyard));
+        left &= !run
+            .scene()
+            .objects(Objects::TriggeredOnIn(vellum_card::Zone::Graveyard));
     }
     let mut chosen = Bitboard::EMPTY;
     let mut total = 0_i64;
