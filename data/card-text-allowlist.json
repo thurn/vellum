@@ -18030,14 +18030,6 @@
       "own"
     ]
   },
-  "Scriv, the Obligator": {
-    "reason": "wording",
-    "note": "The Contract token's attack trigger describes the enchanted creature as a card attacking one of your opponents.",
-    "missing": [],
-    "extra": [
-      "card"
-    ]
-  },
   "Glorious Purpose": {
     "reason": "wording",
     "note": "\"The rest\" is every card exiled this way that was not cast. They came from your library, so their owner is you and they go to your hand.",
