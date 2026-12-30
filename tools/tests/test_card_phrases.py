@@ -39,6 +39,15 @@ class Phrases(unittest.TestCase):
             " return it to its owner's hand .",
         )
 
+    def test_a_card_chosen_in_a_graveyard_and_returned(self) -> None:
+        for whose, most in (("their", ""), ("your", " with mana value 2 or less")):
+            self.assert_same_words(
+                f"you may return a creature card{most} from {whose} graveyard to the"
+                " battlefield .",
+                f"you may choose a creature card{most} in {whose} graveyard . return it"
+                " to the battlefield under its owner's control .",
+            )
+
     def test_more_than_each_other_player(self) -> None:
         self.assert_same_words(
             "if a player controls more Wizards than each other player , the player who"

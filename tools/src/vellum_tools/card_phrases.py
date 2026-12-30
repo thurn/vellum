@@ -23,6 +23,13 @@ GENERAL_PHRASES: list[tuple[str, str]] = [
     ),
     # "Them" after a mill is the cards milled this way.
     (r"\bfrom among the (?:cards milled this way|milled cards)\b", "from among them"),
+    # A card chosen in a graveyard and then returned is that card returned from there. A card
+    # goes to the battlefield from a graveyard under its owner's control unless said otherwise.
+    (
+        r"\bchoose (an? (?:[\w+/-]+ )*?card(?: [^.]*?)?) in (your|their) graveyard ?\. "
+        r"return it(?: to the battlefield)? under (?:its|their) owner(?:'s|s'|s)? control\b",
+        r"return \1 from \2 graveyard to the battlefield",
+    ),
     # A card in your graveyard is yours, so its owner's control is your control.
     (
         r"(\byour graveyard to the battlefield(?: tapped)?) under (?:its|their) "

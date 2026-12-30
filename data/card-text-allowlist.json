@@ -22358,5 +22358,32 @@
     "extra": [
       "1"
     ]
+  },
+  "Hired Giant": {
+    "reason": "wording",
+    "note": "Each player who searches shuffles as part of their own search, which is the printed shuffle by each player who searched.",
+    "missing": [
+      "searched"
+    ],
+    "extra": []
+  },
+  "Indentured Djinn": {
+    "reason": "wording",
+    "note": "Drawing up to three cards may be drawing none, so \"draws up to three\" is the printed \"may draw up to three\".",
+    "missing": [
+      "may"
+    ],
+    "extra": []
+  },
+  "Shrouded Serpent": {
+    "reason": "wording",
+    "note": "\"Defending player may pay {4}. If that player doesn't\" and \"unless defending player pays {4}\" offer the same payment to the same player with the same result.",
+    "missing": [
+      "may",
+      "not"
+    ],
+    "extra": [
+      "unless"
+    ]
   }
 }
