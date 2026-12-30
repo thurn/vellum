@@ -633,6 +633,7 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
+            | Amount::LifePaidToActivate(_)
             | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)

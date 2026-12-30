@@ -573,6 +573,7 @@ fn references(which: Objects) -> Neighbours<Objects> {
         | Objects::Discarded
         | Objects::ExiledThisWay
         | Objects::ExiledForThisCost
+        | Objects::CreatedThisWay
         | Objects::PutIntoGraveyardThisWay
         | Objects::LastOfThose
         | Objects::GotCounters

@@ -591,6 +591,9 @@ pub(super) fn finish<L: Layout>(
     }
     if t.listens_anywhere().hears(EventKind::Acted) {
         parts::waterbent(s, t, &c)?;
+        if t.can(Capability::ReadsActivationLife) {
+            super::owed::record_life_paid(s, t, &c)?;
+        }
         crate::stack::trigger::ability_activated(s, t)?;
         parts::sacrificed(s, t, &c)?;
         parts::foraged(s, t, &c)?;

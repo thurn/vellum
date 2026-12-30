@@ -23,6 +23,7 @@ pub(super) fn ability_domain<L: Layout>(
     spec: &TargetSpec,
     you: Seat,
     itself: Itself<L>,
+    source: Option<ObjectRef<L>>,
 ) -> TargetSet<L> {
     let kinds = spec.kind.abilities().expect("an ability");
     let below = s.stack().len() - usize::from(itself.on_stack);
@@ -44,10 +45,22 @@ pub(super) fn ability_domain<L: Layout>(
             } else if part == Filter::Colorless {
                 // "From a colorless source".
                 source_colors(s, t, entry).is_empty()
+            } else if let Filter::Supertypes(supertypes) = part {
+                // "From another legendary source".
+                source_supertypes(s, t, entry).intersects(supertypes)
+            } else if part == Filter::Not(&Filter::Commander) {
+                // "From a source that's not a commander": a commander is one wherever it is
+                // (see CR 903.3).
+                entry
+                    .source()
+                    .is_none_or(|source| !s.is_commander(source.slot))
             } else {
                 true
             }
         });
+        // "From another source": not an ability of the permanent whose ability targets. One that has
+        // left and come back is another object (see CR 400.7).
+        let admitted = admitted && !(spec.other && source.is_some() && entry.source() == source);
         // "Loyalty ability of a planeswalker" (see CR 606.2).
         let admitted = admitted
             && (kinds != Abilities::Loyalty
@@ -86,6 +99,30 @@ fn source_types<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -
     s.last_known(source).map_or_else(
         || t.def(entry.card()).face(entry.face()).types,
         |row| row.derived.types,
+    )
+}
+
+/// The supertypes of the source of the ability `entry`, read when [`source_types`] reads its
+/// types.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed face of a source that has left and kept nothing"
+)]
+fn source_supertypes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> vellum_card::Supertypes {
+    let Some(source) = entry.source() else {
+        return vellum_card::Supertypes::NONE;
+    };
+    let object = s.object(source.slot);
+    if s.is_current(source) && object.zone() != Zone::Nowhere && !object.is_phased_out() {
+        return s.supertypes(t, source.slot);
+    }
+    s.last_known(source).map_or_else(
+        || t.def(entry.card()).face(entry.face()).supertypes,
+        |row| row.derived.supertypes,
     )
 }
 

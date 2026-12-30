@@ -85,16 +85,20 @@ pub(super) fn host_left<L: Layout>(run: &Run<'_, '_, L>, arrival: Arrival) -> bo
 
 /// The permanents that `to` names, in the order the engine holds them, each token of a stack split
 /// off into a slot of its own, since each gets a token attached to it. "It" names one object, even
-/// one in a stack of those that entered with it.
+/// one in a stack of those that entered with it, and so does the token that the instruction before
+/// created.
 pub(crate) fn split_hosts<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Objects,
 ) -> Result<Vec<L::Slot>, Full> {
     let named = run.permanents(to).slots().sorted(|slot| slot);
-    let one = to == Objects::TriggeredOn;
+    // "Attached to [the token just created]" is one token too, where a replacement effect had more
+    // than one created: each copy is made once, and not once for each of them.
+    let created = matches!(to, Objects::Those | Objects::Matching(&Objects::Those, _));
+    let one = to == Objects::TriggeredOn || created;
     let game = run.game();
     let mut hosts = Vec::new();
-    for slot in named {
+    for slot in named.into_iter().take(if created { 1 } else { usize::MAX }) {
         while !one && game.state.multiplicity(slot) > 1 {
             hosts.push(stack::split_one(game.state, game.sink, slot)?);
         }

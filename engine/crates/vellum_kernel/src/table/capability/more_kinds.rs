@@ -553,6 +553,10 @@ macro_rules! with_first_capabilities {
             /// A static ability asks who the monarch is ([`vellum_card::Condition::Holds`]), so a new
             /// monarch marks the layer results stale ([`crate::State::crown_moved`]).
             LayersReadMonarch = 369,
+            /// A card reads the life paid to activate an ability
+            /// ([`vellum_card::Amount::LifePaidToActivate`]), so an activation that took another
+            /// amount than its cost's own parts say records it ([`crate::State::record_life_paid`]).
+            ReadsActivationLife = 430,
             $($later)*
         }
     };

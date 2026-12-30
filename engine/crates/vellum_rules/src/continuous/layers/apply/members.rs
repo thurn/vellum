@@ -115,6 +115,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::MovedForPlayer(_)
         | Objects::ExiledThisWay
         | Objects::ExiledForThisCost
+        | Objects::CreatedThisWay
         | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)

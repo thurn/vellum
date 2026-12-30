@@ -22380,5 +22380,16 @@
       "total"
     ],
     "extra": []
+  },
+  "Magus Lucea Kane": {
+    "reason": "wording",
+    "note": "\"With {X} in its mana cost\" and \"with {X} in its activation cost\" are one condition on the spell or ability that the delayed ability triggers on, which one without {X} does not use up.",
+    "missing": [
+      "{x}"
+    ],
+    "extra": [
+      "contain",
+      "not"
+    ]
   }
 }

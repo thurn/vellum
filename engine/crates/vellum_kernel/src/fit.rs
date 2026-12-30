@@ -95,7 +95,9 @@ impl fmt::Display for Misfit {
             Misfit::StartingDecks => {
                 f.write_str("a restarted game's starting decks require the Large layout")
             }
-            Misfit::SpentOnX => f.write_str("mana spent on X requires the Large layout"),
+            Misfit::SpentOnX => {
+                f.write_str("mana spent on X or life paid to activate requires the Large layout")
+            }
             Misfit::TokenStack => f.write_str("token stacks require the Large layout"),
             Misfit::BatchedTrigger => f.write_str("batched triggers require the Large layout"),
             Misfit::Commanders => f.write_str("commanders require the Large layout"),
@@ -410,7 +412,10 @@ impl<L: Layout> State<L> {
             if let Some(info) = entry.info() {
                 fits_number::<M::Count>("trigger amount", info.amount.to_i64())?;
             }
-            if M::Spent::of(entry.spent_on_x()).is_none() {
+            if M::Spent::of(entry.spent_on_x())
+                .and_then(|spent| spent.with_life(entry.life_paid()))
+                .is_none()
+            {
                 return Err(Misfit::SpentOnX);
             }
             if M::Batch::of(entry.batch.count(), entry.batch.per_member()).is_none() {

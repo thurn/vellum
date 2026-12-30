@@ -15242,5 +15242,17 @@
     "card": "Lord of the Nazgûl",
     "scenario": "A Ring-bearer that has died is still a Ring-bearer to a Wraith",
     "gap": "Forge does not keep that a departed card was a Ring-bearer (Card.IsRingbearer), against the last known information of CR 608.2h, so Magma Phoenix, which died, damages the Wraiths. data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Verrak, Warped Sengir",
+    "scenario": "Verrak repays each activation of one source for what it took",
+    "gap": "Vellum pays the second activation's Phyrexian mana symbol with mana, but the script does not choose how XMage pays it, and XMage pays 2 life instead."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Ever-Changing 'Dane",
+    "scenario": "The Ever-Changing 'Dane changes again from a copy",
+    "gap": "The script names the ability that the copy exception gives after The Ever-Changing 'Dane, where Forge words it with the name of the creature copied, so the harness does not find the ability that Forge offers."
   }
 ]

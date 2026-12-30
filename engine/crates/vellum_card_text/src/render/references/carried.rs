@@ -87,6 +87,9 @@ impl Ctx {
     /// How a carried object is named once the carried tokens are known: "it", "them",
     /// "that creature" or "that card".
     pub(super) fn carried_reference(&self) -> String {
+        if self.carried_object() == Some(Objects::CreatedThisWay) {
+            return "all tokens created this way".to_owned();
+        }
         if let Some(attached) = self.attached_noun() {
             return attached.to_owned();
         }

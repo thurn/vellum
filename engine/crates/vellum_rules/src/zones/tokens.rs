@@ -319,7 +319,9 @@ pub(crate) fn create_instruction<L: Layout>(
     arrival: Arrival,
 ) -> Result<Outcome<L>, Stop> {
     let link = entry_link(run, token);
-    create_predefined(run, players, token, count, arrival, link)
+    let outcome = create_predefined(run, players, token, count, arrival, link)?;
+    run.keep_created(outcome.objects);
+    Ok(outcome)
 }
 
 /// What an ability of `token` is linked to as the resolving ability creates it. A token that takes

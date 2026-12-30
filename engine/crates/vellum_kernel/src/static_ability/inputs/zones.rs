@@ -82,6 +82,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
         | Amount::NotedLifeTotal(_)
+        | Amount::LifePaidToActivate(_)
         | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)
@@ -221,6 +222,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
         | Amount::NotedLifeTotal(_)
+        | Amount::LifePaidToActivate(_)
         | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)

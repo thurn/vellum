@@ -299,7 +299,8 @@ impl<L: Layout> Relayout for StackEntry<L> {
             x: number(self.x),
             words: self.words,
             spent: M::Spent::of(self.spent.amounts())
-                .expect("mana spent on X, which only a layout that holds it holds"),
+                .and_then(|spent| spent.with_life(self.spent.life()))
+                .expect("mana spent on X or life paid, which only a layout that holds it holds"),
             batch: M::Batch::of(self.batch.count(), self.batch.per_member())
                 .expect("batched stack entry, which only a layout that holds it holds"),
             modes: self.modes,

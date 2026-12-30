@@ -58,6 +58,7 @@ impl Scope<'_> {
             | Objects::CounteredSources
             | Objects::SourcesToCounter
             | Objects::Tapped
+            | Objects::CreatedThisWay
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay

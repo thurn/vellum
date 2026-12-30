@@ -326,6 +326,9 @@ impl<L: Layout> Scene<'_, L> {
                 .filter(|slot| s.object(slot).zone() == Zone::Graveyard),
             // One that has changed zones since is a new object (see CR 400.7).
             Objects::Tapped => self.still_there(&self.registers.tapped),
+            Objects::CreatedThisWay => self
+                .still_there(&self.registers.created)
+                .filter(|slot| s.object(slot).zone() == Zone::Battlefield),
             // See CR 701.17c: found in the public zone it moved to from the library.
             Objects::Milled => self
                 .still_there(&self.registers.milled)

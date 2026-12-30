@@ -11,7 +11,9 @@ use super::{Slots, arrange, large, setup_failure, table, table_shared};
 use crate::{Failure, Scenario};
 
 /// Starts in Small if the deal fits, the cards cannot start a subgame, none records the mana
-/// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]), none adds more
+/// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]), none reads
+/// the life paid to activate an ability, kept in the same record
+/// ([`Capability::ReadsActivationLife`]), none adds more
 /// restricted mana than Small's pool holds, and none changes a
 /// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]). A game in a
 /// session widens into Large as it runs out of room; a scenario starts there, so it can inspect
@@ -65,7 +67,7 @@ fn play_with_layout<T, Table: Borrow<GameTable>, Context>(
     let t = table.borrow();
     let seed = scenario.setup.seed;
     if !has_subgame_card(t)
-        && !t.can(Capability::SpentOnX)
+        && !t.can_either(Capability::SpentOnX, Capability::ReadsActivationLife)
         && !has_large_change(t)
         && !large::overfills_the_pool(t)
         && !large::keeps_names(t)

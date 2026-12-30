@@ -34,6 +34,10 @@ impl Ctx {
             {
                 Some("it wasn't the first land you played this turn".to_owned())
             }
+            // "If life was paid to activate it".
+            Amount::LifePaidToActivate(_) if comparison == Comparison::AtLeast && n == 1 => {
+                Some("life was paid to activate it".to_owned())
+            }
             // "If seven or more {E} was paid this way".
             Amount::CountersPaid => Some(format!("{many} {{E}} was paid this way")),
             // "Max speed" is speed 4 ([CR 702.179e]).
@@ -453,6 +457,7 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
+            | Amount::LifePaidToActivate(_)
             | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)

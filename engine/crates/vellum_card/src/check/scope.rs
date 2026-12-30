@@ -249,6 +249,7 @@ impl Scope<'_> {
             | Objects::CounteredSources
             | Objects::SourcesToCounter
             | Objects::Tapped
+            | Objects::CreatedThisWay
             | Objects::Milled
             | Objects::Discarded
             | Objects::DiscardedBy(_)
@@ -640,11 +641,16 @@ const fn of_abilities(filter: Filter) -> bool {
     }
 }
 
-/// Whose an ability is, or what card types its source has, or that its source is colorless.
+/// Whose an ability is, or what card types or supertypes its source has, or that its source is
+/// colorless or not a commander.
 const fn of_one_ability_quality(filter: Filter) -> bool {
     matches!(
         filter,
-        Filter::Whose(Players::You | Players::EachOpponent) | Filter::Types(_) | Filter::Colorless
+        Filter::Whose(Players::You | Players::EachOpponent)
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::Colorless
+            | Filter::Not(&Filter::Commander)
     )
 }
 

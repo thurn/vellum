@@ -115,7 +115,7 @@ fn domain_of_kind<L: Layout>(
         | TargetKind::ActivatedAbility
         | TargetKind::LoyaltyAbility
         | TargetKind::TriggeredAbility => {
-            return ability_domain(s, t, spec, you, itself);
+            return ability_domain(s, t, spec, you, itself, source);
         }
         TargetKind::SpellOrTriggeredAbility | TargetKind::SpellOrAbility => {
             let mut within = s.in_zone(Zone::Stack);

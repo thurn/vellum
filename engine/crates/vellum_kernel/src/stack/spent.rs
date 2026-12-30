@@ -11,6 +11,10 @@
 //! An ability that notes how much mana of each type was spent to activate it
 //! ([`vellum_card::KeywordEffect::NoteManaAmountSpent`]) keeps that in the same record.
 //!
+//! The life paid to activate an ability is in the same record, in a game with a card that asks
+//! ([`crate::table::Capability::ReadsActivationLife`]) and only for an ability whose cost's own
+//! parts say another amount.
+//!
 //! An ability with no X that reads what was spent to activate it keeps that in the place of its X
 //! ([`StackEntry::activation_spent`]).
 
@@ -33,6 +37,12 @@ pub trait SpentMana: Copy + Default + std::fmt::Debug + Eq + std::hash::Hash + S
 
     /// The record of `amounts`, if this layout can hold it.
     fn of(amounts: ManaAmounts) -> Option<Self>;
+
+    /// The life recorded as paid to activate the ability ([`State::record_life_paid`]).
+    fn life(&self) -> Option<u32>;
+
+    /// This record with `life` as the life paid, if this layout can hold it.
+    fn with_life(self, life: Option<u32>) -> Option<Self>;
 }
 
 /// [`crate::Small`]'s record: none.
@@ -48,23 +58,49 @@ impl SpentMana for () {
     fn of(amounts: ManaAmounts) -> Option<()> {
         (amounts == [0; 6]).then_some(())
     }
+
+    #[inline]
+    fn life(&self) -> Option<u32> {
+        None
+    }
+
+    #[inline]
+    fn with_life(self, life: Option<u32>) -> Option<()> {
+        life.is_none().then_some(())
+    }
 }
 
-/// [`crate::Large`]'s record: the amounts themselves.
+/// [`crate::Large`]'s record: the amounts themselves, and the life paid where it is recorded.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Spent(ManaAmounts);
+pub struct Spent {
+    mana: ManaAmounts,
+    life: Option<u32>,
+}
 
 impl SpentMana for Spent {
     const SUPPORTED: bool = true;
 
     #[inline]
     fn amounts(&self) -> ManaAmounts {
-        self.0
+        self.mana
     }
 
     #[inline]
     fn of(amounts: ManaAmounts) -> Option<Spent> {
-        Some(Spent(amounts))
+        Some(Spent {
+            mana: amounts,
+            life: None,
+        })
+    }
+
+    #[inline]
+    fn life(&self) -> Option<u32> {
+        self.life
+    }
+
+    #[inline]
+    fn with_life(self, life: Option<u32>) -> Option<Spent> {
+        Some(Spent { life, ..self })
     }
 }
 
@@ -76,7 +112,15 @@ impl<L: Layout> StackEntry<L> {
         self.spent.amounts()
     }
 
-    /// Forgets the mana spent on X, of a copy of the ability, which was not activated.
+    /// The life paid to activate the ability, where its cost's own parts do not say it
+    /// ([`State::record_life_paid`]).
+    #[inline]
+    pub fn life_paid(&self) -> Option<u32> {
+        self.spent.life()
+    }
+
+    /// Forgets the mana spent on X and the life paid, of a copy of the ability, which was not
+    /// activated.
     pub fn forget_spent_on_x(&mut self) {
         self.spent = L::Spent::default();
     }
@@ -144,7 +188,26 @@ impl<L: Layout> State<L> {
         amounts[color.index()] = amounts[color.index()]
             .checked_add(amount)
             .ok_or(Full::here())?;
-        entry.spent = L::Spent::of(amounts).ok_or(Full::here())?;
+        entry.spent = L::Spent::of(amounts)
+            .and_then(|spent| spent.with_life(entry.spent.life()))
+            .ok_or(Full::here())?;
+        Ok(())
+    }
+
+    /// Records that `life` life was paid to activate the ability on top of the stack, for
+    /// [`vellum_card::Amount::LifePaidToActivate`]. Only an ability that took another amount than
+    /// its cost's own parts say needs it, as when life paid for its Phyrexian mana symbols.
+    ///
+    /// [`Full`] in a layout that cannot hold it ([`SpentMana::SUPPORTED`]).
+    #[cold]
+    #[inline(never)]
+    pub fn record_life_paid(&mut self, life: u32) -> Result<(), Full> {
+        let entry = self
+            .stack
+            .as_mut_slice()
+            .last_mut()
+            .expect("the ability being activated");
+        entry.spent = (entry.spent.with_life(Some(life))).ok_or(Full::here())?;
         Ok(())
     }
 }

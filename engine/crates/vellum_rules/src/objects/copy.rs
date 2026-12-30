@@ -261,6 +261,7 @@ fn departed_original<L: Layout>(
         | Objects::MovedForPlayer(_)
         | Objects::ExiledThisWay
         | Objects::ExiledForThisCost
+        | Objects::CreatedThisWay
         | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOnIn(_)
         | Objects::TriggeringSpellTarget
