@@ -68,7 +68,7 @@ pub(super) fn activate_product<L: Layout>(
     // How many counters to remove, where the cost leaves that to the player, is asked before
     // anything is paid (see CR 107.3a).
     let counted = match counted_removal(printed) {
-        Some(kind) => Some((kind, super::counted::ask(s, sink, player, slot, kind, 0)?)),
+        Some(kind) => Some((kind, super::counted::ask(s, sink, player, slot, kind, printed.least_x().into())?)),
         None => None,
     };
     let removed = counted.map(|(_, n)| n.to_u64());

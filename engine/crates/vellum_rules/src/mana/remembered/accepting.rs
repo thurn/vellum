@@ -12,12 +12,14 @@
 
 use vellum_card::{Ability, AlsoPays, Filter, ManaRestriction, ObjectAbility, Players, ZoneSet};
 use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
+use vellum_kernel::reference::Spell;
 
 use super::keyworded::pays_disturb;
 use super::source::{has_chosen, may_have_chosen};
 use super::spells::{self, spell_has_chosen};
 use super::{Paying, Restricted, chosen_type, with_x};
 use crate::card::{Face, Words};
+use crate::casting::payment_keywords;
 use crate::continuous::rule_change;
 use crate::filter::Evaluate;
 use crate::layout::Layout;
@@ -234,6 +236,18 @@ impl<L: Layout> Paying<L> {
             let cast = (spell, face);
             return spells::has_flashback(s, t, cast, self.costs, self.object, self.card_at);
         }
+        // "Creature spells with no abilities": effects may give the spell on the stack one that
+        // its face doesn't print (see CR 113.12).
+        if asks_for_no_abilities(restriction.cast)
+            && (self.object.map(Spell::slot).or(self.card_at)).is_some_and(|slot| {
+                let caster = self.caster.unwrap_or_else(|| s.controller(slot));
+                !Filter::NoAbilities.matches(s, t, slot, caster, words)
+                    // Delve, convoke and improvise are given by rules, not put on the spell.
+                    || !payment_keywords::of(s, t, caster, slot, spell).is_empty()
+            })
+        {
+            return false;
+        }
         let spelled = self.spelled(s, t, spell);
         rule_change::accepts_through(restriction.cast, spell, spelled.as_ref(), 0, words)
     }
@@ -266,5 +280,14 @@ impl<L: Layout> Paying<L> {
         } else {
             filter.matches(s, t, slot, you, words)
         }
+    }
+}
+
+/// Whether `filter` accepts only spells with no abilities.
+fn asks_for_no_abilities(filter: Filter) -> bool {
+    match filter {
+        Filter::NoAbilities => true,
+        Filter::All(parts) => parts.contains(&Filter::NoAbilities),
+        _ => false,
     }
 }

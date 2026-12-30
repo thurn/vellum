@@ -733,7 +733,8 @@ impl Ability {
     pub const fn x_not_zero(self) -> Ability {
         assert!(
             matches!(self.kind, AbilityKind::Spell)
-                || matches!(self.kind, AbilityKind::Activated) && self.cost.may_refuse_zero(),
+                || matches!(self.kind, AbilityKind::Activated | AbilityKind::Mana)
+                    && self.cost.may_refuse_zero(),
             "only a spell, or an activated ability whose cost has {{X}}, removes a number of \
              counters, or takes exactly X objects or counters, says X can't be 0"
         );

@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A mana ability that removes "one or more" counters, activated at priority,
+  offered removing none: the prompt for the number asked with a minimum of 0
+  whatever the ability said. It now asks with the ability's least X. Guard: the
+  scenario of Rasputin, the Oneiromancer that counts the numbers offered.
+
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the

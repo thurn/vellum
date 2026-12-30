@@ -283,6 +283,12 @@
     "gap": "XMage asks a separate yes-or-no question before the Equipment is chosen, and the exporter does not answer it, so no Equipment is attached to the token. Forge plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Nexos",
+    "scenario": "a basic land pays a cost with X with two colorless mana",
+    "gap": "The harness asks Forge to cast Blaze for X of 2 with a Mountain and the {C}{C} that Nexos grants a Forest, and Forge's AI does not play it: it finds no payment with the granted mana restricted to costs with {X}. XMage plays the scenario."
+  },
+  {
     "oracle": "xmage",
     "card": "Ob Nixilis of the Black Oath",
     "scenario": "The emblem counts the sacrificed creature's power",
