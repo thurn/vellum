@@ -7,6 +7,7 @@
 //! Whenever an Illusion you control dies, you may put a permanent card with mana value less than or
 //! equal to that creature's power from your hand onto the battlefield.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
