@@ -9964,29 +9964,28 @@ selected pack's own parts index before using it. It downloads the parts in
 parallel with `curl` and feeds each, in order and once complete, through
 `zstd -d | tar -x` into a directory beside the checkout, deleting it once fed,
 so no joined copy of the pack is written. The manifest is the pack's first
-member and gives each folder's unpacked size (`sizes`). When the folders and
-the usual 4 GB margin exceed the free space, as on a 32 GiB Codex Cloud disk,
-Ignite skips the largest target directories and keeps the checkout's own build
-in each. Those whose workspace `[pool.cloud] repack_paths` names are left out
-last, the workspace of the last pattern listed first, and the pack is skipped
-when not even the first-listed workspace's target directory fits. Both
-`engine/crates/**` and `client/crates/**` belong to the root workspace. The
-daemon can therefore omit `client/target` and still keep the units in `target`
-that the client needs to link its binaries. The manifest's optional `parts` give
-the sizes of folders inside a target directory, such as `target/release`. Each
-may be left out before any of those workspaces' directories is given up, while
-the rest of its target directory is unpacked. A folder left out takes with it
-every such folder whose path ends in its own (`engine/target/release` goes with
-`target/release`), because the binaries in one are hard links to the units in
-the other.
+member and gives each folder's unpacked size (`sizes`). When the folders and the
+usual 4 GB margin exceed the free space, as on a 32 GiB Codex Cloud disk, Ignite
+skips the largest target directories and keeps the checkout's own build in each.
+Those whose workspace `[pool.cloud] repack_paths` names are left out last, the
+workspace of the last pattern listed first, and the pack is skipped when not
+even the first-listed workspace's target directory fits. Both `engine/crates/**`
+and `client/crates/**` belong to the root workspace. The daemon can therefore
+omit `client/target` and still keep the units in `target` that the client needs
+to link its binaries. The manifest's optional `parts` give the sizes of folders
+inside a target directory, such as `target/release`. Each may be left out before
+any of those workspaces' directories is given up, while the rest of its target
+directory is unpacked. A folder left out takes with it every such folder whose
+path ends in its own (`engine/target/release` goes with `target/release`),
+because the binaries in one are hard links to the units in the other.
 
 A client spec needs 20 GB free before it can start Cargo. For the initial
 restore, `[pool.cloud.startup_reserve_gb]` sets a minimum margin by file
-pattern. Ignite uses the largest reserve matching a file the ticket names or
-its saved branch changed. For `client/**`, it keeps the shared units and the
-client's debug binaries first and leaves out optional builds such as Clippy
-when space is short. A later gate can restore a newer pack with the usual
-margin or build the missing products with Cargo.
+pattern. Ignite uses the largest reserve matching a file the ticket names or its
+saved branch changed. For `client/**`, it keeps the shared units and the
+client's debug binaries first and leaves out optional builds such as Clippy when
+space is short. A later gate can restore a newer pack with the usual margin or
+build the missing products with Cargo.
 
 Cloud preflight also records the `outside` folders that the ticket's checks use:
 those whose `[pool.cloud.outside_reclaim]` family the ticket requires, or whose
