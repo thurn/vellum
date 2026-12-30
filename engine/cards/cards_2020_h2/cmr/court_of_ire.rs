@@ -6,6 +6,7 @@
 //! At the beginning of your upkeep, this enchantment deals 2 damage to any target. If you're the
 //! monarch, it deals 7 damage instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

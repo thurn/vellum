@@ -7,6 +7,7 @@
 //! • Target creature gets -2/-2 until end of turn.
 //! • Return target creature card from your graveyard to your hand.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

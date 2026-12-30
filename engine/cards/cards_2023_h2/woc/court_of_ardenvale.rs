@@ -7,6 +7,7 @@
 //! your graveyard to your hand. If you're the monarch, return that permanent card to the
 //! battlefield instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
