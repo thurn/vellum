@@ -599,6 +599,7 @@ impl Ctx {
     pub(in crate::render) fn put_onto(&mut self, onto: &PutOnto) -> String {
         let tapped = super::super::arrival::put_words(onto);
         if let Some(said) = (self.puts_what_was_put_there(onto))
+            .or_else(|| self.put_each_graveyard_target(onto))
             .or_else(|| self.return_each_from_your_graveyard(onto, tapped))
             .or_else(|| self.put_itself_onto(onto, tapped))
             .or_else(|| self.puts_revealed_top(onto, tapped))

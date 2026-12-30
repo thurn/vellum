@@ -5,7 +5,9 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::with_article;
-use crate::effect::{Amount, CastTerms, ChoiceEffect, Effect, Objects, PickLimit, Players};
+use crate::effect::{
+    Amount, CastTerms, ChoiceEffect, Effect, Objects, PickLimit, Players, PutOnto,
+};
 use crate::target::TargetKind;
 
 impl Ctx {
@@ -68,9 +70,23 @@ impl Ctx {
         Some(format!("{lead}{put}"))
     }
 
+    /// "For each opponent who has three or more poison counters as you cast this spell, put up to
+    /// one target creature card from that player's graveyard onto the battlefield under your
+    /// control": every target chosen, with no further choice.
+    pub(super) fn put_each_graveyard_target(&mut self, onto: &PutOnto) -> Option<String> {
+        if *onto != crate::effect::build::onto_battlefield_under(onto.objects, Players::You) {
+            return None;
+        }
+        let (lead, chosen) = self.one_of_each_graveyard(onto.objects)?;
+        let put = self.clause(Players::You, ("put", "puts"), |_| {
+            format!("{chosen} onto the battlefield under your control")
+        });
+        Some(format!("{lead}{put}"))
+    }
+
     /// The "for each" lead and the target phrase of `cards`, where they are up to one card from
     /// each such player's graveyard.
-    fn one_of_each_graveyard(&mut self, cards: Objects) -> Option<(&'static str, String)> {
+    fn one_of_each_graveyard(&mut self, cards: Objects) -> Option<(String, String)> {
         let Objects::Target(n) = cards else {
             return None;
         };

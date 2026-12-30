@@ -8,7 +8,7 @@ use crate::Modification;
 use crate::ability::Ability;
 use crate::characteristics::{Keywords, Subtype, Supertypes, Types};
 use crate::definition::{CardDef, Face};
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Effect, Objects, Players};
 use crate::trigger::TriggerEvent;
 
 impl Ctx {
@@ -32,6 +32,35 @@ impl Ctx {
     /// the size is another amount ([`crate::Effect::CreateSizedTokens`]).
     pub(in crate::render) fn create_sized_tokens(&mut self, sized: &crate::SizedTokens) -> String {
         self.sized_tokens_arriving(sized, crate::effect::Arrival::NONE)
+    }
+
+    /// "Then for each opponent with three or more poison counters, you create another one of those
+    /// tokens", after an instruction that created one of them of the same size.
+    pub(in crate::render) fn another_token_for_each(
+        &mut self,
+        previous: Option<&Effect>,
+        effect: &Effect,
+    ) -> Option<String> {
+        let (Some(Effect::CreateSizedTokens(first)), Effect::CreateSizedTokens(more)) =
+            (previous, effect)
+        else {
+            return None;
+        };
+        let Amount::PlayersWho(players, condition) = more.count else {
+            return None;
+        };
+        if first.count != Amount::Fixed(1)
+            || (first.player, more.player) != (Players::You, Players::You)
+            || !std::ptr::eq(first.token, more.token)
+            || first.size != more.size
+        {
+            return None;
+        }
+        let one = self.players_who(players, *condition).0;
+        let one = one.replacen(" who has ", " with ", 1);
+        Some(format!(
+            "then for each {one}, you create another one of those tokens"
+        ))
     }
 
     /// [`Ctx::create_sized_tokens`], of tokens that arrive as `arrival` says: "create a tapped

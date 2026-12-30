@@ -107,6 +107,9 @@ impl Ctx {
         previous: Option<&Effect>,
         effect: &Effect,
     ) -> Option<Vec<String>> {
+        if let Some(clause) = self.another_token_for_each(previous, effect) {
+            return Some(vec![clause]);
+        }
         if let (
             Some(Effect::LookAt { cards: looked, .. }),
             Effect::MayCast {

@@ -138,7 +138,11 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
     ) -> Self {
         let sets: Vec<_> = needs
             .iter()
-            .map(|need| candidates_through(s, t, need.spec, you, itself, x, source, words))
+            .map(|need| {
+                let mut set = candidates_through(s, t, need.spec, you, itself, x, source, words);
+                super::restricted::only_poisoned(s, need.spec, you, &mut set);
+                set
+            })
             .collect();
         for (need, &set) in needs.iter_mut().zip(&sets) {
             if need.more > 0 {

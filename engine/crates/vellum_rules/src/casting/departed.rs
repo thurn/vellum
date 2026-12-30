@@ -181,10 +181,10 @@ fn choices_left<L: Layout>(
                 ahead.step = CastStep::TargetCount;
                 continue;
             }
-            let most = if spec.one_each() {
-                restricted::most(s, spec, options)
-            } else {
+            let most = if spec.per == vellum_card::PerPlayer::No {
                 options.count(s)
+            } else {
+                restricted::most(s, spec, options)
             };
             if most < u64::from(needed) {
                 return false;

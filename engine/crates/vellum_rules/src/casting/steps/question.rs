@@ -38,7 +38,8 @@ fn chosen_for_player<L: Layout>(
     let told_apart = |per| match per {
         PerPlayer::No => false,
         PerPlayer::Opponent => s.opponents_of(entry.controller()).count() > 1,
-        PerPlayer::All => true,
+        // The poison of a lone opponent is not read again, so the target says it was theirs.
+        PerPlayer::All | PerPlayer::PoisonedOpponents(_) => true,
     };
     // "Creature of an opponent's choice they control" stays that opponent's (see CR 608.2b).
     let apart = |spec: &vellum_card::TargetSpec| {

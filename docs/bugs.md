@@ -85,6 +85,15 @@ was not found and fixed in the same session. Newest first.
   offers them in both cases. Guard: the scenario "split second does not stop the
   discard" in the file of `Circling Vultures`.
 
+- A game stopped at a target question with no option when a player left while
+  "for each opponent, up to one target" was being answered. The caster had
+  announced one target for each of two opponents, and one of them left.
+  `choices_left` in `casting/departed.rs` counted both cards of the opponent who
+  stayed as two possible targets, though only one of them can be chosen. It now
+  counts one for each player whenever the spec takes one for each. Guard: the
+  test `a_poisoned_opponent_leaves_while_the_cards_are_chosen` in
+  `vellum_rules_tests`.
+
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
   tapped creature as the object it is about (`TriggerInfo::object`), but

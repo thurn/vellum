@@ -7,6 +7,7 @@ use super::process::reveal_and_offer;
 use super::{Ctx, words};
 use crate::ChosenKind;
 use crate::Duration;
+use crate::continuous::{Modification, PtSigns};
 use crate::effect::{
     Amount, Comparison, Condition, Effect, KeywordEffect, Objects, Players, PutOnto,
 };
@@ -83,6 +84,9 @@ impl Ctx {
         if let Some(clauses) = self.each_who_discarded(players, effect) {
             return clauses;
         }
+        if let Some(clause) = self.shrunk_by_their_counters(players, effect) {
+            return vec![clause];
+        }
         let mut clauses = match all_but_bottom(players, effect) {
             Some(clause) => vec![clause],
             None => self.for_each_player(players, effect),
@@ -91,6 +95,46 @@ impl Ctx {
             super::clauses::prefix(&mut clauses, "starting with you, ");
         }
         clauses
+    }
+
+    /// "Each creature your opponents control gets -1/-1 until end of turn for each poison counter
+    /// its controller has": a change of the creatures of each opponent in turn, by that player's
+    /// counters.
+    fn shrunk_by_their_counters(&mut self, players: Players, effect: &Effect) -> Option<String> {
+        let (
+            Players::EachOpponent,
+            Effect::Modify {
+                objects:
+                    Objects::InZoneOf {
+                        zone: Zone::Battlefield,
+                        players: Players::ThatPlayer,
+                        filter,
+                    },
+                modifications:
+                    [
+                        Modification::ModifyPtBy {
+                            power: Amount::PlayerCounters(Players::ThatPlayer, kind),
+                            toughness: Amount::PlayerCounters(Players::ThatPlayer, other),
+                            signs: PtSigns::Minus,
+                        },
+                    ],
+                duration: Duration::EndOfTurn,
+            },
+        ) = (players, effect)
+        else {
+            return None;
+        };
+        if kind != other {
+            return None;
+        }
+        let named = self
+            .noun(*filter, Kind::Permanent)
+            .singular(Kind::Permanent);
+        Some(format!(
+            "each {named} your opponents control gets -1/-1 until end of turn for each {} counter \
+             its controller has",
+            kind.name()
+        ))
     }
 
     /// "Each player who controls the most creatures investigates": a step for each player,

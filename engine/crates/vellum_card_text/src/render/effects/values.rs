@@ -64,16 +64,22 @@ impl Ctx {
         self.clause(player, ("choose", "chooses"), |_| what)
     }
 
-    /// "For each opponent, " or "for each player, ", which leads the sentence of an
+    /// "For each opponent, ", "for each player, " or "for each opponent who has three or more
+    /// poison counters as you cast this spell, ", which leads the sentence of an
     /// instruction on one target for each of them; nothing for any other objects.
-    pub(in crate::render) fn per_lead(&self, objects: Objects) -> &'static str {
+    pub(in crate::render) fn per_lead(&self, objects: Objects) -> String {
         let Objects::Target(spec) = objects else {
-            return "";
+            return String::new();
         };
         match self.targets.get(spec.index()).map(|t| t.per) {
-            Some(PerPlayer::Opponent) => "for each opponent, ",
-            Some(PerPlayer::All) => "for each player, ",
-            Some(PerPlayer::No) | None => "",
+            Some(PerPlayer::Opponent) => "for each opponent, ".to_owned(),
+            Some(PerPlayer::All) => "for each player, ".to_owned(),
+            Some(PerPlayer::PoisonedOpponents(least)) => format!(
+                "for each opponent who has {} or more poison counters as you cast {}, ",
+                crate::render::words::number(least),
+                self.this
+            ),
+            Some(PerPlayer::No) | None => String::new(),
         }
     }
 
