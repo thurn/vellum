@@ -104,6 +104,8 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
         + sync.scaffold_lints("rules", directory),
         "#[test]\nfn two_players() { let n: u8 = vellum_module::players(); assert_eq!(n, 2); }\n",
     )
+    # The fixture has no crate of generated words, so its module has no build script.
+    (directory / "demo/rules/build.rs").unlink()
     (tmp_path / "data").mkdir()
     (tmp_path / "data/modules.json").write_text(
         '{"legacy_built_in":[],"core":["demo"],"main_menu":[],"on_by_default":[],'
