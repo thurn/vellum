@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   instruction to exile skipped a card already in exile, so "if you do" was false
   (CR 406.7 makes it a new object that has just been exiled). Guard:
   `a_milled_card_already_in_exile_can_be_exiled_again` in `vellum_cards`.
+
 - A copy of an X/X token that had left the battlefield (Cleaver Skaab
   sacrificing Stitcher Geralf's Zombie) entered as a 0/0 and died. The token's X
   is a memo that ends as it leaves, and its last-known row did not keep it, so
@@ -18,6 +19,7 @@ was not found and fixed in the same session. Newest first.
   now keeps what a copy takes (`LastKnown::inherited`). No type makes a copy
   path pass it. Guard: scenarios on Cleaver Skaab and Mirage Phalanx that copy a
   departed token.
+
 - Embiggen gave +2/+2 instead of +3/+3 to a legendary creature that Unnatural
   Selection had made a creature type no card of the game names. The set of a
   permanent's subtypes numbers only the types that the game's cards name, so
@@ -73,6 +75,7 @@ was not found and fixed in the same session. Newest first.
   a key sorts by. Guards: `a_saved_answer_names_the_ability_it_stopped`,
   `every_frozen_save_still_plays` and
   `swapping_seats_preserves_the_payment_decision`. Introduced by `fb086649d3`.
+
 - An Equipment that had phased out by itself waited for the creature it was
   attached to when that creature phased out after it, instead of phasing in
   during its own controller's untap step. The engine told an attachment that
@@ -534,6 +537,7 @@ was not found and fixed in the same session. Newest first.
   comes last. The kernel's `layout_contract` test checks the numbers used to
   hash the older events and caught the change.
   [`dbbb76eac3`](https://github.com/thurn/vellum/commit/dbbb76eac3792b416bacd0ee31bb47471598b9fd)
+
 - A player casting Daze with one Island was asked to pick it, beside a disabled
   "Submit 0", though there was no other answer: the stop rules asked a human
   about every lone return-to-hand cost. A lone permanent that a spell's printed
@@ -14944,6 +14948,7 @@ was not found and fixed in the same session. Newest first.
   was asked about a card now orders it. Guard:
   `a_player_orders_the_creatures_aetherspouts_put_into_the_shared_library` in
   `vellum_cards`.
+
 - With three identical Blasted Landscapes in the graveyard, Herald of the
   Forgotten could ask which of the two others to return after one had been
   chosen, depending on which internal slot each copy had. The one candidate
