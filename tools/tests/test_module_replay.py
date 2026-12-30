@@ -274,14 +274,14 @@ def test_a_replay_shares_cargo_and_keeps_each_modules_verdict(
     assert cargo == ["check", "check", "test", "test"]
     assert sorted(tests) == shared_tests
 
-    # Another role's passing tests cannot cover a missing result.
+    # Keep the reported pass and rerun just the role with no attributable result.
     manifest_path.write_text(
         original_manifest.replace("[package]\n", "[package]\nautotests = false\n")
         + "\n[lib]\ntest = false\ndoctest = false\n"
     )
     code, output = replay()
     assert code == 1
-    assert cargo == ["check", "test", "test", "test"]
+    assert cargo == ["check", "test", "test"]
     assert verdicts(output) == {
         "module:demo:rules:test": "pass",
         "module:other:rules:test": "fail",
@@ -322,6 +322,61 @@ def test_a_replay_shares_cargo_and_keeps_each_modules_verdict(
     code, output = replay()
     assert code == 1
     assert "invalid local dependency path" in output
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
+def test_mixed_replay_batches_compatible_roles_after_an_incompatible_role(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module_workspace(tmp_path, ("first", "demo", "other", "targeted"))
+    first = tmp_path / "modules/first/rules/Cargo.toml"
+    first.write_text(
+        first.read_text().replace("{ path =", "{ default-features = false, path =")
+    )
+    targeted = tmp_path / "modules/targeted/rules/Cargo.toml"
+    targeted.write_text(
+        targeted.read_text().replace(
+            "[dependencies]", "[target.'cfg(unix)'.dependencies]"
+        )
+    )
+
+    real: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run
+    cargo: list[tuple[str, tuple[str, ...]]] = []
+
+    def recording(
+        command: list[str], *args: object, **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        if command[0] == "cargo":
+            packages = tuple(
+                command[index + 1]
+                for index, arg in enumerate(command)
+                if arg == "-p" and command[index + 1].startswith("vellum_module_")
+            )
+            cargo.append((command[1], packages))
+        return real(command, *args, **options)
+
+    monkeypatch.setattr(subprocess, "run", recording)
+    checks = [
+        "module:first:rules:lint",
+        "module:demo:rules:test",
+        "module:other:rules:test",
+        "module:targeted:rules:test",
+    ]
+    results = modules.run_checks(tmp_path, checks)
+    assert [(result.check, result.outcome) for result in results] == [
+        (check, "pass") for check in checks
+    ], [result.message for result in results]
+    first_pkg, demo, other, target = (
+        manifest.package_name(module_id, "rules")
+        for module_id in ("first", "demo", "other", "targeted")
+    )
+    assert cargo == [
+        ("check", (demo, other)),
+        ("check", (first_pkg,)),
+        ("check", (target,)),
+        ("test", (demo, other)),
+        ("test", (target,)),
+    ]
 
 
 def test_the_boundary_reads_each_manifest_once_and_sees_a_changed_module(

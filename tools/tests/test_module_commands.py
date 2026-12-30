@@ -178,7 +178,7 @@ def test_check_reports_runner_failure(module_root: Path, verb: str) -> None:
         commands.check(module_root, "sample", RecordingRunner(failure=verb))
 
 
-def test_different_feature_selections_do_not_share_a_test_run(
+def test_different_feature_selections_do_not_share_a_cargo_run(
     module_root: Path,
 ) -> None:
     roles = [("sample", "rules"), ("unrelated", "rules")]
@@ -190,6 +190,7 @@ def test_different_feature_selections_do_not_share_a_test_run(
                 'api = { version = "1", features = ["fixture"] }\n'
             )
     runner = RecordingRunner()
+    assert not commands.lint_together(module_root, roles, runner)
     assert not commands.test_together(module_root, roles, runner)
     assert runner.calls == []
 

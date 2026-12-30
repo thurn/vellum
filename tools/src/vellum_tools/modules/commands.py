@@ -148,46 +148,59 @@ def dependency_shape(crate: Path) -> str | None:
     return json.dumps(manifest.dependency_tables(data, path), sort_keys=True)
 
 
+def compatible_groups(
+    root: Path, roles: list[tuple[str, str]]
+) -> list[list[tuple[str, str]]]:
+    """Find roles Cargo can select together without changing their dependency features."""
+    modules = root / "modules"
+    groups: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for module_id, role in dict.fromkeys(roles):
+        if role not in manifest.ROLES:
+            continue
+        try:
+            directory = modules / manifest.validate_id(module_id, modules)
+            shape = dependency_shape(directory / role)
+        except (OSError, ValueError):
+            continue
+        if shape is not None:
+            groups[shape].append((module_id, role))
+    return [group for group in groups.values() if len(group) > 1]
+
+
 def lint_together(
     root: Path, roles: list[tuple[str, str]], runner: Runner = run_cargo
 ) -> frozenset[str]:
-    """Lint several module crates in one Cargo run and return the packages that passed.
-
-    Each Cargo command loads the whole workspace again, so one run for all of them is cheaper.
-    Crates join only when they declare the same dependencies, so each is built with the features
-    it has alone. Nothing is returned on any failure: `check` then runs each crate by itself and
-    reports its own verdict.
-    """
+    """Lint each compatible group in one Cargo run and return the packages that passed."""
     root = root.resolve()
-    crates: dict[str, Path] = {}
-    shared = None
-    for module_id, role in roles:
-        try:
-            saves.history(root / "modules" / module_id)
-            prepare(root, module_id, role)
-            crate = root / "modules" / module_id / role
-            shape = dependency_shape(crate)
-        except (ValueError, OSError, KeyError, subprocess.CalledProcessError):
+    passed: set[str] = set()
+    for group in compatible_groups(root, roles):
+        crates: dict[str, Path] = {}
+        for module_id, role in group:
+            directory = root / "modules" / module_id
+            try:
+                saves.history(directory)
+                prepare(root, module_id, role)
+            except (ValueError, OSError, KeyError, subprocess.CalledProcessError):
+                continue
+            crates[manifest.package_name(module_id, role)] = directory / role
+        if len(crates) < 2:
             continue
-        shared = shared or shape
-        if shape is not None and shape == shared:
-            crates[manifest.package_name(module_id, role)] = crate
-    if len(crates) < 2:
-        return frozenset()
-    first, *rest = crates
-    command, cwd, env = lint_command(root, first, root / "modules")
-    for package in rest:
-        command += ["-p", package]
-    if uncapped.PACKAGE in env:
-        env[uncapped.PACKAGE] = " ".join(crates)
-    try:
-        lint = runner(command, cwd, env)
-        passed = not lint.returncode and all(
-            lint_reported(lint.stdout, crate) for crate in crates.values()
-        )
-    except (ValueError, OSError):
-        return frozenset()
-    return frozenset(crates) if passed else frozenset()
+        first, *rest = crates
+        command, cwd, env = lint_command(root, first, root / "modules")
+        for package in rest:
+            command += ["-p", package]
+        if uncapped.PACKAGE in env:
+            env[uncapped.PACKAGE] = " ".join(crates)
+        try:
+            lint = runner(command, cwd, env)
+            if not lint.returncode and all(
+                lint_reported(lint.stdout, crate) for crate in crates.values()
+            ):
+                passed.update(crates)
+        except (ValueError, OSError):
+            continue
+    # The caller checks roles individually when a batch cannot establish their verdicts.
+    return frozenset(passed)
 
 
 def run_test_batch(
@@ -250,22 +263,18 @@ def test_together(
     if len(roles) < 2:
         return frozenset()
     root = root.resolve()
-    groups: dict[str, dict[str, Path]] = defaultdict(dict)
-    for module_id, role in roles:
-        crate = root / "modules" / module_id / role
-        try:
-            shape = dependency_shape(crate)
-        except (OSError, ValueError):
-            continue
-        if shape is not None:
-            groups[shape][manifest.package_name(module_id, role)] = crate / "Cargo.toml"
-
+    modules = root / "modules"
     passed: set[str] = set()
-    for packages in groups.values():
-        if len(packages) < 2:
-            continue
+    for group in compatible_groups(root, roles):
+        packages = {
+            modules
+            / module_id
+            / role
+            / "Cargo.toml": manifest.package_name(module_id, role)
+            for module_id, role in group
+        }
         command = [
-            *test_command(list(packages)),
+            *test_command(list(packages.values())),
             "--color=never",
             "--message-format=json",
         ]
@@ -276,8 +285,8 @@ def test_together(
             reported = test_manifests(root, tests.stdout)
         except (KeyError, OSError, ValueError):
             continue
-        if all(crate in reported for crate in packages.values()):
-            passed.update(packages)
+        # A package with no test target cannot borrow another package's result.
+        passed.update(packages[crate] for crate in reported & packages.keys())
     return frozenset(passed)
 
 

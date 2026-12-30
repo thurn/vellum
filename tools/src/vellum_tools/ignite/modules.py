@@ -250,7 +250,7 @@ def listing(root: Path, stage: str) -> list[Listed]:
 def linted_together(
     root: Path, checks: list[str], runner: commands.Runner = commands.run_cargo
 ) -> frozenset[str]:
-    """The packages of `checks` that one shared Clippy run passed."""
+    """The packages of `checks` whose Clippy batches passed."""
     roles = [
         (parts[1], parts[2])
         for parts in (check.split(":") for check in checks)

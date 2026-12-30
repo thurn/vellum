@@ -10,6 +10,11 @@
     "expect": "down"
   },
   {
+    "label": "Module replays share Clippy within each compatible dependency group and reuse attributable passing results from successful Cargo test batches.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Mana payment skips storage-counter plans when an ordinary payment already leaves the same outcome without spending counters.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
