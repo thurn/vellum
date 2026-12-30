@@ -5003,22 +5003,22 @@ Credentials in a remote's URL are removed from Git's messages.
 - A gate that refuses a landing because the change's own checks failed (the
   `next` line says "the failure is yours") leaves those checks and the commit it
   ran on in the daemon's database. The ticket's next landing at another commit
-  runs the gate's early checks before any remaining recorded failures. The
-  retry and the full gate use the same selection of edited files, so they can
-  share a listing while its inputs match. Each pass checks the current inputs
-  of each check before reusing a verdict. A recorded failure missing from the
-  early results still gets a named recheck. If a check still fails, the retry
-  collects other cheap failures and refuses the landing. Otherwise the full
-  gate runs and can reuse the passes from the retry. A cloud refusal that
-  records these checks tells the worker to commit a fix and run `ignite land`
-  directly. The refusal includes the failed checks and their diagnostics. A
-  check whose family the change no longer reaches, and one with another ticket's
-  open regression, is left out. The record is dropped when the ticket's gate
-  passes, when it lands, and when it is released or closed. Express landings run
-  a fixed list of commands, so they do not do this.
-  `[land] recheck_failures_first = false` turns it off. In the week of December
-  10 to 16, 2026, 63 failed gates on jarvis followed an earlier failed gate of
-  the same session, which built every product and started every family again.
+  runs the gate's early checks before any remaining recorded failures. The retry
+  and the full gate use the same selection of edited files, so they can share a
+  listing while its inputs match. Each pass checks the current inputs of each
+  check before reusing a verdict. A recorded failure missing from the early
+  results still gets a named recheck. If a check still fails, the retry collects
+  other cheap failures and refuses the landing. Otherwise the full gate runs and
+  can reuse the passes from the retry. A cloud refusal that records these checks
+  tells the worker to commit a fix and run `ignite land` directly. The refusal
+  includes the failed checks and their diagnostics. A check whose family the
+  change no longer reaches, and one with another ticket's open regression, is
+  left out. The record is dropped when the ticket's gate passes, when it lands,
+  and when it is released or closed. Express landings run a fixed list of
+  commands, so they do not do this. `[land] recheck_failures_first = false`
+  turns it off. In the week of December 10 to 16, 2026, 63 failed gates on
+  jarvis followed an earlier failed gate of the same session, which built every
+  product and started every family again.
 - A check with an open regression ticket is left out of other tickets' gates and
   reported as `known-failing`, so one broken check fails nobody else's landing.
   The ticket that fixes it must make it pass, and the check leaves that state
