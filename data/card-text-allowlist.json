@@ -22291,5 +22291,41 @@
     "extra": [
       "name"
     ]
+  },
+  "Dream Pillager": {
+    "reason": "wording",
+    "note": "\"You may cast those cards this turn\" permits casting the same exiled cards for the same time as \"you may cast spells from among those exiled cards until end of turn\".",
+    "missing": [
+      "among",
+      "end",
+      "exiled",
+      "spell",
+      "until"
+    ],
+    "extra": []
+  },
+  "Tivash, Gloom Summoner": {
+    "reason": "wording",
+    "note": "\"That much life\" and \"that amount\" are the life gained this turn, saved once, which the Oracle text calls X.",
+    "missing": [],
+    "extra": [
+      "much"
+    ]
+  },
+  "Rampaging Growth": {
+    "reason": "wording",
+    "note": "\"In addition to its other types\" says what \"it's still a land\" says.",
+    "missing": [
+      "still"
+    ],
+    "extra": []
+  },
+  "Trove Warden": {
+    "reason": "wording",
+    "note": "\"The permanent cards among the cards exiled with it\" are each permanent card exiled with it, and \"their owner\" is each card's owner.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
   }
 }
