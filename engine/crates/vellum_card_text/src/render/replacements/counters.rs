@@ -22,6 +22,12 @@ impl Ctx {
         n: Amount,
     ) -> String {
         let singular = format!("{} counter", kind.name());
+        // Custodi Soulbinders' "X +1/+1 counters on it, where X is the number of other creatures
+        // on the battlefield".
+        if self.where_x && matches!(n, Amount::Count(_)) {
+            let count = self.amount(n);
+            return format!("{this} enters with X {singular}s on it, where X is {count}");
+        }
         if n == Amount::OTHER_SPELLS_CAST_BY_ANYONE {
             return format!(
                 "{this} enters with {} on it for each other spell cast this turn",
