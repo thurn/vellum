@@ -65,7 +65,7 @@ impl Scope<'_> {
         match total {
             _ if !own => Err(Malformed::Target),
             DividedTotal::Fixed(_) | DividedTotal::X => Ok(()),
-            DividedTotal::Of(amount) => self.amount(amount),
+            DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => self.amount(amount),
         }
     }
 }
