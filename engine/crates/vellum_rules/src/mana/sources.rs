@@ -720,6 +720,13 @@ impl<L: Layout> Sources<L> {
         self.classes.as_slice()
     }
 
+    /// The amount to activate for, where the source of class `ci` makes two.
+    pub(super) fn amount_to_activate(&self, ci: usize) -> Option<u8> {
+        let (all, c) = (self.classes(), &self.classes()[ci]);
+        let other = c.twin().map(|tw| &all[usize::from(tw)]);
+        (c.is_alternative() || other.is_some_and(Class::is_alternative)).then_some(c.amount)
+    }
+
     /// How many sources a plan sacrifices, including in a rich sequence.
     #[inline]
     pub(super) fn sacrificed(&self, plan: PlanRef<'_, L>) -> u16 {
