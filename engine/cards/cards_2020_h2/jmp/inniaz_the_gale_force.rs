@@ -48,7 +48,10 @@ pub mod scenarios {
         Scenario::new("two players exchange a permanent each, and a stolen attacker leaves combat")
             .battlefield(P0, &[INNIAZ, Prop::Flier, Prop::Flier, Card::Island])
             // Three lands let the new controller activate Inniaz, so the turn stays in combat.
-            .battlefield(P1, &[Prop::Vanilla, Card::Island, Card::Island, Card::Island])
+            .battlefield(
+                P1,
+                &[Prop::Vanilla, Card::Island, Card::Island, Card::Island],
+            )
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
