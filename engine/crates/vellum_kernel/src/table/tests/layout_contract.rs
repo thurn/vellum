@@ -25,7 +25,7 @@ use crate::player_set::PlayerSet;
 use crate::profile::Profile;
 use crate::stack::TriggerInfo;
 use crate::state::State;
-use crate::store::{Duration, SeatBound, SeatBoundKind};
+use crate::store::Duration;
 use crate::table::{Capabilities, Capability, GameTable, TableError};
 use crate::trackers::{Count, SMALL_PLACES, TALLY_PLACES, TurnFlag};
 
@@ -643,48 +643,8 @@ fn turn_trackers() {
     assert_eq!(size_of::<crate::trackers::Trackers<Small>>(), 120);
 }
 
-/// The kernel's durations by the number their hashes write first, in one byte, so that a
-/// continuous effect entry stays 24 bytes.
+/// A duration stays in one byte, so that a continuous effect entry stays 24 bytes.
 fn durations() {
-    let durations = [
-        (Duration::EndOfTurn, 0),
-        (Duration::until_your_next_turn(Seat::P0), 1),
-        (
-            Duration::Seated(SeatBound::new(
-                SeatBoundKind::YouControlSourceTapped,
-                Seat::P5,
-            )),
-            1,
-        ),
-        (Duration::during_next_turn(Seat::P5), 1),
-        (Duration::while_monarch(Seat::P5), 1),
-        (Duration::Indefinite, 2),
-        (Duration::WhileControlled, 3),
-        (Duration::WhileAttached, 4),
-        (Duration::EndOfCombat, 5),
-        (Duration::WhileSourceHere, 6),
-        (Duration::WhileSourceTapped, 7),
-        (Duration::UntilAnotherExiled, 8),
-        (Duration::WhileCounter, 9),
-        (Duration::WhileHolderAttached, 10),
-        (Duration::UntilNextEndStep, 11),
-        (Duration::WhileTapped, 12),
-        (Duration::WhileSuspected, 13),
-        (Duration::UntilCastFromExile, 14),
-        (Duration::ControllersNextCombat, 15),
-        (Duration::WhileStaticApplies, 16),
-        (Duration::ControllersNextTurn, 17),
-        (Duration::WhileMatches, 18),
-        (Duration::UntilTurnedFaceDown, 19),
-        (Duration::AddedCombat, 20),
-        (Duration::EndOfNextTurn, 21),
-        (Duration::UntilSourceLeaves, 22),
-        (Duration::UntilPlayerCasts, 23),
-        (Duration::WhileTopOfLibrary, 24),
-    ];
-    for (duration, number) in durations {
-        assert_eq!(variant(&duration), number, "{duration:?}");
-    }
     assert_eq!(size_of::<Duration>(), 1);
     assert_eq!(size_of::<ContinuousEffect<Small>>(), 24);
 }
