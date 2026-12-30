@@ -360,15 +360,13 @@ pub(crate) fn select_tests(args: &mut Vec<String>, tests: &TestTargets) {
     if let Some(i) = args.iter().position(|word| word == "--tests") {
         args.splice(
             i..=i,
-            tests
-                .keys()
-                .flat_map(|name| {
-                    if name == inputs::LIBRARY {
-                        vec!["--lib".to_owned()]
-                    } else {
-                        vec!["--test".to_owned(), name.clone()]
-                    }
-                }),
+            tests.keys().flat_map(|name| {
+                if name == inputs::LIBRARY {
+                    vec!["--lib".to_owned()]
+                } else {
+                    vec!["--test".to_owned(), name.clone()]
+                }
+            }),
         );
     }
 }

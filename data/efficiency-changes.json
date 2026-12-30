@@ -5860,5 +5860,10 @@
     "label": "A landing's comparison of one named `client-test` check builds, lists and runs only that check's test binary in its package (`--test <binary>`), as it already did for the `rs` families. Before, the families that start `cargo nextest run` through a wrapper or need more than one product compiled and linked every test binary of the package: for `app_client_tests` that is `frame_allocation` and `play_allocation` beside `all`.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "An `ignite test` that names tests of one Rust package as `family:package::target::name` builds only the test binaries that can hold them: the named integration target (`--test`), the library's unit tests (`--lib`), or both. It used to link every test binary of the package after each edit: `vellum_session_tests` has four that build by default and a named integration test now builds one.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

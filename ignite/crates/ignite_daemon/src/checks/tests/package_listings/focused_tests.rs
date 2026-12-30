@@ -386,11 +386,21 @@ fn ignite_test_builds_only_the_binaries_that_can_hold_the_named_tests() {
             &["--lib", "--test", "first"][..],
         ),
         ("rs:cards::tests::case", "cards", "tests::case", &["--lib"]),
-        ("rs:cards::first::", "cards::first", "case", &["--lib", "--test", "first"]),
+        (
+            "rs:cards::first::",
+            "cards::first",
+            "case",
+            &["--lib", "--test", "first"],
+        ),
         ("rs:cards::", "cards::first", "case", &["--tests"]),
         ("rs:cards::fir", "cards::first", "case", &["--tests"]),
         ("rs:cards::first::c*", "cards::first", "case", &["--tests"]),
-        ("rs:cards::gated::case", "cards::gated", "case", &["--tests"]),
+        (
+            "rs:cards::gated::case",
+            "cards::gated",
+            "case",
+            &["--tests"],
+        ),
     ] {
         let (world, ctx, checks, _, compiler) = comparison_workspace(true);
         let listing = serde_json::json!({"rust-suites": {suite: {
