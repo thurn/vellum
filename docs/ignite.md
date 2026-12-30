@@ -1593,25 +1593,25 @@ Rules for trees:
   copy whose inputs changed during its build is never used this way. Deleting
   output directories for disk room makes Ignite forget the tree's builds but can
   leave the copies, and then a landing, tip or idle check with the newest copy's
-  inputs uses it too. A tree's
-  size and its cleanups include the copies, and blocks shared with the outputs
-  count once. A product with `program_scope = "machine"` also shares its copies
-  between trees, so its programs must need no path of the checkout that built
-  them: a tip or idle check, or a landing in a landing tree, takes any copy with
-  its exact inputs that another tree on the same file system keeps, newest or
-  earlier, and builds only when there is none. So a landing that compares a
-  failure in one tree uses the programs that a comparison in another tree built,
-  and still runs the check itself. An agent's own request always builds, because
-  the agent's next edit compiles from what that build leaves in the tree. A
-  landing in its ticket tree builds too, because a tool there may run the
-  program in the output directory, which a copy does not replace. A product with
-  no copy yet is read from its directory as above. A command that uses copies
-  still shares the tree's lock, so a shell's Cargo command waits for it. A
-  machine-scoped product can name a larger one with `programs_from` when both
-  commands build identical versions of the requested programs. Ignite checks
-  that both products declare the same inputs and uses only a verified copy in
-  the same tree at the larger command's exact input hash. If the copy is
-  missing, the smaller command can still build on its own.
+  inputs uses it too. A tree's size and its cleanups include the copies, and
+  blocks shared with the outputs count once. A product with
+  `program_scope = "machine"` also shares its copies between trees, so its
+  programs must need no path of the checkout that built them: a tip or idle
+  check, or a landing in a landing tree, takes any copy with its exact inputs
+  that another tree on the same file system keeps, newest or earlier, and builds
+  only when there is none. So a landing that compares a failure in one tree uses
+  the programs that a comparison in another tree built, and still runs the check
+  itself. An agent's own request always builds, because the agent's next edit
+  compiles from what that build leaves in the tree. A landing in its ticket tree
+  builds too, because a tool there may run the program in the output directory,
+  which a copy does not replace. A product with no copy yet is read from its
+  directory as above. A command that uses copies still shares the tree's lock,
+  so a shell's Cargo command waits for it. A machine-scoped product can name a
+  larger one with `programs_from` when both commands build identical versions of
+  the requested programs. Ignite checks that both products declare the same
+  inputs and uses only a verified copy in the same tree at the larger command's
+  exact input hash. If the copy is missing, the smaller command can still build
+  on its own.
 - In a tip round, a listing whose own products are ready first waits for the
   builds that the round's other families have asked for of the directories it
   reads (`checks/builds_first.rs`). A landing's listings do not wait.

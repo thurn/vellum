@@ -170,12 +170,18 @@ fn a_landing_keeps_its_programs_when_a_cleanup_forgets_the_trees_builds() {
         };
         let activity = steps.begin(Kind::Verb("land".to_owned()), work);
         let _entered = activity.enter();
-        let f = fixture(&format!("discard-keeps-programs-{class:?}-{verified}"), false);
+        let f = fixture(
+            &format!("discard-keeps-programs-{class:?}-{verified}"),
+            false,
+        );
         let build = |live: &str| {
             write_tool(&f.dir, live);
             let before = f.launched_builds();
             f.manager.ensure(&tree(), "programs", &[]);
-            (f.launched_builds() - before, tool_contents_for_check(&f.dir))
+            (
+                f.launched_builds() - before,
+                tool_contents_for_check(&f.dir),
+            )
         };
         assert_eq!(build("first"), (1, "first".into()));
         if !verified {
