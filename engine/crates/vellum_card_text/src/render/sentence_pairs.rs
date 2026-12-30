@@ -7,7 +7,10 @@ use crate::{Amount, Condition};
 impl Ctx {
     /// "Look at the top card of target player's library. You may put it into their graveyard":
     /// the one card just looked at is "it", and its owner was just named.
-    pub(super) fn may_bury_what_was_looked_at(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+    pub(super) fn may_bury_what_was_looked_at(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
         let [
             look @ Effect::LookAt {
                 cards:
@@ -36,7 +39,10 @@ impl Ctx {
     /// "For each player who controlled a permanent destroyed this way, search your library for
     /// ... Put those cards onto the battlefield tapped, then shuffle." With no such player
     /// there is no search and no shuffle, which the condition around the search says.
-    pub(super) fn searches_for_each_who_lost_one(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+    pub(super) fn searches_for_each_who_lost_one(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
         let [
             destroy,
             Effect::If {
@@ -55,8 +61,7 @@ impl Ctx {
         if bare == *first {
             return None;
         }
-        *first =
-            format!("for each player who controlled a permanent destroyed this way, {bare}");
+        *first = format!("for each player who controlled a permanent destroyed this way, {bare}");
         clauses.append(&mut searched);
         Some(clauses)
     }

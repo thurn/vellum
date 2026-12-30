@@ -9,8 +9,7 @@
 
 use crate::prelude::*;
 
-const YOUR_COMMANDER: Filter =
-    Filter::All(&[Filter::Commander, Filter::Owned(&Players::You)]);
+const YOUR_COMMANDER: Filter = Filter::All(&[Filter::Commander, Filter::Owned(&Players::You)]);
 
 pub static CARD: CardDef = Printed::SkyfirePhoenix
     .keywords(Keywords::FLYING.union(Keywords::HASTE))

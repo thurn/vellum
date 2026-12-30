@@ -50,31 +50,32 @@ pub mod scenarios {
 
     const SHAI: &str = Card::ShaiHulud;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "with nothing destroyed, the library is neither searched nor shuffled",
-    )
-    .hand(P0, &[SHAI])
-    .battlefield(P0, &[Card::Forest; 9])
-    .library(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Island,
-            Card::Swamp,
-            Card::Mountain,
-            Card::Plains,
-            Card::Forest,
-        ],
-    )
-    .actions(&[
-        ME.casts(SHAI),
-        Resolve,
-        Resolve,
-        ME.library_top(&[
-            Card::Island,
-            Card::Swamp,
-            Card::Mountain,
-            Card::Plains,
-            Card::Forest,
-        ]),
-    ])];
+            Scenario::new("with nothing destroyed, the library is neither searched nor shuffled")
+                .hand(P0, &[SHAI])
+                .battlefield(P0, &[Card::Forest; 9])
+                .library(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Swamp,
+                        Card::Mountain,
+                        Card::Plains,
+                        Card::Forest,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(SHAI),
+                    Resolve,
+                    Resolve,
+                    ME.library_top(&[
+                        Card::Island,
+                        Card::Swamp,
+                        Card::Mountain,
+                        Card::Plains,
+                        Card::Forest,
+                    ]),
+                ]),
+        ];
 }

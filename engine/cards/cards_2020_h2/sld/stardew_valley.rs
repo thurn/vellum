@@ -61,16 +61,17 @@ pub mod scenarios {
 
     const VALLEY: &str = Card::StardewValley;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "the other player may gain control of the chosen permanent",
-    )
-    .battlefield(P0, &[VALLEY, Card::Forest, Card::Forest, Card::Forest])
-    .actions(&[
-        ME.activates(VALLEY, 2),
-        ME.targets(Card::Forest),
-        Resolve,
-        THEM.yes(),
-        THEM.controls(Card::Forest, 1),
-        ME.controls(Card::Forest, 2),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the other player may gain control of the chosen permanent")
+                .battlefield(P0, &[VALLEY, Card::Forest, Card::Forest, Card::Forest])
+                .actions(&[
+                    ME.activates(VALLEY, 2),
+                    ME.targets(Card::Forest),
+                    Resolve,
+                    THEM.yes(),
+                    THEM.controls(Card::Forest, 1),
+                    ME.controls(Card::Forest, 2),
+                ]),
+        ];
 }

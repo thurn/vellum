@@ -3,8 +3,8 @@
 use super::super::filters::Kind;
 use super::super::{Ctx, EachObject};
 use super::prefix;
-use crate::effect::{Effect, Objects, Players};
 use crate::Behavior;
+use crate::effect::{Effect, Objects, Players};
 use crate::{CounterKind, Filter, Regeneration, SpecIx, TargetKind, Types, Zone};
 
 impl Ctx {

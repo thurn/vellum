@@ -33,28 +33,29 @@ pub mod scenarios {
 
     const GHIRED: &str = Card::GhiredsBelligerence;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "each creature that dies after being dealt damage populates once",
-    )
-    .interaction(&[Card::DragonFodder])
-    .hand(P0, &[GHIRED, Card::DragonFodder])
-    .battlefield(P0, &[Card::Mountain; 8])
-    .battlefield(P1, &[Prop::GreenCreature, Prop::Vanilla])
-    .actions(&[
-        ME.casts(Card::DragonFodder),
-        Resolve,
-        ME.casts(GHIRED),
-        ME.x(4),
-        ME.target_count(2),
-        ME.targets(Prop::GreenCreature),
-        ME.targets(Prop::Vanilla),
-        ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 2 }),
-        Resolve,
-        ME.has(Zone::Graveyard, Prop::Vanilla, 0),
-        THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
-        THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
-        Resolve,
-        Resolve,
-        ME.controls("Goblin Token", 4),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("each creature that dies after being dealt damage populates once")
+                .interaction(&[Card::DragonFodder])
+                .hand(P0, &[GHIRED, Card::DragonFodder])
+                .battlefield(P0, &[Card::Mountain; 8])
+                .battlefield(P1, &[Prop::GreenCreature, Prop::Vanilla])
+                .actions(&[
+                    ME.casts(Card::DragonFodder),
+                    Resolve,
+                    ME.casts(GHIRED),
+                    ME.x(4),
+                    ME.target_count(2),
+                    ME.targets(Prop::GreenCreature),
+                    ME.targets(Prop::Vanilla),
+                    ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 2 }),
+                    Resolve,
+                    ME.has(Zone::Graveyard, Prop::Vanilla, 0),
+                    THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+                    THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
+                    Resolve,
+                    Resolve,
+                    ME.controls("Goblin Token", 4),
+                ]),
+        ];
 }

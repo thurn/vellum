@@ -31,7 +31,6 @@ pub static CARD: CardDef = Printed::TinybonesTrinketThief
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer))
             .only_if(&AN_OPPONENT_DISCARDED)
             .effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)])),
-        Ability::activated(Cost::mana(mana("{4}{B}{B}")))
-            .effect(&lose_life(EMPTY_HANDED, 10)),
+        Ability::activated(Cost::mana(mana("{4}{B}{B}"))).effect(&lose_life(EMPTY_HANDED, 10)),
     ])
     .card();
